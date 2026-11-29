@@ -27,6 +27,34 @@ class StateSpaceTests(unittest.TestCase):
         self.assertEqual(a['stability'],'Internamente inestable')
         m=StateModel([[-1,0],[0,-2]],np.eye(2),np.eye(2),np.zeros((2,2)))
         self.assertEqual(m.analysis()['observability_rank'],2);self.assertEqual(m.analysis()['controllability_rank'],2)
+    def test_pbh_ignores_stable_hidden_modes_and_distinguishes_input_from_sensor(self):
+        for dt, stable, unstable in [(None, -1, 2), (.125, .5, -1.25)]:
+            with self.subTest(dt=dt):
+                model = StateModel(np.diag([stable, unstable]), [[0], [1]], [[1, 0]], [[0]], dt)
+                report = model.analysis()
+                self.assertEqual(report['controllability_rank'], 1)
+                self.assertIs(report['stabilizable'], True)
+                self.assertIs(report['detectable'], False)
+                self.assertEqual(report['nondecaying_modes'], [
+                    {'pole': [unstable, 0.], 'near_boundary': False,
+                     'stabilizable': 'full', 'detectable': 'deficient'}
+                ])
+                stable_only = StateModel([[stable]], [[0]], [[0]], [[0]], dt).analysis()
+                self.assertIs(stable_only['stabilizable'], True)
+                self.assertIs(stable_only['detectable'], True)
+    def test_pbh_repeated_boundary_mode_requires_both_ends_of_jordan_chain(self):
+        a = [[0, 1], [0, 0]]
+        visible = StateModel(a, [[0], [1]], [[1, 0]], [[0]]).analysis()
+        self.assertTrue(visible['stabilizable'] and visible['detectable'])
+        hidden = StateModel(a, [[1], [0]], [[0, 1]], [[0]]).analysis()
+        self.assertIs(hidden['stabilizable'], False)
+        self.assertIs(hidden['detectable'], False)
+        self.assertTrue(hidden['nondecaying_modes'][0]['near_boundary'])
+    def test_pbh_preserves_uncertainty_at_numerical_stability_boundary(self):
+        model = StateModel([[np.nextafter(1., 2.)]], [[0]], [[0]], [[0]], .2)
+        report = model.analysis()
+        self.assertIsNone(report['stabilizable'])
+        self.assertIsNone(report['detectable'])
     def test_frequency_analog_and_digital_units(self):
         w=np.array([0.,.2,2.])
         assert_allclose(self.scalar().response(w)[:,0,0],3/(2+1j*w)+.5)
@@ -53,6 +81,23 @@ class StateSpaceTests(unittest.TestCase):
         d=m.discretize(.1,'bilinear');assert_allclose(d.A,[[(1-.1)/(1+.1)]])
         integrator=StateModel([[0]],[[2]],[[1]],[[0]]).discretize(.1)
         assert_allclose(integrator.A,[[1]]);assert_allclose(integrator.B,[[.2]])
+    def test_foh_integrates_a_complex_mimo_linear_input_with_transformed_state(self):
+        coupling = np.array([[2j, 1], [-1, .5j]])
+        output = np.array([[1j, 2], [3, 0]])
+        direct = np.array([[1, 0], [0, .5]])
+        step = .2
+        model = StateModel(np.zeros((2, 2)), coupling, output, direct)
+        discrete = model.discretize(step, 'foh')
+        initial = np.array([2, -1j])
+        intercept, slope = np.array([2, -1]), np.array([1j, 3])
+        time = step * np.arange(6)
+        values = intercept + time[:, None] * slope
+        shift = step / 2 * coupling
+        _, y, q = discrete.simulate(values, initial=initial - shift @ intercept)
+        expected = initial + (time[:, None] * intercept + .5 * time[:, None]**2 * slope) @ coupling.T
+        assert_allclose(q + values @ shift.T, expected, rtol=1e-10, atol=1e-12)
+        assert_allclose(y, expected @ output.T + values @ direct.T, rtol=1e-10, atol=1e-12)
+        self.assertEqual(discrete.dt, step)
     def test_static_gain_with_zero_state_shapes(self):
         m=StateModel.from_transfer(Transfer([2j],[1],'analog'))
         self.assertEqual(m.states,0);assert_allclose(m.simulate([1,2],step=.1)[1][:,0],[2j,4j])

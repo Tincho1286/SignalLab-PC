@@ -1,0 +1,10 @@
+# Fase 08 · Simulación de sistemas e ingeniería numérica
+
+La base de desarrollo es `d87ac10`, que registra el cierre de Fase 07 y desciende del merge aprobado `ee64d97`. La etiqueta de la Preview 2.5.1 en GitHub resuelve a `1a8d8be`. La calificación toma como referencias las 1.589 pruebas integrales y 150 preventivas por plataforma de 2.5.1. El desarrollo y la futura Preview 2.6.0 se preparan en `develop`.
+
+- [Auditoría inicial](AUDIT_AND_SCOPE.md)
+- [Plan de implementación y validación](PLAN_AND_VALIDATION.md)
+- [Trazabilidad](TRACEABILITY.md)
+- [Análisis y discretización de modelos de estado](STATE_MODELS.md)
+
+El cierre técnico requiere un SHA limpio con un Quality Gate acumulativo aprobado en Windows y Linux. La publicación de la Preview está autorizada al cumplir el Gate. La aceptación funcional y el merge corresponden a decisiones posteriores del propietario. La línea Stable/LTS conserva 2.0.0.

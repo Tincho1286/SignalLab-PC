@@ -18,6 +18,7 @@ from .state_simulation_inputs import StateInputSources,prepare_inputs
 from .result_state import ResultState
 from .result_summary import Summary,Section,Formula,number,transfer_summary
 from .state_result_actions import StateModelResultActions,install_model_import
+from .state_application import StateRequest,run_state,store_state
 from .resources import ensure_working_set
 
 
@@ -74,7 +75,9 @@ class StateSpacePanel(QWidget):
         if action=='frequency':
             form.addRow('Ω inicial (rad/s)',self.w0);form.addRow('Ω final (rad/s)',self.w1);form.addRow('Puntos',self.count)
             self.frequency_note=QLabel();self.frequency_note.setWordWrap(True);form.addRow(self.frequency_note)
-        self.method=QComboBox();self.method.addItems(['Retención de orden cero (ZOH)','Bilineal (Tustin)','Euler hacia adelante','Euler hacia atrás'])
+        from .state_space import DISCRETIZATION_METHODS
+        self.method=QComboBox()
+        for method, label in DISCRETIZATION_METHODS.items():self.method.addItem(label,method)
         if action=='discretize':form.addRow('Método',self.method)
         self.input_channel=QLineEdit('1');self.output_channel=QLineEdit('1')
         if action=='transfer':
@@ -188,37 +191,54 @@ class StateSpacePanel(QWidget):
         try:
             model=self.read_model();step=real_field(self.step) if self.action=='discretize' else model.dt
             if self.action=='discretize' and (not np.isfinite(step) or step<=0):raise ValueError('El periodo debe ser positivo y finito.')
-            model_id=self.window.publish(model,operation='Modelo de entrada: '+self.action,parents=[self.model_parent] if self.model_parent else [])
+            source_parent=self.model_parent
+            if self.action not in ('analysis','discretize'):
+                model_id=self.window.publish(model,operation='Modelo de entrada: '+self.action,parents=[source_parent] if source_parent else [])
+            def publish_execution(execution):
+                journal=getattr(self.window,'_result_journal',None)
+                receipt=store_state(self.window.project,execution,source_parent=source_parent,
+                                    tool=journal.origin if journal is not None else None)
+                register=getattr(self.window,'register_publication',None)
+                if register is not None:
+                    register(receipt['model_id'],execution.model)
+                    if self.action=='discretize':register(receipt['result_id'],execution.result)
+                if journal is not None:journal.reported(execution,outputs_registered=True)
+                return receipt
             if self.action=='analysis':
-                def accept(data):
-                    from .result_journal import snapshot as stored
-                    data_id=self.window.publish(stored(data,self.window),title='Análisis de estados',operation='Controlabilidad, observabilidad y estabilidad',parents=[model_id])
+                def accept(execution):
+                    receipt=publish_execution(execution);model_id=receipt['model_id'];data_id=receipt['result_id']
+                    data=execution.result
                     self.diagnostics.set_result(data['diagnostics']);self.coordinate_study.set_model(model,model_id);self.equilibrium_study.set_model(model,model_id)
                     explanation=(['El modelo no tiene estados dinámicos.'] if model.states==0 else [
                         'El modelo es controlable.' if data['controllability_rank']==model.states else 'Hay estados que no se pueden alcanzar mediante las entradas.',
                         'El modelo es observable.' if data['observability_rank']==model.states else 'Hay estados que no se pueden distinguir mediante las salidas.'])
+                    status={True:'Sí',False:'No',None:'Indeterminado con esta precisión'}
+                    modal=[('Estabilizable',status[data['stabilizable']]),('Detectable',status[data['detectable']])]
+                    explanation.append('La estabilizabilidad y la detectabilidad consideran los modos que no decaen. Se usa el criterio PBH con una tolerancia de rango numérica.')
+                    if data.get('modal_notice'):explanation.append(data['modal_notice'])
                     self.report.set_readable(Summary('Estructura y estabilidad del modelo',[
                         Section('Modelo',rows=[('Nombre',model.name),('Dominio','Continuo' if model.dt is None else 'Discreto · T='+number(model.dt)+' s'),('Estados / entradas / salidas',f'{model.states} / {model.inputs} / {model.outputs}')]),
-                        Section('Resultados',rows=[('Controlabilidad (rango / estados)',str(data['controllability_rank'])+' / '+str(model.states)),('Observabilidad (rango / estados)',str(data['observability_rank'])+' / '+str(model.states)),('Estabilidad interna',data['stability'])],paragraphs=explanation)]))
+                        Section('Resultados',rows=[('Controlabilidad (rango / estados)',str(data['controllability_rank'])+' / '+str(model.states)),('Observabilidad (rango / estados)',str(data['observability_rank'])+' / '+str(model.states)),('Estabilidad interna',data['stability']),*modal],paragraphs=explanation)]))
                     self.model_actions.set_result(model,model_id)
                     self.window.publish({'report':self.report.toPlainText(),'calculated_data':{'result_id':data_id}},title='Estructura y estabilidad del modelo',operation='Informe de estados',parents=[model_id,data_id])
-                    journal=getattr(self.window,'_result_journal',None)
-                    if journal is not None:journal.reported(data)
                     self.figure.clear();axis=self.figure.add_subplot(111);poles=[complex(*v) for v in data['poles']];draw_root_markers(axis,poles=poles);axis.legend() if poles else None
                     if model.states and not poles:axis.text(.5,.5,'Autovalores no disponibles con esta precisión',ha='center',transform=axis.transAxes)
                     if model.dt is not None:
                         angle=np.linspace(0,2*np.pi,361);axis.plot(np.cos(angle),np.sin(angle),':',alpha=.5)
                     axis.axvline(0,color='#667b97');axis.axhline(0,color='#667b97');axis.set_aspect('equal',adjustable='datalim');axis.set_xlabel('Real');axis.set_ylabel('Imaginaria');axis.grid(alpha=.2);self.figure.tight_layout();self.canvas.draw_idle()
-                self.run('Analizando estados…',lambda:model.analysis(details=True),accept)
+                self.run('Analizando estados…',lambda:run_state(model,StateRequest('analysis')),accept)
             elif self.action=='simulation':self.simulate(model,model_id)
             elif self.action=='frequency':self.frequency(model,model_id)
             elif self.action=='discretize':
-                method=['zoh','bilinear','euler','backward_diff'][self.method.currentIndex()]
+                method=self.method.currentData()
                 method_title=self.method.currentText()
-                def accept(discrete):
-                    key=self.window.publish(discrete,operation='Discretización '+method,parents=[model_id]);self.model_actions.set_result(discrete,key)
-                    self.report.set_matrices(f'Modelo discreto {discrete.name}\n\nPeríodo T: {discrete.dt} s\nMétodo: {method_title}\n\nx[n+1] = A x[n] + B u[n]\ny[n] = C x[n] + D u[n]',{name:getattr(discrete,name) for name in ('A','B','C','D')});self.result_tabs.setCurrentIndex(0)
-                self.run('Discretizando modelo…',lambda:model.discretize(step,method),accept)
+                request=StateRequest('discretize',step,method)
+                def accept(execution):
+                    receipt=publish_execution(execution);discrete=execution.result
+                    self.model_actions.set_result(discrete,receipt['result_id'])
+                    coordinates=('\n\nFOH supone que u varía linealmente entre muestras. El estado discreto incorpora el aporte de la entrada del extremo siguiente. Consultá la ayuda antes de comparar estados iniciales.' if method=='foh' and model.states else '')
+                    self.report.set_matrices(f'Modelo discreto {discrete.name}\n\nPeríodo T: {discrete.dt} s\nMétodo: {method_title}\n\nx[n+1] = A x[n] + B u[n]\ny[n] = C x[n] + D u[n]'+coordinates,{name:getattr(discrete,name) for name in ('A','B','C','D')});self.result_tabs.setCurrentIndex(0)
+                self.run('Discretizando modelo…',lambda:run_state(model,request),accept)
             else:
                 input_index=integer_field(self.input_channel)-1;output_index=integer_field(self.output_channel)-1
                 def accept(system):

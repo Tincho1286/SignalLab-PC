@@ -1,0 +1,26 @@
+# Plan y protocolo científico
+
+Los motores nuevos reciben parámetros y modelos validados sin importar Qt. El adaptador de cada herramienta debe compartir la misma operación con la API de Python y la CLI. Cuando una operación agregue productos al proyecto, los resultados se publican juntos tras comprobar cancelación y procedencia. Se conservan los datos fuente y los esquemas anteriores.
+
+| Paquetes | Orden de trabajo | Criterio científico |
+| --- | --- | --- |
+| 01–05 | Simulación, grafos, análisis LTI, control y MIMO sobre los modelos existentes. | Comparar estados, salidas, polos y relojes. Rechazar lazos incompatibles o no acreditados. Verificar Riccati y retroalimentación con oráculos independientes. |
+| 06–10 | Factorizaciones, cálculo, ecuaciones, interpolación y optimización. | Informar residuos, regularidad del problema, límites y motivo de terminación según el método. |
+| 11–14 | EDO, EDP, transformadas y CAS. | Comparar refinamiento, estabilidad y convergencia. Verificar hipótesis y conservar dominios simbólicos. |
+| 15–18, 22 | Intercambio con laboratorios, Workbench, ayuda contextual, demostradores y persistencia. | Reproducir los recorridos con Qt y sin Qt. Conservar dimensiones, unidades, estado, reloj y parámetros. |
+| 19–21, 23–24 | Validación independiente, recursos, robustez, expediente y calificación acumulativa. | Verificar el mismo SHA en Windows y Linux y registrar resultados, regresiones y límites. |
+
+## Oráculos y tolerancias
+
+- **Control y álgebra lineal.** Usar modos diagonales y bloques de Jordan con rangos conocidos, balances analíticos, identidades de factorización y residuos normalizados. En modelos bien condicionados, comparar valores con `rtol 1e-10` y `atol 1e-12`. Para estabilizabilidad y detectabilidad, usar el criterio PBH en los modos fuera del dominio estrictamente estable, incluidos los limítrofes. La tolerancia de rango por defecto es `max(m,n)·eps·σmax` después de reescalar la matriz. Los modos cuya clasificación dependa de la tolerancia se informan explícitamente. [Criterio PBH y oráculos de estado](STATE_MODELS.md)
+- **Simulación y EDO.** Contrastar sistemas escalares y osciladores con solución analítica, y problemas no lineales con soluciones fabricadas. Para orden medido, comparar al menos tres refinamientos en el régimen asintótico y fijar la banda de aceptación por método antes del ensayo. Separar tolerancia del integrador y error global.
+- **EDP.** Comparar condiciones de contorno, residuos y tasas de refinamiento con soluciones fabricadas. Probar el umbral de estabilidad para métodos explícitos y los problemas elípticos con consistencia o unicidad condicionadas.
+- **Métodos numéricos.** Usar polinomios, integrales y raíces de valor conocido, funciones no suaves y problemas sin solución acreditada. Para optimización, medir restricciones y estacionariedad por separado y comprobar el objetivo contra un óptimo conocido cuando lo haya.
+- **Transformadas.** Usar pares exactos, polos repetidos y ejemplos bilaterales con ROCs distintas sobre la misma expresión. Comparar valores con precisión extendida en regiones válidas y comprobar el diagnóstico fuera de ellas.
+- **Recursos.** Estimar antes de admitir datos densos. Medir memoria, tiempo, escalas y latencia de cancelación por perfil. Los agrupamientos cooperativos tienen puntos de comprobación entre llamadas nativas y las reservas representan estimaciones.
+
+NumPy, SciPy y SymPy ya son dependencias acreditadas. Se evaluará mpmath como comparador de precisión extendida, python-control y GNU Octave como contrastes independientes, Slycot como referencia para reducción balanceada y OpenModelica y FMPy como referencias arquitectónicas y de intercambio. Una incorporación como dependencia requiere evidencia científica y validación de distribución.
+
+### Perfil inicial de LQR
+
+El problema nominal de horizonte infinito usa costes hermíticos con Q semidefinida positiva y R definida positiva, sin término cruzado. El motor exige estabilizabilidad de `(A,B)` y detectabilidad respecto de un factor de Q. El perfil limita la dimensión inicial a 64 estados y 64 actuadores y usa una reserva estimada basada en el tamaño del lápiz matricial. Se acepta un residuo normalizado de Riccati de hasta `1e-10`, con una prueba separada de estabilidad del modelo obtenido. Los oráculos escalares son las soluciones positivas de las ecuaciones cuadráticas de continuo y discreto. El oráculo MIMO usa sistemas diagonales analíticos trasladados a coordenadas complejas unitarias. [CARE](https://docs.scipy.org/doc/scipy/reference/generated/scipy.linalg.solve_continuous_are.html) · [DARE](https://docs.scipy.org/doc/scipy/reference/generated/scipy.linalg.solve_discrete_are.html)

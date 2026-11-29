@@ -6,6 +6,14 @@ from .filters import Transfer
 from .resources import ensure_working_set
 from .jobs import checkpoint
 
+DISCRETIZATION_METHODS = {
+    'zoh': 'Retención de orden cero (ZOH)',
+    'bilinear': 'Bilineal (Tustin)',
+    'euler': 'Euler hacia adelante',
+    'backward_diff': 'Euler hacia atrás',
+    'foh': 'Retención de primer orden (FOH)',
+}
+
 @dataclass
 class StateModel:
     A: np.ndarray
@@ -37,9 +45,11 @@ class StateModel:
     def analysis(self,*,details=False):
         n=self.states;ensure_working_set(max(1,n*n*(self.inputs+self.outputs)),live_arrays=10)
         from .state_studies import diagnostic_matrices
+        from .state_modes import modal_coverage
         diagnostic=diagnostic_matrices(self)
         if n==0:
             result=dict(states=0,inputs=self.inputs,outputs=self.outputs,poles=[],controllability_rank=0,observability_rank=0,stability='Sin estados dinámicos',rank_method='SVD con tolerancia numérica estándar')
+            result.update(modal_coverage(self, ()))
             if details:result['diagnostics']=diagnostic
             return result
         with np.errstate(all='ignore'):
@@ -58,6 +68,7 @@ class StateModel:
             controllability_rank=diagnostic['controllability_rank'],observability_rank=diagnostic['observability_rank'],stability=stability,
             rank_method='SVD de la matriz reescalada, con tolerancia max(shape)*sigma_max*eps; depende de escala y condicionamiento',stability_tolerance=float(tolerance) if tolerance is not None else None,
             scope='Estabilidad interna del modelo; no se cancelan modos no controlables o no observables.')
+        result.update(modal_coverage(self, poles))
         if details:result['diagnostics']=diagnostic
         return result
     def response(self,omega,*,normalized=False):
@@ -65,11 +76,17 @@ class StateModel:
         from .state_frequency import response
         return response(self, omega, normalized=normalized)
     def discretize(self,dt,method='zoh'):
+        """Convert a continuous model to a sampled realization.
+
+        FOH assumes linear input between samples. Its discrete coordinates
+        absorb the endpoint contribution, so its initial state must be adjusted.
+        """
         if self.dt is not None:raise ValueError('El modelo ya es discreto.')
         dt=float(dt)
         if not np.isfinite(dt) or dt<=0:raise ValueError('El periodo debe ser positivo y finito.')
-        if method not in ('zoh','bilinear','euler','backward_diff'):raise ValueError('Método de discretización no admitido.')
-        ensure_working_set(max(1,(self.states+self.inputs)**2),live_arrays=16);checkpoint()
+        if method not in DISCRETIZATION_METHODS:raise ValueError('Método de discretización no admitido.')
+        dimension=self.states+(2 if method=='foh' else 1)*self.inputs
+        ensure_working_set(max(1,dimension**2),live_arrays=16);checkpoint()
         if self.states==0:return StateModel(self.A,self.B,self.C,self.D,dt,self.name+' discreto')
         a,b,c,d,_=cont2discrete((self.A,self.B,self.C,self.D),dt,method=method);checkpoint()
         return StateModel(a,b,c,d,dt,self.name+' discreto')

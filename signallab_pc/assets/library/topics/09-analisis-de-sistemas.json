@@ -64,7 +64,7 @@
         ],
         [
           "Cómo interpretar la salida",
-          "El rango de controlabilidad indica cuántas direcciones del estado pueden alcanzarse desde las entradas. El de observabilidad indica cuántas pueden distinguirse a partir de las salidas."
+          "El rango de controlabilidad indica cuántas direcciones del estado pueden alcanzarse desde las entradas. El de observabilidad indica cuántas pueden distinguirse a partir de las salidas. Para estabilizar mediante realimentación, basta con que los modos que no decaen sean controlables. Para que un observador pueda converger, esos modos deben ser observables. El análisis usa el criterio PBH y avisa si el cálculo queda cerca de su tolerancia numérica."
         ],
         [
           "Qué tener en cuenta",
@@ -162,7 +162,7 @@
         ],
         [
           "Cómo preparar el cálculo",
-          "Cargá A, B, C y D continuas, indicá T en segundos y elegí ZOH, Tustin o Euler. El resultado muestra las matrices discretas y queda en Resultados. La entrada continua se conserva para comparar otro período o método."
+          "Cargá A, B, C y D continuas, indicá T en segundos y elegí ZOH, FOH, Tustin o Euler. El resultado muestra las matrices discretas y queda en Resultados. La entrada continua se conserva para comparar otro período o método."
         ],
         [
           "Cómo interpretar la salida",
@@ -170,7 +170,7 @@
         ],
         [
           "Qué tener en cuenta",
-          "ZOH supone entrada constante por intervalo. Tustin y Euler usan otras aproximaciones y pueden cambiar la interpretación de los estados iniciales. Reutilizar o exportar conserva el último resultado calculado aunque se hayan editado los campos. Cambiar T requiere un nuevo cálculo."
+          "ZOH supone entrada constante por intervalo. FOH supone entrada lineal entre muestras. La realización FOH usa q[n] = x(nT) − Γ₁u[n], donde Γ₁ es la integral de exp(A·(T−τ))·B·τ/T entre 0 y T. Para comparar con el modelo continuo, inicializá q[0] = x(0) − Γ₁u[0]. Por ejemplo, en dx/dt = Bu, Γ₁ = BT/2. Tustin y Euler usan otras aproximaciones y pueden cambiar la interpretación de los estados iniciales. Cambiar T requiere un nuevo cálculo."
         ],
         [
           "Indeterminaciones y valores por continuidad",

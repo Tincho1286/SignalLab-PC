@@ -1,0 +1,36 @@
+# Análisis y discretización de modelos de estado
+
+`StateModel` conserva matrices complejas, orientación salida × entrada, estado inicial y reloj. El tiempo de un modelo discreto se expresa mediante su período en segundos. El análisis describe la dinámica interna. Una transferencia reducida puede conservar la respuesta de un canal y ocultar modos internos.
+
+## Cobertura de los modos que no decaen
+
+El criterio PBH mide el rango por modo de `[λI−A, B]` y de `[(λI−A)ᵀ, Cᵀ]`. Un rango completo en todos los modos no decrecientes permite estabilizar mediante realimentación o construir un observador convergente, respectivamente. En continuo la frontera es Re λ = 0 y en discreto es |λ| = 1. Los modos estrictamente estables pueden quedar fuera del alcance de las entradas o salidas.
+
+La clasificación es numérica. Se reescala la matriz de cada prueba y se compara su menor valor singular con `max(m,n)·eps·σmax`. Los casos cercanos al umbral se marcan como indeterminados. Una deficiencia sobre un polo cercano a la frontera con signo numérico incierto tampoco acredita la clasificación. El perfil preliminar de PBH admite hasta 64 estados. En modelos de mayor orden se conservan los diagnósticos históricos junto con el aviso. [Stanford EE 363, subespacios invariantes y criterio PBH](https://ee363.stanford.edu/archive/lectures/inv-sub.pdf)
+
+## Retención de primer orden
+
+FOH modela una entrada lineal entre cada par de muestras. Si `Γ₀` y `Γ₁` son los pesos matriciales de los extremos de un intervalo, el estado físico evoluciona como `x[k+1] = Ad x[k] + Γ₀u[k] + Γ₁u[k+1]`. La realización discreta usa `q[k] = x[k] − Γ₁u[k]`, con `Bd = Γ₀ + AdΓ₁` y `Dd = D + CΓ₁`. Aquí `Γ₁ = ∫₀ᵀ exp(A(T−τ)) B τ/T dτ`. Para un integrador `Γ₁ = BT/2`. La comparación de estados iniciales requiere esa transformación. [SciPy, métodos de discretización](https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.cont2discrete.html)
+
+## API y CLI
+
+```python
+from signallab_pc.state_application import StateRequest, run_state, store_state
+
+request = StateRequest("discretize", period_s=0.125, method="foh")
+execution = run_state(model, request)
+receipt = store_state(project, execution)
+discrete_model = project.get(receipt["result_id"])
+```
+
+Para el análisis se usa `StateRequest("analysis")`. Las dos operaciones aceptan un `ExecutionContext` para memoria estimada, plazo y cancelación. El proyecto agrega los productos en una transacción e identifica valores y parámetros mediante huellas. La procedencia y el reloj se comprueban al reabrir una sesión.
+
+La solicitud equivalente para la CLI es `{"schema": 1, "operation": "discretize", "period_s": 0.125, "method": "foh"}`. Guardala como `request.json` y usá el ID del modelo dentro de una sesión.
+
+```text
+python -m signallab_pc state --session entrada.json --record ID --request request.json --output resultado.json
+```
+
+## Primera evidencia
+
+En Windows se ejecutó `python -B -X utf8 -m unittest discover -s tests -p 'test_state*.py'` con 36 pruebas aprobadas. El oráculo de FOH integra una entrada lineal compleja en un modelo MIMO. Los oráculos de PBH incluyen modos diagonales estables e inestables, un bloque de Jordan y un polo casi sobre la frontera. La prueba de la CLI confirma que ejecuta sin importar Qt. También se verifica la reapertura, el rechazo por presupuesto y la cancelación antes del commit. Aprobó el lote de 37 regresiones de `test_toolbox` y `test_math_lti_workflows`. Este incremento todavía requiere la matriz acumulativa de candidato.

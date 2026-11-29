@@ -70,6 +70,18 @@ class Interface(unittest.TestCase):
         p=self.panel('analysis');p.set_model(StateModel([[-1]],[[1]],[[2]],[[0]]));p.calculate();self.assertEqual(self.errors,[]);self.assertEqual(p.diagnostics.model.values.shape,(1,1));q=p.coordinate_study;q.field.setText('2');q.initial.setText('4');q.calculate();self.assertEqual(self.errors,[]);assert_allclose(q.result['numeric_initial'],[2]);self.assertTrue(q.actions.isEnabled());self.assertEqual(calculation_buttons(p),[p.calculate_button]);q.initial.setText('8');self.assertIn('modificados',q.state.text());assert_allclose(q.result['numeric_initial'],[2])
     def test_equilibrium_family_and_incompatibility_update_the_simulation_action(self):
         p=self.panel('analysis');p.set_model(StateModel([[0]],[[1]],[[1]],[[0]]));p.calculate();e=p.equilibrium_study;e.field.setText('0');e.calculate();self.assertEqual(self.errors,[]);self.assertEqual(e.result['kind'],'family');self.assertTrue(e.simulation.isEnabled());e.field.setText('1');e.calculate();self.assertEqual(e.result['kind'],'inconsistent');self.assertFalse(e.simulation.isEnabled());self.assertIn('Sin equilibrio',e.report.toPlainText())
+    def test_foh_selector_calls_the_shared_discretization_and_keeps_the_model_reusable(self):
+        panel = self.panel('discretize')
+        panel.set_model(StateModel([[0]], [[2]], [[3]], [[0]]))
+        panel.step.setText('1/4')
+        panel.method.setCurrentIndex(panel.method.findData('foh'))
+        panel.calculate()
+        self.assertEqual(self.errors, [])
+        self.assertIn('FOH', panel.report.toPlainText())
+        result = self.host.project.get(self.host.project.headers('state_space')[-1]['id'])
+        self.assertEqual(result.dt, .25)
+        assert_allclose(result.B, [[.5]])
+        assert_allclose(result.D, [[.75]])
     def test_simulation_views_select_typed_outputs_states_and_inputs(self):
         p=self.panel('simulation');p.set_model(StateModel([[.5]],[[1]],[[1]],[[0]],.1));p.initial.setText('2');source=p.inputs.field(0);source.mode.setCurrentIndex(1);source.samples.setText('1,0,0');source.origin.setText('-3');p.decompose.setChecked(True);p.calculate();self.assertEqual(self.errors,[]);v=p.simulation_results;self.assertEqual(v.component.count(),3)
         self.assertEqual(len(self.host.project.headers('signal')),10)
