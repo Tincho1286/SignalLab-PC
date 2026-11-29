@@ -168,6 +168,7 @@ class SamplingPanel(QWidget):
     def fixed(self):
         args = self.fixed_value.text(), integer_field(self.integer_bits), integer_field(self.fractional_bits), ["round", "truncate"][self.fixed_method.currentIndex()]
         def accept(result):
+            from .precision import binary_point
             remember=getattr(self.owner,"_remember_calculation",None)
             if remember:remember(result)
             labels = {"format": "Formato", "input": "Entrada exacta", "represented_exact": "Valor representado exacto",
@@ -175,7 +176,7 @@ class SamplingPanel(QWidget):
                       "lsb_exact": "LSB", "minimum_exact": "Mínimo", "maximum_exact": "Máximo",
                       "total_error_exact": "Error total entrada−salida", "saturation_error_exact": "Error de saturación",
                       "conversion_error_exact": "Error de conversión", "rounding": "Método"}
-            self.report.setPlainText("\n\n".join(f"{labels[key]}: {value}" for key, value in result.items()))
+            self.report.setPlainText("\n\n".join(f"{labels[key]}: {binary_point(value,args[1]) if key=='binary_twos_complement' else value}" for key, value in result.items()))
         self._job("Calculando representación exacta…", lambda: sampling.fixed_point(*args), accept)
 
     def save_report(self):

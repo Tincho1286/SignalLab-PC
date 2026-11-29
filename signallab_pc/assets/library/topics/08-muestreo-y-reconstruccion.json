@@ -251,11 +251,11 @@
         ],
         [
           "Formatos y redondeo",
-          "En punto fijo Q, los bits enteros incluyen el signo. Se usa complemento a dos con el redondeo o truncamiento elegido. Los coeficientes Q saturan al salir del rango y a[0]=1 permanece implícito. En ejecución, podés ampliar el acumulador y elegir saturación o desborde cíclico. IEEE 754 redondea al valor más cercano con empates al par. La representación escalar distingue subnormales y cero con signo. La simulación incluye subnormales y detiene el cálculo si un resultado flotante se desborda."
+          "En punto fijo IQ, los bits enteros incluyen el signo. Se usa complemento a dos con el redondeo o truncamiento elegido. Los coeficientes IQ saturan al salir del rango y a[0]=1 permanece implícito. En ejecución, podés ampliar el acumulador y elegir saturación o desborde cíclico. IEEE 754 redondea al valor más cercano con empates al par. La representación escalar distingue subnormales y cero con signo. La simulación incluye subnormales y detiene el cálculo si un resultado flotante se desborda."
         ],
         [
           "Aritmética de punto fijo",
-          "Elegí la operación y el formato del resultado. En Q, los bits enteros incluyen el signo. En UQ se almacenan valores sin signo y podés usar cero bits enteros. Con F bits fraccionarios, el valor es código × 2⁻ᶠ y la resolución es 2⁻ᶠ. Cada operando admite una fracción, un decimal exacto o un patrón con prefijo 0b o 0x. Si un operando no entra exactamente en su formato, usá Convertir para decidir el redondeo antes de operar. En MAC, podés conservar el producto exacto o convertirlo a su propio formato antes de sumar; el acumulador y la salida tienen conversiones separadas."
+          "Elegí la operación y el formato del resultado. En IQ, los bits enteros incluyen el signo. En UIQ se almacenan valores sin signo y podés usar cero bits enteros. Con F bits fraccionarios, el valor es código × 2⁻ᶠ y la resolución es 2⁻ᶠ. Cada operando admite una fracción, un decimal exacto o un patrón con prefijo 0b o 0x. Si un operando no entra exactamente en su formato, usá Convertir para decidir el redondeo antes de operar. En MAC, podés conservar el producto exacto o convertirlo a su propio formato antes de sumar; el acumulador y la salida tienen conversiones separadas."
         ],
         [
           "Ejemplo de conversión",
@@ -267,7 +267,7 @@
         ],
         [
           "Medidas del registro",
-          "El error es la muestra cuantizada menos la entrada escalada. El sesgo es su media y el error cuadrático medio es la media de su cuadrado. La SNR compara la potencia de la entrada escalada con la potencia del error. Si ambas son cero, la SNR queda indefinida. Para comprobar el cálculo, usá −0.125, 0.375, 0.625 y 1.125 en Q(1,2), con empate al par y saturación. Se obtienen los códigos 0, 2, 2 y 3, con un desborde y error cuadrático medio de 3/64. El histograma describe el registro observado. Para comparar distribuciones se normaliza por el mayor error absoluto de cada perfil."
+          "El error es la muestra cuantizada menos la entrada escalada. El sesgo es su media y el error cuadrático medio es la media de su cuadrado. La SNR compara la potencia de la entrada escalada con la potencia del error. Si ambas son cero, la SNR queda indefinida. Para comprobar el cálculo, usá −0.125, 0.375, 0.625 y 1.125 en I1Q2, con empate al par y saturación. Se obtienen los códigos 0, 2, 2 y 3, con un desborde y error cuadrático medio de 3/64. El histograma describe el registro observado. Para comparar distribuciones se normaliza por el mayor error absoluto de cada perfil."
         ],
         [
           "Realización con formatos por etapa",
@@ -275,7 +275,7 @@
         ],
         [
           "Localizar desbordes y ciclos límite",
-          "El formato base se usa en las etapas cuyos campos dejás vacíos en Opciones avanzadas. Podés convertir cada producto y cada suma, o conservar esos valores exactos hasta almacenar un estado o una salida. Para reproducir un ciclo, usá H(z)=1/(1+0.75 z⁻¹), entrada cero, forma directa II, Q(2,2) y estado inicial 1/4. Con esos valores el estado alterna entre −1/4 y 1/4. El filtro lineal tiene un polo de módulo 0.75. El informe describe por separado ese polo y el ciclo observado en la ejecución cuantizada."
+          "El formato base se usa en las etapas cuyos campos dejás vacíos en Opciones avanzadas. Podés convertir cada producto y cada suma, o conservar esos valores exactos hasta almacenar un estado o una salida. Para reproducir un ciclo, usá H(z)=1/(1+0.75 z⁻¹), entrada cero, forma directa II, I2Q2 y estado inicial 1/4. Con esos valores el estado alterna entre −1/4 y 1/4. El filtro lineal tiene un polo de módulo 0.75. El informe describe por separado ese polo y el ciclo observado en la ejecución cuantizada."
         ],
         [
           "Respuesta, polos y escala de error",

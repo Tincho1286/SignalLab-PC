@@ -48,7 +48,7 @@ def main(argv):
     options.add_argument('--session',type=Path,help='Proyecto con el resultado a exportar.')
     options.add_argument('--input',type=Path,help='Archivo portable de códigos a convertir.')
     parser.add_argument('--record',help='Identificador del resultado dentro de la sesión.')
-    parser.add_argument('--word-format',type=Path,help='Formato Q o UQ en JSON para cuantizar una transferencia.')
+    parser.add_argument('--word-format',type=Path,help='Formato IQ o UIQ en JSON para cuantizar una transferencia.')
     parser.add_argument('--overflow',choices=('saturate','wrap','error'),default='saturate')
     parser.add_argument('--byte-order',choices=('little','big'))
     parser.add_argument('--vector',help='Seleccionar un vector para exportar.')

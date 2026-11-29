@@ -10,6 +10,21 @@ from signallab_pc.resources import ResourceLimitError
 
 
 class FixedPointTests(unittest.TestCase):
+    def test_binary_point_and_iq_names_preserve_exact_patterns(self):
+        signed=Encoding('fixed',2,14)
+        all_ones=FixedWord.from_pattern(signed,'0b11.11111111111111')
+        self.assertEqual(signed.name,'I2Q14')
+        self.assertEqual(all_ones.code,-1)
+        self.assertEqual(all_ones.binary_display,'11.11111111111111')
+        self.assertEqual(all_ones.binary,'1'*16)
+        with self.assertRaisesRegex(ValueError,'punto binario'):
+            FixedWord.from_pattern(signed,'0b1.111111111111111')
+        unsigned=Encoding('fixed',0,4,signed=False)
+        self.assertEqual(unsigned.name,'UI0Q4')
+        self.assertEqual(FixedWord.from_pattern(unsigned,'0b.1010').value,Fraction(5,8))
+        whole=Encoding('fixed',4,0)
+        self.assertEqual(FixedWord.from_pattern(whole,'0b1010.').binary_display,'1010.')
+
     def test_grid_cast_policies_include_ties_on_both_sides_of_zero(self):
         rounding = {
             'floor': math.floor,

@@ -8,8 +8,8 @@
       "summary": "Elegí el formato de salida y cargá los operandos exactos.",
       "when": {"study": 3},
       "blocks": [
-        ["Formato", "Q incluye el signo entre los bits enteros. UQ usa todos los bits para la magnitud. Con F bits fraccionarios el código representa código × 2⁻ᶠ."],
-        ["Patrones y conversiones", "Para leer un patrón usá 0b o 0x. Para convertir un decimal o fracción elegí Convertir. La operación redondea antes de aplicar saturación, wraparound o rechazo."],
+        ["Formato", "I2Q14 usa dos bits enteros, incluido el signo, y catorce fraccionarios. El punto separa ambos grupos, por ejemplo 11.11111111111111. UIQ designa palabras sin signo."],
+        ["Patrones y conversiones", "Para leer un patrón usá 0b o 0x. En binario podés incluir el punto, por ejemplo 0b11.11111111111111. Para convertir un decimal o fracción elegí Convertir. La operación redondea antes de aplicar saturación, wraparound o rechazo."],
         ["MAC", "El producto puede mantener toda su precisión o convertirse. Después se suma al acumulador y se convierte una vez al formato de salida."]
       ],
       "references": [["Aritmética de punto fijo de Arm", "https://arm-software.github.io/CMSIS-DSP/latest/group__BiquadCascadeDF1.html"]],

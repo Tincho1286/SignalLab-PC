@@ -121,7 +121,7 @@ class FixedRequest:
 
 def _cast_document(result):
     word = result.word
-    return {**word_document(word), 'binary': word.binary, 'code': str(word.code),
+    return {**word_document(word), 'binary': word.binary, 'binary_display': word.binary_display, 'code': str(word.code),
             'raw_code': hex(result.raw_code) if result.raw_code.bit_length() >= _RAW_HEX_THRESHOLD_BITS else str(result.raw_code),
             'value': ratio_text(word.value), 'overflow': result.overflow}
 

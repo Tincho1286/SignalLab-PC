@@ -27,23 +27,25 @@ def origin_description(zeros,poles):
     return 'Origen (0, 0): '+', '.join(parts) if parts else ''
 
 
+def root_offsets(values, polar=False):
+    values=np.asarray(values,dtype=complex)
+    if polar:
+        # The center has one coordinate regardless of the undefined angle.
+        return np.column_stack((np.where(values==0,0,np.mod(np.angle(values),2*np.pi)),np.abs(values)))
+    return np.column_stack((values.real,values.imag))
+
+
 def draw_root_markers(axis,zeros=(),poles=(),*,polar=False):
     axis._signallab_plane=True;axis._signallab_plane_label='Plano polar · θ (rad), r' if polar else 'Plano complejo · Re, Im'
     zeros=np.asarray(zeros,dtype=complex).reshape(-1);poles=np.asarray(poles,dtype=complex).reshape(-1)
     axis.set_axisbelow(True)
     if polar:axis.set_rorigin(0)
-    def coordinates(values):
-        if polar:
-            # The angle of zero is undefined. Every angle at r=0 is the center;
-            # use one consistent display coordinate without shifting the root.
-            return np.where(values==0,0,np.mod(np.angle(values),2*np.pi)),np.abs(values)
-        return values.real,values.imag
     artists=[]
     if zeros.size:
-        artists.append(axis.scatter(*coordinates(zeros),marker='o',s=np.where(zeros==0,144,96),
+        artists.append(axis.scatter(*root_offsets(zeros,polar).T,marker='o',s=np.where(zeros==0,144,96),
             facecolors=C['panel'],edgecolors=C['blue'],linewidths=1.8,zorder=7,label='Ceros'))
     if poles.size:
-        artists.append(axis.scatter(*coordinates(poles),marker='x',s=np.where(poles==0,100,76),
+        artists.append(axis.scatter(*root_offsets(poles,polar).T,marker='x',s=np.where(poles==0,100,76),
             color=C['amber'],linewidths=1.8,zorder=8,label='Polos'))
     description=origin_description(zeros,poles)
     if description:

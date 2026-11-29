@@ -59,9 +59,9 @@ class FixedControls(QWidget):
             group = QGroupBox(title)
             settings = _form(group)
             value = self.fields[prefix + '_value'] = QLineEdit(default)
-            value.setPlaceholderText('1/2, 0.5, 0b00100000 o 0x20')
+            value.setPlaceholderText('1/2, 0.5, 0b00.100000 o 0x20')
             value.setAccessibleName(title)
-            value.setToolTip('Ingresá un decimal, una fracción o un patrón con prefijo 0b o 0x.')
+            value.setToolTip('Ingresá un decimal, una fracción o un patrón con prefijo 0b o 0x. El punto binario separa los bits enteros de los fraccionarios.')
             settings.addRow('Valor o patrón', value)
             self.operand_groups.append(group)
             self.values.append((prefix, value))
@@ -92,13 +92,13 @@ class FixedControls(QWidget):
         self._update()
 
     def _add_format(self, form, prefix, integer, fraction, *, rounding=False):
-        signed = self.fields[prefix + '_signed'] = _choices((('Con signo · Q', True), ('Sin signo · UQ', False)))
+        signed = self.fields[prefix + '_signed'] = _choices((('Con signo · IQ', True), ('Sin signo · UIQ', False)))
         integer_field_widget = self.fields[prefix + '_integer'] = QLineEdit(str(integer))
         fraction_field = self.fields[prefix + '_fraction'] = QLineEdit(str(fraction))
         form.addRow('Representación', signed)
         form.addRow('Bits enteros', integer_field_widget)
         form.addRow('Bits fraccionarios', fraction_field)
-        integer_field_widget.setToolTip('En Q este valor incluye el bit de signo. En UQ puede ser cero.')
+        integer_field_widget.setToolTip('En IQ este valor incluye el bit de signo. En UIQ puede ser cero.')
         if rounding:
             selector = self.fields[prefix + '_rounding'] = _choices(_ROUNDINGS)
             form.addRow('Redondeo', selector)

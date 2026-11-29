@@ -1019,7 +1019,7 @@ class ToolPage(QWidget):
                 2:('Cambiá la cantidad de muestras de una secuencia con el método indicado.',('Secuencia','Cambio de tasa','Nueva secuencia')),
                 3:('Estimá valores entre muestras. La reconstrucción usa el registro finito y no recupera información perdida por aliasing.',('Muestras','Interpolación','Señal estimada')),
                 4:('Aproximá las amplitudes a niveles discretos y medí el error de cuantización.',('Amplitudes','Cuantizar','Niveles y SNR')),
-                5:('Distribuí los bits entre signo, parte entera y fraccionaria para representar un número.',('Número','Formato Q','Valor y error')),
+                5:('Distribuí los bits entre signo, parte entera y fraccionaria para representar un número.',('Número','Formato IQ','Valor y error')),
             }
             purpose,stages=descriptions[index];form.insertRow(0,ToolGuide(purpose,stages))
             if index==0:

@@ -4,7 +4,7 @@ En el escritorio, abrí **Formatos y ejecución** y elegí **Aritmética de punt
 
 ## Ejemplo A. Convertir un empate
 
-El ingreso 3/16 en Q(2,3) con redondeo al par produce 1/4, código 2 y patrón binario 00010. La palabra tiene cinco bits porque el signo está incluido en los dos bits enteros. Con 5/16, el redondeo al par sigue dando 1/4 y el redondeo de empates lejos de cero produce 3/8.
+El ingreso 3/16 en `I2Q3` con redondeo al par produce 1/4, código 2 y patrón binario `00.010`. La palabra tiene cinco bits porque el signo está incluido en los dos bits enteros. Con 5/16, el redondeo al par sigue dando 1/4 y el redondeo de empates lejos de cero produce 3/8.
 
 ```python
 from fractions import Fraction
@@ -49,7 +49,7 @@ El comando devuelve el identificador del registro y la huella SHA-256 de la soli
 | `shift` | Una palabra y un entero `bits`. Un valor negativo divide por una potencia de dos |
 | `mac` | Tres palabras en orden A, B y acumulador inicial. El formato opcional `product` convierte el producto antes de sumar |
 
-Cada palabra de la solicitud se expresa como `{"format": {...}, "pattern": "0b00010"}`, con el mismo objeto de formato usado en `output`. Se aceptan prefijos `0b` y `0x`. Para conservar precisión, `value` es una cadena que contiene un entero, un decimal o una fracción exacta. Una entrada decimal del escritorio para A o B tiene que poder guardarse exactamente en el formato de ese operando.
+Cada palabra de la solicitud se expresa como `{"format": {...}, "pattern": "0b00.010"}`, con el mismo objeto de formato usado en `output`. En binario se admite el patrón con punto o todos los bits juntos. Con `0x` se usan dígitos hexadecimales. El resultado JSON conserva el patrón compacto en `binary` y lo presenta con punto en `binary_display`. Para conservar precisión, `value` es una cadena que contiene un entero, un decimal o una fracción exacta. Una entrada decimal del escritorio para A o B tiene que poder guardarse exactamente en el formato de ese operando.
 
 El informe de MAC distingue el desborde del producto, el del acumulador y el de la conversión final. La política `error` interrumpe la operación en el primer desborde. La política `wrap` usa congruencia módulo 2 elevado a la longitud de la palabra. `saturate` usa el extremo representable correspondiente.
 

@@ -37,7 +37,7 @@ class CICStage:
     def __post_init__(self):
         if (not isinstance(self.plan,CICPlan) or not isinstance(self.encoding,Encoding)
                 or self.encoding.kind!='fixed' or self.encoding.width>128 or type(self.normalize) is not bool):
-            raise ValueError('El CIC necesita un formato Q o UQ de entrada de hasta 128 bits.')
+            raise ValueError('El CIC necesita un formato IQ o UIQ de entrada de hasta 128 bits.')
 
     def document(self):
         return {'kind':'cic','plan':self.plan.document(),'encoding':format_document(self.encoding),

@@ -116,7 +116,7 @@ class CourseToolsPanel(QWidget):
                     check=QCheckBox(label);check.setChecked(name in ('kaiser','hann','hamming'));self.fields['compare_'+name]=check;options.addWidget(check,position//2,position%2)
                 form.addRow('Ventanas a comparar',self.fir_window_options)
                 field('common_length','Longitud común L (coeficientes)','65')
-                field('comparison_fractional_bits','Bits fraccionarios de los coeficientes Q','14')
+                field('comparison_fractional_bits','Bits fraccionarios de los coeficientes IQ','14')
                 self.window_length_note=QLabel();self.window_length_note.setWordWrap(True);form.addRow(self.window_length_note)
                 def update_window_length(*_):
                     mode=self.fields['comparison_mode'].currentData();comparing=mode!='single';is_kaiser=self.fields['window'].currentData()=='kaiser'

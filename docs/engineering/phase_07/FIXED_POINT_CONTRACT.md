@@ -1,6 +1,6 @@
 # Contrato de aritmética de punto fijo
 
-`Q(m,n)` tiene `W=m+n` bits. En el formato con signo, `m` incluye el bit de signo y debe ser al menos 1. En `UQ(m,n)`, `m` puede ser cero si `n>0`. Un código entero `k` representa exactamente `k·2⁻ⁿ`. Los códigos admitidos son `−2^(W−1)…2^(W−1)−1` con signo y `0…2^W−1` sin signo. Los patrones negativos se leen en complemento a dos. Por ejemplo, en Q(1,3), `0b1100` representa −4 códigos y el valor −1/2.
+`ImQn` tiene `W=m+n` bits. En el formato con signo, `m` incluye el bit de signo y debe ser al menos 1. En `UImQn`, `m` puede ser cero si `n>0`. Un código entero `k` representa exactamente `k·2⁻ⁿ`. Los códigos admitidos son `−2^(W−1)…2^(W−1)−1` con signo y `0…2^W−1` sin signo. Los patrones negativos se leen en complemento a dos. Por ejemplo, en `I1Q3`, `1.100` representa −4 códigos y el valor −1/2.
 
 Una operación alinea operandos o produce un resultado racional exacto. El formato de destino determina primero el redondeo de `valor·2^n` y, después, su política de overflow. El significado de un desborde es un código redondeado fuera del rango entero. En el estudio histórico de representación, el indicador «saturado» sigue identificando el recorte de la entrada previo al redondeo.
 

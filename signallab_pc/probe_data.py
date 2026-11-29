@@ -1,4 +1,5 @@
 """Read plotted points without interpolation or changes to scientific data."""
+from bisect import bisect_left
 from dataclasses import dataclass
 import numpy as np
 from matplotlib.container import StemContainer
@@ -22,6 +23,7 @@ class Trace:
     spatial:bool=False
 
     def __post_init__(self):
+        self._spatial_view=None
         self.valid=np.flatnonzero(np.isfinite(self.x))
         self.sorted_x=self.x[self.valid]
         difference=np.diff(self.sorted_x)
@@ -60,10 +62,12 @@ class Trace:
             coordinates,values=curve
             descending=coordinates[-1]<coordinates[0];ordered=coordinates[::-1] if descending else coordinates
             base=getattr(self.axis,'_signallab_index_origin',0)
-            lookup=ordered-base if base else ordered
-            if x<lookup[0] or x>lookup[-1]:return None
-            where=int(np.searchsorted(lookup,x));ids=[i for i in (where-1,where) if 0<=i<len(lookup)]
-            index=min(ids,key=lambda i:abs((int(lookup[i]) if lookup.dtype.kind in 'iu' else float(lookup[i]))-x));index=len(coordinates)-1-index if descending else index
+            native=int if ordered.dtype.kind in 'iu' else float
+            def position(value):return native(value)-base
+            if x<position(ordered[0]) or x>position(ordered[-1]):return None
+            where=bisect_left(ordered,x,key=position) if base else int(np.searchsorted(ordered,x))
+            ids=[i for i in (where-1,where) if 0<=i<len(ordered)]
+            index=min(ids,key=lambda i:abs(position(ordered[i])-x));index=len(coordinates)-1-index if descending else index
             return int(coordinates[index]) if coordinates.dtype.kind in 'iu' else float(coordinates[index]),float(values[index])
         if self.sample_source is not None:
             source, _ = self.sample_source
@@ -81,13 +85,8 @@ class Trace:
         if self.spatial:
             # Scatter and complex-plane loops require a 2-D screen distance.
             if y is None:return None
-            ids=self.valid[np.isfinite(self.y[self.valid])]
-            if not ids.size:return None
-            points=self.axis.transData.transform(np.column_stack((self.x[ids],self.y[ids])))
-            target=self.axis.transData.transform((x,y));distance=np.sum((points-target)**2,axis=1)
-            good=np.isfinite(distance)
-            if not good.any():return None
-            index=ids[np.flatnonzero(good)[np.argmin(distance[good])]]
+            index=self.spatial_index(x,y)
+            if index is None:return None
         else:
             if self.valid.size>1 and not self.sorted_x[0]<=x<=self.sorted_x[-1]:return None
             where=int(np.searchsorted(self.sorted_x,x));candidates=[i for i in (where-1,where) if 0<=i<len(self.valid)]
@@ -95,6 +94,37 @@ class Trace:
         base=getattr(self.axis,'_signallab_index_origin',None)
         coordinate=float(self.x[index]) if base is None else base+int(round(self.x[index]))
         return coordinate,float(self.y[index])
+
+    def spatial_index(self,x,y):
+        axis=self.axis
+        target=axis.transData.transform((x,y))
+        if not np.isfinite(target).all():return None
+        # The index lives in pixel space so zoom, resize, or a different scale
+        # must rebuild it. A fresh Trace is created when the source data changes.
+        view=(axis.get_xlim(),axis.get_ylim(),axis.bbox.bounds,axis.get_xscale(),axis.get_yscale(),
+              tuple(axis.transData.get_affine().get_matrix().flat))
+        if self._spatial_view!=view:
+            ids=self.valid[np.isfinite(self.y[self.valid])]
+            points=axis.transData.transform(np.column_stack((self.x[ids],self.y[ids])))
+            finite=np.isfinite(points).all(axis=1)
+            self._ids,self._points=ids[finite],points[finite]
+            self._tree=None
+            if len(self._ids)>=512:
+                from scipy.spatial import cKDTree
+                self._tree=cKDTree(self._points)
+            self._spatial_view=view
+        if not len(self._ids):return None
+        if self._tree is None:
+            indices=np.arange(len(self._ids))
+        else:
+            distance,index=self._tree.query(target,k=2)
+            if not np.isfinite(distance[0]):return None
+            if distance[0]!=distance[1]:return self._ids[index[0]]
+            # Preserve the original sample order for exact distance ties.
+            indices=np.sort(self._tree.query_ball_point(target,np.nextafter(distance[0],np.inf)))
+        offsets=self._points[indices]-target
+        distance=np.sum(offsets*offsets,axis=1)
+        return self._ids[indices[np.argmin(distance)]]
 
 
 class PlanePointer:

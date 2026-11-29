@@ -107,6 +107,9 @@ class GuidedExampleTests(DesktopSessionFixture):
 
     def exact_word(self,panel,project,records):
         self.assertEqual(project.get(panel.result_id)['output']['binary'],'00010')
+        self.assertEqual(project.get(panel.result_id)['output']['binary_display'],'00.010')
+        self.assertIn('I2Q3',panel.report.toPlainText())
+        self.assertIn('00.010',panel.report.toPlainText())
 
     def fixed_fir(self,panel,project,records):
         self.assertEqual(project.get(panel.result_id)['output_codes'],[4,8,4,0])

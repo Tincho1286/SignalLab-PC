@@ -1,6 +1,6 @@
 """Edición directa del plano de polos y ceros sobre el lienzo existente."""
 import numpy as np
-from .pole_zero_marks import draw_root_markers
+from .pole_zero_marks import draw_root_markers, root_offsets
 from PySide6.QtWidgets import QWidget,QHBoxLayout,QVBoxLayout,QComboBox,QCheckBox,QLabel,QPushButton
 from .systems_panel import parse_list,list_text
 
@@ -89,12 +89,17 @@ class PoleZeroEditor(QWidget):
         toolbar=getattr(self.panel.canvas,'toolbar',None)
         if toolbar and toolbar.mode:return
         if event.name in ('axes_leave_event','figure_leave_event') or event.inaxes is None:
-            self._inside=False;self.panel.canvas.unsetCursor();return
-        self._inside=True;self.refresh_cursor()
+            if self._inside:
+                self._inside=False;self.panel.canvas.unsetCursor()
+            return
+        if not self._inside:
+            self._inside=True;self.refresh_cursor()
     def dirty(self,*_):
         callback=getattr(self.context,'on_design_dirty',None)
         if callback:callback()
-    def data(self):return [list(parse_list(self.panel.fields[key].text(),True)) for key in ('zeros','poles')]
+    def data(self):
+        if self.drag is not None:return self.drag[0]
+        return [list(parse_list(self.panel.fields[key].text(),True)) for key in ('zeros','poles')]
     def write(self,data):
         from .coefficient_editor import split_coefficients
         for key,values in zip(('zeros','poles'),data):
@@ -151,10 +156,17 @@ class PoleZeroEditor(QWidget):
         elif inserted and not value.imag:
             data[kind].pop(pair);pair=None;self.drag=(data,kind,index,pair,False)
         if pair is not None:data[kind][pair]=value.conjugate()
-        self.write(data);self.redraw(preserve=True)
+        marker=self.root_markers[kind]
+        values=np.asarray(data[kind],dtype=complex)
+        marker.set_offsets(root_offsets(values,event.inaxes.name=='polar'))
+        at_zero,size=(100,76) if kind else (144,96)
+        marker.set_sizes(np.where(values==0,at_zero,size))
+        self.panel.canvas.draw_idle()
     def release(self,event):
         if self.drag is None:return
-        self.drag=None;self.submit()
+        data=self.drag[0]
+        self.drag=None
+        self.write(data);self.redraw(preserve=True);self.submit()
     def manual(self,*_):
         if self.busy():return
         self.dirty();self.redraw(preserve=False)
@@ -169,10 +181,10 @@ class PoleZeroEditor(QWidget):
             if previous is not None and getattr(previous,'_signallab_editor_owner',None) is self and (previous.name=='polar')==polar:limits=(previous.get_xlim(),previous.get_ylim())
             elif self._saved_view is not None and (self._saved_view[0]=='polar')==polar:limits=self._saved_view[1]
         self.panel.figure.clear();polar=self.coordinates.currentIndex()==1;axis=self.panel.figure.add_subplot(111,projection='polar' if polar else None)
+        self.root_markers=dict(zip((kind for kind,values in enumerate(data) if values),draw_root_markers(axis,*data,polar=polar),strict=True))
         if polar:
             from matplotlib.ticker import FuncFormatter
             from .signal_plot import _pi_label
-            draw_root_markers(axis,*data,polar=True)
             angle=np.linspace(0,2*np.pi,361)
             if self.panel.domain.currentIndex()==0:axis.plot(angle,np.ones_like(angle),'--',color='#667b97',label='Círculo unidad')
             axis.xaxis.set_major_formatter(FuncFormatter(_pi_label));axis.set_title('Plano polar · radio = módulo · ángulo en radianes',pad=24)
@@ -181,7 +193,6 @@ class PoleZeroEditor(QWidget):
             axis.format_coord=lambda theta,r:f'r = {r:.6g} · θ = {_pi_label(theta)} rad · {r*np.exp(1j*theta):.6g}'
             if limits:axis.set_xlim(limits[0]);axis.set_ylim(limits[1])
             self.finish_redraw();return
-        draw_root_markers(axis,*data)
         if self.panel.domain.currentIndex()==0:
             angle=np.linspace(0,2*np.pi,361);axis.plot(np.cos(angle),np.sin(angle),'--',color='#667b97')
         axis.axvline(0,color='#667b97',linewidth=.7);axis.axhline(0,color='#667b97',linewidth=.7)

@@ -1,13 +1,14 @@
 """Linked A/B data cursors, with a separate readable measurement table."""
-import time
 from collections import Counter
 import numpy as np
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QActionGroup, QColor, QIcon, QPixmap
+from PySide6.QtCore import QRect, Qt, QTimer
+from PySide6.QtGui import QActionGroup, QColor, QIcon, QPixmap, QRegion
 from PySide6.QtWidgets import QWidget,QVBoxLayout,QLabel,QMenu,QPushButton,QToolButton,QTableWidget,QTableWidgetItem,QHeaderView,QSizePolicy
 from matplotlib.colors import to_hex
 from matplotlib.lines import Line2D
 from matplotlib.artist import Artist
+from matplotlib.backend_bases import MouseButton
+from matplotlib.transforms import Bbox
 from .probe_data import collect, compatible, nearest_reading, readings, trace_name
 from .signal_plot import vertical_axis_name
 from .theme_tokens import COLORS as C
@@ -34,7 +35,17 @@ class ProbeArtist(Artist):
 class PlotProbe:
     def __init__(self,canvas,toolbar,layout):
         self.canvas=canvas;self.toolbar=toolbar;self.traces=[];self.signature=None;self.background=None
-        self.a=None;self.b=None;self.live={};self.active_axis=None;self.artists=[];self.last_motion=0.;self.enabled=True;self.exporting=False;self._dragging=None;self.inspector=None;self.readings_dock=None
+        self.a=None;self.b=None;self.live={};self.active_axis=None;self.artists=[];self.enabled=True;self.exporting=False;self._dragging=None;self.inspector=None;self.readings_dock=None
+        self._pending_motion=None
+        self._overlay_bounds={}
+        self._cell_columns=False
+        self._motion_frame=QTimer(canvas)
+        self._motion_frame.setSingleShot(True)
+        self._motion_frame.setTimerType(Qt.TimerType.PreciseTimer)
+        self._motion_frame.timeout.connect(self.flush_motion)
+        self._table_frame=QTimer(canvas)
+        self._table_frame.setSingleShot(True)
+        self._table_frame.timeout.connect(self.refresh_reading_panel)
         self.a_key = self.b_key = self.live_key = None
         self.unavailable_key = None
         self.preferred_trace = None
@@ -83,12 +94,14 @@ class PlotProbe:
         from .design import icon
         self.action.setIcon(icon('cursor'));self.inspect_action.setIcon(icon('measure'))
         self.action.toggled.connect(self.toggle);self.pin_a.clicked.connect(lambda:self.pin('a'));self.pin_b.clicked.connect(lambda:self.pin('b'));self.reset.clicked.connect(self.clear)
-        self.table_toggle.toggled.connect(self.refresh_reading_panel);self.table_toggle.clicked.connect(self.open_readings_tab);self.refresh_reading_panel()
+        self.table_toggle.toggled.connect(lambda _:self.refresh_reading_panel());self.table_toggle.clicked.connect(self.open_readings_tab);self.refresh_reading_panel()
         for event,handler in [('draw_event',self.drawn),('resize_event',self.resized),('motion_notify_event',self.motion),('button_press_event',self.press),('button_release_event',self.release),('key_press_event',self.key)]:canvas.mpl_connect(event,handler)
         canvas._signallab_probe=self
 
     def copy_values(self):
         from PySide6.QtWidgets import QApplication
+        self.flush_motion()
+        self.build_readings_table()
         headers=[self.table.horizontalHeaderItem(c).text() for c in range(self.table.columnCount())]
         rows=['\t'.join(headers)]
         for r in range(self.table.rowCount()):rows.append('\t'.join(self.table.item(r,c).toolTip() if self.table.item(r,c).text()!='—' else '' for c in range(self.table.columnCount())))
@@ -97,7 +110,7 @@ class PlotProbe:
     def toggle(self,enabled):
         self.enabled=enabled;self.widget.setVisible(enabled)
         if not enabled:
-            for artist in self.artists:artist.set_visible(False)
+            self.discard_motion()
         self.paint()
 
     def clear(self):
@@ -150,22 +163,39 @@ class PlotProbe:
             self.inspector.select_trace(key)
         self.update()
 
-    def refresh_reading_panel(self):
-        rows = self.table.rowCount()
+    def refresh_reading_panel(self, *, defer_table=False):
+        self.update_readout()
         dock = self.readings_dock
-        self.table.setVisible(bool(rows) and (dock is not None or self.table_toggle.isChecked()))
+        reading_tab = dock is not None and dock.tabs.currentWidget() is dock.readings_page
+        opened = reading_tab if dock is not None else self.table_toggle.isChecked()
+        if opened and defer_table:
+            if not self._table_frame.isActive():self._table_frame.start(80)
+            return
+        self._table_frame.stop()
+        if opened:
+            self.build_readings_table()
+        rows = self.table.rowCount() if opened else 0
+        self.table.setVisible(bool(rows))
         if dock is not None:
             dock.readings_hint.setVisible(not rows)
-        elif rows and self.table_toggle.isChecked():
+        elif rows:
             height = self.table.horizontalHeader().sizeHint().height()
             height += sum(self.table.rowHeight(row) for row in range(min(rows, 3)))
             # Keep a complete row visible if the numbers need a horizontal scrollbar.
             height += self.table.horizontalScrollBar().sizeHint().height() + 4
-            self.table.setFixedHeight(height)
+            if self.table.minimumHeight()!=height:
+                self.table.setFixedHeight(height)
+
+    def set_readout(self, text):
+        if self.hint.text()!=text:
+            self.hint.setText(text)
+            self.hint.setToolTip(text)
+
+    def update_readout(self):
         self.pin_a.setEnabled(bool(self.live))
         self.pin_b.setEnabled(self.a is not None and bool(self.live))
         self.reset.setEnabled(self.a is not None)
-        self.copy.setEnabled(bool(rows))
+        self.copy.setEnabled(bool(self.a or self.b or self.live))
         self.to_values.setVisible(getattr(self.canvas, '_signallab_sample_table', None) is not None
                                   and any(getattr(trace, 'sample_source', None) for trace in self.traces))
         self.to_values.setEnabled(bool(self.sample_points or self.live or self.a or self.b))
@@ -190,8 +220,7 @@ class PlotProbe:
             empty = 'Usá Fijar A/B para medir en el editor' if getattr(self.canvas,'_signallab_editable',False) else 'Mové el puntero sobre la figura'
             unavailable = self.trace_by_key.get(self.unavailable_key)
             text = f'{unavailable.label} · Sin punto en esta posición' if unavailable is not None else empty if self.a is None else status
-            self.hint.setText(text)
-            self.hint.setToolTip(text)
+            self.set_readout(text)
             return
         axis = trace.axis
         point = points[key]
@@ -200,12 +229,13 @@ class PlotProbe:
         reading = f'{status}{reference}  ·  {label} = {number(point[0])}  ·  {vertical_axis_name(axis) or "y"} = {number(point[1])}'
         if getattr(trace,'cell_values',False):
             reading += '  ·  Valor = '+number(point[2])
-        self.hint.setText(reading)
-        self.hint.setToolTip(reading)
+        self.set_readout(reading)
 
     def dock_readings(self, inspector):
         if inspector is self.readings_dock:
             return
+        if self.readings_dock is not None:
+            self.readings_dock.tabs.currentChanged.disconnect(self.readings_tab_changed)
         self.readings_dock = inspector
         if inspector is None:
             self.widget.layout().addWidget(self.table)
@@ -214,7 +244,11 @@ class PlotProbe:
             self.table.setMinimumHeight(0)
             self.table.setMaximumHeight(inspector.maximumHeight())
             inspector.readings_layout.addWidget(self.table, 1)
+            inspector.tabs.currentChanged.connect(self.readings_tab_changed)
             self.table_toggle.setToolTip('Abrir las lecturas A/B en Curvas y medidas.')
+        self.refresh_reading_panel()
+
+    def readings_tab_changed(self, _):
         self.refresh_reading_panel()
 
     def open_readings_tab(self):
@@ -371,9 +405,12 @@ class PlotProbe:
             window.activateWindow()
             table.table.setFocus()
 
-    def resized(self,event):self.background=None
+    def resized(self,event):
+        self.background=None
+        self.discard_motion()
 
     def pin(self,which):
+        self.flush_motion()
         if not self.live:return
         if which=='a':
             first_pin=self.a is None
@@ -414,6 +451,7 @@ class PlotProbe:
                     vertical=min(abs(plotted_y-event.y),100) if np.isfinite(plotted_y) else 100
                     hits.append((distance+vertical/1000,target))
         if hits:
+            self.discard_motion()
             self._dragging=min(hits)[1];self.canvas.setCursor(Qt.CursorShape.SizeHorCursor);return
         self.motion(event,force=True)
         if self.a is None:self.pin('a')
@@ -422,6 +460,9 @@ class PlotProbe:
 
     def release(self,event):
         if self._dragging is not None:
+            pending=self.discard_motion()
+            if pending is not None:
+                self.apply_motion(pending)
             self._dragging=None
             self.canvas.unsetCursor()
             self.refresh_reading_panel()
@@ -454,25 +495,46 @@ class PlotProbe:
         if not self.enabled or self.toolbar.mode or event.inaxes is None or event.xdata is None or event.ydata is None:return
         if getattr(event.inaxes, '_signallab_custom_cursor', False):
             return
-        now=time.monotonic()
-        if not force and now-self.last_motion<.025:return
-        self.last_motion=now
+        if force:
+            self.discard_motion()
+            self.apply_motion(event)
+            return
+        if self._motion_frame.isActive():
+            self._pending_motion=event
+        else:
+            self._motion_frame.start(16)
+            self.apply_motion(event,defer_table=True)
+
+    def discard_motion(self):
+        self._motion_frame.stop()
+        event,self._pending_motion=self._pending_motion,None
+        return event
+
+    def flush_motion(self):
+        event=self.discard_motion()
+        if event is not None and self.enabled and not self.toolbar.mode and event.inaxes in self.canvas.figure.axes:
+            self.apply_motion(event,defer_table=True)
+
+    def apply_motion(self,event,*,defer_table=False):
+        previous=(self.active_axis,self.live,self.live_key,self.unavailable_key)
         self.read_position(event.inaxes,event.xdata,event.ydata)
         if not self.live:
             if self.b is not None:return
-            self.update()
+            if previous!=(self.active_axis,self.live,self.live_key,self.unavailable_key):self.update(defer_table=defer_table)
             if self.unavailable_key is not None:return
             text=event.inaxes.format_coord(event.xdata,event.ydata)
             for image in event.inaxes.images:
                 value=image.get_cursor_data(event)
                 if value is not None:text+=' · Valor de celda: '+image.format_cursor_data(value)
-            self.hint.setText(text);self.hint.setToolTip(text);return
+            self.set_readout(text);return
         if self._dragging is not None:
-            if getattr(event,'button',None)!=1:self.release(event)
+            buttons=getattr(event,'buttons',None)
+            pressed=MouseButton.LEFT in (buttons or ()) or getattr(event,'button',None)==MouseButton.LEFT
+            if not pressed:self.release(event)
             elif self._dragging=='a':self.a=dict(self.live);self.a_key=self.live_key
             else:self.b=dict(self.live);self.b_key=self.live_key
-            self.update()
-        elif self.b is None:self.update()
+            self.update(defer_table=defer_table)
+        elif self.b is None and previous!=(self.active_axis,self.live,self.live_key,self.unavailable_key):self.update(defer_table=defer_table)
 
     def drawn(self,event):
         if self.exporting:return
@@ -484,6 +546,7 @@ class PlotProbe:
             return (id(trace.artist.get_xdata()) if hasattr(trace.artist,'get_xdata') else id(trace.artist.get_offsets()) if hasattr(trace.artist,'get_offsets') else id(trace.axis),id(trace.artist.get_ydata()) if hasattr(trace.artist,'get_ydata') else 0)
         signature=tuple((trace.key,revision(trace)) for trace in traces)
         if signature!=self.signature:
+            self.discard_motion()
             self.release(None)
             for artist in self.artists:
                 try:artist.remove()
@@ -512,10 +575,11 @@ class PlotProbe:
             self.inspect_action.setChecked(False)
         self.action.setVisible(cursor_visible);self.widget.setVisible(self.enabled and cursor_visible)
         self.table_toggle.setEnabled(bool(traces));self.refresh_reading_panel()
-        try:self.background=self.canvas.copy_from_bbox(self.canvas.figure.bbox)
+        try:self.background=np.asarray(event.renderer.buffer_rgba()).copy()
         except (AttributeError,RuntimeError):self.background=None
         # The backend is already painting this draw event. Draw overlays into
         # its renderer without calling QWidget.repaint recursively via blit.
+        self._overlay_bounds={}
         self.paint(blit=False)
 
     def artist(self,axis,x,y,color,**kwargs):
@@ -538,18 +602,24 @@ class PlotProbe:
             self.sample_note.setText(text)
             self.sample_note.setToolTip(text)
 
-    def update(self):
+    def update(self, *, defer_table=False):
         self.update_sample_note()
+        self.refresh_reading_panel(defer_table=defer_table)
+        self.paint()
+
+    def build_readings_table(self):
         a=self.a if self.a is not None else self.live;b=self.b if self.b is not None else self.live if self.a is not None else {}
         keys=[trace.key for trace in self.traces if trace.key in a or trace.key in b]
         cell_values=any(getattr(trace,'cell_values',False) for trace in self.traces)
-        self.table.setColumnCount(4 if cell_values else 7)
-        self.table.setHorizontalHeaderLabels(['Traza / medida','A','B','B−A'] if cell_values else ['Panel / traza','x A','y A','x B','y B','Δx (B−A)','Δy (B−A)'])
-        header=self.table.horizontalHeader();header.setStretchLastSection(not cell_values)
-        header.setSectionResizeMode(0,QHeaderView.ResizeMode.Stretch if cell_values else QHeaderView.ResizeMode.ResizeToContents)
-        lookup={t.key:t for t in self.traces};rows=[]
+        if cell_values!=self._cell_columns:
+            self._cell_columns=cell_values
+            self.table.setColumnCount(4 if cell_values else 7)
+            self.table.setHorizontalHeaderLabels(['Traza / medida','A','B','B−A'] if cell_values else ['Panel / traza','x A','y A','x B','y B','Δx (B−A)','Δy (B−A)'])
+            header=self.table.horizontalHeader();header.setStretchLastSection(not cell_values)
+            header.setSectionResizeMode(0,QHeaderView.ResizeMode.Stretch if cell_values else QHeaderView.ResizeMode.ResizeToContents)
+        rows=[]
         for key in keys:
-            trace=lookup[key];first=a.get(key);second=b.get(key)
+            trace=self.trace_by_key[key];first=a.get(key);second=b.get(key)
             if cell_values:
                 axis_name = vertical_axis_name(trace.axis)
                 labels=[trace.axis.get_xlabel() or 'x',axis_name or 'y']
@@ -559,13 +629,17 @@ class PlotProbe:
                     rows.append([trace.label+' · '+label if component<2 else label,va,vb,vb-va if va is not None and vb is not None else None])
             else:
                 rows.append([trace_name(trace),*(list(first[:2]) if first else [None,None]),*(list(second[:2]) if second else [None,None]),second[0]-first[0] if first and second else None,second[1]-first[1] if first and second else None])
-        self.table.setRowCount(len(rows))
+        if self.table.rowCount()!=len(rows):self.table.setRowCount(len(rows))
         for row,values in enumerate(rows):
             for column,value in enumerate(values):
                 text=value if column==0 else '—' if value is None else number(value)
-                item=QTableWidgetItem(text);item.setToolTip(str(value) if column==0 else 'Sin punto compatible' if value is None else str(value) if isinstance(value,(int,np.integer)) else format(value,'.17g'));self.table.setItem(row,column,item)
-        self.refresh_reading_panel()
-        self.paint()
+                tooltip=str(value) if column==0 else 'Sin punto compatible' if value is None else str(value) if isinstance(value,(int,np.integer)) else format(value,'.17g')
+                item=self.table.item(row,column)
+                if item is None:
+                    item=QTableWidgetItem(text);item.setToolTip(tooltip);self.table.setItem(row,column,item)
+                else:
+                    if item.text()!=text:item.setText(text)
+                    if item.toolTip()!=tooltip:item.setToolTip(tooltip)
 
     def paint(self,blit=True):
         if self.exporting:return
@@ -589,11 +663,35 @@ class PlotProbe:
                     marker.set_visible(bool(np.isfinite(y)) and not (is_live and getattr(self.canvas,'_signallab_editable',False)))
         if self.background is None:return
         try:
-            self.canvas.restore_region(self.background)
-            for artist in self.artists:
-                if artist.get_visible():artist.axes.draw_artist(artist)
-            if blit:self.canvas.blit(self.canvas.figure.bbox)
+            self.paint_regions(blit)
         except (RuntimeError,AttributeError):self.background=None
+
+    def paint_regions(self, repaint):
+        renderer=self.canvas.get_renderer()
+        frame=np.asarray(renderer.buffer_rgba())
+        if frame.shape!=self.background.shape:
+            self.background=None
+            return
+        height,width,_=frame.shape
+        visible={}
+        for artist in self.artists:
+            if not artist.get_visible():continue
+            box=Bbox.intersection(artist.line.get_window_extent(renderer).padded(renderer.points_to_pixels(3)),artist.axes.bbox)
+            if box is not None and np.isfinite(box.extents).all():visible[artist]=box
+        regions=QRegion()
+        dpr=self.canvas.device_pixel_ratio
+        if repaint:
+            for box in (*self._overlay_bounds.values(),*visible.values()):
+                x0,y0=np.clip(np.floor(box.min).astype(int),0,(width,height))
+                x1,y1=np.clip(np.ceil(box.max).astype(int),0,(width,height))
+                if x1<=x0 or y1<=y0:continue
+                frame[height-y1:height-y0,x0:x1]=self.background[height-y1:height-y0,x0:x1]
+                left,top=int(x0//dpr),int((height-y1)//dpr)
+                right,bottom=int(np.ceil(x1/dpr)),int(np.ceil((height-y0)/dpr))
+                regions|=QRegion(QRect(left,top,right-left,bottom-top))
+        for artist in visible:artist.axes.draw_artist(artist)
+        self._overlay_bounds=visible
+        if not regions.isEmpty():self.canvas.update(regions)
 
     def before_export(self):
         self.exporting=True

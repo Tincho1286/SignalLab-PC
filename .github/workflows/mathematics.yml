@@ -434,7 +434,11 @@ jobs:
           & $python -B tools/build_installers.py windows --iscc $iscc
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $upgradeOptions = @('--from-stable')
-          if ($env:PHASE_07 -eq 'true') { $upgradeOptions += @('--from-preview', '2.4.1') }
+          if ($env:PHASE_07 -eq 'true') {
+            $previous = & $python -B -c "import sys; sys.path.insert(0, 'tools'); from check_quality_gate_07 import upgrade_fixture; from signallab_pc import __version__; print(upgrade_fixture(__version__))"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            $upgradeOptions += @('--from-preview', $previous)
+          }
           & $python -B tools/check_candidate_update.py "outputs/SignalLab-PC-$version-setup.exe" --iscc $iscc @upgradeOptions --output work/distribution-audit/update.json
       - name: Audit candidate Linux distribution
         if: runner.os == 'Linux'
@@ -454,7 +458,10 @@ jobs:
           .venv/bin/python -B tools/build_installers.py linux
           .venv/bin/python -B tests/linux_installation_contract.py
           upgrade=(--from-stable)
-          if [[ "$PHASE_07" == true ]]; then upgrade+=(--from-preview 2.4.1); fi
+          if [[ "$PHASE_07" == true ]]; then
+            previous=$(.venv/bin/python -B -c "import sys; sys.path.insert(0, 'tools'); from check_quality_gate_07 import upgrade_fixture; from signallab_pc import __version__; print(upgrade_fixture(__version__))")
+            upgrade+=(--from-preview "$previous")
+          fi
           .venv/bin/python -B tools/check_candidate_update.py "outputs/SignalLab-PC-$version-linux-x86_64.run" "${upgrade[@]}" --output work/distribution-audit/update.json
       - name: Check the packaged updater on Fedora
         if: runner.os == 'Linux'

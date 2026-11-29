@@ -10,6 +10,21 @@ from .jobs import checkpoint
 FIXED_ROUNDING = ('round', 'truncate', 'floor', 'ceil', 'nearest_even', 'nearest_up')
 
 
+def fixed_format_name(integer_bits, fractional_bits, signed=True):
+    return f'{"" if signed else "U"}I{integer_bits}Q{fractional_bits}'
+
+
+def binary_point(bits, integer_bits, *, limit=None):
+    """Display a fixed-width bit pattern with its binary point preserved."""
+    integer, fraction = bits[:integer_bits], bits[integer_bits:]
+    if limit is not None and len(bits) > limit:
+        half = limit // 4
+        def shorten(part):
+            return part if len(part) <= 2*half else part[:half]+'…'+part[-half:]
+        return shorten(integer)+'.'+shorten(fraction)+' (vista abreviada)'
+    return integer+'.'+fraction
+
+
 def ratio_text(value):
     if max(abs(value.numerator).bit_length(),value.denominator.bit_length())<3000:return str(value)
     return hex(value.numerator)+' / '+hex(value.denominator)
@@ -56,7 +71,7 @@ class Encoding:
         if type(self.signed) is not bool:
             raise ValueError('Indicá si el formato de punto fijo tiene signo.')
         if self.kind=='fixed':
-            if isinstance(self.integer_bits,bool) or int(self.integer_bits)!=self.integer_bits or self.integer_bits<int(self.signed):raise ValueError('Los bits enteros incluyen el signo en Q y pueden ser cero en UQ.')
+            if isinstance(self.integer_bits,bool) or int(self.integer_bits)!=self.integer_bits or self.integer_bits<int(self.signed):raise ValueError('Los bits enteros incluyen el signo en IQ y pueden ser cero en UIQ.')
             if isinstance(self.fractional_bits,bool) or int(self.fractional_bits)!=self.fractional_bits or self.fractional_bits<0:raise ValueError('Los bits fraccionarios deben ser enteros no negativos.')
             object.__setattr__(self,'integer_bits',int(self.integer_bits));object.__setattr__(self,'fractional_bits',int(self.fractional_bits))
             if not self.width:
@@ -70,7 +85,7 @@ class Encoding:
     @property
     def width(self):return self.integer_bits+self.fractional_bits if self.kind=='fixed' else int(self.kind[5:])
     @property
-    def name(self):return f'{"Q" if self.signed else "UQ"}({self.integer_bits},{self.fractional_bits})' if self.kind=='fixed' else 'IEEE 754 binary'+str(self.width)
+    def name(self):return fixed_format_name(self.integer_bits,self.fractional_bits,self.signed) if self.kind=='fixed' else 'IEEE 754 binary'+str(self.width)
 
     @property
     def code_range(self):
@@ -119,6 +134,7 @@ def represent(source,encoding):
     except InvalidOperation:pass
     result=encoding.encode(reference,negative_zero);value=result.pop('value')
     result.update(format=encoding.name,input=source,reference_exact=bool(exact),represented_exact=ratio_text(value) if value is not None else ('−∞' if result['sign'] else '+∞'),error_exact=ratio_text(value-reference) if value is not None else None,reference_note='La entrada se interpreta como un racional exacto.' if exact else 'La constante se aproxima con 100 cifras decimales antes de codificar; el error se refiere a esa referencia.')
+    if encoding.kind=='fixed':result['binary_display']=binary_point(result['word'],encoding.integer_bits)
     if value is not None:
         result['represented_approx']=str(sp.N(sp.Rational(value.numerator,value.denominator),18))
         error=value-reference;result['error_approx']=str(sp.N(sp.Rational(error.numerator,error.denominator),18))
@@ -211,7 +227,11 @@ def precision_summary(data):
         shown_value=data['represented_exact'] if len(data['represented_exact'])<=50 else data.get('represented_approx',data['represented_exact'])+' (aproximado; exacto en JSON)'
         shown_error=data['error_exact'] if data['reference_exact'] and data['error_exact'] is not None and len(data['error_exact'])<=50 else data.get('error_approx','No definido por desborde')
         rows=[('Entrada',data['input']),('Formato',data['format']),('Clase',data['classification']),('Valor representado',shown_value),('Error salida − referencia'+(' (aproximado)' if shown_error!=data['error_exact'] and data['error_exact'] is not None else ''),shown_error),('Palabra hexadecimal',data['hex'])]
-        bits=data['word'];rows.append(('Palabra binaria',bits if len(bits)<=128 else bits[:48]+'…'+bits[-48:]+' (vista abreviada)'))
+        bits=data.get('binary_display',data['word'])
+        if len(bits)>128:
+            integer,dot,_=bits.partition('.')
+            bits=binary_point(data['word'],len(integer),limit=128) if dot else bits[:48]+'…'+bits[-48:]+' (vista abreviada)'
+        rows.append(('Palabra binaria',bits))
         if 'exponent_bits' in data:rows.extend([('Signo',str(data['sign'])),('Exponente almacenado',data['exponent_bits']),('Fracción almacenada',data['fraction_bits'])])
         else:rows.append(('Código con signo',data['code']))
         return Summary('Representación numérica',[Section('Resultado',rows=rows),Section('Referencia del error',paragraphs=[data['reference_note']])])

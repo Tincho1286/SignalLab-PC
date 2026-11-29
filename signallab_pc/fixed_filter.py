@@ -46,7 +46,7 @@ class FilterFormats:
             if encoding is None and field.name in ('product', 'accumulator'):
                 continue
             if not isinstance(encoding, Encoding) or encoding.kind != 'fixed' or encoding.width > MAX_WORD_BITS:
-                raise ValueError(f'Cada formato de ejecución debe ser Q o UQ con hasta {MAX_WORD_BITS} bits.')
+                raise ValueError(f'Cada formato de ejecución debe ser IQ o UIQ con hasta {MAX_WORD_BITS} bits.')
 
     def document(self):
         return {field.name: format_document(encoding) if (encoding := getattr(self, field.name)) is not None else None

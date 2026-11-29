@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from fractions import Fraction
 import re
 
-from .precision import Encoding, round_fixed
+from .precision import Encoding, binary_point, round_fixed
 from .resources import ResourceLimitError
 
 
@@ -43,14 +43,23 @@ class FixedWord:
         return format(self.pattern, f'0{self.encoding.width}b')
 
     @property
+    def binary_display(self) -> str:
+        return binary_point(self.binary,self.encoding.integer_bits)
+
+    @property
     def hexadecimal(self) -> str:
         return format(self.pattern, f'0{(self.encoding.width+3)//4}X')
 
     @classmethod
     def from_pattern(cls, encoding, source):
         _format(encoding)
-        if not isinstance(source, str) or len(source) > encoding.width + 2:
+        if not isinstance(source, str) or len(source) > encoding.width + 3:
             raise ValueError('Ingresá un patrón binario o hexadecimal de la longitud indicada.')
+        if source[:2].lower()=='0b' and '.' in source[2:]:
+            integer,_,fraction=source[2:].partition('.')
+            if (len(integer),len(fraction))!=(encoding.integer_bits,encoding.fractional_bits):
+                raise ValueError(f'El punto binario debe separar los {encoding.integer_bits} bits enteros de los {encoding.fractional_bits} fraccionarios.')
+            source=source[:2]+integer+fraction
         if re.fullmatch(r'0[bB][01]+', source):
             base = 2
             digits = encoding.width

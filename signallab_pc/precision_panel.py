@@ -7,7 +7,7 @@ from PySide6.QtWidgets import QWidget,QVBoxLayout,QHBoxLayout,QFormLayout,QScrol
 from matplotlib.figure import Figure
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg,NavigationToolbar2QT
 from .validation import show_input_error
-from .precision import Encoding,represent,quantize_coefficients,precision_summary
+from .precision import Encoding,binary_point,represent,quantize_coefficients,precision_summary
 from .numeric_input import integer_field
 from .coefficient_editor import CoefficientEditor,TransferPreview
 from .transfer_input import install_formula_editor,remember_system,read_system
@@ -27,13 +27,17 @@ from .result_summary import Section, Summary
 
 class CoefficientTable(QAbstractTableModel):
     columns=[('coefficient','Coeficiente'),('component','Componente'),('original','Original'),('stored','Representado'),('error','Error salida − entrada'),('classification','Clase'),('word','Palabra binaria')]
-    def __init__(self,parent=None):super().__init__(parent);self.rows=[]
-    def set_rows(self,rows):self.beginResetModel();self.rows=rows;self.endResetModel()
+    def __init__(self,parent=None):super().__init__(parent);self.rows=[];self.encoding=None
+    def set_rows(self,rows,encoding=None):
+        self.beginResetModel();self.rows=rows;self.encoding=encoding;self.endResetModel()
     def rowCount(self,parent=None):return len(self.rows)
     def columnCount(self,parent=None):return len(self.columns)
     def data(self,index,role=Qt.ItemDataRole.DisplayRole):
         if not index.isValid() or role not in (Qt.ItemDataRole.DisplayRole,Qt.ItemDataRole.ToolTipRole):return None
-        value=self.rows[index.row()][self.columns[index.column()][0]]
+        key=self.columns[index.column()][0]
+        value=self.rows[index.row()][key]
+        if key=='word' and self.encoding is not None and self.encoding.kind=='fixed':
+            return binary_point(value,self.encoding.integer_bits)
         if isinstance(value,float):return format(value,'.17g')
         if isinstance(value,str) and len(value)>128 and role==Qt.ItemDataRole.DisplayRole:return value[:48]+'…'+value[-48:]+' (vista abreviada)'
         return str(value)
@@ -48,15 +52,15 @@ class PrecisionPanel(QWidget):
         root=QHBoxLayout(self);controls=QWidget();form=QFormLayout(controls);form.setProperty('stackFields',True);form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapAllRows)
         self.study=QComboBox();self.study.addItems(['Representar un número','Coeficientes de un filtro','Filtrar con precisión finita','Aritmética de punto fijo','Cuantizar y comparar señales']);form.addRow('Estudio',self.study)
         self.format=QComboBox()
-        for title,key in [('Punto fijo con signo · Q','fixed'),('IEEE 754 · binary16','float16'),('IEEE 754 · binary32','float32'),('IEEE 754 · binary64','float64')]:self.format.addItem(title,key)
+        for title,key in [('Punto fijo con signo · IQ','fixed'),('IEEE 754 · binary16','float16'),('IEEE 754 · binary32','float32'),('IEEE 754 · binary64','float64')]:self.format.addItem(title,key)
         form.addRow('Formato de almacenamiento',self.format)
         self.integer_bits=QLineEdit('2');self.fractional_bits=QLineEdit('14');self.rounding=QComboBox()
         for label,key in [('Redondeo · empates alejando de cero','round'),('Truncamiento hacia cero','truncate'),
                           ('Al más próximo · empate al par','nearest_even'),('Al más próximo · empate hacia +∞','nearest_up'),
                           ('Hacia −∞','floor'),('Hacia +∞','ceil')]:self.rounding.addItem(label,key)
         form.addRow('Bits enteros',self.integer_bits);form.addRow('Bits fraccionarios',self.fractional_bits);form.addRow('Conversión en punto fijo',self.rounding)
-        self.integer_bits.setToolTip('En Q se incluye el bit de signo. En UQ se admiten cero bits enteros.')
-        self.quantization_unsigned=QCheckBox('Palabra sin signo · UQ');form.addRow(self.quantization_unsigned)
+        self.integer_bits.setToolTip('En IQ se incluye el bit de signo. En UIQ se admiten cero bits enteros.')
+        self.quantization_unsigned=QCheckBox('Palabra sin signo · UIQ');form.addRow(self.quantization_unsigned)
         self.value=QLineEdit('0.7');form.addRow('Valor o expresión constante',self.value)
         self.system_box=QWidget();sf=QFormLayout(self.system_box);sf.setProperty('stackFields',True);sf.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapAllRows)
         self.domain=QComboBox();self.domain.addItems(['Continuo','Discreto']);self.domain.setCurrentIndex(1);self.domain.hide()
@@ -342,7 +346,7 @@ class PrecisionPanel(QWidget):
                 is_system='system' in result;self.tabs.setTabVisible(1,is_system);self.tabs.setTabVisible(2,is_system);self.actions.setVisible(is_system)
                 if is_system:
                     original_key=self.window.publish(result['source'],operation='Entrada para precisión de coeficientes',parents=[parent] if parent else [])
-                    self.result_id=self.window.publish(result['system'],operation='Cuantización de coeficientes',parents=[original_key]);self.actions.set_result(result['system'],self.result_id);self.table_model.set_rows(result['rows']);figure_window=getattr(self.canvas,'_signallab_window',None)
+                    self.result_id=self.window.publish(result['system'],operation='Cuantización de coeficientes',parents=[original_key]);self.actions.set_result(result['system'],self.result_id);self.table_model.set_rows(result['rows'],result['encoding']);figure_window=getattr(self.canvas,'_signallab_window',None)
                     if figure_window is not None:figure_window.setWindowTitle('Precisión de coeficientes · SignalLab')
                     self.draw()
                     if simulation:
@@ -486,7 +490,7 @@ class PrecisionPanel(QWidget):
                 row=self.result[label]
                 sections.append(Section(title,rows=[('Formato',item.word.encoding.name),('Valor exacto',shown(row['value'])),
                     ('Código entero',shown(row['code'])),('Código antes del ajuste',shown(row['raw_code'])),
-                    ('Binario',shown(row['binary'])),('Hexadecimal',shown(row['pattern'])),
+                    ('Binario',binary_point(row['binary'],item.word.encoding.integer_bits,limit=96)),('Hexadecimal',shown(row['pattern'])),
                     ('Desbordó','Sí' if item.overflow else 'No')]))
             self.report.set_readable(Summary('Aritmética de punto fijo',sections))
             self.tabs.setCurrentIndex(0)

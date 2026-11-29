@@ -37,7 +37,7 @@ class QuantizationSpec:
     def __post_init__(self):
         if (not isinstance(self.encoding, Encoding) or self.encoding.kind != 'fixed'
                 or self.encoding.width > MAX_VECTOR_WORD_BITS):
-            raise ValueError(f'La cuantización de registros admite formatos Q y UQ de hasta {MAX_VECTOR_WORD_BITS} bits.')
+            raise ValueError(f'La cuantización de registros admite formatos IQ y UIQ de hasta {MAX_VECTOR_WORD_BITS} bits.')
         if self.overflow not in OVERFLOW_POLICIES or self.reference_float not in (None, 'float16', 'float32', 'float64'):
             raise ValueError('Política de desborde o referencia flotante no admitida.')
         if (type(self.amplitude) is not Fraction

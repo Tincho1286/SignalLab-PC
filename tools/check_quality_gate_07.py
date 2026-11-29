@@ -22,6 +22,13 @@ def phase_seven_version(version):
     return isinstance(version,str) and re.fullmatch(r'2\.5\.(?:0|[1-9][0-9]*)',version) is not None
 
 
+def upgrade_fixture(version):
+    if not phase_seven_version(version):
+        raise ValueError('Se requiere una versión Preview de Fase 07.')
+    patch=int(version.rsplit('.',1)[1])
+    return f'2.5.{patch-1}' if patch else '2.4.1'
+
+
 def _belongs(document,revision):
     return (document.get('schema')==1 and document.get('phase')=='07'
             and document.get('commit')==revision and document.get('clean_checkout') is True)
@@ -94,7 +101,7 @@ def evaluate(folder,candidate,version):
                 'phase_07_global_coverage':all(cell['state']=='pass' for cell in totals.values()),
                 'phase_07_critical_coverage':all(cell['state']=='pass' for row in critical.values() for cell in row.values()),
                 'packaged_embedded_dsp_and_help':all(package.get(key) is True for key in ('packaged_embedded_dsp','packaged_converter_help')),
-                'phase_07_preview_upgrade':preview.get('from')=='2.4.1' and preview.get('to')==version
+                'phase_07_preview_upgrade':preview.get('from')==upgrade_fixture(version) and preview.get('to')==version
                 and preview.get('candidate_sha256')==update.get('sha256')
                 and all(preview.get(key) is True for key in ('native_handoff','in_place','session_preserved','corrupt_download_rejected')),
                 **_science(directories,science,candidate),**_resources(resources,candidate,platform)}
