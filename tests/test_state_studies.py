@@ -82,6 +82,19 @@ class Interface(unittest.TestCase):
         self.assertEqual(result.dt, .25)
         assert_allclose(result.B, [[.5]])
         assert_allclose(result.D, [[.75]])
+    def test_lqr_reuses_the_analyzed_model_and_exposes_the_closed_loop(self):
+        panel = self.panel('analysis')
+        panel.set_model(StateModel([[0]], [[1]], [[1]], [[0]]))
+        panel.calculate()
+        control = panel.control_design
+        self.assertTrue(control.button.isEnabled())
+        control.q.setText('4')
+        control.calculate()
+        self.assertEqual(self.errors, [])
+        self.assertTrue(control.actions.isEnabled())
+        self.assertIn('Riccati', control.report.toPlainText())
+        self.assertEqual(control.actions.key, self.host.project.headers('state_space')[-1]['id'])
+        assert_allclose(control.actions.model.A, [[-2]])
     def test_simulation_views_select_typed_outputs_states_and_inputs(self):
         p=self.panel('simulation');p.set_model(StateModel([[.5]],[[1]],[[1]],[[0]],.1));p.initial.setText('2');source=p.inputs.field(0);source.mode.setCurrentIndex(1);source.samples.setText('1,0,0');source.origin.setText('-3');p.decompose.setChecked(True);p.calculate();self.assertEqual(self.errors,[]);v=p.simulation_results;self.assertEqual(v.component.count(),3)
         self.assertEqual(len(self.host.project.headers('signal')),10)

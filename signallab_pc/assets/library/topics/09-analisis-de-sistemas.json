@@ -75,6 +75,10 @@
           "En Controlabilidad / observabilidad podés consultar las matrices y los valores singulares. El rango cuenta los valores singulares que superan el umbral numérico después de reescalar cada matriz. Por eso puede variar con las coordenadas o el condicionamiento del modelo.\n\nCoordenadas cambia la base y transforma el estado inicial. Equilibrio busca un estado constante para la entrada elegida. El resultado puede ser una solución única, una familia o ningún equilibrio."
         ],
         [
+          "Diseñar un regulador LQR",
+          "Analizá el modelo y abrí Diseño LQR. Q tiene una fila y columna por estado. R tiene una por entrada. Sus dimensiones se cargan desde el modelo. Aumentar un peso diagonal penaliza más esa variable. Q debe ser hermítica semidefinida positiva y R hermítica definida positiva. El motor comprueba que los actuadores puedan estabilizar los modos que no decaen y que el coste Q pueda detectarlos.\n\nEl resultado da u = v − Kx, la matriz P del coste, los polos y el residuo de Riccati. La matriz P da el coste mínimo x₀ᴴPx₀ cuando v = 0. En discreto se suman los costes por muestra y en continuo se integran en el tiempo. El modelo guardado recibe v como entrada. Para observar la regulación desde una condición inicial, simulalo con v = 0 y cargá x₀."
+        ],
+        [
           "Indeterminaciones y valores por continuidad",
           {
             "ref": "indeterminaciones-y-valores-por-continuidad-96a71885"

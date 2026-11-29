@@ -93,6 +93,26 @@ class StateApplicationTests(unittest.TestCase):
             with self.subTest(document=document), self.assertRaises(ValueError):
                 StateRequest.from_document(document)
 
+    def test_lqr_publication_links_the_regulator_and_preserves_the_cost_request(self):
+        model = StateModel([[0]], [[1]], [[1]], [[0]], .25)
+        project = Project()
+        parent = project.add(model)
+        request = StateRequest('lqr', q=[[1]], r=[[1]])
+        self.assertEqual(StateRequest.from_document(request.document()), request)
+        execution = run_state(model, request)
+        receipt = store_state(project, execution, model_id=parent)
+        self.assertEqual(receipt['model_id'], parent)
+        report = project.get(receipt['report_id'])
+        self.assertEqual(report['request'], request.document())
+        self.assertEqual(report['result'], {'result_id': receipt['result_id']})
+        self.assertLess(report['diagnostics']['riccati_residual'], 1e-10)
+        self.assertEqual(project.get(receipt['result_id']).dt, .25)
+        before = project.records()
+        execution.result.gain[0,0] += 1
+        with self.assertRaisesRegex(ValueError,'cambió'):
+            store_state(project, execution, model_id=parent)
+        self.assertEqual(project.records(), before)
+
 
 if __name__ == '__main__':
     unittest.main()

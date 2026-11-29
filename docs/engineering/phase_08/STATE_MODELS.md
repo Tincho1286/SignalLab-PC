@@ -23,7 +23,7 @@ receipt = store_state(project, execution)
 discrete_model = project.get(receipt["result_id"])
 ```
 
-Para el análisis se usa `StateRequest("analysis")`. Las dos operaciones aceptan un `ExecutionContext` para memoria estimada, plazo y cancelación. El proyecto agrega los productos en una transacción e identifica valores y parámetros mediante huellas. La procedencia y el reloj se comprueban al reabrir una sesión.
+Para el análisis se usa `StateRequest("analysis")`. Las operaciones aceptan un `ExecutionContext` para memoria estimada, plazo y cancelación. El proyecto agrega los productos en una transacción e identifica valores y parámetros mediante huellas. La procedencia y el reloj se comprueban al reabrir una sesión.
 
 La solicitud equivalente para la CLI es `{"schema": 1, "operation": "discretize", "period_s": 0.125, "method": "foh"}`. Guardala como `request.json` y usá el ID del modelo dentro de una sesión.
 
@@ -31,6 +31,16 @@ La solicitud equivalente para la CLI es `{"schema": 1, "operation": "discretize"
 python -m signallab_pc state --session entrada.json --record ID --request request.json --output resultado.json
 ```
 
+## Regulador LQR
+
+En el Workbench, analizá el modelo de estados y abrí la pestaña **Diseño LQR**. Las matrices iniciales Q y R son identidad en sus espacios respectivos. Q pesa los estados y R pesa las entradas. Deben ser hermíticas, con Q semidefinida positiva y R definida positiva. La simulación posterior utiliza el sistema original con `u = v − Kx`. El modelo en lazo cerrado conserva el reloj y acepta una entrada externa v. Para estudiar la regulación a partir de un estado inicial, cargá ese estado y usá v = 0.
+
+Desde Python se llama a `run_state(model, StateRequest("lqr", q=Q, r=R))`. El resultado contiene K, la matriz P del coste óptimo, los polos, la mínima distancia a la frontera de estabilidad y el residuo normalizado de Riccati. Para la CLI, el JSON usa `{"schema": 1, "operation": "lqr", "q": [[[1, 0]]], "r": [[[1, 0]]]}` en el caso escalar. Cada elemento de Q y R se expresa como un par real e imaginario. El proyecto conserva ese coste junto con el modelo resultante.
+
+En continuo se resuelve la ecuación algebraica de Riccati para minimizar la integral de `xᴴQx + uᴴRu`. En discreto se minimiza la suma de esas contribuciones por muestra. Se verifica estabilizabilidad, detectabilidad respecto del coste Q, residuo y estabilidad del lazo cerrado. Un resultado próximo a los límites de precisión queda sin acreditar. El alcance es nominal, de horizonte infinito y con estado disponible. La estimación de estados desde las salidas corresponde a un observador o al filtro de Kalman. [Riccati continua](https://docs.scipy.org/doc/scipy/reference/generated/scipy.linalg.solve_continuous_are.html) · [Riccati discreta](https://docs.scipy.org/doc/scipy/reference/generated/scipy.linalg.solve_discrete_are.html)
+
 ## Primera evidencia
 
 En Windows se ejecutó `python -B -X utf8 -m unittest discover -s tests -p 'test_state*.py'` con 36 pruebas aprobadas. El oráculo de FOH integra una entrada lineal compleja en un modelo MIMO. Los oráculos de PBH incluyen modos diagonales estables e inestables, un bloque de Jordan y un polo casi sobre la frontera. La prueba de la CLI confirma que ejecuta sin importar Qt. También se verifica la reapertura, el rechazo por presupuesto y la cancelación antes del commit. Aprobó el lote de 37 regresiones de `test_toolbox` y `test_math_lti_workflows`. Este incremento todavía requiere la matriz acumulativa de candidato.
+
+Tras incorporar LQR, el mismo comando aprobó 43 pruebas en Windows. Se verificaron los dos casos escalares de Riccati, la respuesta en lazo cerrado con paso directo, el oráculo MIMO complejo, el rechazo de hipótesis no satisfechas, la cancelación cooperativa y la publicación del modelo reutilizable desde el Workbench.

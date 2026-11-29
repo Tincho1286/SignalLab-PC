@@ -121,10 +121,12 @@ class StateSpacePanel(QWidget):
             from .state_simulation_results import StateSimulationResults
             self.simulation_results=StateSimulationResults(self,plot_bar)
         if action=='analysis':
+            from .state_control_panel import StateControlPanel
             from .state_studies_panel import StateDiagnostics,StateStudy
             self.diagnostics=StateDiagnostics();self.result_tabs.addTab(self.diagnostics,'Controlabilidad / observabilidad')
             self.coordinate_study=StateStudy(window,'coordinates');self.result_tabs.addTab(self.coordinate_study,'Coordenadas')
             self.equilibrium_study=StateStudy(window,'equilibrium');self.result_tabs.addTab(self.equilibrium_study,'Equilibrio')
+            self.control_design=StateControlPanel(window);self.result_tabs.addTab(self.control_design,'Diseño LQR')
         self.report.setPlainText('Completá el modelo y presioná '+labels[action]+'. Los resultados se guardan en la biblioteca.')
         empty=self.figure.add_subplot(111);empty.set_axis_off();empty.text(.5,.5,'El resultado aparecerá aquí',ha='center',va='center',color='#91a0b5',transform=empty.transAxes)
         tracked=[self.domain,self.step,*self.fields.values()]
@@ -209,6 +211,7 @@ class StateSpacePanel(QWidget):
                     receipt=publish_execution(execution);model_id=receipt['model_id'];data_id=receipt['result_id']
                     data=execution.result
                     self.diagnostics.set_result(data['diagnostics']);self.coordinate_study.set_model(model,model_id);self.equilibrium_study.set_model(model,model_id)
+                    self.control_design.set_model(model,model_id)
                     explanation=(['El modelo no tiene estados dinámicos.'] if model.states==0 else [
                         'El modelo es controlable.' if data['controllability_rank']==model.states else 'Hay estados que no se pueden alcanzar mediante las entradas.',
                         'El modelo es observable.' if data['observability_rank']==model.states else 'Hay estados que no se pueden distinguir mediante las salidas.'])
