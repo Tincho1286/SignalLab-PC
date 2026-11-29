@@ -756,6 +756,9 @@ class ToolPage(QWidget):
         if kind=='numerical_ode':
             from .ode_panel import OdePanel
             self.panel=OdePanel(window);root.addWidget(self.panel);return
+        if kind=='numerical_methods':
+            from .numerical_methods_panel import NumericalMethodsPanel
+            self.panel=NumericalMethodsPanel(window,index);root.addWidget(self.panel);return
         if kind=='signal_editor':
             from .signal_editor_panel import SignalEditorPanel
             self.panel=SignalEditorPanel(window);root.addWidget(self.panel);return

@@ -24,6 +24,26 @@
         ["Cómo leer el resultado", "El informe distingue el extremo del intervalo de la terminación por evento. Se conservan estados y tiempos aceptados y se puede ver el tamaño del paso. La tolerancia adaptativa controla un error local estimado. En paso fijo, el refinamiento da una indicación del error final si la trayectoria es regular. La estimación puede perder validez fuera de la región de estabilidad."],
         ["Intercambio", "Las trayectorias de paso fijo se guardan también como señales de eje uniforme. Los métodos adaptativos conservan la cuadrícula real de pasos en el resultado. Podés usar sus datos completos del informe exportado sin imponerles un reloj uniforme."]
       ]
+    },
+    {
+      "key": ["numerical_methods", "calculus"],
+      "blocks": [
+        ["Qué podés hacer", "Estima derivadas, gradientes, Jacobianos y Hessianos en puntos reales. Integra funciones reales o complejas en una coordenada o en un rectángulo."],
+        ["Cómo cargar los datos", "Usá x, y o x1, x2, … como variables. El punto contiene un valor por coordenada. Para el Jacobiano, escribí una componente por línea. En integración, cada límite corresponde a una coordenada. El método adaptativo acepta inf y -inf y permite dividir el intervalo en puntos conocidos."],
+        ["Derivación y error", "Las diferencias centrales comparan valores simétricos. Richardson combina varios pasos para reducir el error de truncamiento en funciones suaves. Un paso muy pequeño puede empeorar el resultado por redondeo. La derivada direccional mide el cambio de f(p + εv) respecto de ε, incluyendo la magnitud de v."],
+        ["Cuadratura y convergencia", "Trapecio y Simpson usan una malla. Gauss–Legendre emplea nodos y pesos internos. Los métodos fijos comparan una malla inicial y otra refinada. El método adaptativo controla un error estimado y devuelve un diagnóstico si no converge. Un valor aproximado no prueba la existencia de una integral impropia."],
+        ["Ejemplo", "Para f(x,y)=x²y+y²+3x, en (2,3) el gradiente es (15,10) y el Hessiano tiene filas (6,4) y (4,2). La integral de exp(−x) en (0,∞) vale 1."]
+      ]
+    },
+    {
+      "key": ["numerical_methods", "roots"],
+      "blocks": [
+        ["Qué podés hacer", "Busca una raíz real de una función escalar o de un sistema no lineal. Cada resultado conserva el residuo y el criterio que detuvo el cálculo."],
+        ["Cómo cargar los datos", "Para un problema escalar usá x. Bisección y Brent usan dos extremos. Secante usa dos estimaciones iniciales. Newton usa una estimación y puede recibir una derivada. Punto fijo usa la expresión g(x) de x=g(x). Para un sistema, escribí una ecuación por línea y una estimación por incógnita. Podés aportar el Jacobiano en opciones avanzadas."],
+        ["Cómo leer la convergencia", "El residuo debe quedar dentro de la tolerancia. Una iteración que se detiene por paso pequeño o por límite puede conservar una estimación, con un diagnóstico de falta de convergencia. El gráfico incluye todas las evaluaciones, incluidos los extremos y las usadas para estimar pendientes."],
+        ["Hipótesis", "Bisección y Brent requieren continuidad en el intervalo. El cambio de signo puede indicar una discontinuidad. Una raíz de multiplicidad par puede mantener el mismo signo a ambos lados. Newton, Secante y Punto fijo dependen de la estimación inicial. Un resultado numérico individual no establece unicidad."],
+        ["Ejemplo", "Para x²−2 con extremos 0 y 2, la raíz es √2. En el sistema x²+y−2=0, x+y²−2=0, la estimación (0,8;1,2) converge cerca de (1;1)."]
+      ]
     }
   ],
   "guides": [
@@ -46,6 +66,26 @@
         ["Método", "Compará paso fijo y adaptativo. Los métodos implícitos son apropiados para problemas rígidos."]
       ],
       "reading": "Verificá el motivo de terminación y el tamaño del paso. Un resultado aproximado se puede contrastar con una solución analítica o con un refinamiento."
+    },
+    {
+      "key": ["numerical_methods", "calculus"],
+      "flow": ["Expresión y dominio", "Elegir método", "Estimación y error"],
+      "parameters": [
+        ["Punto", "Para derivar, cargá las coordenadas separadas por coma."],
+        ["Límites", "Para integrar, indicá los extremos de cada intervalo."],
+        ["Paso", "Dejá automático para una escala adecuada o ingresá uno para estudiar el refinamiento."]
+      ],
+      "reading": "Compará el valor obtenido con el indicador de refinamiento. Los límites impropios y las discontinuidades exigen revisar las hipótesis del método."
+    },
+    {
+      "key": ["numerical_methods", "roots"],
+      "flow": ["Ecuación y datos iniciales", "Iterar", "Residuo y parada"],
+      "parameters": [
+        ["Intervalo", "Brent y bisección requieren un cambio de signo para una función continua."],
+        ["Estimación", "Cargá una para Newton y Punto fijo, dos para Secante o una por incógnita para el método híbrido."],
+        ["Tolerancia de residuo", "Sólo se acredita una aproximación cuyo residuo esté dentro de esta tolerancia."]
+      ],
+      "reading": "Verificá el criterio de parada y observá el residuo antes de usar la estimación."
     }
   ]
 }

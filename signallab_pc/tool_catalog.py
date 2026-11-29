@@ -139,6 +139,12 @@ add('transforms','Métodos numéricos',('numerical_matrix',0),'Álgebra lineal n
 add('transforms','Métodos numéricos',('numerical_ode',0),'Integración numérica de EDO',
     'Simulá un problema de valor inicial y compará métodos de paso fijo, adaptativos y para ecuaciones rígidas.',
     'edó edo ecuaciones diferenciales ode rk4 rk45 euler heun bdf radau oscilador problema valor inicial')
+add('transforms','Métodos numéricos',('numerical_methods','calculus'),'Derivación e integración',
+    'Estimá derivadas, gradientes, Jacobianos, Hessianos e integrales con diagnósticos de error.',
+    'derivar integrar integral múltiple simpson gauss trapecio richardson cuadratura gradiente')
+add('transforms','Métodos numéricos',('numerical_methods','roots'),'Ecuaciones no lineales',
+    'Buscá raíces y soluciones de sistemas. Inspeccioná residuos, iteraciones y condiciones de parada.',
+    'raices ecuacion no lineal newton raphson brent biseccion secante punto fijo jacobiano')
 # Operations have one canonical home, regardless of their historical routes.
 for entry in ENTRIES:
     if entry['key'] in (('basic','sum'),('signal_product',0)):entry['section']='Combinar y comparar'

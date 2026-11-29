@@ -85,6 +85,8 @@ MENUS['Filtros y sistemas'].append(FILTER_ROUTE)
 MENUS['Transformadas'] += [LAPLACE_ROUTE,Z_ROUTE]
 MENUS['Transformadas'].append(('Álgebra lineal numérica','numerical_matrix',0,None))
 MENUS['Transformadas'].append(('Integración numérica de EDO','numerical_ode',0,None))
+MENUS['Transformadas'] += [('Derivación e integración','numerical_methods','calculus',None),
+                          ('Ecuaciones no lineales','numerical_methods','roots',None)]
 
 from .tool_groups import GROUPS,GROUP_ROUTES
 for _key,(_area,_,_,_) in GROUPS.items():MENUS.setdefault(_area,[]).append(GROUP_ROUTES[_key])

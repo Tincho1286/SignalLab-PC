@@ -1,0 +1,184 @@
+"""A Qt-independent application service for calculation and equation solving."""
+
+from dataclasses import dataclass
+import math
+
+import numpy as np
+
+from .execution import ExecutionContext
+from .numeric_formula import MAX_FORMULA_LENGTH, compile_numeric_formula
+from .numerical_calculus import DERIVATIVE_KINDS, MAX_AXES, differentiate, integrate_numeric
+from .numerical_roots import solve_scalar_root, solve_system_root
+from .operation_provenance import encoded_digest, settings_digest
+from .result_journal import snapshot
+from .result_summary import number
+
+_SETTINGS = {
+    'differentiate': {'kind','point','step','direction'},
+    'integrate': {'bounds','size','points','atol','rtol','max_evaluations'},
+    'root': {'initial','interval','derivative','xtol','rtol','ftol','max_iterations'},
+    'system': {'initial','jacobian','xtol','ftol','max_evaluations'},
+}
+_ROOT_REASONS = {
+    'residual': 'Residuo dentro de tolerancia.',
+    'no-sign-change': 'El intervalo carece de cambio de signo.',
+    'step-with-large-residual': 'Paso o intervalo pequeño, con residuo aún fuera de tolerancia.',
+    'iteration-limit': 'Se alcanzó el límite de iteraciones.',
+    'singular-update': 'La pendiente para el próximo paso es singular.',
+    'out-of-range-update': 'El próximo paso excede el rango numérico.',
+    'evaluation-limit': 'Se alcanzó el límite de evaluaciones.',
+    'solver-stopped': 'El método híbrido se detuvo con residuo fuera de tolerancia.',
+}
+
+
+def _freeze(value, depth=0):
+    if type(value) in (str,int,float):
+        if isinstance(value,str) and len(value) > MAX_FORMULA_LENGTH:
+            raise ValueError('Una opción de texto supera la longitud admitida.')
+        if isinstance(value,float) and not math.isfinite(value):
+            raise ValueError('Usá los textos inf o -inf para límites infinitos de integración.')
+        if type(value) is int and value.bit_length() > 64:
+            raise ValueError('Una opción entera excede el rango admitido.')
+        return value
+    if type(value) in (tuple,list) and depth < 2 and len(value) <= MAX_AXES:
+        return tuple(_freeze(item,depth+1) for item in value)
+    raise ValueError('Una opción tiene dimensiones o tipo no admitidos.')
+
+
+def _formula(source, count):
+    aliases = ('x',) if count == 1 else ('x','y')
+    compile_one = compile_numeric_formula(source,(*aliases,*(f'x{i+1}' for i in range(count))))
+    return lambda *values: compile_one(*values[:len(aliases)],*values)
+
+
+def _bound(value):
+    if type(value) not in (int,float) and value not in ('-inf','inf'):
+        raise ValueError('Usá límites reales o los textos inf y -inf.')
+    return float(value)
+
+
+@dataclass(frozen=True, slots=True)
+class NumericalRequest:
+    operation: str
+    method: str
+    expressions: tuple[str, ...]
+    settings: tuple[tuple, ...]
+
+    def __post_init__(self):
+        if (not isinstance(self.operation,str) or self.operation not in _SETTINGS
+                or not isinstance(self.method,str) or not self.method or len(self.method)>32):
+            raise ValueError('La solicitud requiere una operación y un método.')
+        if (not isinstance(self.expressions,(tuple,list)) or not 1 <= len(self.expressions) <= MAX_AXES
+                or any(not isinstance(expr,str) or not expr.strip() or len(expr)>MAX_FORMULA_LENGTH
+                       for expr in self.expressions)):
+            raise ValueError('Ingresá una o más expresiones matemáticas de longitud válida.')
+        settings = dict(self.settings)
+        if len(settings) != len(self.settings) or settings.keys() - _SETTINGS[self.operation]:
+            raise ValueError('Una opción está duplicada o no corresponde a la operación.')
+        object.__setattr__(self,'expressions',tuple(self.expressions))
+        object.__setattr__(self,'settings',tuple(sorted((key,_freeze(value)) for key,value in settings.items())))
+
+    def document(self):
+        return {'schema':1,'operation':self.operation,'method':self.method,'expressions':list(self.expressions),
+                'settings':snapshot(dict(self.settings),None)}
+
+    @classmethod
+    def from_document(cls,document):
+        if (not isinstance(document,dict) or set(document) != {'schema','operation','method','expressions','settings'}
+                or type(document['schema']) is not int or document['schema'] != 1
+                or not isinstance(document['settings'],dict)):
+            raise ValueError('La solicitud de cálculo numérico requiere el esquema 1.')
+        return cls(document['operation'],document['method'],document['expressions'],
+                   tuple(document['settings'].items()))
+
+
+@dataclass(frozen=True, slots=True)
+class NumericalExecution:
+    result: object
+    document: dict
+    digest: str
+
+
+def _calculate(request, options, ctx):
+    operation, method = request.operation,request.method
+    if operation == 'root':
+        if len(request.expressions) != 1:
+            raise ValueError('La búsqueda escalar requiere una expresión.')
+        derivative = options.pop('derivative',None)
+        return solve_scalar_root(_formula(request.expressions[0],1),method=method,context=ctx,
+                                 derivative=None if derivative is None else _formula(derivative,1),**options)
+    location = {'differentiate':'point','integrate':'bounds','system':'initial'}[operation]
+    if location not in options or not isinstance(options[location],tuple):
+        raise ValueError('Completá las coordenadas, el intervalo o la estimación inicial.')
+    domain = options.pop(location)
+    dimensions = len(domain)
+    if not 1 <= dimensions <= MAX_AXES:
+        raise ValueError('La dimensión del problema no está dentro del perfil.')
+    evaluators = [_formula(source,dimensions) for source in request.expressions]
+    if operation == 'differentiate':
+        kind = options.pop('kind', 'gradient')
+        if kind not in DERIVATIVE_KINDS:
+            raise ValueError('La variante de derivación no está disponible.')
+        if kind != 'jacobian' and len(evaluators) != 1:
+            raise ValueError('La operación requiere una única expresión escalar.')
+        function = (lambda *values:[fn(*values) for fn in evaluators]) if kind=='jacobian' else evaluators[0]
+        return differentiate(function,domain,kind=kind,method=method,context=ctx,**options)
+    if operation == 'integrate':
+        if len(evaluators) != 1 or any(not isinstance(pair,tuple) or len(pair)!=2 for pair in domain):
+            raise ValueError('Ingresá una expresión y un par de límites por variable.')
+        bounds = tuple(tuple(map(_bound,pair)) for pair in domain)
+        return integrate_numeric(evaluators[0],bounds,method=method,context=ctx,**options)
+    if method != 'hybrid' or len(evaluators) != dimensions:
+        raise ValueError('El método híbrido requiere una ecuación por incógnita.')
+    entries = options.pop('jacobian',None)
+    jac = None
+    if entries is not None:
+        if not isinstance(entries,tuple) or len(entries)!=dimensions or any(
+            not isinstance(row,tuple) or len(row)!=dimensions for row in entries
+        ):
+            raise ValueError('El Jacobiano requiere una matriz cuadrada de fórmulas.')
+        derivatives = [[_formula(value,dimensions) for value in row] for row in entries]
+        jac = lambda *values:[[evaluate(*values) for evaluate in row] for row in derivatives]
+    return solve_system_root(lambda *values:[fn(*values) for fn in evaluators],domain,context=ctx,jacobian=jac,**options)
+
+
+def _summary(result, operation):
+    evaluations = f'Evaluaciones de la función · {result.evaluations}'
+    if operation == 'differentiate':
+        return ('Derivación numérica\n\n'+evaluations+'\n\n'
+                f'Mayor indicador de refinamiento · {number(float(np.max(result.indicator)))}')
+    if operation == 'integrate':
+        details = [result.reason,evaluations]
+        if result.value is not None:
+            details += ['Integral aproximada · '+number(result.value),'Indicador de error · '+number(result.indicator)]
+        if result.coarse_value is not None:
+            details.append('Aproximación en la malla inicial · '+number(result.coarse_value))
+        return '\n\n'.join(details)
+    status = 'Raíz dentro de tolerancia' if result.converged else 'Estimación sin convergencia acreditada'
+    lines = [status,_ROOT_REASONS[result.reason],evaluations,
+             'Estimación · '+', '.join(map(number,result.estimate)),
+             'Residuo máximo · '+number(float(np.max(abs(result.residual))))]
+    if result.iterations is not None:
+        lines.append(f'Iteraciones · {result.iterations}')
+    return '\n\n'.join(lines)
+
+
+def run_numerical(request, *, context=None):
+    ctx = context if context is not None else ExecutionContext()
+    ctx.checkpoint()
+    result = _calculate(request,dict(request.settings),ctx)
+    request_doc = request.document()
+    entries = result.coordinates.size if request.operation in ('root','system') else 256
+    with ctx.reserve(4096+384*entries):
+        document = {'schema':1,'kind':'numerical-method','request':request_doc,
+                    'request_sha256':settings_digest(request_doc),'result':snapshot(result,None),
+                    'report':_summary(result,request.operation)}
+        return NumericalExecution(result,document,encoded_digest('calculation',document,ctx.checkpoint))
+
+
+def store_numerical(project, execution, *, context=None, tool=None):
+    ctx = context if context is not None else ExecutionContext()
+    with project.stage_records(before_commit=ctx.checkpoint) as staged:
+        return staged.add(execution.document,title='Método numérico',
+                          operation=execution.document['request']['operation'],tool=tool,
+                          verification=(execution.digest,(),ctx.checkpoint))

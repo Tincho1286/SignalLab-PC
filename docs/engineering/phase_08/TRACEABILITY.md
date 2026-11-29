@@ -7,7 +7,8 @@
 | WP-04 | Diseño LQR en continuo y discreto. | [Regulador LQR](STATE_MODELS.md#regulador-lqr). Pendientes la asignación de polos, los observadores, el lugar de raíces y el análisis de sensibilidad y robustez. |
 | WP-05 | PBH, FOH y diseño LQR en Windows. | [Modelos de estado](STATE_MODELS.md). Pendientes el análisis MIMO ampliado y la evaluación de reducción. |
 | WP-06 | Primer recorrido validado en Windows. | [Álgebra lineal numérica](NUMERICAL_LINEAR_ALGEBRA.md). Incluye factorizaciones, diagnósticos, sistemas, ajuste, autovalores y espacio nulo. Pendiente la calificación acumulativa. |
-| WP-07–10 | Pendiente. | Cálculo, ecuaciones, interpolación y optimización. |
+| WP-07–08 | Derivación, cuadratura y ecuaciones numéricas validadas inicialmente en Windows. | [Métodos numéricos](NUMERICAL_METHODS.md). Pendientes los incrementos simbólicos de CAS y la calificación acumulativa. |
+| WP-09–10 | Pendiente. | Interpolación y optimización. |
 | WP-11 | Integración de problemas de valor inicial validada inicialmente en Windows. | [EDO numérica](NUMERICAL_ODE.md). Incluye paso fijo, adaptativo, métodos rígidos y evento terminal. |
 | WP-12–14 | Pendiente. | EDP, transformadas y CAS. |
 | WP-15–18 | Primer recorrido de estados disponible desde Workbench, Python y CLI. | [API, ayuda y ejemplo de discretización](STATE_MODELS.md#api-y-cli). Continúan pendientes los demostradores completos A–J. |

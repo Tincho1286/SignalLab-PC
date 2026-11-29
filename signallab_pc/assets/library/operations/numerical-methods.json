@@ -1,0 +1,439 @@
+{
+  "version": 1,
+  "guides": [
+    {
+      "route": [
+        "numerical_methods",
+        "calculus"
+      ],
+      "id": "gradient",
+      "title": "Gradiente o derivada",
+      "summary": "El gradiente contiene una derivada parcial por coordenada. En una variable coincide con la derivada ordinaria.",
+      "when": {
+        "operation": "gradient"
+      },
+      "blocks": [
+        [
+          "Método y validez",
+          "El gradiente contiene una derivada parcial por coordenada. En una variable coincide con la derivada ordinaria."
+        ],
+        [
+          "Datos reproducibles",
+          "Cargá el ejemplo de esta operación. Revisá el indicador de error o el residuo y compará el resultado con el valor analítico de la biblioteca."
+        ]
+      ],
+      "references": [
+        [
+          "SciPy · Cuadratura y error",
+          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.quad.html"
+        ]
+      ],
+      "fields": {
+        "expression": "Usá x, y o x1, x2, … como coordenadas. En un Jacobiano ingresá una componente por línea."
+      }
+    },
+    {
+      "route": [
+        "numerical_methods",
+        "calculus"
+      ],
+      "id": "jacobian",
+      "title": "Jacobiano",
+      "summary": "Cada fila corresponde a una componente de la función y cada columna a una variable. Se evalúa la función vectorial en puntos desplazados.",
+      "when": {
+        "operation": "jacobian"
+      },
+      "blocks": [
+        [
+          "Método y validez",
+          "Cada fila corresponde a una componente de la función y cada columna a una variable. Se evalúa la función vectorial en puntos desplazados."
+        ],
+        [
+          "Datos reproducibles",
+          "Cargá el ejemplo de esta operación. Revisá el indicador de error o el residuo y compará el resultado con el valor analítico de la biblioteca."
+        ]
+      ],
+      "references": [
+        [
+          "SciPy · Cuadratura y error",
+          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.quad.html"
+        ]
+      ],
+      "fields": {
+        "expression": "Usá x, y o x1, x2, … como coordenadas. En un Jacobiano ingresá una componente por línea."
+      }
+    },
+    {
+      "route": [
+        "numerical_methods",
+        "calculus"
+      ],
+      "id": "hessian",
+      "title": "Hessiano",
+      "summary": "Contiene derivadas parciales de segundo orden. El método calcula términos diagonales y mixtos mediante diferencias centrales.",
+      "when": {
+        "operation": "hessian"
+      },
+      "blocks": [
+        [
+          "Método y validez",
+          "Contiene derivadas parciales de segundo orden. El método calcula términos diagonales y mixtos mediante diferencias centrales."
+        ],
+        [
+          "Datos reproducibles",
+          "Cargá el ejemplo de esta operación. Revisá el indicador de error o el residuo y compará el resultado con el valor analítico de la biblioteca."
+        ]
+      ],
+      "references": [
+        [
+          "SciPy · Cuadratura y error",
+          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.quad.html"
+        ]
+      ],
+      "fields": {
+        "expression": "Usá x, y o x1, x2, … como coordenadas. En un Jacobiano ingresá una componente por línea."
+      }
+    },
+    {
+      "route": [
+        "numerical_methods",
+        "calculus"
+      ],
+      "id": "directional",
+      "title": "Derivada direccional",
+      "summary": "Estima d/dε f(p+εv). Si querés el cambio por unidad de longitud, cargá un vector dirección unitario.",
+      "when": {
+        "operation": "directional"
+      },
+      "blocks": [
+        [
+          "Método y validez",
+          "Estima d/dε f(p+εv). Si querés el cambio por unidad de longitud, cargá un vector dirección unitario."
+        ],
+        [
+          "Datos reproducibles",
+          "Cargá el ejemplo de esta operación. Revisá el indicador de error o el residuo y compará el resultado con el valor analítico de la biblioteca."
+        ]
+      ],
+      "references": [
+        [
+          "SciPy · Cuadratura y error",
+          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.quad.html"
+        ]
+      ],
+      "fields": {
+        "expression": "Usá x, y o x1, x2, … como coordenadas. En un Jacobiano ingresá una componente por línea."
+      }
+    },
+    {
+      "route": [
+        "numerical_methods",
+        "calculus"
+      ],
+      "id": "adaptive",
+      "title": "Cuadratura adaptativa",
+      "summary": "Integra un intervalo y admite extremos infinitos. Los puntos de división permiten tratar discontinuidades o singularidades declaradas de forma separada.",
+      "when": {
+        "operation": "adaptive"
+      },
+      "blocks": [
+        [
+          "Método y validez",
+          "Integra un intervalo y admite extremos infinitos. Los puntos de división permiten tratar discontinuidades o singularidades declaradas de forma separada."
+        ],
+        [
+          "Datos reproducibles",
+          "Cargá el ejemplo de esta operación. Revisá el indicador de error o el residuo y compará el resultado con el valor analítico de la biblioteca."
+        ]
+      ],
+      "references": [
+        [
+          "SciPy · Cuadratura y error",
+          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.quad.html"
+        ]
+      ],
+      "fields": {
+        "expression": "Usá x, y o x1, x2, … como coordenadas. En un Jacobiano ingresá una componente por línea."
+      }
+    },
+    {
+      "route": [
+        "numerical_methods",
+        "calculus"
+      ],
+      "id": "trapezoid",
+      "title": "Trapecio compuesto",
+      "summary": "Integra una interpolación lineal por subintervalos. La comparación con media separación aproxima el error si la función es suficientemente suave.",
+      "when": {
+        "operation": "trapezoid"
+      },
+      "blocks": [
+        [
+          "Método y validez",
+          "Integra una interpolación lineal por subintervalos. La comparación con media separación aproxima el error si la función es suficientemente suave."
+        ],
+        [
+          "Datos reproducibles",
+          "Cargá el ejemplo de esta operación. Revisá el indicador de error o el residuo y compará el resultado con el valor analítico de la biblioteca."
+        ]
+      ],
+      "references": [
+        [
+          "SciPy · Cuadratura y error",
+          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.quad.html"
+        ]
+      ],
+      "fields": {
+        "expression": "Usá x, y o x1, x2, … como coordenadas. En un Jacobiano ingresá una componente por línea."
+      }
+    },
+    {
+      "route": [
+        "numerical_methods",
+        "calculus"
+      ],
+      "id": "simpson",
+      "title": "Simpson compuesto",
+      "summary": "Integra aproximaciones cuadráticas por pares de subintervalos. Requiere una cantidad par.",
+      "when": {
+        "operation": "simpson"
+      },
+      "blocks": [
+        [
+          "Método y validez",
+          "Integra aproximaciones cuadráticas por pares de subintervalos. Requiere una cantidad par."
+        ],
+        [
+          "Datos reproducibles",
+          "Cargá el ejemplo de esta operación. Revisá el indicador de error o el residuo y compará el resultado con el valor analítico de la biblioteca."
+        ]
+      ],
+      "references": [
+        [
+          "SciPy · Cuadratura y error",
+          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.quad.html"
+        ]
+      ],
+      "fields": {
+        "expression": "Usá x, y o x1, x2, … como coordenadas. En un Jacobiano ingresá una componente por línea."
+      }
+    },
+    {
+      "route": [
+        "numerical_methods",
+        "calculus"
+      ],
+      "id": "gauss",
+      "title": "Gauss–Legendre",
+      "summary": "Usa nodos interiores y pesos. La cuadratura de n nodos integra exactamente polinomios de grado hasta 2n−1 en aritmética exacta.",
+      "when": {
+        "operation": "gauss"
+      },
+      "blocks": [
+        [
+          "Método y validez",
+          "Usa nodos interiores y pesos. La cuadratura de n nodos integra exactamente polinomios de grado hasta 2n−1 en aritmética exacta."
+        ],
+        [
+          "Datos reproducibles",
+          "Cargá el ejemplo de esta operación. Revisá el indicador de error o el residuo y compará el resultado con el valor analítico de la biblioteca."
+        ]
+      ],
+      "references": [
+        [
+          "SciPy · Cuadratura y error",
+          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.quad.html"
+        ]
+      ],
+      "fields": {
+        "expression": "Usá x, y o x1, x2, … como coordenadas. En un Jacobiano ingresá una componente por línea."
+      }
+    },
+    {
+      "route": [
+        "numerical_methods",
+        "roots"
+      ],
+      "id": "brent",
+      "title": "Método de Brent",
+      "summary": "Combina un intervalo de signo opuesto con pasos de interpolación. Se comprueba también el residuo de la estimación final.",
+      "when": {
+        "operation": "brent"
+      },
+      "blocks": [
+        [
+          "Método y validez",
+          "Combina un intervalo de signo opuesto con pasos de interpolación. Se comprueba también el residuo de la estimación final."
+        ],
+        [
+          "Datos reproducibles",
+          "Cargá el ejemplo de esta operación. Revisá el indicador de error o el residuo y compará el resultado con el valor analítico de la biblioteca."
+        ]
+      ],
+      "references": [
+        [
+          "SciPy · Búsqueda de raíces",
+          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.brentq.html"
+        ]
+      ],
+      "fields": {
+        "expression": "En escalar usá x. Para un sistema, ingresá una ecuación por línea."
+      }
+    },
+    {
+      "route": [
+        "numerical_methods",
+        "roots"
+      ],
+      "id": "bisection",
+      "title": "Bisección",
+      "summary": "Reduce a la mitad un intervalo con cambio de signo. La continuidad es necesaria para concluir la existencia de una raíz en el intervalo.",
+      "when": {
+        "operation": "bisection"
+      },
+      "blocks": [
+        [
+          "Método y validez",
+          "Reduce a la mitad un intervalo con cambio de signo. La continuidad es necesaria para concluir la existencia de una raíz en el intervalo."
+        ],
+        [
+          "Datos reproducibles",
+          "Cargá el ejemplo de esta operación. Revisá el indicador de error o el residuo y compará el resultado con el valor analítico de la biblioteca."
+        ]
+      ],
+      "references": [
+        [
+          "SciPy · Búsqueda de raíces",
+          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.brentq.html"
+        ]
+      ],
+      "fields": {
+        "expression": "En escalar usá x. Para un sistema, ingresá una ecuación por línea."
+      }
+    },
+    {
+      "route": [
+        "numerical_methods",
+        "roots"
+      ],
+      "id": "secant",
+      "title": "Secante",
+      "summary": "Aproxima la pendiente con las dos últimas evaluaciones. Una diferencia de valores nula o un paso fuera de rango detiene el cálculo.",
+      "when": {
+        "operation": "secant"
+      },
+      "blocks": [
+        [
+          "Método y validez",
+          "Aproxima la pendiente con las dos últimas evaluaciones. Una diferencia de valores nula o un paso fuera de rango detiene el cálculo."
+        ],
+        [
+          "Datos reproducibles",
+          "Cargá el ejemplo de esta operación. Revisá el indicador de error o el residuo y compará el resultado con el valor analítico de la biblioteca."
+        ]
+      ],
+      "references": [
+        [
+          "SciPy · Búsqueda de raíces",
+          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.brentq.html"
+        ]
+      ],
+      "fields": {
+        "expression": "En escalar usá x. Para un sistema, ingresá una ecuación por línea."
+      }
+    },
+    {
+      "route": [
+        "numerical_methods",
+        "roots"
+      ],
+      "id": "newton",
+      "title": "Newton–Raphson",
+      "summary": "Usa una pendiente local. Cargá una fórmula de la derivada o dejala vacía para estimarla numéricamente.",
+      "when": {
+        "operation": "newton"
+      },
+      "blocks": [
+        [
+          "Método y validez",
+          "Usa una pendiente local. Cargá una fórmula de la derivada o dejala vacía para estimarla numéricamente."
+        ],
+        [
+          "Datos reproducibles",
+          "Cargá el ejemplo de esta operación. Revisá el indicador de error o el residuo y compará el resultado con el valor analítico de la biblioteca."
+        ]
+      ],
+      "references": [
+        [
+          "SciPy · Búsqueda de raíces",
+          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.brentq.html"
+        ]
+      ],
+      "fields": {
+        "expression": "En escalar usá x. Para un sistema, ingresá una ecuación por línea."
+      }
+    },
+    {
+      "route": [
+        "numerical_methods",
+        "roots"
+      ],
+      "id": "fixedpoint",
+      "title": "Punto fijo",
+      "summary": "Itera x siguiente = g(x). El residuo es g(x)−x. La convergencia local puede depender de que la pendiente de g tenga módulo menor que uno.",
+      "when": {
+        "operation": "fixedpoint"
+      },
+      "blocks": [
+        [
+          "Método y validez",
+          "Itera x siguiente = g(x). El residuo es g(x)−x. La convergencia local puede depender de que la pendiente de g tenga módulo menor que uno."
+        ],
+        [
+          "Datos reproducibles",
+          "Cargá el ejemplo de esta operación. Revisá el indicador de error o el residuo y compará el resultado con el valor analítico de la biblioteca."
+        ]
+      ],
+      "references": [
+        [
+          "SciPy · Búsqueda de raíces",
+          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.brentq.html"
+        ]
+      ],
+      "fields": {
+        "expression": "En escalar usá x. Para un sistema, ingresá una ecuación por línea."
+      }
+    },
+    {
+      "route": [
+        "numerical_methods",
+        "roots"
+      ],
+      "id": "hybrid",
+      "title": "Sistema no lineal",
+      "summary": "El método híbrido utiliza información del Jacobiano. La norma infinita del residuo se compara con la tolerancia. Puede converger a una raíz local.",
+      "when": {
+        "operation": "hybrid"
+      },
+      "blocks": [
+        [
+          "Método y validez",
+          "El método híbrido utiliza información del Jacobiano. La norma infinita del residuo se compara con la tolerancia. Puede converger a una raíz local."
+        ],
+        [
+          "Datos reproducibles",
+          "Cargá el ejemplo de esta operación. Revisá el indicador de error o el residuo y compará el resultado con el valor analítico de la biblioteca."
+        ]
+      ],
+      "references": [
+        [
+          "SciPy · Búsqueda de raíces",
+          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.brentq.html"
+        ]
+      ],
+      "fields": {
+        "expression": "En escalar usá x. Para un sistema, ingresá una ecuación por línea."
+      }
+    }
+  ]
+}
