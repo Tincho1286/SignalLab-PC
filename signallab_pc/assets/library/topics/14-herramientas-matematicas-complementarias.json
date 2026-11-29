@@ -44,6 +44,16 @@
         ["Hipótesis", "Bisección y Brent requieren continuidad en el intervalo. El cambio de signo puede indicar una discontinuidad. Una raíz de multiplicidad par puede mantener el mismo signo a ambos lados. Newton, Secante y Punto fijo dependen de la estimación inicial. Un resultado numérico individual no establece unicidad."],
         ["Ejemplo", "Para x²−2 con extremos 0 y 2, la raíz es √2. En el sistema x²+y−2=0, x+y²−2=0, la estimación (0,8;1,2) converge cerca de (1;1)."]
       ]
+    },
+    {
+      "key": ["numerical_field", 0],
+      "blocks": [
+        ["Qué podés hacer", "Calculá la evolución del calor o una onda en un segmento, o un campo de Laplace o Poisson en un rectángulo."],
+        ["Malla y condiciones", "Indicá las longitudes en metros, el número de nodos de cada eje y las fórmulas. En calor y onda, x recorre el segmento y se usa un paso Δt en segundos. Dirichlet fija dos valores. Neumann impone derivada espacial nula en ambos extremos. En el rectángulo, g(x,y) fija los cuatro lados."],
+        ["Calor y onda", "Para calor, uₜ = αuₓₓ con α en m²/s, y se exige αΔt/Δx² ≤ 1/2. Para onda, uₜₜ = c²uₓₓ con c en m/s, y se exige cΔt/Δx ≤ 1. En onda se ingresa también la velocidad inicial. Los algoritmos explícitos pueden fallar fuera de esas condiciones."],
+        ["Laplace y Poisson", "Poisson resuelve Δu=f. En Laplace se usa f=0. El operador de diferencias finitas se diagonaliza con una transformada seno. El residuo mide el ajuste a la ecuación de la malla. Para estimar error de discretización, compará mallas sucesivamente más finas."],
+        ["Cómo leer los gráficos", "En evolución hay un mapa de x y t y un perfil espacial por instante guardado. El paso temporal se aplica incluso si guardás solamente algunos cuadros. En campos estacionarios, el mapa usa x e y."]
+      ]
     }
   ],
   "guides": [
@@ -86,6 +96,16 @@
         ["Tolerancia de residuo", "Sólo se acredita una aproximación cuyo residuo esté dentro de esta tolerancia."]
       ],
       "reading": "Verificá el criterio de parada y observá el residuo antes de usar la estimación."
+    },
+    {
+      "key": ["numerical_field", 0],
+      "flow": ["Dominio y contorno", "Resolver malla", "Campo y diagnóstico"],
+      "parameters": [
+        ["Nodos", "Incluyen ambos extremos de cada eje."],
+        ["Contorno", "Dirichlet fija el valor. Neumann fija gradiente nulo en la evolución unidimensional."],
+        ["Cuadros", "Guardar cada k pasos reduce el registro. El integrador usa todos los pasos."]
+      ],
+      "reading": "En evolución revisá la relación de estabilidad y compará perfiles. En Poisson y Laplace compará el residuo con un refinamiento de malla."
     }
   ]
 }

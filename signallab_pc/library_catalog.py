@@ -58,7 +58,7 @@ def category(section):
     if kind=='rf':return CATEGORIES[5] if task=='spectral' else 'RF y microondas'
     if kind=='communications':return CATEGORIES[15]
     if kind in ('estimation','statistical_experiment'):return CATEGORIES[16]
-    if kind in ('difference_equation','numerical_ode') or kind=='symbolic' and task==4:return CATEGORIES[10]
+    if kind in ('difference_equation','numerical_ode','numerical_field') or kind=='symbolic' and task==4:return CATEGORIES[10]
     if kind in ('transform_lab','symbolic'):return CATEGORIES[6]
     if kind in ('random','random_correlation','random_model'):return CATEGORIES[12]
     if kind in ('sampling','rational_resampling','converter'):return CATEGORIES[7]

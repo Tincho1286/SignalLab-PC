@@ -8,6 +8,7 @@ import numpy as np
 from .execution import ExecutionContext
 from .numeric_formula import MAX_FORMULA_LENGTH, compile_numeric_formula
 from .numerical_calculus import DERIVATIVE_KINDS, MAX_AXES, differentiate, integrate_numeric
+from .numerical_pde import MAX_POISSON_AXIS, MAX_SPACE_NODES, FieldEvolution, evolve_field, solve_poisson
 from .numerical_roots import solve_scalar_root, solve_system_root
 from .operation_provenance import encoded_digest, settings_digest
 from .result_journal import snapshot
@@ -18,6 +19,8 @@ _SETTINGS = {
     'integrate': {'bounds','size','points','atol','rtol','max_evaluations'},
     'root': {'initial','interval','derivative','xtol','rtol','ftol','max_iterations'},
     'system': {'initial','jacobian','xtol','ftol','max_evaluations'},
+    'field': {'length','width','height','nodes','nodes_y','coefficient','dt','steps',
+              'boundary','boundary_values','record_every'},
 }
 _ROOT_REASONS = {
     'residual': 'Residuo dentro de tolerancia.',
@@ -101,6 +104,8 @@ class NumericalExecution:
 
 def _calculate(request, options, ctx):
     operation, method = request.operation,request.method
+    if operation == 'field':
+        return _field(request,options,ctx)
     if operation == 'root':
         if len(request.expressions) != 1:
             raise ValueError('La búsqueda escalar requiere una expresión.')
@@ -142,7 +147,64 @@ def _calculate(request, options, ctx):
     return solve_system_root(lambda *values:[fn(*values) for fn in evaluators],domain,context=ctx,jacobian=jac,**options)
 
 
+def _field(request,options,ctx):
+    equation = request.method
+    expected = {'heat':1,'wave':2,'laplace':1,'poisson':2}
+    if equation not in expected or len(request.expressions)!=expected[equation]:
+        raise ValueError('La ecuación requiere fórmulas de estado inicial, velocidad, fuente o contorno según corresponda.')
+    time_dependent = equation in ('heat','wave')
+    limit = MAX_SPACE_NODES if time_dependent else MAX_POISSON_AXIS
+    nodes = options.pop('nodes',None)
+    rows = options.pop('nodes_y',None) if not time_dependent else None
+    if (type(nodes) is not int or not 3<=nodes<=limit
+            or (not time_dependent and (type(rows) is not int or not 3<=rows<=limit))):
+        raise ValueError(f'Ingresá de 3 a {limit} nodos por eje.')
+    axes = ('length',) if time_dependent else ('width','height')
+    sizes = [float(options[name]) for name in axes]
+    if not all(math.isfinite(value) and value>0 for value in sizes):
+        raise ValueError('Las dimensiones del dominio deben ser positivas y finitas.')
+    functions = [_formula(source,len(axes)) for source in request.expressions]
+    x = np.linspace(0,sizes[0],nodes)
+
+    def sample():
+        if time_dependent:
+            fields = [np.empty(nodes,dtype=complex) for _ in functions]
+            for field,function in zip(fields,functions,strict=True):
+                for i,value in enumerate(x):
+                    if i%128==0:ctx.checkpoint()
+                    field[i]=function(value)
+            return fields
+        y = np.linspace(0,sizes[1],rows)
+        source,boundary = np.zeros((rows,nodes),dtype=complex),np.zeros((rows,nodes),dtype=complex)
+        for j,ordinate in enumerate(y):
+            ctx.checkpoint()
+            if j in (0,rows-1):
+                boundary[j]=[functions[-1](value,ordinate) for value in x]
+            else:
+                boundary[j,0],boundary[j,-1] = functions[-1](x[0],ordinate),functions[-1](x[-1],ordinate)
+                if equation=='poisson':
+                    source[j,1:-1] = [functions[0](value,ordinate) for value in x[1:-1]]
+        return source,boundary
+
+    fields = ctx.run(sample,work_bytes=4096+64*nodes*(rows or 1))
+    if time_dependent:
+        return evolve_field(equation,fields[0],velocity=fields[1] if equation=='wave' else None,context=ctx,**options)
+    return solve_poisson(*fields,context=ctx,**options)
+
+
 def _summary(result, operation):
+    if operation=='field':
+        if isinstance(result,FieldEvolution):
+            lines=[f'Campo de {result.equation}',f'Nodos espaciales · {len(result.space)}',
+                   f'Cuadros guardados · {len(result.time)}',f'Paso temporal · {number(result.dt)} s',
+                   f'Relación de estabilidad · {number(result.cfl)} / {number(result.cfl_limit)}']
+            if result.mass is not None:
+                lines.append('Cambio de la integral espacial · '+number(result.mass[-1]-result.mass[0]))
+            return '\n\n'.join(lines)
+        return ('Campo en un rectángulo con contorno Dirichlet\n\n'
+                f'Malla · {len(result.x)} × {len(result.y)}\n\n'
+                f'Residuo máximo del operador discreto · {number(result.residual_max)}\n\n'
+                f'Residuo relativo · {number(result.residual_relative)}')
     evaluations = f'Evaluaciones de la función · {result.evaluations}'
     if operation == 'differentiate':
         return ('Derivación numérica\n\n'+evaluations+'\n\n'
@@ -168,7 +230,8 @@ def run_numerical(request, *, context=None):
     ctx.checkpoint()
     result = _calculate(request,dict(request.settings),ctx)
     request_doc = request.document()
-    entries = result.coordinates.size if request.operation in ('root','system') else 256
+    entries = (result.coordinates.size if request.operation in ('root','system')
+               else result.values.size if request.operation=='field' else 256)
     with ctx.reserve(4096+384*entries):
         document = {'schema':1,'kind':'numerical-method','request':request_doc,
                     'request_sha256':settings_digest(request_doc),'result':snapshot(result,None),

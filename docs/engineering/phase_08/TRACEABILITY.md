@@ -12,7 +12,8 @@
 | WP-07–08 | Derivación, cuadratura y ecuaciones numéricas validadas inicialmente en Windows. | [Métodos numéricos](NUMERICAL_METHODS.md). Pendientes los incrementos simbólicos de CAS y la calificación acumulativa. |
 | WP-09–10 | Pendiente. | Interpolación y optimización. |
 | WP-11 | Integración de problemas de valor inicial validada inicialmente en Windows. | [EDO numérica](NUMERICAL_ODE.md). Incluye paso fijo, adaptativo, métodos rígidos y evento terminal. |
-| WP-12–14 | Pendiente. | EDP, transformadas y CAS. |
+| WP-12 | Calor, onda, Laplace y Poisson con alcance regular acreditado inicialmente en Windows. | [EDP numérica](NUMERICAL_PDE.md). Pendientes los perfiles acumulativos de candidato. |
+| WP-13–14 | Pendiente. | Transformadas y CAS. |
 | WP-15–18 | Primer recorrido de estados disponible desde Workbench, Python y CLI. | [API, ayuda y ejemplo de discretización](STATE_MODELS.md#api-y-cli). Continúan pendientes los demostradores completos A–J. |
 | WP-19–22 | Primer incremento con oráculos y verificación de persistencia de estados. Evidencia de candidato pendiente. | [FOH MIMO, PBH, interoperabilidad, presupuesto y cancelación](STATE_MODELS.md#primera-evidencia). |
 | WP-23–24 | Pendiente de calificación. | Matriz acumulativa, documentación final y entrega. |

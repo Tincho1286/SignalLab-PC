@@ -145,6 +145,9 @@ add('transforms','Métodos numéricos',('numerical_methods','calculus'),'Derivac
 add('transforms','Métodos numéricos',('numerical_methods','roots'),'Ecuaciones no lineales',
     'Buscá raíces y soluciones de sistemas. Inspeccioná residuos, iteraciones y condiciones de parada.',
     'raices ecuacion no lineal newton raphson brent biseccion secante punto fijo jacobiano')
+add('transforms','Métodos numéricos',('numerical_field',0),'Ecuaciones en derivadas parciales',
+    'Resuelve calor, onda, Laplace y Poisson en mallas regulares.',
+    'edp pde calor onda laplace poisson cfl dirichlet neumann malla difusividad')
 # Operations have one canonical home, regardless of their historical routes.
 for entry in ENTRIES:
     if entry['key'] in (('basic','sum'),('signal_product',0)):entry['section']='Combinar y comparar'

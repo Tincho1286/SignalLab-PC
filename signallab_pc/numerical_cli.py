@@ -23,7 +23,7 @@ def _execute(args, context):
 
 
 def main(argv):
-    parser = ArgumentParser(prog='signallab-pc numerical',description='Derivación, integración y ecuaciones numéricas.')
+    parser = ArgumentParser(prog='signallab-pc numerical',description='Cálculo numérico, ecuaciones y campos en mallas regulares.')
     parser.add_argument('--request',type=Path,required=True,help='Solicitud numérica de esquema 1.')
     add_output_arguments(parser)
     return run_command(parser,argv,_execute,'No se pudo completar el método numérico')
