@@ -2,6 +2,21 @@
 
 Línea base `10fe3f218de2cdf183a4cc282ebd54aed403a981`. El producto de 2.3.1 se construyó desde `1311df1`. Entre ese candidato y el cierre solo hay documentación. El inventario agrupa cálculo y contratos por responsabilidad, con los archivos de implementación en `signallab_pc`. Un panel o un adaptador CLI puede conectar varios motores. [Inventario por herramienta](TOOL_INVENTORY.md) · [Arquitectura observada](ARCHITECTURE_AS_IS.md) · [Evidencia del candidato](phase_05/CORRECTIVE_PREVIEW_2_3_1.md)
 
+## Ampliación de 2.6.0 Preview
+
+El candidato `16a92bd` reutiliza `Signal`, `Transfer`, `StateModel`, `Project` y `ExecutionContext`. Las fronteras de aplicación entregan resultados reutilizables al Workbench y a la CLI en las operaciones compartidas. La suite verifica esas fronteras con el motor importado sin Qt. [Trazabilidad](phase_08/TRACEABILITY.md) · [Calificación](phase_08/QUALIFICATION.md)
+
+| Dominio nuevo o modernizado | Motor | Frontera compartida |
+| --- | --- | --- |
+| Simulación y relojes | `state_simulation`, `realization_state`, `multirate_simulation` | CLI `state` y `realization`, modelos y cascadas persistidos. |
+| Control y frecuencia | `state_control`, `state_reduction`, `root_locus`, `loop_sensitivity`, `loop_parameter_study` | `state_application`, `state_frequency_application` y `loop_application`. |
+| Álgebra lineal | `numerical_linear` | `matrix_application` y CLI `matrix`. |
+| Cálculo y ecuaciones | `numerical_calculus`, `numerical_roots`, `numerical_interpolation`, `numerical_optimization` | `numerical_application` y CLI `numerical`. |
+| EDO y EDP | `ode_numerical`, `numerical_pde` | `ode_application` y `numerical_application`, con CLI `ode` y `numerical`. |
+| Transformadas y CAS | `transform_numeric`, `cas_engine`, `cas_worksheet` | `transform_numeric_application`, CLI `transform-numeric` y hojas CAS guardadas. |
+
+El registro específico de componentes se conserva en el informe de calificación. Los métodos de referencia y los riesgos residuales figuran en el expediente de Fase 08. [Referencias y decisiones](phase_08/REFERENCE_ASSESSMENT.md)
+
 ## Motores y fronteras implementadas
 
 | Dominio | Motores y contratos vigentes | Interfaz y reutilización comprobable |

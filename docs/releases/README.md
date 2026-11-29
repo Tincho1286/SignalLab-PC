@@ -2,12 +2,13 @@
 
 [← Documentación](../README.md)
 
-La **2.0.0** es la versión LTS. La **2.5.1 Preview** mejora los formatos IQ y los cursores. [Descargas de la LTS](https://github.com/Tincho1286/SignalLab-PC/releases/latest) · [Notas de la LTS](v2.0.0.md) · [Notas de Preview](v2.5.1.md)
+La **2.0.0** es la versión LTS. La **2.6.0 Preview** incorpora simulación de sistemas, control y métodos numéricos. [Descargas de la LTS](https://github.com/Tincho1286/SignalLab-PC/releases/latest) · [Notas de la LTS](v2.0.0.md) · [Notas de Preview](v2.6.0.md)
 
 Este índice conserva el canal y las notas de cada publicación.
 
 | Versión | Cambios principales | Canal |
 | --- | --- | --- |
+| [2.6.0](v2.6.0.md) | Simulación, control, métodos numéricos, transformadas y CAS | Preview |
 | [2.5.1](v2.5.1.md) | Notación IQ, punto binario y rendimiento de cursores | Preview |
 | [2.5.0](v2.5.0.md) | Punto fijo, filtros, multirrate y convertidores | Preview |
 | [2.4.1](v2.4.1.md) | Entrada matricial, gráficos RF y ayuda científica | Preview |

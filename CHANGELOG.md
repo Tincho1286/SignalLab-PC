@@ -2,6 +2,12 @@
 
 La versión LTS es la [2.0.0](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.0.0). Los objetivos pendientes se consultan en la [hoja de ruta](docs/roadmap.md).
 
+## 2.6.0 · Preview
+
+Simulación de diagramas y cascadas, espacio de estados y control, cálculo numérico, EDO y EDP, transformadas racionales y nuevas operaciones del CAS.
+
+[Novedades](docs/releases/v2.6.0.md) · [Descargas](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.6.0)
+
 ## 2.5.1 · Preview
 
 La notación `I2Q14` muestra la posición del punto binario. Se reduce el costo de mover los cursores A/B y los marcadores de polos y ceros.

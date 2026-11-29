@@ -98,6 +98,8 @@ La fase está cerrada. Estos objetivos guiaron el desarrollo de la base probabil
 
 ## Fase 08 · Simulación de sistemas e ingeniería numérica
 
+**Estado.** 2.6.0 Preview está disponible desde `develop` tras la calificación acumulativa. La fase queda pendiente de aceptación funcional. [Calificación y entrega](phase_08/QUALIFICATION.md)
+
 - **Simulación.** Evolucionar los diagramas hacia grafos con puertos tipados, relojes, unidades, estado inicial y detección de ciclos algebraicos. Evaluar sistemas continuos, discretos, lineales, no lineales, variantes en el tiempo y multitasa.
 - **Sistemas LTI.** Revisar Nyquist, Nichols, lugar de raíces, estabilidad relativa, sensibilidad y robustez. Ampliar tiempo de subida, establecimiento, sobreimpulso, error estacionario y comparación de sistemas. Reutilizar espacio de estados, controlabilidad y observabilidad al evaluar realizaciones mínimas, formas canónicas, reducción de orden, asignación de polos, observadores, LQR y MIMO por valores singulares.
 - **Matemática y CAS.** Evaluar SVD, QR, LU, Cholesky, pseudoinversa y condicionamiento. Ampliar cálculo con gradiente, Jacobiano, Hessiano e integrales múltiples. Revisar bisección, secante, Newton–Raphson y sistemas no lineales, diferencias finitas, Richardson, trapecios, Simpson, cuadratura gaussiana y adaptativa, interpolación de Lagrange, Newton y splines, mínimos cuadrados y optimización con restricciones.

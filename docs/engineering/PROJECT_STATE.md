@@ -4,7 +4,7 @@
 
 **Fase 07** quedó cerrada e integrada en `main`. El merge `ee64d97` incorpora 2.5.1 Preview y pasó los controles posteriores en Windows y Ubuntu. La línea Stable/LTS conserva 2.0.0. [Cierre e integración](phase_07/PHASE_07_INTEGRATION.md) · [Revisión 2.5.1](phase_07/PREVIEW_2_5_1.md)
 
-**Fase 08** está en desarrollo a partir del cierre aprobado de Fase 07. La fase abarca simulación, control, métodos numéricos, ecuaciones diferenciales y matemática simbólica. El expediente registra la auditoría y los criterios para calificar 2.6.0 Preview. [Expediente de Fase 08](phase_08/README.md) · [Roadmap](ROADMAP.md#fase-08--simulación-de-sistemas-e-ingeniería-numérica)
+**Fase 08** publicó 2.6.0 Preview desde el candidato `16a92bd` de `develop`, calificado en Windows y Linux. Incluye simulación, control, métodos numéricos, ecuaciones diferenciales y matemática simbólica. La aceptación funcional sigue pendiente. [Calificación y entrega](phase_08/QUALIFICATION.md) [Expediente de Fase 08](phase_08/README.md) · [Roadmap](ROADMAP.md#fase-08--simulación-de-sistemas-e-ingeniería-numérica)
 
 ## Expedientes anteriores
 
