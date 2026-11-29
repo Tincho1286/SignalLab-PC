@@ -6,12 +6,11 @@ from matplotlib.figure import Figure
 from PySide6.QtWidgets import QComboBox,QFormLayout,QLabel,QLineEdit,QPushButton,QSpinBox,QVBoxLayout,QWidget
 
 from .active_stack import ActiveTabs
-from .jobs import checkpoint
 from .numeric_input import integer_field,real_field
-from .numerical_application import NumericalRequest,run_numerical,store_numerical
+from .numerical_application import NumericalRequest
+from .numerical_desktop import run_numerical_tool
 from .numerical_pde import FieldEvolution
 from .operation_guides import bind_operation_help
-from .project import Project
 from .report_view import ReportView,report_panel
 from .result_state import ResultState
 from .result_summary import number
@@ -145,28 +144,14 @@ class FieldPanel(QWidget):
         try:
             request=self.request()
             draft=self.state.snapshot()
-            project=self.window.project
-            route=getattr(self.window,'current_operation',None)
-            tool={'title':route[0],'route':list(route)} if route else None
 
-            def work():
-                execution=run_numerical(request)
-                prepared=Project()
-                store_numerical(prepared,execution,tool=tool)
-                return execution,prepared
-
-            def accept(result):
-                execution,prepared=result
-                journal=getattr(self.window,'_result_journal',None)
-                if journal is not None:journal.reported(result,outputs_registered=True)
-                if self.window.project is not project:return
-                project.publish_prepared(prepared,before_commit=checkpoint)
+            def accept(execution):
                 self.report.setPlainText(execution.document['report'])
                 self.draw(execution.result)
                 self.state.accept(draft)
                 self.workspace.show_results()
 
-            self.window._run_operation('Resolviendo el campo…',work,accept)
+            run_numerical_tool(self.window,request,'Resolviendo el campo…',accept)
         except Exception as error:
             show_input_error(self,'Revisá la malla y sus condiciones',error)
 

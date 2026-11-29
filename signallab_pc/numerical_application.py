@@ -9,6 +9,7 @@ from .execution import ExecutionContext
 from .numeric_formula import MAX_FORMULA_LENGTH, compile_numeric_formula
 from .numerical_calculus import DERIVATIVE_KINDS, MAX_AXES, differentiate, integrate_numeric
 from .numerical_interpolation import MAX_INTERPOLATION_NODES, MAX_INTERPOLATION_POINTS, interpolate_samples
+from .numerical_optimization import Constraint, optimize
 from .numerical_pde import MAX_POISSON_AXIS, MAX_SPACE_NODES, FieldEvolution, evolve_field, solve_poisson
 from .numerical_roots import solve_scalar_root, solve_system_root
 from .operation_provenance import encoded_digest, settings_digest
@@ -23,6 +24,8 @@ _SETTINGS = {
     'field': {'length','width','height','nodes','nodes_y','coefficient','dt','steps',
               'boundary','boundary_values','record_every'},
     'interpolate': {'nodes','samples','start','stop','count','extrapolate','degree','penalty'},
+    'optimize': {'initial','bounds','gradient','hessian','constraints','tolerance',
+                 'feasibility_tolerance','max_iterations','max_evaluations'},
 }
 _ROOT_REASONS = {
     'residual': 'Residuo dentro de tolerancia.',
@@ -118,6 +121,8 @@ def _calculate(request, options, ctx):
         return _field(request,options,ctx)
     if operation == 'interpolate':
         return _interpolate(request,options,ctx)
+    if operation == 'optimize':
+        return _optimization(request,options,ctx)
     if operation == 'root':
         if len(request.expressions) != 1:
             raise ValueError('La búsqueda escalar requiere una expresión.')
@@ -224,7 +229,55 @@ def _interpolate(request,options,ctx):
                                method=request.method,context=ctx,**options)
 
 
+def _optimization(request,options,ctx):
+    method=request.method
+    initial=options.get('initial',())
+    size=1 if method=='bounded' else len(initial) if isinstance(initial,tuple) else 0
+    if not 1<=size<=MAX_AXES:
+        raise ValueError('Cargá una estimación inicial por variable.')
+    if method!='least_squares' and len(request.expressions)!=1:
+        raise ValueError('El método requiere una sola función objetivo.')
+    objectives=[_formula(expr,size) for expr in request.expressions]
+    objective=(lambda *x:[fn(*x) for fn in objectives]) if method=='least_squares' else objectives[0]
+    bounds=options.pop('bounds',None)
+    if bounds is not None:
+        if not isinstance(bounds,tuple) or len(bounds)!=size or any(not isinstance(row,tuple) or len(row)!=2 for row in bounds):
+            raise ValueError('Cargá un par de límites por variable.')
+        options['bounds']=tuple(tuple(map(_bound,row)) for row in bounds)
+    constraints=options.pop('constraints',())
+    if not isinstance(constraints,tuple) or any(not isinstance(row,tuple) or len(row)!=2 for row in constraints):
+        raise ValueError('Las restricciones requieren tipo eq o ineq y una fórmula.')
+    options['constraints']=tuple(Constraint(_formula(expr,size),kind) for kind,expr in constraints)
+    gradient=options.pop('gradient',None)
+    if gradient is not None:
+        if not isinstance(gradient,tuple) or len(gradient)!=size:
+            raise ValueError('Cargá una expresión de gradiente por variable.')
+        slopes=[_formula(expr,size) for expr in gradient]
+        options['gradient']=lambda *x:[fn(*x) for fn in slopes]
+    hessian=options.pop('hessian',None)
+    if hessian is not None:
+        if not isinstance(hessian,tuple) or len(hessian)!=size or any(not isinstance(row,tuple) or len(row)!=size for row in hessian):
+            raise ValueError('El Hessiano requiere una matriz cuadrada de fórmulas.')
+        second=[[_formula(expr,size) for expr in row] for row in hessian]
+        options['hessian']=lambda *x:[[fn(*x) for fn in row] for row in second]
+    return optimize(objective,method=method,context=ctx,**options)
+
+
 def _summary(result, operation):
+    if operation=='optimize':
+        lines=['Convergencia local acreditada' if result.converged else 'Candidato con diagnóstico',
+               'Punto · '+', '.join(map(number,result.point)),'Objetivo · '+number(result.objective),
+               'Violación máxima de restricciones · '+number(result.violation),
+               f'Evaluaciones del objetivo · {result.evaluations}',result.reason]
+        if result.stationarity is not None:
+            lines.append('Residuo de estacionariedad proyectado · '+number(result.stationarity))
+        if result.minimum_curvature is not None:
+            lines.append('Menor autovalor del Hessiano · '+number(result.minimum_curvature))
+        if result.dual_violation is not None:
+            lines += ['Violación de signo de multiplicadores · '+number(result.dual_violation),
+                      'Residuo de complementariedad · '+number(result.complementarity)]
+        lines.append('El diagnóstico corresponde al punto y método evaluados. La estacionariedad por sí sola no determina si el punto es un mínimo.')
+        return '\n\n'.join(lines)
     if operation=='interpolate':
         lines=['Aproximación polinómica' if result.method=='polynomial' else 'Interpolación de datos',
                'Residuo máximo en los nodos · '+number(result.node_residual),
@@ -271,7 +324,8 @@ def run_numerical(request, *, context=None):
     result = _calculate(request,dict(request.settings),ctx)
     request_doc = request.document()
     entries = (result.coordinates.size if request.operation in ('root','system')
-               else result.values.size if request.operation in ('field','interpolate') else 256)
+               else result.values.size if request.operation in ('field','interpolate')
+               else result.history.size if request.operation=='optimize' else 256)
     with ctx.reserve(4096+384*entries):
         document = {'schema':1,'kind':'numerical-method','request':request_doc,
                     'request_sha256':settings_digest(request_doc),'result':snapshot(result,None),

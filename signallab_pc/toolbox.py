@@ -765,6 +765,9 @@ class ToolPage(QWidget):
         if kind=='numerical_interpolation':
             from .interpolation_panel import InterpolationPanel
             self.panel=InterpolationPanel(window);root.addWidget(self.panel);return
+        if kind=='numerical_optimization':
+            from .optimization_panel import OptimizationPanel
+            self.panel=OptimizationPanel(window);root.addWidget(self.panel);return
         if kind=='signal_editor':
             from .signal_editor_panel import SignalEditorPanel
             self.panel=SignalEditorPanel(window);root.addWidget(self.panel);return

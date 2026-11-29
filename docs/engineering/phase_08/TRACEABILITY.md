@@ -11,7 +11,7 @@
 | WP-06 | Primer recorrido validado en Windows. | [Álgebra lineal numérica](NUMERICAL_LINEAR_ALGEBRA.md). Incluye factorizaciones, diagnósticos, sistemas, ajuste, autovalores y espacio nulo. Pendiente la calificación acumulativa. |
 | WP-07–08 | Derivación, cuadratura y ecuaciones numéricas validadas inicialmente en Windows. | [Métodos numéricos](NUMERICAL_METHODS.md). Pendientes los incrementos simbólicos de CAS y la calificación acumulativa. |
 | WP-09 | Interpolación y ajuste probados inicialmente en Windows. | [Interpolación](INTERPOLATION.md). |
-| WP-10 | En desarrollo. | Métodos y oráculos previstos en [validación](PLAN_AND_VALIDATION.md). |
+| WP-10 | Optimización escalar y multivariable, límites y restricciones probados inicialmente en Windows. | [Optimización](OPTIMIZATION.md). |
 | WP-11 | Integración de problemas de valor inicial validada inicialmente en Windows. | [EDO numérica](NUMERICAL_ODE.md). Incluye paso fijo, adaptativo, métodos rígidos y evento terminal. |
 | WP-12 | Calor, onda, Laplace y Poisson con alcance regular acreditado inicialmente en Windows. | [EDP numérica](NUMERICAL_PDE.md). Pendientes los perfiles acumulativos de candidato. |
 | WP-13–14 | Pendiente. | Transformadas y CAS. |

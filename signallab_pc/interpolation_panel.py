@@ -6,13 +6,12 @@ from matplotlib.figure import Figure
 from PySide6.QtWidgets import QCheckBox,QComboBox,QFormLayout,QLineEdit,QPushButton,QVBoxLayout,QWidget
 
 from .active_stack import ActiveTabs
-from .jobs import checkpoint
 from .matrix_editor import MatrixEditor
 from .numeric_input import integer_field,real_field
-from .numerical_application import NumericalRequest,run_numerical,store_numerical
+from .numerical_application import NumericalRequest
+from .numerical_desktop import run_numerical_tool
 from .numerical_interpolation import INTERPOLATION_METHODS
 from .operation_guides import bind_operation_help
-from .project import Project
 from .report_view import ReportView,report_panel
 from .result_state import ResultState
 from .result_summary import number
@@ -98,22 +97,8 @@ class InterpolationPanel(QWidget):
             if method=='polynomial':options.update(degree=integer_field(self.degree),penalty=real_field(self.penalty))
             request=NumericalRequest('interpolate',method,(),tuple(options.items()))
             snapshot=self.state.snapshot()
-            project=self.window.project
-            route=getattr(self.window,'current_operation',None)
-            tool={'title':route[0],'route':list(route)} if route else None
 
-            def work():
-                execution=run_numerical(request)
-                prepared=Project()
-                store_numerical(prepared,execution,tool=tool)
-                return execution,prepared
-
-            def accept(result):
-                execution,prepared=result
-                journal=getattr(self.window,'_result_journal',None)
-                if journal is not None:journal.reported(result,outputs_registered=True)
-                if self.window.project is not project:return
-                project.publish_prepared(prepared,before_commit=checkpoint)
+            def accept(execution):
                 report=execution.document['report']
                 analysis=execution.result
                 if analysis.coefficients is None:self.report.setPlainText(report)
@@ -126,7 +111,7 @@ class InterpolationPanel(QWidget):
                 self.state.accept(snapshot)
                 self.workspace.show_results()
 
-            self.window._run_operation('Evaluando la curva…',work,accept)
+            run_numerical_tool(self.window,request,'Evaluando la curva…',accept)
         except Exception as error:show_input_error(self,'Revisá los datos y la cuadrícula',error)
 
     def draw(self,data,analysis):

@@ -151,6 +151,9 @@ add('transforms','Métodos numéricos',('numerical_field',0),'Ecuaciones en deri
 add('transforms','Métodos numéricos',('numerical_interpolation',0),'Interpolación y ajuste',
     'Reconstruí una curva a partir de pares de datos y verificá su residuo en los nodos.',
     'interpolar interpolacion lagrange newton spline pchip ajuste chebyshev regularizacion')
+add('transforms','Métodos numéricos',('numerical_optimization',0),'Optimización numérica',
+    'Minimizá un objetivo o un conjunto de residuos. Revisá límites, factibilidad y terminación.',
+    'optimizar minimo minimo local gradiente newton bfgs slsqp restricciones ajuste')
 # Operations have one canonical home, regardless of their historical routes.
 for entry in ENTRIES:
     if entry['key'] in (('basic','sum'),('signal_product',0)):entry['section']='Combinar y comparar'

@@ -64,6 +64,16 @@
         ["Fuera del intervalo", "La extrapolación se activa de forma expresa y se dibuja con línea entrecortada. Su validez depende del modelo y puede ser sensible al método. Para reconstrucción limitada en banda se requiere un modelo de muestreo y un método apropiado para esa hipótesis."],
         ["Ejemplo", "Los pares (0,0), (1,1), (2,4), (3,9), (4,16) provienen de y=x². Los polinomios interpoladores reproducen esos valores y x² entre ellos. El ajuste de grado dos con penalización cero reproduce el mismo polinomio."]
       ]
+    },
+    {
+      "key": ["numerical_optimization", 0],
+      "blocks": [
+        ["Qué podés hacer", "Buscá un mínimo local de una función real o ajustá un modelo minimizando la suma cuadrática de residuos."],
+        ["Cómo cargar datos", "Usá x, y o x1, x2, … y cargá un valor inicial por variable. El método escalar usa dos extremos. En los métodos con límites, cada fila contiene límite inferior y superior. Si un extremo es libre, escribí −inf o inf."],
+        ["Restricciones", "SLSQP admite igualdades con expresiones que deben valer cero y desigualdades que deben ser mayores o iguales a cero. Usá una fórmula por línea. Newton requiere gradiente y Hessiano. En mínimos cuadrados, cada línea representa un residuo."],
+        ["Cómo leer el informe", "La violación máxima indica la factibilidad. Si está disponible, el residuo de estacionariedad mide una condición local de primer orden. Un candidato puede ser factible aunque el algoritmo no haya convergido. En problemas no convexos, el mínimo depende de la estimación inicial."],
+        ["Ejemplo", "Minimizá x²+y² con x+y−1=0 y x−0.8≥0. La solución es (0.8,0.2), con objetivo 0.68 y ambas restricciones activas."]
+      ]
     }
   ],
   "guides": [
@@ -126,6 +136,16 @@
         ["Grado", "Sólo para ajuste. Debe ser menor que la cantidad de nodos."]
       ],
       "reading": "Compará la curva con los nodos y con otro método. La extrapolación se informa explícitamente."
+    },
+    {
+      "key": ["numerical_optimization", 0],
+      "flow": ["Objetivo y región", "Elegir método", "Punto y diagnóstico"],
+      "parameters": [
+        ["Funciones", "Definí la expresión escalar o la lista de residuos del ajuste."],
+        ["Factibilidad", "Ingresá límites o restricciones si el método los admite."],
+        ["Tolerancias", "La tolerancia del método y la de factibilidad se expresan por separado."]
+      ],
+      "reading": "Revisá la causa de parada, la factibilidad y el residuo de estacionariedad antes de usar el candidato."
     }
   ]
 }

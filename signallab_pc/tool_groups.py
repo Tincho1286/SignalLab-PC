@@ -33,6 +33,7 @@ GROUPS={
 'numerical':('Transformadas','Métodos numéricos','laplace',[
  ('Operación', [('Álgebra lineal',('numerical_matrix',0)),('Derivar e integrar',('numerical_methods','calculus')),
                 ('Resolver ecuaciones',('numerical_methods','roots')),('Interpolar y ajustar',('numerical_interpolation',0)),
+                ('Buscar un mínimo',('numerical_optimization',0)),
                 ('Integrar una EDO',('numerical_ode',0)),
                 ('Resolver una EDP',('numerical_field',0))])]),
 'random':('Aleatorias','Realizaciones y estadística','random',[

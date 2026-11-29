@@ -7,12 +7,11 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QFormLayout, QLineEdit, QPl
                                QPushButton, QToolButton, QVBoxLayout, QWidget)
 
 from .active_stack import ActiveTabs
-from .jobs import checkpoint
 from .matrix_editor import MatrixEditor
-from .numeric_input import integer_field, real_field
-from .numerical_application import NumericalRequest, run_numerical, store_numerical
+from .numeric_input import integer_field, real_field, real_list
+from .numerical_application import NumericalRequest
+from .numerical_desktop import run_numerical_tool
 from .operation_guides import bind_operation_help
-from .project import Project
 from .report_view import ReportView, report_panel
 from .result_state import ResultState
 from .signal_plot import plot_samples
@@ -25,15 +24,6 @@ _INTEGRALS = {'adaptive':'Cuadratura adaptativa','trapezoid':'Trapecio compuesto
               'simpson':'Simpson compuesto','gauss':'Gauss–Legendre'}
 _ROOTS = {'brent':'Método de Brent','bisection':'Bisección','secant':'Secante',
           'newton':'Newton–Raphson','fixedpoint':'Punto fijo','hybrid':'Sistema no lineal'}
-
-
-def _real_list(text):
-    from .systems_panel import parse_list
-
-    values = parse_list(text)
-    if any(complex(value).imag for value in values):
-        raise ValueError('Ingresá coordenadas reales.')
-    return tuple(float(complex(value).real) for value in values)
 
 
 def _bound(field):
@@ -191,11 +181,11 @@ class NumericalMethodsPanel(QWidget):
         expressions = tuple(line.strip() for line in self.expression.toPlainText().splitlines() if line.strip())
         if mode in _DERIVATIVES:
             operation,method = 'differentiate',self.derivative_method.currentData()
-            options = {'kind':mode,'point':_real_list(fields['point'].text())}
+            options = {'kind':mode,'point':real_list(fields['point'].text())}
             if fields['step'].text().strip():
                 options['step'] = real_field(fields['step'])
             if mode=='directional':
-                options['direction'] = _real_list(fields['direction'].text())
+                options['direction'] = real_list(fields['direction'].text())
         elif mode in _INTEGRALS:
             operation = 'integrate'
             bounds = [(_bound(fields['start']),_bound(fields['stop']))]
@@ -203,7 +193,7 @@ class NumericalMethodsPanel(QWidget):
             if mode=='adaptive':
                 options.update(atol=real_field(fields['atol']),rtol=real_field(fields['rtol']))
                 if fields['points'].text().strip():
-                    options['points'] = _real_list(fields['points'].text())
+                    options['points'] = real_list(fields['points'].text())
             else:
                 options['size'] = integer_field(fields['size'])
                 if self.second_axis.isChecked():
@@ -213,7 +203,7 @@ class NumericalMethodsPanel(QWidget):
             options = {'xtol':real_field(fields['xtol']),'ftol':real_field(fields['ftol'])}
             limit = integer_field(fields['max_iterations'])
             if operation=='system':
-                options.update(initial=_real_list(fields['initial'].text()),max_evaluations=limit)
+                options.update(initial=real_list(fields['initial'].text()),max_evaluations=limit)
                 cells=self.jacobian.model
                 if cells.rows or cells.columns:
                     options['jacobian'] = [[cells.data(cells.index(i,j)) for j in range(cells.columns)] for i in range(cells.rows)]
@@ -222,7 +212,7 @@ class NumericalMethodsPanel(QWidget):
                 if mode in ('bisection','brent'):
                     options['interval'] = (real_field(fields['start']),real_field(fields['stop']))
                 elif mode=='secant':
-                    options['initial'] = _real_list(fields['initial'].text())
+                    options['initial'] = real_list(fields['initial'].text())
                 else:
                     options['initial'] = real_field(fields['initial'])
                     if mode=='newton' and fields['derivative'].text().strip():
@@ -233,29 +223,13 @@ class NumericalMethodsPanel(QWidget):
         try:
             request = self.request()
             draft = self.state.snapshot()
-            project = self.window.project
-            route = getattr(self.window,'current_operation',None)
-            tool = {'title':route[0],'route':list(route)} if route else None
 
-            def work():
-                execution = run_numerical(request)
-                prepared = Project()
-                store_numerical(prepared,execution,tool=tool)
-                return execution,prepared
-
-            def accept(result):
-                execution,prepared = result
-                journal = getattr(self.window,'_result_journal',None)
-                if journal is not None:
-                    journal.reported(result,outputs_registered=True)
-                if self.window.project is not project:
-                    return
-                project.publish_prepared(prepared,before_commit=checkpoint)
+            def accept(execution):
                 self.show_result(request.operation,execution)
                 self.state.accept(draft)
                 self.workspace.show_results()
 
-            self.window._run_operation('Evaluando el método numérico…',work,accept)
+            run_numerical_tool(self.window,request,'Evaluando el método numérico…',accept)
         except Exception as error:
             show_input_error(self,'Revisá la expresión y los parámetros',error)
 

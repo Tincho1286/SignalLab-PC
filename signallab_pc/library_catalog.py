@@ -70,7 +70,7 @@ def category(section):
     if kind in ('systems','interconnection'):return CATEGORIES[3]
     if kind in ('signal_product','time_transform'):return CATEGORIES[2]
     if kind in ('signal_editor','window_signal','basic'):return CATEGORIES[1]
-    if section.get('reference') or kind in ('cas','numerical_matrix','numerical_methods','numerical_interpolation'):return CATEGORIES[13]
+    if section.get('reference') or kind in ('cas','numerical_matrix','numerical_methods','numerical_interpolation','numerical_optimization'):return CATEGORIES[13]
     title=section['title'].casefold()
     for word,index in [('aleator',12),('muestre',7),('alias',7),('fourier',5),('laplace',6),('convergencia',6),('lti',3),('filtro',9),('convol',4),('correl',4),('estado',8)]:
         if word in title:return CATEGORIES[index]
