@@ -1,6 +1,7 @@
 """Console access to the individual DSP application services."""
 
 from argparse import ArgumentParser
+from pathlib import Path
 
 from . import session
 from .cli_session import add_output_arguments, add_session_arguments, load_input, run_command
@@ -9,12 +10,20 @@ from .dsp_application import (
     calculate_idft, design_fir, estimate_psd, resample, store_fir_design, store_signal,
 )
 from .filters import Transfer
+from .fir_band_design import FIRBandDesignRequest
+from .input_files import read_json
 from .project import Project
 
 
 def _design(args, context):
     project = Project()
-    design = design_fir(FIRDesignRequest(args.kind,args.taps,args.f1,args.f2,args.window,args.beta),context)
+    if args.operation == 'fir-bands':
+        if args.request.resolve() == args.output.resolve():
+            raise ValueError('Usá un archivo de salida distinto de la entrada.')
+        request = FIRBandDesignRequest.from_document(read_json(args.request, checkpoint=context.checkpoint))
+    else:
+        request = FIRDesignRequest(args.kind,args.taps,args.f1,args.f2,args.window,args.beta)
+    design = design_fir(request,context)
     model, specification = store_fir_design(project,design,execution=context)
     session.save(args.output,project,session.empty_workspace(),checkpoint=context.checkpoint)
     return {'result_id':model, 'specification_id':specification}
@@ -107,4 +116,8 @@ def main(argv):
     design.add_argument('--window',choices=('boxcar','hann','hamming','blackman','kaiser','bartlett'),default='hamming')
     design.add_argument('--beta',type=float,default=8.6)
     design.set_defaults(execute=_design)
+    bands = commands.add_parser('fir-bands', help='Diseñar FIR multibanda, Hilbert, diferenciador o half-band.')
+    bands.add_argument('--request',type=Path,required=True,help='Solicitud de bandas en rad/muestra.')
+    add_output_arguments(bands)
+    bands.set_defaults(execute=_design)
     return run_command(parser,argv,None,'No se pudo completar la operación DSP')

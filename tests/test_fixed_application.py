@@ -77,6 +77,7 @@ raise SystemExit(status)
     def test_desktop_action_uses_same_contract_and_keeps_its_draft(self):
         from PySide6.QtWidgets import QApplication
         from signallab_pc.precision_panel import PrecisionPanel
+        from signallab_pc.model import Signal
         from signallab_pc.session_fields import controls
 
         app = QApplication.instance() or QApplication([])
@@ -102,6 +103,14 @@ raise SystemExit(status)
             self.assertEqual(panel.result['output']['value'], '1/4')
             self.assertIn('1/4', panel.report.toPlainText())
             self.assertIn('fields.fixed_a_value', controls(panel))
+            panel.study.setCurrentIndex(4)
+            panel.quantization_input.set_source(Signal([.375, .625], origin=-2))
+            panel.integer_bits.setText('1')
+            panel.fractional_bits.setText('2')
+            panel.rounding.setCurrentIndex(panel.rounding.findData('nearest_even'))
+            panel.calculate_quantization(panel.result_state.snapshot())
+            self.assertEqual(window.project.get(panel.result_id)['codes'], [2, 2])
+            self.assertTrue(panel.canvas._signallab_has_plot_result)
         finally:
             panel.deleteLater()
             app.processEvents()

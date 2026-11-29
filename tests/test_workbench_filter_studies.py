@@ -12,6 +12,25 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class FilterStudyWorkbenchContracts(DesktopSessionFixture):
+    def test_fir_methods_share_the_existing_designer_and_reusable_result(self):
+        window = self.window()
+        route = ROUTES['systems',0]
+        window.open_tool(route)
+        page = window.pages[route]
+        panel = page.panel
+        panel.fir_method.setCurrentIndex(panel.fir_method.findData('halfband'))
+        panel.fields['taps'].setText('31')
+        panel.fir_halfband_edge.setText('0.4*pi')
+        window.calculate_active()
+        self.wait_for_calculation(window)
+        self.assertIsNotNone(page.context.last_system_id)
+        system = window.project.get(page.context.last_system_id)
+        self.assertEqual(system.b[15],.5)
+        self.assertEqual(system.b[13],0)
+        self.assertIn('Pico de error',panel.report.toPlainText())
+        self.assertTrue(page.system_actions.reuse.isEnabled())
+        self.assertEqual(panel.fir_band_editor.model.rows,2)
+
     def test_fft_reference_survives_recalculation_and_uses_same_frequency_and_phase(self):
         window = self.window()
         source = Signal([2-1j, 3, -1, 4], -3, metadata={'sample_rate_hz':32})

@@ -229,6 +229,14 @@
           "Elegí Convertir, ingresá 3/16 y usá Q con 2 bits enteros y 3 fraccionarios. El valor queda a mitad de camino entre 1/8 y 1/4. Empate al par da código 2, valor 1/4 y patrón 00010. Si cambiás a 5/16, el empate al par conserva el código 2 y el empate lejos de cero selecciona el código 3. Un patrón negativo se interpreta con complemento a dos si el formato es Q. La política de desborde se aplica después de redondear y el informe separa producto, acumulador y resultado."
         ],
         [
+          "Cuantizar y comparar señales",
+          "Cargá una señal discreta real. Elegí sus bits, el redondeo y qué hacer al desbordar. Multiplicar la entrada por una escala sirve para medir el resultado a distintos niveles sin editar la señal de origen. Con Variar podés comparar longitudes, bits fraccionarios, escalas, redondeos o políticas de desborde. Los demás parámetros se conservan. Para variar longitudes totales, la cantidad de bits fraccionarios permanece fija."
+        ],
+        [
+          "Medidas del registro",
+          "El error es la muestra cuantizada menos la entrada escalada. El sesgo es su media y el error cuadrático medio es la media de su cuadrado. La SNR compara la potencia de la entrada escalada con la potencia del error. Si ambas son cero, la SNR queda indefinida. Para comprobar el cálculo, usá −0.125, 0.375, 0.625 y 1.125 en Q(1,2), con empate al par y saturación. Se obtienen los códigos 0, 2, 2 y 3, con un desborde y error cuadrático medio de 3/64. El histograma describe el registro observado. Para comparar distribuciones se normaliza por el mayor error absoluto de cada perfil."
+        ],
+        [
           "Respuesta, polos y escala de error",
           "Coeficientes mide los polos del denominador y compara ambas respuestas entre 0 y π rad/muestra. Si conservás las secciones de segundo orden, cada una se cuantiza por separado. La escala S vale al menos 1 y toma la mayor componente real o imaginaria absoluta de los datos finitos comparados. Dividir por S permite comparar escalas sin convertir la medida en un error relativo punto por punto.\n\nEl desplazamiento de polos se mide emparejando raíces con sus multiplicidades. La amplificación divide el mayor desplazamiento por el cambio relativo observado en los coeficientes del denominador. Describe esa conversión concreta. El valor puede cambiar al usar otra realización."
         ],

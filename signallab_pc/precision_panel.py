@@ -1,8 +1,9 @@
 """One representation problem for numbers and digital filter coefficients."""
 from pathlib import Path
+from dataclasses import replace
 import csv
 from PySide6.QtCore import Qt,QAbstractTableModel
-from PySide6.QtWidgets import QWidget,QVBoxLayout,QHBoxLayout,QFormLayout,QScrollArea,QComboBox,QLineEdit,QLabel,QPushButton,QFileDialog,QMessageBox,QTableView
+from PySide6.QtWidgets import QWidget,QVBoxLayout,QHBoxLayout,QFormLayout,QScrollArea,QComboBox,QLineEdit,QLabel,QPushButton,QFileDialog,QMessageBox,QTableView,QCheckBox
 from matplotlib.figure import Figure
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg,NavigationToolbar2QT
 from .validation import show_input_error
@@ -16,8 +17,9 @@ from .active_stack import ActiveTabs
 from .result_state import ResultState
 from .system_result_actions import SystemResultActions
 from .filter_arithmetic import simulate,simulation_summary
-from .fixed_application import run_fixed, store_fixed
+from .fixed_application import parse_rational, run_fixed, store_fixed
 from .fixed_controls import FixedControls
+from .fixed_quantization import MAX_PROFILES, MAX_VECTOR_WORD_BITS, QuantizationSpec, quantify, store_quantization
 from .result_summary import Section, Summary
 
 
@@ -42,12 +44,17 @@ class PrecisionPanel(QWidget):
     def __init__(self,window):
         super().__init__();self.window=window;self.result=None;self.result_id=None;self.parent_id=None
         root=QHBoxLayout(self);controls=QWidget();form=QFormLayout(controls);form.setProperty('stackFields',True);form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapAllRows)
-        self.study=QComboBox();self.study.addItems(['Representar un número','Coeficientes de un filtro','Filtrar con precisión finita','Aritmética de punto fijo']);form.addRow('Estudio',self.study)
+        self.study=QComboBox();self.study.addItems(['Representar un número','Coeficientes de un filtro','Filtrar con precisión finita','Aritmética de punto fijo','Cuantizar y comparar señales']);form.addRow('Estudio',self.study)
         self.format=QComboBox()
         for title,key in [('Punto fijo con signo · Q','fixed'),('IEEE 754 · binary16','float16'),('IEEE 754 · binary32','float32'),('IEEE 754 · binary64','float64')]:self.format.addItem(title,key)
         form.addRow('Formato de almacenamiento',self.format)
-        self.integer_bits=QLineEdit('2');self.fractional_bits=QLineEdit('14');self.rounding=QComboBox();self.rounding.addItems(['Redondeo · empates alejando de cero','Truncamiento hacia cero'])
-        form.addRow('Bits enteros, incluyendo signo',self.integer_bits);form.addRow('Bits fraccionarios',self.fractional_bits);form.addRow('Conversión en punto fijo',self.rounding)
+        self.integer_bits=QLineEdit('2');self.fractional_bits=QLineEdit('14');self.rounding=QComboBox()
+        for label,key in [('Redondeo · empates alejando de cero','round'),('Truncamiento hacia cero','truncate'),
+                          ('Al más próximo · empate al par','nearest_even'),('Al más próximo · empate hacia +∞','nearest_up'),
+                          ('Hacia −∞','floor'),('Hacia +∞','ceil')]:self.rounding.addItem(label,key)
+        form.addRow('Bits enteros',self.integer_bits);form.addRow('Bits fraccionarios',self.fractional_bits);form.addRow('Conversión en punto fijo',self.rounding)
+        self.integer_bits.setToolTip('En Q se incluye el bit de signo. En UQ se admiten cero bits enteros.')
+        self.quantization_unsigned=QCheckBox('Palabra sin signo · UQ');form.addRow(self.quantization_unsigned)
         self.value=QLineEdit('0.7');form.addRow('Valor o expresión constante',self.value)
         self.system_box=QWidget();sf=QFormLayout(self.system_box);sf.setProperty('stackFields',True);sf.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapAllRows)
         self.domain=QComboBox();self.domain.addItems(['Continuo','Discreto']);self.domain.setCurrentIndex(1);self.domain.hide()
@@ -69,10 +76,35 @@ class PrecisionPanel(QWidget):
         self.tail=QLineEdit('64');af.addRow('Ceros agregados al final',self.tail);form.addRow(self.simulation_box)
         self.exact_controls=FixedControls();form.addRow(self.exact_controls)
         self.fields={f'fixed_{name}': widget for name,widget in self.exact_controls.fields.items()}
+        self.quantization_box=QWidget();qf=QFormLayout(self.quantization_box);qf.setProperty('stackFields',True);qf.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapAllRows)
+        self.quantization_input=LocalInput('Señal real x[n]','discrete');self.quantization_input.bind_project(window);qf.addRow(self.quantization_input)
+        self.quantization_overflow=QComboBox()
+        for label,key in [('Saturar en el límite','saturate'),('Volver al otro extremo','wrap'),('Detener si desborda','error')]:
+            self.quantization_overflow.addItem(label,key)
+        qf.addRow('Política de desborde',self.quantization_overflow)
+        self.quantization_amplitude=QLineEdit('1');qf.addRow('Multiplicar la entrada por',self.quantization_amplitude)
+        self.quantization_float=QComboBox()
+        for label,key in [('IEEE 754 · binary32','float32'),('IEEE 754 · binary16','float16'),
+                          ('IEEE 754 · binary64','float64'),('Sin referencia flotante',None)]:self.quantization_float.addItem(label,key)
+        qf.addRow('Comparar con',self.quantization_float)
+        self.quantization_sweep=QComboBox()
+        for label,key in [('Sin barrido','none'),('Longitud total','width'),('Bits fraccionarios','fraction'),
+                          ('Escala de entrada','amplitude'),('Todos los redondeos','rounding'),
+                          ('Saturación y wraparound','overflow')]:self.quantization_sweep.addItem(label,key)
+        qf.addRow('Variar',self.quantization_sweep)
+        self.quantization_values=QLineEdit();qf.addRow('Valores separados por coma',self.quantization_values)
+        self.quantization_sweep.currentIndexChanged.connect(self.update_quantization_fields)
+        self.update_quantization_fields();form.addRow(self.quantization_box)
         self.calculate_button=QPushButton('Calcular precisión');self.calculate_button.setObjectName('primary');self.calculate_button.clicked.connect(self.calculate);form.insertRow(0,self.calculate_button)
-        self.result_state=ResultState([self.study,self.format,self.integer_bits,self.fractional_bits,self.rounding,self.value,self.b,self.a,self.definition_mode,self.transfer_formula,self.structure,self.operation_rounding,self.guard_bits,self.overflow,self.initial,self.tail,*self.fields.values()],self.calculate_button,[self.input]);form.insertRow(1,self.result_state)
+        self.result_state=ResultState([self.study,self.format,self.integer_bits,self.fractional_bits,self.rounding,self.value,self.b,self.a,self.definition_mode,self.transfer_formula,self.structure,self.operation_rounding,self.guard_bits,self.overflow,self.initial,self.tail,*self.fields.values(),self.quantization_unsigned,self.quantization_overflow,self.quantization_amplitude,self.quantization_float,self.quantization_sweep,self.quantization_values],self.calculate_button,[self.input,self.quantization_input]);form.insertRow(1,self.result_state)
         scroll=QScrollArea();scroll.setWidgetResizable(True);scroll.setWidget(controls);root.addWidget(scroll,1)
-        right=QWidget();out=QVBoxLayout(right);root.addWidget(right,2);self.tabs=ActiveTabs();out.addWidget(self.tabs,1)
+        right=QWidget();out=QVBoxLayout(right);root.addWidget(right,2)
+        self._quantization_selection=QComboBox();self._quantization_selection.setAccessibleName('Perfil de cuantización mostrado')
+        self._quantization_selection.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self._quantization_selection.setMinimumContentsLength(16)
+        self._quantization_selection.hide()
+        self._quantization_selection.currentIndexChanged.connect(self.show_quantization);out.addWidget(self._quantization_selection)
+        self.tabs=ActiveTabs();out.addWidget(self.tabs,1)
         self.report=TransferResultReport();self.tabs.addTab(report_panel(self.report),'Informe')
         plot=QWidget();pl=QVBoxLayout(plot);self.figure=Figure(figsize=(7,5));self.canvas=FigureCanvasQTAgg(self.figure);self.toolbar=NavigationToolbar2QT(self.canvas,self);pl.addWidget(self.toolbar);pl.addWidget(self.canvas,1);self.tabs.addTab(plot,'Comparación')
         self.table=QTableView();self.table_model=CoefficientTable(self.table);self.table.setModel(self.table_model);self.table.setAlternatingRowColors(True);self.tabs.addTab(self.table,'Coeficientes')
@@ -86,17 +118,175 @@ class PrecisionPanel(QWidget):
         self.update_structure();self.tabs.setTabVisible(1,False);self.tabs.setTabVisible(2,False);self.report.setPlainText('Elegí un formato y completá el número o H(z). El resultado indicará qué valores se pueden almacenar y qué cambios produce la conversión.')
     def update_fields(self,*_):
         form=self.integer_bits.parentWidget().layout();study=self.study.currentIndex()
-        exact=study==3;fixed=self.format.currentData()=='fixed' and not exact;system=study in (1,2);simulation=study==2
-        form.setRowVisible(self.format,not exact)
+        exact=study==3;quantization=study==4;system=study in (1,2);simulation=study==2
+        fixed=(self.format.currentData()=='fixed' or quantization) and not exact
+        form.setRowVisible(self.format,not (exact or quantization))
         for widget in (self.integer_bits,self.fractional_bits,self.rounding):form.setRowVisible(widget,fixed)
         form.setRowVisible(self.value,study==0);self.system_box.setVisible(system)
         form.setRowVisible(self.exact_controls,exact)
+        form.setRowVisible(self.quantization_unsigned,quantization);form.setRowVisible(self.quantization_box,quantization)
         self.simulation_box.setVisible(simulation);self.simulation_box.layout().setRowVisible(self.guard_bits,fixed and self.operation_rounding.currentIndex()==0);self.simulation_box.layout().setRowVisible(self.overflow,fixed)
         self.scope.setText('Elegí dónde aplicar el redondeo al filtrar.' if simulation else 'Este estudio mide el efecto de redondear los coeficientes.')
     def update_structure(self,*_):
         source=getattr(self,'_preserved_system',None)
         has_sections=source is not None and source.sos is not None and self.definition_mode.currentIndex()==0 and (self.b.text(),self.a.text(),self.domain.currentIndex())==getattr(self,'_preserved_definition',None)
         self.system_form.setRowVisible(self.structure,has_sections)
+    def update_quantization_fields(self,*_):
+        sweep=self.quantization_sweep.currentData()
+        self.quantization_box.layout().setRowVisible(self.quantization_values,sweep in ('width','fraction','amplitude'))
+        self.quantization_values.setPlaceholderText('1/2, 1, 2' if sweep=='amplitude' else
+                                                    '8, 12, 16' if sweep=='width' else '4, 8, 12')
+
+    def quantization_profiles(self):
+        from .precision import FIXED_ROUNDING
+        from .validation import invalid
+
+        signed=not self.quantization_unsigned.isChecked()
+        integer=integer_field(self.integer_bits,minimum=int(signed),maximum=MAX_VECTOR_WORD_BITS)
+        fraction=integer_field(self.fractional_bits,minimum=0,maximum=MAX_VECTOR_WORD_BITS)
+        if not 1 <= integer+fraction <= MAX_VECTOR_WORD_BITS:
+            invalid(self.fractional_bits,'la longitud total está fuera de rango.',
+                    f'La suma de ambos campos debe quedar entre 1 y {MAX_VECTOR_WORD_BITS} bits.')
+        encoding=Encoding('fixed',integer,fraction,self.rounding.currentData(),signed)
+        try:
+            amplitude=parse_rational(self.quantization_amplitude.text().strip())
+            base=QuantizationSpec(encoding,self.quantization_overflow.currentData(),amplitude,self.quantization_float.currentData())
+        except ValueError as exc:
+            invalid(self.quantization_amplitude,str(exc))
+        sweep=self.quantization_sweep.currentData()
+        if sweep=='none':return [base]
+        if sweep=='rounding':return [replace(base,encoding=replace(encoding,rounding=mode)) for mode in FIXED_ROUNDING]
+        if sweep=='overflow':return [replace(base,overflow=policy) for policy in ('saturate','wrap')]
+        values=self.quantization_values.text().split(',')
+        if len(values)>MAX_PROFILES:
+            invalid(self.quantization_values,f'ingresá hasta {MAX_PROFILES} perfiles.')
+        profiles=[]
+        try:
+            for value in values:
+                exact=parse_rational(value)
+                if sweep=='amplitude':profile=replace(base,amplitude=exact)
+                else:
+                    if exact.denominator!=1 or not 0<=exact<=MAX_VECTOR_WORD_BITS:
+                        raise ValueError('Ingresá longitudes enteras no negativas dentro del máximo de bits.')
+                    bits=int(exact)
+                    if sweep=='width':
+                        if bits-fraction<int(signed):
+                            raise ValueError('Cada longitud debe dejar espacio para los bits fraccionarios y el signo elegido.')
+                        profile=replace(base,encoding=replace(encoding,integer_bits=bits-fraction))
+                    else:profile=replace(base,encoding=replace(encoding,fractional_bits=bits))
+                if profile not in profiles:profiles.append(profile)
+        except ValueError as exc:
+            invalid(self.quantization_values,str(exc))
+        return profiles
+
+    def calculate_quantization(self,snapshot):
+        profiles=self.quantization_profiles()
+        input_view=self.quantization_input
+        source=input_view.read(register=False)
+        source_id,signature,parents=input_view.input_registration(source)
+        revision=input_view.source_revision
+        project=self.window.project
+        route=getattr(self.window,'current_operation',None)
+        tool={'title':route[0],'route':list(route)} if route else None
+
+        def accept(results):
+            if project is not self.window.project:return
+            receipt=store_quantization(project,source,results,source_id=source_id,source_parents=parents,tool=tool)
+            if input_view.source_revision==revision:input_view.remember_registration(receipt['source_id'],signature)
+            self.quantization_results=results
+            self.quantization_receipts=receipt['profiles']
+            self.quantization_source=source
+            self._quantization_selection.blockSignals(True)
+            self._quantization_selection.clear()
+            for result in results:
+                spec=result.specification
+                rounding=self.rounding.itemText(self.rounding.findData(spec.encoding.rounding))
+                policy=self.quantization_overflow.itemText(self.quantization_overflow.findData(spec.overflow))
+                self._quantization_selection.addItem(f'{spec.encoding.name} · {rounding} · {policy} · ×{spec.amplitude}')
+            self._quantization_selection.blockSignals(False)
+            self._quantization_selection.setVisible(len(results)>1)
+            self.actions.hide()
+            self.table_model.set_rows([])
+            self.tabs.setTabVisible(1,True)
+            self.tabs.setTabVisible(2,False)
+            self.tabs.setTabVisible(self.output_index,True)
+            self.tabs.setTabText(self.output_index,'Señal y error')
+            self.tabs.setCurrentIndex(0)
+            self.window.refresh_project()
+            self.show_quantization(0)
+            self.result_state.accept(snapshot)
+
+        self.window._run_operation('Comparando perfiles de cuantización…',lambda:quantify(source,profiles),accept)
+
+    def show_quantization(self,index):
+        if not 0<=index<len(getattr(self,'quantization_results',())):return
+        record=self.quantization_results[index]
+        keys=self.quantization_receipts[index]
+        self.result_id=keys['result_id']
+        self.result=record.document()
+        metrics=self.result['metrics']
+        def snr(values):
+            return (f"{values['db']:.6g} dB" if values['status']=='finite' else
+                    {'plus_infinity':'+∞', 'minus_infinity':'−∞','overflow':'Desborde'}.get(values['status'],'Indefinida'))
+        sections=[Section('Resultado',rows=[
+            ('Muestras',metrics['count']),('Resolución',metrics['resolution_exact']),
+            ('Rango de amplitud',' a '.join(metrics['range_exact'])),('Desbordes',metrics['overflow_count']),
+            ('SNR medida',snr(metrics['snr'])),('Sesgo',metrics['bias_exact']),
+            ('Error cuadrático medio',metrics['mean_squared_error_exact']),
+            ('Máximo |error|',metrics['max_absolute_error_exact']),
+            ('Mayor error relativo',metrics['max_relative_error_exact'] or 'Sin referencias distintas de cero'),
+        ],paragraphs=['Se mide sobre la entrada escalada y las muestras de este registro. Los ceros de la entrada se excluyen del error relativo.'])]
+        if 'float_comparison' in metrics:
+            comp=metrics['float_comparison']
+            sections.append(Section('Referencia de coma flotante',rows=[('Formato',comp['format']),('Desbordes',comp['overflow_count']),
+                    ('SNR',snr(comp['snr'])),('Error cuadrático medio',comp['mse_exact'] or 'Indefinido')]))
+        if len(self.quantization_results)>1:
+            sections.append(Section('Comparación de perfiles',rows=[
+                (self._quantization_selection.itemText(i),snr(other.metrics['snr'])+f" · {other.metrics['overflow_count']} desbordes")
+                for i,other in enumerate(self.quantization_results)]))
+        self.report.set_readable(Summary('Cuantización de señales',sections))
+        signals=(record.output,record.error) if record.error is not None else (record.output,)
+        self.output_view.show_content()
+        self.output_view.bind_action_result(signals,[keys['signal_id'],keys['error_id']] if record.error is not None else [keys['signal_id']])
+        self.output_view.table_view.set_signals(signals);self.output_view.dft_axis.hide()
+        self.output_view.label.setText(f'{metrics["count"]:,} muestras')
+        self.output_view.views.setTabVisible(0,False)
+        self.output_view.views.setTabVisible(self.output_view.table_index,True)
+        self.output_view.views.setCurrentIndex(self.output_view.table_index)
+        self.export.setText('Exportar códigos exactos JSON…');self.export.setEnabled(True)
+        self.draw_quantization(record,metrics)
+
+    def draw_quantization(self,record,metrics):
+        import numpy as np
+        from .signal_plot import configure_axis,plot_samples
+        from .theme_tokens import COLORS as C
+
+        source=self.quantization_source
+        self.figure.clear();axes=self.figure.subplots(3,1)
+        indices=record.output.axis
+        stride=max(1,int(np.ceil(len(indices)/4096)))
+        view=slice(None,None,stride)
+        with np.errstate(over='ignore'):
+            original=source.values.real[view]*float(record.specification.amplitude)
+        if np.isfinite(original).all():
+            plot_samples(axes[0],indices[view],original,discrete=True,label='Original escalada',color=C['muted'])
+        plot_samples(axes[0],indices[view],record.output.values.real[view],discrete=True,label='Cuantizada',color=C['blue'])
+        axes[0].legend()
+        if record.error is not None:
+            plot_samples(axes[1],indices[view],record.error.values.real[view],discrete=True,color=C['amber'])
+        else:
+            axes[1].text(.5,.5,'Error fuera del rango de la gráfica. Consultá el informe exacto.',
+                         ha='center',va='center',transform=axes[1].transAxes,wrap=True)
+        for axis,label in zip(axes[:2],('Amplitud','Error')):
+            axis.set_ylabel(label);configure_axis(axis,discrete_index=True,label='Índice n (muestras)')
+        distribution=metrics.get('distribution')
+        if distribution is not None:
+            axes[2].stairs(distribution['bin_counts'],distribution['bin_edges'],color=C['blue'],fill=True,alpha=.6)
+        axes[2].set(xlabel='Error / máximo |error|',ylabel='Muestras')
+        if stride>1:self.figure.suptitle(f'Vista temporal · una de cada {stride} muestras')
+        self.figure.set_layout_engine('constrained');self.canvas._signallab_has_plot_result=True;self.canvas.draw_idle()
+        refresh=getattr(self.canvas,'_signallab_plot_action_refresh',None)
+        if refresh:refresh()
     def set_system(self,system,key=None):
         if system.domain!='digital':raise ValueError('Esta herramienta requiere H(z).')
         from .systems_panel import list_text
@@ -111,7 +301,10 @@ class PrecisionPanel(QWidget):
             if study==3:
                 self.calculate_exact(snapshot)
                 return
-            fixed=self.format.currentData()=='fixed';encoding=Encoding(self.format.currentData(),integer_field(self.integer_bits) if fixed else 2,integer_field(self.fractional_bits) if fixed else 14,'round' if self.rounding.currentIndex()==0 else 'truncate')
+            if study==4:
+                self.calculate_quantization(snapshot)
+                return
+            fixed=self.format.currentData()=='fixed';encoding=Encoding(self.format.currentData(),integer_field(self.integer_bits) if fixed else 2,integer_field(self.fractional_bits) if fixed else 14,self.rounding.currentData() if fixed else 'round')
             if study:
                 system=read_system(self);preserve=self.structure.currentIndex()==0;parent=self.parent_id
                 if study==2:
@@ -123,6 +316,7 @@ class PrecisionPanel(QWidget):
                 source=self.value.text();parent=None;job=lambda:represent(source,encoding)
             def accept(result):
                 simulation=result.get('simulation',False)
+                self._quantization_selection.hide();self.tabs.setTabText(self.output_index,'Salida y')
                 self.result=result;self.report.set_readable(simulation_summary(result) if simulation else precision_summary(result));self.tabs.setCurrentIndex(0);self.tabs.setTabVisible(self.output_index,simulation)
                 is_system='system' in result;self.tabs.setTabVisible(1,is_system);self.tabs.setTabVisible(2,is_system);self.actions.setVisible(is_system)
                 if is_system:
@@ -150,6 +344,7 @@ class PrecisionPanel(QWidget):
 
         def accept(result):
             if project is not self.window.project:return
+            self._quantization_selection.hide()
             self.result_id=store_fixed(project,result,tool=tool)
             self.result=result.document()
             sections=[]

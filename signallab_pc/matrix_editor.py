@@ -6,16 +6,17 @@ from .resources import ensure_working_set
 
 class MatrixCells(QAbstractTableModel):
     def __init__(self,parent=None):
-        super().__init__(parent);self.rows=0;self.columns=0;self.cells={};self.header_prefix=''
+        super().__init__(parent);self.rows=0;self.columns=0;self.cells={};self.header_prefix='';self.column_labels=();self.column_defaults={}
     def rowCount(self,parent=QModelIndex()):return 0 if parent.isValid() else self.rows
     def columnCount(self,parent=QModelIndex()):return 0 if parent.isValid() else self.columns
     def data(self,index,role=Qt.ItemDataRole.DisplayRole):
         if not index.isValid():return None
-        if role in (Qt.ItemDataRole.DisplayRole,Qt.ItemDataRole.EditRole):return self.cells.get((index.row(),index.column()),'0')
-        if role==Qt.ItemDataRole.ToolTipRole:return self.cells.get((index.row(),index.column()),'0')
+        if role in (Qt.ItemDataRole.DisplayRole,Qt.ItemDataRole.EditRole,Qt.ItemDataRole.ToolTipRole):return self.cells.get((index.row(),index.column()),self.column_defaults.get(index.column(),'0'))
         if role==Qt.ItemDataRole.TextAlignmentRole:return Qt.AlignmentFlag.AlignRight|Qt.AlignmentFlag.AlignVCenter
     def headerData(self,section,orientation,role=Qt.ItemDataRole.DisplayRole):
-        if role==Qt.ItemDataRole.DisplayRole:return self.header_prefix+str(section+1)
+        if role==Qt.ItemDataRole.DisplayRole:
+            if orientation==Qt.Orientation.Horizontal and section<len(self.column_labels):return self.column_labels[section]
+            return self.header_prefix+str(section+1)
     def set_header_prefix(self,prefix):
         self.header_prefix=prefix
         for orientation,count in ((Qt.Orientation.Horizontal,self.columns),(Qt.Orientation.Vertical,self.rows)):
@@ -49,19 +50,19 @@ class MatrixTable(QTableView):
         super().keyPressEvent(event)
 
 class MatrixEditor(QWidget):
-    def __init__(self,value='',parent=None,*,editable_dimensions=True):
+    def __init__(self,value='',parent=None,*,editable_dimensions=True,dimension_titles=('Filas','Columnas'),hint=None):
         super().__init__(parent);self._loading=False
         self.editable_dimensions = editable_dimensions
         box=QVBoxLayout(self);box.setContentsMargins(0,0,0,0)
         from .figure_controls import WrappedControls
         dimensions=QWidget();bar=WrappedControls(dimensions);policy=dimensions.sizePolicy();policy.setHeightForWidth(True);dimensions.setSizePolicy(policy);box.addWidget(dimensions)
         self.rows=QSpinBox();self.columns=QSpinBox()
-        for title,field in [('Filas',self.rows),('Columnas',self.columns)]:
+        for title,field in zip(dimension_titles,(self.rows,self.columns)):
             field.setRange(0,2147483647);field.setKeyboardTracking(False);field.setMinimumHeight(44)
             pair=QWidget();row=QHBoxLayout(pair);row.setContentsMargins(0,0,0,0);row.addWidget(QLabel(title));row.addWidget(field);bar.addWidget(pair)
         dimensions.setVisible(editable_dimensions)
         self.model=MatrixCells(self);self.table=MatrixTable(self);self.table.setSelectionMode(QAbstractItemView.SelectionMode.ContiguousSelection);self.table.setModel(self.model);self.table.setMinimumHeight(160);self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Interactive);self.table.horizontalHeader().setDefaultSectionSize(145);box.addWidget(self.table)
-        hint=QLabel('Una celda por coeficiente. Se admiten números complejos, por ejemplo 1+2i. Las celdas nuevas valen cero. Podés pegar un bloque de una planilla (Ctrl+V).');hint.setWordWrap(True);box.addWidget(hint)
+        note=QLabel(hint or 'Una celda por coeficiente. Se admiten números complejos, por ejemplo 1+2i. Las celdas nuevas valen cero. Podés pegar un bloque de una planilla (Ctrl+V).');note.setWordWrap(True);box.addWidget(note)
         self.rows.setToolTip('Reducir la matriz oculta celdas; al ampliar se recuperan hasta cargar otro modelo.');self.columns.setToolTip(self.rows.toolTip())
         self.rows.valueChanged.connect(self.resize_matrix);self.columns.valueChanged.connect(self.resize_matrix);self.setText(value)
     def resize_matrix(self):
@@ -106,4 +107,4 @@ class MatrixEditor(QWidget):
     def text(self):
         ensure_working_set(self.model.rows*self.model.columns,bytes_per_sample=128,live_arrays=3)
         if not self.model.rows or not self.model.columns:return ''
-        return '; '.join(', '.join(self.model.cells.get((r,c),'0') for c in range(self.model.columns)) for r in range(self.model.rows))
+        return '; '.join(', '.join(self.model.cells.get((r,c),self.model.column_defaults.get(c,'0')) for c in range(self.model.columns)) for r in range(self.model.rows))

@@ -40,19 +40,27 @@
       "blocks": [
         [
           "Qué podés hacer",
-          "Podés diseñar un FIR eligiendo sus cortes y la cantidad de coeficientes. La ventana suaviza el truncamiento de la respuesta ideal."
+          "Podés diseñar un FIR por enventanado, equiripple, mínimos cuadrados, Hilbert, diferenciación o half-band. Indicá la longitud L en coeficientes. El orden nominal es L−1."
         ],
         [
           "Cómo preparar el cálculo",
-          "Elegí pasa bajos, pasa altos, pasa banda o rechaza banda. Ingresá los cortes entre 0 y π rad/muestra, la longitud y la ventana; Kaiser requiere además β."
+          "Para Enventanado, elegí el tipo, los cortes entre 0 y π rad/muestra y la ventana. Kaiser requiere β. Para los métodos por bandas, editá una fila por intervalo y dejá libres las transiciones. Los pesos expresan la prioridad relativa del error en cada banda. En mínimos cuadrados podés fijar una ganancia distinta al final de la banda para definir una rampa."
         ],
         [
           "Cómo interpretar la salida",
-          "El resultado contiene los coeficientes y la respuesta del filtro. Compará su transición y sus ondulaciones al cambiar longitud o ventana."
+          "El resultado contiene los coeficientes y la respuesta del filtro. En los diseños por bandas, el informe incluye el error RMS, el pico de error y su frecuencia en cada intervalo. El error se mide luego de retirar el retardo lineal de la respuesta compleja. Los extremos de la banda se incluyen en la malla de medición."
         ],
         [
           "Qué tener en cuenta",
           "Los cortes no son los límites garantizados de las bandas de paso y rechazo. Si querés cargar tolerancias y bordes de esas bandas, usá la variante FIR por especificaciones del mismo diseño de filtros."
+        ],
+        [
+          "Hilbert, diferenciador y half-band",
+          "Para una frecuencia positiva, Hilbert aproxima −j por la ganancia de la banda. En el diferenciador, la ganancia es la pendiente G y la respuesta objetivo es j·G·ω. Algunos tipos de FIR fuerzan ceros en 0 o π. Si el objetivo es distinto de cero en un extremo obligatorio, cambiá la longitud o dejá una transición. En half-band indicá el fin del paso por debajo de π/2 y una longitud impar. El rechazo empieza en π menos ese borde y los coeficientes alternos, excepto el central, se fijan en cero."
+        ],
+        [
+          "Ejemplo multibanda",
+          "Elegí Equiripple, usá una longitud de 61 coeficientes y definí tres bandas. Poné ganancia 1 entre 0 y 0.2π, ganancia 0 entre 0.3π y 0.55π y ganancia 0.5 entre 0.65π y π. Asigná peso 4 a la banda central y peso 1 a las demás. El informe permite ver cómo ese peso reduce el error central."
         ],
         [
           "Indeterminaciones y valores por continuidad",

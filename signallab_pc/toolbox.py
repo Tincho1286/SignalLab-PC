@@ -629,6 +629,11 @@ class LocalContext:
         if self.ready:
             self.system_id=self.window.publish(system,operation=self.tool_title,parents=self.parents)
             self.last_system=system;self.last_system_id=self.system_id
+    def _remember_fir_design(self,design):
+        from .dsp_application import store_fir_design
+        self.system_id,_=store_fir_design(self.window.project,design)
+        self.last_system=design.transfer;self.last_system_id=self.system_id
+        self.window.refresh_project()
     def _remember_calculation(self,result):
         if hasattr(self,'result_state') and not getattr(self,'_receiving',False):self.result_state.accept(self.result_state.snapshot())
         key=self.window.publish(result,title=self.tool_title,operation=self.tool_title,parents=self.parents);self.output.bind_action_result(result,[key],exportable=False)
@@ -822,11 +827,26 @@ class ToolPage(QWidget):
                 guidance=QLabel('Frecuencia angular en rad/muestra: ω = 2πf/Fs. Nyquist corresponde a π. Podés escribir pi/4 o 0.25*pi.');guidance.setWordWrap(True);form.insertRow(0,guidance)
             if index==0:
                 def update_fir_fields(*_):
-                    band=self.panel.kind.currentIndex()>=2
-                    form.setRowVisible(fields['f2'],band);form.setRowVisible(fields['beta'],self.panel.window.currentIndex()==4)
+                    panel=self.panel;method=panel.fir_method.currentData();windowed=method=='window';band=panel.kind.currentIndex()>=2
+                    for widget,visible in (
+                        (panel.kind,windowed),(fields['f1'],windowed),(fields['f2'],windowed and band),
+                        (panel.window,windowed),(fields['beta'],windowed and panel.window.currentIndex()==4),
+                        (panel.fir_band_editor,not windowed and method!='halfband'),(panel.fir_halfband_edge,method=='halfband'),
+                        (panel.fir_hint,not windowed),
+                    ):
+                        form.setRowVisible(widget,visible);widget.setProperty('calculationInput',visible)
+                    panel.fir_band_editor.set_mode(method)
+                    panel.fir_hint.setText({
+                        'equiripple':'Ajusta el mayor error ponderado de las bandas. Definí la ganancia objetivo y el peso de cada una.',
+                        'least_squares':'Usá una longitud impar. La ganancia puede variar linealmente entre los extremos de cada banda.',
+                        'hilbert':'La ganancia se aplica a −j para frecuencias positivas, una vez retirado el retardo.',
+                        'differentiator':'La ganancia indica la pendiente G. El objetivo es j·G·ω en cada banda.',
+                        'halfband':'Usá una longitud impar y un fin de paso menor que π/2. El comienzo de rechazo queda en π menos el fin de paso.',
+                    }.get(method,''))
                     form.labelForField(fields['f1']).setText('Frecuencia inferior (rad/muestra)' if band else 'Frecuencia de corte (rad/muestra)')
                     form.labelForField(fields['f2']).setText('Frecuencia superior (rad/muestra)')
-                self.panel.kind.currentIndexChanged.connect(update_fir_fields);self.panel.window.currentIndexChanged.connect(update_fir_fields);update_fir_fields()
+                self.panel.kind.currentIndexChanged.connect(update_fir_fields);self.panel.window.currentIndexChanged.connect(update_fir_fields)
+                self.panel.fir_method.currentIndexChanged.connect(update_fir_fields);update_fir_fields()
             elif index==1:
                 form.labelForField(fields['f1']).setText('Frecuencia angular ω₀ (rad/muestra)')
                 form.labelForField(fields['q']).setText('Factor de calidad Q (> 0)')
@@ -1052,6 +1072,7 @@ class ToolPage(QWidget):
             if field in source_widgets:continue
             if isinstance(field,(QLineEdit,QComboBox,QCheckBox)) or (hasattr(field,'textChanged') and callable(getattr(field,'text',None))):tracked.append(field)
         if kind=='systems' and index==6:tracked=[self.panel.domain,*[self.panel.fields[key] for key in ('zeros','poles','gain')]]
+        if kind=='systems' and index==0:tracked.append(self.panel.fir_band_editor)
         for action in controls.findChildren(QPushButton):action.setProperty('actionTitle',action.property('actionTitle') or action.text())
         button=next((action for action in controls.findChildren(QPushButton) if action.objectName()=='primary' or action.property('primaryAction')),None)
         if button is not None:
@@ -1400,7 +1421,9 @@ class ToolboxWindow(SignalLabWindow):
                 panel.domain.setCurrentIndex(0 if value.domain=='discrete' else 1);panel.operation.setCurrentIndex(1)
                 target=panel.xd if value.domain=='discrete' else panel.xc
                 target.set_source(value,key);return target
-        if item[1:3]==('sampling',5):self.stack.currentWidget().panel.study.setCurrentIndex(2)
+        if item[1:3]==('sampling',5):
+            panel=self.stack.currentWidget().panel
+            if panel.study.currentIndex()!=4:panel.study.setCurrentIndex(2)
         if item[1]=='systems' and item[2]==9:
             panel=self.stack.currentWidget().panel
             panel.domain.setCurrentIndex(1 if value.domain=='discrete' else 0)
