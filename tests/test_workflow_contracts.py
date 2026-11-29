@@ -90,6 +90,9 @@ class WorkflowContracts(unittest.TestCase):
                 editor=page.panel.expression if page is continuous else page.context.source.expression
                 field=page.panel.period if page is continuous else page.context.source.series_length.field
                 editor.setText(source)
+                if page is continuous:
+                    self.assertEqual(field.text(),expected)
+                    self.assertFalse(page.panel.series_period.timer.isActive())
                 timeout=QDeadlineTimer(1500)
                 while not field.text() and not timeout.hasExpired():
                     QTest.qWait(25)

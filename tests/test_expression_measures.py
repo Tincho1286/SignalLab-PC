@@ -4,6 +4,20 @@ from signallab_pc.symbolic import execute
 
 class ExpressionMeasureTests(unittest.TestCase):
     def measure(self,expression,**options):return execute(dict(operation='signal_measures_expression',expression=expression,**options))
+    def test_literal_train_period_matches_symbolic_geometry(self):
+        from signallab_pc.signal_period import formula_period, literal_train_period
+
+        for expression,domain,expected in (
+            ('ImpulseTrain(t,2)','continuous',2), (' ImpulseTrain( n, 12 ) ','discrete',12),
+            ('ImpulseTrain(n,2)','continuous',None), ('ImpulseTrain(2*t,2)','continuous',None),
+            ('ImpulseTrain(t,0)','continuous',None), ('ImpulseTrain(t,2*pi)','continuous',None),
+            ('ImpulseTrain(t,2)+t','continuous',None),
+        ):
+            with self.subTest(expression=expression,domain=domain):
+                self.assertEqual(literal_train_period(expression,domain),expected)
+                if expected is not None:
+                    self.assertEqual(formula_period(expression,domain),expected)
+
     def test_detected_period_respects_domains_and_commensurability(self):
         import sympy as sp
         from signallab_pc.signal_period import formula_period

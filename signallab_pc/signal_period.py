@@ -2,11 +2,26 @@
 
 import ast
 from itertools import islice
+import re
 from tokenize import TokenError
 
 import sympy as sp
 
 from .periodic_signals import ImpulseTrain, _common_period, _wrap_geometry, affine_train_term
+
+
+_LITERAL_TRAIN = re.compile(r'\s*ImpulseTrain\(\s*([nt])\s*,\s*([1-9][0-9]{0,8})\s*\)\s*', re.ASCII)
+
+
+def literal_train_period(source, domain):
+    """Return the declared period of a unit-slope train with an integer literal."""
+    if not isinstance(source, str) or len(source) > 96:
+        return None
+    expected = {'continuous': 't', 'discrete': 'n'}.get(domain)
+    match = _LITERAL_TRAIN.fullmatch(source)
+    if match is None or match[1] != expected:
+        return None
+    return int(match[2])
 
 
 def _periods(value, variable):

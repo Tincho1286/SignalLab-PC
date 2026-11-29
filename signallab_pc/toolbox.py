@@ -146,8 +146,7 @@ class LocalInput(QGroupBox):
         form.insertRow(index+2,'Período N (muestras)' if self.kind=='discrete' else 'Período T (s)',self.period)
         form.insertRow(index+3,'Inicio del período',self.period_origin)
         from .period_input import PeriodInput
-        from .signal_period import formula_period
-        self.repeat_length=PeriodInput(self.period,lambda:formula_period(self.expression.text(),self.kind),self.expression.textChanged)
+        self.repeat_length=PeriodInput.for_formula(self.period,self.expression.text,lambda:self.kind,self.expression.textChanged)
         self.repeat_period.setToolTip('La fórmula o las muestras describen un período. Inicio y cantidad del gráfico determinan la ventana visible.')
         def refresh(*_):
             formula=self.mode.currentIndex()==0
@@ -164,7 +163,6 @@ class LocalInput(QGroupBox):
         return [self.repeat_period,self.period,self.period_origin]
     def enable_discrete_series_period(self):
         from .period_input import PeriodInput
-        from .signal_period import formula_period
 
         self.series_analysis=True
         field=QLineEdit()
@@ -177,10 +175,8 @@ class LocalInput(QGroupBox):
             if self.mode.currentIndex()==2 and self.loaded is not None:
                 return self.loaded.full_definition
             return None
-        def detect():
-            text=formula()
-            return formula_period(text,'discrete') if text else None
-        self.series_length=PeriodInput(field,detect,self.expression.textChanged,self.mode.currentIndexChanged,self.sourceChanged)
+        self.series_length=PeriodInput.for_formula(field,formula,lambda:'discrete',self.expression.textChanged,
+                                                 self.mode.currentIndexChanged,self.sourceChanged)
         def refresh(*_):
             use_period=self.series_analysis and formula() is not None
             form.setRowVisible(field,use_period)

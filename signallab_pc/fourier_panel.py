@@ -59,9 +59,8 @@ class FourierPanel(QWidget):
         self.period = self._field(form, "Período continuo T (s)", "")
         self.synthesis_period = self._field(form, "Período de los coeficientes T (s)", "")
         from .period_input import PeriodInput
-        from .signal_period import formula_period
-        self.series_period = PeriodInput(self.period, lambda: formula_period(self.expression.text(),'continuous'),
-                                         self.expression.textChanged)
+        self.series_period = PeriodInput.for_formula(self.period, self.expression.text, lambda: 'continuous',
+                                                     self.expression.textChanged)
         coefficient_source = getattr(owner,'source',None)
         changes = (coefficient_source.sourceChanged,coefficient_source.mode.currentIndexChanged) if coefficient_source else ()
         self.coefficient_period = PeriodInput(self.synthesis_period, self._recorded_series_period, *changes,
