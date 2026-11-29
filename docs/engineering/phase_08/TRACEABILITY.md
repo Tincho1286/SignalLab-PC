@@ -14,7 +14,8 @@
 | WP-10 | Optimización escalar y multivariable, límites y restricciones probados inicialmente en Windows. | [Optimización](OPTIMIZATION.md). |
 | WP-11 | Integración de problemas de valor inicial validada inicialmente en Windows. | [EDO numérica](NUMERICAL_ODE.md). Incluye paso fijo, adaptativo, métodos rígidos y evento terminal. |
 | WP-12 | Calor, onda, Laplace y Poisson con alcance regular acreditado inicialmente en Windows. | [EDP numérica](NUMERICAL_PDE.md). Pendientes los perfiles acumulativos de candidato. |
-| WP-13–14 | Pendiente. | Transformadas y CAS. |
+| WP-13 | Evaluación compleja con ROC e inversión numérica racional probadas inicialmente en Windows. | [Transformadas racionales numéricas](TRANSFORM_NUMERIC.md). Pendiente la calificación acumulativa y las comparaciones de interoperabilidad. |
+| WP-14 | Pendiente. | Hoja CAS. |
 | WP-15–18 | Primer recorrido de estados disponible desde Workbench, Python y CLI. | [API, ayuda y ejemplo de discretización](STATE_MODELS.md#api-y-cli). Continúan pendientes los demostradores completos A–J. |
 | WP-19–22 | Primer incremento con oráculos y verificación de persistencia de estados. Evidencia de candidato pendiente. | [FOH MIMO, PBH, interoperabilidad, presupuesto y cancelación](STATE_MODELS.md#primera-evidencia). |
 | WP-23–24 | Pendiente de calificación. | Matriz acumulativa, documentación final y entrega. |

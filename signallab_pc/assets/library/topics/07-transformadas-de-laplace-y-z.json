@@ -3,6 +3,14 @@
   "category": "Transformadas de Laplace y Z",
   "articles": [
     {
+      "key": ["transform_numeric", 0],
+      "blocks": [
+        ["Cuándo usarla", "Evaluá una transformada racional en s o z o calculá muestras de la señal temporal correspondiente. Si necesitás una fórmula temporal exacta o hay impulsos continuos, usá la inversa algebraica."],
+        ["Región de convergencia", "La ROC determina dónde converge la transformada. En Z también determina el soporte de la inversa. Por ejemplo, 1/(1 − 0.6/z) tiene una secuencia derecha si la ROC es exterior y una izquierda si es interior."],
+        ["Cómo leer la inversa", "El indicador compara dos refinamientos. Una marca de cruz indica una muestra fuera de tolerancia. La señal se ofrece para reutilizar si las muestras están en una cuadrícula uniforme y todas pasan la verificación."]
+      ]
+    },
+    {
       "key": [
         "transform_lab",
         "laplace"
@@ -100,6 +108,16 @@
     }
   ],
   "guides": [
+    {
+      "key": ["transform_numeric", 0],
+      "flow": ["Transformada racional y ROC", "Evaluar o invertir", "Valores y diagnóstico"],
+      "parameters": [
+        ["ROC", "Elegí derecha o izquierda en s, exterior o interior en z, o especificá una línea o circunferencia interior."],
+        ["Laplace inversa", "Usá tiempos positivos en segundos. La falta de una ROC se interpreta como soporte causal en esta operación."],
+        ["Z inversa", "Indicá el primer y último índice entero y un radio estrictamente interior a la ROC."]
+      ],
+      "reading": "El informe distingue evaluación algebraica y transformada convergente. En la inversa, compará el indicador de refinamiento y los valores de la señal."
+    },
     {
       "key": [
         "symbolic",

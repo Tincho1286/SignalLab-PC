@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "guides": [
+    {
+      "route": ["transform_numeric", 0],
+      "id": "transform-evaluate",
+      "title": "Evaluar en el plano complejo",
+      "summary": "Calcula la fracción racional en puntos individuales del plano s o z. La evaluación como transformada se restringe a la ROC declarada.",
+      "when": {"operation": "evaluate"},
+      "blocks": [["Fórmula y puntos", "Ingresá una fórmula racional y las partes real e imaginaria de cada punto. Si una lista tiene un único valor, se usa en todos los puntos. La opción algebraica permite evaluar fuera de la ROC y el informe aclara el alcance."]],
+      "references": [["NumPy · Evaluación polinómica", "https://numpy.org/doc/stable/reference/generated/numpy.polyval.html"]],
+      "fields": {"real": "Parte real de cada número complejo.", "imag": "Parte imaginaria de cada número complejo."}
+    },
+    {
+      "route": ["transform_numeric", 0],
+      "id": "transform-invert",
+      "title": "Calcular muestras de la inversa",
+      "summary": "Obtiene valores temporales con un indicador de refinamiento por muestra.",
+      "when": {"operation": "inverse"},
+      "blocks": [["Laplace", "Usá una función racional real estrictamente propia con soporte causal. Los tiempos son positivos y están expresados en segundos."], ["Z", "Cargá índices enteros y elegí un radio estrictamente dentro de la ROC. La ROC decide si aparecen muestras a la izquierda, a la derecha o a ambos lados."]],
+      "references": [["mpmath · Inversión numérica de Laplace", "https://mpmath.org/doc/current/calculus/inverselaplace.html"]],
+      "fields": {"radius": "Radio positivo de la circunferencia de integración en el plano z."}
+    }
+  ]
+}

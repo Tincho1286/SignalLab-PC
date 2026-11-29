@@ -29,7 +29,7 @@ GROUPS={
 'states':('Sistemas','Espacio de estados','states',[
  ('Modelo', [('Analizar estabilidad y estructura',('state_space','analysis')),('Simular estados y salidas',('state_space','simulation')),('Respuesta en frecuencia MIMO',('state_space','frequency')),('Discretizar modelo',('state_space','discretize')),('Obtener función de transferencia',('state_space','transfer'))])]),
 'laplace':('Transformadas','Laplace y ecuaciones','laplace',[
- ('Operación', [('Transformada directa e inversa',('transform_lab','laplace')),('Resolver ecuación diferencial',('symbolic',4)),('Resolver ecuación en diferencias',('difference_equation',0))])]),
+ ('Operación', [('Transformada directa e inversa',('transform_lab','laplace')),('Evaluar o invertir numéricamente',('transform_numeric',0)),('Resolver ecuación diferencial',('symbolic',4)),('Resolver ecuación en diferencias',('difference_equation',0))])]),
 'numerical':('Transformadas','Métodos numéricos','laplace',[
  ('Operación', [('Álgebra lineal',('numerical_matrix',0)),('Derivar e integrar',('numerical_methods','calculus')),
                 ('Resolver ecuaciones',('numerical_methods','roots')),('Interpolar y ajustar',('numerical_interpolation',0)),

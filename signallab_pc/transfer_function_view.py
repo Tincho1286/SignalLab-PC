@@ -7,6 +7,7 @@ from mpl_toolkits.mplot3d import Axes3D  # Register and package the 3D projectio
 from .report_view import ReportView
 from .numeric_input import real_field
 from .transfer_plane import convergence,evaluate_plane,plane_roots
+from .transform_numeric import roc_membership
 
 
 class TransferFunctionView(QWidget):
@@ -21,6 +22,11 @@ class TransferFunctionView(QWidget):
             for suffix,label,value in [('low','Desde','-1.5'),('high','Hasta','1.5')]:
                 row.addWidget(QLabel(label));field=QLineEdit(value);row.addWidget(field,1);self.ranges[coordinate+'_'+suffix]=field
             axis_label=QLabel();self.axis_labels[coordinate]=axis_label;controls.addRow(axis_label,container)
+        self.region=QComboBox()
+        self.region.addItems(['Plano algebraico','Sólo puntos dentro de la ROC'])
+        self.region.setAccessibleName('Dominio que se dibuja')
+        self.region.currentIndexChanged.connect(self.draw)
+        controls.addRow('Dominio de la vista',self.region)
         draw=QPushButton('Actualizar intervalo del plano');draw.clicked.connect(self.draw);options_box.addWidget(draw)
         layout.addWidget(options)
         self.note=QLabel('La figura permite elegir módulo/ángulo o parte real/imaginaria. Cada altura corresponde a una componente de H sobre el plano complejo.');self.note.setWordWrap(True);layout.addWidget(self.note)
@@ -35,6 +41,11 @@ class TransferFunctionView(QWidget):
         from .phase_summary import transfer_formula
         from .result_summary import Summary,Section
         information=convergence(system)
+        self._roc_information=information
+        self.region.blockSignals(True)
+        self.region.setEnabled(information['known'])
+        if not information['known']:self.region.setCurrentIndex(0)
+        self.region.blockSignals(False)
         self.formula.set_readable(Summary('Función de transferencia H('+symbol+')',[Section('Definición',formulas=[transfer_formula(system,digits=12)[0]]),Section('Región de convergencia',paragraphs=[information['text']])]))
         zeros,poles=plane_roots(system);radius=float(max(np.max(abs(zeros),initial=0),np.max(abs(poles),initial=0)))
         extent=max(1.5,1.25*radius) if digital else 1.25*radius if radius>0 else 1.5
@@ -46,11 +57,17 @@ class TransferFunctionView(QWidget):
         bounds=tuple(real_field(self.ranges[key]) for key in ('real_low','real_high','imag_low','imag_high'))
         x0,x1,y0,y1=bounds
         if not np.isfinite(bounds).all() or x1<=x0 or y1<=y0:raise ValueError('Indicá intervalos finitos crecientes para las partes real e imaginaria.')
-        key=(id(self.system),bounds)
+        restricted=self.region.currentIndex()==1
+        key=(id(self.system),bounds,restricted)
         if self._grid is not None and self._grid[0]==key:return self._grid[1:]
         x=np.linspace(x0,x1,121);y=np.linspace(y0,y1,121)
         if np.any(np.diff(x)<=0) or np.any(np.diff(y)<=0):raise ValueError('La precisión disponible no permite distinguir la malla de ese intervalo.')
-        xx,yy=np.meshgrid(x,y);values=evaluate_plane(self.system,xx+1j*yy)
+        xx,yy=np.meshgrid(x,y);coordinates=xx+1j*yy
+        if restricted:
+            mask,_=roc_membership(self.system,coordinates,self._roc_information)
+            values=np.full(xx.shape,complex(np.nan,np.nan))
+            if mask.any():values[mask]=evaluate_plane(self.system,coordinates[mask])
+        else:values=evaluate_plane(self.system,coordinates)
         # Leave a hole at every cell containing a pole; do not bridge a pole
         # merely because its exact position is between mesh vertices.
         _,poles=plane_roots(self.system)
@@ -87,7 +104,9 @@ class TransferFunctionView(QWidget):
                     theta=np.linspace(0,2*np.pi,361);real=np.cos(theta);imag=np.sin(theta);inside=(real>=x0)&(real<=x1)&(imag>=y0)&(imag<=y1)
                     axis.plot(np.where(inside,real,np.nan),np.where(inside,imag,np.nan),np.zeros(theta.shape),linestyle='--',color='#8194ae',linewidth=.7)
                 elif x0<=0<=x1:axis.plot([0,0],[y0,y1],[0,0],linestyle='--',color='#8194ae',linewidth=.7)
-            description=convergence(self.system)['text']
-            self.note.setText(description+' Dos gráficas de malla muestran '+('módulo lineal y ángulo principal en radianes.' if polar else 'las partes real e imaginaria, con igual escala vertical.')+' Se interrumpe el trazado en polos y en saltos del ángulo. La línea discontinua indica '+('el círculo unitario.' if digital else 'el eje imaginario s=jΩ.')+' La fracción puede evaluarse fuera de su ROC; la respuesta en frecuencia se consulta por separado.')
+            description=self._roc_information['text']
+            scope=('La malla dibuja sólo puntos interiores a la ROC.' if self.region.currentIndex()==1
+                   else 'La vista algebraica incluye puntos fuera de la ROC. Allí la fracción no representa la transformada convergente.')
+            self.note.setText(description+' Dos gráficas de malla muestran '+('módulo lineal y ángulo principal en radianes.' if polar else 'las partes real e imaginaria, con igual escala vertical.')+' Se interrumpe el trazado en polos y en saltos del ángulo. La línea discontinua indica '+('el círculo unitario.' if digital else 'el eje imaginario s=jΩ.')+' '+scope)
             self.figure.set_layout_engine('constrained');self.canvas.draw_idle()
         except Exception as exc:QMessageBox.warning(self,'No se pudo representar la transferencia',str(exc))
