@@ -3,8 +3,8 @@
 | Paquetes | Estado | Evidencia |
 | --- | --- | --- |
 | WP-00 | Auditoría inicial y protocolo registrados. Se amplían con cada implementación. | [Auditoría](AUDIT_AND_SCOPE.md) · [Plan](PLAN_AND_VALIDATION.md) |
-| WP-01 | Simulación MIMO ZOH y FOH integrada con el estado físico y el reloj. | [Simulación e interoperabilidad](STATE_MODELS.md#simulación-mimo-con-entradas-registradas). Las interconexiones multitasa y los demostradores acumulativos siguen en desarrollo. |
-| WP-02 | Compilador inicial para un dominio y un reloj comunes. | [Simulación de diagramas](REALIZATION_SIMULATION.md). Pendientes el perfil multitasa y la extensión de bloques y puertos. |
+| WP-01 | Simulación MIMO ZOH y FOH integrada con el estado físico y el reloj. | [Simulación e interoperabilidad](STATE_MODELS.md#simulación-mimo-con-entradas-registradas) · [Cascadas multitasa](MULTIRATE.md). Pendiente el demostrador acumulativo. |
+| WP-02 | Compilador de grafos lineales de reloj común y cascadas multitasa con puertos y relojes tipados. | [Simulación de diagramas](REALIZATION_SIMULATION.md) · [Cascadas con relojes racionales](MULTIRATE.md). Los lazos acreditados corresponden a reloj común. |
 | WP-03 | Nyquist, Nichols, retardo al cruce, refinamiento de cruces agrupados y métricas temporales. | [Análisis de lazo](LTI_FREQUENCY.md). Pendiente la calificación acumulativa. |
 | WP-04 | LQR, asignación de polos, observación nominal, continuación de raíces y sensibilidad en lazo SISO. | [Diseño de control y observación](STATE_MODELS.md#asignación-de-polos-y-observador) · [Estudios de lazo](LTI_FREQUENCY.md#lazo-de-control). Pendientes la comparación de diseños y el estudio de incertidumbre parametrizada. |
 | WP-05 | PBH, FOH, diseño LQR y asignación de polos, observadores y valores singulares de la respuesta MIMO. | [Modelos de estado](STATE_MODELS.md). Pendientes la paridad de CLI para los valores singulares y la evaluación de reducción. |

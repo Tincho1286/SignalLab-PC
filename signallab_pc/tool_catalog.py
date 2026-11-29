@@ -30,6 +30,8 @@ for key,title,summary in [
 add('systems','Analizar y simular',('system_analysis',0),'Función de transferencia y análisis','Obtené H(s) o H(z) desde coeficientes, una fórmula o un diagrama. Consultá su respuesta, polos y ceros.','bode logaritmico decibelios margenes frecuencia estabilidad grupo numerador denominador coeficientes formula polos ceros realizacion diagrama integradores retardos estados directa cascada')
 add('systems','Analizar y simular',('systems',9),'Respuesta temporal','Impulso, escalón o entrada propia; condiciones iniciales.','filtrar convolucion diferencias simulacion')
 add('systems','Analizar y simular',('interconnection',0),'Conectar sistemas','Cascada, paralelo o realimentación de bloques.','retroalimentacion feedback')
+add('systems','Espacio de estados',('multirate_cascade',0),'Simular cascada multitasa',
+    'Conecta etapas discretas con relojes racionales, unidades y trayectorias por canal.','multitasa reloj simular diagrama muestreo cascada lti estado')
 for key,title,summary in [
  (('basic','convolve'),'Convolución lineal','Dos secuencias; salida completa.'),
  (('basic','circular'),'Convolución circular','Secuencias con extensión periódica.'),

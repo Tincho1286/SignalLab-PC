@@ -27,7 +27,8 @@ GROUPS={
  ('Representación', [('Cuantización y SNR',('sampling',4)),('Precisión numérica y ejecución',('sampling',5))]),
  ('Convertidores', [('ADC, DAC y sobremuestreo',('converter',0))])]),
 'states':('Sistemas','Espacio de estados','states',[
- ('Modelo', [('Analizar estabilidad y estructura',('state_space','analysis')),('Simular estados y salidas',('state_space','simulation')),('Respuesta en frecuencia MIMO',('state_space','frequency')),('Discretizar modelo',('state_space','discretize')),('Obtener función de transferencia',('state_space','transfer'))])]),
+ ('Modelo', [('Analizar estabilidad y estructura',('state_space','analysis')),('Simular estados y salidas',('state_space','simulation')),('Respuesta en frecuencia MIMO',('state_space','frequency')),('Discretizar modelo',('state_space','discretize')),('Obtener función de transferencia',('state_space','transfer'))]),
+ ('Interconectar', [('Simular cascada multitasa',('multirate_cascade',0))])]),
 'laplace':('Transformadas','Laplace y ecuaciones','laplace',[
  ('Operación', [('Transformada directa e inversa',('transform_lab','laplace')),('Evaluar o invertir numéricamente',('transform_numeric',0)),('Resolver ecuación diferencial',('symbolic',4)),('Resolver ecuación en diferencias',('difference_equation',0))])]),
 'numerical':('Transformadas','Métodos numéricos','laplace',[

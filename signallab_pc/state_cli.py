@@ -16,7 +16,18 @@ def _execute(args, context):
     document = read_json(args.request, checkpoint=context.checkpoint)
     project, workspace = session.load(args.session, checkpoint=context.checkpoint)
     model = project.get(args.record)
-    if isinstance(document,dict) and document.get('operation') == 'simulate':
+    operation=document.get('operation') if isinstance(document,dict) else None
+    if operation=='multirate':
+        from .multirate_simulation import CascadeRequest,run_cascade,store_cascade
+
+        keys=(args.record,*args.stage)
+        models=(model,*(project.get(key) for key in args.stage))
+        sources=tuple(project.get(key) for key in args.input)
+        execution=run_cascade(models,sources,CascadeRequest.from_document(document),context=context)
+        receipt=store_cascade(project,execution,model_ids=keys,source_ids=args.input,context=context)
+    elif args.stage:
+        raise ValueError('--stage se usa sólo para las etapas adicionales de una cascada multitasa.')
+    elif operation=='simulate':
         request = SimulationRequest.from_document(document)
         sources = tuple(project.get(key) for key in args.input)
         execution = run_state_simulation(model,sources,request,context=context)
@@ -38,5 +49,6 @@ def main(argv):
     parser.add_argument('--session', type=Path, required=True, help='Sesión o proyecto con el modelo de estado.')
     parser.add_argument('--record', required=True, help='Identificador del modelo dentro de la sesión.')
     parser.add_argument('--input',action='append',default=[],help='Registro de señal para un canal de entrada. Repetí por canal.')
+    parser.add_argument('--stage',action='append',default=[],help='Registro de otro modelo multitasa, en orden desde la segunda etapa.')
     add_output_arguments(parser)
     return run_command(parser, argv, _execute, 'No se pudo completar la operación de estados')

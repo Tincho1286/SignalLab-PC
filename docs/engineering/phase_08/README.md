@@ -10,6 +10,7 @@ La base de desarrollo es `d87ac10`, que registra el cierre de Fase 07 y desciend
 - [Integración numérica de EDO](NUMERICAL_ODE.md)
 - [Derivación, integración y ecuaciones numéricas](NUMERICAL_METHODS.md)
 - [Simulación de diagramas lineales](REALIZATION_SIMULATION.md)
+- [Cascadas con relojes racionales](MULTIRATE.md)
 - [Análisis de lazo en frecuencia](LTI_FREQUENCY.md)
 - [Ecuaciones en derivadas parciales](NUMERICAL_PDE.md)
 - [Interpolación y ajuste](INTERPOLATION.md)

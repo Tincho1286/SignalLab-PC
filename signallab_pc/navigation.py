@@ -49,6 +49,7 @@ MENUS['Señales'].insert(2,('Transformar una señal continua','time_transform',0
 MENUS['Señales'] += [(title,'time_transform',index,'continuous') for index,title in [(1,'Desplazar señal continua'),(2,'Invertir señal continua'),(3,'Escalar amplitud continua'),(4,'Partes par e impar continuas')]]
 
 MENUS['Filtros y sistemas'].insert(1,('Conectar sistemas','interconnection',0,None))
+MENUS['Control'].append(('Simular cascada multitasa','multirate_cascade',0,None))
 
 MENUS['Fourier'] += [('Ventanas, FFT y resolución espectral','course_tools','fft','discrete'),('Energía espectral por banda','course_tools','band','frequency'),('Potencia periódica y líneas espectrales','course_tools','lines','discrete')]
 MENUS['Fourier'].append(('Zoom FFT y Chirp-Z','rf','spectral','discrete'))

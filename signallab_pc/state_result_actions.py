@@ -61,6 +61,7 @@ class StateModelResultActions(ResultActionBar):
             self.menu.addAction(title,lambda checked=False,destination=action:self.send_to(destination))
         if self.model.dt is not None:
             self.menu.addAction('Filtro de Kalman', lambda: self.owner.send_model(self.model,self.key,ROUTES['estimation','kalman']))
+            self.menu.addAction('Simular cascada multitasa',lambda:self.owner.send_model(self.model,self.key,ROUTES['multirate_cascade',0]))
     def send_to(self,action):
         if self.model is not None:self.owner.send_model(self.model,self.key,ROUTES['state_space',action])
     def export(self):

@@ -3,6 +3,15 @@
   "category": "Análisis de sistemas",
   "articles": [
     {
+      "key": ["multirate_cascade", 0],
+      "blocks": [
+        ["Preparar las etapas", "Guardá cada modelo discreto desde Espacio de estados. Agregalos en orden de entrada a salida. Para la primera etapa, cargá una señal discreta por canal con la frecuencia de muestreo registrada."],
+        ["Conectar relojes", "Para cada etapa a partir de la segunda, ingresá L/M = Fs nueva / Fs anterior. Por ejemplo, si pasás de 10 Hz a 20/3 Hz, usá L=2 y M=3. Las unidades de una salida y la siguiente entrada deben coincidir, en el mismo orden."],
+        ["Elegir el puente", "Retención usa la última muestra disponible y en un instante simultáneo toma la muestra nueva. La interpolación lineal usa muestras a ambos lados del instante de consulta. El filtro polifásico atenúa componentes que causarían aliasing. Los dos últimos usan el registro completo."],
+        ["Leer los resultados", "El tick común y los pasos de cada reloj aparecen en el informe. Elegí una entrada, estado o salida para graficarla y reutilizarla. Podés cargar un informe anterior desde Resultados para reproducirlo."]
+      ]
+    },
+    {
       "key": [
         "system_analysis",
         0
@@ -232,6 +241,16 @@
     }
   ],
   "guides": [
+    {
+      "key": ["multirate_cascade", 0],
+      "flow": ["Modelos discretos", "Puentes de reloj", "Trayectorias por etapa"],
+      "parameters": [
+        ["Unidades", "Una por canal, separadas por comas. Usá 1 para amplitudes adimensionales. La conversión de unidades requiere una etapa explícita."],
+        ["Estado inicial", "Ingresá un valor por estado para el primer instante. Una entrada vacía usa estado cero."],
+        ["L y M", "La tasa de la etapa actual es la anterior multiplicada por L/M. El modelo cargado debe tener el período correspondiente."]
+      ],
+      "reading": "Cada etapa usa su propia cuadrícula. Un cambio de reloj reindexa desde cero y conserva el instante físico inicial registrado."
+    },
     {
       "key": [
         "state_space",

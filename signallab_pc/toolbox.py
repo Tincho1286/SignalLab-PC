@@ -750,6 +750,9 @@ class ToolPage(QWidget):
         if kind=='state_space':
             from .state_space_panel import StateSpacePanel
             self.panel=StateSpacePanel(window,index);root.addWidget(self.panel);return
+        if kind=='multirate_cascade':
+            from .multirate_panel import CascadePanel
+            self.panel=CascadePanel(window);root.addWidget(self.panel);return
         if kind=='numerical_matrix':
             from .matrix_panel import MatrixPanel
             self.panel=MatrixPanel(window);root.addWidget(self.panel);return
@@ -1492,8 +1495,10 @@ class ToolboxWindow(SignalLabWindow):
 
     def send_model(self,value,key,item):
         kalman = item[1:3] == ('estimation','kalman')
-        if not isinstance(value,StateModel) or not (item[1]=='state_space' or kalman):raise ValueError('El destino requiere un modelo de estados.')
+        cascade=item[1:3]==('multirate_cascade',0)
+        if not isinstance(value,StateModel) or not (item[1]=='state_space' or kalman or cascade):raise ValueError('El destino requiere un modelo de estados.')
         if kalman and value.dt is None:raise ValueError('Kalman requiere un modelo discreto.')
+        if cascade and value.dt is None:raise ValueError('La cascada multitasa requiere modelos discretos.')
         if item[2]=='discretize' and value.dt is not None:raise ValueError('Discretizar requiere un modelo continuo.')
         self.open_tool(item);page=self.pages.get(tuple(item),self.stack.currentWidget());panel=page.panel
         if key is None:key=self.publish(value,operation='Modelo enviado a otro estudio')
