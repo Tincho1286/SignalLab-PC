@@ -3,7 +3,7 @@
 
 def signal_kind(domain, units, metadata):
     operation=metadata.get('operation')
-    if operation=='spectral_fraction':return 'spectral_measurement'
+    if operation in ('spectral_fraction','converter_spectrum'):return 'spectral_measurement'
     if domain=='frequency' and metadata.get('distribution'):return 'spectral_lines'
     if operation=='cross_spectral_density':return 'cross_density'
     if operation=='chirp_z':return 'z_samples'

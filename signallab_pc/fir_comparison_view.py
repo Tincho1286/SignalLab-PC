@@ -22,6 +22,7 @@ class FirComparisonView(QWidget):
         self.data=data;self.table.blockSignals(True);self.table.clearContents();self.table.setRowCount(len(data['rows']) if data else 0)
         self.export.setEnabled(data is not None)
         if data:
+            self.table.horizontalHeaderItem(0).setText('Método' if data['mode']=='methods' else 'Ventana')
             self.note.setText(data['scope']+' Seleccioná una fila para analizar, exportar o reutilizar ese filtro. Los desvíos están en amplitud lineal.')
             for i,r in enumerate(data['rows']):
                 values=[r['name'],r['length'],r['order'],r['fir_type'],r['delay'],r['pass_deviation'],r['stop_maximum'],'Sí' if r['met'] else 'No',r['seconds']]

@@ -22,6 +22,35 @@ def expanded(source,factor,phase=0,*,full_ticks=False):
 
 
 class MultirateStreamTests(unittest.TestCase):
+    def test_pipeline_estimates_image_and_alias_bands_against_closed_form(self):
+        from signallab_pc.filters import Transfer
+        from signallab_pc.multirate_application import RatePipelineRequest,process_rates,store_rates
+        from signallab_pc.project import Project
+
+        # Boxcar of length two: |H(w)/H(0)| = |cos(w/2)|. A zero in
+        # the centre of the image band does not imply zero worst-band leakage.
+        taps=(.5,.5)
+        source=Signal(np.arange(30),metadata={'sample_rate_hz':16000,'time_start_s':0})
+        plan=PolyphasePlan(2,3,taps)
+        result=process_rates(source,RatePipelineRequest((plan,),5,False))
+        row=result.report['stages'][0]['spectral_profile']
+        edge=.8*np.pi/3
+        self.assertAlmostEqual(row['reference_band_hz'],edge*32000/(2*np.pi))
+        self.assertAlmostEqual(row['passband_minimum_relative_to_dc'],np.cos(edge/2),places=3)
+        for key,frequency in [('image_peak_db_relative_to_dc',np.pi),('alias_peak_db_relative_to_dc',2*np.pi/3)]:
+            expected=20*np.log10(np.cos((frequency-edge)/2))
+            self.assertAlmostEqual(row[key],expected,delta=.006)
+        project=Project()
+        original=project.add(Transfer(taps,[1],name='FIR del proyecto'))
+        receipt=store_rates(project,source,result,filter_source_id=original)
+        parents=next(row['parents'] for row in project.records('system') if row['id']==receipt['filter_ids'][0])
+        self.assertEqual(tuple(parents),(original,))
+        wrong=project.add(Transfer([.5,.25],[1]))
+        baseline=project.document()
+        with self.assertRaisesRegex(ValueError,'ya no coincide'):
+            store_rates(project,source,result,filter_source_id=wrong)
+        self.assertEqual(project.document(),baseline)
+
     def test_polyphase_matches_insert_convolve_decimate_with_arbitrary_boundaries(self):
         source=np.array([1+.5j,-2,3j,4,2,0,3,-1,5])
         cases=((3,2,1,[.5,-1,.75,1j,.2]), (5,2,0,[1.,-.4]), (2,9,8,[1,2,3,0,7,8,9,10]))

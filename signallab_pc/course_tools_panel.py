@@ -106,7 +106,8 @@ class CourseToolsPanel(QWidget):
             for key in ('amplitude_low','amplitude_high','dp','ds'):
                 self.fields[key].textChanged.connect(show_tolerance_limits)
             if action=='fir':
-                choice('comparison_mode','Cálculo',[('Diseñar una ventana','single'),('Comparar con las mismas tolerancias','tolerances'),('Comparar con igual longitud','length')])
+                choice('comparison_mode','Cálculo',[('Diseñar una ventana','single'),('Comparar ventanas con las mismas tolerancias','tolerances'),
+                                                     ('Comparar ventanas con igual longitud','length'),('Comparar métodos de diseño','methods')])
                 choice('window','Ventana',[(name,name) for name in ('kaiser','boxcar','hann','hamming','blackman','bartlett')]);field('taps','Longitud L (0 = mínima automática)','0')
                 from PySide6.QtWidgets import QGridLayout
                 self.fir_window_options=QWidget();options=QGridLayout(self.fir_window_options);options.setContentsMargins(0,0,0,0)
@@ -120,9 +121,18 @@ class CourseToolsPanel(QWidget):
                     mode=self.fields['comparison_mode'].currentData();comparing=mode!='single';is_kaiser=self.fields['window'].currentData()=='kaiser'
                     form.setRowVisible(self.fields['window'],not comparing);self.fields['window'].setProperty('calculationInput',not comparing)
                     form.setRowVisible(self.fields['taps'],not comparing and is_kaiser);self.fields['taps'].setProperty('calculationInput',not comparing and is_kaiser)
-                    form.setRowVisible(self.fir_window_options,comparing);self.fir_window_options.setProperty('calculationInput',comparing)
-                    form.setRowVisible(self.fields['common_length'],mode=='length');self.fields['common_length'].setProperty('calculationInput',mode=='length')
-                    self.window_length_note.setText(('Cada ventana busca su primera longitud que supera la comprobación numérica.' if mode=='tolerances' else 'Todas usan la misma cantidad de coeficientes; se informa qué diseños cumplen.')+' Kaiser calcula β a partir de las tolerancias. Cada filtro se puede seleccionar y reutilizar.' if comparing else 'Con 0 se busca la menor longitud que cumple las tolerancias. Ingresá un valor positivo para fijar la cantidad de coeficientes.' if is_kaiser else 'Longitud automática. Se elige la primera cantidad de coeficientes que cumple las tolerancias de esta ventana.')
+                    windows=mode in ('tolerances','length')
+                    common=mode in ('length','methods')
+                    form.setRowVisible(self.fir_window_options,windows);self.fir_window_options.setProperty('calculationInput',windows)
+                    form.setRowVisible(self.fields['common_length'],common);self.fields['common_length'].setProperty('calculationInput',common)
+                    if mode=='methods':
+                        note='Compara Kaiser, equiripple y mínimos cuadrados con la misma longitud impar y las mismas bandas.'
+                    elif comparing:
+                        note=('Cada ventana busca su primera longitud que supera la comprobación numérica.' if mode=='tolerances' else
+                              'Todas las ventanas usan la misma cantidad de coeficientes.')+' Cada filtro se puede seleccionar y reutilizar.'
+                    else:
+                        note='Con 0 se busca la menor longitud que cumple las tolerancias.' if is_kaiser else 'Se busca la primera longitud que cumple las tolerancias.'
+                    self.window_length_note.setText(note)
                 self.fields['comparison_mode'].currentIndexChanged.connect(update_window_length);self.fields['window'].currentIndexChanged.connect(update_window_length);update_window_length()
             else:
                 choice('method','Método',[('Butterworth digital','butter'),('Chebyshev I digital','cheby1'),('Chebyshev II digital','cheby2'),('Elíptico (Cauer) digital','ellip'),('Comparar las cuatro familias digitales','compare'),('Butterworth + bilineal con predeformación','bilinear'),('Butterworth + invarianza al impulso','impulse')]);field('period','T de la transformación (s)','1')
@@ -194,6 +204,15 @@ class CourseToolsPanel(QWidget):
                 self.fields['method'].currentIndexChanged.connect(explain_family);explain_family()
                 if action == 'analog':
                     self.fields['bessel_norm'].currentIndexChanged.connect(explain_family)
+                if action == 'iir':
+                    choice('sos_order','Orden de las secciones SOS',[('Orden del diseño','keep'),('Polos de menor radio primero','radius'),
+                                                                   ('Secciones de menor pico primero','peak'),('Reducir el pico interno','least_growth')])
+                    choice('sos_scaling','Escalado de secciones',[('Ganancias del diseño','keep'),('Equilibrar los picos','balanced')])
+                    def sos_visibility(*_):
+                        visible=self.fields['method'].currentData() in ('butter','cheby1','cheby2','ellip','compare')
+                        for key in ('sos_order','sos_scaling'):
+                            form.setRowVisible(self.fields[key],visible);self.fields[key].setProperty('calculationInput',visible)
+                    self.fields['method'].currentIndexChanged.connect(sos_visibility);sos_visibility()
 
         elif action=='bandpass_sampling':
             field('low','Borde inferior ΩL (rad/s)','');field('high','Borde superior ΩH (rad/s)','')
@@ -416,16 +435,24 @@ class CourseToolsPanel(QWidget):
                 wp,ws=self.band_edges.bands()
                 amplitudes=[self.scalar('amplitude_low')]+([self.scalar('amplitude_high')] if self.band_edges.kind.currentData()=='bandstop' else []);units=self.fields['tolerance_units'].currentData()
                 if action=='fir' and self.fields['comparison_mode'].currentData()!='single':
-                    from .fir_comparison import compare,WINDOWS
-                    windows=[name for name in WINDOWS if self.fields['compare_'+name].isChecked()]
-                    args=(wp,ws,self.scalar('dp'),self.scalar('ds'),windows)
-                    mode=self.fields['comparison_mode'].currentData();length=self.integer('common_length') if mode=='length' else 65
-                    job=lambda:compare(*args,mode=mode,length=length,amplitudes=amplitudes,units=units)
+                    from .fir_comparison import compare,compare_methods,WINDOWS
+                    args=(wp,ws,self.scalar('dp'),self.scalar('ds'))
+                    mode=self.fields['comparison_mode'].currentData();length=self.integer('common_length') if mode in ('length','methods') else 65
+                    if mode=='methods':job=lambda:compare_methods(*args,length,amplitudes=amplitudes,units=units)
+                    else:
+                        windows=[name for name in WINDOWS if self.fields['compare_'+name].isChecked()]
+                        job=lambda:compare(*args,windows,mode=mode,length=length,amplitudes=amplitudes,units=units)
                 else:
                     window=self.fields['window'].currentData() if action=='fir' else 'kaiser';kaiser=action=='fir' and window=='kaiser'
                     args=(wp,ws,self.scalar('dp'),self.scalar('ds'),'kaiser' if action=='fir' else self.fields['method'].currentData(),self.scalar('period') if action=='iir' and self.fields['method'].currentData() in ('bilinear','impulse') else 1,self.integer('taps') if kaiser else 0,window)
                     from .amplitude_design import design
                     job=lambda:design(*args,amplitudes=amplitudes,units=units)
+                    if action=='iir' and args[4] in ('butter','cheby1','cheby2','ellip','compare'):
+                        order=self.fields['sos_order'].currentData();scaling=self.fields['sos_scaling'].currentData()
+                        if order!='keep' or scaling!='keep':
+                            from .filter_profiles import condition_iir_design
+                            design_job=job
+                            job=lambda:condition_iir_design(design_job(),order=order,scaling=scaling)
             elif action=='convert':
                 if ideal_conversion:
                     from .ideal_conversion import windowed_conversion
@@ -496,7 +523,11 @@ class CourseToolsPanel(QWidget):
                     if comparison is not None:self.specification_status.setText('Comparación: '+str(sum(row['met'] for row in comparison['rows']))+' de '+str(len(comparison['rows']))+' diseños dentro de tolerancias. Elegí una fila para trabajar con su filtro.')
                 self.items=result['systems']+result['signals'];self.records=[];self.specifications=result.get('specifications')
                 for value in self.items:self.records.append(self.window.publish(value,operation=TITLES[action],parents=result_parents))
-                self.window.publish({'report':result['report'],'specifications':self.specifications,'procedure':self.procedure,**({'fir_comparison':result['fir_comparison']} if result.get('fir_comparison') else {}),**({'input_conditions':imported_conditions} if ideal_conversion else {})},title=TITLES[action],operation='Informe de '+TITLES[action],parents=result_parents)
+                self.window.publish({'report':result['report'],'specifications':self.specifications,'procedure':self.procedure,
+                                     **({'sos_conditioning':result['sos_conditioning']} if result.get('sos_conditioning') else {}),
+                                     **({'fir_comparison':result['fir_comparison']} if result.get('fir_comparison') else {}),
+                                     **({'input_conditions':imported_conditions} if ideal_conversion else {})},
+                                    title=TITLES[action],operation='Informe de '+TITLES[action],parents=result_parents)
                 if result.get('exact_transfer'):
                     target=result['systems'][0];exact=result['exact_transfer']
                     self.window.publish({'request':{'operation':'system_formula','expression':exact,'domain':target.domain},'result':{'operation':'system_formula','transfer':exact,'evaluated':True,'output_variable':'s' if target.domain=='analog' else 'z','sample_period_s':target.sample_period_s,'procedure':self.procedure,'scope':'Conversión racional exacta de los coeficientes almacenados; no fija una ROC.'}},title='H exacta de la conversión',operation='Conversión bilineal algebraica',parents=result_parents)

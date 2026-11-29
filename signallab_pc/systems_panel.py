@@ -94,12 +94,20 @@ class SystemsPanel(QWidget):
         from .fir_band_editor import FIRBandEditor
         self.fir_method=QComboBox()
         for label,key in [('Enventanado','window'),('Equiripple · Remez','equiripple'),('Mínimos cuadrados','least_squares'),
-                          ('Hilbert','hilbert'),('Diferenciador','differentiator'),('Half-band','halfband')]:
+                          ('Hilbert','hilbert'),('Diferenciador','differentiator'),('Half-band','halfband'),
+                          ('Savitzky–Golay','savitzky')]:
             self.fir_method.addItem(label,key)
         form.insertRow(form.getWidgetPosition(self.kind)[0],'Método FIR',self.fir_method)
         self.fir_band_editor=FIRBandEditor();form.addRow(self.fir_band_editor)
         self.fir_halfband_edge=QLineEdit('0.4*pi');form.addRow('Fin del paso (rad/muestra)',self.fir_halfband_edge)
+        self.savitzky_degree=QLineEdit('3');form.addRow('Grado del polinomio local',self.savitzky_degree)
+        self.savitzky_derivative=QLineEdit('0');form.addRow('Orden de la derivada',self.savitzky_derivative)
         self.fir_hint=QLabel();self.fir_hint.setWordWrap(True);form.addRow(self.fir_hint)
+        self.iir_profile=QComboBox()
+        for label,key in [('Biquad general','biquad'),('Notch','notch'),('Resonador','resonator'),
+                          ('Peine de rechazo','comb_notch'),('Peine resonante','comb_peak')]:
+            self.iir_profile.addItem(label,key)
+        form.insertRow(form.getWidgetPosition(self.kind)[0],'Diseño IIR',self.iir_profile)
         self.known = QComboBox(); self.known.addItems(["Resistencia conocida", "Capacitor conocido"])
         form.addRow("Diseño RC por frecuencia", self.known)
         self.spacing = QComboBox(); self.spacing.addItems(["Lineal", "Logarítmica"])
@@ -120,9 +128,9 @@ class SystemsPanel(QWidget):
         self.task_selector=install_tasks(form,[
             ("Filtro FIR", "Elegí un método y definí las frecuencias en rad/muestra.",
              [self.fir_method,self.kind,f["taps"],f["f1"],f["f2"],self.window,f["beta"],
-              self.fir_band_editor,self.fir_halfband_edge,self.fir_hint], ["Diseñar FIR"]),
+              self.fir_band_editor,self.fir_halfband_edge,self.savitzky_degree,self.savitzky_derivative,self.fir_hint], ["Diseñar FIR"]),
             ("Filtro IIR · biquad", "Ajustá la frecuencia central y el factor Q del filtro.",
-             [self.kind,f["f1"],f["q"]],["Diseñar biquad"]),
+             [self.iir_profile,self.kind,f["f1"],f["q"]],["Diseñar biquad"]),
             ("Filtro analógico RC", "Definí los componentes o calculá uno a partir de la frecuencia de corte.",
              [self.kind,f["r"],f["c"],f["fc"],f["stages"],self.known],["Diseñar RC","Calcular componente RC desde fc"]),
             ("Transferencia b/a", "Cargá una transferencia y elegí su dominio.",
@@ -238,7 +246,7 @@ class SystemsPanel(QWidget):
         self._job("Diseñando FIR y calculando su respuesta…",compute,accept)
 
     def design_fir_by_bands(self):
-        from .dsp_application import design_fir
+        from .dsp_application import SavitzkyGolayRequest, design_fir
         from .fir_band_design import FIRBandDesignRequest
         from .result_summary import Section,Summary,number
 
@@ -246,6 +254,7 @@ class SystemsPanel(QWidget):
         if method=='halfband':
             edge=real_field(self.fir_halfband_edge,minimum=0,strict=True)
             request=FIRBandDesignRequest.halfband(taps,edge)
+        elif method=='savitzky':request=SavitzkyGolayRequest(taps,integer_field(self.savitzky_degree),integer_field(self.savitzky_derivative))
         else:request=FIRBandDesignRequest(method,taps,self.fir_band_editor.bands(method))
 
         def compute():
@@ -261,9 +270,13 @@ class SystemsPanel(QWidget):
             self._accept_system(system,remember_result=remember is None);self._show_response(response)
             metrics=design.measurements
             sections=[Section('Estructura',rows=[('Longitud L',taps),('Orden M',taps-1),
-                       ('Retardo',number(metrics['delay_samples'])+' muestras')],
-                       paragraphs=['Los errores se miden sobre la ganancia con el retardo de fase retirado, en una malla de 4097 frecuencias por banda que incluye sus extremos.'])]
-            for index,band in enumerate(metrics['bands'],1):
+                       ('Retardo',number(metrics['delay_samples'])+' muestras')])]
+            if method=='savitzky':
+                sections.append(Section('Ajuste local',rows=[('Grado',metrics['degree']),('Orden de derivada',metrics['derivative'])],
+                    paragraphs=['La salida aproxima el polinomio centrado de cada ventana sobre la rejilla de muestras. El FIR causal conserva el retardo de la ventana.']))
+            else:
+                sections[0].paragraphs.append('Los errores se miden sobre la ganancia con el retardo de fase retirado, en una malla de 4097 frecuencias por banda que incluye sus extremos.')
+            for index,band in enumerate(metrics.get('bands',()),1):
                 sections.append(Section(f'Banda {index}',rows=[
                     ('Intervalo',number(band['start_rad_per_sample'])+' a '+number(band['end_rad_per_sample'])+' rad/muestra'),
                     ('Mínimo |H|',number(band['minimum_magnitude'])),('Máximo |H|',number(band['maximum_magnitude'])),
@@ -276,10 +289,13 @@ class SystemsPanel(QWidget):
         self._job('Diseñando y midiendo el FIR por bandas…',compute,accept)
 
     def design_biquad(self):
-        args = self.selected_kind(), self.angular_cutoff("f1"), self.number("q")
+        method=self.iir_profile.currentData()
+        args = (self.selected_kind(), self.angular_cutoff("f1"), self.number("q")) if method=='biquad' else (method,self.number('f1'),self.number('q'))
         if args[2]<=0:raise ValueError("Q debe ser positivo; ω₀ debe estar entre 0 y π rad/muestra.")
         def compute():
-            system=biquad(*args);omega=np.linspace(0,np.pi,2049)
+            from .filter_profiles import selective_profile
+            system=biquad(*args) if method=='biquad' else selective_profile(*args)
+            omega=np.linspace(0,np.pi,2049)
             return system,(omega,system.response(omega),'digital',False)
         self._job("Diseñando IIR y calculando su respuesta…",compute,self._show_filter_design)
 

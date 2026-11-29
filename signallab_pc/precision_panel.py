@@ -3,7 +3,7 @@ from pathlib import Path
 from dataclasses import replace
 import csv
 from PySide6.QtCore import Qt,QAbstractTableModel
-from PySide6.QtWidgets import QWidget,QVBoxLayout,QHBoxLayout,QFormLayout,QScrollArea,QComboBox,QLineEdit,QLabel,QPushButton,QFileDialog,QMessageBox,QTableView,QCheckBox
+from PySide6.QtWidgets import QWidget,QVBoxLayout,QHBoxLayout,QFormLayout,QScrollArea,QComboBox,QLineEdit,QLabel,QPushButton,QFileDialog,QMessageBox,QTableView,QCheckBox,QInputDialog
 from matplotlib.figure import Figure
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg,NavigationToolbar2QT
 from .validation import show_input_error
@@ -19,7 +19,7 @@ from .system_result_actions import SystemResultActions
 from .filter_arithmetic import simulate,simulation_summary
 from .fixed_application import parse_rational, run_fixed, store_fixed
 from .fixed_controls import FixedControls
-from .fixed_filter import execute_filter, store_fixed_filter
+from .fixed_filter import execute_filter, store_fixed_filter_sweep, sweep_accumulator
 from .fixed_filter_controls import FixedFilterControls, STRUCTURE_LABELS
 from .fixed_quantization import MAX_PROFILES, MAX_VECTOR_WORD_BITS, QuantizationSpec, quantify, store_quantization
 from .result_summary import Section, Summary
@@ -117,10 +117,14 @@ class PrecisionPanel(QWidget):
         self.actions=SystemResultActions(window);self.actions.reuse_excluded.add(('sampling',5));out.addWidget(self.actions);self.actions.hide()
         self.export=QPushButton('Exportar representación JSON…');self.export.clicked.connect(self.export_result);out.addWidget(self.export);self.export.setEnabled(False)
         self.export.setProperty('resultExport',True)
+        self.embedded_export=QPushButton('Exportar vectores embebidos…');self.embedded_export.setProperty('resultExport',True)
+        self.embedded_export.clicked.connect(self.export_embedded_result);out.addWidget(self.embedded_export);self.embedded_export.hide()
         for field in (self.b,self.a):field.textChanged.connect(self.update_structure)
         self.definition_mode.currentIndexChanged.connect(self.update_structure)
         self.study.currentIndexChanged.connect(self.update_fields);self.format.currentIndexChanged.connect(self.update_fields);self.operation_rounding.currentIndexChanged.connect(self.update_fields);self.update_fields()
         self.update_structure();self.tabs.setTabVisible(1,False);self.tabs.setTabVisible(2,False);self.report.setPlainText('Elegí un formato y completá el número o H(z). El resultado indicará qué valores se pueden almacenar y qué cambios produce la conversión.')
+        from .operation_guides import bind_operation_help
+        bind_operation_help(('sampling',5),self)
     def update_fields(self,*_):
         form=self.integer_bits.parentWidget().layout();study=self.study.currentIndex()
         exact=study==3;quantization=study==4;system=study in (1,2);simulation=study==2
@@ -203,7 +207,8 @@ class PrecisionPanel(QWidget):
         def accept(results):
             if project is not self.window.project:return
             receipt=store_quantization(project,source,results,source_id=source_id,source_parents=parents,tool=tool)
-            if input_view.source_revision==revision:input_view.remember_registration(receipt['source_id'],signature)
+            if input_view.source_revision==revision and self.result_state.snapshot()==snapshot:
+                input_view.remember_registration(receipt['source_id'],signature)
             self.quantization_results=results
             self.quantization_receipts=receipt['profiles']
             self.quantization_source=source
@@ -265,6 +270,7 @@ class PrecisionPanel(QWidget):
         self.output_view.views.setTabVisible(self.output_view.table_index,True)
         self.output_view.views.setCurrentIndex(self.output_view.table_index)
         self.export.setText('Exportar códigos exactos JSON…');self.export.setEnabled(True)
+        self.embedded_export.show()
         self.draw_quantization(record,metrics)
 
     def draw_quantization(self,record,metrics):
@@ -330,6 +336,7 @@ class PrecisionPanel(QWidget):
                 source=self.value.text();parent=None;job=lambda:represent(source,encoding)
             def accept(result):
                 simulation=result.get('simulation',False)
+                self.embedded_export.hide()
                 self._quantization_selection.hide();self.tabs.setTabText(self.output_index,'Salida y')
                 self.result=result;self.report.set_readable(simulation_summary(result) if simulation else precision_summary(result));self.tabs.setCurrentIndex(0);self.tabs.setTabVisible(self.output_index,simulation)
                 is_system='system' in result;self.tabs.setTabVisible(1,is_system);self.tabs.setTabVisible(2,is_system);self.actions.setVisible(is_system)
@@ -351,6 +358,7 @@ class PrecisionPanel(QWidget):
         from .operation_provenance import content_digest
 
         request=self.fixed_filter_controls.request(base,self.initial,integer_field(self.tail,minimum=0),preserve)
+        widths=self.fixed_filter_controls.sweep_widths()
         source=self.input.read(register=False)
         source_id,signature,source_parents=self.input.input_registration(source)
         revision=self.input.source_revision
@@ -359,25 +367,29 @@ class PrecisionPanel(QWidget):
         route=getattr(self.window,'current_operation',None)
         tool={'title':route[0],'route':list(route)} if route else None
 
-        def accept(result):
+        def accept(results):
             if project is not self.window.project:return
             system_id=parent
             system_parents=()
+            result=results[0]
             if parent and content_digest(project.get(parent),lambda:None)!=result.source_hashes[0]:
                 system_id=None
                 system_parents=(parent,)
-            ids=store_fixed_filter(project,system,source,result,system_id=system_id,source_id=source_id,
-                                   system_parents=system_parents,source_parents=source_parents,tool=tool)
-            if self.input.source_revision==revision:self.input.remember_registration(ids['source_ids'][1],signature)
+            captures=store_fixed_filter_sweep(project,system,source,results,system_id=system_id,source_id=source_id,
+                                              system_parents=system_parents,source_parents=source_parents,tool=tool)
+            ids=captures[0]
+            if self.input.source_revision==revision and self.result_state.snapshot()==snapshot:
+                self.input.remember_registration(ids['source_ids'][1],signature)
             self.result_id=ids['result_id']
             self.result=result.document()
-            self._show_fixed_filter(result,ids)
+            self._show_fixed_filter(result,ids,results if len(results)>1 else ())
             self.window.refresh_project()
             self.result_state.accept(snapshot)
 
-        self.window._run_operation('Ejecutando la realización en punto fijo…',lambda:execute_filter(system,source,request),accept)
+        job=(lambda:sweep_accumulator(system,source,request,widths)) if widths else (lambda:(execute_filter(system,source,request),))
+        self.window._run_operation('Ejecutando la realización en punto fijo…',job,accept)
 
-    def _show_fixed_filter(self,result,ids):
+    def _show_fixed_filter(self,result,ids,sweep=()):
         import numpy as np
         from .result_summary import number
         from .signal_plot import configure_axis,plot_samples
@@ -395,6 +407,7 @@ class PrecisionPanel(QWidget):
         self.output_view.views.setTabVisible(0,False);self.output_view.views.setTabVisible(self.output_view.table_index,True)
         self.output_view.views.setCurrentIndex(self.output_view.table_index)
         self.export.setText('Exportar códigos y estados JSON…');self.export.setEnabled(True)
+        self.embedded_export.show()
         document=self.result
         cycle=document['cycle']
         if cycle and cycle['nonzero_state']:
@@ -421,6 +434,16 @@ class PrecisionPanel(QWidget):
             (f"S{row['section']} · {translated[row['boundary']]} {row['label']}".rstrip(),
              f"{row['overflows']}"+(f" · primero en n={row['first_overflow']}" if row['first_overflow'] is not None else ' · al inicializar'))
             for row in affected],paragraphs=[] if affected else ['Ningún desborde en el registro calculado.']))
+        if sweep:
+            rows=[]
+            for run in sweep:
+                values=run.document()
+                metrics=values['arithmetic_error']
+                error=number(metrics['rms_error_over_scale']) if metrics['compared'] else 'Indefinido'
+                overflow=sum(row['overflows'] for row in values['conversions'] if row['boundary']=='accumulator')
+                rows.append((run.request.formats.accumulator.name,f'{overflow} desbordes de suma · RMS/S {error}'))
+            sections.append(Section('Barrido de acumuladores',rows=rows,paragraphs=[
+                'La figura muestra el primer formato. Todas las salidas y sus códigos quedan disponibles en Resultados.']))
         self.report.set_readable(Summary('Realización en punto fijo',sections))
         self.figure.clear();axes=self.figure.subplots(2,1,sharex=True)
         indices=result.output.axis
@@ -472,6 +495,7 @@ class PrecisionPanel(QWidget):
             self.table_model.set_rows([])
             self.export.setText('Exportar aritmética JSON…')
             self.export.setEnabled(True)
+            self.embedded_export.show()
             self.window.refresh_project()
             self.result_state.accept(snapshot)
 
@@ -526,3 +550,28 @@ class PrecisionPanel(QWidget):
                     writer=csv.DictWriter(stream,fieldnames=list(rows[0]) if rows else ['coefficient']);writer.writeheader();writer.writerows(rows)
             else:write_json(path,self.result)
         except Exception as exc:QMessageBox.warning(self,'No se pudo exportar',str(exc))
+
+    def export_embedded_result(self):
+        from .embedded_exchange import bundle_from_calculation,export_embedded
+        formats={'Binario SignalLab (*.bin)':'.bin','Encabezado C (*.h)':'.h','Tabla CSV (*.csv)':'.csv',
+                 'Documento JSON (*.json)':'.json','Memoria hexadecimal (*.hex)':'.hex'}
+        path,chosen=QFileDialog.getSaveFileName(self,'Exportar vectores embebidos','vectores.bin',';;'.join(formats))
+        if not path:return
+        if not Path(path).suffix:path+=formats.get(chosen,'.bin')
+        suffix=Path(path).suffix.lower()
+        ordering='little'
+        if suffix in ('.bin','.h'):
+            value,accepted=QInputDialog.getItem(self,'Orden de bytes','Guardar cada palabra en',
+                                               ['Little-endian','Big-endian'],0,False)
+            if not accepted:return
+            ordering='big' if value=='Big-endian' else 'little'
+        try:
+            bundle=bundle_from_calculation(self.result,byte_order=ordering)
+            if suffix=='.hex' and len(bundle.vectors)>1:
+                name,accepted=QInputDialog.getItem(self,'Vector de memoria','Seleccioná el vector',
+                                                  [vector.name for vector in bundle.vectors],0,False)
+                if not accepted:return
+                bundle=bundle.select(name)
+            self.window._run_operation('Exportando las palabras exactas…',lambda:export_embedded(path,bundle),lambda result:None)
+        except Exception as exc:
+            QMessageBox.warning(self,'No se pudieron exportar los vectores',str(exc))

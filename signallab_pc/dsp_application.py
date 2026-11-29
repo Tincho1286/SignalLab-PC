@@ -73,18 +73,32 @@ class FIRDesignRequest:
 
 
 @dataclass(frozen=True, slots=True)
+class SavitzkyGolayRequest:
+    taps: int
+    degree: int
+    derivative: int = 0
+    sample_period_s: float | None = None
+
+
+@dataclass(frozen=True, slots=True)
 class FIRDesignResult:
     transfer: filters.Transfer
-    specification: FIRDesignRequest | FIRBandDesignRequest
+    specification: FIRDesignRequest | FIRBandDesignRequest | SavitzkyGolayRequest
     _verification: tuple[str, str] | None = field(default=None, repr=False, compare=False)
     measurements: dict | None = None
 
 
-def design_fir(request: FIRDesignRequest | FIRBandDesignRequest, execution: ExecutionContext | None = None) -> FIRDesignResult:
+def design_fir(request: FIRDesignRequest | FIRBandDesignRequest | SavitzkyGolayRequest,
+               execution: ExecutionContext | None = None) -> FIRDesignResult:
     ctx = execution or ExecutionContext()
     ctx.checkpoint(0)
-    if isinstance(request, FIRBandDesignRequest):
-        model, measurements = design_by_bands(request, ctx)
+    if isinstance(request, (FIRBandDesignRequest,SavitzkyGolayRequest)):
+        if isinstance(request,SavitzkyGolayRequest):
+            from .filter_profiles import savitzky_golay
+            model=savitzky_golay(request.taps,request.degree,request.derivative,
+                                sample_period_s=request.sample_period_s,context=ctx)
+            measurements={'delay_samples':(request.taps-1)/2,'degree':request.degree,'derivative':request.derivative}
+        else:model,measurements=design_by_bands(request,ctx)
         definition = _fir_definition(request, measurements)
         proof = content_digest(model,ctx.checkpoint), encoded_digest('calculation',definition,ctx.checkpoint)
         ctx.checkpoint(100)
@@ -107,7 +121,8 @@ def design_fir(request: FIRDesignRequest | FIRBandDesignRequest, execution: Exec
 def _fir_definition(specification, measurements=None):
     if measurements is None:
         return scientific_metadata('fir_design', specification)
-    return {**scientific_metadata('fir_band_design', specification), 'measurements': measurements}
+    operation='savitzky_golay' if isinstance(specification,SavitzkyGolayRequest) else 'fir_band_design'
+    return {**scientific_metadata(operation,specification),'measurements':measurements}
 
 
 @dataclass(frozen=True, slots=True)
@@ -136,6 +151,25 @@ def fir_output_count(model, mode, n):
 def is_causal_fir(transfer):
     return (transfer.domain == 'digital' and not transfer.advance
             and transfer.sos is None and not np.any(transfer.a[1:]))
+
+
+@dataclass(frozen=True, slots=True)
+class MedianRequest:
+    signal: Signal
+    window: int
+    boundary: str = 'nearest'
+
+
+def apply_median(request: MedianRequest, execution: ExecutionContext | None = None) -> Signal:
+    from .filter_profiles import median_filter
+
+    ctx=execution if execution is not None else ExecutionContext()
+    source=request.signal
+    expected=(content_digest(source,ctx.checkpoint),)
+    output=median_filter(source,request.window,boundary=request.boundary,context=ctx)
+    output.metadata['core_provenance']={'schema':1,'operation':'median_filter',
+                                       'window':request.window,'boundary':request.boundary}
+    return _finish_signal(output,(source,),expected,ctx)
 
 
 def apply_fir(request: FIRRequest, execution: ExecutionContext | None = None) -> Signal:

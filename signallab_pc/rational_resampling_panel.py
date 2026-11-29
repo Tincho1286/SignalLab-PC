@@ -38,6 +38,16 @@ class RationalResamplingPanel(QWidget):
         settings.addRow('Semilongitud FIR por fase',self.width)
         settings.addRow('β de la ventana Kaiser',self.beta)
         settings.addRow('Fuera del registro',self.boundary)
+        self.stream_filter_mode=QComboBox()
+        self.stream_filter_mode.addItem('Diseñar con ventana Kaiser','kaiser')
+        self.stream_filter_mode.addItem('Cargar un FIR del proyecto','project')
+        settings.addRow('Coeficientes del FIR',self.stream_filter_mode)
+        self.stream_filter_button=QPushButton('Elegir filtro FIR…')
+        self.stream_filter_button.clicked.connect(self.choose_stream_filter)
+        self.stream_filter_id=QLineEdit(self)
+        self.stream_filter_id.hide()
+        self.stream_filter_id.textChanged.connect(self.update_stream_filter_label)
+        settings.addRow(self.stream_filter_button)
         form.addRow(self.filter_settings)
         self.blocks=QLineEdit('512');form.addRow('Muestras por bloque',self.blocks)
         self.phase=QLineEdit('0');form.addRow('Fase en la rejilla rápida',self.phase)
@@ -68,11 +78,19 @@ class RationalResamplingPanel(QWidget):
                                  (self.flush,stream and (not is_cic or compensation)),(self.cic_settings,is_cic)):
                 form.setRowVisible(widget,shown);widget.setProperty('calculationInput',shown)
             settings.setRowVisible(self.boundary,not stream);self.boundary.setProperty('calculationInput',not stream)
+            custom=method=='polyphase' and self.stream_filter_mode.currentData()=='project'
+            settings.setRowVisible(self.stream_filter_mode,method=='polyphase')
+            self.stream_filter_mode.setProperty('calculationInput',method=='polyphase')
+            settings.setRowVisible(self.stream_filter_button,custom)
+            self.stream_filter_id.setProperty('calculationInput',custom)
+            for field in (self.width,self.beta):
+                settings.setRowVisible(field,not custom);field.setProperty('calculationInput',not custom and not is_cic)
             for field in (self.cic_pass,self.cic_stop,self.cic_taps):
                 cic.setRowVisible(field,compensation);field.setProperty('calculationInput',compensation)
             mode_changed()
 
         self.implementation.currentIndexChanged.connect(update_implementation)
+        self.stream_filter_mode.currentIndexChanged.connect(update_implementation)
         self.cic_compensate.toggled.connect(update_implementation);update_implementation()
         self.calculate_button=QPushButton('Convertir tasa con filtro');self.calculate_button.setObjectName('primary');self.calculate_button.clicked.connect(self.calculate);layout.insertWidget(0,self.calculate_button)
         scroll=QScrollArea();scroll.setWidgetResizable(True);scroll.setWidget(controls);root.addWidget(scroll,1)
@@ -88,10 +106,27 @@ class RationalResamplingPanel(QWidget):
         form.addRow(bind_clock(self.source,self.rate,self.start,self.override,optional_start=True))
         self.result_state=ResultState([self.rate,self.start,self.up,self.down,self.width,self.beta,self.boundary,self.override,self.mode,self.target,
                                       self.implementation,self.phase,self.blocks,self.ratios,self.flush,self.cic_stages,self.differential,
-                                      self.cic_word,self.cic_fraction,self.cic_normalize,self.cic_compensate,self.cic_pass,self.cic_stop,
+                                      self.stream_filter_mode,self.stream_filter_id,self.cic_word,self.cic_fraction,self.cic_normalize,self.cic_compensate,self.cic_pass,self.cic_stop,
                                       self.cic_taps],self.calculate_button,[self.source]);layout.insertWidget(1,self.result_state)
         from .operation_guides import bind_operation_help
         bind_operation_help(('rational_resampling', 0), self)
+
+    def choose_stream_filter(self):
+        key=self.window.choose_record('system',['digital'],allow_advance=False)
+        if key is None:return
+        system=self.window.project.get(key)
+        if system.advance or len(system.a)!=1:
+            show_input_error(self,'Elegí un FIR causal',ValueError('El filtro de bloques debe tener denominador constante.'))
+            return
+        self.stream_filter_id.setText(key)
+
+    def update_stream_filter_label(self,key):
+        try:
+            name=self.window.project.get(key).name if key else ''
+        except (KeyError,AttributeError):
+            name=''
+        self.stream_filter_button.setText(name or 'Elegir filtro FIR…')
+
     def read_clock(self):
         try:
             source=self.source.read(register=False)
@@ -165,6 +200,7 @@ class RationalResamplingPanel(QWidget):
             else:pairs=[(integer_field(self.up,minimum=1),integer_field(self.down,minimum=1))]
             phase=integer_field(self.phase,minimum=0)
         stages=[]
+        filter_key=None
         if method=='cic':
             (up,down),=pairs
             divisor=math.gcd(up,down)
@@ -181,6 +217,22 @@ class RationalResamplingPanel(QWidget):
             if self.cic_compensate.isChecked():
                 fixed=compensator(plan,integer_field(self.cic_taps),real_field(self.cic_pass),real_field(self.cic_stop))
                 stages.insert(0 if direction=='interpolate' else 1,PolyphasePlan(1,1,tuple(fixed.b)))
+        elif method=='polyphase' and self.stream_filter_mode.currentData()=='project':
+            from .filters import Transfer
+            filter_key=self.stream_filter_id.text()
+            try:
+                model=self.window.project.get(filter_key) if filter_key else None
+            except KeyError:
+                model=None
+            if not isinstance(model,Transfer) or model.domain!='digital' or model.advance or len(model.a)!=1:
+                invalid(self.stream_filter_button,'elegí un FIR del proyecto actual.')
+            (up,down),=pairs
+            factor=math.gcd(up,down)
+            plan=PolyphasePlan(up//factor,down//factor,tuple(model.b),phase)
+            if model.sample_period_s is not None and not math.isclose(model.sample_period_s,1/(rate*plan.up),rel_tol=1e-12):
+                invalid(self.stream_filter_button,'el período del FIR debe coincidir con el de la rejilla intermedia.',
+                        'Diseñá el FIR con Fs intermedia = Fs de entrada × L, o usá un diseño en radianes por muestra sin reloj físico.')
+            stages.append(plan)
         else:
             width=integer_field(self.width,minimum=1)
             beta=real_field(self.beta,minimum=0)
@@ -193,8 +245,8 @@ class RationalResamplingPanel(QWidget):
 
         def accept(result):
             if project is not self.window.project:return
-            ids=store_rates(project,owned,result,source_id=key,source_parents=parents,tool=tool)
-            if self.source.source_revision==revision and encode(source)==encode(owned):
+            ids=store_rates(project,owned,result,source_id=key,source_parents=parents,filter_source_id=filter_key,tool=tool)
+            if self.source.source_revision==revision and self.result_state.snapshot()==snapshot and encode(source)==encode(owned):
                 self.source.remember_registration(ids['source_id'],signature)
             self.window.refresh_project()
             self.result.show_result(result.output);self.result.bind_action_result(result.output,[ids['result_id']])
@@ -207,6 +259,13 @@ class RationalResamplingPanel(QWidget):
                     details.extend([('Ganancia en continua',row['gain']),('Crecimiento teórico',str(row['growth_bits'])+' bits'),
                                     ('Memoria de estados',row['state_words']),('Desbordes modulares',sum(row['wraps'].values()))])
                 else:details.append(('Memoria de estados',row['state_samples']))
+                profile=row['spectral_profile']
+                details.append(('Banda común de evaluación','0 a '+number(profile['reference_band_hz'])+' Hz'))
+                for label,name in [('Mínimo en banda relativo a continua','passband_minimum_relative_to_dc'),
+                                   ('Pico de imágenes relativo a continua','image_peak_db_relative_to_dc'),
+                                   ('Pico de alias relativo a continua','alias_peak_db_relative_to_dc')]:
+                    if (value:=profile[name]) is not None:
+                        details.append((label,number(value)+(' dB' if '_db_' in name else '')))
                 summary.sections.append(Section(f'Etapa {index} · '+('CIC' if row['kind']=='cic' else 'FIR polifásico'),rows=details))
             self.result.text.set_readable(summary)
             system=result.filters[-1] if result.filters else None

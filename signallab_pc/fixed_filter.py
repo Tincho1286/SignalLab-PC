@@ -1,6 +1,6 @@
 """Configurable digital realizations with exact storage and internal casts."""
 
-from dataclasses import dataclass, fields
+from dataclasses import dataclass, fields, replace
 from fractions import Fraction
 import json
 
@@ -307,6 +307,27 @@ def execute_filter(system: Transfer, source: Signal, request: FixedFilterRequest
     return result
 
 
+def sweep_accumulator(system,source,request,widths,*,context=None):
+    ctx=context if context is not None else ExecutionContext()
+    if (not isinstance(widths,(tuple,list)) or not 1<=len(widths)<=8
+            or any(type(width) is not int or not 1<=width<=MAX_WORD_BITS for width in widths)):
+        raise ValueError('El barrido admite hasta ocho longitudes enteras de acumulador.')
+    encoding=request.formats.accumulator
+    if encoding is None:
+        raise ValueError('Activá la conversión de sumas para comparar acumuladores.')
+    if any(width-encoding.fractional_bits<int(encoding.signed) for width in widths):
+        raise ValueError('Cada palabra debe contener la parte fraccionaria y, cuando corresponda, el signo.')
+    if len(widths)*(len(source.values)+request.tail)>MAX_SAMPLES:
+        raise ResourceLimitError('El barrido supera el presupuesto acumulado de muestras.')
+    results=[]
+    for width in dict.fromkeys(widths):
+        configured=replace(encoding,integer_bits=width-encoding.fractional_bits)
+        spec=replace(request,formats=replace(request.formats,accumulator=configured))
+        results.append(execute_filter(system,source,spec,context=ctx))
+    ctx.checkpoint()
+    return tuple(results)
+
+
 def _execute(groups,system,source,sections,request,clock,context,hashes):
     machine=_Cuts(request)
     original=[]
@@ -409,3 +430,16 @@ def store_fixed_filter(project, system, source, result, *, system_id=None, sourc
                               parents=[system_key,output_key],tool=tool,
                               verification=(encoded_digest('calculation',document,ctx.checkpoint),result.output_hashes,ctx.checkpoint))
     return {'system_id':system_key,'signal_id':output_key,'result_id':report_key,'source_ids':identifiers}
+
+
+def store_fixed_filter_sweep(project,system,source,results,*,system_id=None,source_id=None,context=None,tool=None,
+                             system_parents=(),source_parents=()):
+    ctx=context if context is not None else ExecutionContext()
+    identifiers=[]
+    with project.stage_records(before_commit=ctx.checkpoint) as staged:
+        for result in results:
+            ids=store_fixed_filter(staged,system,source,result,system_id=system_id,source_id=source_id,context=ctx,
+                                   tool=tool,system_parents=system_parents,source_parents=source_parents)
+            system_id,source_id=ids['source_ids']
+            identifiers.append(ids)
+    return tuple(identifiers)

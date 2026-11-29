@@ -3,6 +3,31 @@
   "category": "Muestreo y reconstrucción",
   "articles": [
     {
+      "key": ["converter", 0],
+      "blocks": [
+        [
+          "ADC",
+          "Elegí una forma de onda continua o un registro de muestras. Los bits fijan la cantidad de códigos y los extremos en voltios fijan el rango nominal. Si ingresás una forma de onda, podés usar Fs, primer instante y cantidad o bien indicar instantes explícitos. Los campos de ruido, jitter y apertura aparecen en Calibración. La apertura representa el promedio de la forma de onda alrededor del instante de adquisición. El informe de linealidad usa la recta entre los extremos y señala los códigos con ancho nulo."
+        ],
+        [
+          "DAC",
+          "Cargá códigos enteros entre 0 y 2^bits−1. Usá el reloj del registro o completá Fs y el instante inicial. Con ZOH cada nivel se mantiene hasta el siguiente código. La ganancia y el offset actúan sobre los voltios de salida. Podés simular niveles no monótonos con un desvío por código, medido en LSB nominales."
+        ],
+        [
+          "Medir SNR y distorsión",
+          "Ingresá la frecuencia del tono en Hz y el último armónico que querés considerar. La FFT agrupa los bins del tono y de los armónicos plegados a la banda de Nyquist. La ventana define el ancho inicial de cada grupo. Si los grupos se superponen, algunas medidas quedan indeterminadas. ENOB requiere indicar el pico de escala completa y medir un tono cercano a ese pico, coherente con la FFT y sobre toda la banda de Nyquist."
+        ],
+        [
+          "Dither y sigma-delta",
+          "En dither, elegí uniforme o triangular y una semilla para repetir las muestras. Con la sustracción activa se resta después exactamente el dither que se agregó antes de cuantizar. Sigma-delta produce dos niveles, más y menos la amplitud indicada. OSR determina la banda de medida ±Fs/(2·OSR) y el factor de decimación opcional. La pestaña de respuesta muestra la transferencia de ruido del modelo linealizado."
+        ],
+        [
+          "Ejemplo ADC → DAC",
+          "Usá 2 bits, rango 0 a 4 V y las muestras 0.7, 1.7, 2.7 y 3.7 V. El ADC devuelve 0, 1, 2 y 3. Elegí Códigos ADC en los resultados y enviá el registro a esta herramienta con Usar señal en. Con la misma escala, el DAC entrega los niveles 0.5, 1.5, 2.5 y 3.5 V. Con ZOH se conserva cada nivel hasta la próxima conversión."
+        ]
+      ]
+    },
+    {
       "key": [
         "rational_resampling",
         0
@@ -270,6 +295,17 @@
     }
   ],
   "guides": [
+    {
+      "key": ["converter", 0],
+      "flow": ["Señal o códigos", "Elegir ADC, DAC o análisis", "Resultado, reloj e informe"],
+      "parameters": [
+        ["Resolución y voltajes", "Los bits dan la cantidad de códigos. Los voltajes extremos fijan el tamaño de la LSB."],
+        ["Fs, inicio y cantidad", "Definen la rejilla temporal de la adquisición o reconstrucción. El jitter desplaza los instantes del ADC."],
+        ["Frecuencia del tono", "Indica qué bins se agrupan como fundamental en el análisis FFT."],
+        ["OSR", "Fija el ancho de la banda de ruido y el factor de decimación si la activás."]
+      ],
+      "reading": "El selector de resultados permite inspeccionar y reutilizar los códigos, la forma de onda o el error. La curva de linealidad muestra los desvíos respecto de la recta medida entre extremos."
+    },
     {
       "key": [
         "sampling",

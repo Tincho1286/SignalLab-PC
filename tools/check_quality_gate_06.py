@@ -71,10 +71,10 @@ def ux_checks(folders, package):
     }
 
 
-def _demonstrators(folder, reports):
-    if tuple(reports)!=DEMONSTRATORS:
+def _demonstrators(folder, reports, labels=DEMONSTRATORS):
+    if tuple(reports)!=labels:
         return False
-    for label in DEMONSTRATORS:
+    for label in labels:
         key=f'{label}/report.json'
         summary=reports[label]
         report=folder/key
@@ -121,8 +121,8 @@ def resource_checks(row,candidate,platform):
     }
 
 
-def evaluate(folder,candidate,version):
-    if not phase_six_version(version):
+def evaluate(folder,candidate,version,*,cumulative=False):
+    if not cumulative and not phase_six_version(version):
         raise ValueError('Fase 06 requiere una versión Preview 2.4.x.')
     previous=evaluate_statistics(folder,candidate,version,cumulative=True)
     platforms={}

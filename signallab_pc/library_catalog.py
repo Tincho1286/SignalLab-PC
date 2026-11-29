@@ -61,7 +61,7 @@ def category(section):
     if kind=='difference_equation' or kind=='symbolic' and task==4:return CATEGORIES[10]
     if kind in ('transform_lab','symbolic'):return CATEGORIES[6]
     if kind in ('random','random_correlation','random_model'):return CATEGORIES[12]
-    if kind in ('sampling','rational_resampling'):return CATEGORIES[7]
+    if kind in ('sampling','rational_resampling','converter'):return CATEGORIES[7]
     if kind in ('system_analysis','state_space'):return CATEGORIES[8]
     if kind in ('frequency_filter','fir_window') or kind=='systems' and task in (0,1,2,6,7):return CATEGORIES[9]
     if 'correlation' in kind or 'convolution' in kind or kind=='basic' and task in ('convolve','correlate','circular','continuous_convolve','continuous_convolution','continuous_correlation'):return CATEGORIES[4]

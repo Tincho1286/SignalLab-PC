@@ -64,7 +64,8 @@ def signal_destinations(value,items):
         items=[item for item in items if item[1:3]!=('fourier',6)]
     if value.domain=='frequency' and kind not in {'frequency_response','frequency_values'}:
         items=[item for item in items if item[1]!='frequency_filter']
-    return [item for item in items if (item[1:3]==('basic','idft') and ops.is_centered_dft(value)) or (item[1:3]==('transform_lab','z') and value.domain=='discrete') or (item[1]=='basic' and item[2] in ('generate','measures') and value.domain in {'continuous','discrete'}) or (item[1]=='dsp_extensions' and item[2] in ('hilbert','stft') and value.domain in {'continuous','discrete'}) or (item[1]=='frequency_filter' and value.domain in {'discrete','continuous','frequency'} and (value.domain!='frequency' or value.units in {'rad/s','rad/muestra'})) or item[3] in ({'discrete','pair'} if value.domain=='discrete' else {'continuous','continuous_pair'} if value.domain=='continuous' else set()) or (item[1]=='systems' and item[2]==9 and value.domain in {'discrete','continuous'}) or (item[1]=='course_tools' and item[2]=='band' and value.domain=='frequency' and value.units in {'rad/s','rad/muestra','Hz'}) or (item[1]=='correlation' and value.domain==('continuous' if item[2] else 'discrete')) or (item[1]=='signal_editor' and value.domain in {'discrete','continuous'}) or (item[1]=='rational_resampling' and value.domain=='discrete') or (item[1:3]==('sampling',5) and value.domain=='discrete') or (item[1:3]==('fourier',6) and value.domain in {'discrete','continuous','frequency'}) or (item[1]=='fourier' and item[2] in (3,6) and value.domain=='frequency' and (item[2]!=3 or value.units=='rad/s')) or (item[1]=='inverse_dtft' and value.domain=='frequency' and value.units=='rad/muestra') or ((item[1]=='signal_product' or item[1:3]==('basic','sum')) and value.domain in {'discrete','continuous'}) or (item[1:3]==('state_space','simulation') and value.domain in {'discrete','continuous'})]
+    converters=[item for item in items if item[1:3]==('converter',0) and kind=='temporal' and value.domain in ('continuous','discrete')]
+    return converters+[item for item in items if (item[1:3]==('basic','idft') and ops.is_centered_dft(value)) or (item[1:3]==('transform_lab','z') and value.domain=='discrete') or (item[1]=='basic' and item[2] in ('generate','measures') and value.domain in {'continuous','discrete'}) or (item[1]=='dsp_extensions' and item[2] in ('hilbert','stft') and value.domain in {'continuous','discrete'}) or (item[1]=='frequency_filter' and value.domain in {'discrete','continuous','frequency'} and (value.domain!='frequency' or value.units in {'rad/s','rad/muestra'})) or item[3] in ({'discrete','pair'} if value.domain=='discrete' else {'continuous','continuous_pair'} if value.domain=='continuous' else set()) or (item[1]=='systems' and item[2]==9 and value.domain in {'discrete','continuous'}) or (item[1]=='course_tools' and item[2]=='band' and value.domain=='frequency' and value.units in {'rad/s','rad/muestra','Hz'}) or (item[1]=='correlation' and value.domain==('continuous' if item[2] else 'discrete')) or (item[1]=='signal_editor' and value.domain in {'discrete','continuous'}) or (item[1]=='rational_resampling' and value.domain=='discrete') or (item[1:3]==('sampling',5) and value.domain=='discrete') or (item[1:3]==('fourier',6) and value.domain in {'discrete','continuous','frequency'}) or (item[1]=='fourier' and item[2] in (3,6) and value.domain=='frequency' and (item[2]!=3 or value.units=='rad/s')) or (item[1]=='inverse_dtft' and value.domain=='frequency' and value.units=='rad/muestra') or ((item[1]=='signal_product' or item[1:3]==('basic','sum')) and value.domain in {'discrete','continuous'}) or (item[1:3]==('state_space','simulation') and value.domain in {'discrete','continuous'})]
 
 def populate_signal_menu(menu,window,value,key):
     from .tool_catalog import compact_destinations,AREA_BY_ID,destination_label
@@ -90,6 +91,7 @@ class LocalInput(QGroupBox):
     sourceChanged=QtSignal()
     def __init__(self,title,kind='discrete'):
         super().__init__(title);self.kind=kind;self.loaded=None;self.project_window=None;self.reference_id=None;self.loaded_reference_id=None;self.fingerprint=None;self._external_sources={};self._source_view=None;self._restoring_source=False
+        self.source_revision=0
         form=QFormLayout(self);form.setProperty('stackFields',True);form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapAllRows)
         self.mode=QComboBox();self.mode.addItems(['Definir una fórmula','Ingresar muestras','Usar archivo o resultado anterior'])
         self.expression=ExpressionEditor('exp(-w^2)' if kind=='frequency' else 'cos(2*pi*t)' if kind=='continuous' else 'cos(pi*n/4)');self.expression.setProperty('variableHint','w' if kind=='frequency' else 't' if kind=='continuous' else 'n')
@@ -763,6 +765,9 @@ class ToolPage(QWidget):
         if kind=='rational_resampling':
             from .rational_resampling_panel import RationalResamplingPanel
             self.panel=RationalResamplingPanel(window);root.addWidget(self.panel);return
+        if kind=='converter':
+            from .converter_panel import ConverterPanel
+            self.panel=ConverterPanel(window);root.addWidget(self.panel);return
         if kind in ('convolution_algebra','correlation_algebra'):
             from .convolution_algebra_panel import ConvolutionAlgebraPanel
             self.panel=ConvolutionAlgebraPanel(window,correlation=kind=="correlation_algebra");root.addWidget(self.panel);return
@@ -831,7 +836,9 @@ class ToolPage(QWidget):
                     for widget,visible in (
                         (panel.kind,windowed),(fields['f1'],windowed),(fields['f2'],windowed and band),
                         (panel.window,windowed),(fields['beta'],windowed and panel.window.currentIndex()==4),
-                        (panel.fir_band_editor,not windowed and method!='halfband'),(panel.fir_halfband_edge,method=='halfband'),
+                        (panel.fir_band_editor,not windowed and method not in ('halfband','savitzky')),
+                        (panel.fir_halfband_edge,method=='halfband'),(panel.savitzky_degree,method=='savitzky'),
+                        (panel.savitzky_derivative,method=='savitzky'),
                         (panel.fir_hint,not windowed),
                     ):
                         form.setRowVisible(widget,visible);widget.setProperty('calculationInput',visible)
@@ -842,15 +849,22 @@ class ToolPage(QWidget):
                         'hilbert':'La ganancia se aplica a −j para frecuencias positivas, una vez retirado el retardo.',
                         'differentiator':'La ganancia indica la pendiente G. El objetivo es j·G·ω en cada banda.',
                         'halfband':'Usá una longitud impar y un fin de paso menor que π/2. El comienzo de rechazo queda en π menos el fin de paso.',
+                        'savitzky':'Ajusta un polinomio por ventana. Usá una longitud impar y orden de derivada cero para suavizar.',
                     }.get(method,''))
                     form.labelForField(fields['f1']).setText('Frecuencia inferior (rad/muestra)' if band else 'Frecuencia de corte (rad/muestra)')
                     form.labelForField(fields['f2']).setText('Frecuencia superior (rad/muestra)')
                 self.panel.kind.currentIndexChanged.connect(update_fir_fields);self.panel.window.currentIndexChanged.connect(update_fir_fields)
                 self.panel.fir_method.currentIndexChanged.connect(update_fir_fields);update_fir_fields()
             elif index==1:
-                form.labelForField(fields['f1']).setText('Frecuencia angular ω₀ (rad/muestra)')
                 form.labelForField(fields['q']).setText('Factor de calidad Q (> 0)')
-                fields['q'].setToolTip('Controla la resonancia o el ancho de banda. En el pasabanda implementado, la ganancia de pico es Q.')
+                def update_iir_profile(*_):
+                    profile=self.panel.iir_profile.currentData()
+                    form.setRowVisible(self.panel.kind,profile=='biquad')
+                    self.panel.kind.setProperty('calculationInput',profile=='biquad')
+                    form.labelForField(fields['f1']).setText('Separación 2π/P (rad/muestra)' if profile.startswith('comb')
+                                                           else 'Frecuencia angular ω₀ (rad/muestra)')
+                    fields['q'].setToolTip('Para un peine se requiere Q > 0.5. En un biquad pasabanda la ganancia de pico es Q.')
+                self.panel.iir_profile.currentIndexChanged.connect(update_iir_profile);update_iir_profile()
             else:
                 self.panel.kind.removeItem(3);self.panel.kind.removeItem(2)
                 task_note=form.parentWidget().findChild(QLabel,'taskDescription')

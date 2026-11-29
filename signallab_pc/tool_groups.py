@@ -24,7 +24,8 @@ GROUPS={
  ('Reconstruir', [('Reconstrucción',('sampling',3))]),
  ('Cambiar tasa', [('Conversión racional con antialias',('rational_resampling',0)),('Diezmar, expandir e interpolar',('sampling',2)),('Relacionar frecuencias y período',('course_tools','mapping'))])]),
 'quantize':('Muestreo','Cuantización y punto fijo','quantize',[
- ('Representación', [('Cuantización y SNR',('sampling',4)),('Precisión numérica y ejecución',('sampling',5))])]),
+ ('Representación', [('Cuantización y SNR',('sampling',4)),('Precisión numérica y ejecución',('sampling',5))]),
+ ('Convertidores', [('ADC, DAC y sobremuestreo',('converter',0))])]),
 'states':('Sistemas','Espacio de estados','states',[
  ('Modelo', [('Analizar estabilidad y estructura',('state_space','analysis')),('Simular estados y salidas',('state_space','simulation')),('Respuesta en frecuencia MIMO',('state_space','frequency')),('Discretizar modelo',('state_space','discretize')),('Obtener función de transferencia',('state_space','transfer'))])]),
 'laplace':('Transformadas','Laplace y ecuaciones','laplace',[

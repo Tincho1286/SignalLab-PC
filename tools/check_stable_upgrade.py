@@ -1,4 +1,4 @@
-"""Exercise installed 2.0.0 → candidate inside a disposable GitHub runner."""
+"""Exercise an installed release → candidate inside a disposable GitHub runner."""
 
 import os
 from pathlib import Path
@@ -12,19 +12,19 @@ from signallab_pc.update_download import download, file_hash
 from signallab_pc.update_manifest import MAX_MANIFEST, REPOSITORY, UpdateError, decode, strict_json, timestamp, verify_manifest
 
 
-def verify_upgrade(candidate, asset, folder):
+def verify_upgrade(candidate, asset, folder, *, fixture_version='2.0.0', fixture_channel='stable'):
     if os.environ.get('GITHUB_ACTIONS') != 'true':
         raise RuntimeError('La instalación de auditoría se ejecuta en el runner descartable de GitHub.')
-    fixture_version = '2.0.0'
     folder = Path(folder)
     asset_root = f'https://github.com/{REPOSITORY}/releases/download/v{fixture_version}'
     with urlopen(f'{asset_root}/SignalLab-updates.json', timeout=30) as response:
         old_envelope = response.read(MAX_MANIFEST + 1)
     # Validate only the historical fixture at its signed publication time.
     meta = strict_json(decode(strict_json(old_envelope)['payload']))
-    stable = verify_manifest(old_envelope, now=timestamp(meta['published_at']), expected_version=fixture_version)
-    stable_asset = stable.assets[asset.platform]
-    old_installer = download(stable_asset, folder)
+    previous = verify_manifest(old_envelope, now=timestamp(meta['published_at']),
+                               expected_version=fixture_version, expected_channel=fixture_channel)
+    previous_asset = previous.assets[asset.platform]
+    old_installer = download(previous_asset, folder)
     home = folder/'home'
     home.mkdir()
     target = home/'installation'
@@ -63,7 +63,7 @@ def verify_upgrade(candidate, asset, folder):
     before = installed(executable=executable, frozen=True)
     try:
         if before is None or before.version != fixture_version:
-            raise RuntimeError('La instalación inicial no corresponde al instalador estable 2.0.0.')
+            raise RuntimeError(f'La instalación inicial no corresponde a {fixture_version}.')
         mismatch = folder/'invalid-installer'
         mismatch.write_bytes(b'archivo de prueba sin ejecutable')
         try:
@@ -75,7 +75,7 @@ def verify_upgrade(candidate, asset, folder):
         assert installed(executable=executable, frozen=True).version == fixture_version
         update = start_update(asset, candidate, before, launch=launch_for_audit)
         if update.wait(timeout=180) != 0:
-            raise RuntimeError('Falló la instalación del candidato sobre la estable.')
+            raise RuntimeError(f'Falló la instalación del candidato sobre {fixture_version}.')
         after = installed(executable=executable, frozen=True)
         assert after is not None and after.version == asset.version and after.root == before.root
         assert file_hash(user_session) == user_hash
@@ -86,9 +86,11 @@ def verify_upgrade(candidate, asset, folder):
         subprocess.run([str(executable), '--self-check', str(check)], env=env, check=True, timeout=180)
         diagnostic = strict_json(check.read_bytes())
         assert diagnostic['ok'] and diagnostic['frozen']
-        return {'from': fixture_version, 'to': after.version, 'stable_sha256': stable_asset.sha256,
+        receipt = {'from': fixture_version, 'to': after.version,
                 'candidate_sha256': asset.sha256, 'session_preserved': True,
                 'corrupt_download_rejected': True, 'native_handoff': True, 'in_place': True}
+        receipt[f'{fixture_channel}_sha256'] = previous_asset.sha256
+        return receipt
     finally:
         if windows and (target/'unins000.exe').is_file():
             subprocess.run([str(target/'unins000.exe'), '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART'],

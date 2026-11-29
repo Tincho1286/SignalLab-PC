@@ -12,6 +12,29 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class FilterStudyWorkbenchContracts(DesktopSessionFixture):
+    def test_adc_to_dac_handoff_reuses_codes_with_the_recorded_clock(self):
+        window=self.window()
+        route=ROUTES['converter',0]
+        signal=Signal([.7,1.7,2.7,3.7],metadata={'sample_rate_hz':16,'time_start_s':.2})
+        key=window.publish(signal,operation='Entrada de convertidor')
+        window.send_signal(signal,key,route)
+        panel=window.pages[route].panel
+        panel.fields['bits'].setText('2')
+        panel.fields['low'].setText('0')
+        panel.fields['high'].setText('4')
+        window.calculate_active()
+        self.wait_for_calculation(window)
+        codes_id=panel._ids['outputs']['codes']
+        window.send_signal(window.project.get(codes_id),codes_id,route)
+        self.assertEqual(panel.mode.currentData(),'dac')
+        panel.fields['factor'].setText('2')
+        window.calculate_active()
+        self.wait_for_calculation(window)
+        result=window.project.get(panel._ids['outputs']['waveform'])
+        np.testing.assert_array_equal(result.values.real,[.5,.5,1.5,1.5,2.5,2.5,3.5])
+        self.assertEqual(result.origin,.2)
+        self.assertTrue(panel.view.views.isTabVisible(panel._plot_index))
+
     def test_rate_selector_keeps_clock_and_report_for_causal_conversion(self):
         window = self.window()
         route = ROUTES['rational_resampling',0]

@@ -64,6 +64,8 @@ El laboratorio RF de la Preview reúne redes multipuerto, líneas, adaptación, 
 
 La 2.4.1 Preview incorpora edición de matrices por frecuencia, ayuda contextual y ejemplos con resultados comprobables. [Expediente de la revisión](docs/engineering/phase_06/ux_2_4_1/README.md)
 
+La rama `develop` incorpora DSP embebido para 2.5.0 Preview. El laboratorio enlaza formatos Q, realizaciones de filtros, cadenas multirrate y modelos de convertidores. [Expediente de Fase 07](docs/engineering/phase_07/README.md)
+
 Si encontrás un problema, incluí la versión de SignalLab, los datos de entrada y el resultado esperado. [Informar un problema](https://github.com/Tincho1286/SignalLab-PC/issues/new/choose) · [Cómo contribuir](CONTRIBUTING.md)
 
 SignalLab PC es software libre bajo **GPL-3.0-or-later**. [Licencia](LICENSE) · [Avisos de terceros](THIRD_PARTY_NOTICES.md) · [Privacidad](docs/privacy.md)

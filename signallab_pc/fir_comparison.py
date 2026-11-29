@@ -52,7 +52,7 @@ def compare(wp,ws,dp,ds,windows,*,mode='tolerances',length=65,amplitudes=(1,),un
 def comparison_summary(data):
     from .result_summary import Summary,Section,number
     sections=[Section('Criterio común',paragraphs=[
-        f'Todas las ventanas usan L = {data["length"]}.' if data['mode']=='length' else
+        f'Todos los diseños usan L = {data["length"]}.' if data['mode'] in ('length','methods') else
         'Se comprobó cada ventana con las mismas bandas y tolerancias. La longitud informada es la menor que pasó la verificación numérica.'
     ])]
     for row in data['rows']:
@@ -72,11 +72,74 @@ def comparison_summary(data):
                         ('Mínimo |H|',number(band['minimum'])),('En ω',number(band['minimum_at'])+' rad/muestra'),
                         ('Máximo |H|',number(band['maximum'])),('En ω',number(band['maximum_at'])+' rad/muestra')]))
         else:sections.append(Section('Detalle',paragraphs=[row['report']]))
-    return Summary('Comparación FIR por ventanas',sections)
+    return Summary('Comparación de métodos FIR' if data['mode']=='methods' else 'Comparación FIR por ventanas',sections)
+
+
+def compare_methods(wp,ws,dp,ds,length,*,amplitudes=(1,),units='absolute'):
+    from math import pi
+    from .amplitude_design import design,evaluate_spec,limits
+    from .band_extrema import intervals
+    from .course_tools import bands
+    from .dsp_application import design_fir
+    from .fir_band_design import FIRBand,FIRBandDesignRequest
+
+    wp,ws,kind=bands(wp,ws)
+    target,low,high,rejection=limits(kind,amplitudes,dp,ds,units)
+    if type(length) is not int or length<3 or length%2==0:
+        raise ValueError('La comparación de tres métodos requiere una longitud impar.')
+    spec={'kind':kind,'wp':wp.tolist(),'ws':ws.tolist(),'amplitudes':target.tolist(),
+          'pass_lower':low.tolist(),'pass_upper_bands':high.tolist(),'stop_upper':rejection,
+          'tolerance_units':units,'dp':dp,'ds':ds}
+    passing,stopping=intervals(wp,ws,kind,pi)
+    deviations=[float(min(amplitude-lower,upper-amplitude)) for amplitude,lower,upper in zip(target,low,high,strict=True)]
+    if any(value<=0 for value in deviations):
+        raise ValueError('La diferencia entre los límites y el objetivo queda por debajo de la resolución numérica.')
+    weights=[1/value for value in deviations]
+    weights.append(1/rejection)
+    base=min(weights)
+    design_bands=[FIRBand(float(a),float(b),float(amplitude),float(weight/base))
+                  for (a,b),amplitude,weight in zip(passing,target,weights[:-1],strict=True)]
+    design_bands.extend(FIRBand(float(a),float(b),0.,float(weights[-1]/base)) for a,b in stopping)
+    specification=tuple(sorted(design_bands,key=lambda band:band.start))
+    systems,rows=[],[]
+    for method,title in [('kaiser','Kaiser'),('equiripple','Equiripple'),('least_squares','Mínimos cuadrados')]:
+        checkpoint()
+        begin=perf_counter()
+        try:
+            if method=='kaiser':
+                kaiser=design(wp,ws,dp,ds,method,amplitudes=amplitudes,units=units,fixed_length=length)
+                system=kaiser['systems'][0]
+                beta=kaiser['fir_metadata']['beta']
+            else:
+                system=design_fir(FIRBandDesignRequest(method,length,specification)).transfer
+                beta=None
+            met,report,metrics=evaluate_spec(system,spec,return_metrics=True)
+            if metrics is None:raise ValueError(report)
+            passing,stopping=metrics['passing'],metrics['stopping']
+            deviations=[max(abs(band['minimum']-goal),abs(band['maximum']-goal))
+                        for band,goal in zip(passing,target,strict=True)]
+            stop=max(band['maximum'] for band in stopping)
+            margin=min([band['minimum']-lower for band,lower in zip(passing,low,strict=True)]+
+                       [upper-band['maximum'] for band,upper in zip(passing,high,strict=True)]+[rejection-stop])
+            system.name=f'{title} · L={length}'
+            row=dict(window=method,name=title,system_index=len(systems),length=length,order=length-1,fir_type='I',
+                     delay=(length-1)/2,beta=beta,pass_deviation=max(deviations),stop_maximum=stop,margin=float(margin),
+                     met=bool(met),metrics=metrics,report=report,error=None)
+            systems.append(system)
+        except ValueError as exc:
+            row=dict(window=method,name=title,system_index=None,length=None,order=None,fir_type=None,delay=None,beta=None,
+                     pass_deviation=None,stop_maximum=None,margin=None,met=False,metrics=None,report='',error=str(exc))
+        row['seconds']=perf_counter()-begin
+        rows.append(row)
+    data=dict(mode='methods',length=length,rows=rows,
+              scope='Los métodos usan la misma longitud, bandas y amplitudes. Equiripple y mínimos cuadrados ponderan según las tolerancias.')
+    summary=comparison_summary(data)
+    return dict(systems=systems,signals=[],comparison=True,fir_comparison=data,specifications=spec,
+                specification_met=all(row['met'] for row in rows),fir_summary=summary,report=summary.plain_text())
 
 
 def export_csv(data,path):
-    columns=['Ventana','L','M','Tipo FIR','Retardo (muestras)','Beta Kaiser','Desvío máximo paso (amplitud)','Máximo rechazo (amplitud)','Margen mínimo (amplitud)','Tiempo (s)','Cumple','Observación']
+    columns=['Método' if data['mode']=='methods' else 'Ventana','L','M','Tipo FIR','Retardo (muestras)','Beta Kaiser','Desvío máximo paso (amplitud)','Máximo rechazo (amplitud)','Margen mínimo (amplitud)','Tiempo (s)','Cumple','Observación']
     with open(path,'w',newline='',encoding='utf-8-sig') as target:
         writer=csv.writer(target,delimiter=';');writer.writerow(columns)
         for r in data['rows']:

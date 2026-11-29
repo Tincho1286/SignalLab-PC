@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "phase": "07",
+  "findings": [
+    {
+      "id": "DSP-01",
+      "priority": "P1",
+      "internal": true,
+      "status": "closed",
+      "cause": "Una entrada de señal todavía no importada carecía del contador de revisión que necesitan los resultados asíncronos.",
+      "resolution": "Inicializar la revisión en toda entrada y verificarla antes de registrar un borrador calculado.",
+      "regression": "test_guided_examples"
+    },
+    {
+      "id": "DSP-02",
+      "priority": "P1",
+      "internal": true,
+      "status": "closed",
+      "cause": "Los códigos de punto fijo mayores que la precisión de binary64 pueden perder enteros si se transportan como muestras flotantes.",
+      "resolution": "Conservar los códigos exactos en el registro, declarar el formato y el orden de los vectores y verificar cada representación durante la lectura.",
+      "regression": "test_phase07_cli.Phase07CLI.test_exact_project_export_and_endian_conversion"
+    },
+    {
+      "id": "DSP-03",
+      "priority": "P1",
+      "internal": true,
+      "status": "closed",
+      "cause": "Medir únicamente el centro de una imagen puede omitir la fuga dentro de la banda que se pliega o replica.",
+      "resolution": "Estimar el pico por etapa y por bandas trasladadas, con referencia de continua y grilla declarada.",
+      "regression": "test_multirate_stream.MultirateStreamTests.test_pipeline_estimates_image_and_alias_bands_against_closed_form"
+    }
+  ]
+}

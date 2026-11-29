@@ -42,6 +42,12 @@ class FixedFilterControls(QWidget):
         for key,field in [('cast_products',self.cast_products),('cast_sums',self.cast_sums),('trace',self.trace)]:
             self.fields[key]=field
             advanced.form.addRow(field)
+        self.sweep=QLineEdit()
+        self.sweep.setPlaceholderText('Vacío · sólo el formato indicado')
+        self.fields['sweep']=self.sweep
+        advanced.form.addRow('Longitudes del acumulador separadas por coma',self.sweep)
+        self.cast_sums.toggled.connect(lambda visible:advanced.form.setRowVisible(self.sweep,visible))
+        advanced.form.setRowVisible(self.sweep,False)
         self._encoding_fields={}
         for key,label in [('input','Entrada'),('coefficient','Coeficientes'),('state','Estados'),
                           ('output','Salida de sección'),('product','Producto'),('accumulator','Acumulador')]:
@@ -89,3 +95,13 @@ class FixedFilterControls(QWidget):
             invalid(initial,str(exc),'Ingresá una lista de racionales separados por comas.')
         return FixedFilterRequest(FilterFormats(**encodings),self.structure.currentData(),
                                   self.policy.currentData(),values,tail,keep_sections,self.trace.isChecked())
+
+    def sweep_widths(self):
+        if not self.cast_sums.isChecked() or not self.sweep.text().strip():return ()
+        try:
+            values=tuple(parse_rational(value) for value in self.sweep.text().split(','))
+            if len(values)>8 or not all(value.denominator==1 and 1<=value<=MAX_WORD_BITS for value in values):
+                raise ValueError('Ingresá hasta ocho longitudes enteras de hasta 256 bits.')
+            return tuple(map(int,values))
+        except ValueError as exc:
+            invalid(self.sweep,str(exc))

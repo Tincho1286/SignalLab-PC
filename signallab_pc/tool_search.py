@@ -116,6 +116,7 @@ ALIASES = {
     ('sampling', 3): ('interpolación sinc', 'reconstrucción sinc', 'reconstrucción D/A', 'retención de orden cero'),
     ('sampling', 2): ('decimar secuencia', 'diezmar secuencia', 'expandir secuencia', 'insertar ceros'),
     ('rational_resampling', 0): ('remuestreo', 'remuestrear con filtro', 'conversión de tasa antialias'),
+    ('converter', 0): ('ADC DAC', 'DNL INL', 'SINAD ENOB THD SFDR', 'dither sigma delta sobremuestreo'),
     ('sampling', 4): ('cuantizar amplitud', 'ruido de cuantización', 'relación señal ruido SNR'),
     ('sampling', 5): ('punto fijo', 'Q15', 'punto flotante', 'desborde saturación redondeo'),
     ('transform_lab', 'z'): ('Z', 'transformada en Z', 'Z algebraica'),

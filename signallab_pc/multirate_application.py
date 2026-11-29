@@ -25,6 +25,7 @@ MAX_STAGES = 8
 MAX_STREAM_INPUT = 262144
 MAX_PIPELINE_SAMPLES = 262144
 MAX_PIPELINE_PRODUCTS = 33_554_432
+RESPONSE_GRID_POINTS = 16384
 
 
 @dataclass(frozen=True, slots=True)
@@ -121,6 +122,43 @@ def _block_size(stage,requested):
     return max(1,min(requested,max_for_stage))
 
 
+def _spectral_profile(up, down, high_rate, *, taps=None, cic=None):
+    """Grid estimates for translated copies of a common passband."""
+    count = RESPONSE_GRID_POINTS
+    omega = np.fft.fftfreq(count, d=1/math.tau)
+    peak_tap = 1.
+    if cic is None:
+        coeffs = np.asarray(taps)
+        peak_tap = max(float(np.max(abs(coeffs.real))),float(np.max(abs(coeffs.imag))))
+        if peak_tap:
+            coeffs = coeffs.real/peak_tap+1j*(coeffs.imag/peak_tap)
+        response = abs(np.fft.fft(coeffs, count))
+    else:
+        length = cic.rate * cic.differential_delay
+        response = abs(np.sinc(length*omega/math.tau)/np.sinc(omega/math.tau))**cic.stages
+    edge = .8*math.pi/max(up,down)
+    distance = abs(omega)
+    passing = response[distance<=edge]
+    dc = float(response[0])
+    gain = dc*peak_tap
+    useful_dc = dc>8*np.finfo(float).eps*float(np.max(response))
+
+    def measure(factor):
+        if factor==1 or not useful_dc:
+            return None
+        spacing = math.tau/factor
+        folded = abs((omega+spacing/2) % spacing-spacing/2)
+        image = (folded<=edge)&(distance>edge)
+        peak = float(np.max(response[image],initial=0))/dc
+        return 20*math.log10(max(peak, np.finfo(float).tiny))
+
+    return {'grid_points':count,'reference_band_hz':edge*high_rate/math.tau,
+            'gain_at_dc':gain if math.isfinite(gain) else None,
+            'passband_minimum_relative_to_dc':float(np.min(passing)/dc) if useful_dc else None,
+            'passband_maximum_relative_to_dc':float(np.max(passing)/dc) if useful_dc else None,
+            'image_peak_db_relative_to_dc':measure(up),'alias_peak_db_relative_to_dc':measure(down)}
+
+
 def _polyphase(stage, values, request, clock, ctx):
     input_rate, first_s=clock
     high_rate=positive_finite(input_rate*stage.up,'Fs intermedia')
@@ -142,7 +180,8 @@ def _polyphase(stage, values, request, clock, ctx):
     report={'kind':'polyphase','ratio':[stage.up,stage.down],'phase':stage.phase,'products':products,
             'state_samples':stage.history_limit,'group_delay_seconds':(len(stage.taps)-1)/(2*high_rate) if symmetric else None,
             'input_rate_hz':input_rate,'output_rate_hz':output_rate,'output_start_s':output_first,
-            'final_state':state.document(),'input_samples':len(values)}
+            'final_state':state.document(),'input_samples':len(values),
+            'spectral_profile':_spectral_profile(stage.up,stage.down,high_rate,taps=stage.taps)}
     return np.concatenate(chunks),(output_rate,output_first),fir,report
 
 
@@ -181,7 +220,9 @@ def _cic(stage, values, request, clock, ctx):
             'dc_normalized':stage.normalize,'group_delay_seconds':plan.delay_high_rate/high_rate,
             'input_rate_hz':input_rate,'output_rate_hz':output_rate,'output_start_s':output_first,
             'injection_phase':plan.phase if not decimate else None,'final_state':state.document(),
-            'input_samples':len(values),'codes':codes}
+            'input_samples':len(values),'codes':codes,
+            'spectral_profile':_spectral_profile(1 if decimate else plan.rate,plan.rate if decimate else 1,
+                                                 high_rate,cic=plan)}
     return array,(output_rate,output_first),None,report
 
 
@@ -211,7 +252,7 @@ def process_rates(source: Signal,request: RatePipelineRequest,*,context=None):
     report=[]
     filters=[]
     values=source.values
-    with ctx.reserve(224*sum(counts)+32768*len(counts)):
+    with ctx.reserve(224*sum(counts)+32768*len(counts)+64*RESPONSE_GRID_POINTS):
         for index,stage in enumerate(request.stages):
             processor=_polyphase if isinstance(stage,PolyphasePlan) else _cic
             values,clock,system,row=processor(stage,values,request,clock,ctx)
@@ -236,7 +277,7 @@ def process_rates(source: Signal,request: RatePipelineRequest,*,context=None):
                               'source_sha256':checksum,'request':request.document(),'stages':report})
 
 
-def store_rates(project,source,result,*,source_id=None,source_parents=(),tool=None,context=None):
+def store_rates(project,source,result,*,source_id=None,source_parents=(),filter_source_id=None,tool=None,context=None):
     ctx=context if context is not None else ExecutionContext()
     verify_inputs((source,),(result.source_hash,),ctx.checkpoint)
     verify_inputs((*result.filters,result.output),result.product_hashes,ctx.checkpoint)
@@ -249,7 +290,17 @@ def store_rates(project,source,result,*,source_id=None,source_parents=(),tool=No
             hashes=tuple(staged._record_digest(staged._records[parent],ctx.checkpoint) for parent in parents)
             source_key=staged.add(source,operation='Entrada de cambio de tasa',parents=parents,tool=tool,
                                   verification=(result.source_hash,hashes,ctx.checkpoint))
-        filter_keys=[staged.add(value,operation='FIR polifásico',tool=tool,verification=(digest,(),ctx.checkpoint))
+        filter_parents=()
+        filter_hashes=()
+        if filter_source_id is not None:
+            original=staged.get(filter_source_id)
+            if (not isinstance(original,Transfer) or len(result.filters)!=1
+                    or not np.array_equal(result.filters[0].b,original.b)):
+                raise ValueError('El FIR registrado ya no coincide con el filtro de la etapa.')
+            filter_parents=(filter_source_id,)
+            filter_hashes=(content_digest(original,ctx.checkpoint),)
+        filter_keys=[staged.add(value,operation='FIR polifásico',tool=tool,parents=filter_parents,
+                                verification=(digest,filter_hashes,ctx.checkpoint))
                      for value,digest in zip(result.filters,result.product_hashes[:-1],strict=True)]
         output=staged.add(result.output,operation='Cambio de tasa por bloques',parents=[source_key,*filter_keys],tool=tool,
                           verification=(result.product_hashes[-1],(result.source_hash,*result.product_hashes[:-1]),ctx.checkpoint))
