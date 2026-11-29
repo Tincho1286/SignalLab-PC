@@ -117,6 +117,10 @@ class SystemAnalysisPanel(QWidget):
             self.result_tabs.setTabVisible(index,False)
             chart._signallab_prepare_plot=lambda present,key=mode:self.prepare_loop_figure(key,present)
             self.loop_figures[mode]=(index,chart)
+        from .loop_study_panel import LoopStudyPanel
+        self.loop_study=LoopStudyPanel(window)
+        self.loop_study_index=self.result_tabs.addTab(self.loop_study,'Lazo de control')
+        self.result_tabs.setTabVisible(self.loop_study_index,False)
         def update_roc(*_):
             digital=self.domain.currentIndex()==1
             labels=['Secuencia derecha · exterior a polos','Secuencia izquierda · interior a polos','Anillo que contiene un radio','ROC no especificada'] if digital else ['A la derecha de todos los polos','A la izquierda de todos los polos','Franja que contiene una línea σ','ROC no especificada']
@@ -141,6 +145,8 @@ class SystemAnalysisPanel(QWidget):
         self.report.set_readable(transfer_summary(system));self.result_state.accept(self.result_state.snapshot())
         self.result_state.setText('Plano del filtro copiado. Analizar sistema calcula también su respuesta en frecuencia.')
         self.result_actions.set_result(self.system,self.input_id);self.result_actions.setEnabled(True)
+        self.loop_study.set_source(system,self.input_id)
+        self.result_tabs.setTabVisible(self.loop_study_index,True)
         self._calculated_diagram=None
         self.result_tabs.setTabVisible(self.transfer_index,True)
         self.show_poles_zeros()
@@ -192,6 +198,8 @@ class SystemAnalysisPanel(QWidget):
             hide_plot(view.canvas)
         for index,canvas in self.loop_figures.values():
             hide_plot(canvas);self.result_tabs.setTabVisible(index,False)
+        self.loop_study.set_source(None)
+        self.result_tabs.setTabVisible(self.loop_study_index,False)
         if hide_frequency:
             hide_plot(self.canvas)
     def show_realization(self):
@@ -462,6 +470,8 @@ class SystemAnalysisPanel(QWidget):
                     if self.system is not None:self.input_id=self.window.publish(system,operation='Aproximación numérica de la definición',parents=[definition])
                 else:self.input_id=definition
                 self.measurements.set_source(data,self.input_id);self.result_tabs.setTabVisible(self.measurements_index,data is not None)
+                self.loop_study.set_source(system,self.input_id,data)
+                self.result_tabs.setTabVisible(self.loop_study_index,system is not None)
                 if data is not None:self.draw_frequency()
                 else:
                     self.figure.clear();empty=self.figure.add_subplot(111);empty.set_axis_off();empty.text(.5,.5,exact.get('frequency_notice','Asigná valores a los parámetros para obtener la respuesta numérica.'),ha='center',va='center',wrap=True,transform=empty.transAxes);self.canvas.draw_idle()

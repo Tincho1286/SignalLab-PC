@@ -2,7 +2,6 @@
 import math
 import numpy as np
 from scipy import signal as sp
-from scipy.optimize import linear_sum_assignment
 from .filters import Transfer
 from .model import Signal
 from .operations import _finite_output
@@ -70,29 +69,10 @@ def analog_response(system, duration, count, kind="step"):
 
 
 def root_locus(system, start, stop, count):
-    count = positive_integer(count, "Cantidad de ganancias")
-    start, stop = float(start), float(stop)
-    if not math.isfinite(start) or not math.isfinite(stop) or start < 0 or stop <= start or count < 2:
-        raise ValueError("Usá 0 ≤ K inicial < K final y al menos dos ganancias.")
-    size = max(len(system.a)+system.advance, len(system.b))
-    if size <= 1: raise ValueError("La transferencia estática no tiene ramas de polos.")
-    ensure_working_set(int(count*(size-1)+size*size), live_arrays=12)
-    padding = lambda values: np.pad(values, (0,size-len(values)) if system.domain == "digital" else (size-len(values),0))
-    numerator = padding(system.b)
-    denominator = padding(np.pad(system.a, (system.advance, 0))) if system.advance else padding(system.a)
-    gains = np.linspace(start, stop, count)
-    roots = np.full((count, size-1), np.nan+1j*np.nan)
-    for index, gain in enumerate(gains):
-        checkpoint(index/count)
-        polynomial = denominator+gain*numerator
-        current = np.roots(np.trim_zeros(polynomial, "f"))
-        if len(current) == size-1 and index and np.all(np.isfinite(roots[index-1])):
-            rows, cols = linear_sum_assignment(abs(roots[index-1, :, None]-current[None, :]))
-            roots[index, rows] = current[cols]
-        else:
-            roots[index, :len(current)] = current[np.lexsort((current.imag,current.real))]
-    checkpoint(1)
-    return gains, roots, system.domain
+    from .root_locus import study
+
+    result=study(system,start,stop,count)
+    return result.gains,result.poles,result.domain
 
 
 def forced_response(system, source, interpolation="linear"):

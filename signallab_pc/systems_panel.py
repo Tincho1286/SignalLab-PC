@@ -509,18 +509,13 @@ class SystemsPanel(QWidget):
         self._job("Calculando respuesta continua…", lambda:add_excitation_formula(control.analog_response(*args),args[0],kind),accept)
 
     def root_locus(self):
+        from .loop_study_panel import draw_locus,locus_report
+        from .root_locus import study
+
         args = self.system, real_field(self.control_fields["kstart"]), real_field(self.control_fields["kstop"]), integer_field(self.control_fields["points"])
         def accept(result):
-            gains, roots, domain = result
             self.figure.clear(); axis = self.figure.add_subplot(111)
-            for branch in roots.T: axis.plot(branch.real, branch.imag, linewidth=1)
-            axis.scatter(roots[0].real, roots[0].imag, marker="x", color="red", label="K inicial")
-            axis.scatter(roots[-1].real, roots[-1].imag, marker="o", facecolors="none", edgecolors="blue", label="K final")
-            if domain == "digital":
-                theta = np.linspace(0, 2*np.pi, 400); axis.plot(np.cos(theta), np.sin(theta), "--", color="grey")
-            axis.axhline(0, color="grey", lw=.5); axis.axvline(0, color="grey", lw=.5)
-            axis.set_aspect("equal", adjustable="datalim"); axis.grid(alpha=.25); axis.legend()
-            axis.set_xlabel("Parte real"); axis.set_ylabel("Parte imaginaria")
+            draw_locus(axis,result)
             self.figure.tight_layout(); self.canvas.draw_idle()
-            self.report.setPlainText(f"Lugar de raíces: A + K B = 0\nDominio: {domain}\nK: {gains[0]:g} a {gains[-1]:g}; {len(gains)} valores.\nRamas conectadas por proximidad entre ganancias; aumentar resolución cerca de cruces.\nSi baja el grado, los polos en infinito se omiten del gráfico. No se cancelan factores por tolerancia.")
-        self._job("Calculando lugar de raíces…", lambda: control.root_locus(*args), accept)
+            self.report.setPlainText(locus_report(result))
+        self._job("Calculando lugar de raíces…", lambda: study(*args), accept)

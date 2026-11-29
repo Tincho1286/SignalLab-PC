@@ -121,7 +121,11 @@ def step_metrics(system,output,percent=2.):
     target=float(target.real);y=output.values.real;coordinate=output.axis
     value=lambda index:int(coordinate[index]) if digital else float(coordinate[index])
     sign=-1. if target<0 else 1.;peak=int(np.argmax(abs(y) if target==0 else sign*y));last=float(y[-1])
-    result.update(available=True,final_value=target,last_value=last,peak_value=float(y[peak]),peak_coordinate=value(peak),peak_from_start=peak if digital else float(peak*output.step))
+    final_gap=_finite_ratio(Fraction(target)-Fraction(last),1)
+    unit_gap=_finite_ratio(1-Fraction(target),1)
+    result.update(available=True,final_value=target,last_value=last,peak_value=float(y[peak]),peak_coordinate=value(peak),
+                  peak_from_start=peak if digital else float(peak*output.step),remaining_to_final=final_gap,
+                  unit_tracking_error=unit_gap)
     if target==0:
         result['notes'].append('La ganancia DC es cero: los porcentajes respecto del valor final, la subida 10–90 % y la banda relativa no están definidos.');return result
     ensure_working_set(len(y),live_arrays=8)
@@ -139,7 +143,9 @@ def step_metrics(system,output,percent=2.):
     outside=np.flatnonzero((oriented<_bound(low,True))|(oriented>_bound(high,False)))
     last_bad=int(outside[-1]) if len(outside) else -1
     settling=None;settling_from_start=None
-    if last_bad<len(y)-1:
+    settling_span=None
+    observed_tail=len(y)-last_bad-1
+    if observed_tail>=2 or not len(poles) and observed_tail==1:
         index=last_bad+1
         if digital:settling=value(index);settling_from_start=index
         else:
@@ -148,12 +154,21 @@ def step_metrics(system,output,percent=2.):
                 previous=Fraction(float(oriented[last_bad]));current=Fraction(float(oriented[index]));boundary=high if previous>high else low
                 fraction=(boundary-previous)/(current-previous);elapsed=(last_bad+float(fraction))*output.step
             settling_from_start=float(elapsed);settling=float(output.origin+elapsed)
+        tail=len(y)-1 if digital else (len(y)-1)*output.step
+        settling_span=tail-settling_from_start
+    elif observed_tail==1:
+        result['notes'].append('Sólo el último punto cae en la banda. El registro no observa permanencia y la entrada en banda queda sin estimar.')
     overshoot=_finite_ratio(max(Fraction(0),Fraction(float(sign*y[peak]))-reference),reference,100)
-    result.update(crossing_10=c10,crossing_90=c90,rise_time=None if t10 is None or t90 is None else t90-t10,overshoot_percent=overshoot,settling_coordinate=settling,settling_from_start=settling_from_start)
+    reverse=int(np.argmin(oriented))
+    undershoot=_finite_ratio(max(Fraction(0),-Fraction(float(oriented[reverse]))),reference,100)
+    result.update(crossing_10=c10,crossing_90=c90,rise_time=None if t10 is None or t90 is None else t90-t10,
+                  overshoot_percent=overshoot,undershoot_percent=undershoot,
+                  undershoot_coordinate=value(reverse) if oriented[reverse]<0 else None,
+                  settling_coordinate=settling,settling_from_start=settling_from_start,settling_observed_span=settling_span)
     if digital:
         rate=output.metadata.get('sample_rate_hz')
         if rate is not None:
-            result['physical_seconds']={key:_finite_ratio(result[key],float(rate)) if result[key] is not None else None for key in ('rise_time','settling_from_start','peak_from_start')}
+            result['physical_seconds']={key:_finite_ratio(result[key],float(rate)) if result[key] is not None else None for key in ('rise_time','settling_from_start','peak_from_start','settling_observed_span')}
             if any(result[key] is not None and result['physical_seconds'][key] is None for key in result['physical_seconds']):result['notes'].append('Alguna medida en segundos excede el rango representable; se conserva su valor en muestras.')
     else:result['notes'].append('Cruces y entrada en banda interpolados linealmente entre puntos calculados; no son soluciones algebraicas exactas.')
     return result
@@ -196,13 +211,23 @@ def measurement_summary(metrics):
     notes=list(metrics.get('notes',[]));sections=[]
     if metrics.get('available'):
         unit=metrics['units'];target=metrics['final_value']
-        sections.append(Section('Referencia del modelo causal estable',formulas=[Formula('y_final = '+repr(target),'y_final = '+repr(target))],rows=[('Último valor observado',number(metrics['last_value'])),('Mayor módulo observado' if target==0 else 'Extremo en dirección del valor final',number(metrics['peak_value'])),('Coordenada del extremo',str(metrics['peak_coordinate']))],paragraphs=['La referencia se obtiene de la ganancia DC del modelo estable, no de la última muestra del registro.']))
-        names=[('crossing_10','Primer cruce del 10 %'),('crossing_90','Primer cruce del 90 %'),('rise_time','Subida 10–90 % ('+unit+')'),('overshoot_percent','Sobreimpulso (%)'),('settling_coordinate','Entrada en la banda observada'),('settling_from_start','Desde el inicio hasta la banda ('+unit+')')]
-        rows=[(label,'No observado o no representable en esta ventana' if metrics[key] is None else number(metrics[key])) for key,label in names if key in metrics]
+        def observed(value):return 'Sin estimación en esta ventana' if value is None else number(value)
+        sections.append(Section('Referencia del modelo causal estable',formulas=[Formula('y_final = '+repr(target),'y_final = '+repr(target))],
+            rows=[('Último valor observado',number(metrics['last_value'])),('Diferencia y final − y último',observed(metrics['remaining_to_final'])),
+                  ('Error estacionario de seguimiento unitario (1 − y final)',observed(metrics['unit_tracking_error'])),
+                  ('Mayor módulo observado' if target==0 else 'Extremo en dirección del valor final',number(metrics['peak_value'])),
+                  ('Coordenada del extremo',str(metrics['peak_coordinate'])),('Tiempo desde el inicio hasta el extremo ('+unit+')',number(metrics['peak_from_start']))],
+            paragraphs=['El valor final proviene de la ganancia DC del modelo estable. Interpretá el error de seguimiento unitario si la salida y su referencia tienen unidades compatibles.']))
+        names=[('crossing_10','Primer cruce del 10 %'),('crossing_90','Primer cruce del 90 %'),('rise_time','Subida 10–90 % ('+unit+')'),
+               ('overshoot_percent','Sobreimpulso (%)'),('undershoot_percent','Subimpulso (% del valor final, en dirección opuesta)'),
+               ('settling_coordinate','Entrada en la banda observada'),('settling_from_start','Desde el inicio hasta la banda ('+unit+')'),
+               ('settling_observed_span','Permanencia observada en la banda ('+unit+')')]
+        rows=[(label,observed(metrics[key])) for key,label in names if key in metrics]
         if rows:sections.append(Section('Transitorio observado',rows=[('Banda relativa',number(metrics['percent'])+' % del valor final'),*rows]))
         physical=metrics.get('physical_seconds')
         if physical:
-            labels={'rise_time':'Subida 10–90 %','settling_from_start':'Desde el inicio hasta la banda','peak_from_start':'Desde el inicio hasta el extremo'}
+            labels={'rise_time':'Subida 10–90 %','settling_from_start':'Desde el inicio hasta la banda',
+                    'peak_from_start':'Desde el inicio hasta el extremo','settling_observed_span':'Permanencia observada en banda'}
             sections.append(Section('Lectura con el reloj registrado',rows=[(labels[key],'No disponible en segundos' if value is None else number(value)+' s') for key,value in physical.items()]))
     if notes:sections.append(Section('Observaciones de esta medición',paragraphs=notes))
     return Summary('Medidas de la respuesta al escalón',sections)

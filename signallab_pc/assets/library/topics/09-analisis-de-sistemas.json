@@ -9,6 +9,10 @@
       ],
       "blocks": [
         [
+          "Estudiar un lazo de control",
+          "Analizá una planta racional y abrí Lazo de control. Para el lugar de raíces ingresá el intervalo de K de la realimentación negativa. Las interrupciones en una rama indican que no se pudo asociar un polo con el siguiente sin ambigüedad. El estudio de sensibilidad usa las frecuencias del análisis y una ganancia K. Sus curvas muestran la transmisión de perturbaciones, el seguimiento de la referencia y su variación respecto de K. Podés reutilizar las tres transferencias de sensibilidad."
+        ],
+        [
           "Qué podés hacer",
           "Cargá un sistema para ver su transferencia, su respuesta en frecuencia y sus polos y ceros. También podés medir la respuesta o consultar una realización."
         ],
