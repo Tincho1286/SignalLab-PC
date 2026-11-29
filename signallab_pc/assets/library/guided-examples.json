@@ -31,7 +31,7 @@
     },
     {
       "id": "matriz-ajuste-minimos-cuadrados",
-      "title": "Ajustar una recta con tres observaciones",
+      "title": "Ajustar una recta con tres datos",
       "category": "Herramientas matemáticas complementarias",
       "tool": ["numerical_matrix", 0],
       "statement": "Ajustar a + b·x a los puntos (0,1), (1,2) y (2,4).",

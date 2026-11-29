@@ -324,6 +324,10 @@ jobs:
               raise SystemExit('Choose a single Preview qualification.')
           if __release_channel__ != 'preview' or not selected[0](__version__):
               raise SystemExit('The selected phase requires its corresponding Preview version.')
+          from signallab_pc.library_catalog import sections
+          long_titles = [item['title'] for item in sections() if len(item['title']) > 38]
+          if long_titles:
+              raise SystemExit('Shorten library titles before packaging: ' + ', '.join(long_titles))
           PY
 
   engineering-baseline:
