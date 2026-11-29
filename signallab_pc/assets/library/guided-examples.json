@@ -170,7 +170,7 @@
     },
     {
       "id": "estimacion-ruido-independiente",
-      "title": "Estimar una constante con dos mediciones",
+      "title": "Estimar con dos mediciones",
       "category": "Estadística y estimación",
       "tool": [
         "estimation",

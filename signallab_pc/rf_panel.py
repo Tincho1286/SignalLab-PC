@@ -24,7 +24,7 @@ from .rf_storage import is_rf_data, load_network
 from .scalar_expression import constant_value
 from .theme_tokens import COLORS
 from .touchstone import read_touchstone, write_touchstone
-from .validation import invalid, show_input_error
+from .validation import invalid, ordered_interval, show_input_error
 from .visible_curve import VisibleCurve
 
 
@@ -450,10 +450,10 @@ class RFPanel(QWidget):
             if any(value is None for value in values):
                 raise ValueError('Cargá las redes indicadas para la operación.')
         if op in ('line','rlgc','match','matching_sweep'):
-            points=integer_field(field['points'])
-            low,high=real('minimum'),real('maximum')
-            if not 2<=points<=10001 or not low<high:
-                raise ValueError('Ingresá un intervalo creciente con 2 a 10 001 puntos.')
+            points=integer_field(field['points'],minimum=2,maximum=10001)
+            low=real_field(field['minimum'],minimum=0)
+            high=real('maximum')
+            ordered_interval(field['minimum'],field['maximum'],low,high)
             params['frequencies_hz']=np.linspace(low,high,points).tolist()
             if op in ('match','matching_sweep'):
                 keys=('frequency_hz','source_ohm','velocity_factor')
@@ -476,7 +476,11 @@ class RFPanel(QWidget):
             load=text('load') or ('100' if adapting else 'matched')
             if load in ('matched','open','short') and not adapting:params['load_ohm']=load
             else:
-                load=constant_value(load)
+                try:
+                    load=constant_value(load)
+                except (ValueError, TypeError, SyntaxError):
+                    invalid(field['load'], 'ingresá una impedancia real o compleja en Ω.',
+                            'Por ejemplo, 82+10j.' if adapting else 'Por ejemplo, 82+10j, matched, open o short.')
                 params['load_ohm_pairs']=[float(load.real),float(load.imag)]
         if op=='matching_sweep':
             grids=params.pop('frequencies_hz')

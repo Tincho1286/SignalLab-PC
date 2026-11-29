@@ -28,7 +28,7 @@ El recorrido local y las capturas constituyen evidencia funcional de los formula
 
 ## Recorrido local
 
-Se abrieron las 109 rutas públicas y CAS con Qt Windows. La auditoría visitó 434 opciones visibles desde la configuración inicial y 71 configuraciones con guía específica, todas alcanzables. En 35 rutas se activa una guía contextual desde el estado inicial. Los módulos históricos mantienen su artículo base y sus guías de campo. [Inventario revisado](evidence/after.json) · [Capturas revisadas](evidence/after)
+Se abrieron las 109 rutas públicas y CAS con Qt Windows. La auditoría visitó 434 opciones visibles desde la configuración inicial y 86 configuraciones con guía específica, todas alcanzables. En 37 rutas se activa una guía contextual desde el estado inicial. Los módulos históricos mantienen su artículo base y sus guías de campo. Se agregaron contextos para las convenciones de Laplace y Z, los dos dominios del filtro definido en frecuencia y las dos formas de especificar una conversión de tasa. [Inventario revisado](evidence/after.json) · [Capturas revisadas](evidence/after) · [Cobertura de ayuda](HELP_COVERAGE.md)
 
 En «Definir una red» se inspeccionó cómo queda la grilla en la primera pantalla. La corrección colocó Puertos y Frecuencia sobre la tabla. El selector de matriz aparece al cargar una segunda frecuencia y la impedancia de referencia sigue disponible en los datos de definición. [Formulario inicial](evidence/before/rf-network.png) · [Formulario revisado](evidence/after/rf-network.png)
 

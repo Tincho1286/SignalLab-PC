@@ -27,6 +27,8 @@ Cada versión ofrece un **instalador** y un **portable** para **Windows x64** y 
 | **Transformadas y ecuaciones** | Calcular series y transformadas de Fourier, Laplace y Z, incluidas inversas. Resolver ecuaciones diferenciales y en diferencias. |
 | **Muestreo y espectros** | Estudiar aliasing y reconstrucción, cambiar la tasa de muestreo, comparar DFT y DTFT y estimar espectros. |
 | **Señales aleatorias** | Generar procesos aleatorios y analizar sus estadísticas y espectros. |
+| **Comunicaciones digitales · Preview** | Diseñar y simular enlaces, aplicar modelos de canal y medir BER, SER y EVM. |
+| **RF y microondas · Preview** | Definir o importar redes multipuerto, estudiar líneas, adaptar cargas y analizar ruido, potencia y distorsión. |
 | **Cálculo simbólico (CAS)** | Simplificar expresiones y operar con ecuaciones y matrices. |
 
 <p align="center">
@@ -59,6 +61,8 @@ La hoja de ruta de Engineering organiza la ampliación de laboratorios y las mej
 El laboratorio estadístico de la Preview ofrece generación, inferencia y experimentos reproducibles desde el escritorio, Python y la consola. El expediente incluye ejemplos de generación, ajuste y análisis de señales de canal. [Fase 05](docs/engineering/phase_05/README.md)
 
 El laboratorio RF de la Preview reúne redes multipuerto, líneas, adaptación, enlace y ruido. Los mismos modelos usan Touchstone y se pueden analizar desde el escritorio, Python o la consola. [Laboratorio RF](docs/engineering/phase_06/README.md) · [Ejemplos de cálculo](docs/engineering/phase_06/RF_API_EXAMPLES.md)
+
+La revisión de interfaz en `develop` incorpora edición de matrices por frecuencia, ayuda contextual y ejemplos con resultados comprobables. [Expediente de la revisión](docs/engineering/phase_06/ux_2_4_1/README.md)
 
 Si encontrás un problema, incluí la versión de SignalLab, los datos de entrada y el resultado esperado. [Informar un problema](https://github.com/Tincho1286/SignalLab-PC/issues/new/choose) · [Cómo contribuir](CONTRIBUTING.md)
 

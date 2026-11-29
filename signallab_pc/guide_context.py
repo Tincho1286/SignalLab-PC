@@ -17,10 +17,16 @@ class GuideContext:
 def configured_guide(route, panel):
     if panel is None:
         return None
-    kind, task = route[1:3]
-    operation = panel_guide((kind, task), panel)
+    context = legacy_context(route, panel)
+    operation = panel_guide(route[1:3], panel)
     if operation is not None:
-        return GuideContext(operation.title, operation.summary, operation=operation)
+        diagram = context.diagram if context is not None else ''
+        return GuideContext(operation.title, operation.summary, diagram, operation)
+    return context
+
+
+def legacy_context(route, panel):
+    kind, task = route[1:3]
     if kind == 'transform_lab':
         inverse = panel.mode.currentIndex() == 1
         if task == 'z':

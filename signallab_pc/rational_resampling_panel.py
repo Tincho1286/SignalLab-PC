@@ -45,6 +45,8 @@ class RationalResamplingPanel(QWidget):
         from .result_state import ResultState
         form.addRow(bind_clock(self.source,self.rate,self.start,self.override,optional_start=True))
         self.result_state=ResultState([self.rate,self.start,self.up,self.down,self.width,self.beta,self.boundary,self.override,self.mode,self.target],self.calculate_button,[self.source]);layout.insertWidget(1,self.result_state)
+        from .operation_guides import bind_operation_help
+        bind_operation_help(('rational_resampling', 0), self)
     def read_clock(self):
         try:
             source=self.source.read(register=False)

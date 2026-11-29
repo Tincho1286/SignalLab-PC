@@ -152,6 +152,28 @@ class RFWorkbenchTests(DesktopSessionFixture):
                 self.assertLessEqual(axis.get_xlim()[0],5e8)
                 self.assertGreaterEqual(axis.get_xlim()[1],1.5e9)
 
+    def test_line_reveals_an_invalid_advanced_input_and_keeps_the_draft(self):
+        window=self.window()
+        window.show()
+        panel=self.panel(window,'line')
+        field=panel.editors['points']
+        self.assertFalse(panel.options.button.isChecked())
+        panel.editors['load'].setText('82')
+        field.setText('1')
+        panel.calculate()
+        self.assertTrue(panel.options.button.isChecked())
+        self.assertTrue(field.property('inputError'))
+        self.assertEqual(field.text(),'1')
+        self.assertEqual(panel.editors['load'].text(),'82')
+        self.assertIsNone(panel.active_record)
+        field.setText('5')
+        panel.options.button.setChecked(False)
+        panel.calculate()
+        self.wait_for_calculation(window)
+        panel.figure_choice.setCurrentIndex(panel.figure_choice.findData('vswr'))
+        curve,=panel.figure.axes[0].lines
+        self.assertEqual(len(curve.get_xdata()),5)
+
     def test_zoom_preserves_origin_and_bessel_control_is_contextual(self):
         window=self.window()
         panel=self.panel(window,'spectral')

@@ -351,15 +351,16 @@ class TheoryPanel(QWidget):
                 add_heading(title, 'diagrams' if is_guide and index == 0 else None)
                 body.append(f'<img src="{url.toString()}" width="{width}" height="{height}"><p>'+html.escape(caption)+'</p>')
 
-        def append_fields():
+        def append_fields(*, overview=False):
             from .library_fields import field_rows
             fields = field_rows(self.selected_route)
             if not fields:
                 return
-            add_heading('Campos de entrada', 'fields')
+            title = 'Referencia de todos los campos' if overview else 'Campos de entrada'
+            add_heading(title, None if overview else 'fields')
             for name, meaning in fields:
                 body.append(f'<h3>{html.escape(name)}</h3><p>{html.escape(meaning)}</p>')
-            form_blocks.append(('Campos de entrada','\n\n'.join(name+'\n'+meaning for name,meaning in fields)))
+            form_blocks.append((title,'\n\n'.join(name+'\n'+meaning for name,meaning in fields)))
 
         for index,(title,content) in enumerate(blocks):
             chapter = {'Cómo interpretar la salida': 'results', 'Resultados': 'results',
@@ -374,7 +375,9 @@ class TheoryPanel(QWidget):
                 append_illustrations()
             if index==1 and is_guide and operation is None:
                 append_fields()
-        insert_at = 2 if is_guide else 1
+        if is_guide and operation is not None:
+            append_fields(overview=True)
+        insert_at = len(blocks) if operation is not None else 2 if is_guide else 1
         blocks[insert_at:insert_at] = form_blocks
         if operations:
             add_heading('Operaciones relacionadas')

@@ -1,0 +1,750 @@
+{
+  "version": 1,
+  "guides": [
+    {
+      "route": [
+        "transform_lab",
+        "z"
+      ],
+      "id": "serie",
+      "title": "Directa · Expresión x[n]",
+      "summary": "Indicá una fórmula en n y el soporte que entra en la suma bilateral.",
+      "when": {
+        "mode": 0,
+        "direct_input": 0
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "X(z) = Σ x[n] z⁻ⁿ. Si el soporte se extiende indefinidamente, la expresión de la suma sólo vale donde converge."
+        ],
+        [
+          "Parámetros de entrada",
+          "Primer índice incluido. Usá -oo para extender a la izquierda. Último índice incluido. Usá oo para extender a la derecha."
+        ],
+        [
+          "Procedimiento",
+          "Seleccioná Expresión x[n] e indicá los límites. Para una fórmula que ya contiene escalones, elegí límites coherentes con ese soporte."
+        ],
+        [
+          "Resultados",
+          "El informe entrega la expresión y sus condiciones. Una DTFT requiere evaluar en el círculo unitario bajo las condiciones indicadas."
+        ],
+        [
+          "Ejemplo reproducible",
+          "(1/2)^n de n=0 a oo da 1/(1−z⁻¹/2) con |z|>1/2."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "Un soporte infinito y uno truncado generan transformadas distintas. Una suma indicada puede quedar como representación exacta cuando falta una forma cerrada admitida."
+        ]
+      ],
+      "references": [
+        [
+          "Oppenheim · Transformada Z",
+          "https://ocw.mit.edu/courses/res-6-007-signals-and-systems-spring-2011/resources/lecture-22-the-z-transform/"
+        ]
+      ],
+      "fields": {
+        "lower": "Primer índice incluido. Usá -oo para extender a la izquierda.",
+        "upper": "Último índice incluido. Usá oo para extender a la derecha."
+      }
+    },
+    {
+      "route": [
+        "transform_lab",
+        "z"
+      ],
+      "id": "muestras",
+      "title": "Directa · Secuencia finita",
+      "summary": "Calculá el polinomio de Laurent con el valor y el índice de cada muestra.",
+      "when": {
+        "mode": 0,
+        "direct_input": 1
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "Cada muestra aporta x[n] z⁻ⁿ. Cambiar n₀ sin cambiar los valores multiplica la transformada por una potencia de z."
+        ],
+        [
+          "Parámetros de entrada",
+          "Ingresá las muestras y su índice inicial, o seleccioná una secuencia existente."
+        ],
+        [
+          "Procedimiento",
+          "Elegí Secuencia finita, cargá el registro y calculá. Podés enviar la expresión obtenida a la inversa."
+        ],
+        [
+          "Resultados",
+          "El resultado es una suma finita en z con potencias determinadas por los índices."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Las muestras [2,3] desde n₀=−1 dan 2z+3."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "La entrada se toma nula fuera del registro. Para una señal infinita, usá su definición analítica."
+        ]
+      ],
+      "references": [
+        [
+          "Oppenheim · Transformada Z",
+          "https://ocw.mit.edu/courses/res-6-007-signals-and-systems-spring-2011/resources/lecture-22-the-z-transform/"
+        ]
+      ],
+      "fields": {
+        "source": "Ingresá las muestras y su índice inicial, o seleccioná una secuencia existente."
+      }
+    },
+    {
+      "route": [
+        "transform_lab",
+        "z"
+      ],
+      "id": "exterior",
+      "title": "Inversa · Exterior a los polos",
+      "summary": "Elegí la región de convergencia. La fórmula describe la secuencia completa y podés evaluarla en un intervalo de muestras.",
+      "when": {
+        "mode": 1,
+        "roc": 0
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "Al elegir el exterior de todos los polos, cada factor racional se expande para índices hacia la derecha."
+        ],
+        [
+          "Parámetros de entrada",
+          "Región abierta del plano Z. Elegí un anillo, el interior o el exterior. Opcional. Al activarlo se evalúan muestras de la expresión calculada."
+        ],
+        [
+          "Procedimiento",
+          "Ingresá X(z), fijá la región y decidí si querés muestras. Consultá la fórmula antes de exportar."
+        ],
+        [
+          "Resultados",
+          "El informe conserva soporte y región. Las muestras ilustran un intervalo finito de la misma secuencia."
+        ],
+        [
+          "Ejemplo reproducible",
+          "z/(z−1/2) da (1/2)^n u[n] con |z|>1/2."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "El intervalo de muestras no modifica la fórmula ni la región. Si una anulación elimina un polo, la región se interpreta para la expresión simplificada."
+        ]
+      ],
+      "references": [
+        [
+          "Oppenheim · Transformada Z",
+          "https://ocw.mit.edu/courses/res-6-007-signals-and-systems-spring-2011/resources/lecture-22-the-z-transform/"
+        ]
+      ],
+      "fields": {
+        "roc": "Región abierta del plano Z. Elegí un anillo, el interior o el exterior.",
+        "include_samples": "Opcional. Al activarlo se evalúan muestras de la expresión calculada."
+      }
+    },
+    {
+      "route": [
+        "transform_lab",
+        "z"
+      ],
+      "id": "interior",
+      "title": "Inversa · Interior a los polos",
+      "summary": "Elegí la región de convergencia. La fórmula describe la secuencia completa y podés evaluarla en un intervalo de muestras.",
+      "when": {
+        "mode": 1,
+        "roc": 1
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "Al elegir el interior, cada término de polo no nulo se expande hacia la izquierda."
+        ],
+        [
+          "Parámetros de entrada",
+          "Región abierta del plano Z. Elegí un anillo, el interior o el exterior. Opcional. Al activarlo se evalúan muestras de la expresión calculada."
+        ],
+        [
+          "Procedimiento",
+          "Ingresá X(z), fijá la región y decidí si querés muestras. Consultá la fórmula antes de exportar."
+        ],
+        [
+          "Resultados",
+          "El informe conserva soporte y región. Las muestras ilustran un intervalo finito de la misma secuencia."
+        ],
+        [
+          "Ejemplo reproducible",
+          "z/(z−1/2) da −(1/2)^n u[−n−1] con |z|<1/2."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "El intervalo de muestras no modifica la fórmula ni la región. Si una anulación elimina un polo, la región se interpreta para la expresión simplificada."
+        ]
+      ],
+      "references": [
+        [
+          "Oppenheim · Transformada Z",
+          "https://ocw.mit.edu/courses/res-6-007-signals-and-systems-spring-2011/resources/lecture-22-the-z-transform/"
+        ]
+      ],
+      "fields": {
+        "roc": "Región abierta del plano Z. Elegí un anillo, el interior o el exterior.",
+        "include_samples": "Opcional. Al activarlo se evalúan muestras de la expresión calculada."
+      }
+    },
+    {
+      "route": [
+        "transform_lab",
+        "z"
+      ],
+      "id": "anillo",
+      "title": "Inversa · Anillo de convergencia",
+      "summary": "Elegí la región de convergencia. La fórmula describe la secuencia completa y podés evaluarla en un intervalo de muestras.",
+      "when": {
+        "mode": 1,
+        "roc": 2
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "Un polo de radio menor que el radio elegido aporta hacia la derecha y uno de radio mayor aporta hacia la izquierda. El radio identifica la franja entre polos."
+        ],
+        [
+          "Parámetros de entrada",
+          "Región abierta del plano Z. Elegí un anillo, el interior o el exterior. Módulo de un punto interior a la región. Evitá un radio que coincida con el módulo de un polo. Opcional. Al activarlo se evalúan muestras de la expresión calculada."
+        ],
+        [
+          "Procedimiento",
+          "Ingresá X(z), fijá la región y decidí si querés muestras. Consultá la fórmula antes de exportar."
+        ],
+        [
+          "Resultados",
+          "El informe conserva soporte y región. Las muestras ilustran un intervalo finito de la misma secuencia."
+        ],
+        [
+          "Ejemplo reproducible",
+          "1/(1−z⁻¹/2)+1/(1−2z⁻¹), con radio 1, da (1/2)^n u[n]−2^n u[−n−1]."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "El intervalo de muestras no modifica la fórmula ni la región. Si una anulación elimina un polo, la región se interpreta para la expresión simplificada."
+        ]
+      ],
+      "references": [
+        [
+          "Oppenheim · Transformada Z",
+          "https://ocw.mit.edu/courses/res-6-007-signals-and-systems-spring-2011/resources/lecture-22-the-z-transform/"
+        ]
+      ],
+      "fields": {
+        "roc": "Región abierta del plano Z. Elegí un anillo, el interior o el exterior.",
+        "radius": "Módulo de un punto interior a la región. Evitá un radio que coincida con el módulo de un polo.",
+        "include_samples": "Opcional. Al activarlo se evalúan muestras de la expresión calculada."
+      }
+    },
+    {
+      "route": [
+        "transform_lab",
+        "laplace"
+      ],
+      "id": "laplace-0-0",
+      "title": "Directa · Unilateral",
+      "summary": "Elegí la convención de soporte para aplicar la transformada.",
+      "when": {
+        "mode": 0,
+        "interpretation": 0
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "La integral unilateral empieza en 0⁻. Incluye el área de un impulso en el origen."
+        ],
+        [
+          "Parámetros de entrada",
+          "Expresión en t. Se admiten escalones, tramos y deltas según la operación. Unilateral describe t≥0. Bilateral usa todo el eje y una región o franja de convergencia."
+        ],
+        [
+          "Procedimiento",
+          "Elegí la dirección, cargá la expresión y leé las condiciones junto a la fórmula."
+        ],
+        [
+          "Resultados",
+          "La fórmula y sus condiciones se pueden enviar al CAS. Revisá la ROC al reutilizar una transferencia."
+        ],
+        [
+          "Ejemplo reproducible",
+          "exp(−t) da 1/(s+1) en la convención unilateral."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "La evaluación sólo describe el lado causal. No recupera historia previa."
+        ]
+      ],
+      "references": [
+        [
+          "Oppenheim · Transformada de Laplace",
+          "https://ocw.mit.edu/courses/res-6-007-signals-and-systems-spring-2011/resources/lecture-20-the-laplace-transform/"
+        ]
+      ],
+      "fields": {
+        "expression": "Expresión en t. Se admiten escalones, tramos y deltas según la operación.",
+        "interpretation": "Unilateral describe t≥0. Bilateral usa todo el eje y una región o franja de convergencia."
+      }
+    },
+    {
+      "route": [
+        "transform_lab",
+        "laplace"
+      ],
+      "id": "laplace-0-1",
+      "title": "Directa · Bilateral",
+      "summary": "Elegí la convención de soporte para aplicar la transformada.",
+      "when": {
+        "mode": 0,
+        "interpretation": 1
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "Se integra x(t)e^(−st) sobre todo el eje. La convergencia absoluta depende de la parte real σ de s."
+        ],
+        [
+          "Parámetros de entrada",
+          "Expresión en t. Se admiten escalones, tramos y deltas según la operación. Unilateral describe t≥0. Bilateral usa todo el eje y una región o franja de convergencia."
+        ],
+        [
+          "Procedimiento",
+          "Elegí la dirección, cargá la expresión y leé las condiciones junto a la fórmula."
+        ],
+        [
+          "Resultados",
+          "La fórmula y sus condiciones se pueden enviar al CAS. Revisá la ROC al reutilizar una transferencia."
+        ],
+        [
+          "Ejemplo reproducible",
+          "exp(−|t|) da 2/(1−s²) con −1<Re(s)<1."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "Definí la señal para ambos lados. Si sólo existe para t≥0, incluí el escalón."
+        ]
+      ],
+      "references": [
+        [
+          "Oppenheim · Transformada de Laplace",
+          "https://ocw.mit.edu/courses/res-6-007-signals-and-systems-spring-2011/resources/lecture-20-the-laplace-transform/"
+        ]
+      ],
+      "fields": {
+        "expression": "Expresión en t. Se admiten escalones, tramos y deltas según la operación.",
+        "interpretation": "Unilateral describe t≥0. Bilateral usa todo el eje y una región o franja de convergencia."
+      }
+    },
+    {
+      "route": [
+        "transform_lab",
+        "laplace"
+      ],
+      "id": "laplace-1-0",
+      "title": "Inversa · Unilateral",
+      "summary": "Elegí la convención de soporte para aplicar la transformada.",
+      "when": {
+        "mode": 1,
+        "interpretation": 0
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "El desarrollo inverso asigna al resultado ordinario el soporte hacia t positivo. Una parte polinómica en s puede generar impulsos y derivadas."
+        ],
+        [
+          "Parámetros de entrada",
+          "Expresión en s. El desarrollo racional puede incluir factores repetidos. Unilateral describe t≥0. Bilateral usa todo el eje y una región o franja de convergencia."
+        ],
+        [
+          "Procedimiento",
+          "Elegí la dirección, cargá la expresión y leé las condiciones junto a la fórmula."
+        ],
+        [
+          "Resultados",
+          "La fórmula y sus condiciones se pueden enviar al CAS. Revisá la ROC al reutilizar una transferencia."
+        ],
+        [
+          "Ejemplo reproducible",
+          "1/(s+1) da exp(−t)u(t), con exp(−t) como parte ordinaria para t>0."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "El impulso se interpreta por su área, sin altura finita de muestra."
+        ]
+      ],
+      "references": [
+        [
+          "Oppenheim · Transformada de Laplace",
+          "https://ocw.mit.edu/courses/res-6-007-signals-and-systems-spring-2011/resources/lecture-20-the-laplace-transform/"
+        ]
+      ],
+      "fields": {
+        "expression": "Expresión en s. El desarrollo racional puede incluir factores repetidos.",
+        "interpretation": "Unilateral describe t≥0. Bilateral usa todo el eje y una región o franja de convergencia."
+      }
+    },
+    {
+      "route": [
+        "transform_lab",
+        "laplace"
+      ],
+      "id": "laplace-1-1",
+      "title": "Inversa · Bilateral",
+      "summary": "Elegí la franja de convergencia de la función X(s).",
+      "when": {
+        "mode": 1,
+        "interpretation": 1
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "Elegí una franja de convergencia. Los polos a su izquierda producen términos hacia t positivo y los de su derecha hacia t negativo."
+        ],
+        [
+          "Parámetros de entrada",
+          "Expresión en s. El desarrollo racional puede incluir factores repetidos. Unilateral describe t≥0. Bilateral usa todo el eje y una región o franja de convergencia. Parte real de una recta interior a la ROC para la opción Franja."
+        ],
+        [
+          "Procedimiento",
+          "Elegí la dirección, cargá la expresión y leé las condiciones junto a la fórmula."
+        ],
+        [
+          "Resultados",
+          "La fórmula y sus condiciones se pueden enviar al CAS. Revisá la ROC al reutilizar una transferencia."
+        ],
+        [
+          "Ejemplo reproducible",
+          "1/(s+1) con Re(s)<−1 da −exp(−t)u(−t). Con Re(s)>−1 la respuesta se extiende hacia la derecha."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "Una recta σ elegida debe quedar estrictamente entre las fronteras de la región cuando se elige una franja."
+        ]
+      ],
+      "references": [
+        [
+          "Oppenheim · Transformada de Laplace",
+          "https://ocw.mit.edu/courses/res-6-007-signals-and-systems-spring-2011/resources/lecture-20-the-laplace-transform/"
+        ]
+      ],
+      "fields": {
+        "expression": "Expresión en s. El desarrollo racional puede incluir factores repetidos.",
+        "interpretation": "Unilateral describe t≥0. Bilateral usa todo el eje y una región o franja de convergencia.",
+        "sigma": "Parte real de una recta interior a la ROC para la opción Franja."
+      }
+    },
+    {
+      "route": [
+        "rational_resampling",
+        0
+      ],
+      "id": "tasa-0",
+      "title": "Conversión por relación L/M",
+      "summary": "Cambiá la frecuencia de muestreo mediante un filtro polifásico.",
+      "when": {
+        "mode": 0
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "Fs,salida = Fs,entrada·L/M. Un FIR pasabajos atenúa imágenes y alias antes de seleccionar las muestras de salida. La malla del filtro es la de la etapa interpolada."
+        ],
+        [
+          "Parámetros de entrada",
+          "L es el factor entero positivo de interpolación. M es el factor entero positivo de decimación. Frecuencia de entrada en Hz. Se usa el reloj del registro si existe, salvo una reinterpretación explícita. Semilongitud por fase usada al diseñar el FIR. Aumentarla incrementa el costo de la operación."
+        ],
+        [
+          "Procedimiento",
+          "Cargá una señal discreta con su reloj. Elegí cómo definir la nueva tasa y consultá la pestaña Filtro antialias."
+        ],
+        [
+          "Resultados",
+          "Se entregan las muestras al reloj calculado y el FIR empleado. Los valores cerca de los bordes dependen de la extensión elegida."
+        ],
+        [
+          "Ejemplo reproducible",
+          "De 48 000 Hz a 44 100 Hz se usa L=147, M=160."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "La conversión no recupera contenido que ya sufrió alias. Usá la extensión que corresponda al registro."
+        ]
+      ],
+      "references": [
+        [
+          "SciPy · Conversión polifásica de tasa",
+          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.resample_poly.html"
+        ],
+        [
+          "Oppenheim y Schafer · Procesamiento digital de señales",
+          "https://ocw.mit.edu/courses/res-6-dtsp-discrete-time-signal-processing/download/"
+        ]
+      ],
+      "fields": {
+        "up": "L es el factor entero positivo de interpolación.",
+        "down": "M es el factor entero positivo de decimación.",
+        "rate": "Frecuencia de entrada en Hz. Se usa el reloj del registro si existe, salvo una reinterpretación explícita.",
+        "width": "Semilongitud por fase usada al diseñar el FIR. Aumentarla incrementa el costo de la operación."
+      }
+    },
+    {
+      "route": [
+        "rational_resampling",
+        0
+      ],
+      "id": "tasa-1",
+      "title": "Conversión por frecuencia objetivo",
+      "summary": "Cambiá la frecuencia de muestreo mediante un filtro polifásico.",
+      "when": {
+        "mode": 1
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "Fs,salida = Fs,entrada·L/M. Un FIR pasabajos atenúa imágenes y alias antes de seleccionar las muestras de salida. La malla del filtro es la de la etapa interpolada."
+        ],
+        [
+          "Parámetros de entrada",
+          "Frecuencia de salida deseada en muestras/s. El informe indica los factores y la tasa efectiva. Frecuencia de entrada en Hz. Se usa el reloj del registro si existe, salvo una reinterpretación explícita. Semilongitud por fase usada al diseñar el FIR. Aumentarla incrementa el costo de la operación."
+        ],
+        [
+          "Procedimiento",
+          "Cargá una señal discreta con su reloj. Elegí cómo definir la nueva tasa y consultá la pestaña Filtro antialias."
+        ],
+        [
+          "Resultados",
+          "Se entregan las muestras al reloj calculado y el FIR empleado. Los valores cerca de los bordes dependen de la extensión elegida."
+        ],
+        [
+          "Ejemplo reproducible",
+          "De 48 000 Hz a 24 000 Hz se obtiene la relación 1/2."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "La conversión no recupera contenido que ya sufrió alias. Usá la extensión que corresponda al registro."
+        ]
+      ],
+      "references": [
+        [
+          "SciPy · Conversión polifásica de tasa",
+          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.resample_poly.html"
+        ],
+        [
+          "Oppenheim y Schafer · Procesamiento digital de señales",
+          "https://ocw.mit.edu/courses/res-6-dtsp-discrete-time-signal-processing/download/"
+        ]
+      ],
+      "fields": {
+        "target": "Frecuencia de salida deseada en muestras/s. El informe indica los factores y la tasa efectiva.",
+        "rate": "Frecuencia de entrada en Hz. Se usa el reloj del registro si existe, salvo una reinterpretación explícita.",
+        "width": "Semilongitud por fase usada al diseñar el FIR. Aumentarla incrementa el costo de la operación."
+      }
+    },
+    {
+      "route": [
+        "frequency_filter",
+        0
+      ],
+      "id": "filtro-0-0",
+      "title": "Impulso de un filtro discreto",
+      "summary": "Definí la respuesta en frecuencia y elegí si querés medir su impulso o aplicarla a una entrada.",
+      "when": {
+        "domain": 0,
+        "operation": 0
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "La inversa integra H(eʲω)eʲωⁿ sobre 2π y divide por 2π."
+        ],
+        [
+          "Parámetros de entrada",
+          "Ingresá H en w, con ω medido en rad/muestra. Usá tramos para escribir las bandas. Cantidad positiva de puntos de la ventana temporal."
+        ],
+        [
+          "Procedimiento",
+          "Elegí dominio y operación. Cargá H, los límites de evaluación y, si corresponde, una entrada."
+        ],
+        [
+          "Resultados",
+          "La fórmula algebraica se muestra cuando se puede obtener. Los registros evaluados se seleccionan para graficar o reutilizar."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Si H=1 para |ω|≤π/2 y 0 fuera, h[0]=1/2 y h[n]=sin(πn/2)/(πn) para n≠0."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "Reducir la banda de integración o elegir una rejilla corta puede alterar la aproximación numérica. En discreto, verificá la advertencia de plegado."
+        ]
+      ],
+      "references": [
+        [
+          "Oppenheim y Willsky · Señales y sistemas",
+          "https://ocw.mit.edu/courses/6-003-signals-and-systems-fall-2011/pages/readings/"
+        ]
+      ],
+      "fields": {
+        "h": "Ingresá H en w, con ω medido en rad/muestra. Usá tramos para escribir las bandas.",
+        "count": "Cantidad positiva de puntos de la ventana temporal."
+      }
+    },
+    {
+      "route": [
+        "frequency_filter",
+        0
+      ],
+      "id": "filtro-0-1",
+      "title": "Aplicar un filtro discreto",
+      "summary": "Definí la respuesta en frecuencia y elegí si querés medir su impulso o aplicarla a una entrada.",
+      "when": {
+        "domain": 0,
+        "operation": 1
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "La salida espectral es Y(eʲω)=H(eʲω)X(eʲω). El cálculo numérico usa una rejilla finita que puede plegar la respuesta temporal."
+        ],
+        [
+          "Parámetros de entrada",
+          "Ingresá H en w, con ω medido en rad/muestra. Usá tramos para escribir las bandas. Entrada temporal que se filtra. Su eje debe corresponder al dominio seleccionado."
+        ],
+        [
+          "Procedimiento",
+          "Elegí dominio y operación. Cargá H, los límites de evaluación y, si corresponde, una entrada."
+        ],
+        [
+          "Resultados",
+          "La fórmula algebraica se muestra cuando se puede obtener. Los registros evaluados se seleccionan para graficar o reutilizar."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Con H(eʲω)=1, la salida recupera la entrada en la rejilla compatible."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "Reducir la banda de integración o elegir una rejilla corta puede alterar la aproximación numérica. En discreto, verificá la advertencia de plegado."
+        ]
+      ],
+      "references": [
+        [
+          "Oppenheim y Willsky · Señales y sistemas",
+          "https://ocw.mit.edu/courses/6-003-signals-and-systems-fall-2011/pages/readings/"
+        ]
+      ],
+      "fields": {
+        "h": "Ingresá H en w, con ω medido en rad/muestra. Usá tramos para escribir las bandas.",
+        "xd": "Entrada temporal que se filtra. Su eje debe corresponder al dominio seleccionado."
+      }
+    },
+    {
+      "route": [
+        "frequency_filter",
+        0
+      ],
+      "id": "filtro-1-0",
+      "title": "Impulso de un filtro continuo",
+      "summary": "Definí la respuesta en frecuencia y elegí si querés medir su impulso o aplicarla a una entrada.",
+      "when": {
+        "domain": 1,
+        "operation": 0
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "La inversa usa h(t)=(1/2π)∫H(jΩ)eʲΩᵗ dΩ. La vista numérica integra en una banda finita."
+        ],
+        [
+          "Parámetros de entrada",
+          "Ingresá H en w, con Ω medido en rad/s. Usá tramos para escribir las bandas. Cantidad positiva de puntos de la ventana temporal."
+        ],
+        [
+          "Procedimiento",
+          "Elegí dominio y operación. Cargá H, los límites de evaluación y, si corresponde, una entrada."
+        ],
+        [
+          "Resultados",
+          "La fórmula algebraica se muestra cuando se puede obtener. Los registros evaluados se seleccionan para graficar o reutilizar."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Si H=1 entre −2 y 2 rad/s y 0 fuera, h(t)=sin(2t)/(πt) y h(0)=2/π."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "Reducir la banda de integración o elegir una rejilla corta puede alterar la aproximación numérica. En discreto, verificá la advertencia de plegado."
+        ]
+      ],
+      "references": [
+        [
+          "Oppenheim y Willsky · Señales y sistemas",
+          "https://ocw.mit.edu/courses/6-003-signals-and-systems-fall-2011/pages/readings/"
+        ]
+      ],
+      "fields": {
+        "h": "Ingresá H en w, con Ω medido en rad/s. Usá tramos para escribir las bandas.",
+        "count": "Cantidad positiva de puntos de la ventana temporal."
+      }
+    },
+    {
+      "route": [
+        "frequency_filter",
+        0
+      ],
+      "id": "filtro-1-1",
+      "title": "Aplicar un filtro continuo",
+      "summary": "Definí la respuesta en frecuencia y elegí si querés medir su impulso o aplicarla a una entrada.",
+      "when": {
+        "domain": 1,
+        "operation": 1
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "La salida se obtiene invirtiendo Y(jΩ)=H(jΩ)X(jΩ) en la convención angular."
+        ],
+        [
+          "Parámetros de entrada",
+          "Ingresá H en w, con Ω medido en rad/s. Usá tramos para escribir las bandas. Entrada temporal que se filtra. Su eje debe corresponder al dominio seleccionado."
+        ],
+        [
+          "Procedimiento",
+          "Elegí dominio y operación. Cargá H, los límites de evaluación y, si corresponde, una entrada."
+        ],
+        [
+          "Resultados",
+          "La fórmula algebraica se muestra cuando se puede obtener. Los registros evaluados se seleccionan para graficar o reutilizar."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Si la banda de entrada está dentro de una banda de ganancia 1, el producto espectral conserva ese contenido."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "Reducir la banda de integración o elegir una rejilla corta puede alterar la aproximación numérica. En discreto, verificá la advertencia de plegado."
+        ]
+      ],
+      "references": [
+        [
+          "Oppenheim y Willsky · Señales y sistemas",
+          "https://ocw.mit.edu/courses/6-003-signals-and-systems-fall-2011/pages/readings/"
+        ]
+      ],
+      "fields": {
+        "h": "Ingresá H en w, con Ω medido en rad/s. Usá tramos para escribir las bandas.",
+        "xc": "Entrada temporal que se filtra. Su eje debe corresponder al dominio seleccionado."
+      }
+    }
+  ]
+}

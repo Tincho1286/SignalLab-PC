@@ -115,6 +115,8 @@ class TransformLab(QWidget):
         self.interpretation.currentIndexChanged.connect(update);self.laplace_roc.currentIndexChanged.connect(update)
         self.direct_input.currentIndexChanged.connect(lambda *_:(self.display_record(self.records.get(self.record_key())),update()));self.sample_scope.currentIndexChanged.connect(update)
         self.mode.currentIndexChanged.connect(update);self.roc.currentIndexChanged.connect(update);self.include_samples.toggled.connect(update);update();self.display_record(None)
+        from .operation_guides import bind_operation_help
+        bind_operation_help(('transform_lab', kind), self)
     def explore_roc(self):
         if self.mode.currentIndex()!=1:return
         expression=self.expression.text();request={'operation':'roc_regions','kind':self.kind,'expression':expression}

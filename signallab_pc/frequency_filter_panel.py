@@ -53,6 +53,8 @@ class FrequencyFilterPanel(QWidget):
         from .result_state import ResultState
         self.state=ResultState([self.domain,self.operation,self.start,self.count,self.step,self.periodic],self.calculate_button,[self.h,self.xd,self.xc]);right.insertWidget(0,self.state)
         self.update_domain()
+        from .operation_guides import bind_operation_help
+        bind_operation_help(('frequency_filter', 0), self)
     def scalar(self,field):
         return real_field(field)
     def update_inputs(self,*_):

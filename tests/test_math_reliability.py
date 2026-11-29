@@ -574,7 +574,7 @@ assert normalized_key(('Legacy','systems',3,None))==('system_analysis',0)
                 if 'system' in example:self.assertTrue(record(Transfer(**example['system']))['bibo_stability'].startswith('Sí:'))
 
     def test_audit_library_catalog_preserves_existing_articles_and_routes(self):
-        from signallab_pc.library_catalog import sections,CATEGORIES
+        from signallab_pc.library_catalog import sections,CATEGORIES,guided_example_records
         from signallab_pc.help_content import sections as old_sections
         from signallab_pc.library_articles import article_blocks
         from signallab_pc.desktop_help import ARTICLE_ID,FIGURES_ID,LIMITS_ID,LIMITS_HEADING
@@ -602,7 +602,10 @@ assert normalized_key(('Legacy','systems',3,None))==('system_analysis',0)
             self.assertTrue({ARTICLE_ID,FIGURES_ID}.issubset(related))
             self.assertEqual(LIMITS_ID in related,any(name==LIMITS_HEADING for name,_ in original))
             self.assertTrue(related.issubset(by_id))
-        self.assertEqual(sum(bool(v.get('example')) for v in values),11)
+        examples = [row for row in values if row.get('example')]
+        self.assertEqual(sum('request' in row['example'] for row in examples),11)
+        self.assertEqual({row['article_id'] for row in examples if 'form' in row['example']},
+                         {'example:' + item['id'] for item in guided_example_records()})
 
     def test_audit_transform_receipts_never_claim_pending_answers_are_solved(self):
         from signallab_pc.procedure import transform_records

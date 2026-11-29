@@ -2,9 +2,9 @@
   "areas": 9,
   "counts": {
     "routes": 109,
-    "default_contexts": 35,
+    "default_contexts": 37,
     "choices": 434,
-    "operation_guides": 71,
+    "operation_guides": 86,
     "screenshots": 6
   },
   "tools": [
@@ -11723,7 +11723,228 @@
         "Valores"
       ],
       "choices": [],
-      "guides": []
+      "guides": [
+        {
+          "id": "filtro-0-0",
+          "title": "Impulso de un filtro discreto",
+          "conditions": {
+            "domain": 0,
+            "operation": 0
+          },
+          "chapters": [
+            "Fundamento",
+            "Parámetros de entrada",
+            "Procedimiento",
+            "Resultados",
+            "Ejemplo reproducible",
+            "Validez y errores frecuentes"
+          ],
+          "active": true,
+          "fields": [
+            {
+              "name": "Fórmula",
+              "widget": "QLineEdit",
+              "help": "",
+              "enabled": true
+            },
+            {
+              "name": "Frecuencia inicial ω₀",
+              "widget": "QLineEdit",
+              "help": "Primer índice o coordenada del registro; no es la cantidad de valores.",
+              "enabled": true
+            },
+            {
+              "name": "Puntos N",
+              "widget": "QLineEdit",
+              "help": "Cantidad entera positiva. Última coordenada = inicio + (cantidad−1)·paso.",
+              "enabled": true
+            },
+            {
+              "name": "Paso Δω",
+              "widget": "QLineEdit",
+              "help": "Separación positiva entre puntos. No es la frecuencia de muestreo.",
+              "enabled": true
+            }
+          ]
+        },
+        {
+          "id": "filtro-0-1",
+          "title": "Aplicar un filtro discreto",
+          "conditions": {
+            "domain": 0,
+            "operation": 1
+          },
+          "chapters": [
+            "Fundamento",
+            "Parámetros de entrada",
+            "Procedimiento",
+            "Resultados",
+            "Ejemplo reproducible",
+            "Validez y errores frecuentes"
+          ],
+          "active": true,
+          "fields": [
+            {
+              "name": "Fórmula",
+              "widget": "QLineEdit",
+              "help": "",
+              "enabled": true
+            },
+            {
+              "name": "Frecuencia inicial ω₀",
+              "widget": "QLineEdit",
+              "help": "Primer índice o coordenada del registro; no es la cantidad de valores.",
+              "enabled": true
+            },
+            {
+              "name": "Puntos N",
+              "widget": "QLineEdit",
+              "help": "Cantidad entera positiva. Última coordenada = inicio + (cantidad−1)·paso.",
+              "enabled": true
+            },
+            {
+              "name": "Paso Δω",
+              "widget": "QLineEdit",
+              "help": "Separación positiva entre puntos. No es la frecuencia de muestreo.",
+              "enabled": true
+            },
+            {
+              "name": "Fórmula",
+              "widget": "QLineEdit",
+              "help": "",
+              "enabled": true
+            },
+            {
+              "name": "Índice inicial n₀",
+              "widget": "QLineEdit",
+              "help": "Primer índice o coordenada del registro; no es la cantidad de valores.",
+              "enabled": true
+            },
+            {
+              "name": "Muestras N",
+              "widget": "QLineEdit",
+              "help": "Cantidad entera positiva. Última coordenada = inicio + (cantidad−1)·paso.",
+              "enabled": true
+            },
+            {
+              "name": "Permitir plegado periódico si la rejilla es corta",
+              "widget": "QCheckBox",
+              "help": "Las muestras separadas por el período de la rejilla se suman en el mismo índice de la salida.",
+              "enabled": true
+            }
+          ]
+        },
+        {
+          "id": "filtro-1-0",
+          "title": "Impulso de un filtro continuo",
+          "conditions": {
+            "domain": 1,
+            "operation": 0
+          },
+          "chapters": [
+            "Fundamento",
+            "Parámetros de entrada",
+            "Procedimiento",
+            "Resultados",
+            "Ejemplo reproducible",
+            "Validez y errores frecuentes"
+          ],
+          "active": true,
+          "fields": [
+            {
+              "name": "Fórmula",
+              "widget": "QLineEdit",
+              "help": "",
+              "enabled": true
+            },
+            {
+              "name": "Frecuencia inicial ω₀",
+              "widget": "QLineEdit",
+              "help": "Primer índice o coordenada del registro; no es la cantidad de valores.",
+              "enabled": true
+            },
+            {
+              "name": "Puntos N",
+              "widget": "QLineEdit",
+              "help": "Cantidad entera positiva. Última coordenada = inicio + (cantidad−1)·paso.",
+              "enabled": true
+            },
+            {
+              "name": "Paso Δω",
+              "widget": "QLineEdit",
+              "help": "Separación positiva entre puntos. No es la frecuencia de muestreo.",
+              "enabled": true
+            }
+          ]
+        },
+        {
+          "id": "filtro-1-1",
+          "title": "Aplicar un filtro continuo",
+          "conditions": {
+            "domain": 1,
+            "operation": 1
+          },
+          "chapters": [
+            "Fundamento",
+            "Parámetros de entrada",
+            "Procedimiento",
+            "Resultados",
+            "Ejemplo reproducible",
+            "Validez y errores frecuentes"
+          ],
+          "active": true,
+          "fields": [
+            {
+              "name": "Fórmula",
+              "widget": "QLineEdit",
+              "help": "",
+              "enabled": true
+            },
+            {
+              "name": "Frecuencia inicial ω₀",
+              "widget": "QLineEdit",
+              "help": "Primer índice o coordenada del registro; no es la cantidad de valores.",
+              "enabled": true
+            },
+            {
+              "name": "Puntos N",
+              "widget": "QLineEdit",
+              "help": "Cantidad entera positiva. Última coordenada = inicio + (cantidad−1)·paso.",
+              "enabled": true
+            },
+            {
+              "name": "Paso Δω",
+              "widget": "QLineEdit",
+              "help": "Separación positiva entre puntos. No es la frecuencia de muestreo.",
+              "enabled": true
+            },
+            {
+              "name": "Fórmula",
+              "widget": "QLineEdit",
+              "help": "",
+              "enabled": true
+            },
+            {
+              "name": "Tiempo inicial t₀ (s)",
+              "widget": "QLineEdit",
+              "help": "Primer índice o coordenada del registro; no es la cantidad de valores.",
+              "enabled": true
+            },
+            {
+              "name": "Puntos N",
+              "widget": "QLineEdit",
+              "help": "Cantidad entera positiva. Última coordenada = inicio + (cantidad−1)·paso.",
+              "enabled": true
+            },
+            {
+              "name": "Paso Δt (s)",
+              "widget": "QLineEdit",
+              "help": "Separación positiva entre puntos. No es la frecuencia de muestreo.",
+              "enabled": true
+            }
+          ]
+        }
+      ]
     },
     {
       "area": "filters",
@@ -18269,7 +18490,7 @@
         {
           "name": "Este campo",
           "widget": "QLineEdit",
-          "help": "",
+          "help": "Frecuencia de entrada en Hz. Se usa el reloj del registro si existe, salvo una reinterpretación explícita.",
           "enabled": true
         },
         {
@@ -18281,13 +18502,13 @@
         {
           "name": "Este campo",
           "widget": "QLineEdit",
-          "help": "",
+          "help": "L es el factor entero positivo de interpolación.",
           "enabled": true
         },
         {
           "name": "Este campo",
           "widget": "QLineEdit",
-          "help": "",
+          "help": "M es el factor entero positivo de decimación.",
           "enabled": true
         },
         {
@@ -18378,7 +18599,7 @@
             {
               "name": "Este campo",
               "widget": "QLineEdit",
-              "help": "",
+              "help": "Frecuencia de entrada en Hz. Se usa el reloj del registro si existe, salvo una reinterpretación explícita.",
               "enabled": true
             },
             {
@@ -18390,13 +18611,13 @@
             {
               "name": "Este campo",
               "widget": "QLineEdit",
-              "help": "",
+              "help": "L es el factor entero positivo de interpolación.",
               "enabled": true
             },
             {
               "name": "Este campo",
               "widget": "QLineEdit",
-              "help": "",
+              "help": "M es el factor entero positivo de decimación.",
               "enabled": true
             },
             {
@@ -18412,7 +18633,7 @@
               "enabled": true
             }
           ],
-          "context": null
+          "context": "Conversión por relación L/M"
         },
         {
           "selector": "mode",
@@ -18439,7 +18660,7 @@
             {
               "name": "Este campo",
               "widget": "QLineEdit",
-              "help": "",
+              "help": "Frecuencia de entrada en Hz. Se usa el reloj del registro si existe, salvo una reinterpretación explícita.",
               "enabled": true
             },
             {
@@ -18457,7 +18678,7 @@
             {
               "name": "Este campo",
               "widget": "QLineEdit",
-              "help": "",
+              "help": "Frecuencia de salida deseada en muestras/s. El informe indica los factores y la tasa efectiva.",
               "enabled": true
             },
             {
@@ -18467,10 +18688,149 @@
               "enabled": true
             }
           ],
-          "context": null
+          "context": "Conversión por frecuencia objetivo"
         }
       ],
-      "guides": []
+      "guides": [
+        {
+          "id": "tasa-0",
+          "title": "Conversión por relación L/M",
+          "conditions": {
+            "mode": 0
+          },
+          "chapters": [
+            "Fundamento",
+            "Parámetros de entrada",
+            "Procedimiento",
+            "Resultados",
+            "Ejemplo reproducible",
+            "Validez y errores frecuentes"
+          ],
+          "active": true,
+          "fields": [
+            {
+              "name": "Fórmula",
+              "widget": "QLineEdit",
+              "help": "",
+              "enabled": true
+            },
+            {
+              "name": "Índice inicial n₀",
+              "widget": "QLineEdit",
+              "help": "Primer índice o coordenada del registro; no es la cantidad de valores.",
+              "enabled": true
+            },
+            {
+              "name": "Muestras N",
+              "widget": "QLineEdit",
+              "help": "Cantidad entera positiva. Última coordenada = inicio + (cantidad−1)·paso.",
+              "enabled": true
+            },
+            {
+              "name": "Este campo",
+              "widget": "QLineEdit",
+              "help": "Frecuencia de entrada en Hz. Se usa el reloj del registro si existe, salvo una reinterpretación explícita.",
+              "enabled": true
+            },
+            {
+              "name": "Este campo",
+              "widget": "QLineEdit",
+              "help": "",
+              "enabled": true
+            },
+            {
+              "name": "Este campo",
+              "widget": "QLineEdit",
+              "help": "L es el factor entero positivo de interpolación.",
+              "enabled": true
+            },
+            {
+              "name": "Este campo",
+              "widget": "QLineEdit",
+              "help": "M es el factor entero positivo de decimación.",
+              "enabled": true
+            },
+            {
+              "name": "Este campo",
+              "widget": "QComboBox",
+              "help": "",
+              "enabled": true
+            },
+            {
+              "name": "Reinterpretar el reloj con estos valores",
+              "widget": "QCheckBox",
+              "help": "",
+              "enabled": true
+            }
+          ]
+        },
+        {
+          "id": "tasa-1",
+          "title": "Conversión por frecuencia objetivo",
+          "conditions": {
+            "mode": 1
+          },
+          "chapters": [
+            "Fundamento",
+            "Parámetros de entrada",
+            "Procedimiento",
+            "Resultados",
+            "Ejemplo reproducible",
+            "Validez y errores frecuentes"
+          ],
+          "active": true,
+          "fields": [
+            {
+              "name": "Fórmula",
+              "widget": "QLineEdit",
+              "help": "",
+              "enabled": true
+            },
+            {
+              "name": "Índice inicial n₀",
+              "widget": "QLineEdit",
+              "help": "Primer índice o coordenada del registro; no es la cantidad de valores.",
+              "enabled": true
+            },
+            {
+              "name": "Muestras N",
+              "widget": "QLineEdit",
+              "help": "Cantidad entera positiva. Última coordenada = inicio + (cantidad−1)·paso.",
+              "enabled": true
+            },
+            {
+              "name": "Este campo",
+              "widget": "QLineEdit",
+              "help": "Frecuencia de entrada en Hz. Se usa el reloj del registro si existe, salvo una reinterpretación explícita.",
+              "enabled": true
+            },
+            {
+              "name": "Este campo",
+              "widget": "QLineEdit",
+              "help": "",
+              "enabled": true
+            },
+            {
+              "name": "Este campo",
+              "widget": "QComboBox",
+              "help": "",
+              "enabled": true
+            },
+            {
+              "name": "Este campo",
+              "widget": "QLineEdit",
+              "help": "Frecuencia de salida deseada en muestras/s. El informe indica los factores y la tasa efectiva.",
+              "enabled": true
+            },
+            {
+              "name": "Reinterpretar el reloj con estos valores",
+              "widget": "QCheckBox",
+              "help": "",
+              "enabled": true
+            }
+          ]
+        }
+      ]
     },
     {
       "area": "sampling",
@@ -19764,7 +20124,7 @@
         {
           "name": "Interpretación",
           "widget": "QComboBox",
-          "help": "",
+          "help": "Unilateral describe t≥0. Bilateral usa todo el eje y una región o franja de convergencia.",
           "enabled": true
         },
         {
@@ -19850,7 +20210,7 @@
             {
               "name": "Interpretación",
               "widget": "QComboBox",
-              "help": "",
+              "help": "Unilateral describe t≥0. Bilateral usa todo el eje y una región o franja de convergencia.",
               "enabled": true
             },
             {
@@ -19869,7 +20229,7 @@
             {
               "name": "Interpretación",
               "widget": "QComboBox",
-              "help": "",
+              "help": "Unilateral describe t≥0. Bilateral usa todo el eje y una región o franja de convergencia.",
               "enabled": true
             },
             {
@@ -19882,7 +20242,138 @@
           "context": "Directa · Bilateral"
         }
       ],
-      "guides": []
+      "guides": [
+        {
+          "id": "laplace-0-0",
+          "title": "Directa · Unilateral",
+          "conditions": {
+            "mode": 0,
+            "interpretation": 0
+          },
+          "chapters": [
+            "Fundamento",
+            "Parámetros de entrada",
+            "Procedimiento",
+            "Resultados",
+            "Ejemplo reproducible",
+            "Validez y errores frecuentes"
+          ],
+          "active": true,
+          "fields": [
+            {
+              "name": "Interpretación",
+              "widget": "QComboBox",
+              "help": "Unilateral describe t≥0. Bilateral usa todo el eje y una región o franja de convergencia.",
+              "enabled": true
+            },
+            {
+              "name": "Fórmula",
+              "widget": "QLineEdit",
+              "help": "",
+              "enabled": true
+            }
+          ]
+        },
+        {
+          "id": "laplace-0-1",
+          "title": "Directa · Bilateral",
+          "conditions": {
+            "mode": 0,
+            "interpretation": 1
+          },
+          "chapters": [
+            "Fundamento",
+            "Parámetros de entrada",
+            "Procedimiento",
+            "Resultados",
+            "Ejemplo reproducible",
+            "Validez y errores frecuentes"
+          ],
+          "active": true,
+          "fields": [
+            {
+              "name": "Interpretación",
+              "widget": "QComboBox",
+              "help": "Unilateral describe t≥0. Bilateral usa todo el eje y una región o franja de convergencia.",
+              "enabled": true
+            },
+            {
+              "name": "Fórmula",
+              "widget": "QLineEdit",
+              "help": "",
+              "enabled": true
+            }
+          ]
+        },
+        {
+          "id": "laplace-1-0",
+          "title": "Inversa · Unilateral",
+          "conditions": {
+            "mode": 1,
+            "interpretation": 0
+          },
+          "chapters": [
+            "Fundamento",
+            "Parámetros de entrada",
+            "Procedimiento",
+            "Resultados",
+            "Ejemplo reproducible",
+            "Validez y errores frecuentes"
+          ],
+          "active": true,
+          "fields": [
+            {
+              "name": "Interpretación",
+              "widget": "QComboBox",
+              "help": "Unilateral describe t≥0. Bilateral usa todo el eje y una región o franja de convergencia.",
+              "enabled": true
+            },
+            {
+              "name": "Fórmula",
+              "widget": "QLineEdit",
+              "help": "",
+              "enabled": true
+            }
+          ]
+        },
+        {
+          "id": "laplace-1-1",
+          "title": "Inversa · Bilateral",
+          "conditions": {
+            "mode": 1,
+            "interpretation": 1
+          },
+          "chapters": [
+            "Fundamento",
+            "Parámetros de entrada",
+            "Procedimiento",
+            "Resultados",
+            "Ejemplo reproducible",
+            "Validez y errores frecuentes"
+          ],
+          "active": true,
+          "fields": [
+            {
+              "name": "Interpretación",
+              "widget": "QComboBox",
+              "help": "Unilateral describe t≥0. Bilateral usa todo el eje y una región o franja de convergencia.",
+              "enabled": true
+            },
+            {
+              "name": "Región de convergencia (ROC)",
+              "widget": "QComboBox",
+              "help": "",
+              "enabled": true
+            },
+            {
+              "name": "Fórmula",
+              "widget": "QLineEdit",
+              "help": "",
+              "enabled": true
+            }
+          ]
+        }
+      ]
     },
     {
       "area": "transforms",
@@ -19903,13 +20394,13 @@
         {
           "name": "Primer índice del soporte",
           "widget": "QLineEdit",
-          "help": "",
+          "help": "Primer índice incluido. Usá -oo para extender a la izquierda.",
           "enabled": true
         },
         {
           "name": "Último índice del soporte",
           "widget": "QLineEdit",
-          "help": "",
+          "help": "Último índice incluido. Usá oo para extender a la derecha.",
           "enabled": true
         }
       ],
@@ -19993,7 +20484,181 @@
         "Valores"
       ],
       "choices": [],
-      "guides": []
+      "guides": [
+        {
+          "id": "serie",
+          "title": "Directa · Expresión x[n]",
+          "conditions": {
+            "mode": 0,
+            "direct_input": 0
+          },
+          "chapters": [
+            "Fundamento",
+            "Parámetros de entrada",
+            "Procedimiento",
+            "Resultados",
+            "Ejemplo reproducible",
+            "Validez y errores frecuentes"
+          ],
+          "active": true,
+          "fields": [
+            {
+              "name": "Fórmula",
+              "widget": "QLineEdit",
+              "help": "",
+              "enabled": true
+            },
+            {
+              "name": "Primer índice del soporte",
+              "widget": "QLineEdit",
+              "help": "Primer índice incluido. Usá -oo para extender a la izquierda.",
+              "enabled": true
+            },
+            {
+              "name": "Último índice del soporte",
+              "widget": "QLineEdit",
+              "help": "Último índice incluido. Usá oo para extender a la derecha.",
+              "enabled": true
+            }
+          ]
+        },
+        {
+          "id": "muestras",
+          "title": "Directa · Secuencia finita",
+          "conditions": {
+            "mode": 0,
+            "direct_input": 1
+          },
+          "chapters": [
+            "Fundamento",
+            "Parámetros de entrada",
+            "Procedimiento",
+            "Resultados",
+            "Ejemplo reproducible",
+            "Validez y errores frecuentes"
+          ],
+          "active": true,
+          "fields": [
+            {
+              "name": "Fórmula",
+              "widget": "QLineEdit",
+              "help": "",
+              "enabled": true
+            },
+            {
+              "name": "Índice inicial n₀",
+              "widget": "QLineEdit",
+              "help": "Primer índice o coordenada del registro; no es la cantidad de valores.",
+              "enabled": true
+            },
+            {
+              "name": "Muestras N",
+              "widget": "QLineEdit",
+              "help": "Cantidad entera positiva. Última coordenada = inicio + (cantidad−1)·paso.",
+              "enabled": true
+            }
+          ]
+        },
+        {
+          "id": "exterior",
+          "title": "Inversa · Exterior a los polos",
+          "conditions": {
+            "mode": 1,
+            "roc": 0
+          },
+          "chapters": [
+            "Fundamento",
+            "Parámetros de entrada",
+            "Procedimiento",
+            "Resultados",
+            "Ejemplo reproducible",
+            "Validez y errores frecuentes"
+          ],
+          "active": true,
+          "fields": [
+            {
+              "name": "Fórmula",
+              "widget": "QLineEdit",
+              "help": "",
+              "enabled": true
+            },
+            {
+              "name": "Región de convergencia (ROC)",
+              "widget": "QComboBox",
+              "help": "Región abierta del plano Z. Elegí un anillo, el interior o el exterior.",
+              "enabled": true
+            }
+          ]
+        },
+        {
+          "id": "interior",
+          "title": "Inversa · Interior a los polos",
+          "conditions": {
+            "mode": 1,
+            "roc": 1
+          },
+          "chapters": [
+            "Fundamento",
+            "Parámetros de entrada",
+            "Procedimiento",
+            "Resultados",
+            "Ejemplo reproducible",
+            "Validez y errores frecuentes"
+          ],
+          "active": true,
+          "fields": [
+            {
+              "name": "Fórmula",
+              "widget": "QLineEdit",
+              "help": "",
+              "enabled": true
+            },
+            {
+              "name": "Región de convergencia (ROC)",
+              "widget": "QComboBox",
+              "help": "Región abierta del plano Z. Elegí un anillo, el interior o el exterior.",
+              "enabled": true
+            }
+          ]
+        },
+        {
+          "id": "anillo",
+          "title": "Inversa · Anillo de convergencia",
+          "conditions": {
+            "mode": 1,
+            "roc": 2
+          },
+          "chapters": [
+            "Fundamento",
+            "Parámetros de entrada",
+            "Procedimiento",
+            "Resultados",
+            "Ejemplo reproducible",
+            "Validez y errores frecuentes"
+          ],
+          "active": true,
+          "fields": [
+            {
+              "name": "Fórmula",
+              "widget": "QLineEdit",
+              "help": "",
+              "enabled": true
+            },
+            {
+              "name": "Región de convergencia (ROC)",
+              "widget": "QComboBox",
+              "help": "Región abierta del plano Z. Elegí un anillo, el interior o el exterior.",
+              "enabled": true
+            },
+            {
+              "name": "Radio dentro de la ROC",
+              "widget": "QLineEdit",
+              "help": "Módulo de un punto interior a la región. Evitá un radio que coincida con el módulo de un polo.",
+              "enabled": true
+            }
+          ]
+        }
+      ]
     },
     {
       "area": "transforms",
@@ -26416,7 +27081,7 @@
       "examples": [
         [
           "estimacion-ruido-independiente",
-          "Estimar una constante con dos mediciones"
+          "Estimar con dos mediciones"
         ]
       ],
       "result_tabs": [
@@ -40042,17 +40707,11 @@
   ],
   "cas_opened": true,
   "source": {
-    "commit": "caf068cbeb76800b59c6f05d0d7777f6812c1366",
-    "patch_sha256": "59cc3deab051768a4dc9a739a5dcd316b8c5e0878daf81e5ed51deff661d7859",
+    "commit": "8a80a4e6180728012962a452f4d7c8303bf16af1",
+    "patch_sha256": "25a1a5e3aa362e27d6c201df7d3c6374801fd26b2fbf0aa2ad485f0c50a2be59",
     "untracked_source": {
-      "signallab_pc/assets/library/guided-examples.json": "52a55f3b2c2ea39c88bbcffe5aeb4fd0174cf01e7ed2db8dc33691bd0986fd50",
-      "signallab_pc/assets/library/operations/communications.json": "fd00a3a8906d2680017511c50622fa24e01868ba653a4798bd1e1a03833c0dcd",
-      "signallab_pc/assets/library/operations/rf.json": "b98f8e3534e0e67374c2e008d55cfbad2db55cf7c75a03654c7a4af2019625dd",
-      "signallab_pc/assets/library/operations/scientific.json": "60a8bffb6dfb7371cf22b1c3101b5ce2dda96ecd36ac7958685bfdcca8e4509c",
-      "signallab_pc/form_options.py": "7e0721c6996cba97c25fabc33688fd8909323421cce012ce3ae4e29be429b7a7",
-      "signallab_pc/operation_guides.py": "dc3c4c5d17f2bd8f664f7d9cf88aa6811dbd1e68df2e23975ea428c012d5fb4d",
-      "signallab_pc/rf_matrix_editor.py": "add0cdb85bfad986f94682e68b4ab1dfad8b37dcc6b3af6f1c871d114d259624",
-      "tests/test_guided_examples.py": "779d63e32f29bbc0d40ffca1fd465e84463ebb2ab8a2a1df5394d9a3d873e167"
+      "signallab_pc/assets/library/operations/foundations.json": "19fc755f548fada964b69bcbaec6ded19733f504486e0c7ba0c15859e1f32541",
+      "tests/test_ux_quality_gate.py": "3a5de7c0feec443467e394ef542adf1e3afe086f16f3e760fb1ac4ca069b7e54"
     }
   },
   "graphics": "windows"

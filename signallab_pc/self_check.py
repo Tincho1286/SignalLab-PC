@@ -193,6 +193,19 @@ def run(destination):
         window.open_tool(rf_item)
         assert window.pages[rf_item].panel.mode.findData('renormalize')>=0
         report['checks']['packaged_rf_workbench']=True
+        from .library_catalog import guided_example_records
+        from .library_actions import apply_example
+        example=next(record for record in guided_example_records() if record['id']=='red-s-dos-puertos')
+        before=window.project.headers()
+        apply_example(window,example)
+        rf_panel=window.pages[rf_item].panel
+        grid,matrix=rf_panel.network_matrices.definition()
+        np.testing.assert_array_equal(grid,[1e8])
+        np.testing.assert_array_equal(matrix[0][1][0],[.8,0])
+        assert window.project.headers()==before
+        window.show_tool_help(rf_item)
+        assert window.pages['menu','Biblioteca'].guide_context.operation.key=='definir'
+        report['checks']['packaged_contextual_help_and_examples']=True
         probability_item = ROUTES['random', 'generate']
         window.open_tool(probability_item)
         app.processEvents()

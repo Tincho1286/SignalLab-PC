@@ -19,6 +19,15 @@ CRITICAL = (
 REQUIREMENTS = tuple(f'RF-{number:02}' for number in range(1,9))
 DEMONSTRATORS = ('A','B','C','D','E','F')
 PROFILES = ('multiport','cascade','touchstone','filter','spectral','uncertainty','archive')
+UX_TESTS = (
+    'test_guided_examples.GuidedExampleTests.test_network_draft_replacement_requires_an_explicit_choice',
+    'test_guided_examples.GuidedExampleTests.test_examples_load_without_writing_and_match_their_expected_results',
+    'test_rf_workbench.RFWorkbenchTests.test_network_form_context_and_session_preserve_multiple_matrices',
+    'test_rf_workbench.RFWorkbenchTests.test_rf_matrix_points_to_duplicate_and_invalid_coefficient',
+    'test_rf_workbench.RFWorkbenchTests.test_library_has_context_for_every_rf_tool',
+    'test_rf_workbench.RFWorkbenchTests.test_line_reveals_an_invalid_advanced_input_and_keeps_the_draft',
+    'test_workbench_navigation.WorkbenchNavigationContracts.test_help_changes_with_input_convention_after_switching_tool_modes',
+)
 
 
 def phase_six_version(version):
@@ -49,6 +58,16 @@ def science_checks(folders,row,candidate):
         'rf_open_defects':identity and type(row.get('p0_open')) is int and row['p0_open']==0
             and type(row.get('p1_internal_open')) is int and row['p1_internal_open']==0,
         'rf_demonstrators':identity and _demonstrators(files[0].parent/'rf-demonstrators',row.get('demonstrators',{})),
+    }
+
+
+def ux_checks(folders, package):
+    integral = read(folders, 'integral-checks.json') or {}
+    observed = [row for row in integral.get('records', ()) if row['id'] in UX_TESTS]
+    return {
+        'ux_integral_regressions': integral.get('passed') is True and len(observed) == len(UX_TESTS)
+        and {row['id'] for row in observed if row.get('passed') is True} == set(UX_TESTS),
+        'packaged_contextual_help_and_examples': package.get('packaged_contextual_help_and_examples') is True,
     }
 
 
@@ -125,6 +144,8 @@ def evaluate(folder,candidate,version):
                 'packaged_rf':package.get('packaged_rf_network_and_project') is True
                 and package.get('packaged_rf_workbench') is True,
                 **science_checks(directories,science,candidate),**resource_checks(resources,candidate,platform)}
+        if version != '2.4.0':
+            checks.update(ux_checks(directories, package))
         platforms[platform]={'checks':checks,'critical':critical,'global_coverage':global_coverage,
                              'science':science,'resources':resources,'candidate_bundle':prior['candidate_bundle'],
                              'phase_05':prior}
