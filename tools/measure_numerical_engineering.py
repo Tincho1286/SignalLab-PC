@@ -170,13 +170,16 @@ def algebra(scale,ctx,folder):
 
 
 def sweeps(scale,ctx,folder):
+    from signallab_pc.loop_parameter_study import study_parameter
     from signallab_pc.root_locus import study
 
     count=256*scale
     result=ctx.run(lambda:study(Transfer([1],[1,2,0],'analog'),0,2,count),work_bytes=256*count)
     errors=result.poles**2+2*result.poles+result.gains[:,None]
     assert np.max(abs(errors))<1e-12 and len(result.multiple_roots)==1
-    return {'gain_points':count,'polynomials':count,'multiple_points':len(result.multiple_roots)}
+    uncertainty=study_parameter(Transfer([1],[1,2],'analog'),0,np.linspace(0,2,64),0,2,16*scale,seed=8,context=ctx)
+    np.testing.assert_allclose(uncertainty.pole_margin,2+uncertainty.values,atol=1e-13)
+    return {'gain_points':count,'polynomials':count,'multiple_points':len(result.multiple_roots),'scenarios':len(uncertainty.values)}
 
 
 PROFILES={'states':states,'graphs':graphs,'clocks':clocks,'matrices':matrices,'nonlinear':nonlinear,

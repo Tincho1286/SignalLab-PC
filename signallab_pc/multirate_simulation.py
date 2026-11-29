@@ -28,7 +28,8 @@ _MAX_RECORDED_VALUES=1_000_000
 
 
 def _units(values):
-    if isinstance(values,str):raise ValueError('Cargá una lista de unidades por puerto.')
+    if isinstance(values,str):
+        raise ValueError('Cargá una lista de unidades por puerto.')
     units=tuple(values)
     if not 1<=len(units)<=MAX_CHANNELS or any(not isinstance(unit,str) or not unit.strip() or len(unit)>40 for unit in units):
         raise ValueError('Indicá entre 1 y 8 unidades por puerto. Usá 1 para un canal adimensional.')
@@ -43,7 +44,8 @@ class StageContract:
 
     def __post_init__(self):
         initial=tuple(complex(value) for value in self.initial)
-        if len(initial)>MAX_STATES or not np.isfinite(initial).all():raise ValueError('El estado inicial debe ser finito y tener hasta 32 elementos.')
+        if len(initial)>MAX_STATES or not np.isfinite(initial).all():
+            raise ValueError('El estado inicial debe ser finito y tener hasta 32 elementos.')
         object.__setattr__(self,'initial',initial)
         object.__setattr__(self,'input_units',_units(self.input_units))
         object.__setattr__(self,'output_units',_units(self.output_units))
@@ -248,12 +250,14 @@ def store_cascade(project,execution,*,model_ids=(),source_ids=(),context=None,to
     request=execution.request.document()
     with project.stage_records(before_commit=ctx.checkpoint) as staged:
         def linked(values,keys,digests,title):
-            if keys and len(keys)!=len(values):raise ValueError('La procedencia requiere una referencia por objeto.')
+            if keys and len(keys)!=len(values):
+                raise ValueError('La procedencia requiere una referencia por objeto.')
             result=[]
             for index,(value,digest) in enumerate(zip(values,digests,strict=True)):
                 if keys and keys[index] is not None:
                     key=keys[index]
-                    if content_digest(staged.get(key),ctx.checkpoint)!=digest:raise ValueError('Una entrada referenciada cambió durante la simulación.')
+                    if content_digest(staged.get(key),ctx.checkpoint)!=digest:
+                        raise ValueError('Una entrada referenciada cambió durante la simulación.')
                 else:key=staged.add(value,operation=title,tool=tool,verification=(digest,(),ctx.checkpoint))
                 result.append((key,digest))
             return result

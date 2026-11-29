@@ -30,18 +30,16 @@ def _closed_transfers(system,denominator,numerator,gain):
     if not len(leading):
         raise ValueError('El denominador de lazo cerrado es idénticamente cero. La realimentación está mal planteada.')
     first=int(leading[0])
-    advance=first if system.domain=='digital' else 0
+    if system.domain=='digital' and first:
+        raise ValueError('El lazo cerrado pierde el coeficiente instantáneo y requiere un avance. Revisá la ganancia y el paso directo.')
     scale=max(1.,gain)
     outputs={}
     for key,title,coefficients in (('S','Sensibilidad S',denominator/scale),
                                    ('T','Sensibilidad complementaria T',numerator*(gain/scale)),
                                    ('PS','Perturbación de entrada P·S',numerator/scale)):
         values=np.trim_zeros(coefficients,'f') if system.domain=='analog' else coefficients
-        if ((system.domain=='analog' and len(values)>len(combined)-first)
-                or (advance and np.any(values[:advance]))):
-            raise ValueError('El lazo cerrado sería impropio o requeriría un avance. Revisá la ganancia y el paso directo.')
-        if advance:
-            values=values[advance:]
+        if system.domain=='analog' and len(values)>len(combined)-first:
+            raise ValueError('El lazo cerrado sería impropio. Revisá la ganancia y el paso directo.')
         outputs[key]=Transfer(values if len(values) else [0],combined[first:],system.domain,title,
                               sample_period_s=system.sample_period_s,roc={'mode':'right'})
     return outputs

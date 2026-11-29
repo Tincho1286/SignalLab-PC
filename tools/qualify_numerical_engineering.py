@@ -16,7 +16,7 @@ REQUIREMENTS={
     'SIM-03':('test_numerical_linear','test_matrix_workflow','test_numerical_calculus','test_numerical_roots','test_numerical_workflow'),
     'SIM-04':('test_numerical_interpolation','test_numerical_optimization','test_ode_numerical','test_ode_workflow','test_numerical_pde'),
     'SIM-05':('test_transform_numeric','test_cas_worksheet','test_math_cas_session','test_workbench_cas_controls'),
-    'SIM-06':('test_state_application','test_workbench_navigation','test_guided_examples','test_phase08_demonstrators'),
+    'SIM-06':('test_state_application','test_workbench_navigation','test_guided_examples','test_phase08_demonstrators','test_phase08_admission'),
 }
 
 

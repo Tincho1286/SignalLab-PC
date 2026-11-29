@@ -50,6 +50,9 @@ def main(argv=None):
     if args[:1] == ['realization']:
         from .realization_cli import main as realization
         return realization(args[1:])
+    if args[:1] == ['loop']:
+        from .loop_cli import main as loop
+        return loop(args[1:])
     if args[:1] == ['transform-numeric']:
         from .transform_numeric_cli import main as transform_numeric
         return transform_numeric(args[1:])

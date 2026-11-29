@@ -1,9 +1,16 @@
 import unittest
+import json
+from pathlib import Path
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+from threading import Event
 
 import numpy as np
 from numpy.testing import assert_allclose
 
 from signallab_pc.filters import Transfer
+from signallab_pc.loop_parameter_study import study_parameter
 from signallab_pc.loop_sensitivity import analyze_loop
 from signallab_pc.root_locus import study
 
@@ -80,6 +87,74 @@ class LoopStudyTests(unittest.TestCase):
             outputs=host.project.get(report['id'])['calculated_data']
             self.assertEqual(set(outputs),{'S','T','PS'})
             self.assertTrue(all(value['result_id'] in report['parents'] for value in outputs.values()))
+            page.mode.setCurrentIndex(page.mode.findData('parameter'))
+            page.scenarios.setText('5')
+            page.calculate()
+            self.assertIn('Barrido regular de K · 5 escenarios',page.report.toPlainText())
+            self.assertTrue(page.tabs.isTabVisible(1))
+            self.assertTrue(page.actions.isHidden())
         finally:
             panel.close()
             app.processEvents()
+
+    def test_parameter_study_finds_stable_unstable_and_boundary_scenarios(self):
+        plant=Transfer([1],[1,2],'analog')
+        frequencies=np.linspace(0,1,25)
+        result=study_parameter(plant,1,frequencies,-2,0,3,coefficient=1)
+        self.assertEqual(result.parameter,'a[1]')
+        assert_allclose(result.pole_margin,[-1,0,1],atol=1e-13)
+        self.assertIn('Inestable',result.classifications[0])
+        self.assertIn('frontera',result.classifications[1])
+        self.assertIn('Estable',result.classifications[2])
+        uncertain=study_parameter(plant,0,frequencies,.25,1,8,seed=813)
+        same=study_parameter(plant,0,frequencies,.25,1,8,seed=813)
+        assert_allclose(uncertain.values,same.values,atol=0)
+        assert_allclose(uncertain.pole_margin,2+uncertain.values,atol=1e-13)
+        assert_allclose(uncertain.peak_t,uncertain.values/(2+uncertain.values),atol=1e-13)
+        self.assertEqual(uncertain.diagnostic['generation']['metadata']['generator'],'PCG64')
+
+    def test_loop_cli_and_application_store_identical_curves_and_provenance(self):
+        from signallab_pc import session
+        from signallab_pc.__main__ import main
+        from signallab_pc.execution import ExecutionContext
+        from signallab_pc.jobs import OperationCancelled
+        from signallab_pc.loop_application import LoopRequest,run_loop,store_loop
+        from signallab_pc.project import Project
+
+        plant=Transfer([0,1],[1,-.5],sample_period_s=.1)
+        omega=[0,.1,.8,2.]
+        request={'schema':1,'operation':'sensitivity','options':{'gain':.25},'frequencies':omega}
+        project=Project()
+        source=project.add(plant)
+        with TemporaryDirectory() as tmp:
+            original=Path(tmp)/'source.slproj'; desired=Path(tmp)/'study.json'; output=Path(tmp)/'out.slproj'
+            session.save(original,project,session.empty_workspace())
+            desired.write_text(json.dumps(request),encoding='utf-8')
+            arguments=['loop','--request',str(desired),'--session',str(original),'--record',source,'--output',str(output)]
+            program=('import sys; from signallab_pc.__main__ import main; code=main(sys.argv[1:]); '
+                     'assert not any(name.startswith(("PySide6", "PyQt")) for name in sys.modules); raise SystemExit(code)')
+            completed=subprocess.run([sys.executable,'-B','-X','utf8','-c',program,*arguments],capture_output=True,
+                                     text=True,encoding='utf-8',timeout=30,check=False)
+            self.assertEqual(completed.returncode,0,completed.stderr)
+            receipt=json.loads(completed.stdout)
+            recovered,_=session.load(output)
+            calculation=recovered.get(receipt['result_id'])
+            expected=run_loop(plant,LoopRequest.from_document(request))
+            self.assertEqual(calculation['request_sha256'],expected.document['request_sha256'])
+            self.assertEqual(calculation['result'],expected.document['result'])
+            t=recovered.get(receipt['systems']['T'])
+            np.testing.assert_allclose(t.response(omega),.25/(np.exp(1j*np.array(omega))-.25))
+            self.assertEqual(t.sample_period_s,.1)
+            proof=next(row for row in recovered.headers() if row['id']==receipt['result_id'])
+            self.assertEqual(proof['parents'][0],source)
+            self.assertEqual(proof['verified_provenance']['parents'][0],expected.source_sha256)
+            before=output.read_bytes()
+            self.assertEqual(main([*arguments,'--max-work-bytes','32']),1)
+            self.assertEqual(output.read_bytes(),before)
+        stop=Event();stop.set()
+        with self.assertRaises(OperationCancelled):
+            store_loop(project,expected,source_id=source,context=ExecutionContext(cancel=stop))
+        wrong=project.add(Transfer([1],[1],sample_period_s=.1))
+        with self.assertRaisesRegex(ValueError,'origen registrado'):
+            store_loop(project,expected,source_id=wrong)
+        self.assertEqual(len(project.headers()),2)

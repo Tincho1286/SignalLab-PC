@@ -13,7 +13,7 @@ from check_quality_gate_07 import evaluate as evaluate_embedded
 CRITICAL=('state_control.py','state_simulation.py','realization_state.py','multirate_simulation.py',
           'state_reduction.py','state_frequency_application.py','root_locus.py','loop_sensitivity.py',
           'numerical_linear.py','numerical_calculus.py','numerical_roots.py','numerical_interpolation.py',
-          'numerical_optimization.py','numerical_pde.py','transform_numeric.py')
+          'numerical_optimization.py','ode_numerical.py','numerical_pde.py','transform_numeric.py')
 REQUIREMENTS=tuple(f'SIM-{number:02}' for number in range(1,7))
 PROFILES=('states','graphs','clocks','matrices','nonlinear','optimization','ode','pde','transforms','cas','sweeps')
 DESKTOP={'ode','pde','cascade','matrix','optimization','transform'}

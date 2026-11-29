@@ -12,7 +12,21 @@ En Windows se aprobaron 39 pruebas de frecuencia, contratos LTI y controles de g
 
 Analizá una transferencia racional y abrí **Lazo de control**. El lugar de raíces usa el polinomio `D + K·N` para realimentación negativa. Entre polos simples, usa la derivada implícita `−N/(D′ + K·N′)` para predecir la posición y asignar las ramas. Corta la conexión gráfica cuando la derivada se vuelve mal condicionada, los candidatos se confunden o cambia el grado. La figura conserva los puntos calculados en esos intervalos. El informe estima los puntos de separación a partir de `D′N − DN′`, señala ganancias de pérdida de grado y muestra las asíntotas cuando corresponde para coeficientes reales. Una malla fina mejora la resolución. La identidad de ramas en una raíz múltiple puede quedar indeterminada.
 
-En **Sensibilidad del lazo**, la transferencia analizada actúa como planta P y K es la ganancia del controlador. La herramienta calcula `S = 1/(1+KP)`, `T = KP/(1+KP)`, `PS = P/(1+KP)` y `∂T/∂K = PS·S`. Los tres primeros canales quedan disponibles como transferencias reutilizables. Se evalúan sus formas racionales cerradas, por lo que conservan los límites removibles en polos de lazo abierto. El informe muestra la mayor magnitud por canal y `1/max|S|` en los puntos de la malla. También separa el margen de polos de la estabilidad interna de una realización. El análisis es nominal. El barrido de ganancias permite observar la variación del espectro y las incertidumbres multiparamétricas quedan fuera de este estudio.
+En **Sensibilidad del lazo**, la transferencia analizada actúa como planta P y K es la ganancia del controlador. La herramienta calcula `S = 1/(1+KP)`, `T = KP/(1+KP)`, `PS = P/(1+KP)` y `∂T/∂K = PS·S`. Los tres primeros canales quedan disponibles como transferencias reutilizables. Se evalúan sus formas racionales cerradas, por lo que conservan los límites removibles en polos de lazo abierto. El informe muestra la mayor magnitud por canal y `1/max|S|` en los puntos de la malla. También separa el margen de polos de la estabilidad interna de una realización.
+
+**Variar un parámetro** compara hasta 256 diseños según los máximos de S y T y la distancia de sus polos a la frontera. Permite cambiar K o un coeficiente real del denominador de la planta. El barrido regular incluye los extremos. Si ingresás semilla, se usa el muestreador uniforme de Fase 05 y se registran el generador, la semilla y sus escenarios. Cada simulación usa su propio modelo nominal en la misma malla y el informe identifica los casos de frontera o los que quedaron sin evaluar. Este perfil compara un parámetro por ejecución y sus conclusiones se limitan a los puntos evaluados.
+
+Python y el escritorio usan `LoopRequest`, `run_loop` y `store_loop` desde `signallab_pc.loop_application`. La línea de comandos acepta un sistema racional de un proyecto existente y guarda el informe y los canales obtenidos en una transacción del proyecto de salida. Conserva la huella de la solicitud, el registro de origen y su reloj.
+
+```json
+{"schema":1,"operation":"sensitivity","options":{"gain":0.25},"frequencies":[0,0.1,0.8,2]}
+```
+
+```text
+python -m signallab_pc loop --session entrada.slproj --record ID_DEL_SISTEMA --request estudio.json --output salida.slproj
+```
+
+Para `locus`, proporcioná `start`, `stop` y `count` en `options` y omití `frequencies`. Para `parameter`, indicá `gain`, `lower`, `upper` y `count` y conservá la malla creciente de frecuencias. `coefficient` selecciona un coeficiente del denominador y `seed` habilita el muestreo uniforme. La frecuencia se expresa en rad/s para sistemas continuos y rad/muestra para sistemas discretos.
 
 ## Respuesta temporal
 
