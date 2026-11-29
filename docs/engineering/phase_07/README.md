@@ -15,4 +15,4 @@ La 2.5.0 Preview reúne aritmética exacta, realización de filtros, cadenas por
 
 [Revisión 2.5.1 Preview](PREVIEW_2_5_1.md)
 
-[Aceptación funcional y autorización de integración](ACCEPTANCE_DECISION.md)
+[Aceptación funcional y autorización de integración](ACCEPTANCE_DECISION.md) · [Cierre e integración](PHASE_07_INTEGRATION.md)

@@ -19,9 +19,9 @@ SignalLab amplía sus dominios científicos y moderniza las herramientas de señ
 | 10 | SDR & Experimental Engineering | 2.8.x |
 | 11 | Final Engineering Consolidation & Qualification | Por determinar |
 
-La Fase 02A corresponde al piloto DFT que el expediente histórico identifica como Fase 02. Las fases 03 a 06 están cerradas e integradas. Stable/LTS 2.0.x conserva su línea de mantenimiento desde `v2.0.0`. [Piloto DFT](PHASE_02_DFT_PILOT.md) · [Cierre de Fase 02C](phase_02c/validation/QUALITY_GATE_REPORT.md) · [Cierre de Fase 03](phase_03/PHASE_03_CLOSEOUT.md) · [Cierre de Fase 04](phase_04/PHASE_04_CLOSEOUT.md) · [Cierre de Fase 05](phase_05/PHASE_05_INTEGRATION.md) · [Cierre de Fase 06](phase_06/PHASE_06_INTEGRATION.md)
+La Fase 02A corresponde al piloto DFT que el expediente histórico identifica como Fase 02. Las fases 03 a 07 están cerradas e integradas. Stable/LTS 2.0.x conserva su línea de mantenimiento desde `v2.0.0`. [Piloto DFT](PHASE_02_DFT_PILOT.md) · [Cierre de Fase 02C](phase_02c/validation/QUALITY_GATE_REPORT.md) · [Cierre de Fase 03](phase_03/PHASE_03_CLOSEOUT.md) · [Cierre de Fase 04](phase_04/PHASE_04_CLOSEOUT.md) · [Cierre de Fase 05](phase_05/PHASE_05_INTEGRATION.md) · [Cierre de Fase 06](phase_06/PHASE_06_INTEGRATION.md) · [Cierre de Fase 07](phase_07/PHASE_07_INTEGRATION.md)
 
-La Fase 06 cerró con 2.4.1 Preview aceptada y su integración en `main` verificada. Las fases 07 a 11 mantienen su alcance estratégico. Los requisitos, la implementación y la calificación de cada fase comienzan con su autorización específica. Las fases cerradas conservan su evidencia. Una regresión concreta se trata en el ciclo de corrección que corresponda. [Decisiones de Fase 06](phase_06/DECISION_LOG.md) · [Calificación de 2.4.1](phase_06/ux_2_4_1/QUALIFICATION.md)
+La Fase 07 cerró con 2.5.1 Preview aceptada y su integración en `main` verificada. Las fases 08 a 11 mantienen su alcance estratégico. Los requisitos, la implementación y la calificación de cada fase comienzan con su autorización específica. Las fases cerradas conservan su evidencia. Una regresión concreta se trata en el ciclo de corrección que corresponda. [Aceptación de Fase 07](phase_07/ACCEPTANCE_DECISION.md) · [Calificación de 2.5.1](phase_07/PREVIEW_2_5_1.md)
 
 ## Dependencias científicas entre fases
 

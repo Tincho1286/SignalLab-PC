@@ -1,0 +1,48 @@
+{
+  "previous_main": "09938daa998b28b47ea51a1ab2f610ca66b53354",
+  "approved_develop": "23cff4a8ae289d060f60363a99e1ed04a4f331c1",
+  "candidate": "1a8d8bebf62bd6a7f43edc416053dd44c492d751",
+  "merge": "ee64d97cea717ffbf3d0b49285c61535679219f4",
+  "tree": "ec503cc2acb757764c10988a07b7069fc19952db",
+  "changed_paths_since_candidate": [
+    "CHANGELOG.md",
+    "README.md",
+    "docs/engineering/PROJECT_STATE.md",
+    "docs/engineering/phase_07/ACCEPTANCE_DECISION.md",
+    "docs/engineering/phase_07/PREVIEW_2_5_1.md",
+    "docs/engineering/phase_07/README.md",
+    "docs/engineering/phase_07/publication-2.5.1.json",
+    "docs/releases/README.md"
+  ],
+  "run_id": 46280721289,
+  "run_url": "https://github.com/Tincho1286/SignalLab-PC/actions/runs/46280721289",
+  "jobs": [
+    {
+      "name": "core-mathematics (ubuntu-22.04)",
+      "conclusion": "success",
+      "html_url": "https://github.com/Tincho1286/SignalLab-PC/actions/runs/46280721289/job/141402032729"
+    },
+    {
+      "name": "core-mathematics (windows-2022)",
+      "conclusion": "success",
+      "html_url": "https://github.com/Tincho1286/SignalLab-PC/actions/runs/46280721289/job/141402032892"
+    },
+    {
+      "name": "static-actions",
+      "conclusion": "success",
+      "html_url": "https://github.com/Tincho1286/SignalLab-PC/actions/runs/46280721289/job/141402032907"
+    },
+    {
+      "name": "workflow-integration (ubuntu-22.04)",
+      "conclusion": "success",
+      "html_url": "https://github.com/Tincho1286/SignalLab-PC/actions/runs/46280721289/job/141402033071"
+    },
+    {
+      "name": "workflow-integration (windows-2022)",
+      "conclusion": "success",
+      "html_url": "https://github.com/Tincho1286/SignalLab-PC/actions/runs/46280721289/job/141402033574"
+    }
+  ],
+  "stable": "2.0.0",
+  "preview": "2.5.1"
+}

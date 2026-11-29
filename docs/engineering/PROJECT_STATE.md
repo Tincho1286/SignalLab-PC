@@ -2,9 +2,9 @@
 
 ## Estado vigente
 
-**Fase 07** cuenta con 2.5.1 Preview calificada y aceptada. El propietario confirmó la presentación del formato IQ y la mejora de los cursores, y autorizó integrar `develop` en `main`. La línea Stable/LTS conserva 2.0.0. [Aceptación funcional](phase_07/ACCEPTANCE_DECISION.md) · [Revisión 2.5.1](phase_07/PREVIEW_2_5_1.md)
+**Fase 07** quedó cerrada e integrada en `main`. El merge `ee64d97` incorpora 2.5.1 Preview y pasó los controles posteriores en Windows y Ubuntu. La línea Stable/LTS conserva 2.0.0. [Cierre e integración](phase_07/PHASE_07_INTEGRATION.md) · [Revisión 2.5.1](phase_07/PREVIEW_2_5_1.md)
 
-El cierre técnico se registra tras verificar el merge en `main`. El inicio de Fase 08 requiere autorización independiente.
+La siguiente fase prevista es Fase 08, simulación de sistemas e ingeniería numérica. Su inicio requiere autorización independiente. [Roadmap](ROADMAP.md#fase-08--simulación-de-sistemas-e-ingeniería-numérica)
 
 ## Expedientes anteriores
 
