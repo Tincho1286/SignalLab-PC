@@ -1,0 +1,89 @@
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+import numpy as np
+from numpy.testing import assert_allclose
+import unittest
+
+from signallab_pc.realization_graph import Block,RealizationGraph,Wire
+from signallab_pc.realization_state import compile_realization
+from signallab_pc import session
+
+
+class GraphSimulationTests(unittest.TestCase):
+    def test_well_posed_algebraic_feedback_matches_the_gain(self):
+        nodes = (Block(1,'input',0,0),Block(2,'output',650,0),Block(3,'sum',200,0),
+                 Block(4,'gain',420,10,gain='1/2'))
+        wires = (Wire(1,3,target_port=1),Wire(3,2),Wire(3,4),Wire(4,3,target_port=2))
+        graph = RealizationGraph('analog',nodes,wires)
+        result = compile_realization(graph)
+        self.assertIsNone(result.direct_order)
+        self.assertGreater(result.instant_condition,1)
+        self.assertEqual(result.model.states,0)
+        assert_allclose(result.model.D,[[2/3]],atol=1e-12)
+        self.assertAlmostEqual(float(graph.transfer()),2/3)
+
+    def test_singular_and_near_singular_loops_are_refused(self):
+        wires = (Wire(1,3,target_port=1),Wire(3,2),Wire(3,4),Wire(4,3,target_port=2))
+        for gain,message in [('-1','singular'),('-1+1e-12','condicionado')]:
+            nodes = (Block(1,'input',0,0),Block(2,'output',650,0),Block(3,'sum',200,0),Block(4,'gain',420,10,gain=gain))
+            with self.subTest(gain=gain), self.assertRaisesRegex(ValueError,message):
+                compile_realization(RealizationGraph('analog',nodes,wires))
+
+    def test_dynamic_feedback_preserves_the_integrator_initial_state(self):
+        nodes = (Block(1,'input',0,0),Block(2,'output',650,0),Block(3,'sum',200,0),
+                 Block(4,'memory',420,10))
+        wires = (Wire(1,3,target_port=1),Wire(3,2),Wire(3,4),Wire(4,3,target_port=2))
+        compiled = compile_realization(RealizationGraph('analog',nodes,wires))
+        self.assertEqual(compiled.direct_order[0],4)
+        self.assertEqual(compiled.state_slices,{4:(0,1)})
+        time, output, states = compiled.model.simulate([0,0,0],step=.25,initial=compiled.initial({4:[2]}))
+        assert_allclose(states[:,0],2*np.exp(-time),atol=1e-12)
+        assert_allclose(output[:,0],-2*np.exp(-time),atol=1e-12)
+
+    def test_hidden_state_is_preserved_and_digital_clock_is_enforced(self):
+        nodes = (Block(1,'input',0,0),Block(2,'output',650,0),Block(3,'sum',200,0),
+                 Block(4,'transfer',420,10,formula='1/z',sample_period_s=.25),Block(5,'gain',490,0,gain='0'))
+        wires = (Wire(1,3,target_port=1),Wire(3,2),Wire(1,4),Wire(4,5),Wire(5,3,target_port=2))
+        graph = RealizationGraph.from_document(RealizationGraph('digital',nodes,wires).to_document())
+        compiled = compile_realization(graph)
+        self.assertEqual(compiled.model.dt,.25)
+        self.assertEqual(compiled.model.states,1)
+        time,y,x = compiled.model.simulate([2,3,4],initial=compiled.initial({4:[7]}))
+        assert_allclose(time,[0,.25,.5])
+        assert_allclose(y[:,0],[2,3,4])
+        assert_allclose(x[:,0],[7,2,3])
+        with self.assertRaisesRegex(ValueError,'relojes'):
+            compile_realization(graph,period_s=.5)
+
+    def test_cli_exports_a_valid_model_without_qt(self):
+        graph = RealizationGraph('analog',(Block(1,'input',0,0),Block(2,'output',650,0),
+                                             Block(3,'transfer',200,0,formula='2/(s+3)')),
+                                 (Wire(1,3),Wire(3,2)))
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder,'graph.json')
+            output = Path(folder,'compiled.json')
+            path.write_text(json.dumps(graph.to_document()),encoding='utf-8')
+            bootstrap = (
+                "import sys; from signallab_pc.__main__ import main; result=main(sys.argv[1:]); "
+                "assert not any(k.startswith(('PySide6','PyQt')) for k in sys.modules); raise SystemExit(result)"
+            )
+            run = subprocess.run([sys.executable,'-B','-X','utf8','-c',bootstrap,'realization',
+                                  '--diagram',str(path),'--output',str(output)],
+                                 capture_output=True,text=True,encoding='utf-8',timeout=30)
+            self.assertEqual(run.returncode,0,run.stderr)
+            receipt = json.loads(run.stdout)
+            project,_ = session.load(output)
+            model = project.get(receipt['model_id'])
+            frequencies = np.array([0,1,3])
+            assert_allclose(model.response(frequencies).ravel(),2/(3+1j*frequencies),atol=1e-12)
+            report = project.get(receipt['result_id'])
+            self.assertEqual(report['state_slices'],{'3':[0,1]})
+            self.assertEqual(report['diagram'],graph.to_document())
+
+
+if __name__ == '__main__':
+    unittest.main()

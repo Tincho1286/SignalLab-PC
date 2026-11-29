@@ -70,6 +70,8 @@ class SystemAnalysisPanel(QWidget):
         self.system_import=install_system_import(choose,window,self.set_system,self.choose)
         from .system_result_actions import SystemResultActions
         self.result_actions=SystemResultActions(window);self.result_actions.analysis.hide();self.result_actions.reuse_excluded={('system_analysis',0)}
+        self._calculated_diagram=None
+        self.result_actions.reuse_menu.aboutToShow.connect(self.add_diagram_reuse)
         self.export_button=self.result_actions.export_button;self.send_button=self.result_actions.reuse
         self.export_button.setText('Exportar sistema…');self.send_button.setText('Usar sistema en…')
         # Editing the draft keeps the last calculated result available. ResultState
@@ -236,6 +238,36 @@ class SystemAnalysisPanel(QWidget):
         self.diagram_input.set_graph(graph)
         self.definition_mode.setCurrentIndex(3)
         remember_period(self,None)
+    def add_diagram_reuse(self):
+        if self._calculated_diagram is not None:
+            self.result_actions.reuse_menu.addAction('Simular los estados internos del diagrama',self.simulate_diagram)
+    def simulate_diagram(self):
+        if self._calculated_diagram is None:return
+        from .realization_graph import RealizationGraph
+        from .realization_state import compile_realization,store_realization_model
+        from .workspaces import ROUTES
+        diagram,definition=self._calculated_diagram
+        try:
+            graph=RealizationGraph.from_document(diagram)
+            period=graph.sample_period_s
+            if graph.domain=='digital' and period is None:
+                from PySide6.QtWidgets import QInputDialog
+                from .scalar_expression import real_value
+                text,accepted=QInputDialog.getText(self,'Período de actualización','Período T (s)')
+                if not accepted:return
+                period=real_value(text)
+            def accepted(realization):
+                journal=getattr(self.window,'_result_journal',None)
+                receipt=store_realization_model(self.window.project,realization,parent=definition,
+                                                tool=journal.origin if journal is not None else None)
+                key=receipt['model_id']
+                register=getattr(self.window,'register_publication',None)
+                if register is not None:register(key,realization.model)
+                if journal is not None:journal.reported(realization,outputs_registered=True)
+                self.window.send_model(realization.model,key,ROUTES['state_space','simulation'])
+            self.window._run_operation('Compilando los estados del diagrama…',
+                                       lambda:compile_realization(graph,period_s=period),accepted)
+        except Exception as error:show_input_error(self,'Revisá el reloj del diagrama',error)
     def load_expression(self,expression,key=None,record=None,roc_spec=None):
         from copy import deepcopy
         from .transform_context import result_roc
@@ -380,6 +412,7 @@ class SystemAnalysisPanel(QWidget):
                 self.hide_previous_figures(hide_frequency=data is None)
                 definition=self.window.publish({'request':request,'result':exact},title='Definición algebraica del sistema',operation='Análisis numérico y algebraico',parents=[parent] if parent else [])
                 self._definition_id=definition;analytic=exact.get('model_kind') in ('expression','frequency')
+                self._calculated_diagram=(request['diagram'],definition) if mode==3 else None
                 self.set_definition_capabilities(not analytic)
                 self.system=None;self.analyzed_system=system;self.analysis_advance=0;self._roots_cache=None;self.realization_view.clear_result();self.result_tabs.setTabEnabled(2,False)
                 self.frequency_data=data;self.frequency_export.setEnabled(data is not None)

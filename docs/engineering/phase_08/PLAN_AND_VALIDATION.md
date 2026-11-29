@@ -40,3 +40,7 @@ Los oráculos de gradiente, Jacobiano, Hessiano y derivadas direccionales se obt
 ### Perfil inicial de búsqueda de raíces
 
 La aceptación numérica requiere un residuo explícito. El ancho del intervalo, el tamaño del paso y el estado del algoritmo se registran por separado. Se comprueban casos polinómicos y no lineales con raíz conocida, raíces múltiples, iteraciones que se estancan, cambios de signo debidos a discontinuidades y sistemas sin solución. Para oráculos bien condicionados se usa `rtol 1e-8` y `atol 1e-10`. Bisección y Brent requieren continuidad y un intervalo con cambio de signo o un extremo que satisfaga la tolerancia de residuo. El método híbrido para sistemas se limita inicialmente a 32 variables reales.
+
+### Compilación inicial de diagramas lineales
+
+La realización SISO histórica se compila a un único `StateModel` que conserva los estados de todos los bloques. El perfil admite hasta 128 bloques y 128 estados con un dominio y un reloj comunes. Se valida el orden topológico de dependencias instantáneas. Los lazos lineales se resuelven como `(I−DP)v = Cx+DQ·u` cuando el recíproco del condicionamiento supera `1e-10`. Un circuito singular o demasiado condicionado se informa por separado. Los oráculos incluyen una realimentación instantánea de ganancia cerrada conocida, una interconexión dinámica de primer orden y un estado autónomo ausente de la transferencia de estado cero. El perfil multitasa se valida en un incremento posterior.
