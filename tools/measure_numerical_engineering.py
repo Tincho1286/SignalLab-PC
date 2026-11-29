@@ -130,16 +130,23 @@ def ode(scale,ctx,folder):
 def pde(scale,ctx,folder):
     from signallab_pc.numerical_pde import evolve_field,solve_poisson
 
-    n=24*scale
+    n=32*scale
     samples=np.linspace(0,1,n+1)
     initial=np.sin(np.pi*samples)
-    values=evolve_field('heat',initial,length=1,coefficient=1,dt=.25/n**2,steps=n**2//4,
-                        record_every=n**2//4,context=ctx)
-    np.testing.assert_allclose(values.values[-1],initial*np.exp(-np.pi**2*values.time[-1]),atol=2e-4)
+    steps=n**2//4
+    values=evolve_field('heat',initial,length=1,coefficient=1,dt=.25/n**2,steps=steps,
+                        record_every=steps,context=ctx)
+    # The grid eigenvalue of the centered second difference gives the exact
+    # explicit-Euler amplification for this mode, independently of truncation.
+    decay=1-np.sin(np.pi/(2*n))**2
+    np.testing.assert_allclose(values.values[-1],initial*decay**steps,rtol=0,atol=2e-13)
+    continuum=initial*np.exp(-np.pi**2*values.time[-1])
+    error=float(np.max(abs(values.values[-1]-continuum)))
+    assert error<2e-4
     X,Y=np.meshgrid(samples,samples)
     field=solve_poisson(np.zeros((n+1,n+1)),X**2-Y**2,width=1,height=1,context=ctx)
     np.testing.assert_allclose(field.values,X**2-Y**2,atol=1e-12)
-    return {'spatial_nodes':n+1,'time_steps':n**2//4,'plane_nodes':(n+1)**2}
+    return {'spatial_nodes':n+1,'time_steps':steps,'plane_nodes':(n+1)**2,'continuum_max_error':error}
 
 
 def transforms(scale,ctx,folder):

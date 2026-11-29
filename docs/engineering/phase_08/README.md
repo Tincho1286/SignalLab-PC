@@ -4,6 +4,7 @@ La base de desarrollo es `d87ac10`, que registra el cierre de Fase 07 y desciend
 
 - [Auditoría inicial](AUDIT_AND_SCOPE.md)
 - [Plan de implementación y validación](PLAN_AND_VALIDATION.md)
+- [Referencias externas y límites](REFERENCE_ASSESSMENT.md)
 - [Trazabilidad](TRACEABILITY.md)
 - [Análisis y discretización de modelos de estado](STATE_MODELS.md)
 - [Álgebra lineal numérica](NUMERICAL_LINEAR_ALGEBRA.md)

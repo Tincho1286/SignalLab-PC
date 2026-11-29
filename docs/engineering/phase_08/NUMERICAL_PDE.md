@@ -31,3 +31,5 @@ Usá el JSON de `request.document()` con `python -m signallab_pc numerical --req
 ## Evidencia inicial en Windows
 
 Aprobaron 11 pruebas de motores, recorridos y regresiones numéricas. Los oráculos incluyen modos analíticos de calor y onda con tres refinamientos, conservación de masa con extremos aislados, una solución manufacturada de Poisson en rectángulo, un campo armónico lineal y rechazo por CFL o contorno incompatible. La CLI preservó ejes, dimensiones y procedencia sin cargar Qt. El Workbench verificó el cambio entre mapa estacionario y perfil temporal.
+
+El perfil de rendimiento de calor usa 32 y 64 intervalos para verificar también una exactitud absoluta frente a la solución continua de `2 × 10⁻⁴`. La malla preliminar de 24 intervalos acertaba el modo discreto a precisión de redondeo, con un error de truncamiento de `2,38 × 10⁻⁴`. El protocolo mide por separado el acuerdo con el factor exacto de la malla `1 − sen²(π/(2N))` por paso y el error frente al campo continuo.
