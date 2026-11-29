@@ -68,6 +68,19 @@ def _execute(args, context):
     return receipt
 
 
+def _stream(args, context):
+    from .multirate_application import RatePipelineRequest, process_rates, store_rates
+
+    if args.request.resolve() == args.output.resolve():
+        raise ValueError('Usá un archivo de salida distinto de la entrada.')
+    request=RatePipelineRequest.from_document(read_json(args.request,checkpoint=context.checkpoint))
+    project,workspace,source=load_input(args,context)
+    result=process_rates(source,request,context=context)
+    receipt=store_rates(project,source,result,source_id=args.record,context=context)
+    session.save(args.output,project,workspace,before_commit=context.checkpoint,checkpoint=context.checkpoint)
+    return receipt
+
+
 def main(argv):
     parser = ArgumentParser(prog='signallab-pc dsp')
     commands = parser.add_subparsers(dest='operation',required=True)
@@ -120,4 +133,8 @@ def main(argv):
     bands.add_argument('--request',type=Path,required=True,help='Solicitud de bandas en rad/muestra.')
     add_output_arguments(bands)
     bands.set_defaults(execute=_design)
+    stream = commands.add_parser('rate-stream',help='Procesar una cadena de etapas polifásicas y CIC.')
+    stream.add_argument('--request',type=Path,required=True,help='Plan de bloques y etapas en JSON.')
+    add_session_arguments(stream)
+    stream.set_defaults(execute=_stream)
     return run_command(parser,argv,None,'No se pudo completar la operación DSP')

@@ -19,6 +19,8 @@ from .system_result_actions import SystemResultActions
 from .filter_arithmetic import simulate,simulation_summary
 from .fixed_application import parse_rational, run_fixed, store_fixed
 from .fixed_controls import FixedControls
+from .fixed_filter import execute_filter, store_fixed_filter
+from .fixed_filter_controls import FixedFilterControls, STRUCTURE_LABELS
 from .fixed_quantization import MAX_PROFILES, MAX_VECTOR_WORD_BITS, QuantizationSpec, quantify, store_quantization
 from .result_summary import Section, Summary
 
@@ -69,13 +71,16 @@ class PrecisionPanel(QWidget):
         from .toolbox import LocalInput,ResultView
         self.simulation_box=QWidget();af=QFormLayout(self.simulation_box);af.setProperty('stackFields',True);af.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapAllRows)
         self.input=LocalInput('Entrada x[n]','discrete');self.input.bind_project(window);self.input.expression.setText('impulse(n)');af.addRow(self.input)
-        self.operation_rounding=QComboBox();self.operation_rounding.addItems(['Productos, sumas, salida y memorias','Sólo salida y memorias']);af.addRow('Dónde redondear',self.operation_rounding)
+        self.operation_rounding=QComboBox();self.operation_rounding.addItems(['Productos, sumas, salida y memorias','Sólo salida y memorias','Realización con formatos por etapa']);af.addRow('Cálculo y redondeo',self.operation_rounding)
         self.guard_bits=QLineEdit('4');af.addRow('Bits enteros extra en las sumas',self.guard_bits)
         self.overflow=QComboBox();self.overflow.addItems(['Saturación','Complemento a dos cíclico']);af.addRow('Desborde durante la ejecución',self.overflow)
         self.initial=QLineEdit('0');self.initial.setToolTip('Un valor inicial para todas las memorias o una lista d[0], d[1], … . En SOS: las dos memorias de la sección 1, las de la sección 2, etc. Se admiten pi, fracciones y complejos.');af.addRow('Memoria inicial · un valor o lista',self.initial)
-        self.tail=QLineEdit('64');af.addRow('Ceros agregados al final',self.tail);form.addRow(self.simulation_box)
+        self.tail=QLineEdit('64');af.addRow('Ceros agregados al final',self.tail)
+        self.fixed_filter_controls=FixedFilterControls();af.addRow(self.fixed_filter_controls)
+        form.addRow(self.simulation_box)
         self.exact_controls=FixedControls();form.addRow(self.exact_controls)
         self.fields={f'fixed_{name}': widget for name,widget in self.exact_controls.fields.items()}
+        self.fields.update({f'filter_{name}': widget for name,widget in self.fixed_filter_controls.fields.items()})
         self.quantization_box=QWidget();qf=QFormLayout(self.quantization_box);qf.setProperty('stackFields',True);qf.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapAllRows)
         self.quantization_input=LocalInput('Señal real x[n]','discrete');self.quantization_input.bind_project(window);qf.addRow(self.quantization_input)
         self.quantization_overflow=QComboBox()
@@ -126,6 +131,12 @@ class PrecisionPanel(QWidget):
         form.setRowVisible(self.exact_controls,exact)
         form.setRowVisible(self.quantization_unsigned,quantization);form.setRowVisible(self.quantization_box,quantization)
         self.simulation_box.setVisible(simulation);self.simulation_box.layout().setRowVisible(self.guard_bits,fixed and self.operation_rounding.currentIndex()==0);self.simulation_box.layout().setRowVisible(self.overflow,fixed)
+        self.operation_rounding.model().item(2).setEnabled(fixed)
+        if not fixed and self.operation_rounding.currentIndex()==2:self.operation_rounding.setCurrentIndex(0)
+        advanced=fixed and self.operation_rounding.currentIndex()==2
+        self.simulation_box.layout().setRowVisible(self.fixed_filter_controls,advanced)
+        self.simulation_box.layout().setRowVisible(self.overflow,fixed and not advanced)
+        self.fixed_filter_controls.setProperty('calculationInput',advanced and simulation)
         self.scope.setText('Elegí dónde aplicar el redondeo al filtrar.' if simulation else 'Este estudio mide el efecto de redondear los coeficientes.')
     def update_structure(self,*_):
         source=getattr(self,'_preserved_system',None)
@@ -308,6 +319,9 @@ class PrecisionPanel(QWidget):
             if study:
                 system=read_system(self);preserve=self.structure.currentIndex()==0;parent=self.parent_id
                 if study==2:
+                    if fixed and self.operation_rounding.currentIndex()==2:
+                        self.calculate_fixed_filter(system,encoding,preserve,snapshot)
+                        return
                     from .systems_panel import parse_list
                     source=self.input.read();input_parent=self.input.reference_id;initial=parse_list(self.initial.text());tail=integer_field(self.tail);guard=integer_field(self.guard_bits) if fixed and self.operation_rounding.currentIndex()==0 else 0;overflow='saturate' if self.overflow.currentIndex()==0 or not fixed else 'wrap';operations=self.operation_rounding.currentIndex()==0
                     job=lambda:simulate(system,source,encoding,preserve_sections=preserve,initial=initial,tail=tail,guard_bits=guard,overflow=overflow,operations=operations)
@@ -333,6 +347,101 @@ class PrecisionPanel(QWidget):
                 self.export.setText('Exportar comparación CSV…' if simulation else 'Exportar coeficientes CSV…' if is_system else 'Exportar representación JSON…');self.export.setEnabled(True);self.result_state.accept(snapshot)
             self.window._run_operation('Calculando efectos de precisión…',job,accept)
         except Exception as exc:show_input_error(self,'Revisá el formato o la entrada',exc)
+    def calculate_fixed_filter(self,system,base,preserve,snapshot):
+        from .operation_provenance import content_digest
+
+        request=self.fixed_filter_controls.request(base,self.initial,integer_field(self.tail,minimum=0),preserve)
+        source=self.input.read(register=False)
+        source_id,signature,source_parents=self.input.input_registration(source)
+        revision=self.input.source_revision
+        project=self.window.project
+        parent=self.parent_id
+        route=getattr(self.window,'current_operation',None)
+        tool={'title':route[0],'route':list(route)} if route else None
+
+        def accept(result):
+            if project is not self.window.project:return
+            system_id=parent
+            system_parents=()
+            if parent and content_digest(project.get(parent),lambda:None)!=result.source_hashes[0]:
+                system_id=None
+                system_parents=(parent,)
+            ids=store_fixed_filter(project,system,source,result,system_id=system_id,source_id=source_id,
+                                   system_parents=system_parents,source_parents=source_parents,tool=tool)
+            if self.input.source_revision==revision:self.input.remember_registration(ids['source_ids'][1],signature)
+            self.result_id=ids['result_id']
+            self.result=result.document()
+            self._show_fixed_filter(result,ids)
+            self.window.refresh_project()
+            self.result_state.accept(snapshot)
+
+        self.window._run_operation('Ejecutando la realización en punto fijo…',lambda:execute_filter(system,source,request),accept)
+
+    def _show_fixed_filter(self,result,ids):
+        import numpy as np
+        from .result_summary import number
+        from .signal_plot import configure_axis,plot_samples
+        from .theme_tokens import COLORS as C
+
+        self._quantization_selection.hide()
+        self.tabs.setCurrentIndex(0)
+        self.tabs.setTabVisible(1,True);self.tabs.setTabVisible(2,False)
+        self.tabs.setTabVisible(self.output_index,True);self.tabs.setTabText(self.output_index,'Valores de salida')
+        self.actions.set_result(result.quantized_system,ids['system_id']);self.actions.show()
+        self.output_view.show_content()
+        self.output_view.bind_action_result(result.output,[ids['signal_id']])
+        self.output_view.table_view.set_signals((result.output,));self.output_view.dft_axis.hide()
+        self.output_view.label.setText(f'{len(result.output.values):,} muestras')
+        self.output_view.views.setTabVisible(0,False);self.output_view.views.setTabVisible(self.output_view.table_index,True)
+        self.output_view.views.setCurrentIndex(self.output_view.table_index)
+        self.export.setText('Exportar códigos y estados JSON…');self.export.setEnabled(True)
+        document=self.result
+        cycle=document['cycle']
+        if cycle and cycle['nonzero_state']:
+            cycle_text=f"Ciclo confirmado de {cycle['period']} muestras a partir de una entrada nula desde n={cycle['zero_input_since']}."
+        elif cycle:
+            cycle_text='Los estados llegaron a cero con entrada nula.'
+        else:
+            cycle_text='El registro calculado no contiene una repetición de estado con entrada nula.'
+        metrics=[]
+        for name,title in [('total_error','Error total'),('arithmetic_error','Error por redondear durante la ejecución')]:
+            row=document[name]
+            metrics.append((title,f"{number(row['rms_error_over_scale'])} sobre escala {number(row['scale'])}" if row['compared'] else 'Sin referencia finita'))
+        sections=[Section('Realización',rows=[('Estructura',STRUCTURE_LABELS[result.request.structure]),
+                        ('Muestras',len(result.output.values)),('Estados',len(document['state_names'])),*metrics],
+                        paragraphs=[cycle_text]),
+                  Section('Conversión de coeficientes',paragraphs=[
+                      'La estabilidad que se informa corresponde a los polos de cada sección lineal. La repetición de estados se observa en la ejecución con los cuantizadores activos.'],
+                      rows=[(f"Sección {row['section']}",row['original_stability']+' → '+row['quantized_stability'])
+                            for row in document['linearized']['sections']])]
+        translated={'input':'Entrada','coefficient':'Coeficiente','product':'Producto','accumulator':'Acumulador',
+                    'state':'Estado','output':'Salida'}
+        affected=[row for row in document['conversions'] if row['overflows']]
+        sections.append(Section('Desbordes',rows=[
+            (f"S{row['section']} · {translated[row['boundary']]} {row['label']}".rstrip(),
+             f"{row['overflows']}"+(f" · primero en n={row['first_overflow']}" if row['first_overflow'] is not None else ' · al inicializar'))
+            for row in affected],paragraphs=[] if affected else ['Ningún desborde en el registro calculado.']))
+        self.report.set_readable(Summary('Realización en punto fijo',sections))
+        self.figure.clear();axes=self.figure.subplots(2,1,sharex=True)
+        indices=result.output.axis
+        stride=max(1,int(np.ceil(len(indices)/4096)));view=slice(None,None,stride)
+        for values,label,color in ((result.reference,'Referencia original',C['muted']),
+                                   (result.storage_reference,'Coeficientes y datos cuantizados',C['green']),
+                                   (result.output.values.real,'Realización',C['blue'])):
+            data=values[view];valid=np.isfinite(data)
+            if valid.any():plot_samples(axes[0],indices[view][valid],data[valid],discrete=True,label=label,color=color)
+        error_metric=document['arithmetic_error']
+        if error_metric['compared']:
+            data=result.storage_reference[view];valid=np.isfinite(data);scale=error_metric['scale']
+            plot_samples(axes[1],indices[view][valid],result.output.values.real[view][valid]/scale-data[valid]/scale,
+                         discrete=True,color=C['amber'])
+        axes[0].set_ylabel('Salida');axes[0].legend()
+        axes[1].set_ylabel('Error aritmético / S')
+        configure_axis(axes[1],discrete_index=True,label='Índice n (muestras)')
+        if stride>1:self.figure.suptitle(f'Vista temporal · una de cada {stride} muestras')
+        self.figure.set_layout_engine('constrained');self.canvas._signallab_has_plot_result=True;self.canvas.draw_idle()
+        refresh=getattr(self.canvas,'_signallab_plot_action_refresh',None)
+        if refresh:refresh()
     def calculate_exact(self,snapshot):
         request=self.exact_controls.request()
         project=self.window.project

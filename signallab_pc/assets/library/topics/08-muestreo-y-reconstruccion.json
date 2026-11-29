@@ -10,19 +10,27 @@
       "blocks": [
         [
           "Qué podés hacer",
-          "El cambio racional de tasa convierte una secuencia para que su nueva tasa sea Fs·L/M, usando un filtro para limitar aliasing."
+          "El cambio racional de tasa convierte una secuencia a Fs·L/M. Podés usar un FIR centrado sobre el registro, una realización polifásica causal por bloques, un CIC o varias etapas FIR."
         ],
         [
           "Cómo preparar el cálculo",
-          "Cargá la secuencia y los enteros positivos L y M. Elegí el filtro y el tratamiento de los extremos disponibles."
+          "Cargá una secuencia y su reloj. Ingresá L y M o indicá la tasa de salida. Para convertir por bloques, elegí su longitud y la fase de decimación. El máximo de fase es M−1. Para CIC, una de las dos tasas debe ser un múltiplo entero de la otra. En una cadena FIR ingresá las relaciones L/M en orden."
         ],
         [
           "Cómo interpretar la salida",
-          "La interpolación, el filtrado y la reducción se combinan para obtener la nueva secuencia. El informe conserva la relación entre las tasas."
+          "El FIR centrado compensa su retardo. Las variantes causales lo conservan e informan la tasa, el retardo y las operaciones de cada etapa. En CIC se indican la ganancia en continua, las memorias, el crecimiento de palabra y los desbordes modulares."
         ],
         [
           "Qué tener en cuenta",
           "Cambiar la tasa no agrega información que no estaba en la entrada. La extensión elegida puede afectar los valores cercanos a los extremos."
+        ],
+        [
+          "CIC y compensación",
+          "R es el factor entero de cambio, D es el retardo diferencial a la tasa baja y N es la cantidad de integradores y peines. Para decimar, la ganancia sin normalizar es (R·D) elevado a N. Para interpolar se divide por R. Podés conservar esa ganancia o normalizarla. La compensación FIR corrige la caída antes del primer nulo y se aplica a la tasa baja."
+        ],
+        [
+          "Ejemplo por bloques",
+          "Elegí CIC y poné L=1, M=4, tres etapas, retardo diferencial 1 y fase 0. Para una entrada constante unitaria se obtiene una salida unitaria después del transitorio si la normalización está activa. Probá 7 y 64 muestras por bloque. El resultado completo y los estados finales permanecen iguales para la misma entrada y configuración."
         ],
         [
           "Indeterminaciones y valores por continuidad",
@@ -235,6 +243,14 @@
         [
           "Medidas del registro",
           "El error es la muestra cuantizada menos la entrada escalada. El sesgo es su media y el error cuadrático medio es la media de su cuadrado. La SNR compara la potencia de la entrada escalada con la potencia del error. Si ambas son cero, la SNR queda indefinida. Para comprobar el cálculo, usá −0.125, 0.375, 0.625 y 1.125 en Q(1,2), con empate al par y saturación. Se obtienen los códigos 0, 2, 2 y 3, con un desborde y error cuadrático medio de 3/64. El histograma describe el registro observado. Para comparar distribuciones se normaliza por el mayor error absoluto de cada perfil."
+        ],
+        [
+          "Realización con formatos por etapa",
+          "En Filtrar con precisión finita, elegí Realización con formatos por etapa para comparar forma directa I, directa II o directa II transpuesta. Si H(z) contiene secciones de segundo orden, podés conservar su orden al ejecutar. La forma I guarda las entradas anteriores y luego las salidas anteriores. La forma II guarda los valores anteriores de su nodo interno. En la forma II transpuesta las memorias aparecen de adelante hacia atrás. Un valor inicial se aplica a todas las memorias o podés ingresar uno por estado, en orden de sección."
+        ],
+        [
+          "Localizar desbordes y ciclos límite",
+          "El formato base se usa en las etapas cuyos campos dejás vacíos en Opciones avanzadas. Podés convertir cada producto y cada suma, o conservar esos valores exactos hasta almacenar un estado o una salida. Para reproducir un ciclo, usá H(z)=1/(1+0.75 z⁻¹), entrada cero, forma directa II, Q(2,2) y estado inicial 1/4. Con esos valores el estado alterna entre −1/4 y 1/4. El filtro lineal tiene un polo de módulo 0.75. El informe describe por separado ese polo y el ciclo observado en la ejecución cuantizada."
         ],
         [
           "Respuesta, polos y escala de error",

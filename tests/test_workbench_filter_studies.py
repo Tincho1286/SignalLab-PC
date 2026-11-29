@@ -12,6 +12,26 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class FilterStudyWorkbenchContracts(DesktopSessionFixture):
+    def test_rate_selector_keeps_clock_and_report_for_causal_conversion(self):
+        window = self.window()
+        route = ROUTES['rational_resampling',0]
+        source = Signal([1,0,0,0,0,0,0,0],origin=-2,metadata={'sample_rate_hz':12000,'time_start_s':.1})
+        key = window.publish(source,operation='Registro para probar decimación por bloques')
+        window.send_signal(source,key,route)
+        panel = window.pages[route].panel
+        panel.implementation.setCurrentIndex(panel.implementation.findData('cic'))
+        panel.up.setText('1')
+        panel.down.setText('2')
+        panel.phase.setText('1')
+        panel.cic_stages.setText('2')
+        panel.blocks.setText('3')
+        window.calculate_active()
+        self.wait_for_calculation(window)
+        output = window.project.get(panel.result.result_ids[0])
+        np.testing.assert_array_equal(output.values.real,[.5,0,0,0])
+        self.assertAlmostEqual(output.metadata['time_start_s'],.1+1/12000)
+        self.assertIn('Ganancia en continua',panel.result.text.toPlainText())
+
     def test_fir_methods_share_the_existing_designer_and_reusable_result(self):
         window = self.window()
         route = ROUTES['systems',0]

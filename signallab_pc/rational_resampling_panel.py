@@ -13,14 +13,21 @@ class RationalResamplingPanel(QWidget):
         self.window=window;root=QHBoxLayout(self);controls=QWidget();layout=QVBoxLayout(controls)
         self.source=LocalInput('Señal de entrada');self.source.bind_project(window);layout.addWidget(self.source)
         form=QFormLayout();form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapAllRows);layout.addLayout(form)
+        self.implementation=QComboBox()
+        for label,key in [('FIR centrado · registro completo','offline'),('FIR polifásico · por bloques','polyphase'),
+                          ('CIC · por bloques','cic'),('FIR multietapa · por bloques','multistage')]:
+            self.implementation.addItem(label,key)
+        form.addRow('Realización',self.implementation)
         self.start=QLineEdit();self.start.setPlaceholderText('Opcional · sin origen físico');self.rate=QLineEdit('48000');self.up=QLineEdit('147');self.down=QLineEdit('160');self.width=QLineEdit('10');self.beta=QLineEdit('5')
         for label,field in [('Fs de entrada (muestras/s)',self.rate),('Tiempo de la primera muestra (s)',self.start),('Multiplicador L',self.up),('Divisor M',self.down)]:form.addRow(label,field)
         self.mode=QComboBox();self.mode.addItems(['Relación L/M','Frecuencia de salida']);form.insertRow(2,'Definir conversión',self.mode)
         self.target=QLineEdit('44100');form.insertRow(3,'Fs de salida deseada (muestras/s)',self.target)
         def mode_changed(*_):
-            target=self.mode.currentIndex()==1
+            single=self.implementation.currentData()!='multistage'
+            target=self.mode.currentIndex()==1 and single
+            form.setRowVisible(self.mode,single);self.mode.setProperty('calculationInput',single)
             form.setRowVisible(self.target,target);self.target.setProperty('calculationInput',target)
-            for field in (self.up,self.down):form.setRowVisible(field,not target);field.setProperty('calculationInput',not target)
+            for field in (self.up,self.down):form.setRowVisible(field,single and not target);field.setProperty('calculationInput',single and not target)
         self.mode.currentIndexChanged.connect(mode_changed);mode_changed()
         self.boundary=QComboBox();self.boundary.addItems(['Cero fuera del registro','Continuación lineal de los extremos'])
         self.override=QCheckBox('Reinterpretar el reloj con estos valores');form.addRow(self.override)
@@ -32,6 +39,41 @@ class RationalResamplingPanel(QWidget):
         settings.addRow('β de la ventana Kaiser',self.beta)
         settings.addRow('Fuera del registro',self.boundary)
         form.addRow(self.filter_settings)
+        self.blocks=QLineEdit('512');form.addRow('Muestras por bloque',self.blocks)
+        self.phase=QLineEdit('0');form.addRow('Fase en la rejilla rápida',self.phase)
+        self.ratios=QLineEdit('2/3, 3/4');form.addRow('Etapas L/M separadas por coma',self.ratios)
+        self.flush=QCheckBox('Incluir la cola del FIR cuando termina la entrada');self.flush.setChecked(True);form.addRow(self.flush)
+        self.cic_settings=FieldSection('Etapas, palabra y compensación del CIC')
+        cic=self.cic_settings.form
+        self.cic_stages=QLineEdit('3');self.differential=QLineEdit('1');self.cic_word=QLineEdit()
+        self.cic_word.setPlaceholderText('Vacío · acumulación entera exacta')
+        self.cic_fraction=QLineEdit('14')
+        for label,field in [('Integradores y peines',self.cic_stages),('Retardo diferencial',self.differential),
+                            ('Bits del acumulador modular',self.cic_word),('Bits fraccionarios de entrada',self.cic_fraction)]:
+            cic.addRow(label,field)
+        self.cic_normalize=QCheckBox('Normalizar ganancia en continua');self.cic_normalize.setChecked(True);cic.addRow(self.cic_normalize)
+        self.cic_compensate=QCheckBox('Compensar la caída del CIC con un FIR');cic.addRow(self.cic_compensate)
+        self.cic_pass=QLineEdit('0.4*pi');self.cic_stop=QLineEdit('0.7*pi');self.cic_taps=QLineEdit('63')
+        for title,field in [('Fin de paso a la tasa baja (rad/muestra)',self.cic_pass),
+                            ('Inicio de rechazo a la tasa baja (rad/muestra)',self.cic_stop),
+                            ('Coeficientes del compensador',self.cic_taps)]:cic.addRow(title,field)
+        form.addRow(self.cic_settings)
+
+        def update_implementation(*_):
+            method=self.implementation.currentData()
+            stream=method!='offline';is_cic=method=='cic'
+            compensation=is_cic and self.cic_compensate.isChecked()
+            for widget,shown in ((self.blocks,stream),(self.phase,stream and method!='multistage'),
+                                 (self.ratios,method=='multistage'),(self.filter_settings,not is_cic),
+                                 (self.flush,stream and (not is_cic or compensation)),(self.cic_settings,is_cic)):
+                form.setRowVisible(widget,shown);widget.setProperty('calculationInput',shown)
+            settings.setRowVisible(self.boundary,not stream);self.boundary.setProperty('calculationInput',not stream)
+            for field in (self.cic_pass,self.cic_stop,self.cic_taps):
+                cic.setRowVisible(field,compensation);field.setProperty('calculationInput',compensation)
+            mode_changed()
+
+        self.implementation.currentIndexChanged.connect(update_implementation)
+        self.cic_compensate.toggled.connect(update_implementation);update_implementation()
         self.calculate_button=QPushButton('Convertir tasa con filtro');self.calculate_button.setObjectName('primary');self.calculate_button.clicked.connect(self.calculate);layout.insertWidget(0,self.calculate_button)
         scroll=QScrollArea();scroll.setWidgetResizable(True);scroll.setWidget(controls);root.addWidget(scroll,1)
         self.result=ResultView();root.addWidget(self.result,2)
@@ -44,7 +86,10 @@ class RationalResamplingPanel(QWidget):
         from .input_clock import bind_clock
         from .result_state import ResultState
         form.addRow(bind_clock(self.source,self.rate,self.start,self.override,optional_start=True))
-        self.result_state=ResultState([self.rate,self.start,self.up,self.down,self.width,self.beta,self.boundary,self.override,self.mode,self.target],self.calculate_button,[self.source]);layout.insertWidget(1,self.result_state)
+        self.result_state=ResultState([self.rate,self.start,self.up,self.down,self.width,self.beta,self.boundary,self.override,self.mode,self.target,
+                                      self.implementation,self.phase,self.blocks,self.ratios,self.flush,self.cic_stages,self.differential,
+                                      self.cic_word,self.cic_fraction,self.cic_normalize,self.cic_compensate,self.cic_pass,self.cic_stop,
+                                      self.cic_taps],self.calculate_button,[self.source]);layout.insertWidget(1,self.result_state)
         from .operation_guides import bind_operation_help
         bind_operation_help(('rational_resampling', 0), self)
     def read_clock(self):
@@ -58,6 +103,9 @@ class RationalResamplingPanel(QWidget):
         except Exception as exc:QMessageBox.warning(self,'Reloj de entrada',str(exc))
     def calculate(self):
         try:
+            if self.implementation.currentData()!='offline':
+                self.calculate_stream()
+                return
             source,register_source=self.source.capture_input()
             override=self.override.isChecked()
             rate=real_field(self.rate) if override or source.metadata.get('sample_rate_hz') is None else None
@@ -81,3 +129,92 @@ class RationalResamplingPanel(QWidget):
             from .resampling_tools import convert
             self.window._run_operation('Convirtiendo tasa con filtro polifásico…',lambda:convert(source,up,down,target=target,**arguments),accept)
         except Exception as exc:show_input_error(self,'Revisá los parámetros',exc)
+
+    def calculate_stream(self):
+        import math
+        import re
+        from .cic import CICPlan,compensator
+        from .multirate_application import CICStage,RatePipelineRequest,process_rates,store_rates
+        from .multirate_stream import PolyphasePlan
+        from .precision import Encoding
+        from .project import encode
+        from .resampling_tools import rate_ratio
+        from .result_summary import Section,number,signal_summary
+        from .validation import invalid
+
+        source=self.source.read(register=False)
+        key,signature,parents=self.source.input_registration(source)
+        rate=source.metadata.get('sample_rate_hz')
+        start=source.metadata.get('time_start_s')
+        if self.override.isChecked() or rate is None:rate=real_field(self.rate,minimum=0,strict=True)
+        if self.start.text().strip() and (self.override.isChecked() or start is None):start=real_field(self.start)
+        clock=dict(source.metadata,sample_rate_hz=rate)
+        if start is not None:clock['time_start_s']=start
+        owned=source.copy_with(metadata=clock)
+        if key and encode(self.window.project.get(key))!=encode(owned):
+            parents=(key,);key=None
+        method=self.implementation.currentData()
+        if method=='multistage':
+            ratios=self.ratios.text().split(',')
+            if not 1<=len(ratios)<=8 or not all(re.fullmatch(r'\s*[0-9]{1,4}\s*/\s*[0-9]{1,4}\s*',value) for value in ratios):
+                invalid(self.ratios,'ingresá hasta ocho relaciones L/M.','Separá las etapas por coma.')
+            pairs=[tuple(map(int,value.split('/'))) for value in ratios]
+            phase=0
+        else:
+            if self.mode.currentIndex()==1:pairs=[rate_ratio(rate,self.target.text())]
+            else:pairs=[(integer_field(self.up,minimum=1),integer_field(self.down,minimum=1))]
+            phase=integer_field(self.phase,minimum=0)
+        stages=[]
+        if method=='cic':
+            (up,down),=pairs
+            divisor=math.gcd(up,down)
+            up,down=up//divisor,down//divisor
+            if min(up,down)!=1 or up==down:
+                invalid(self.up if self.mode.currentIndex()==0 else self.target,'el CIC usa interpolación o decimación entera.')
+            direction='decimate' if down>1 else 'interpolate'
+            word=integer_field(self.cic_word,minimum=2,maximum=256) if self.cic_word.text().strip() else None
+            plan=CICPlan(direction,max(up,down),integer_field(self.cic_stages,minimum=1,maximum=8),
+                         integer_field(self.differential,minimum=1,maximum=16),phase,word)
+            fractional=integer_field(self.cic_fraction,minimum=0,maximum=126)
+            stage=CICStage(plan,Encoding('fixed',2,fractional,'nearest_even'),self.cic_normalize.isChecked())
+            stages.append(stage)
+            if self.cic_compensate.isChecked():
+                fixed=compensator(plan,integer_field(self.cic_taps),real_field(self.cic_pass),real_field(self.cic_stop))
+                stages.insert(0 if direction=='interpolate' else 1,PolyphasePlan(1,1,tuple(fixed.b)))
+        else:
+            width=integer_field(self.width,minimum=1)
+            beta=real_field(self.beta,minimum=0)
+            stages=[PolyphasePlan.antialias(up,down,half_width=width,beta=beta,phase=phase) for up,down in pairs]
+        request=RatePipelineRequest(tuple(stages),integer_field(self.blocks,minimum=1),self.flush.isChecked())
+        snapshot=self.result_state.snapshot();project=self.window.project
+        revision=self.source.source_revision
+        route=getattr(self.window,'current_operation',None)
+        tool={'title':route[0],'route':list(route)} if route else None
+
+        def accept(result):
+            if project is not self.window.project:return
+            ids=store_rates(project,owned,result,source_id=key,source_parents=parents,tool=tool)
+            if self.source.source_revision==revision and encode(source)==encode(owned):
+                self.source.remember_registration(ids['source_id'],signature)
+            self.window.refresh_project()
+            self.result.show_result(result.output);self.result.bind_action_result(result.output,[ids['result_id']])
+            summary=signal_summary(result.output)
+            for index,row in enumerate(result.report['stages'],1):
+                details=[('Fs de entrada',number(row['input_rate_hz'])+' Hz'),('Fs de salida',number(row['output_rate_hz'])+' Hz'),
+                         ('Muestras de salida',row['output_samples']),('Operaciones por muestra',number(row['operations_per_output'])),
+                         ('Retardo de grupo',number(row['group_delay_seconds'])+' s' if row['group_delay_seconds'] is not None else 'Depende de la frecuencia')]
+                if row['kind']=='cic':
+                    details.extend([('Ganancia en continua',row['gain']),('Crecimiento teórico',str(row['growth_bits'])+' bits'),
+                                    ('Memoria de estados',row['state_words']),('Desbordes modulares',sum(row['wraps'].values()))])
+                else:details.append(('Memoria de estados',row['state_samples']))
+                summary.sections.append(Section(f'Etapa {index} · '+('CIC' if row['kind']=='cic' else 'FIR polifásico'),rows=details))
+            self.result.text.set_readable(summary)
+            system=result.filters[-1] if result.filters else None
+            self.result.views.setTabVisible(self.filter_index,system is not None)
+            self.filter_actions.set_result(system,ids['filter_ids'][-1] if system is not None else None)
+            if system is not None:
+                self.filter_view.clear_result(system)
+                self.filter_view.note.setText('Último FIR de la cadena, sobre su rejilla intermedia. El resultado causal conserva el retardo de las etapas.')
+            self.result_state.accept(snapshot)
+
+        self.window._run_operation('Convirtiendo tasa por bloques…',lambda:process_rates(owned,request),accept)
