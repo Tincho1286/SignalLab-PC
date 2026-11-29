@@ -33,6 +33,12 @@ def _execute(args, context):
         execution = run_state_simulation(model,sources,request,context=context)
         receipt = store_state_simulation(project,execution,model_id=args.record,source_ids=args.input,context=context)
         receipt['outputs'] = {str(index)+':'+family:list(values) for (index,family),values in receipt['outputs'].items()}
+    elif operation=='frequency':
+        from .state_frequency_application import StateFrequencyRequest,run_state_frequency,store_state_frequency
+
+        if args.input:raise ValueError('Los registros de entrada sólo se usan para simular.')
+        execution=run_state_frequency(model,StateFrequencyRequest.from_document(document),context=context)
+        receipt=store_state_frequency(project,execution,model_id=args.record,context=context)
     else:
         if args.input:
             raise ValueError('Los registros de entrada sólo se usan para simular.')

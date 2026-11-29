@@ -133,11 +133,13 @@ class StateSpacePanel(QWidget):
             self.simulation_results=StateSimulationResults(self,plot_bar)
         if action=='analysis':
             from .state_control_panel import StateControlPanel
+            from .state_reduction_panel import StateReductionPanel
             from .state_studies_panel import StateDiagnostics,StateStudy
             self.diagnostics=StateDiagnostics();self.result_tabs.addTab(self.diagnostics,'Controlabilidad / observabilidad')
             self.coordinate_study=StateStudy(window,'coordinates');self.result_tabs.addTab(self.coordinate_study,'Coordenadas')
             self.equilibrium_study=StateStudy(window,'equilibrium');self.result_tabs.addTab(self.equilibrium_study,'Equilibrio')
             self.control_design=StateControlPanel(window);self.result_tabs.addTab(self.control_design,'Control y observación')
+            self.reduction=StateReductionPanel(window);self.result_tabs.addTab(self.reduction,'Reducción')
         self.report.setPlainText('Completá el modelo y presioná '+labels[action]+'. Los resultados se guardan en la biblioteca.')
         empty=self.figure.add_subplot(111);empty.set_axis_off();empty.text(.5,.5,'El resultado aparecerá aquí',ha='center',va='center',color='#91a0b5',transform=empty.transAxes)
         tracked=[self.domain,self.step,*self.fields.values()]
@@ -217,7 +219,7 @@ class StateSpacePanel(QWidget):
             model=self.read_model();step=real_field(self.step) if self.action=='discretize' else model.dt
             if self.action=='discretize' and (not np.isfinite(step) or step<=0):raise ValueError('El periodo debe ser positivo y finito.')
             source_parent=self.model_parent
-            if self.action not in ('analysis','discretize','simulation'):
+            if self.action=='transfer':
                 model_id=self.window.publish(model,operation='Modelo de entrada: '+self.action,parents=[source_parent] if source_parent else [])
             def publish_execution(execution):
                 journal=getattr(self.window,'_result_journal',None)
@@ -235,6 +237,7 @@ class StateSpacePanel(QWidget):
                     data=execution.result
                     self.diagnostics.set_result(data['diagnostics']);self.coordinate_study.set_model(model,model_id);self.equilibrium_study.set_model(model,model_id)
                     self.control_design.set_model(model,model_id)
+                    self.reduction.set_model(model,model_id)
                     explanation=(['El modelo no tiene estados dinámicos.'] if model.states==0 else [
                         'El modelo es controlable.' if data['controllability_rank']==model.states else 'Hay estados que no se pueden alcanzar mediante las entradas.',
                         'El modelo es observable.' if data['observability_rank']==model.states else 'Hay estados que no se pueden distinguir mediante las salidas.'])
@@ -254,7 +257,7 @@ class StateSpacePanel(QWidget):
                     axis.axvline(0,color='#667b97');axis.axhline(0,color='#667b97');axis.set_aspect('equal',adjustable='datalim');axis.set_xlabel('Real');axis.set_ylabel('Imaginaria');axis.grid(alpha=.2);self.figure.tight_layout();self.canvas.draw_idle()
                 self.run('Analizando estados…',lambda:run_state(model,StateRequest('analysis')),accept)
             elif self.action=='simulation':self.simulate(model,source_parent)
-            elif self.action=='frequency':self.frequency(model,model_id)
+            elif self.action=='frequency':self.frequency(model,source_parent)
             elif self.action=='discretize':
                 method=self.method.currentData()
                 method_title=self.method.currentText()
@@ -335,35 +338,27 @@ class StateSpacePanel(QWidget):
         note=Section('Canal de la fórmula',rows=[('Canal',channel.name)])
         self.report.set_readable(Summary(summary.title,[note,*formulas,*summary.sections]))
 
-    def frequency(self,model,model_id):
+    def frequency(self,model,source_parent):
+        from .state_frequency_application import StateFrequencyRequest,run_state_frequency,store_state_frequency
+
         start,stop,count=real_field(self.w0),real_field(self.w1),integer_field(self.count)
-        if not np.isfinite([start,stop]).all() or stop<=start or count<2:raise ValueError('Indicá un intervalo creciente y al menos dos puntos.')
-        ensure_working_set(count*model.inputs*model.outputs,live_arrays=12);omega=np.linspace(start,stop,count);digital=model.dt is not None;units='rad/muestra' if digital else 'rad/s'
-        def accept(study):
-            response,singular=study
-            channels=[];names=[];missing=0
-            for out in range(model.outputs):
-                for inp in range(model.inputs):
-                    values=response[:,out,inp];finite=np.isfinite(values);missing+=int(np.count_nonzero(~finite))
-                    if finite.all():
-                        signal=Signal(values,start,(stop-start)/(count-1),units,f'H{out+1},{inp+1}','frequency','',{'operation':'state_space_frequency','system_domain':model.domain,'dt':model.dt,'convention':'C*(zI-A)^-1*B+D; z=exp(i*w)' if digital else 'C*(sI-A)^-1*B+D; s=i*Omega'})
-                        self.window.publish(signal,operation='Respuesta de canal MIMO',parents=[model_id])
-                    else:
-                        self.window.publish({'omega':omega.tolist(),'units':units,'response':[[float(v.real),float(v.imag)] if good else None for v,good in zip(values,finite)],'output':out+1,'input':inp+1,'scope':'null = singular o no representable'},title=f'H{out+1},{inp+1} con puntos no finitos',operation='Respuesta MIMO con singularidades',parents=[model_id])
-                    channels.append(values);names.append(f'y{out+1}/u{inp+1}')
-            self.result_tabs.setCurrentIndex(1)
-            self.model_actions.set_result(model,model_id)
-            self.set_channels(omega,channels,names,'ω (rad/muestra)' if digital else 'Ω (rad/s)',False)
-            self.draw_singular_values(omega,singular,units)
-            from .result_journal import snapshot
-            report=f'{model.outputs} × {model.inputs} canales · {count} frecuencias\nPuntos de canal no finitos: {missing}\n\nLa vista conjunta muestra hasta 16 canales. El selector permite ver cualquiera de ellos; el CSV incluye todos. Los puntos singulares se conservan como no disponibles. σ₁ es la máxima ganancia de la matriz para entradas de norma unitaria.'
-            self.report.setPlainText(report)
-            self.window.publish({'report':report,'calculated_data':{'omega':snapshot(omega,None),'units':units,
-                                                                   'singular_values':snapshot(singular,None)}},
-                                title='Ganancias por valores singulares',operation='Respuesta MIMO',parents=[model_id])
+        request=StateFrequencyRequest(start,stop,count,normalized=model.dt is not None)
+        project=self.window.project
+        def accept(execution):
+            if self.window.project is not project:return
             journal=getattr(self.window,'_result_journal',None)
-            if journal is not None:journal.reported(study,outputs_registered=True)
-        self.run('Calculando matriz de respuesta…',lambda:model.frequency_study(omega,normalized=digital),accept)
+            saved=store_state_frequency(project,execution,source_parent=source_parent,tool=journal.origin if journal is not None else None)
+            if journal is not None:journal.reported(execution,outputs_registered=True)
+            self.result_tabs.setCurrentIndex(1)
+            self.model_actions.set_result(execution.model,saved['model_id'])
+            channels=[execution.response[:,i,j] for i,j,_,_ in execution.channel_data]
+            names=[f'y{i+1}/u{j+1}' for i,j,_,_ in execution.channel_data]
+            self._plot_signals=[product if isinstance(product,Signal) else None for _,_,product,_ in execution.channel_data]
+            label='ω (rad/muestra)' if request.normalized else 'Ω (rad/s)'
+            self.set_channels(execution.omega,channels,names,label,False)
+            self.draw_singular_values(execution.omega,execution.singular_values,execution.units)
+            self.report.setPlainText(execution.document['report'])
+        self.run('Calculando matriz de respuesta…',lambda:run_state_frequency(model,request),accept)
 
     def draw_singular_values(self,omega,values,units):
         canvas=self.singular_canvas

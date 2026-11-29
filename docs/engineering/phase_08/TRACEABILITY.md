@@ -7,7 +7,7 @@
 | WP-02 | Compilador de grafos lineales de reloj común y cascadas multitasa con puertos y relojes tipados. | [Simulación de diagramas](REALIZATION_SIMULATION.md) · [Cascadas con relojes racionales](MULTIRATE.md). Los lazos acreditados corresponden a reloj común. |
 | WP-03 | Nyquist, Nichols, retardo al cruce, refinamiento de cruces agrupados y métricas temporales. | [Análisis de lazo](LTI_FREQUENCY.md). Pendiente la calificación acumulativa. |
 | WP-04 | LQR, asignación de polos, observación nominal, continuación de raíces y sensibilidad en lazo SISO. | [Diseño de control y observación](STATE_MODELS.md#asignación-de-polos-y-observador) · [Estudios de lazo](LTI_FREQUENCY.md#lazo-de-control). Pendientes la comparación de diseños y el estudio de incertidumbre parametrizada. |
-| WP-05 | PBH, FOH, diseño LQR y asignación de polos, observadores y valores singulares de la respuesta MIMO. | [Modelos de estado](STATE_MODELS.md). Pendientes la paridad de CLI para los valores singulares y la evaluación de reducción. |
+| WP-05 | PBH, FOH, asignación, observadores, LQR, estudio MIMO y truncamiento balanceado con paridad de interfaces. | [Modelos de estado](STATE_MODELS.md). Calificación acumulativa pendiente. |
 | WP-06 | Primer recorrido validado en Windows. | [Álgebra lineal numérica](NUMERICAL_LINEAR_ALGEBRA.md). Incluye factorizaciones, diagnósticos, sistemas, ajuste, autovalores y espacio nulo. Pendiente la calificación acumulativa. |
 | WP-07–08 | Derivación, cuadratura y ecuaciones numéricas validadas inicialmente en Windows. | [Métodos numéricos](NUMERICAL_METHODS.md). Pendientes los incrementos simbólicos de CAS y la calificación acumulativa. |
 | WP-09 | Interpolación y ajuste probados inicialmente en Windows. | [Interpolación](INTERPOLATION.md). |

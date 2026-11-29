@@ -100,6 +100,10 @@
           "En Control y observación, ingresá un polo por estado. Incluí ambos conjugados si hay polos complejos. Para estabilizar el modelo se eligen polos con parte real negativa en continuo o dentro del círculo unitario en discreto. El informe compara los polos solicitados con los calculados y presenta la ganancia K o L. El observador se puede simular cargando primero las señales que se aplicaron a las entradas de la planta y luego sus salidas medidas. Las salidas del observador son los estados estimados."
         ],
         [
+          "Reducir el número de estados",
+          "En Reducción, ingresá un orden menor al original. El método balanceado identifica qué direcciones aportan más al comportamiento entre entrada y salida de un modelo estable. Revisá los valores de Hankel y la cota de error teórica desde reposo. Podés reutilizar el modelo reducido para contrastar sus respuestas temporales y frecuenciales con las del original."
+        ],
+        [
           "Indeterminaciones y valores por continuidad",
           {
             "ref": "indeterminaciones-y-valores-por-continuidad-96a71885"
