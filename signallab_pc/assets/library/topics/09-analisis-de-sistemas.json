@@ -29,6 +29,10 @@
           "Respuesta en frecuencia evalúa el sistema sobre el eje imaginario de s o el círculo unitario de z. Podés ver módulo y fase o las partes real e imaginaria. Transferencia muestra H en el plano complejo, con la altura de cada superficie dada por una de esas componentes."
         ],
         [
+          "Nyquist, Nichols y retardo",
+          "Nyquist dibuja la parte real e imaginaria de la respuesta evaluada y marca el punto crítico −1. Nichols muestra fase en grados y módulo en decibelios. Los dos usan el intervalo ingresado y dejan huecos donde faltan datos. Con los márgenes de lazo abierto activados, el informe indica cuánto retardo adicional rota cada cruce de ganancia hasta −1. Esa medición no sustituye la verificación de estabilidad del lazo cerrado."
+        ],
+        [
           "Qué tener en cuenta",
           "La región de convergencia determina si la evaluación sobre la frontera de Fourier representa una respuesta en frecuencia. La misma fórmula puede corresponder a señales con soportes distintos. Para clasificar la estabilidad entrada–salida se cancelan los factores exactamente comunes y se evalúan numéricamente los polos que quedan. La estabilidad interna de una realización requiere estudiar también los modos que desaparecen al cancelar."
         ],

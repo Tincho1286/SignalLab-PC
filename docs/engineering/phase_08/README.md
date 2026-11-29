@@ -10,5 +10,6 @@ La base de desarrollo es `d87ac10`, que registra el cierre de Fase 07 y desciend
 - [Integración numérica de EDO](NUMERICAL_ODE.md)
 - [Derivación, integración y ecuaciones numéricas](NUMERICAL_METHODS.md)
 - [Simulación de diagramas lineales](REALIZATION_SIMULATION.md)
+- [Análisis de lazo en frecuencia](LTI_FREQUENCY.md)
 
 El cierre técnico requiere un SHA limpio con un Quality Gate acumulativo aprobado en Windows y Linux. La publicación de la Preview está autorizada al cumplir el Gate. La aceptación funcional y el merge corresponden a decisiones posteriores del propietario. La línea Stable/LTS conserva 2.0.0.

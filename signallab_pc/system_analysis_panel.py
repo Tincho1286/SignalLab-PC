@@ -108,6 +108,15 @@ class SystemAnalysisPanel(QWidget):
         self.measurements=FrequencyMeasurementsPanel(window);self.measurements_index=self.result_tabs.addTab(self.measurements,'Medidas de frecuencia');self.result_tabs.setTabVisible(self.measurements_index,False)
         for index,title in ((0,'Resumen'),(1,'Frecuencia'),(2,'Polos y ceros'),(3,'Realización'),(self.transfer_index,'Transferencia'),(self.measurements_index,'Medidas')):
             self.result_tabs.setTabToolTip(index,self.result_tabs.tabText(index));self.result_tabs.setTabText(index,title)
+        self.loop_figures={}
+        for mode,title in (('nyquist','Nyquist'),('nichols','Nichols')):
+            page=QWidget();box=QVBoxLayout(page)
+            chart=FigureCanvasQTAgg(Figure(figsize=(7,4)))
+            box.addWidget(NavigationToolbar2QT(chart,self));box.addWidget(chart,1)
+            index=self.result_tabs.addTab(page,title)
+            self.result_tabs.setTabVisible(index,False)
+            chart._signallab_prepare_plot=lambda present,key=mode:self.prepare_loop_figure(key,present)
+            self.loop_figures[mode]=(index,chart)
         def update_roc(*_):
             digital=self.domain.currentIndex()==1
             labels=['Secuencia derecha · exterior a polos','Secuencia izquierda · interior a polos','Anillo que contiene un radio','ROC no especificada'] if digital else ['A la derecha de todos los polos','A la izquierda de todos los polos','Franja que contiene una línea σ','ROC no especificada']
@@ -132,6 +141,7 @@ class SystemAnalysisPanel(QWidget):
         self.report.set_readable(transfer_summary(system));self.result_state.accept(self.result_state.snapshot())
         self.result_state.setText('Plano del filtro copiado. Analizar sistema calcula también su respuesta en frecuencia.')
         self.result_actions.set_result(self.system,self.input_id);self.result_actions.setEnabled(True)
+        self._calculated_diagram=None
         self.result_tabs.setTabVisible(self.transfer_index,True)
         self.show_poles_zeros()
     def _result_tab_changed(self,index):
@@ -143,6 +153,33 @@ class SystemAnalysisPanel(QWidget):
         elif index==self.transfer_index:
             from .plot_view import enlarge_plot
             self.prepare_transfer_figure(lambda: enlarge_plot(self.transfer_view.canvas, self.transfer_view))
+        else:
+            for representation,(position,canvas) in self.loop_figures.items():
+                if index==position:
+                    from .plot_view import enlarge_plot
+                    self.prepare_loop_figure(representation,lambda:enlarge_plot(canvas,self))
+                    break
+
+    def prepare_loop_figure(self,representation,present):
+        data=self.frequency_data
+        if data is None:return
+        _,canvas=self.loop_figures[representation]
+        if getattr(canvas,'_drawn_loop_data',None) is not data:
+            from .frequency_analysis import loop_coordinates
+            x,y=loop_coordinates(data,representation)
+            canvas.figure.clear();axis=canvas.figure.add_subplot(111)
+            axis.plot(x,y,label='Intervalo evaluado')
+            if representation=='nyquist':
+                marker,=axis.plot([-1],[0],marker='x',linestyle='None',label='Punto crítico −1')
+                marker._signallab_reference=True
+                axis.set(xlabel='Parte real',ylabel='Parte imaginaria')
+                axis.set_aspect('equal',adjustable='datalim')
+            else:
+                axis.set(xlabel='Fase (°)',ylabel='Módulo (dB)')
+                axis.axhline(0,color='#667b97',linestyle=':')._signallab_reference=True
+            axis.legend();axis.grid(alpha=.2);canvas.figure.tight_layout();canvas.draw_idle()
+            canvas._drawn_loop_data=data
+        present()
 
     def prepare_transfer_figure(self, present):
         if self.analyzed_system is not None:
@@ -153,6 +190,8 @@ class SystemAnalysisPanel(QWidget):
         from .plot_view import hide_plot
         for view in (self.roots_view, self.transfer_view):
             hide_plot(view.canvas)
+        for index,canvas in self.loop_figures.values():
+            hide_plot(canvas);self.result_tabs.setTabVisible(index,False)
         if hide_frequency:
             hide_plot(self.canvas)
     def show_realization(self):
@@ -416,6 +455,8 @@ class SystemAnalysisPanel(QWidget):
                 self.set_definition_capabilities(not analytic)
                 self.system=None;self.analyzed_system=system;self.analysis_advance=0;self._roots_cache=None;self.realization_view.clear_result();self.result_tabs.setTabEnabled(2,False)
                 self.frequency_data=data;self.frequency_export.setEnabled(data is not None)
+                for index,_ in self.loop_figures.values():
+                    self.result_tabs.setTabVisible(index,data is not None)
                 if system is not None:
                     self.system=system
                     if self.system is not None:self.input_id=self.window.publish(system,operation='Aproximación numérica de la definición',parents=[definition])
