@@ -338,7 +338,8 @@ jobs:
       matrix:
         os: [ubuntu-22.04, windows-2022]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: ${{ (inputs.phase_05 || inputs.phase_06 || inputs.phase_07 || inputs.phase_08) && matrix.os == 'windows-2022' && 65 || 45 }}
+    # Phase 08 adds the numerical science and packaging checks after the full suite.
+    timeout-minutes: ${{ inputs.phase_08 && (matrix.os == 'windows-2022' && 80 || 65) || (inputs.phase_05 || inputs.phase_06 || inputs.phase_07) && matrix.os == 'windows-2022' && 65 || 45 }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
