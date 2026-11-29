@@ -1,0 +1,80 @@
+{
+  "candidate": "05ae5e238908b9bfba948a27f8123835b4d01104",
+  "approved_develop": "a957cc945aa60122f09a8eb6dc34c2d646e702c6",
+  "previous_main": "10fe3f218de2cdf183a4cc282ebd54aed403a981",
+  "merge": "d8ab22bad1c7f777ac2646dc28b555b1b84536d7",
+  "tree": "79cb1b79ee28743c956d8dc825ecdd88b172186a",
+  "run_id": 46212844857,
+  "html_url": "https://github.com/Tincho1286/SignalLab-PC/actions/runs/46212844857",
+  "conclusion": "success",
+  "jobs": [
+    {
+      "id": 141190184847,
+      "name": "core-mathematics (ubuntu-22.04)",
+      "conclusion": "success",
+      "html_url": "https://github.com/Tincho1286/SignalLab-PC/actions/runs/46212844857/job/141190184847",
+      "started_at": "2026-11-29T01:48:16Z",
+      "completed_at": "2026-11-29T01:51:30Z"
+    },
+    {
+      "id": 141190184726,
+      "name": "core-mathematics (windows-2022)",
+      "conclusion": "success",
+      "html_url": "https://github.com/Tincho1286/SignalLab-PC/actions/runs/46212844857/job/141190184726",
+      "started_at": "2026-11-29T01:48:17Z",
+      "completed_at": "2026-11-29T01:51:38Z"
+    },
+    {
+      "id": 141190184568,
+      "name": "static-actions",
+      "conclusion": "success",
+      "html_url": "https://github.com/Tincho1286/SignalLab-PC/actions/runs/46212844857/job/141190184568",
+      "started_at": "2026-11-29T01:48:16Z",
+      "completed_at": "2026-11-29T01:48:31Z"
+    },
+    {
+      "id": 141190184742,
+      "name": "workflow-integration (ubuntu-22.04)",
+      "conclusion": "success",
+      "html_url": "https://github.com/Tincho1286/SignalLab-PC/actions/runs/46212844857/job/141190184742",
+      "started_at": "2026-11-29T01:48:16Z",
+      "completed_at": "2026-11-29T01:55:05Z"
+    },
+    {
+      "id": 141190184804,
+      "name": "workflow-integration (windows-2022)",
+      "conclusion": "success",
+      "html_url": "https://github.com/Tincho1286/SignalLab-PC/actions/runs/46212844857/job/141190184804",
+      "started_at": "2026-11-29T01:48:17Z",
+      "completed_at": "2026-11-29T01:56:35Z"
+    }
+  ],
+  "changed_paths_since_candidate": [
+    "CHANGELOG.md",
+    "README.md",
+    "docs/engineering/PROJECT_STATE.md",
+    "docs/engineering/ROADMAP.md",
+    "docs/engineering/phase_06/DECISION_LOG.md",
+    "docs/engineering/phase_06/README.md",
+    "docs/engineering/phase_06/ux_2_4_1/QUALIFICATION.md",
+    "docs/engineering/phase_06/ux_2_4_1/README.md",
+    "docs/engineering/phase_06/ux_2_4_1/TRACEABILITY.md",
+    "docs/engineering/phase_06/ux_2_4_1/evidence/candidate/identity.json",
+    "docs/engineering/phase_06/ux_2_4_1/evidence/candidate/line-reflection.png",
+    "docs/engineering/phase_06/ux_2_4_1/evidence/candidate/line-smith.png",
+    "docs/engineering/phase_06/ux_2_4_1/evidence/candidate/line-vswr.png",
+    "docs/engineering/phase_06/ux_2_4_1/evidence/candidate/network-editor.png",
+    "docs/engineering/phase_06/ux_2_4_1/evidence/candidate/network-help.png",
+    "docs/engineering/phase_06/ux_2_4_1/evidence/candidate/network-result.png",
+    "docs/engineering/phase_06/ux_2_4_1/evidence/inventory-comparison.json",
+    "docs/engineering/phase_06/ux_2_4_1/evidence/publication.json",
+    "docs/engineering/phase_06/ux_2_4_1/evidence/verified-build.json",
+    "docs/releases/README.md",
+    "docs/releases/catalog.json",
+    "docs/releases/index.json",
+    "docs/releases/v2.4.1.md",
+    "docs/roadmap.md"
+  ],
+  "stable": "v2.0.0",
+  "preview": "v2.4.1"
+}

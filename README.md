@@ -62,7 +62,7 @@ El laboratorio estadístico de la Preview ofrece generación, inferencia y exper
 
 El laboratorio RF de la Preview reúne redes multipuerto, líneas, adaptación, enlace y ruido. Los mismos modelos usan Touchstone y se pueden analizar desde el escritorio, Python o la consola. [Laboratorio RF](docs/engineering/phase_06/README.md) · [Ejemplos de cálculo](docs/engineering/phase_06/RF_API_EXAMPLES.md)
 
-La revisión de interfaz en `develop` incorpora edición de matrices por frecuencia, ayuda contextual y ejemplos con resultados comprobables. [Expediente de la revisión](docs/engineering/phase_06/ux_2_4_1/README.md)
+La 2.4.1 Preview incorpora edición de matrices por frecuencia, ayuda contextual y ejemplos con resultados comprobables. [Expediente de la revisión](docs/engineering/phase_06/ux_2_4_1/README.md)
 
 Si encontrás un problema, incluí la versión de SignalLab, los datos de entrada y el resultado esperado. [Informar un problema](https://github.com/Tincho1286/SignalLab-PC/issues/new/choose) · [Cómo contribuir](CONTRIBUTING.md)
 

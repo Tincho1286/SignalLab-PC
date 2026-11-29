@@ -2,11 +2,13 @@
 
 ## Estado vigente
 
-**Fase 06** cuenta con 2.4.1 Preview calificada y aceptada. La integración en `main` fue autorizada. La línea Stable/LTS conserva 2.0.0. [Decisiones de Fase 06](phase_06/DECISION_LOG.md) · [Calificación de 2.4.1](phase_06/ux_2_4_1/QUALIFICATION.md)
+**Fase 06** quedó cerrada e integrada en `main`. El merge `d8ab22b` incorpora 2.4.1 Preview y aprobó los controles posteriores en Windows y Ubuntu. La línea Stable/LTS conserva 2.0.0. [Cierre de Fase 06](phase_06/PHASE_06_INTEGRATION.md) · [Calificación de 2.4.1](phase_06/ux_2_4_1/QUALIFICATION.md)
 
-**Fase 05** es la última fase aceptada e integrada. La revisión `9474626` aprobó los controles en Windows y Ubuntu tras integrar 2.3.1 Preview. La línea Stable/LTS conserva 2.0.0. [Cierre de Fase 05](phase_05/PHASE_05_INTEGRATION.md) · [Roadmap](ROADMAP.md)
+La siguiente fase prevista es **Fase 07**, punto fijo y DSP embebido. Su inicio requiere autorización propia. [Roadmap](ROADMAP.md#fase-07--punto-fijo-y-dsp-embebido)
 
 ## Expedientes anteriores
+
+**Fase 05** cerrada e integrada en `main`. El merge `9474626` aprobó los controles en Windows y Ubuntu tras integrar 2.3.1 Preview. [Cierre de Fase 05](phase_05/PHASE_05_INTEGRATION.md)
 
 **Fase 04 cerrada e integrada en `main` el 27 de noviembre de 2026.** La integración aprobada es `0c9e3bc`. Contiene el código del release 2.2.1 Preview, construido y validado en Windows y Ubuntu desde `08cd1bc`. Los controles posteriores al merge también aprobaron en ambos sistemas. [Expediente de cierre](phase_04/PHASE_04_CLOSEOUT.md) · [Matriz del candidato](https://github.com/Tincho1286/SignalLab-PC/actions/runs/45923696053/attempts/2) · [Controles del merge](https://github.com/Tincho1286/SignalLab-PC/actions/runs/45994467778)
 
