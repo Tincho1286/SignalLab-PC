@@ -13,3 +13,5 @@ Fase autorizada en `develop` para la familia 2.4.x. **[2.4.0 Preview](https://gi
 La fase califica la implementación y publica el candidato en Preview. La aceptación funcional, la integración y la autorización de Fase 07 son decisiones posteriores del propietario. [Política de entregas](../RELEASE_POLICY.md)
 
 [Entrega técnica](PHASE_06_CLOSEOUT.md) · [Quality Gate](QUALITY_GATE_REPORT.md) · [Protocolo de revisión](FUNCTIONAL_ACCEPTANCE.md)
+
+**2.4.1 Preview** incorpora la revisión de usabilidad y ayuda integrada de Fase 06. [Expediente](ux_2_4_1/README.md) · [Descargas](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.4.1)

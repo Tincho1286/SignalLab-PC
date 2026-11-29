@@ -2,7 +2,7 @@
 
 ## Estado vigente
 
-**Fase 06** quedó calificada y publicada en 2.4.0 Preview desde `develop`. La aceptación funcional y la autorización de integración siguen pendientes. [Entrega](phase_06/PHASE_06_CLOSEOUT.md) · [Quality Gate](phase_06/QUALITY_GATE_REPORT.md)
+**Fase 06** cuenta con 2.4.1 Preview publicada desde `develop`, incluida la revisión de interfaz y ayuda científica. La aceptación funcional y la autorización de integración siguen pendientes. [Calificación de 2.4.1](phase_06/ux_2_4_1/QUALIFICATION.md) · [Entrega de 2.4.0](phase_06/PHASE_06_CLOSEOUT.md)
 
 **Fase 05** es la última fase aceptada e integrada. La revisión `9474626` aprobó los controles en Windows y Ubuntu tras integrar 2.3.1 Preview. La línea Stable/LTS conserva 2.0.0. [Cierre de Fase 05](phase_05/PHASE_05_INTEGRATION.md) · [Roadmap](ROADMAP.md)
 

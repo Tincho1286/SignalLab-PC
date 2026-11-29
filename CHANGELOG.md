@@ -2,6 +2,12 @@
 
 La versión LTS es la [2.0.0](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.0.0). Los objetivos pendientes se consultan en la [hoja de ruta](docs/roadmap.md).
 
+## 2.4.1 · Preview
+
+La edición de redes RF incorpora matrices por frecuencia. La Biblioteca agrega ayuda contextual y ejemplos que se pueden cargar desde el Workbench. También se corrigen las figuras de reflexión, VSWR, ruido y dispositivos.
+
+[Novedades y descargas](docs/releases/v2.4.1.md)
+
 ## 2.4.0 · Preview
 
 El laboratorio RF permite analizar redes multipuerto, líneas, adaptación, ruido de recepción y dispositivos con un modelo cúbico. La versión integra Touchstone con proyectos, añade filtros Bessel al diseñador analógico y amplía Fourier con Zoom FFT, Chirp-Z y ventanas parametrizadas.

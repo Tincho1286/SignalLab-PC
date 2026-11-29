@@ -1,0 +1,13 @@
+{
+  "commit": "05ae5e238908b9bfba948a27f8123835b4d01104",
+  "graphics": "windows",
+  "clean": true,
+  "files": [
+    "line-reflection.png",
+    "line-smith.png",
+    "line-vswr.png",
+    "network-editor.png",
+    "network-help.png",
+    "network-result.png"
+  ]
+}
