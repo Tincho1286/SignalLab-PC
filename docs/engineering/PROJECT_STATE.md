@@ -2,7 +2,7 @@
 
 ## Estado vigente
 
-**Fase 07** está disponible en **2.5.0 Preview** desde `develop`. El candidato `69043eb` aprobó la matriz acumulativa en Windows y Ubuntu. La revisión funcional del propietario sigue pendiente. La línea Stable/LTS conserva 2.0.0. [Entrega de Fase 07](phase_07/DELIVERY.md) · [Guía de aceptación](phase_07/ACCEPTANCE.md)
+**Fase 07** está disponible en **2.5.1 Preview** desde `develop`. El candidato `1a8d8be` incorpora la notación IQ y mejora el movimiento de los cursores. Aprobó la matriz acumulativa en Windows y Ubuntu. La revisión funcional de esta versión sigue pendiente. La línea Stable/LTS conserva 2.0.0. [Entrega inicial](phase_07/DELIVERY.md) · [Revisión 2.5.1](phase_07/PREVIEW_2_5_1.md) · [Guía de aceptación](phase_07/ACCEPTANCE.md)
 
 El siguiente hito de Fase 07 es la aceptación funcional. Una integración a `main` y el inicio de Fase 08 requieren autorización expresa.
 
