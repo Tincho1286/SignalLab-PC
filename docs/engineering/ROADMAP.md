@@ -21,7 +21,7 @@ SignalLab amplía sus dominios científicos y moderniza las herramientas de señ
 
 La Fase 02A corresponde al piloto DFT que el expediente histórico identifica como Fase 02. Las fases 03, 04 y 05 están cerradas e integradas. Stable/LTS 2.0.x conserva su línea de mantenimiento desde `v2.0.0`. [Piloto DFT](PHASE_02_DFT_PILOT.md) · [Cierre de Fase 02C](phase_02c/validation/QUALITY_GATE_REPORT.md) · [Cierre de Fase 03](phase_03/PHASE_03_CLOSEOUT.md) · [Cierre de Fase 04](phase_04/PHASE_04_CLOSEOUT.md) · [Cierre de Fase 05](phase_05/PHASE_05_INTEGRATION.md)
 
-La Fase 06 está calificada en 2.4.0 Preview. La aceptación funcional y la integración en `main` siguen pendientes. Las fases 07 a 11 mantienen su alcance estratégico sujeto a autorización. [Entrega de Fase 06](phase_06/PHASE_06_CLOSEOUT.md) Los requisitos, la implementación y la calificación de cada fase comienzan con su autorización específica. Las fases cerradas conservan su evidencia. Una regresión concreta se trata en el ciclo de corrección que corresponda. [Dictamen](STRATEGIC_REVIEW_POST_PHASE_05.md#dictamen-de-preparación-para-fase-06)
+La Fase 06 está calificada en 2.4.1 Preview y cuenta con aceptación funcional y autorización para integrarse en `main`. Las fases 07 a 11 mantienen su alcance estratégico. Los requisitos, la implementación y la calificación de cada fase comienzan con su autorización específica. Las fases cerradas conservan su evidencia. Una regresión concreta se trata en el ciclo de corrección que corresponda. [Decisiones de Fase 06](phase_06/DECISION_LOG.md) · [Calificación de 2.4.1](phase_06/ux_2_4_1/QUALIFICATION.md)
 
 ## Dependencias científicas entre fases
 

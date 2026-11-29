@@ -1,6 +1,6 @@
 # Fase 06 · RF y microondas
 
-Fase autorizada en `develop` para la familia 2.4.x. **[2.4.0 Preview](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.4.0)** está publicada y sujeta a aceptación funcional. Los recorridos analíticos usan modelos y archivos de referencia y se verifican sin equipo RF. [Roadmap](../ROADMAP.md#fase-06--rf-y-microondas) · [Línea base](PHASE_06_BASELINE.md)
+La **[2.4.1 Preview](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.4.1)** está calificada en Windows y Linux. El propietario aprobó el cierre funcional y autorizó su integración en `main`. Los recorridos analíticos usan modelos y archivos de referencia y se verifican sin equipo RF. [Decisiones](DECISION_LOG.md) · [Roadmap](../ROADMAP.md#fase-06--rf-y-microondas) · [Línea base](PHASE_06_BASELINE.md)
 
 - [Plan y paquetes](PHASE_06_PLAN.md) · [Auditoría y alcance](AUDIT_AND_SCOPE_REPORT.md)
 - [Arquitectura](ARCHITECTURE.md) · [Contratos científicos](SCIENTIFIC_CONTRACTS.md)
@@ -10,7 +10,7 @@ Fase autorizada en `develop` para la familia 2.4.x. **[2.4.0 Preview](https://gi
 - [Interfaces y referencias](INTEGRATION_CATALOG.md) · [Ejemplos de Python y consola](RF_API_EXAMPLES.md)
 - [Seguridad de archivos](SECURITY_REVIEW.md) · [Límites y seguimiento](TECHNICAL_DEBT_REGISTER.md)
 
-La fase califica la implementación y publica el candidato en Preview. La aceptación funcional, la integración y la autorización de Fase 07 son decisiones posteriores del propietario. [Política de entregas](../RELEASE_POLICY.md)
+Stable/LTS conserva 2.0.0. El inicio de Fase 07 requiere autorización independiente. [Política de entregas](../RELEASE_POLICY.md)
 
 [Entrega técnica](PHASE_06_CLOSEOUT.md) · [Quality Gate](QUALITY_GATE_REPORT.md) · [Protocolo de revisión](FUNCTIONAL_ACCEPTANCE.md)
 

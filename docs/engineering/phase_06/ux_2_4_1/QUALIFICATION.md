@@ -9,7 +9,7 @@ El candidato `05ae5e238908b9bfba948a27f8123835b4d01104` aprobó la matriz acumul
 
 Los paquetes de Windows y Linux incluyen la ayuda y los ejemplos. En ambos sistemas el instalador actualizó desde la LTS, conservó la sesión y rechazó una descarga alterada. La comprobación del portable de Linux en Fedora 44 también confirmó la conexión del actualizador. El inventario nativo y el SBOM identifican los portables mediante SHA-256.
 
-La verificación pública comprobó el manifiesto firmado, la disponibilidad de los adjuntos y sus sumas. El canal Preview entrega 2.4.1 y Stable/LTS entrega 2.0.0. La revisión funcional permanece pendiente. [Recepción de la versión](evidence/publication.json) · [Construcción](evidence/verified-build.json) · [Revisión funcional](ACCEPTANCE.md)
+La verificación pública comprobó el manifiesto firmado, la disponibilidad de los adjuntos y sus sumas. El canal Preview entrega 2.4.1 y Stable/LTS entrega 2.0.0. El propietario probó la Preview y aprobó su aceptación funcional. [Recepción de la versión](evidence/publication.json) · [Construcción](evidence/verified-build.json) · [Decisión de aceptación](../DECISION_LOG.md#aceptación-de-241)
 
 ## Recorrido visual del candidato
 
