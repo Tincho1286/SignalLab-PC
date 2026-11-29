@@ -2,9 +2,9 @@
 
 from dataclasses import dataclass
 import math
-import numpy as np
 
 from .execution import ExecutionContext
+from .matrix_document import decode_pairs, encode_pairs, finite_matrix
 from .operation_provenance import content_digest, encoded_digest, settings_digest
 from .result_journal import snapshot
 from .state_control import LQRDesign, design_lqr
@@ -13,26 +13,8 @@ from .state_space import DISCRETIZATION_METHODS, StateModel
 
 
 def _weights(value, label):
-    matrix = np.asarray(value, dtype=complex)
-    if (matrix.ndim != 2 or not 1 <= matrix.shape[0] <= MAX_PBH_STATES
-            or matrix.shape[0] != matrix.shape[1] or not np.isfinite(matrix).all()):
-        raise ValueError(f'{label} requiere una matriz cuadrada y finita de hasta {MAX_PBH_STATES} filas.')
+    matrix = finite_matrix(value, label, MAX_PBH_STATES, square=True)
     return tuple(tuple(row) for row in matrix.tolist())
-
-
-def _read_weights(value):
-    if not isinstance(value, list) or not 1 <= len(value) <= MAX_PBH_STATES:
-        raise ValueError('El coste requiere una matriz cuadrada de pares [real, imaginaria].')
-    for row in value:
-        if not isinstance(row, list) or len(row) != len(value):
-            raise ValueError('El coste requiere una matriz cuadrada de pares [real, imaginaria].')
-        if any(not isinstance(pair, list) or len(pair) != 2
-               or any(type(part) not in (int, float) for part in pair) for pair in row):
-            raise ValueError('Cada valor del coste requiere un par [real, imaginaria].')
-    try:
-        return tuple(tuple(complex(*pair) for pair in row) for row in value)
-    except OverflowError as error:
-        raise ValueError('Los costes deben ser representables con precisión float64.') from error
 
 
 @dataclass(frozen=True, slots=True)
@@ -68,8 +50,7 @@ class StateRequest:
         if self.operation == 'discretize':
             document.update(period_s=self.period_s, method=self.method)
         if self.operation == 'lqr':
-            document.update({name: [[[value.real,value.imag] for value in row] for row in matrix]
-                             for name,matrix in (('q',self.q),('r',self.r))})
+            document.update(q=encode_pairs(self.q), r=encode_pairs(self.r))
         return document
 
     @classmethod
@@ -78,7 +59,7 @@ class StateRequest:
                 or document['schema'] != 1
                 or document.keys() - {'schema', 'operation', 'period_s', 'method', 'q', 'r'}):
             raise ValueError('La solicitud de estados requiere el esquema 1.')
-        matrices = {name: _read_weights(document[name]) for name in ('q','r') if name in document}
+        matrices = {name: decode_pairs(document[name], MAX_PBH_STATES) for name in ('q','r') if name in document}
         request = cls(document.get('operation'), document.get('period_s'), document.get('method'), **matrices)
         if request.document().keys() != document.keys():
             raise ValueError('La solicitud debe incluir los campos de la operación seleccionada.')
@@ -169,7 +150,7 @@ def store_state(project, execution: StateExecution, *, model_id=None, source_par
         if typed is not None:
             result_id = staged.add(typed, operation=operation, parents=parents, tool=tool,
                                    verification=(typed_digest, digests, ctx.checkpoint))
-            summary['result'] = {'result_id': result_id}
+            summary['calculated_data'] = {'result': {'result_id': result_id}}
             parents.append(result_id)
             digests.append(typed_digest)
         if diagnostic is not None:

@@ -1,6 +1,30 @@
 {
   "version": 1,
   "category": "Herramientas matemáticas complementarias",
-  "articles": [],
-  "guides": []
+  "articles": [
+    {
+      "key": ["numerical_matrix", 0],
+      "blocks": [
+        ["Qué podés hacer", "Resolvé AX = B, calculá un ajuste por mínimos cuadrados o estudiá el rango, los autovalores y las factorizaciones de una matriz real o compleja."],
+        ["Cómo cargar las matrices", "Elegí una operación. En A, cargá una entrada por celda. Podés pegar una matriz completa con Ctrl+V. Para AX = B, poné un lado derecho en cada columna de B y usá la misma cantidad de filas que en A. Cargar ejemplo completa los campos del método activo."],
+        ["Rango y condición", "El rango cuenta los valores singulares σᵢ que cumplen σᵢ > rcond·σ₁. La tolerancia automática es máx(filas, columnas) por el épsilon de float64. Una condición grande indica que pequeñas perturbaciones de los datos pueden cambiar mucho la solución. Si se descartan valores singulares, el informe identifica rango deficiente a la tolerancia elegida."],
+        ["Sistemas y ajuste", "Resolver AX = B exige compatibilidad numérica. Si hay una familia, se muestra un representante X₀ de norma mínima y una base N del espacio nulo. La familia es X = X₀ + N·C. Mínimos cuadrados admite datos incompatibles y minimiza la norma del residuo. El error hacia atrás cuantifica la perturbación relativa de los datos necesaria para explicar la solución. El error hacia adelante requiere conocer la solución exacta o una cota ligada al condicionamiento."],
+        ["Factorizaciones", "Para evitar desbordamientos, el informe muestra factores de A dividida por su escala. LU usa A/escala = P·L·U. QR usa Q·R con Q de columnas ortonormales. Cholesky usa L·Lᴴ y requiere que A sea hermítica definida positiva. SVD usa U·diag(s)·Vᴴ, incluida la forma rectangular. Los autovalores y la pseudoinversa se entregan en la escala original."],
+        ["Alcance y limitaciones", "La herramienta opera en float64 complejo y admite matrices densas de hasta 512 × 512. Para un rango simbólico o una operación exacta con racionales, usá el CAS. El presupuesto cubre una estimación de memoria y la cancelación se comprueba entre operaciones nativas."],
+        ["Ejemplo reproducible", "En Mínimos cuadrados, cargá el ejemplo con filas de A (1,0), (1,1), (1,2) y B = (0,0,3)ᵀ. El ajuste da X = (−0,5; 1,5)ᵀ. El residuo A·X − B es ortogonal a las columnas de A."]
+      ]
+    }
+  ],
+  "guides": [
+    {
+      "key": ["numerical_matrix", 0],
+      "flow": ["Matrices", "Elegir método", "Solución y diagnóstico"],
+      "parameters": [
+        ["Matriz A", "Una celda por coeficiente. Usá i para la parte imaginaria."],
+        ["Lados derechos B", "Sólo para sistemas y mínimos cuadrados. Cada columna representa un conjunto de datos."],
+        ["Tolerancia relativa de rango", "Dejá automático para usar el tamaño y la precisión. Aumentala para estudiar direcciones pequeñas."]
+      ],
+      "reading": "Revisá el rango y el residuo antes de interpretar una solución. Los factores de una matriz reescalada requieren la escala indicada para reconstruir la matriz original."
+    }
+  ]
 }

@@ -750,6 +750,9 @@ class ToolPage(QWidget):
         if kind=='state_space':
             from .state_space_panel import StateSpacePanel
             self.panel=StateSpacePanel(window,index);root.addWidget(self.panel);return
+        if kind=='numerical_matrix':
+            from .matrix_panel import MatrixPanel
+            self.panel=MatrixPanel(window);root.addWidget(self.panel);return
         if kind=='signal_editor':
             from .signal_editor_panel import SignalEditorPanel
             self.panel=SignalEditorPanel(window);root.addWidget(self.panel);return

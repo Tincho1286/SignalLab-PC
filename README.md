@@ -66,6 +66,8 @@ La 2.4.1 Preview incorpora edición de matrices por frecuencia, ayuda contextual
 
 El laboratorio de DSP embebido enlaza formatos IQ, realizaciones de filtros, cadenas multirrate y modelos de convertidores. [Expediente de Fase 07](docs/engineering/phase_07/README.md)
 
+En `develop`, el trabajo de simulación y matemática numérica amplía el análisis de modelos de estado, la discretización de primer orden, el diseño LQR y las operaciones matriciales con diagnóstico de rango y error. [Expediente de Fase 08](docs/engineering/phase_08/README.md)
+
 Si encontrás un problema, incluí la versión de SignalLab, los datos de entrada y el resultado esperado. [Informar un problema](https://github.com/Tincho1286/SignalLab-PC/issues/new/choose) · [Cómo contribuir](CONTRIBUTING.md)
 
 SignalLab PC es software libre bajo **GPL-3.0-or-later**. [Licencia](LICENSE) · [Avisos de terceros](THIRD_PARTY_NOTICES.md) · [Privacidad](docs/privacy.md)

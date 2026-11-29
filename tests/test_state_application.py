@@ -13,6 +13,7 @@ from numpy.testing import assert_allclose
 from signallab_pc import session
 from signallab_pc.execution import ExecutionContext
 from signallab_pc.jobs import OperationCancelled
+from signallab_pc.operation_provenance import encoded_digest
 from signallab_pc.project import Project
 from signallab_pc.resources import ResourceLimitError
 from signallab_pc.state_application import StateRequest, run_state, store_state
@@ -104,9 +105,21 @@ class StateApplicationTests(unittest.TestCase):
         self.assertEqual(receipt['model_id'], parent)
         report = project.get(receipt['report_id'])
         self.assertEqual(report['request'], request.document())
-        self.assertEqual(report['result'], {'result_id': receipt['result_id']})
+        self.assertEqual(report['calculated_data']['result'], {'result_id': receipt['result_id']})
         self.assertLess(report['diagnostics']['riccati_residual'], 1e-10)
         self.assertEqual(project.get(receipt['result_id']).dt, .25)
+        previous = receipt['report_id']
+        verification = ExecutionContext().checkpoint
+        child = {'report': 'Segundo resultado'}
+        child_id = project.add(child, parents=[previous],
+                               verification=(encoded_digest('calculation',child,verification),
+                                             (encoded_digest('calculation',report,verification),), verification))
+        imported = Project()
+        mapping = imported.incorporate(project)
+        reopened = Project.from_document(imported.document())
+        report = reopened.get(mapping[receipt['report_id']])
+        self.assertEqual(report['calculated_data']['result'], {'result_id': mapping[receipt['result_id']]})
+        self.assertEqual(reopened.get(mapping[child_id]),child)
         before = project.records()
         execution.result.gain[0,0] += 1
         with self.assertRaisesRegex(ValueError,'cambió'):

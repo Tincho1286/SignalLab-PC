@@ -164,6 +164,16 @@ class Project:
         with self._records_lock:
             snapshot._records = self._records.copy()
         return snapshot
+
+    def publish_prepared(self, source, *, before_commit):
+        """Publish an already validated batch without rekeying or copying its values."""
+        prepared = {record['id']: record for record in source._stable_records()}
+        with self._records_lock:
+            if self._records.keys() & prepared.keys():
+                raise ValueError('El proyecto ya contiene uno o más resultados preparados.')
+            before_commit()
+            self._records.update(prepared)
+            self.dirty = self.dirty or bool(prepared)
     def headers(self,kind=None):
         return [deepcopy({k:v for k,v in r.items() if k!="data"}) for r in self._records.values() if kind is None or r["kind"]==kind or kind=='expression' and self.expression(r['id']) is not None]
     def describe(self,key):
@@ -306,6 +316,7 @@ class Project:
         selected = records.keys() if root is None else self._required_records(root, records)
         mapping = {key: uuid4().hex for key in records if key in selected}
         imported = {}
+        changed_digests = {}
         for key, new_key in mapping.items():
             record = records[key]
             copied = deepcopy(_record_without_samples(record))
@@ -316,9 +327,19 @@ class Project:
             if copied['kind'] == 'signal':
                 copied['data']['values'] = record['data']['values']
             elif copied['kind'] == 'calculation':
+                changed = False
                 for node, field, identifier in _calculated_references(copied['data'].get('calculated_data')):
                     if identifier in mapping:
                         node[field] = mapping[identifier]
+                        changed = True
+                if changed:
+                    changed_digests[key] = encoded_digest('calculation', copied['data'], lambda: None)
+            proof = copied.get('verified_provenance')
+            if proof is not None:
+                if key in changed_digests:
+                    proof['content'] = changed_digests[key]
+                proof['parents'] = [changed_digests.get(parent,digest)
+                                    for parent,digest in zip(record['parents'],proof['parents'],strict=True)]
             imported[new_key] = copied
         with self._records_lock:
             self._records.update(imported);self.dirty=self.dirty or bool(imported)

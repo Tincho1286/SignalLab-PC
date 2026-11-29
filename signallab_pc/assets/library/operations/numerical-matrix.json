@@ -1,0 +1,327 @@
+{
+  "version": 1,
+  "guides": [
+    {
+      "route": [
+        "numerical_matrix",
+        0
+      ],
+      "id": "diagnostics",
+      "title": "Rango y condicionamiento",
+      "summary": "Medí qué direcciones de A pueden distinguirse a la precisión elegida.",
+      "when": {
+        "operation": "diagnostics"
+      },
+      "blocks": [
+        [
+          "Datos y método",
+          "Medí qué direcciones de A pueden distinguirse a la precisión elegida."
+        ],
+        [
+          "Lectura y límites",
+          "El umbral absoluto sobre los valores singulares de A reescalada es rcond·σmáx. Una matriz rectangular puede tener rango completo y aun así definir una familia de soluciones."
+        ]
+      ],
+      "references": [
+        [
+          "NumPy · SVD y diagnósticos",
+          "https://numpy.org/doc/stable/reference/generated/numpy.linalg.svd.html"
+        ]
+      ],
+      "fields": {
+        "matrix_a": "Una celda por coeficiente de A. Podés pegar una matriz desde una planilla.",
+        "rcond": "Tolerancia relativa al mayor valor singular. Vacío usa la automática."
+      }
+    },
+    {
+      "route": [
+        "numerical_matrix",
+        0
+      ],
+      "id": "solve",
+      "title": "Resolver AX = B",
+      "summary": "Buscá soluciones compatibles para uno o más lados derechos.",
+      "when": {
+        "operation": "solve"
+      },
+      "blocks": [
+        [
+          "Datos y método",
+          "Buscá soluciones compatibles para uno o más lados derechos."
+        ],
+        [
+          "Lectura y límites",
+          "Se calcula un representante de norma mínima mediante SVD. Si la solución tiene libertad, se entrega una base del espacio nulo. Una incompatibilidad numérica indica que el ajuste corresponde a mínimos cuadrados."
+        ]
+      ],
+      "references": [
+        [
+          "NumPy · SVD y diagnósticos",
+          "https://numpy.org/doc/stable/reference/generated/numpy.linalg.svd.html"
+        ]
+      ],
+      "fields": {
+        "matrix_a": "Una celda por coeficiente de A. Podés pegar una matriz desde una planilla.",
+        "matrix_b": "Un lado derecho por columna, con las mismas filas que A.",
+        "rcond": "Tolerancia relativa al mayor valor singular. Vacío usa la automática."
+      }
+    },
+    {
+      "route": [
+        "numerical_matrix",
+        0
+      ],
+      "id": "least-squares",
+      "title": "Mínimos cuadrados",
+      "summary": "Obtené el ajuste que minimiza ‖AX−B‖₂ por columna.",
+      "when": {
+        "operation": "least_squares"
+      },
+      "blocks": [
+        [
+          "Datos y método",
+          "Obtené el ajuste que minimiza ‖AX−B‖₂ por columna."
+        ],
+        [
+          "Lectura y límites",
+          "El residuo puede ser distinto de cero. Se muestran el residuo relativo y el error hacia atrás. Con rango deficiente se conserva la solución de norma mínima y la base de las direcciones libres."
+        ]
+      ],
+      "references": [
+        [
+          "NumPy · SVD y diagnósticos",
+          "https://numpy.org/doc/stable/reference/generated/numpy.linalg.svd.html"
+        ]
+      ],
+      "fields": {
+        "matrix_a": "Una celda por coeficiente de A. Podés pegar una matriz desde una planilla.",
+        "matrix_b": "Un lado derecho por columna, con las mismas filas que A.",
+        "rcond": "Tolerancia relativa al mayor valor singular. Vacío usa la automática."
+      }
+    },
+    {
+      "route": [
+        "numerical_matrix",
+        0
+      ],
+      "id": "lu",
+      "title": "Factorización LU",
+      "summary": "Factorizá A en una permutación P y dos matrices triangulares.",
+      "when": {
+        "operation": "lu"
+      },
+      "blocks": [
+        [
+          "Datos y método",
+          "Factorizá A en una permutación P y dos matrices triangulares."
+        ],
+        [
+          "Lectura y límites",
+          "Se usa pivoteo por filas y A/escala = P·L·U. La reconstrucción relativa permite detectar discrepancias en los factores. La existencia de factores LU no garantiza un sistema con solución única."
+        ]
+      ],
+      "references": [
+        [
+          "SciPy · LU",
+          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.linalg.lu.html"
+        ]
+      ],
+      "fields": {
+        "matrix_a": "Una celda por coeficiente de A. Podés pegar una matriz desde una planilla.",
+        "rcond": "Tolerancia relativa al mayor valor singular. Vacío usa la automática."
+      }
+    },
+    {
+      "route": [
+        "numerical_matrix",
+        0
+      ],
+      "id": "qr",
+      "title": "Factorización QR",
+      "summary": "Obtené una base ortonormal Q y un factor triangular R.",
+      "when": {
+        "operation": "qr"
+      },
+      "blocks": [
+        [
+          "Datos y método",
+          "Obtené una base ortonormal Q y un factor triangular R."
+        ],
+        [
+          "Lectura y límites",
+          "Se usa la forma económica de A/escala = Q·R. El informe compara la reconstrucción y el producto QᴴQ con la identidad. Para estudiar el rango se usan los valores singulares."
+        ]
+      ],
+      "references": [
+        [
+          "NumPy · SVD y diagnósticos",
+          "https://numpy.org/doc/stable/reference/generated/numpy.linalg.svd.html"
+        ]
+      ],
+      "fields": {
+        "matrix_a": "Una celda por coeficiente de A. Podés pegar una matriz desde una planilla.",
+        "rcond": "Tolerancia relativa al mayor valor singular. Vacío usa la automática."
+      }
+    },
+    {
+      "route": [
+        "numerical_matrix",
+        0
+      ],
+      "id": "cholesky",
+      "title": "Factorización de Cholesky",
+      "summary": "Descomponé una matriz hermítica definida positiva.",
+      "when": {
+        "operation": "cholesky"
+      },
+      "blocks": [
+        [
+          "Datos y método",
+          "Descomponé una matriz hermítica definida positiva."
+        ],
+        [
+          "Lectura y límites",
+          "La forma es A/escala = L·Lᴴ. Una semidefinida singular puede representar una covarianza válida y quedar fuera del alcance de esta factorización."
+        ]
+      ],
+      "references": [
+        [
+          "NumPy · SVD y diagnósticos",
+          "https://numpy.org/doc/stable/reference/generated/numpy.linalg.svd.html"
+        ]
+      ],
+      "fields": {
+        "matrix_a": "Una celda por coeficiente de A. Podés pegar una matriz desde una planilla.",
+        "rcond": "Tolerancia relativa al mayor valor singular. Vacío usa la automática."
+      }
+    },
+    {
+      "route": [
+        "numerical_matrix",
+        0
+      ],
+      "id": "svd",
+      "title": "Descomposición SVD",
+      "summary": "Obtené U, valores singulares s y Vᴴ.",
+      "when": {
+        "operation": "svd"
+      },
+      "blocks": [
+        [
+          "Datos y método",
+          "Obtené U, valores singulares s y Vᴴ."
+        ],
+        [
+          "Lectura y límites",
+          "La identidad A/escala = U·diag(s)·Vᴴ conserva las direcciones aun en matrices rectangulares. Compará los valores pequeños con rcond al estudiar el rango."
+        ]
+      ],
+      "references": [
+        [
+          "NumPy · SVD y diagnósticos",
+          "https://numpy.org/doc/stable/reference/generated/numpy.linalg.svd.html"
+        ]
+      ],
+      "fields": {
+        "matrix_a": "Una celda por coeficiente de A. Podés pegar una matriz desde una planilla.",
+        "rcond": "Tolerancia relativa al mayor valor singular. Vacío usa la automática."
+      }
+    },
+    {
+      "route": [
+        "numerical_matrix",
+        0
+      ],
+      "id": "eigen",
+      "title": "Autovalores y autovectores",
+      "summary": "Calculá los pares (λ,v) de una matriz cuadrada.",
+      "when": {
+        "operation": "eigen"
+      },
+      "blocks": [
+        [
+          "Datos y método",
+          "Calculá los pares (λ,v) de una matriz cuadrada."
+        ],
+        [
+          "Lectura y límites",
+          "Cada columna de V corresponde al autovalor de la misma posición. El residuo verifica Av−λv. En matrices defectivas puede haber vectores linealmente dependientes."
+        ]
+      ],
+      "references": [
+        [
+          "NumPy · SVD y diagnósticos",
+          "https://numpy.org/doc/stable/reference/generated/numpy.linalg.svd.html"
+        ]
+      ],
+      "fields": {
+        "matrix_a": "Una celda por coeficiente de A. Podés pegar una matriz desde una planilla.",
+        "rcond": "Tolerancia relativa al mayor valor singular. Vacío usa la automática."
+      }
+    },
+    {
+      "route": [
+        "numerical_matrix",
+        0
+      ],
+      "id": "pseudoinverse",
+      "title": "Pseudoinversa",
+      "summary": "Calculá la pseudoinversa de Moore–Penrose numérica.",
+      "when": {
+        "operation": "pseudoinverse"
+      },
+      "blocks": [
+        [
+          "Datos y método",
+          "Calculá la pseudoinversa de Moore–Penrose numérica."
+        ],
+        [
+          "Lectura y límites",
+          "Se invierten los valores singulares que superan el umbral. Si el umbral descarta valores no nulos, la pseudoinversa corresponde al modelo de rango reducido."
+        ]
+      ],
+      "references": [
+        [
+          "NumPy · SVD y diagnósticos",
+          "https://numpy.org/doc/stable/reference/generated/numpy.linalg.svd.html"
+        ]
+      ],
+      "fields": {
+        "matrix_a": "Una celda por coeficiente de A. Podés pegar una matriz desde una planilla.",
+        "rcond": "Tolerancia relativa al mayor valor singular. Vacío usa la automática."
+      }
+    },
+    {
+      "route": [
+        "numerical_matrix",
+        0
+      ],
+      "id": "nullspace",
+      "title": "Espacio nulo",
+      "summary": "Obtené una base ortonormal de las direcciones que A anula numéricamente.",
+      "when": {
+        "operation": "nullspace"
+      },
+      "blocks": [
+        [
+          "Datos y método",
+          "Obtené una base ortonormal de las direcciones que A anula numéricamente."
+        ],
+        [
+          "Lectura y límites",
+          "Cada columna de la base es una dirección libre. El residuo relativo mide cuánto se aparta A·N de cero. Si el rango es igual al número de columnas, la base está vacía."
+        ]
+      ],
+      "references": [
+        [
+          "NumPy · SVD y diagnósticos",
+          "https://numpy.org/doc/stable/reference/generated/numpy.linalg.svd.html"
+        ]
+      ],
+      "fields": {
+        "matrix_a": "Una celda por coeficiente de A. Podés pegar una matriz desde una planilla.",
+        "rcond": "Tolerancia relativa al mayor valor singular. Vacío usa la automática."
+      }
+    }
+  ]
+}

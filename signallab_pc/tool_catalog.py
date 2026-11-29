@@ -7,7 +7,7 @@ AREAS=[
  ('filters','Diseño de filtros','Diseñar, ajustar y convertir filtros.','design'),
  ('spectra','Fourier y espectros','Transformadas, series, densidades y espectrogramas.','spectrum'),
  ('sampling','Muestreo y A/D','Muestrear, reconstruir, cambiar tasa y cuantizar.','sampling'),
- ('transforms','Laplace y Z','Expresiones, inversas y ecuaciones diferenciales.','zplane'),
+ ('transforms','Transformadas y cálculo','Laplace, Z, ecuaciones y métodos numéricos.','zplane'),
  ('random','Señales aleatorias','Estadística, correlación y modelos AR/MA/ARMA.','random'),
  ('communications','Comunicaciones digitales','Modulación, pulsos, ruido, recepción y métricas.','constellation'),
  ('rf','RF y microondas','Redes multipuerto, adaptación, líneas y enlaces.','rf'),
@@ -133,6 +133,9 @@ for mode, group, title, description in (
 add('rf','Redes',('rf','network'),'Redes multipuerto','Definí una red con una matriz por frecuencia o importá Touchstone. Analizá su transmisión o conectala a otra red.','S Z Y ABCD referencia impedancia cascada aislamiento definir red matriz frecuencia s11 s21 touchstone s2p vna')
 add('rf','Líneas',('rf','line'),'Líneas y adaptación','Líneas uniformes y RLGC, VSWR, adaptadores y carta de Smith.','transmision smith stub impedancia cuarto de onda')
 add('rf','Enlace',('rf','link'),'Enlace, ruido y dispositivos','Potencia, sensibilidad, ruido en cascada y distorsión de tercer orden.','friis EIRP IIP3 OIP3 IM3 p1db sfdr')
+add('transforms','Métodos numéricos',('numerical_matrix',0),'Álgebra lineal numérica',
+    'Resolvé sistemas, factorizá matrices y medí el rango, la condición y los residuos.',
+    'matrices matriz compleja lu qr cholesky svd autovalores pseudoinversa mínimos cuadrados')
 # Operations have one canonical home, regardless of their historical routes.
 for entry in ENTRIES:
     if entry['key'] in (('basic','sum'),('signal_product',0)):entry['section']='Combinar y comparar'

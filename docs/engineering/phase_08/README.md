@@ -6,5 +6,6 @@ La base de desarrollo es `d87ac10`, que registra el cierre de Fase 07 y desciend
 - [Plan de implementación y validación](PLAN_AND_VALIDATION.md)
 - [Trazabilidad](TRACEABILITY.md)
 - [Análisis y discretización de modelos de estado](STATE_MODELS.md)
+- [Álgebra lineal numérica](NUMERICAL_LINEAR_ALGEBRA.md)
 
 El cierre técnico requiere un SHA limpio con un Quality Gate acumulativo aprobado en Windows y Linux. La publicación de la Preview está autorizada al cumplir el Gate. La aceptación funcional y el merge corresponden a decisiones posteriores del propietario. La línea Stable/LTS conserva 2.0.0.
