@@ -76,8 +76,8 @@ def _resources(document,revision,platform):
     }
 
 
-def evaluate(folder,candidate,version):
-    if not phase_seven_version(version):
+def evaluate(folder,candidate,version,*,from_previous=None):
+    if from_previous is None and not phase_seven_version(version):
         raise ValueError('Fase 07 requiere una versión Preview 2.5.x.')
     previous=evaluate_rf(folder,candidate,version,cumulative=True)
     platforms={}
@@ -101,7 +101,7 @@ def evaluate(folder,candidate,version):
                 'phase_07_global_coverage':all(cell['state']=='pass' for cell in totals.values()),
                 'phase_07_critical_coverage':all(cell['state']=='pass' for row in critical.values() for cell in row.values()),
                 'packaged_embedded_dsp_and_help':all(package.get(key) is True for key in ('packaged_embedded_dsp','packaged_converter_help')),
-                'phase_07_preview_upgrade':preview.get('from')==upgrade_fixture(version) and preview.get('to')==version
+                'phase_07_preview_upgrade':preview.get('from')==(from_previous or upgrade_fixture(version)) and preview.get('to')==version
                 and preview.get('candidate_sha256')==update.get('sha256')
                 and all(preview.get(key) is True for key in ('native_handoff','in_place','session_preserved','corrupt_download_rejected')),
                 **_science(directories,science,candidate),**_resources(resources,candidate,platform)}

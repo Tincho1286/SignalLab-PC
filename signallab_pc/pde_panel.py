@@ -82,7 +82,7 @@ class FieldPanel(QWidget):
     def _plot(self,title):
         page=QWidget()
         layout=QVBoxLayout(page)
-        canvas=FigureCanvasQTAgg(Figure(figsize=(7,4)))
+        canvas=FigureCanvasQTAgg(Figure(figsize=(7,4),layout='constrained'))
         layout.addWidget(NavigationToolbar2QT(canvas,self))
         layout.addWidget(canvas,1)
         index=self.tabs.addTab(page,title)
@@ -171,7 +171,6 @@ class FieldPanel(QWidget):
         axis.set(xlabel='x (m)',ylabel='t (s)' if evolve else 'y (m)',xlim=(x[0],x[-1]),ylim=(y[0],y[-1]))
         if len(cols)!=len(x) or len(rows)!=len(y):
             axis.set_title('Vista reducida · malla completa en Resultados')
-        self.map.figure.tight_layout()
         self.map.draw_idle()
         if evolve:
             self.frame.blockSignals(True)
@@ -189,5 +188,4 @@ class FieldPanel(QWidget):
         plot_samples(axis,field.space,field.values[frame])
         axis.set(xlabel='x (m)',ylabel='u(x,t)')
         axis.grid(alpha=.2)
-        self.profile.figure.tight_layout()
         self.profile.draw_idle()

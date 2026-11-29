@@ -414,8 +414,14 @@ def prepare_figure(figure):
         figure._signallab_legend=figure.legend(handles,wrapped,loc=location,ncols=columns,fontsize=8,frameon=False,title='Referencias',title_fontsize=9,labelcolor=C['text'],borderaxespad=.8)
         figure._signallab_legend.get_title().set_color(C['text'])
     else:figure._signallab_legend=None
-    # Constrained layout calcula márgenes con títulos, unidades y leyenda al tamaño real.
-    figure.set_layout_engine('constrained',w_pad=.09,h_pad=.09,hspace=.12,wspace=.08)
+    # Existing colorbars can only be reused with engines that share their geometry.
+    from matplotlib.layout_engine import ConstrainedLayoutEngine
+    engine=figure.get_layout_engine()
+    padding=dict(w_pad=.09,h_pad=.09,hspace=.12,wspace=.08)
+    if isinstance(engine,ConstrainedLayoutEngine):
+        engine.set(**padding)
+    elif engine is None or not engine.colorbar_gridspec or not any(hasattr(axis,'_colorbar') for axis in figure.axes):
+        figure.set_layout_engine('constrained',**padding)
     from .plot_scale import apply_stable_scale
     return apply_stable_scale(figure)
 

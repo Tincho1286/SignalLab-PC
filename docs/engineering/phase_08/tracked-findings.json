@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "phase": "08",
+  "findings": [
+    {"id": "SIM-01", "priority": "P1", "internal": true, "status": "closed", "summary": "La simulación FOH necesitaba preservar el estado físico y el reloj de las entradas registradas.", "test": "test_state_simulation"},
+    {"id": "SIM-02", "priority": "P1", "internal": true, "status": "closed", "summary": "El lugar de raíces conectaba puntos por proximidad aunque no pudiera distinguir ramas.", "test": "test_loop_studies"},
+    {"id": "SIM-03", "priority": "P1", "internal": true, "status": "closed", "summary": "El CAS perdía condiciones de validez al invertir o calcular el rango de matrices simbólicas.", "test": "test_cas_worksheet"},
+    {"id": "SIM-04", "priority": "P1", "internal": true, "status": "closed", "summary": "La respuesta MIMO debía publicar sus canales y la matriz de ganancias en una sola transacción.", "test": "test_state_reduction_and_frequency_application"},
+    {"id": "SIM-05", "priority": "P2", "internal": true, "status": "closed", "summary": "Un único punto al final de la banda no acreditaba permanencia observable del escalón.", "test": "test_temporal_tools"},
+    {"id": "SIM-06", "priority": "P2", "internal": true, "status": "closed", "summary": "La inversión numérica requería controles explícitos para no confirmar oscilaciones subresueltas.", "test": "test_transform_numeric"}
+  ]
+}
