@@ -7,6 +7,7 @@ import numpy as np
 
 from . import filters, fourier, operations, sampling
 from .execution import ExecutionContext
+from .fir_band_design import FIRBandDesignRequest, design_by_bands
 from .model import Signal
 from .operation_provenance import content_digest, encoded_digest, scientific_metadata, verify_inputs
 from .project import Project
@@ -72,15 +73,36 @@ class FIRDesignRequest:
 
 
 @dataclass(frozen=True, slots=True)
+class SavitzkyGolayRequest:
+    taps: int
+    degree: int
+    derivative: int = 0
+    sample_period_s: float | None = None
+
+
+@dataclass(frozen=True, slots=True)
 class FIRDesignResult:
     transfer: filters.Transfer
-    specification: FIRDesignRequest
+    specification: FIRDesignRequest | FIRBandDesignRequest | SavitzkyGolayRequest
     _verification: tuple[str, str] | None = field(default=None, repr=False, compare=False)
+    measurements: dict | None = None
 
 
-def design_fir(request: FIRDesignRequest, execution: ExecutionContext | None = None) -> FIRDesignResult:
+def design_fir(request: FIRDesignRequest | FIRBandDesignRequest | SavitzkyGolayRequest,
+               execution: ExecutionContext | None = None) -> FIRDesignResult:
     ctx = execution or ExecutionContext()
     ctx.checkpoint(0)
+    if isinstance(request, (FIRBandDesignRequest,SavitzkyGolayRequest)):
+        if isinstance(request,SavitzkyGolayRequest):
+            from .filter_profiles import savitzky_golay
+            model=savitzky_golay(request.taps,request.degree,request.derivative,
+                                sample_period_s=request.sample_period_s,context=ctx)
+            measurements={'delay_samples':(request.taps-1)/2,'degree':request.degree,'derivative':request.derivative}
+        else:model,measurements=design_by_bands(request,ctx)
+        definition = _fir_definition(request, measurements)
+        proof = content_digest(model,ctx.checkpoint), encoded_digest('calculation',definition,ctx.checkpoint)
+        ctx.checkpoint(100)
+        return FIRDesignResult(model, request, proof, measurements)
     taps = filters.positive_integer(request.taps, 'Cantidad de coeficientes')
     model = ctx.run(lambda: filters.fir(request.kind, taps, request.f1, request.f2,
                                         request.window, request.beta),work_bytes=taps * 112)
@@ -94,6 +116,13 @@ def design_fir(request: FIRDesignRequest, execution: ExecutionContext | None = N
     definition = scientific_metadata('fir_design', spec)
     return FIRDesignResult(model, spec, (content_digest(model, ctx.checkpoint),
                                          encoded_digest('calculation', definition, ctx.checkpoint)))
+
+
+def _fir_definition(specification, measurements=None):
+    if measurements is None:
+        return scientific_metadata('fir_design', specification)
+    operation='savitzky_golay' if isinstance(specification,SavitzkyGolayRequest) else 'fir_band_design'
+    return {**scientific_metadata(operation,specification),'measurements':measurements}
 
 
 @dataclass(frozen=True, slots=True)
@@ -122,6 +151,25 @@ def fir_output_count(model, mode, n):
 def is_causal_fir(transfer):
     return (transfer.domain == 'digital' and not transfer.advance
             and transfer.sos is None and not np.any(transfer.a[1:]))
+
+
+@dataclass(frozen=True, slots=True)
+class MedianRequest:
+    signal: Signal
+    window: int
+    boundary: str = 'nearest'
+
+
+def apply_median(request: MedianRequest, execution: ExecutionContext | None = None) -> Signal:
+    from .filter_profiles import median_filter
+
+    ctx=execution if execution is not None else ExecutionContext()
+    source=request.signal
+    expected=(content_digest(source,ctx.checkpoint),)
+    output=median_filter(source,request.window,boundary=request.boundary,context=ctx)
+    output.metadata['core_provenance']={'schema':1,'operation':'median_filter',
+                                       'window':request.window,'boundary':request.boundary}
+    return _finish_signal(output,(source,),expected,ctx)
 
 
 def apply_fir(request: FIRRequest, execution: ExecutionContext | None = None) -> Signal:
@@ -345,6 +393,6 @@ def store_fir_design(project: Project, design: FIRDesignResult, *, execution=Non
     with project.stage_records(before_commit=ctx.checkpoint) as staged:
         model_digest, spec_digest = proof
         model = staged.add(design.transfer, operation='Diseño FIR', verification=(model_digest, (), ctx.checkpoint))
-        spec = staged.add(scientific_metadata('fir_design', design.specification), operation='Especificación FIR',
+        spec = staged.add(_fir_definition(design.specification,design.measurements), operation='Especificación FIR',
                           parents=(model,), verification=(spec_digest, (model_digest,), ctx.checkpoint))
     return model, spec

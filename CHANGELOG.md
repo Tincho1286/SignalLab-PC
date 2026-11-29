@@ -2,6 +2,18 @@
 
 La versión LTS es la [2.0.0](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.0.0). Los objetivos pendientes se consultan en la [hoja de ruta](docs/roadmap.md).
 
+## 2.5.1 · Preview
+
+La notación `I2Q14` muestra la posición del punto binario. Se reduce el costo de mover los cursores A/B y los marcadores de polos y ceros.
+
+[Novedades](docs/releases/v2.5.1.md) · [Descargas](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.5.1)
+
+## 2.5.0 · Preview
+
+La aritmética Q y UQ permite comparar redondeos, acumuladores y desbordes en realizaciones de filtros. Se amplía el diseño FIR e IIR, el cambio de tasa incorpora etapas polifásicas y CIC, y el laboratorio de convertidores reúne ADC, DAC, calidad espectral, dither y sigma-delta. Los resultados se pueden guardar, reutilizar y exportar como vectores exactos para sistemas embebidos.
+
+[Novedades](docs/releases/v2.5.0.md) · [Descargas](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.5.0)
+
 ## 2.4.1 · Preview
 
 La edición de redes RF incorpora matrices por frecuencia. La Biblioteca agrega ayuda contextual y ejemplos que se pueden cargar desde el Workbench. También se corrigen las figuras de reflexión, VSWR, ruido y dispositivos.

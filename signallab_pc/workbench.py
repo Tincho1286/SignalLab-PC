@@ -714,6 +714,9 @@ class WorkbenchWindow(ToolboxWindow):
             self.finish_handoff(origin,'Modelo de estados cargado · '+str(value.name),key)
 
     def _load_signal(self,value,key,item):
+        if item[1:3]==('converter',0):
+            self.open_tool(item)
+            return self.pages[tuple(item)].panel.receive_signal(self.project.get(key) if key else value,key)
         if item[1:3] in (('communications','pulse'),('communications','awgn'),
                           ('communications','multipath'),('communications','fading'),('communications','carrier'),
                           ('communications','impairments'),('communications','interference'),

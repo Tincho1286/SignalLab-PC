@@ -178,6 +178,16 @@ class ReleasePolicyTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'checksums'):
                 validate_publication_files('v2.1.0', CANDIDATE, 'preview', assets, self.gate(folder))
 
+    def test_embedded_preview_rejects_evidence_from_another_phase_or_version(self):
+        with TemporaryDirectory() as directory:
+            folder=Path(directory)
+            assets=self.files(folder,'2.5.0','preview')
+            gate=self.gate(folder)
+            for old in ({'phase':'06','version':'2.4.1'},{'phase':'07','version':'2.5.1'}):
+                with self.subTest(old=old),self.assertRaisesRegex(ValueError,'Fase 07'):
+                    validate_publication_files('v2.5.0',CANDIDATE,'preview',assets,gate|old)
+            validate_publication_files('v2.5.0',CANDIDATE,'preview',assets,gate|{'phase':'07','version':'2.5.0'})
+
     def test_preview_publication_flags_never_replace_latest_or_modify_published_release(self):
         with TemporaryDirectory() as directory:
             folder = Path(directory)

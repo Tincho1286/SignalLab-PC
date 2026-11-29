@@ -36,6 +36,13 @@ class GuidedExampleTests(DesktopSessionFixture):
             'markov-alternante': self.markov,
             'estimacion-ruido-independiente': self.gaussian,
             'lms-identificar-ganancia': self.lms,
+            'empate-q-par': self.exact_word,
+            'fir-q-impulso': self.fixed_fir,
+            'iir-ciclo-dos-muestras': self.limit_cycle,
+            'cic-decimacion-por-bloques': self.cic,
+            'adc-dac-escalones': self.adc,
+            'sigma-delta-continua': self.sigma_delta,
+            'fir-halfband-exportacion': self.halfband,
         }
         examples = guided_example_records()
         self.assertEqual(set(expected), {example['id'] for example in examples})
@@ -43,7 +50,11 @@ class GuidedExampleTests(DesktopSessionFixture):
         for example in examples:
             with self.subTest(example=example['id']):
                 original = {record['id'] for record in window.project.headers()}
-                window.open_library_example(example)
+                self.question.return_value = QMessageBox.StandardButton.Yes
+                try:
+                    window.open_library_example(example)
+                finally:
+                    self.question.return_value = QMessageBox.StandardButton.Discard
                 route = ROUTES[tuple(example['tool'])]
                 self.assertEqual(window.current_operation, route)
                 self.assertEqual({record['id'] for record in window.project.headers()}, original)
@@ -93,3 +104,32 @@ class GuidedExampleTests(DesktopSessionFixture):
         error, = [project.get(record['id']) for record in records if record['kind'] == 'signal'
                   and 'error' in record['title'].lower()]
         assert_allclose(error.values, [2, 1, .5, .25])
+
+    def exact_word(self,panel,project,records):
+        self.assertEqual(project.get(panel.result_id)['output']['binary'],'00010')
+        self.assertEqual(project.get(panel.result_id)['output']['binary_display'],'00.010')
+        self.assertIn('I2Q3',panel.report.toPlainText())
+        self.assertIn('00.010',panel.report.toPlainText())
+
+    def fixed_fir(self,panel,project,records):
+        self.assertEqual(project.get(panel.result_id)['output_codes'],[4,8,4,0])
+
+    def limit_cycle(self,panel,project,records):
+        self.assertEqual(project.get(panel.result_id)['cycle']['period'],2)
+
+    def cic(self,panel,project,records):
+        result=project.get(panel.result.result_ids[0])
+        self.assertEqual(result.metadata['sample_rate_hz'],2048)
+        self.assertAlmostEqual(result.values[-1].real,1)
+
+    def adc(self,panel,project,records):
+        assert_allclose(project.get(panel._ids['outputs']['codes']).values,[0,1,2,3])
+
+    def sigma_delta(self,panel,project,records):
+        data=project.get(panel._ids['outputs']['oversampled'])
+        self.assertEqual(data.values.mean(),.25)
+        self.assertEqual(project.get(panel._ids['outputs']['decimated']).metadata['sample_rate_hz'],1024)
+
+    def halfband(self,panel,project,records):
+        self.assertEqual(panel.system.b[15],.5)
+        self.assertEqual(panel.system.b[13],0)

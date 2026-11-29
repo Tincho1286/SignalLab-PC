@@ -7,30 +7,31 @@ from fractions import Fraction
 import math
 import numpy as np
 from scipy import signal as scipy_signal
-from .precision import Encoding,_rounded,ratio_text
+from .precision import Encoding,round_fixed,ratio_text
 from .filters import Transfer
 from .model import Signal
 from .resources import ensure_working_set
 from .jobs import checkpoint
+from .zero_state_cycle import ZeroInputCycle
 
 
 class Arithmetic:
     def __init__(self,encoding,guard_bits=0,overflow='saturate',operations=True,complex_values=False):
         if overflow not in ('saturate','wrap'):raise ValueError('Elegí saturación o complemento a dos cíclico.')
         if isinstance(guard_bits,bool) or int(guard_bits)!=guard_bits or guard_bits<0:raise ValueError('Los bits extra del acumulador deben ser enteros no negativos.')
-        self.storage=encoding;self.accumulator=Encoding('fixed',encoding.integer_bits+int(guard_bits),encoding.fractional_bits,encoding.rounding) if encoding.kind=='fixed' else encoding
+        self.storage=encoding;self.accumulator=Encoding('fixed',encoding.integer_bits+int(guard_bits),encoding.fractional_bits,encoding.rounding,encoding.signed) if encoding.kind=='fixed' else encoding
         self.overflow=overflow;self.operations=bool(operations);self.complex_values=complex_values
         self.stats={};self.index=None
     def cast_real(self,value,stage,accumulator=False):
         encoding=self.accumulator if accumulator else self.storage
-        encoded=encoding.encode(value)
         if encoding.kind=='fixed' and self.overflow=='wrap' and stage not in ('coeficientes',):
-            scale=1<<encoding.fractional_bits;scaled=value*scale;magnitude=abs(scaled)
-            code=_rounded(magnitude,False) if encoding.rounding=='round' else magnitude.numerator//magnitude.denominator
-            if scaled<0:code=-code
-            limit=1<<(encoding.width-1);overflow=not -limit<=code<limit
-            represented=Fraction((code+limit)%(2*limit)-limit,scale)
+            scale=1<<encoding.fractional_bits
+            code=round_fixed(value*scale,encoding.rounding)
+            low,high=encoding.code_range
+            overflow=not low<=code<=high
+            represented=Fraction((code-low)%(high-low+1)+low,scale)
         else:
+            encoded=encoding.encode(value)
             represented=encoded['value'];overflow=encoded['saturated']
         if represented is None:raise ValueError(f'Desborde flotante en {stage}'+(f', índice {self.index}' if self.index is not None else '')+'. Aumentá el rango del formato o reducí la escala de entrada y estados.')
         row=self.stats.setdefault(stage,{'casts':0,'changed':0,'overflows':0})
@@ -106,14 +107,11 @@ def simulate(system,source,encoding,*,preserve_sections=True,initial=(0,),tail=6
     else:stored_system=Transfer(*stored_groups[0],'digital','Coeficientes de ejecución '+encoding.name,sample_period_s=system.sample_period_s)
     states=[machine.cast(machine.value(v),'memorias iniciales') for v in initial];initial_q=list(states)
     values=np.zeros(count,dtype=complex);input_values=np.pad(source.values,(0,tail));input_q=np.zeros(count,dtype=complex)
-    cycle=None;anchor=None;power=1;length=0;zero_run=0;zero_start=None
+    detector=ZeroInputCycle()
     for offset,value in enumerate(input_values):
         if offset%32==0:checkpoint(offset/max(1,count))
         machine.index=source.origin+offset;x=machine.cast(machine.value(value),'entrada');input_q[offset]=machine.floating(x)
-        if x==zero:
-            if zero_run==0:anchor=tuple(states);power=1;length=0;cycle=None;zero_start=source.origin+offset
-            zero_run+=1
-        else:zero_run=0;cycle=None
+        detector.before(x==zero,states,machine.index)
         cursor=0
         for (b,a),order in zip(groups,orders):
             if order:
@@ -128,11 +126,7 @@ def simulate(system,source,encoding,*,preserve_sections=True,initial=(0,),tail=6
             else:y=machine.cast(machine.product(b[0],x),'salida')
             x=y
         values[offset]=machine.floating(x)
-        if zero_run and state_count and cycle is None:
-            length+=1;current=tuple(states)
-            if current==anchor:
-                cycle={'period':length,'detected_at':source.origin+offset,'nonzero_state':any(v!=zero for v in current),'zero_input_since':zero_start}
-            elif length==power:anchor=current;power*=2;length=0
+        detector.after(states,machine.index,zero)
     # Two references separate input/coefficient/state storage from execution.
     # Both use the same DF-II transposed structure, state order and SOS order.
     def reference(groups,input_values,seed):
@@ -156,7 +150,7 @@ def simulate(system,source,encoding,*,preserve_sections=True,initial=(0,),tail=6
         return {'scale':scale,'max_error_over_scale':float(np.max(abs(error))) if len(error) else None,'rms_error_over_scale':rms,'snr_db':snr,'zero_error':bool(len(error) and not np.any(error)),'finite_reference_samples':int(np.count_nonzero(valid))}
     total_metrics=error_metrics(original_reference);arithmetic_metrics=error_metrics(storage_reference)
     metadata={'operation':'finite_precision_filter','format':encoding.name,'structure':'SOS · DF-II transpuesta' if sections else 'DF-II transpuesta','initial_states': [machine.exact_text(v) for v in initial_q],'final_states':[machine.exact_text(v) for v in states],
-        'rounding':encoding.rounding,'overflow':overflow,'quantize_operations':bool(operations),'accumulator_guard_bits':int(guard_bits) if encoding.kind=='fixed' else 0,'tail_zeros':tail,'cycle':cycle,'operation_counts':machine.stats,'total_error':total_metrics,'arithmetic_error':arithmetic_metrics,'source_system':system.to_document(),'coefficient_encoding':coefficient_rows,
+        'rounding':encoding.rounding,'overflow':overflow,'quantize_operations':bool(operations),'accumulator_guard_bits':int(guard_bits) if encoding.kind=='fixed' else 0,'tail_zeros':tail,'cycle':detector.cycle,'operation_counts':machine.stats,'total_error':total_metrics,'arithmetic_error':arithmetic_metrics,'source_system':system.to_document(),'coefficient_encoding':coefficient_rows,
         'scope':'Valores aritméticos redondeados por componente, sin FMA. El estudio flotante incluye subnormales y rechaza desbordes; no reproduce flags, modos de excepción ni el signo de cero de un procesador. Una repetición exacta del estado con entrada nula prueba periodicidad de esta realización; no encontrarla en el registro no prueba su ausencia.'}
     metadata.update({key:clock[key] for key in ('sample_rate_hz','time_start_s') if key in clock})
     result=Signal(values,source.origin,1,'n','Salida con precisión finita','discrete','',metadata)

@@ -189,6 +189,17 @@ def run(destination):
             zoom=run_rf(RFRequest('zoom',{'start':-1,'stop':1,'count':5}),(Signal([1,2],-1),))
             np.testing.assert_allclose(zoom.signal.values,2+np.exp(1j*zoom.signal.axis),atol=1e-14)
             report['checks']['packaged_rf_network_and_project']=True
+            from fractions import Fraction
+            from .embedded_exchange import bundle_from_calculation, export_embedded, import_embedded
+            from .fixed_application import FixedRequest, run_fixed
+            from .precision import Encoding
+
+            word = Encoding('fixed', 3, 4, rounding='nearest_even')
+            exact = run_fixed(FixedRequest('convert', word, value=Fraction(5, 32)))
+            exact_path = Path(directory)/'fixed-dsp.bin'
+            export_embedded(exact_path, bundle_from_calculation(exact.document()))
+            assert import_embedded(exact_path).vectors[0].codes == (2,)
+            report['checks']['packaged_embedded_dsp']=True
         rf_item=ROUTES['rf','network']
         window.open_tool(rf_item)
         assert window.pages[rf_item].panel.mode.findData('renormalize')>=0
@@ -206,6 +217,12 @@ def run(destination):
         window.show_tool_help(rf_item)
         assert window.pages['menu','Biblioteca'].guide_context.operation.key=='definir'
         report['checks']['packaged_contextual_help_and_examples']=True
+        converter_item = ROUTES['converter', 0]
+        example = next(record for record in guided_example_records() if record['id']=='adc-dac-escalones')
+        apply_example(window, example)
+        window.show_tool_help(converter_item)
+        assert window.pages['menu','Biblioteca'].guide_context.operation.key=='adquisicion-adc'
+        report['checks']['packaged_converter_help']=True
         probability_item = ROUTES['random', 'generate']
         window.open_tool(probability_item)
         app.processEvents()

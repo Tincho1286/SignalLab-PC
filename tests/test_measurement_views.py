@@ -150,6 +150,51 @@ class MeasurementUi(unittest.TestCase):
         figure.clear();axis=figure.add_subplot();axis.plot([0,1],[2,3]);probe.canvas.draw()
         probe.motion(SimpleNamespace(inaxes=axis,xdata=0,ydata=2),force=True);self.assertEqual(probe.table.columnCount(),7)
 
+    def test_cursor_coalesces_motion_and_repaints_only_overlay_pixels(self):
+        from matplotlib.backend_bases import MouseButton, MouseEvent
+        from unittest.mock import patch
+
+        figure=Figure(figsize=(8,5))
+        axis=figure.add_subplot()
+        line,=axis.plot(np.arange(4096),np.zeros(4096))
+        probe=self.probe(figure)
+        frame=np.asarray(probe.canvas.get_renderer().buffer_rgba())
+        background=frame.copy()
+        events=[SimpleNamespace(inaxes=axis,xdata=float(i),ydata=0.) for i in (400,800,1200,1600)]
+        with patch.object(probe,'build_readings_table',wraps=probe.build_readings_table) as table:
+            for event in events:probe.motion(event)
+            self.assertEqual(probe.live[id(line)],(400.,0.))
+            probe.flush_motion()
+            self.assertEqual(probe.live[id(line)],(1600.,0.))
+            table.assert_not_called()
+        self.assertLess(int(np.any(frame!=background,axis=2).sum()),frame.shape[0]*frame.shape[1]//30)
+        probe.pin('a')
+        probe._dragging='a'
+        pixel=axis.transData.transform((2000,0))
+        event=MouseEvent('motion_notify_event',probe.canvas,*pixel,buttons={MouseButton.LEFT})
+        probe.motion(event,force=True)
+        self.assertEqual(probe.a[id(line)],(2000.,0.))
+        self.assertEqual(probe._dragging,'a')
+        probe.clear()
+        probe.live={};probe.update()
+        np.testing.assert_array_equal(frame,background)
+
+    def test_spatial_cursor_index_tracks_zoom_and_original_sample_order(self):
+        rng=np.random.default_rng(23)
+        figure=Figure()
+        axis=figure.add_subplot()
+        samples=rng.normal(size=(10003,2))
+        scatter=axis.scatter(*samples.T)
+        probe=self.probe(figure)
+        trace=probe.trace_by_key[id(scatter)]
+        for limits in [(-4,4),(-.4,.4)]:
+            axis.set_ylim(*limits)
+            points=axis.transData.transform(samples)
+            for pos in ((-.2,.05),(.1,.03),(.25,-.2)):
+                target=axis.transData.transform(pos)
+                expected=samples[np.argmin(np.sum((points-target)**2,axis=1))]
+                self.assertEqual(trace.point(*pos),tuple(expected))
+
     def test_new_map_data_resets_pins_and_cells_do_not_link_to_another_y_axis(self):
         figure=Figure();a,b=figure.subplots(2,1,sharex=True)
         image=a.imshow([[1,2],[3,4]],extent=(0,2,0,2),origin='lower');b.plot([0,1],[100,200])

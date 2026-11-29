@@ -60,7 +60,7 @@ def convention_ids(kind,index):
     if kind=='fourier_symbolic' or kind=='fourier' and index in (1,3,4):result+=['fourier.angular.v1']
     if kind=='dtft_symbolic' or kind=='fourier' and index==0:result+=['transform.dtft.v1']
     if 'correlation' in kind:result+=['correlation.complex.v1']
-    if kind in ('sampling','rational_resampling'):result+=['sampling.clock.v1']
+    if kind in ('sampling','rational_resampling','converter'):result+=['sampling.clock.v1']
     return result
 
 def build_catalog(hp_bytes):
@@ -70,7 +70,7 @@ def build_catalog(hp_bytes):
         for item in items:
             title,kind,index,input_kind=item;callers=HP_CALLERS.get(f'{kind}:{index}',[])
             capabilities.append({'id':capability_id(item),'title':title,'category':category,'route':list(item),'input_kind':input_kind,
-                'status':'pc_extension' if kind=='state_space' else 'partial_unreviewed_parity',
+                'status':'pc_extension' if kind in ('state_space','converter') else 'partial_unreviewed_parity',
                 'hp_callers':callers,'hp_menu_ids':[m['id'] for m in hp['menus'] if m['caller'] in callers],
                 'relation':'related_behavior_not_equivalence','convention_ids':convention_ids(kind,index),
                 'evidence':[{'case_id':case['id'],'scope':'Reference definition; execution evidence is reported separately.'} for case in cases if case['capability_id']==capability_id(item)],'remaining':'Auditar cada opción HP relacionada y sus condiciones; la existencia de una ruta PC no demuestra equivalencia.'})

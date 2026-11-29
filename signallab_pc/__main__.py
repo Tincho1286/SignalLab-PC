@@ -1,4 +1,4 @@
-"""Entry points for the desktop and the headless DFT."""
+"""Entry points for the desktop and the headless commands."""
 
 import sys
 
@@ -29,6 +29,12 @@ def main(argv=None):
     if args[:1] == ['rf']:
         from .rf_cli import main as rf
         return rf(args[1:])
+    if args[:1] == ['fixed']:
+        from .fixed_cli import main as fixed
+        return fixed(args[1:])
+    if args[:1] == ['embedded']:
+        from .embedded_cli import main as embedded
+        return embedded(args[1:])
     if len(args) == 3 and args[0] == '--symbolic-job':
         from .symbolic_process import worker
         return worker(args[1], args[2])

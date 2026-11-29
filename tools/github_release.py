@@ -27,12 +27,11 @@ def validate_publication_files(tag, target, channel, paths, gate):
         raise ValueError('Indicá el SHA completo validado.')
     if not isinstance(gate, dict) or gate.get('commit') != target or gate.get('automated_passed') is not True:
         raise ValueError('La evidencia del Quality Gate debe aprobar el SHA de la publicación.')
-    if version_numbers[:2] == (2, 3) or gate.get('phase') == '05':
-        if version_numbers[:2] != (2, 3) or gate.get('phase') != '05' or gate.get('version') != version:
-            raise ValueError('La versión Preview 2.3.x requiere su Quality Gate de Fase 05.')
-    if version_numbers[:2] == (2, 4) or gate.get('phase') == '06':
-        if version_numbers[:2] != (2, 4) or gate.get('phase') != '06' or gate.get('version') != version:
-            raise ValueError('La versión Preview 2.4.x requiere su Quality Gate de Fase 06.')
+    required_phase = {(2, 3): '05', (2, 4): '06', (2, 5): '07'}.get(version_numbers[:2])
+    if required_phase is not None and (gate.get('phase') != required_phase or gate.get('version') != version):
+        raise ValueError(f'La versión Preview {version} requiere su Quality Gate de Fase {required_phase}.')
+    if required_phase is None and gate.get('phase') in ('05','06','07'):
+        raise ValueError('El Quality Gate corresponde a otra familia de versiones Preview.')
     platforms = gate.get('platforms', {})
     runners = {'windows': 'windows-2022', 'linux': 'ubuntu-22.04'}
     if not isinstance(platforms, dict) or not set(runners.values()) <= platforms.keys():

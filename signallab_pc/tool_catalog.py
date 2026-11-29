@@ -51,7 +51,7 @@ for key,title,summary in [
  (('course_tools','iir'),'IIR por especificaciones','Butterworth, Chebyshev o elíptico digitales.'),
  (('course_tools','analog'),'Analógico por especificaciones','Familias analógicas con bordes en rad/s.'),
  (('systems',6),'Diseñar por polos y ceros','Ubicar raíces con el mouse o por coordenadas.'),
- (('systems',0),'FIR por ventana','Tipo, frecuencia de corte y cantidad de coeficientes.'),
+ (('systems',0),'Diseño FIR','Enventanado, equiripple, mínimos cuadrados, Hilbert y half-band.'),
  (('systems',1),'Sección IIR biquad','Configurar un filtro de segundo orden.'),
  (('systems',2),'Circuito RC','Modelo de primer orden a partir de R y C.'),
  (('systems',8),'Modelo de segundo orden','Frecuencia natural, amortiguamiento y ganancia.')]:add('filters','Diseñar',key,title,summary,'sintesis filtro')
@@ -91,6 +91,7 @@ for key,title,summary,section in [
  (('course_tools','mapping'),'Relacionar frecuencias y período','Correspondencia entre Ω, ω y T.','Frecuencias y período'),
  (('sampling',4),'Cuantizar y medir SNR','Niveles de amplitud y error de cuantización.','Cuantización'),
  (('sampling',5),'Precisión numérica','Punto fijo, IEEE 754, coeficientes y ejecución: redondeo, saturación, acumuladores, memorias y ciclos límite.','Cuantización')]:add('sampling',section,key,title,summary)
+add('sampling','Cuantización',('converter',0),'Convertidores ADC y DAC','Muestreo realista, linealidad, medidas FFT y sobremuestreo.')
 add('transforms','Transformadas',('transform_lab','laplace'),'Transformada de Laplace','Directa e inversa, unilateral o bilateral con ROC.','unilateral bilateral causal inversa s roc izquierda derecha')
 add('transforms','Transformadas',('transform_lab','z'),'Transformada Z','Directa por fórmula o muestras; inversa con ROC e intervalo o soporte finito completo.','region convergencia bilateral secuencia inversa')
 add('transforms','Ecuaciones',('symbolic',4),'Ecuaciones diferenciales','Solución algebraica y condiciones iniciales.','edo')

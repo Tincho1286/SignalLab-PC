@@ -3,6 +3,31 @@
   "category": "Muestreo y reconstrucción",
   "articles": [
     {
+      "key": ["converter", 0],
+      "blocks": [
+        [
+          "ADC",
+          "Elegí una forma de onda continua o un registro de muestras. Los bits fijan la cantidad de códigos y los extremos en voltios fijan el rango nominal. Si ingresás una forma de onda, podés usar Fs, primer instante y cantidad o bien indicar instantes explícitos. Los campos de ruido, jitter y apertura aparecen en Calibración. La apertura representa el promedio de la forma de onda alrededor del instante de adquisición. El informe de linealidad usa la recta entre los extremos y señala los códigos con ancho nulo."
+        ],
+        [
+          "DAC",
+          "Cargá códigos enteros entre 0 y 2^bits−1. Usá el reloj del registro o completá Fs y el instante inicial. Con ZOH cada nivel se mantiene hasta el siguiente código. La ganancia y el offset actúan sobre los voltios de salida. Podés simular niveles no monótonos con un desvío por código, medido en LSB nominales."
+        ],
+        [
+          "Medir SNR y distorsión",
+          "Ingresá la frecuencia del tono en Hz y el último armónico que querés considerar. La FFT agrupa los bins del tono y de los armónicos plegados a la banda de Nyquist. La ventana define el ancho inicial de cada grupo. Si los grupos se superponen, algunas medidas quedan indeterminadas. ENOB requiere indicar el pico de escala completa y medir un tono cercano a ese pico, coherente con la FFT y sobre toda la banda de Nyquist."
+        ],
+        [
+          "Dither y sigma-delta",
+          "En dither, elegí uniforme o triangular y una semilla para repetir las muestras. Con la sustracción activa se resta después exactamente el dither que se agregó antes de cuantizar. Sigma-delta produce dos niveles, más y menos la amplitud indicada. OSR determina la banda de medida ±Fs/(2·OSR) y el factor de decimación opcional. La pestaña de respuesta muestra la transferencia de ruido del modelo linealizado."
+        ],
+        [
+          "Ejemplo ADC → DAC",
+          "Usá 2 bits, rango 0 a 4 V y las muestras 0.7, 1.7, 2.7 y 3.7 V. El ADC devuelve 0, 1, 2 y 3. Elegí Códigos ADC en los resultados y enviá el registro a esta herramienta con Usar señal en. Con la misma escala, el DAC entrega los niveles 0.5, 1.5, 2.5 y 3.5 V. Con ZOH se conserva cada nivel hasta la próxima conversión."
+        ]
+      ]
+    },
+    {
       "key": [
         "rational_resampling",
         0
@@ -10,19 +35,27 @@
       "blocks": [
         [
           "Qué podés hacer",
-          "El cambio racional de tasa convierte una secuencia para que su nueva tasa sea Fs·L/M, usando un filtro para limitar aliasing."
+          "El cambio racional de tasa convierte una secuencia a Fs·L/M. Podés usar un FIR centrado sobre el registro, una realización polifásica causal por bloques, un CIC o varias etapas FIR."
         ],
         [
           "Cómo preparar el cálculo",
-          "Cargá la secuencia y los enteros positivos L y M. Elegí el filtro y el tratamiento de los extremos disponibles."
+          "Cargá una secuencia y su reloj. Ingresá L y M o indicá la tasa de salida. Para convertir por bloques, elegí su longitud y la fase de decimación. El máximo de fase es M−1. Para CIC, una de las dos tasas debe ser un múltiplo entero de la otra. En una cadena FIR ingresá las relaciones L/M en orden."
         ],
         [
           "Cómo interpretar la salida",
-          "La interpolación, el filtrado y la reducción se combinan para obtener la nueva secuencia. El informe conserva la relación entre las tasas."
+          "El FIR centrado compensa su retardo. Las variantes causales lo conservan e informan la tasa, el retardo y las operaciones de cada etapa. En CIC se indican la ganancia en continua, las memorias, el crecimiento de palabra y los desbordes modulares."
         ],
         [
           "Qué tener en cuenta",
           "Cambiar la tasa no agrega información que no estaba en la entrada. La extensión elegida puede afectar los valores cercanos a los extremos."
+        ],
+        [
+          "CIC y compensación",
+          "R es el factor entero de cambio, D es el retardo diferencial a la tasa baja y N es la cantidad de integradores y peines. Para decimar, la ganancia sin normalizar es (R·D) elevado a N. Para interpolar se divide por R. Podés conservar esa ganancia o normalizarla. La compensación FIR corrige la caída antes del primer nulo y se aplica a la tasa baja."
+        ],
+        [
+          "Ejemplo por bloques",
+          "Elegí CIC y poné L=1, M=4, tres etapas, retardo diferencial 1 y fase 0. Para una entrada constante unitaria se obtiene una salida unitaria después del transitorio si la normalización está activa. Probá 7 y 64 muestras por bloque. El resultado completo y los estados finales permanecen iguales para la misma entrada y configuración."
         ],
         [
           "Indeterminaciones y valores por continuidad",
@@ -202,7 +235,7 @@
       "blocks": [
         [
           "Qué podés hacer",
-          "Representar un número muestra qué valor puede guardar un formato. Coeficientes mide cómo cambia H(z) al almacenar el filtro. Filtrar simula también el redondeo mientras se calcula la salida."
+          "Representar un número muestra qué valor puede guardar un formato. Coeficientes mide cómo cambia H(z) al almacenar el filtro. Filtrar simula también el redondeo mientras se calcula la salida. Aritmética de punto fijo permite sumar, restar, multiplicar, dividir, desplazar y acumular palabras exactas."
         ],
         [
           "Cómo preparar el cálculo",
@@ -218,7 +251,31 @@
         ],
         [
           "Formatos y redondeo",
-          "En punto fijo Q, los bits enteros incluyen el signo. Se usa complemento a dos con el redondeo o truncamiento elegido. Los coeficientes Q saturan al salir del rango y a[0]=1 permanece implícito. En ejecución, podés ampliar el acumulador y elegir saturación o desborde cíclico. IEEE 754 redondea al valor más cercano con empates al par. La representación escalar distingue subnormales y cero con signo. La simulación incluye subnormales y detiene el cálculo si un resultado flotante se desborda."
+          "En punto fijo IQ, los bits enteros incluyen el signo. Se usa complemento a dos con el redondeo o truncamiento elegido. Los coeficientes IQ saturan al salir del rango y a[0]=1 permanece implícito. En ejecución, podés ampliar el acumulador y elegir saturación o desborde cíclico. IEEE 754 redondea al valor más cercano con empates al par. La representación escalar distingue subnormales y cero con signo. La simulación incluye subnormales y detiene el cálculo si un resultado flotante se desborda."
+        ],
+        [
+          "Aritmética de punto fijo",
+          "Elegí la operación y el formato del resultado. En IQ, los bits enteros incluyen el signo. En UIQ se almacenan valores sin signo y podés usar cero bits enteros. Con F bits fraccionarios, el valor es código × 2⁻ᶠ y la resolución es 2⁻ᶠ. Cada operando admite una fracción, un decimal exacto o un patrón con prefijo 0b o 0x. Si un operando no entra exactamente en su formato, usá Convertir para decidir el redondeo antes de operar. En MAC, podés conservar el producto exacto o convertirlo a su propio formato antes de sumar; el acumulador y la salida tienen conversiones separadas."
+        ],
+        [
+          "Ejemplo de conversión",
+          "Elegí Convertir, ingresá 3/16 y usá Q con 2 bits enteros y 3 fraccionarios. El valor queda a mitad de camino entre 1/8 y 1/4. Empate al par da código 2, valor 1/4 y patrón 00010. Si cambiás a 5/16, el empate al par conserva el código 2 y el empate lejos de cero selecciona el código 3. Un patrón negativo se interpreta con complemento a dos si el formato es Q. La política de desborde se aplica después de redondear y el informe separa producto, acumulador y resultado."
+        ],
+        [
+          "Cuantizar y comparar señales",
+          "Cargá una señal discreta real. Elegí sus bits, el redondeo y qué hacer al desbordar. Multiplicar la entrada por una escala sirve para medir el resultado a distintos niveles sin editar la señal de origen. Con Variar podés comparar longitudes, bits fraccionarios, escalas, redondeos o políticas de desborde. Los demás parámetros se conservan. Para variar longitudes totales, la cantidad de bits fraccionarios permanece fija."
+        ],
+        [
+          "Medidas del registro",
+          "El error es la muestra cuantizada menos la entrada escalada. El sesgo es su media y el error cuadrático medio es la media de su cuadrado. La SNR compara la potencia de la entrada escalada con la potencia del error. Si ambas son cero, la SNR queda indefinida. Para comprobar el cálculo, usá −0.125, 0.375, 0.625 y 1.125 en I1Q2, con empate al par y saturación. Se obtienen los códigos 0, 2, 2 y 3, con un desborde y error cuadrático medio de 3/64. El histograma describe el registro observado. Para comparar distribuciones se normaliza por el mayor error absoluto de cada perfil."
+        ],
+        [
+          "Realización con formatos por etapa",
+          "En Filtrar con precisión finita, elegí Realización con formatos por etapa para comparar forma directa I, directa II o directa II transpuesta. Si H(z) contiene secciones de segundo orden, podés conservar su orden al ejecutar. La forma I guarda las entradas anteriores y luego las salidas anteriores. La forma II guarda los valores anteriores de su nodo interno. En la forma II transpuesta las memorias aparecen de adelante hacia atrás. Un valor inicial se aplica a todas las memorias o podés ingresar uno por estado, en orden de sección."
+        ],
+        [
+          "Localizar desbordes y ciclos límite",
+          "El formato base se usa en las etapas cuyos campos dejás vacíos en Opciones avanzadas. Podés convertir cada producto y cada suma, o conservar esos valores exactos hasta almacenar un estado o una salida. Para reproducir un ciclo, usá H(z)=1/(1+0.75 z⁻¹), entrada cero, forma directa II, I2Q2 y estado inicial 1/4. Con esos valores el estado alterna entre −1/4 y 1/4. El filtro lineal tiene un polo de módulo 0.75. El informe describe por separado ese polo y el ciclo observado en la ejecución cuantizada."
         ],
         [
           "Respuesta, polos y escala de error",
@@ -238,6 +295,17 @@
     }
   ],
   "guides": [
+    {
+      "key": ["converter", 0],
+      "flow": ["Señal o códigos", "Elegir ADC, DAC o análisis", "Resultado, reloj e informe"],
+      "parameters": [
+        ["Resolución y voltajes", "Los bits dan la cantidad de códigos. Los voltajes extremos fijan el tamaño de la LSB."],
+        ["Fs, inicio y cantidad", "Definen la rejilla temporal de la adquisición o reconstrucción. El jitter desplaza los instantes del ADC."],
+        ["Frecuencia del tono", "Indica qué bins se agrupan como fundamental en el análisis FFT."],
+        ["OSR", "Fija el ancho de la banda de ruido y el factor de decimación si la activás."]
+      ],
+      "reading": "El selector de resultados permite inspeccionar y reutilizar los códigos, la forma de onda o el error. La curva de linealidad muestra los desvíos respecto de la recta medida entre extremos."
+    },
     {
       "key": [
         "sampling",

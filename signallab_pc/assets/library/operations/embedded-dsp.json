@@ -1,0 +1,112 @@
+{
+  "version": 1,
+  "guides": [
+    {
+      "route": ["sampling", 5],
+      "id": "palabras-q",
+      "title": "Aritmética de palabras Q",
+      "summary": "Elegí el formato de salida y cargá los operandos exactos.",
+      "when": {"study": 3},
+      "blocks": [
+        ["Formato", "I2Q14 usa dos bits enteros, incluido el signo, y catorce fraccionarios. El punto separa ambos grupos, por ejemplo 11.11111111111111. UIQ designa palabras sin signo."],
+        ["Patrones y conversiones", "Para leer un patrón usá 0b o 0x. En binario podés incluir el punto, por ejemplo 0b11.11111111111111. Para convertir un decimal o fracción elegí Convertir. La operación redondea antes de aplicar saturación, wraparound o rechazo."],
+        ["MAC", "El producto puede mantener toda su precisión o convertirse. Después se suma al acumulador y se convierte una vez al formato de salida."]
+      ],
+      "references": [["Aritmética de punto fijo de Arm", "https://arm-software.github.io/CMSIS-DSP/latest/group__BiquadCascadeDF1.html"]],
+      "fields": {"fixed_output_integer": "En Q cuenta también el bit de signo.", "fixed_bits": "Un desplazamiento positivo multiplica por 2 elevado a los bits. Uno negativo divide."}
+    },
+    {
+      "route": ["sampling", 5],
+      "id": "realizacion-q",
+      "title": "Realización con formatos por etapa",
+      "summary": "Cada memoria y cada etapa usa su propia precisión cuando la configurás.",
+      "when": {"study": 2, "operation_rounding": 2},
+      "blocks": [
+        ["Estado inicial", "Usá una constante para todos los estados o una lista siguiendo el orden que indica el informe. En directa I van primero las entradas pasadas, después las salidas pasadas."],
+        ["Acumulador", "Activá convertir sumas y asigná sus bits. Una lista de longitudes permite medir si las mismas operaciones desbordan con menos bits."],
+        ["Comparación", "La referencia usa los mismos estados y estructura en doble precisión. Un ciclo se confirma mediante el estado completo bajo entrada nula."]
+      ],
+      "references": [["Realización de biquads de Arm", "https://arm-software.github.io/CMSIS-DSP/latest/group__BiquadCascadeDF1.html"]],
+      "fields": {"initial": "Cada valor representa una memoria antes de la primera muestra.", "filter_sweep": "Separá hasta ocho longitudes totales por coma. Los bits fraccionarios del acumulador se mantienen."}
+    },
+    {
+      "route": ["sampling", 5],
+      "id": "cuantizacion-registro",
+      "title": "Cuantización y comparación de señales",
+      "summary": "Medí el error sobre las muestras y compará perfiles sin editar la entrada.",
+      "when": {"study": 4},
+      "blocks": [
+        ["Error", "El error es la muestra almacenada menos la entrada escalada. Los ceros de la entrada no se incluyen en el error relativo."],
+        ["Perfil", "Variar cambia la longitud, los bits fraccionarios, la escala, el redondeo o la política de desborde. Los demás campos se conservan."]
+      ],
+      "references": [["Transferencias y cuantización", "https://www.analog.com/media/en/training-seminars/tutorials/MT-010.pdf"]],
+      "fields": {"quantization_amplitude": "Escala racional aplicada a la entrada antes de cuantizar."}
+    },
+    {
+      "route": ["rational_resampling", 0],
+      "id": "cic-bloques",
+      "title": "Cambio de tasa con CIC",
+      "summary": "Elegí un factor entero y revisá cuánto crece la palabra y dónde se aplica la compensación.",
+      "when": {"implementation": "cic"},
+      "blocks": [
+        ["Factor y fase", "L=1 decima por M. M=1 interpola por L. La fase es el índice de la muestra que se toma o del impulso que se inserta dentro de cada grupo."],
+        ["Palabra", "Vacío usa acumulación entera exacta. Con bits explícitos cada etapa conserva su patrón en complemento a dos y cuenta los wraps."]
+      ],
+      "references": [["Artículo original de Hogenauer", "https://doi.org/10.1109/TASSP.1981.1163535"]],
+      "fields": {"differential": "Retardo de cada peine en muestras de la rejilla de frecuencia baja."}
+    },
+    {
+      "route": ["converter", 0],
+      "id": "adquisicion-adc",
+      "title": "Muestreo y cuantización ADC",
+      "summary": "Definí la escala y el reloj de captura. La curva muestra las transiciones y los posibles códigos faltantes.",
+      "when": {"mode": "adc"},
+      "blocks": [
+        ["Escala", "El tamaño de una LSB es el rango nominal en voltios dividido por la cantidad de códigos."],
+        ["Apertura y jitter", "Jitter desplaza cada instante. La apertura promedia el registro continuo alrededor de ese instante."],
+        ["Desvíos", "Un código falta cuando dos transiciones coinciden y su intervalo tiene ancho cero."]
+      ],
+      "references": [["Características de transferencia ADC", "https://www.analog.com/media/en/training-seminars/tutorials/MT-010.pdf"]],
+      "fields": {"deviations": "Desplazamiento en LSB de cada transición interior, de menor a mayor."}
+    },
+    {
+      "route": ["converter", 0],
+      "id": "reconstruccion-dac",
+      "title": "Reconstrucción DAC",
+      "summary": "Convertí códigos enteros en niveles y observá la salida con reloj físico.",
+      "when": {"mode": "dac"},
+      "blocks": [
+        ["Entrada", "Los códigos van de cero a 2 elevado a los bits menos uno."],
+        ["Salida", "En la reconstrucción ZOH cada voltaje se mantiene entre códigos."]
+      ],
+      "references": [["Terminología del convertidor", "https://www.analog.com/media/en/training-seminars/tutorials/MT-010.pdf"]],
+      "fields": {"deviations": "Desvío en LSB de cada código de salida."}
+    },
+    {
+      "route": ["converter", 0],
+      "id": "medidas-espectrales",
+      "title": "Medidas de calidad ADC y DAC",
+      "summary": "Elegí el tono y la banda de medida. La FFT separa el tono, los armónicos y el residual.",
+      "when": {"mode": "metrics"},
+      "blocks": [
+        ["Agrupación", "La ventana determina cuántos bins representan el lóbulo principal. Los armónicos se pliegan hacia la banda de Nyquist."],
+        ["ENOB", "Se estima cuando el tono medido es coherente, cercano al pico de escala completa y la banda cubre Nyquist."]
+      ],
+      "references": [["SINAD, ENOB, SNR, THD y SFDR", "https://www.analog.com/media/en/training-seminars/tutorials/MT-003.pdf"]],
+      "fields": {"full_scale": "Amplitud de pico de un seno de escala completa, en las unidades del registro."}
+    },
+    {
+      "route": ["converter", 0],
+      "id": "dither-y-sigma-delta",
+      "title": "Dither y sigma-delta",
+      "summary": "Compará la potencia de error integrada sobre la banda definida por OSR.",
+      "when": {"mode": "oversampling"},
+      "blocks": [
+        ["Dither", "La semilla permite repetir el ruido sumado antes del cuantizador. Si activás sustractivo, se resta la misma secuencia."],
+        ["Sigma-delta", "El modelo de primer orden produce una salida bipolar. Se muestra por separado la transferencia de ruido 1−z⁻¹ del modelo linealizado."]
+      ],
+      "references": [["Fundamentos de conversión", "https://www.analog.com/media/en/training-seminars/tutorials/MT-003.pdf"]],
+      "fields": {"osr": "Relación de sobremuestreo. La semibanda observada es Fs dividida por dos veces OSR."}
+    }
+  ]
+}

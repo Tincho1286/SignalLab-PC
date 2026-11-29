@@ -16,6 +16,6 @@ def arithmetic_help_image():
         text((x+14,156,257,34),title,color,17);text((x+14,198,257,58),body,size=14);text((x+14,263,257,34),footer,color,11)
     for x in (327,677):
         p.setPen(QPen(QColor(C['muted']),2));p.drawLine(x,222,x+36,222);p.setBrush(QColor(C['muted']));p.drawPolygon(QPolygonF([QPointF(x+36,222),QPointF(x+27,216),QPointF(x+27,228)]))
-    text((30,329,470,76),'Q(2,2) tiene paso 0.25. Con redondeo, el producto 0.5 × 0.25 = 0.125 pasa a 0.25.','blue',14)
+    text((30,329,470,76),'I2Q2 tiene paso 0.25. Con redondeo, el producto 0.5 × 0.25 = 0.125 pasa a 0.25.','blue',14)
     text((540,329,475,76),'Una memoria puede repetirse con entrada cero. Comparar los estados exactos permite confirmar un ciclo, aunque no haya desbordes.','green',14)
     p.end();return image

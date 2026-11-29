@@ -300,7 +300,8 @@ def quantize(x, bits, low, high, method="round", align_zero=False, first=0, last
 
 
 def fixed_point(value, integer_bits, fractional_bits, method="round"):
-    """Q firmado exacto, sin tope HP de 32 bits; salida binaria complemento a dos."""
+    """Representación IQ exacta en complemento a dos."""
+    from .precision import fixed_format_name
     integer_bits = positive_integer(integer_bits, "Bits enteros (incluyen signo)")
     if isinstance(fractional_bits, bool) or not isinstance(fractional_bits, int) or fractional_bits < 0:
         raise ValueError("Los bits fraccionarios deben ser un entero no negativo.")
@@ -323,7 +324,7 @@ def fixed_point(value, integer_bits, fractional_bits, method="round"):
     if clipped < 0:
         code = -code
     represented = Fraction(code, scale)
-    return {"format": f"Q({integer_bits},{fractional_bits})", "input": str(source),
+    return {"format": fixed_format_name(integer_bits,fractional_bits), "input": str(source),
             "represented_exact": str(represented), "signed_code": str(code),
             "binary_twos_complement": format(code % (1 << width), f"0{width}b"),
             "lsb_exact": str(Fraction(1, scale)), "minimum_exact": str(Fraction(low_code, scale)),

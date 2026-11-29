@@ -3,6 +3,7 @@
 
 def fill_example(owner, values):
     from PySide6.QtWidgets import QComboBox, QCheckBox, QLineEdit, QPlainTextEdit
+    from .coefficient_editor import CoefficientEditor
     from .expression_editor import ExpressionEditor
     from .matrix_editor import MatrixEditor
     from .operation_guides import panel_fields
@@ -26,9 +27,12 @@ def fill_example(owner, values):
         elif isinstance(control, RFMatrixEditor) and isinstance(value, dict):
             control.restore_draft(value)
         elif isinstance(control, LocalInput) and isinstance(value, dict):
-            control.entry_modes.select(0)
-            fill_example(control, value)
-        elif isinstance(control, (QLineEdit, MatrixEditor, ExpressionEditor)) and isinstance(value, str):
+            view=value.get('view',0)
+            if type(view) is not int or view not in (0,1):
+                raise ValueError('Elegí fórmula o lista de muestras para la entrada del ejemplo.')
+            control.entry_modes.select(view)
+            fill_example(control,{key:item for key,item in value.items() if key!='view'})
+        elif isinstance(control, (QLineEdit, MatrixEditor, ExpressionEditor, CoefficientEditor)) and isinstance(value, str):
             control.setText(value)
         elif isinstance(control, QPlainTextEdit) and isinstance(value, str):
             control.setPlainText(value)

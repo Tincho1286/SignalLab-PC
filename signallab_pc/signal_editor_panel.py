@@ -3,7 +3,7 @@ import numpy as np
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (QWidget,QHBoxLayout,QVBoxLayout,QFormLayout,QLabel,
     QPushButton,QLineEdit,QTableWidget,QTableWidgetItem,QMessageBox,QScrollArea,
-    QComboBox,QDialog,QDialogButtonBox)
+    QComboBox,QDialog,QDialogButtonBox,QInputDialog)
 from .numeric_input import real_field,integer_field
 from .validation import passive_fields
 from .resources import ensure_working_set
@@ -54,6 +54,7 @@ class SignalEditorPanel(QWidget):
         self.history=History(self);bar=QHBoxLayout();self.undo_button=QPushButton('Deshacer');self.redo_button=QPushButton('Rehacer');self.undo_button.clicked.connect(self.history.stack.undo);self.redo_button.clicked.connect(self.history.stack.redo);self.history.stack.canUndoChanged.connect(self.undo_button.setEnabled);self.history.stack.canRedoChanged.connect(self.redo_button.setEnabled);self.undo_button.setEnabled(False);self.redo_button.setEnabled(False)
         for button in (self.undo_button,self.redo_button):bar.addWidget(button)
         editor.addLayout(bar);bar=QHBoxLayout();self.paste_button=QPushButton('Pegar muestras…');self.paste_button.clicked.connect(self.paste);self.extract_button=QPushButton('Extraer tramo…');self.extract_button.clicked.connect(self.extract_dialog);bar.addWidget(self.paste_button);bar.addWidget(self.extract_button);editor.addLayout(bar)
+        self.median_button=QPushButton('Mediana deslizante…');self.median_button.clicked.connect(self.median_dialog);editor.addWidget(self.median_button)
         from PySide6.QtGui import QKeySequence
         for action,shortcut in ((self.history.stack.createUndoAction(self,'Deshacer'),QKeySequence.StandardKey.Undo),(self.history.stack.createRedoAction(self,'Rehacer'),QKeySequence.StandardKey.Redo)):
             action.setShortcut(shortcut);action.setShortcutContext(Qt.ShortcutContext.WidgetWithChildrenShortcut);self.addAction(action)
@@ -71,6 +72,7 @@ class SignalEditorPanel(QWidget):
         self.name.setEnabled(active);self.origin.setEnabled(active);self.step.setEnabled(active and self.current.domain!='discrete')
         self.commit_button.setEnabled(active and (self.pending or self.applied is None))
         self.paste_button.setEnabled(active);self.extract_button.setEnabled(active)
+        self.median_button.setEnabled(active and self.current.domain=='discrete')
         self.previous.setEnabled(active and self.offset>0);self.next.setEnabled(active and self.offset+self.page_size<self.current.values.size)
         if active:
             domain='discreta' if self.current.domain=='discrete' else 'continua muestreada'
@@ -195,6 +197,40 @@ class SignalEditorPanel(QWidget):
     def extract_segment(self,low,high):
         from .signal_segment import extract
         result=extract(self.staged_signal(),low,high);key=self.window.publish(result,operation='Extraer tramo editado',parents=[self.parent_id] if self.parent_id else []);self.segment_output.show_result(result);self.segment_output.result_ids=[key];self.tabs.setTabVisible(self.segment_tab,True);self.tabs.setCurrentIndex(self.segment_tab);return result
+
+    def median_dialog(self):
+        from .dsp_application import MedianRequest,apply_median,stage_signal
+        from .execution import ExecutionContext
+        from .operation_provenance import content_digest
+
+        width,accepted=QInputDialog.getInt(self,'Mediana deslizante','Longitud impar de la ventana',3,1,513,2)
+        if not accepted:return
+        try:
+            source=self.staged_signal()
+            request=MedianRequest(source,width)
+            project=self.window.project
+            origin=self.parent_id
+            current=self.current
+
+            def accept(result):
+                if self.window.project is not project:return
+                context=ExecutionContext()
+                checksum=content_digest(source,context.checkpoint)
+                with project.stage_records(before_commit=context.checkpoint) as staged:
+                    key=origin
+                    if key is None or content_digest(staged.get(key),context.checkpoint)!=checksum:
+                        key=staged.add(source,operation='Entrada de mediana deslizante',parents=[origin] if origin else [])
+                    result_id=stage_signal(staged,result,parents=[key],execution=context)
+                self.window.refresh_project()
+                if self.current is not current:return
+                self.output.show_result(result)
+                self.output.bind_action_result(result,[result_id])
+                self.tabs.setTabVisible(self.result_tab,True);self.tabs.setCurrentIndex(self.result_tab)
+                self.status.setText('Mediana calculada sobre la tabla actual. Se conserva la tabla de entrada.')
+
+            self.window._run_operation('Aplicando mediana deslizante…',lambda:apply_median(request),accept)
+        except Exception as exc:
+            QMessageBox.warning(self,'Revisá los datos',str(exc))
 
     def staged_signal(self):
         if self.current is None:raise ValueError('Abrí una señal primero.')

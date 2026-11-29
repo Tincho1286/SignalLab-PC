@@ -12,6 +12,104 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class FilterStudyWorkbenchContracts(DesktopSessionFixture):
+    def test_adc_to_dac_handoff_reuses_codes_with_the_recorded_clock(self):
+        window=self.window()
+        route=ROUTES['converter',0]
+        signal=Signal([.7,1.7,2.7,3.7],metadata={'sample_rate_hz':16,'time_start_s':.2})
+        key=window.publish(signal,operation='Entrada de convertidor')
+        window.send_signal(signal,key,route)
+        panel=window.pages[route].panel
+        panel.fields['bits'].setText('2')
+        panel.fields['low'].setText('0')
+        panel.fields['high'].setText('4')
+        window.calculate_active()
+        self.wait_for_calculation(window)
+        codes_id=panel._ids['outputs']['codes']
+        window.send_signal(window.project.get(codes_id),codes_id,route)
+        self.assertEqual(panel.mode.currentData(),'dac')
+        panel.fields['factor'].setText('2')
+        window.calculate_active()
+        self.wait_for_calculation(window)
+        result=window.project.get(panel._ids['outputs']['waveform'])
+        np.testing.assert_array_equal(result.values.real,[.5,.5,1.5,1.5,2.5,2.5,3.5])
+        self.assertEqual(result.origin,.2)
+        self.assertTrue(panel.view.views.isTabVisible(panel._plot_index))
+
+    def test_rate_selector_keeps_clock_and_report_for_causal_conversion(self):
+        window = self.window()
+        route = ROUTES['rational_resampling',0]
+        source = Signal([1,0,0,0,0,0,0,0],origin=-2,metadata={'sample_rate_hz':12000,'time_start_s':.1})
+        key = window.publish(source,operation='Registro para probar decimación por bloques')
+        window.send_signal(source,key,route)
+        panel = window.pages[route].panel
+        panel.implementation.setCurrentIndex(panel.implementation.findData('cic'))
+        panel.up.setText('1')
+        panel.down.setText('2')
+        panel.phase.setText('1')
+        panel.cic_stages.setText('2')
+        panel.blocks.setText('3')
+        window.calculate_active()
+        self.wait_for_calculation(window)
+        output = window.project.get(panel.result.result_ids[0])
+        np.testing.assert_array_equal(output.values.real,[.5,0,0,0])
+        self.assertAlmostEqual(output.metadata['time_start_s'],.1+1/12000)
+        self.assertIn('Ganancia en continua',panel.result.text.toPlainText())
+
+    def test_rate_tool_uses_a_project_filter_and_revalidates_its_clock(self):
+        from unittest.mock import patch
+
+        window=self.window()
+        route=ROUTES['rational_resampling',0]
+        signal=Signal([2,0,0,0],metadata={'sample_rate_hz':12000,'time_start_s':.2})
+        original=window.publish(signal,operation='Entrada de decimación')
+        window.send_signal(signal,original,route)
+        panel=window.pages[route].panel
+        panel.implementation.setCurrentIndex(panel.implementation.findData('polyphase'))
+        panel.stream_filter_mode.setCurrentIndex(panel.stream_filter_mode.findData('project'))
+        panel.up.setText('1')
+        panel.down.setText('2')
+        panel.flush.setChecked(False)
+        coeffs=Transfer([.25,.5,.25],[1],name='FIR de referencia',sample_period_s=1/12000)
+        key=window.publish(coeffs,operation='Diseño FIR')
+        with patch.object(window,'choose_record',return_value=key):
+            panel.choose_stream_filter()
+        self.assertEqual(panel.stream_filter_button.text(),coeffs.name)
+        window.calculate_active()
+        self.wait_for_calculation(window)
+        output=window.project.get(panel.result.result_ids[0])
+        np.testing.assert_array_equal(output.values.real,[.5,.5])
+        report=panel.result.text.toPlainText()
+        self.assertIn('Pico de alias relativo a continua',report)
+        self.assertNotIn('Pico de imágenes relativo a continua',report)
+        wrong=window.publish(Transfer(coeffs.b,[1],sample_period_s=1/8000),operation='Diseño a otra tasa')
+        with patch.object(window,'choose_record',return_value=wrong):
+            panel.choose_stream_filter()
+        previous_result=tuple(panel.result.result_ids)
+        previous_project=window.project.document()
+        with self.assertRaisesRegex(ValueError,'rejilla intermedia'):
+            panel.calculate_stream()
+        self.assertEqual(tuple(panel.result.result_ids),previous_result)
+        self.assertEqual(window.project.document(),previous_project)
+
+    def test_fir_methods_share_the_existing_designer_and_reusable_result(self):
+        window = self.window()
+        route = ROUTES['systems',0]
+        window.open_tool(route)
+        page = window.pages[route]
+        panel = page.panel
+        panel.fir_method.setCurrentIndex(panel.fir_method.findData('halfband'))
+        panel.fields['taps'].setText('31')
+        panel.fir_halfband_edge.setText('0.4*pi')
+        window.calculate_active()
+        self.wait_for_calculation(window)
+        self.assertIsNotNone(page.context.last_system_id)
+        system = window.project.get(page.context.last_system_id)
+        self.assertEqual(system.b[15],.5)
+        self.assertEqual(system.b[13],0)
+        self.assertIn('Pico de error',panel.report.toPlainText())
+        self.assertTrue(page.system_actions.reuse.isEnabled())
+        self.assertEqual(panel.fir_band_editor.model.rows,2)
+
     def test_fft_reference_survives_recalculation_and_uses_same_frequency_and_phase(self):
         window = self.window()
         source = Signal([2-1j, 3, -1, 4], -3, metadata={'sample_rate_hz':32})
