@@ -55,6 +55,42 @@ class FilterStudyWorkbenchContracts(DesktopSessionFixture):
         self.assertAlmostEqual(output.metadata['time_start_s'],.1+1/12000)
         self.assertIn('Ganancia en continua',panel.result.text.toPlainText())
 
+    def test_rate_tool_uses_a_project_filter_and_revalidates_its_clock(self):
+        from unittest.mock import patch
+
+        window=self.window()
+        route=ROUTES['rational_resampling',0]
+        signal=Signal([2,0,0,0],metadata={'sample_rate_hz':12000,'time_start_s':.2})
+        original=window.publish(signal,operation='Entrada de decimación')
+        window.send_signal(signal,original,route)
+        panel=window.pages[route].panel
+        panel.implementation.setCurrentIndex(panel.implementation.findData('polyphase'))
+        panel.stream_filter_mode.setCurrentIndex(panel.stream_filter_mode.findData('project'))
+        panel.up.setText('1')
+        panel.down.setText('2')
+        panel.flush.setChecked(False)
+        coeffs=Transfer([.25,.5,.25],[1],name='FIR de referencia',sample_period_s=1/12000)
+        key=window.publish(coeffs,operation='Diseño FIR')
+        with patch.object(window,'choose_record',return_value=key):
+            panel.choose_stream_filter()
+        self.assertEqual(panel.stream_filter_button.text(),coeffs.name)
+        window.calculate_active()
+        self.wait_for_calculation(window)
+        output=window.project.get(panel.result.result_ids[0])
+        np.testing.assert_array_equal(output.values.real,[.5,.5])
+        report=panel.result.text.toPlainText()
+        self.assertIn('Pico de alias relativo a continua',report)
+        self.assertNotIn('Pico de imágenes relativo a continua',report)
+        wrong=window.publish(Transfer(coeffs.b,[1],sample_period_s=1/8000),operation='Diseño a otra tasa')
+        with patch.object(window,'choose_record',return_value=wrong):
+            panel.choose_stream_filter()
+        previous_result=tuple(panel.result.result_ids)
+        previous_project=window.project.document()
+        with self.assertRaisesRegex(ValueError,'rejilla intermedia'):
+            panel.calculate_stream()
+        self.assertEqual(tuple(panel.result.result_ids),previous_result)
+        self.assertEqual(window.project.document(),previous_project)
+
     def test_fir_methods_share_the_existing_designer_and_reusable_result(self):
         window = self.window()
         route = ROUTES['systems',0]

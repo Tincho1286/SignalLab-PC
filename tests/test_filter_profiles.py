@@ -11,6 +11,20 @@ from signallab_pc.model import Signal
 
 
 class FilterProfileTests(unittest.TestCase):
+    def test_fir_comparison_measures_coefficient_sensitivity_in_a_common_format(self):
+        from signallab_pc.fir_comparison import compare_methods
+
+        result=compare_methods([.28*np.pi],[.46*np.pi],.1,.05,19,fractional_bits=3)
+        self.assertEqual(len(result['systems']),3)
+        omega=np.linspace(0,np.pi,4097)
+        for system,entry in zip(result['systems'],result['fir_comparison']['rows'],strict=True):
+            values=np.rint(system.b.real*8)/8
+            matrix=np.cos(np.outer(omega,np.arange(19)-9))
+            target=np.max(abs(abs(matrix@values)-abs(matrix@system.b.real)))
+            self.assertAlmostEqual(entry['coefficient_precision']['absolute_magnitude_change'],target,places=13)
+            self.assertEqual(entry['estimated_multiplications'],19)
+        self.assertIn('Variación máxima de |H|',result['report'])
+
     def test_notch_resonance_and_comb_locations_are_confirmed_by_polynomial_sum(self):
         omega=np.array([0.,np.pi/3,2*np.pi/3])
         for method,expected in [('notch',0),('resonator',1),('comb_notch',0)]:

@@ -4,7 +4,7 @@
 | --- | --- | --- |
 | 00 | Auditoría y convenciones | Contrato numérico, plan inicial y riesgos de cambio. |
 | 01–02 | Palabras exactas y barridos de cuantización o acumulador | Enumeración racional, congruencia de bits, cálculos de RMS y comparación de registros. |
-| 03–04 | Diseño por bandas, filtros selectivos, realizaciones I/II/TII y SOS | Evaluación directa en frecuencia, recurrencias de referencia, polos, estados, eventos y ciclos. |
+| 03–04 | Diseño por bandas, filtros selectivos, realizaciones I/II/TII y SOS | Evaluación directa en frecuencia y comparación de métodos sobre el mismo formato Q, recurrencias de referencia, polos, estados, eventos y ciclos. |
 | 05 | Polifásico, half-band reutilizable, CIC, compensación y cadena | Convolución explícita, comparación por particiones, invariantes de reloj, análisis de bandas de alias e imágenes. |
 | 06–08 | ADC, DAC, FFT, dither y sigma-delta | Tablas de transiciones, códigos, DNL/INL, tonos coherentes, potencias y validación de reloj. |
 | 09–10 y 16 | Formatos, procedencia y persistencia | Lectura independiente de bytes, sesión reabierta, conversiones CLI y cancelación con destino previo preservado. |

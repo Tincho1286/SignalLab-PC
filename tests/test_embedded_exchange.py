@@ -142,6 +142,7 @@ class EmbeddedExchangeTests(unittest.TestCase):
                     import_embedded(hex_path)
             json_path = root/'words.json'
             for field, wrong, problem in [('word_bits', 7, 'longitud de palabra'), ('count', 3, 'cantidad de palabras'),
+                                           ('count', -1, 'encabezado del vector'),
                                            ('format', {'width':8}, 'formato requiere')]:
                 tampered = single.document()
                 tampered['vectors'][0][field] = wrong
@@ -228,6 +229,11 @@ class EmbeddedExchangeTests(unittest.TestCase):
             invalid=root/'words.json'
             invalid.write_text('[]',encoding='ascii')
             with self.assertRaisesRegex(ValueError,'encabezado SignalLab'):
+                import_embedded(invalid)
+            tampered=EmbeddedBundle((vector,)).document()
+            tampered['vectors'][0]['count']=524289
+            invalid.write_text(json.dumps(tampered),encoding='utf-8')
+            with self.assertRaisesRegex(ValueError,'cantidad admitida'):
                 import_embedded(invalid)
         with self.assertRaisesRegex(ValueError,'uno a'):
             EmbeddedBundle(())

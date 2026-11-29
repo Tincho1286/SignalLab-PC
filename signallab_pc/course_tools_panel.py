@@ -116,6 +116,7 @@ class CourseToolsPanel(QWidget):
                     check=QCheckBox(label);check.setChecked(name in ('kaiser','hann','hamming'));self.fields['compare_'+name]=check;options.addWidget(check,position//2,position%2)
                 form.addRow('Ventanas a comparar',self.fir_window_options)
                 field('common_length','Longitud común L (coeficientes)','65')
+                field('comparison_fractional_bits','Bits fraccionarios de los coeficientes Q','14')
                 self.window_length_note=QLabel();self.window_length_note.setWordWrap(True);form.addRow(self.window_length_note)
                 def update_window_length(*_):
                     mode=self.fields['comparison_mode'].currentData();comparing=mode!='single';is_kaiser=self.fields['window'].currentData()=='kaiser'
@@ -125,8 +126,10 @@ class CourseToolsPanel(QWidget):
                     common=mode in ('length','methods')
                     form.setRowVisible(self.fir_window_options,windows);self.fir_window_options.setProperty('calculationInput',windows)
                     form.setRowVisible(self.fields['common_length'],common);self.fields['common_length'].setProperty('calculationInput',common)
+                    form.setRowVisible(self.fields['comparison_fractional_bits'],mode=='methods')
+                    self.fields['comparison_fractional_bits'].setProperty('calculationInput',mode=='methods')
                     if mode=='methods':
-                        note='Compara Kaiser, equiripple y mínimos cuadrados con la misma longitud impar y las mismas bandas.'
+                        note='Compara Kaiser, equiripple y mínimos cuadrados con la misma longitud y bandas. El informe incluye el efecto de cuantizar los coeficientes.'
                     elif comparing:
                         note=('Cada ventana busca su primera longitud que supera la comprobación numérica.' if mode=='tolerances' else
                               'Todas las ventanas usan la misma cantidad de coeficientes.')+' Cada filtro se puede seleccionar y reutilizar.'
@@ -438,7 +441,9 @@ class CourseToolsPanel(QWidget):
                     from .fir_comparison import compare,compare_methods,WINDOWS
                     args=(wp,ws,self.scalar('dp'),self.scalar('ds'))
                     mode=self.fields['comparison_mode'].currentData();length=self.integer('common_length') if mode in ('length','methods') else 65
-                    if mode=='methods':job=lambda:compare_methods(*args,length,amplitudes=amplitudes,units=units)
+                    if mode=='methods':
+                        bits=self.integer('comparison_fractional_bits')
+                        job=lambda:compare_methods(*args,length,amplitudes=amplitudes,units=units,fractional_bits=bits)
                     else:
                         windows=[name for name in WINDOWS if self.fields['compare_'+name].isChecked()]
                         job=lambda:compare(*args,windows,mode=mode,length=length,amplitudes=amplitudes,units=units)
