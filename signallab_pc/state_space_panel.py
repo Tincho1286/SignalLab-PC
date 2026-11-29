@@ -14,7 +14,7 @@ from matplotlib.figure import Figure
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg,NavigationToolbar2QT
 from .state_space import StateModel
 from .model import Signal
-from .state_simulation_inputs import StateInputSources,prepare_inputs
+from .state_simulation_inputs import StateInputSources
 from .result_state import ResultState
 from .result_summary import Summary,Section,Formula,number,transfer_summary
 from .state_result_actions import StateModelResultActions,install_model_import
@@ -68,6 +68,10 @@ class StateSpacePanel(QWidget):
         if action=='simulation':
             self.inputs=StateInputSources(window);form.addRow(self.inputs)
             form.addRow('Estado inicial en el primer instante / índice',self.initial)
+            self.input_hold=QComboBox()
+            self.input_hold.addItem('Constante entre muestras (ZOH)','hold')
+            self.input_hold.addItem('Lineal entre muestras (FOH)','linear')
+            form.addRow('Entre muestras',self.input_hold)
             self.decompose=QCheckBox('Separar estado cero y entrada cero');form.addRow(self.decompose)
             self.initial.setToolTip('Un valor por estado, separado por coma; vacío usa ceros. Se admiten pi, 10^(-3), fracciones y complejos. Es el estado al inicio del registro, no necesariamente en cero.')
             self.simulation_note=QLabel('');self.simulation_note.setWordWrap(True);form.addRow(self.simulation_note)
@@ -130,7 +134,7 @@ class StateSpacePanel(QWidget):
         self.report.setPlainText('Completá el modelo y presioná '+labels[action]+'. Los resultados se guardan en la biblioteca.')
         empty=self.figure.add_subplot(111);empty.set_axis_off();empty.text(.5,.5,'El resultado aparecerá aquí',ha='center',va='center',color='#91a0b5',transform=empty.transAxes)
         tracked=[self.domain,self.step,*self.fields.values()]
-        if action=='simulation':tracked.extend([self.inputs,self.initial,self.decompose])
+        if action=='simulation':tracked.extend([self.inputs,self.initial,self.input_hold,self.decompose])
         elif action=='frequency':tracked.extend([self.w0,self.w1,self.count])
         elif action=='discretize':tracked.append(self.method)
         elif action=='transfer':tracked.extend([self.input_channel,self.output_channel])
@@ -138,6 +142,7 @@ class StateSpacePanel(QWidget):
         self.domain.currentIndexChanged.connect(self.configure_domain)
         if self.inputs is not None:
             for field in self.fields.values():field.model.modelReset.connect(self.configure_inputs)
+            self.input_hold.currentIndexChanged.connect(self.configure_simulation_hold)
         self.configure_domain()
     def configure_inputs(self,*_):
         if self.inputs is not None:
@@ -148,12 +153,23 @@ class StateSpacePanel(QWidget):
         self.form.setRowVisible(self.step,discrete or self.action=='discretize')
         if self.inputs is not None:
             self.configure_inputs()
-            self.simulation_note.setText('La entrada se evalúa en índices enteros n. El período T sólo fija su reloj físico. El estado inicial corresponde al primer índice cargado.' if discrete else 'Las entradas se mantienen constantes entre muestras (ZOH); el estado se propaga con la exponencial matricial. El estado inicial corresponde al primer instante cargado.')
+            self.configure_simulation_hold()
         if self.action=='frequency':
             if self._frequency_domain is not None:self._frequency_ranges[self._frequency_domain]=(self.w0.text(),self.w1.text())
             self._frequency_domain=discrete;start,stop=self._frequency_ranges[discrete];self.w0.setText(start);self.w1.setText(stop)
             for title,field in [('inicial',self.w0),('final',self.w1)]:self.form.labelForField(field).setText(('ω' if discrete else 'Ω')+' '+title+(' (rad/muestra)' if discrete else ' (rad/s)'))
             self.frequency_note.setText('Se evalúa z=exp(iω), con ω en rad/muestra. El período T corresponde al modelo; no cambia el significado del eje.' if discrete else 'Se evalúa s=iΩ, con Ω en rad/s.')
+    def configure_simulation_hold(self,*_):
+        discrete=self.domain.currentIndex()==1
+        self.form.setRowVisible(self.input_hold,not discrete)
+        self.input_hold.setProperty('calculationInput',not discrete)
+        if discrete:
+            text='La entrada se evalúa en índices enteros n. El período T fija el reloj físico.'
+        elif self.input_hold.currentData()=='linear':
+            text='FOH interpola linealmente la entrada entre sus muestras. El estado calculado conserva las coordenadas del modelo continuo.'
+        else:
+            text='ZOH mantiene constante la entrada entre muestras. El estado se propaga con la exponencial matricial.'
+        self.simulation_note.setText(text+' El estado inicial corresponde al principio del registro.')
     def run(self,label,job,accept):
         snapshot=self.result_state.snapshot()
         def accepted(value):
@@ -194,7 +210,7 @@ class StateSpacePanel(QWidget):
             model=self.read_model();step=real_field(self.step) if self.action=='discretize' else model.dt
             if self.action=='discretize' and (not np.isfinite(step) or step<=0):raise ValueError('El periodo debe ser positivo y finito.')
             source_parent=self.model_parent
-            if self.action not in ('analysis','discretize'):
+            if self.action not in ('analysis','discretize','simulation'):
                 model_id=self.window.publish(model,operation='Modelo de entrada: '+self.action,parents=[source_parent] if source_parent else [])
             def publish_execution(execution):
                 journal=getattr(self.window,'_result_journal',None)
@@ -230,7 +246,7 @@ class StateSpacePanel(QWidget):
                         angle=np.linspace(0,2*np.pi,361);axis.plot(np.cos(angle),np.sin(angle),':',alpha=.5)
                     axis.axvline(0,color='#667b97');axis.axhline(0,color='#667b97');axis.set_aspect('equal',adjustable='datalim');axis.set_xlabel('Real');axis.set_ylabel('Imaginaria');axis.grid(alpha=.2);self.figure.tight_layout();self.canvas.draw_idle()
                 self.run('Analizando estados…',lambda:run_state(model,StateRequest('analysis')),accept)
-            elif self.action=='simulation':self.simulate(model,model_id)
+            elif self.action=='simulation':self.simulate(model,source_parent)
             elif self.action=='frequency':self.frequency(model,model_id)
             elif self.action=='discretize':
                 method=self.method.currentData()
@@ -253,15 +269,31 @@ class StateSpacePanel(QWidget):
                     self.report.set_readable(summary);self.result_tabs.setCurrentIndex(0)
                 self.run('Obteniendo transferencia…',lambda:model.to_transfer(input_index,output_index),accept)
         except Exception as exc:show_input_error(self,'Revisá el modelo',exc)
-    def simulate(self,model,model_id):
-        from .state_response_studies import simulate
+    def simulate(self,model,model_parent):
+        from .state_simulation import SimulationRequest,run_state_simulation,store_state_simulation
         self.inputs.configure(model.inputs,model.dt is not None)
-        sources=self.inputs.read();grid=prepare_inputs(model,sources)
+        fields=[self.inputs.field(index) for index in range(model.inputs)]
+        sources=[field.read(register=False) for field in fields]
+        registrations=[field.input_registration(source) for field,source in zip(fields,sources,strict=True)]
+        versions=[(field.entry_modes.view,getattr(field,'source_revision',0)) for field in fields]
         from .systems_panel import parse_list
-        initial=np.zeros(model.states,complex) if not self.initial.text().strip() else parse_list(self.initial.text())
-        source_keys=self.inputs.reference_ids();parents=[model_id]+[key for key in source_keys if key]
-        separate=self.decompose.isChecked()
-        self.run('Simulando sistema y componentes…',lambda:simulate(model,grid,initial,separate),lambda result:self.simulation_results.accept(result,model_id,parents,source_keys))
+        initial=() if not self.initial.text().strip() else tuple(parse_list(self.initial.text()))
+        interpolation='hold' if model.dt is not None else self.input_hold.currentData()
+        request=SimulationRequest(initial,interpolation,self.decompose.isChecked())
+        project=self.window.project
+        def accept(execution):
+            journal=getattr(self.window,'_result_journal',None)
+            if journal is not None:journal.reported(execution,outputs_registered=True)
+            if self.window.project is not project:return
+            receipt=store_state_simulation(project,execution,model_parent=model_parent,
+                                           source_ids=[row[0] for row in registrations],
+                                           source_parents=[row[2] for row in registrations],
+                                           tool=journal.origin if journal is not None else None)
+            for field,version,registration,key in zip(fields,versions,registrations,receipt['input_ids'],strict=True):
+                if (field.entry_modes.view,getattr(field,'source_revision',0)) == version:
+                    field.remember_registration(key,registration[1])
+            self.simulation_results.accept(execution,receipt)
+        self.run('Simulando sistema y componentes…',lambda:run_state_simulation(model,sources,request),accept)
 
     def simulation_channel_id(self):
         saved=getattr(self,'_simulation_formula_report',None)

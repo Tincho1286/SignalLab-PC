@@ -2,7 +2,7 @@
 import math
 
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QLineEdit, QRadioButton, QSpinBox,
-                               QDoubleSpinBox, QStackedWidget)
+                               QDoubleSpinBox, QPlainTextEdit, QStackedWidget)
 
 from .band_edges import BandEdgesEditor, KINDS
 from .coefficient_editor import CoefficientEditor
@@ -21,7 +21,7 @@ from .toolbox import LocalInput
 TEXT_TYPES = (ExpressionEditor, CoefficientEditor, QLineEdit)
 SELECT_TYPES = (QCheckBox, QRadioButton, QComboBox, QSpinBox, QDoubleSpinBox)
 INPUT_TYPES = TEXT_TYPES + SELECT_TYPES + (
-    BandEdgesEditor, LocalInput, RealizationInput, MatrixEditor, RFMatrixEditor, StateInputSources,
+    BandEdgesEditor, LocalInput, RealizationInput, MatrixEditor, RFMatrixEditor, StateInputSources, QPlainTextEdit,
 )
 
 
@@ -55,6 +55,8 @@ def controls(owner):
         if isinstance(widget, QLineEdit) and (widget.echoMode() != QLineEdit.EchoMode.Normal
                                              or (widget.isReadOnly() and not widget.property('clockInput'))
                                              or 'path' in name.lower()):
+            continue
+        if isinstance(widget,QPlainTextEdit) and not widget.property('sessionFormulaDraft'):
             continue
         if isinstance(owner, LocalInput) and name in ('mode', 'recent'):
             continue
@@ -114,6 +116,8 @@ def snapshot(widget, records):
                           for kind, bank in widget.banks.items()}}
     if isinstance(widget, TEXT_TYPES):
         return widget.text()
+    if isinstance(widget,QPlainTextEdit):
+        return widget.toPlainText()
     if isinstance(widget, QComboBox):
         return widget.currentIndex()
     if isinstance(widget, (QCheckBox, QRadioButton)):
@@ -203,6 +207,9 @@ def restore(widget, value, project):
         return
     if isinstance(widget, TEXT_TYPES) and isinstance(value, str):
         widget.setText(value)
+        return
+    if isinstance(widget,QPlainTextEdit) and isinstance(value,str):
+        widget.setPlainText(value)
         return
     if isinstance(widget, QComboBox) and type(value) is int and -1 <= value < widget.count():
         widget.setCurrentIndex(value)

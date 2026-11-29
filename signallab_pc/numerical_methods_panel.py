@@ -54,6 +54,7 @@ class NumericalMethodsPanel(QWidget):
             self.operation.addItem(label,key)
         self.form.addRow('Operación',self.operation)
         self.expression = QPlainTextEdit()
+        self.expression.setProperty('sessionFormulaDraft',True)
         self.expression.setMinimumHeight(88)
         self.expression.setMaximumHeight(140)
         self.expression.setPlaceholderText('Variables x, y o x1, x2, …')

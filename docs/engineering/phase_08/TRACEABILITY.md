@@ -3,7 +3,8 @@
 | Paquetes | Estado | Evidencia |
 | --- | --- | --- |
 | WP-00 | Auditoría inicial y protocolo registrados. Se amplían con cada implementación. | [Auditoría](AUDIT_AND_SCOPE.md) · [Plan](PLAN_AND_VALIDATION.md) |
-| WP-01–03 | En desarrollo. | Simulación, grafos y análisis LTI. |
+| WP-01 | Simulación MIMO ZOH y FOH integrada con el estado físico y el reloj. | [Simulación e interoperabilidad](STATE_MODELS.md#simulación-mimo-con-entradas-registradas). Las interconexiones multitasa y los demostradores acumulativos siguen en desarrollo. |
+| WP-02–03 | Pendiente de los incrementos de grafos y análisis LTI. | Contratos y diagnóstico inicial en la [auditoría](AUDIT_AND_SCOPE.md). |
 | WP-04 | Diseño LQR en continuo y discreto. | [Regulador LQR](STATE_MODELS.md#regulador-lqr). Pendientes la asignación de polos, los observadores, el lugar de raíces y el análisis de sensibilidad y robustez. |
 | WP-05 | PBH, FOH y diseño LQR en Windows. | [Modelos de estado](STATE_MODELS.md). Pendientes el análisis MIMO ampliado y la evaluación de reducción. |
 | WP-06 | Primer recorrido validado en Windows. | [Álgebra lineal numérica](NUMERICAL_LINEAR_ALGEBRA.md). Incluye factorizaciones, diagnósticos, sistemas, ajuste, autovalores y espacio nulo. Pendiente la calificación acumulativa. |

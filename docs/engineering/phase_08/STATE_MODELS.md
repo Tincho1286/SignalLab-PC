@@ -39,8 +39,30 @@ Desde Python se llama a `run_state(model, StateRequest("lqr", q=Q, r=R))`. El re
 
 En continuo se resuelve la ecuación algebraica de Riccati para minimizar la integral de `xᴴQx + uᴴRu`. En discreto se minimiza la suma de esas contribuciones por muestra. Se verifica estabilizabilidad, detectabilidad respecto del coste Q, residuo y estabilidad del lazo cerrado. Un resultado próximo a los límites de precisión queda sin acreditar. El alcance es nominal, de horizonte infinito y con estado disponible. La estimación de estados desde las salidas corresponde a un observador o al filtro de Kalman. [Riccati continua](https://docs.scipy.org/doc/scipy/reference/generated/scipy.linalg.solve_continuous_are.html) · [Riccati discreta](https://docs.scipy.org/doc/scipy/reference/generated/scipy.linalg.solve_discrete_are.html)
 
+## Simulación MIMO con entradas registradas
+
+En **Simular estados y salidas**, cargá una señal temporal por entrada. Todas deben compartir origen y cuadrícula. El modelo discreto conserva su período y exige una muestra por actualización. En continuo elegí **Constante entre muestras (ZOH)** o **Lineal entre muestras (FOH)**. Se conserva el estado físico `x` en las trayectorias. El visor paso a paso de FOH muestra las contribuciones de las dos muestras que delimitan el intervalo. El reloj se conserva incluso con un origen distinto de cero.
+
+```python
+from signallab_pc.state_simulation import SimulationRequest, run_state_simulation, store_state_simulation
+
+request = SimulationRequest(initial=(2,), interpolation="linear", separate=True)
+execution = run_state_simulation(model, (source,), request)
+receipt = store_state_simulation(project, execution)
+```
+
+En la CLI, guardá `request.document()` como JSON. La sesión de entrada debe contener el modelo y los registros de señal. Pasá una opción `--input` por canal en orden.
+
+```text
+python -m signallab_pc state --session entrada.json --record ID_MODELO --input ID_ENTRADA --request simular.json --output resultado.json
+```
+
+El grupo preparado guarda modelos, entradas, estado inicial, interpolación, relojes, trayectorias y un informe que las vincula. La simulación descarta el grupo completo si se cancela o si la procedencia de una entrada referenciada cambió. En FOH se conservan ambos pesos físicos junto con la realización discreta de estado desplazado. El oráculo integra una rampa con origen no nulo y comprueba estado, salida, contribuciones y reloj por separado.
+
 ## Primera evidencia
 
 En Windows se ejecutó `python -B -X utf8 -m unittest discover -s tests -p 'test_state*.py'` con 36 pruebas aprobadas. El oráculo de FOH integra una entrada lineal compleja en un modelo MIMO. Los oráculos de PBH incluyen modos diagonales estables e inestables, un bloque de Jordan y un polo casi sobre la frontera. La prueba de la CLI confirma que ejecuta sin importar Qt. También se verifica la reapertura, el rechazo por presupuesto y la cancelación antes del commit. Aprobó el lote de 37 regresiones de `test_toolbox` y `test_math_lti_workflows`. Este incremento todavía requiere la matriz acumulativa de candidato.
 
 Tras incorporar LQR, el mismo comando aprobó 43 pruebas en Windows. Se verificaron los dos casos escalares de Riccati, la respuesta en lazo cerrado con paso directo, el oráculo MIMO complejo, el rechazo de hipótesis no satisfechas, la cancelación cooperativa y la publicación del modelo reutilizable desde el Workbench.
+
+La simulación FOH añadió el oráculo de una rampa sobre un integrador y una prueba de lectura de resultados desde la CLI sin Qt. Se comprueban la separación de respuestas, los pesos del paso, el origen y los fallos de procedencia sin publicación parcial.

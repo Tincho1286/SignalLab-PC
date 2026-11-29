@@ -102,7 +102,7 @@
         ],
         [
           "Cómo interpretar la salida",
-          "En discreto, x[n+1]=Ax[n]+Bu[n] e y[n]=Cx[n]+Du[n]. Las fórmulas se evalúan en n entero y el período T sólo describe el reloj físico. En continuo se aplica una entrada constante entre muestras (ZOH) y se propaga el estado mediante la exponencial matricial. Entradas, estados y salidas quedan en la biblioteca de resultados con el eje conservado."
+          "En discreto, x[n+1]=Ax[n]+Bu[n] e y[n]=Cx[n]+Du[n]. Las fórmulas se evalúan en n entero y el período T sólo describe el reloj físico. En continuo, elegí una entrada constante entre muestras (ZOH) o lineal (FOH). Las dos propagan el estado mediante la exponencial matricial. Entradas, estados y salidas quedan en Resultados con su eje y método de interpolación."
         ],
         [
           "Qué tener en cuenta",
@@ -114,7 +114,7 @@
         ],
         [
           "Leer un paso",
-          "Paso a paso muestra los productos de Cx+Du para una salida, o de Ax+Bu para el estado siguiente. En continuo utiliza Ad y Bd de la propagación ZOH. Usa los datos guardados y distingue posición en el registro de índice o instante físico. No inventa una transición después del último punto."
+          "Paso a paso muestra los productos de Cx+Du para una salida. Para el estado siguiente, ZOH usa la entrada actual y FOH usa aportes separados de la entrada actual y la siguiente. El visor usa los datos guardados y distingue la posición dentro del registro del índice o instante físico."
         ],
         [
           "Indeterminaciones y valores por continuidad",
@@ -330,7 +330,7 @@
           "La salida del último punto sí se puede consultar; su transición posterior no fue simulada. Editar el modelo o la entrada conserva la explicación anterior hasta recalcular. Preparar el inspector no vuelve a simular ni duplica las trayectorias en Resultados."
         ]
       ],
-      "reading": "Se guardan entradas, salidas, estados y datos del cálculo en Resultados. Los gráficos discretos usan índices enteros, tallos y cursor por muestra. El estado inicial se aplica al comienzo del registro, aunque su origen sea negativo o distinto de cero; no se deduce la historia anterior. En continuo se propaga con entrada constante por intervalo (ZOH)."
+      "reading": "Se guardan entradas, salidas, estados y datos del cálculo en Resultados. Los gráficos discretos usan índices enteros, tallos y cursor por muestra. El estado inicial se aplica al comienzo del registro, aunque su origen sea negativo o distinto de cero. En continuo, la propagación usa la entrada constante (ZOH) o lineal (FOH) elegida."
     },
     {
       "key": [

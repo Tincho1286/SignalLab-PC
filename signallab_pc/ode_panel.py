@@ -33,6 +33,7 @@ class OdePanel(QWidget):
             self.method.addItem(label,key)
         self.form.addRow('Método',self.method)
         self.equations = QPlainTextEdit()
+        self.equations.setProperty('sessionFormulaDraft',True)
         self.equations.setPlaceholderText('y2\n-y1')
         self.equations.setMinimumHeight(95)
         self.equations.setMaximumHeight(155)

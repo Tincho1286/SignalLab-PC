@@ -101,6 +101,22 @@ class Interface(unittest.TestCase):
         v.family.setCurrentIndex(1);v.component.setCurrentIndex(2);signal=self.host.project.get(p.simulation_channel_id());assert_allclose(signal.values,[2,1,.5]);self.assertEqual(signal.origin,-3);self.assertEqual(signal.metadata['sample_rate_hz'],10)
         v.family.setCurrentIndex(2);signal=self.host.project.get(p.simulation_channel_id());assert_allclose(signal.values,[0,0,0]);p.result_tabs.setCurrentIndex(v.steps_index);self.assertEqual(v.steps.data['computed'],2);self.assertEqual(v.steps.data['component'],'Entrada cero');source.samples.setText('9,9');self.assertEqual(v.steps.data['computed'],2)
         v.steps.channel.setCurrentIndex(1);v.steps.position.setText('1');v.steps.show_step();v.steps.component.setCurrentIndex(0);v.steps.build();self.assertEqual(v.steps.data['index'],1);self.assertEqual(v.steps.data['family'],'state');self.assertEqual(v.steps.data['computed'],1)
+    def test_foh_in_the_workbench_keeps_the_physical_state_and_step_details(self):
+        panel = self.panel('simulation')
+        panel.set_model(StateModel([[0]],[[2]],[[3]],[[.5]]))
+        panel.initial.setText('2')
+        panel.input_hold.setCurrentIndex(panel.input_hold.findData('linear'))
+        field = panel.inputs.field(0)
+        field.mode.setCurrentIndex(1)
+        field.samples.setText('0, 1, 2')
+        field.origin.setText('4')
+        field.step.setText('0.5')
+        panel.calculate()
+        self.assertEqual(self.errors,[])
+        self.assertEqual(panel.simulation_results.run['input_hold'],'FOH')
+        self.assertIn('estado físico',panel.simulation_results.summary.plain_text())
+        self.assertEqual(panel.last_simulation[0].origin,4)
+        assert_allclose(panel.last_simulation[2][:,0],[2,2.5,4])
     def test_large_step_uses_a_view_job_and_accepts_integer_expressions(self):
         from signallab_pc.state_steps_panel import StateStepsPanel
         p=StateStepsPanel(self.host);self.widgets.append(p);m=StateModel([[.5]],np.ones((1,513)),[[1]],np.zeros((1,513)),.1);sources=[Signal([0,0,0]) for _ in range(513)];run=response.simulate(m,prepare_inputs(m,sources),[2]);jobs=[]

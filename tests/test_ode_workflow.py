@@ -71,6 +71,7 @@ class OdeWorkflowTests(unittest.TestCase):
         from signallab_pc.library_catalog import sections
         from signallab_pc.ode_panel import OdePanel
         from signallab_pc.operation_guides import panel_guide
+        from signallab_pc.session_fields import field_values, restore_fields
         from test_workflow_contracts import Host
 
         app = QApplication.instance() or QApplication([])
@@ -80,6 +81,10 @@ class OdeWorkflowTests(unittest.TestCase):
             self.assertTrue(any(row['article_id']=='tool:numerical_ode:0' for row in sections()))
             panel.load_example()
             panel.method.setCurrentIndex(panel.method.findData('rk4'))
+            draft = field_values(panel,set())
+            panel.equations.clear()
+            restore_fields(panel,draft,host.project)
+            self.assertEqual(panel.equations.toPlainText(),'y2\n-y1')
             self.assertEqual(panel_guide(('numerical_ode',0),panel).key,'rk4')
             self.assertTrue(panel.fields['steps'].property('calculationInput'))
             self.assertFalse(panel.fields['atol'].property('calculationInput'))
