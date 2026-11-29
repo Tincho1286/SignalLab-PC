@@ -136,6 +136,9 @@ add('rf','Enlace',('rf','link'),'Enlace, ruido y dispositivos','Potencia, sensib
 add('transforms','Métodos numéricos',('numerical_matrix',0),'Álgebra lineal numérica',
     'Resolvé sistemas, factorizá matrices y medí el rango, la condición y los residuos.',
     'matrices matriz compleja lu qr cholesky svd autovalores pseudoinversa mínimos cuadrados')
+add('transforms','Métodos numéricos',('numerical_ode',0),'Integración numérica de EDO',
+    'Simulá un problema de valor inicial y compará métodos de paso fijo, adaptativos y para ecuaciones rígidas.',
+    'edó edo ecuaciones diferenciales ode rk4 rk45 euler heun bdf radau oscilador problema valor inicial')
 # Operations have one canonical home, regardless of their historical routes.
 for entry in ENTRIES:
     if entry['key'] in (('basic','sum'),('signal_product',0)):entry['section']='Combinar y comparar'

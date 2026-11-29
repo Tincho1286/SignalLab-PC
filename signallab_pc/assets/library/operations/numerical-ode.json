@@ -1,0 +1,197 @@
+{
+  "version": 1,
+  "guides": [
+    {
+      "route": [
+        "numerical_ode",
+        0
+      ],
+      "id": "rk45",
+      "title": "Runge–Kutta adaptativo (RK45)",
+      "summary": "El integrador 5(4) adapta el paso con atol y rtol. Podés fijar un paso máximo y detenerte en un evento. Las tolerancias se aplican al error local estimado.",
+      "when": {
+        "method": "rk45"
+      },
+      "blocks": [
+        [
+          "Método y validez",
+          "El integrador 5(4) adapta el paso con atol y rtol. Podés fijar un paso máximo y detenerte en un evento. Las tolerancias se aplican al error local estimado."
+        ],
+        [
+          "Ejemplo verificable",
+          "Cargá el oscilador y compará y1 con cos(t) e y2 con −sen(t). Si modificás el método o su resolución, verificá el valor final y el plano de fase."
+        ]
+      ],
+      "references": [
+        [
+          "SciPy · Problemas de valor inicial",
+          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.solve_ivp.html"
+        ]
+      ],
+      "fields": {
+        "equations": "Ingresá una derivada por estado. Las variables son t y los estados y1, y2, …",
+        "initial": "Cargá los estados en el mismo orden que las derivadas."
+      }
+    },
+    {
+      "route": [
+        "numerical_ode",
+        0
+      ],
+      "id": "radau",
+      "title": "Radau para problemas rígidos",
+      "summary": "Usa un método implícito de colocación y estima un Jacobiano numérico. Este perfil admite estados reales.",
+      "when": {
+        "method": "radau"
+      },
+      "blocks": [
+        [
+          "Método y validez",
+          "Usa un método implícito de colocación y estima un Jacobiano numérico. Este perfil admite estados reales."
+        ],
+        [
+          "Ejemplo verificable",
+          "Cargá el oscilador y compará y1 con cos(t) e y2 con −sen(t). Si modificás el método o su resolución, verificá el valor final y el plano de fase."
+        ]
+      ],
+      "references": [
+        [
+          "SciPy · Problemas de valor inicial",
+          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.solve_ivp.html"
+        ]
+      ],
+      "fields": {
+        "equations": "Ingresá una derivada por estado. Las variables son t y los estados y1, y2, …",
+        "initial": "Cargá los estados en el mismo orden que las derivadas."
+      }
+    },
+    {
+      "route": [
+        "numerical_ode",
+        0
+      ],
+      "id": "bdf",
+      "title": "BDF para problemas rígidos",
+      "summary": "El integrador implícito usa fórmulas de diferenciación hacia atrás de orden variable. Para estados complejos, la derivada debe ser holomorfa.",
+      "when": {
+        "method": "bdf"
+      },
+      "blocks": [
+        [
+          "Método y validez",
+          "El integrador implícito usa fórmulas de diferenciación hacia atrás de orden variable. Para estados complejos, la derivada debe ser holomorfa."
+        ],
+        [
+          "Ejemplo verificable",
+          "Cargá el oscilador y compará y1 con cos(t) e y2 con −sen(t). Si modificás el método o su resolución, verificá el valor final y el plano de fase."
+        ]
+      ],
+      "references": [
+        [
+          "SciPy · Problemas de valor inicial",
+          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.solve_ivp.html"
+        ]
+      ],
+      "fields": {
+        "equations": "Ingresá una derivada por estado. Las variables son t y los estados y1, y2, …",
+        "initial": "Cargá los estados en el mismo orden que las derivadas."
+      }
+    },
+    {
+      "route": [
+        "numerical_ode",
+        0
+      ],
+      "id": "euler",
+      "title": "Euler explícito",
+      "summary": "Cada paso usa y[k+1] = y[k] + h f(t[k], y[k]). El error global esperado de primer orden requiere una trayectoria regular y pasos adecuados para la estabilidad.",
+      "when": {
+        "method": "euler"
+      },
+      "blocks": [
+        [
+          "Método y validez",
+          "Cada paso usa y[k+1] = y[k] + h f(t[k], y[k]). El error global esperado de primer orden requiere una trayectoria regular y pasos adecuados para la estabilidad."
+        ],
+        [
+          "Ejemplo verificable",
+          "Cargá el oscilador y compará y1 con cos(t) e y2 con −sen(t). Si modificás el método o su resolución, verificá el valor final y el plano de fase."
+        ]
+      ],
+      "references": [
+        [
+          "SciPy · Problemas de valor inicial",
+          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.solve_ivp.html"
+        ]
+      ],
+      "fields": {
+        "equations": "Ingresá una derivada por estado. Las variables son t y los estados y1, y2, …",
+        "initial": "Cargá los estados en el mismo orden que las derivadas."
+      }
+    },
+    {
+      "route": [
+        "numerical_ode",
+        0
+      ],
+      "id": "heun",
+      "title": "Método de Heun",
+      "summary": "Promedia la pendiente inicial y la de una predicción de Euler. Es de segundo orden en problemas regulares. El refinamiento compara paso h y h/2.",
+      "when": {
+        "method": "heun"
+      },
+      "blocks": [
+        [
+          "Método y validez",
+          "Promedia la pendiente inicial y la de una predicción de Euler. Es de segundo orden en problemas regulares. El refinamiento compara paso h y h/2."
+        ],
+        [
+          "Ejemplo verificable",
+          "Cargá el oscilador y compará y1 con cos(t) e y2 con −sen(t). Si modificás el método o su resolución, verificá el valor final y el plano de fase."
+        ]
+      ],
+      "references": [
+        [
+          "SciPy · Problemas de valor inicial",
+          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.solve_ivp.html"
+        ]
+      ],
+      "fields": {
+        "equations": "Ingresá una derivada por estado. Las variables son t y los estados y1, y2, …",
+        "initial": "Cargá los estados en el mismo orden que las derivadas."
+      }
+    },
+    {
+      "route": [
+        "numerical_ode",
+        0
+      ],
+      "id": "rk4",
+      "title": "Runge–Kutta de cuarto orden",
+      "summary": "Combina cuatro evaluaciones de la pendiente por paso. Si el problema es regular y el paso es apropiado para su estabilidad, el error global es de cuarto orden.",
+      "when": {
+        "method": "rk4"
+      },
+      "blocks": [
+        [
+          "Método y validez",
+          "Combina cuatro evaluaciones de la pendiente por paso. Si el problema es regular y el paso es apropiado para su estabilidad, el error global es de cuarto orden."
+        ],
+        [
+          "Ejemplo verificable",
+          "Cargá el oscilador y compará y1 con cos(t) e y2 con −sen(t). Si modificás el método o su resolución, verificá el valor final y el plano de fase."
+        ]
+      ],
+      "references": [
+        [
+          "SciPy · Problemas de valor inicial",
+          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.solve_ivp.html"
+        ]
+      ],
+      "fields": {
+        "equations": "Ingresá una derivada por estado. Las variables son t y los estados y1, y2, …",
+        "initial": "Cargá los estados en el mismo orden que las derivadas."
+      }
+    }
+  ]
+}

@@ -8,7 +8,8 @@
 | WP-05 | PBH, FOH y diseño LQR en Windows. | [Modelos de estado](STATE_MODELS.md). Pendientes el análisis MIMO ampliado y la evaluación de reducción. |
 | WP-06 | Primer recorrido validado en Windows. | [Álgebra lineal numérica](NUMERICAL_LINEAR_ALGEBRA.md). Incluye factorizaciones, diagnósticos, sistemas, ajuste, autovalores y espacio nulo. Pendiente la calificación acumulativa. |
 | WP-07–10 | Pendiente. | Cálculo, ecuaciones, interpolación y optimización. |
-| WP-11–14 | Pendiente. | EDO, EDP, transformadas y CAS. |
+| WP-11 | Integración de problemas de valor inicial validada inicialmente en Windows. | [EDO numérica](NUMERICAL_ODE.md). Incluye paso fijo, adaptativo, métodos rígidos y evento terminal. |
+| WP-12–14 | Pendiente. | EDP, transformadas y CAS. |
 | WP-15–18 | Primer recorrido de estados disponible desde Workbench, Python y CLI. | [API, ayuda y ejemplo de discretización](STATE_MODELS.md#api-y-cli). Continúan pendientes los demostradores completos A–J. |
 | WP-19–22 | Primer incremento con oráculos y verificación de persistencia de estados. Evidencia de candidato pendiente. | [FOH MIMO, PBH, interoperabilidad, presupuesto y cancelación](STATE_MODELS.md#primera-evidencia). |
 | WP-23–24 | Pendiente de calificación. | Matriz acumulativa, documentación final y entrega. |

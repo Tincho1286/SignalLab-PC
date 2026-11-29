@@ -753,6 +753,9 @@ class ToolPage(QWidget):
         if kind=='numerical_matrix':
             from .matrix_panel import MatrixPanel
             self.panel=MatrixPanel(window);root.addWidget(self.panel);return
+        if kind=='numerical_ode':
+            from .ode_panel import OdePanel
+            self.panel=OdePanel(window);root.addWidget(self.panel);return
         if kind=='signal_editor':
             from .signal_editor_panel import SignalEditorPanel
             self.panel=SignalEditorPanel(window);root.addWidget(self.panel);return

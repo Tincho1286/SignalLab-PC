@@ -84,6 +84,7 @@ TRANSFORM_ALIASES={('symbolic',0):LAPLACE_ROUTE,('symbolic',1):LAPLACE_ROUTE,('s
 MENUS['Filtros y sistemas'].append(FILTER_ROUTE)
 MENUS['Transformadas'] += [LAPLACE_ROUTE,Z_ROUTE]
 MENUS['Transformadas'].append(('Álgebra lineal numérica','numerical_matrix',0,None))
+MENUS['Transformadas'].append(('Integración numérica de EDO','numerical_ode',0,None))
 
 from .tool_groups import GROUPS,GROUP_ROUTES
 for _key,(_area,_,_,_) in GROUPS.items():MENUS.setdefault(_area,[]).append(GROUP_ROUTES[_key])

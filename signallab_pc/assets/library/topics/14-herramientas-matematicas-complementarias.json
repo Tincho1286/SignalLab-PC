@@ -13,6 +13,17 @@
         ["Alcance y limitaciones", "La herramienta opera en float64 complejo y admite matrices densas de hasta 512 × 512. Para un rango simbólico o una operación exacta con racionales, usá el CAS. El presupuesto cubre una estimación de memoria y la cancelación se comprueba entre operaciones nativas."],
         ["Ejemplo reproducible", "En Mínimos cuadrados, cargá el ejemplo con filas de A (1,0), (1,1), (1,2) y B = (0,0,3)ᵀ. El ajuste da X = (−0,5; 1,5)ᵀ. El residuo A·X − B es ortogonal a las columnas de A."]
       ]
+    },
+    {
+      "key": ["numerical_ode", 0],
+      "blocks": [
+        ["Qué podés hacer", "Resolvé problemas de valor inicial y′ = f(t,y) y compará métodos de integración en el mismo intervalo."],
+        ["Cómo cargar un sistema", "Escribí una derivada por línea. Usá t para el tiempo y y1, y2, … para los estados. Cargá un valor inicial por ecuación, en el mismo orden. Para y″+y=0, definí y1=y e y2=y′ y escribí y2 y −y1 en dos líneas. Cargar oscilador completa ese caso con y1(0)=1 e y2(0)=0."],
+        ["Métodos", "Euler, Heun y RK4 usan una malla fija. RK45 adapta el paso a las tolerancias. Radau y BDF se destinan a ecuaciones rígidas. Radau admite estados reales. Con BDF complejo se exige que la derivada sea diferenciable en el plano complejo."],
+        ["Eventos y discontinuidades", "El método adaptativo puede detenerse en un cruce por cero, por ejemplo y1−0.5. La dirección se mide en el orden de integración. El evento se busca entre los extremos de cada paso aceptado. Un contacto tangencial o varios cruces dentro de un paso pueden pasar inadvertidos. Limitá el paso o dividí el intervalo si conocés discontinuidades."],
+        ["Cómo leer el resultado", "El informe distingue el extremo del intervalo de la terminación por evento. Se conservan estados y tiempos aceptados y se puede ver el tamaño del paso. La tolerancia adaptativa controla un error local estimado. En paso fijo, el refinamiento da una indicación del error final si la trayectoria es regular. La estimación puede perder validez fuera de la región de estabilidad."],
+        ["Intercambio", "Las trayectorias de paso fijo se guardan también como señales de eje uniforme. Los métodos adaptativos conservan la cuadrícula real de pasos en el resultado. Podés usar sus datos completos del informe exportado sin imponerles un reloj uniforme."]
+      ]
     }
   ],
   "guides": [
@@ -25,6 +36,16 @@
         ["Tolerancia relativa de rango", "Dejá automático para usar el tamaño y la precisión. Aumentala para estudiar direcciones pequeñas."]
       ],
       "reading": "Revisá el rango y el residuo antes de interpretar una solución. Los factores de una matriz reescalada requieren la escala indicada para reconstruir la matriz original."
+    },
+    {
+      "key": ["numerical_ode", 0],
+      "flow": ["Derivadas y estado inicial", "Integrar", "Estados y pasos"],
+      "parameters": [
+        ["Derivadas", "Usá una expresión por estado en el orden y1, y2, …"],
+        ["Intervalo", "Los extremos se expresan en segundos. El estado inicial corresponde al primer extremo, incluso cuando se integra hacia atrás."],
+        ["Método", "Compará paso fijo y adaptativo. Los métodos implícitos son apropiados para problemas rígidos."]
+      ],
+      "reading": "Verificá el motivo de terminación y el tamaño del paso. Un resultado aproximado se puede contrastar con una solución analítica o con un refinamiento."
     }
   ]
 }

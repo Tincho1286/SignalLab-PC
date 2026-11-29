@@ -31,7 +31,7 @@ GROUPS={
 'laplace':('Transformadas','Laplace y ecuaciones','laplace',[
  ('Operación', [('Transformada directa e inversa',('transform_lab','laplace')),('Resolver ecuación diferencial',('symbolic',4)),('Resolver ecuación en diferencias',('difference_equation',0))])]),
 'numerical':('Transformadas','Métodos numéricos','laplace',[
- ('Operación', [('Álgebra lineal',('numerical_matrix',0))])]),
+ ('Operación', [('Álgebra lineal',('numerical_matrix',0)),('Integrar una EDO',('numerical_ode',0))])]),
 'random':('Aleatorias','Realizaciones y estadística','random',[
  ('Operación', [('Generar realización',('random','generate')),('Estadísticas e histograma',('random','statistics')),('Correlación y covarianza',('random_correlation',0)),('Modelo AR / MA / ARMA',('random_model','model')),('Estimar modelo temporal',('random_model','fit'))]),
  ('Estimación', [('ML, MAP y MMSE',('estimation','gaussian')),('Filtro de Wiener',('estimation','wiener')),('Filtro de Kalman',('estimation','kalman')),('Filtrado adaptativo',('estimation','adaptive'))]),

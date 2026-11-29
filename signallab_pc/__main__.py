@@ -41,6 +41,9 @@ def main(argv=None):
     if args[:1] == ['matrix']:
         from .matrix_cli import main as matrix
         return matrix(args[1:])
+    if args[:1] == ['ode']:
+        from .ode_cli import main as ode
+        return ode(args[1:])
     if len(args) == 3 and args[0] == '--symbolic-job':
         from .symbolic_process import worker
         return worker(args[1], args[2])
