@@ -2,12 +2,13 @@
 
 [← Documentación](../README.md)
 
-La **2.0.0** es la versión LTS. La **2.4.1 Preview** incorpora edición matricial para redes RF, gráficos revisados y ayuda contextual. [Descargas de la LTS](https://github.com/Tincho1286/SignalLab-PC/releases/latest) · [Notas de la LTS](v2.0.0.md) · [Descargas y notas de Preview](v2.4.1.md)
+La **2.0.0** es la versión LTS. La **2.5.0 Preview** amplía el diseño y la realización de DSP embebido. [Descargas de la LTS](https://github.com/Tincho1286/SignalLab-PC/releases/latest) · [Notas de la LTS](v2.0.0.md) · [Notas de Preview](v2.5.0.md)
 
 Este índice conserva el canal y las notas de cada publicación.
 
 | Versión | Cambios principales | Canal |
 | --- | --- | --- |
+| [2.5.0](v2.5.0.md) | Punto fijo, filtros, multirrate y convertidores | Preview |
 | [2.4.1](v2.4.1.md) | Entrada matricial, gráficos RF y ayuda científica | Preview |
 | [2.4.0](v2.4.0.md) | RF, Touchstone, Bessel y análisis espectral avanzado | Preview |
 | [2.3.1](v2.3.1.md) | Gráficos de estadística, filtrado y medición de recepción | Preview |

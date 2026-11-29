@@ -1,0 +1,164 @@
+{
+  "id": 462406075,
+  "tag_name": "v2.5.0",
+  "html_url": "https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.5.0",
+  "name": "SignalLab PC 2.5.0 Preview · Punto fijo y DSP embebido",
+  "published_at": "2026-11-29T14:24:07Z",
+  "prerelease": true,
+  "draft": false,
+  "commit": "69043ebc5a0ef941d2384164ce1ab83913090f65",
+  "main": "09938daa998b28b47ea51a1ab2f610ca66b53354",
+  "branches": [
+    "develop",
+    "main"
+  ],
+  "stable": "2.0.0",
+  "stable_commit": "adfad5c093a236b0565f00f5e97845acf040ec96",
+  "stable_packages": {
+    "linux-x86_64": {
+      "name": "SignalLab-PC-2.0.0-linux-x86_64.run",
+      "sha256": "a3fa8ce6ed4a5d559d8b8eb007c595dc680bc2070da92298d20f69f8f983f3c4",
+      "size": 167004078
+    },
+    "windows-x86_64": {
+      "name": "SignalLab-PC-2.0.0-setup.exe",
+      "sha256": "261dbd5ffd82adcf61cd33305532b37498e5cfdb673d3082b0c8b8638abfa487",
+      "size": 124729612
+    }
+  },
+  "stable_packages_before": {
+    "linux-x86_64": {
+      "name": "SignalLab-PC-2.0.0-linux-x86_64.run",
+      "sha256": "a3fa8ce6ed4a5d559d8b8eb007c595dc680bc2070da92298d20f69f8f983f3c4",
+      "size": 167004078
+    },
+    "windows-x86_64": {
+      "name": "SignalLab-PC-2.0.0-setup.exe",
+      "sha256": "261dbd5ffd82adcf61cd33305532b37498e5cfdb673d3082b0c8b8638abfa487",
+      "size": 124729612
+    }
+  },
+  "preview_manifest": "sha256:3854553b7771ca4ce606683030db49c15e33be2cfe047cd3dde5033604e7d33a",
+  "verified_at": "2026-11-29T14:24:37.690476+00:00",
+  "assets": [
+    {
+      "id": 808645511,
+      "name": "SHA256SUMS-2.5.0.txt",
+      "size": 1485,
+      "digest": "sha256:7d22a671330cb60a8edee8454d86797416d8e9f106a067b4bf295403fd7d30c7",
+      "browser_download_url": "https://github.com/Tincho1286/SignalLab-PC/releases/download/v2.5.0/SHA256SUMS-2.5.0.txt"
+    },
+    {
+      "id": 808645631,
+      "name": "SignalLab-PC-2.5.0-linux-x86_64.run",
+      "size": 161454162,
+      "digest": "sha256:e309a7f29333bec7896d6b58fd83be61dc150fed44b09f4099104fe2781c299c",
+      "browser_download_url": "https://github.com/Tincho1286/SignalLab-PC/releases/download/v2.5.0/SignalLab-PC-2.5.0-linux-x86_64.run"
+    },
+    {
+      "id": 808646854,
+      "name": "SignalLab-PC-2.5.0-linux-x86_64.tar.gz",
+      "size": 161504548,
+      "digest": "sha256:6b005ce2b5ec248734434baf5be67fab1988199cef172df7f51a19a12dad3dfe",
+      "browser_download_url": "https://github.com/Tincho1286/SignalLab-PC/releases/download/v2.5.0/SignalLab-PC-2.5.0-linux-x86_64.tar.gz"
+    },
+    {
+      "id": 808648913,
+      "name": "SignalLab-PC-2.5.0-setup.exe",
+      "size": 115401122,
+      "digest": "sha256:b4274b3f1ca896bfbfa7e33d2a1616414667fd9b3e0a3c94d1487a2020510ff8",
+      "browser_download_url": "https://github.com/Tincho1286/SignalLab-PC/releases/download/v2.5.0/SignalLab-PC-2.5.0-setup.exe"
+    },
+    {
+      "id": 808650251,
+      "name": "SignalLab-PC-2.5.0-source.zip",
+      "size": 7368243,
+      "digest": "sha256:bfae434df203c5c14fd1883146676772759e6e7932b24d529ad728d4510c80c7",
+      "browser_download_url": "https://github.com/Tincho1286/SignalLab-PC/releases/download/v2.5.0/SignalLab-PC-2.5.0-source.zip"
+    },
+    {
+      "id": 808650558,
+      "name": "SignalLab-PC-2.5.0.exe",
+      "size": 114204737,
+      "digest": "sha256:cd87f35f5f64cf31a6115cc43d84b9e026dae2cb87e4026ed2d2a32375cbd726",
+      "browser_download_url": "https://github.com/Tincho1286/SignalLab-PC/releases/download/v2.5.0/SignalLab-PC-2.5.0.exe"
+    },
+    {
+      "id": 808651672,
+      "name": "SignalLab-updates.json",
+      "size": 1334,
+      "digest": "sha256:3854553b7771ca4ce606683030db49c15e33be2cfe047cd3dde5033604e7d33a",
+      "browser_download_url": "https://github.com/Tincho1286/SignalLab-PC/releases/download/v2.5.0/SignalLab-updates.json"
+    },
+    {
+      "id": 808644962,
+      "name": "candidate-linux.json",
+      "size": 893,
+      "digest": "sha256:715a5cb439bd5aca1449e1a0a51863c772ac218fda2a1315e0f3881db2e967d5",
+      "browser_download_url": "https://github.com/Tincho1286/SignalLab-PC/releases/download/v2.5.0/candidate-linux.json"
+    },
+    {
+      "id": 808645027,
+      "name": "candidate-windows.json",
+      "size": 1054,
+      "digest": "sha256:cea8b54f1a5322ec0947b1c86e3808124b97a9223a0f642d50db93f8dc7d95ac",
+      "browser_download_url": "https://github.com/Tincho1286/SignalLab-PC/releases/download/v2.5.0/candidate-windows.json"
+    },
+    {
+      "id": 808645121,
+      "name": "installer-linux.json",
+      "size": 396,
+      "digest": "sha256:2a7818101221725197a303b192fd644106e569bd5b89bd6c92a5fe84accf907b",
+      "browser_download_url": "https://github.com/Tincho1286/SignalLab-PC/releases/download/v2.5.0/installer-linux.json"
+    },
+    {
+      "id": 808645180,
+      "name": "installer-windows.json",
+      "size": 402,
+      "digest": "sha256:8009368a1a6a1e2d1dda22058421c6936cbf554c7624784a7163eaf3cd0062f6",
+      "browser_download_url": "https://github.com/Tincho1286/SignalLab-PC/releases/download/v2.5.0/installer-windows.json"
+    },
+    {
+      "id": 808645253,
+      "name": "linux-native-inventory.json",
+      "size": 141745,
+      "digest": "sha256:927c6816f04a54bc9d06592e078656285c9ae81c08575273869e707d3640c1bd",
+      "browser_download_url": "https://github.com/Tincho1286/SignalLab-PC/releases/download/v2.5.0/linux-native-inventory.json"
+    },
+    {
+      "id": 808645341,
+      "name": "linux-native.cdx.json",
+      "size": 201522,
+      "digest": "sha256:59f12aba92aeb85cdfb7d776db05d283a44bec4efca3e304f48f30d74a05c211",
+      "browser_download_url": "https://github.com/Tincho1286/SignalLab-PC/releases/download/v2.5.0/linux-native.cdx.json"
+    },
+    {
+      "id": 808645432,
+      "name": "quality-gate-07.json",
+      "size": 209099,
+      "digest": "sha256:b8b1992af2f2cf5f1539976bbe9caebf030a1e52755775471a02c766634f81cd",
+      "browser_download_url": "https://github.com/Tincho1286/SignalLab-PC/releases/download/v2.5.0/quality-gate-07.json"
+    },
+    {
+      "id": 808651807,
+      "name": "verified-build.json",
+      "size": 29702,
+      "digest": "sha256:ff2f7ee7397c45bf822336d83b3667a13381cba0d85cc2deb2d479100d04269d",
+      "browser_download_url": "https://github.com/Tincho1286/SignalLab-PC/releases/download/v2.5.0/verified-build.json"
+    },
+    {
+      "id": 808651940,
+      "name": "windows-native-inventory.json",
+      "size": 81403,
+      "digest": "sha256:558089220aec2adcf7f3bcc43f5593ac4a6f4b8edbd390c433a56c8e2dfdf922",
+      "browser_download_url": "https://github.com/Tincho1286/SignalLab-PC/releases/download/v2.5.0/windows-native-inventory.json"
+    },
+    {
+      "id": 808652115,
+      "name": "windows-native.cdx.json",
+      "size": 115235,
+      "digest": "sha256:4581aec9487b3d11dbcf6666a98bb309f9ac7d8aeddf92042ea8558fdbc20905",
+      "browser_download_url": "https://github.com/Tincho1286/SignalLab-PC/releases/download/v2.5.0/windows-native.cdx.json"
+    }
+  ]
+}

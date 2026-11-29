@@ -13,7 +13,7 @@ SignalLab PC es un laboratorio de escritorio en español para **Sistemas y Seña
 | Canal | Cuándo elegirlo | Descarga |
 | --- | --- | --- |
 | **Estable / LTS** | Para clases, ejercicios y uso habitual. La versión estable vigente es **2.0.0**. | [Descargar estable](https://github.com/Tincho1286/SignalLab-PC/releases/latest) |
-| **Preview** | **2.4.1** mejora la carga de redes RF, sus gráficos y la ayuda científica del Workbench. | [Descargar Preview](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.4.1) |
+| **Preview** | **2.5.0** incorpora punto fijo, cambio de tasa por bloques y un laboratorio de convertidores. | [Descargar Preview](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.5.0) |
 
 Cada versión ofrece un **instalador** y un **portable** para **Windows x64** y **Linux x86_64**. Ambos incluyen Python y las dependencias. Elegí el instalador para actualizar desde **Ayuda → Buscar actualizaciones**, o el portable para ejecutar la aplicación desde una carpeta. El canal estable es el predeterminado. Podés habilitar las preliminares desde el actualizador. [Instalación y requisitos](docs/installation.md) · [Cómo actualizar](docs/installed-updates.md)
 
@@ -50,7 +50,7 @@ La guía de inicio muestra cómo generar una ventana Hann, ver sus muestras y en
 
 - **Uso diario** · Entradas, teclas rápidas, gráficos y mediciones. [Biblioteca de guías](docs/README.md) · [Gráficos y cursores](docs/cursors.md)
 - **Datos y cálculo** · Formatos de intercambio, sesiones y criterios para interpretar resultados. [Archivos y sesiones](docs/file-formats.md) · [Convenciones matemáticas](docs/conventions.md)
-- **Versiones** · Cambios y correcciones de cada entrega. [Historial de versiones](docs/releases/README.md) · [Novedades de 2.4.1](docs/releases/v2.4.1.md)
+- **Versiones** · Cambios y correcciones de cada entrega. [Historial de versiones](docs/releases/README.md) · [Novedades de 2.5.0](docs/releases/v2.5.0.md)
 
 ## Desarrollo y contribuciones
 
@@ -64,7 +64,7 @@ El laboratorio RF de la Preview reúne redes multipuerto, líneas, adaptación, 
 
 La 2.4.1 Preview incorpora edición de matrices por frecuencia, ayuda contextual y ejemplos con resultados comprobables. [Expediente de la revisión](docs/engineering/phase_06/ux_2_4_1/README.md)
 
-La rama `develop` incorpora DSP embebido para 2.5.0 Preview. El laboratorio enlaza formatos Q, realizaciones de filtros, cadenas multirrate y modelos de convertidores. [Expediente de Fase 07](docs/engineering/phase_07/README.md)
+La 2.5.0 Preview incorpora DSP embebido. El laboratorio enlaza formatos Q, realizaciones de filtros, cadenas multirrate y modelos de convertidores. [Expediente de Fase 07](docs/engineering/phase_07/README.md)
 
 Si encontrás un problema, incluí la versión de SignalLab, los datos de entrada y el resultado esperado. [Informar un problema](https://github.com/Tincho1286/SignalLab-PC/issues/new/choose) · [Cómo contribuir](CONTRIBUTING.md)
 

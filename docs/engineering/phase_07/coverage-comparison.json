@@ -1,0 +1,28 @@
+{
+  "windows-2022": {
+    "baseline_commit": "05ae5e238908b9bfba948a27f8123835b4d01104",
+    "candidate_commit": "69043ebc5a0ef941d2384164ce1ab83913090f65",
+    "totals": {
+      "unchanged_lines_compared": 58148,
+      "unchanged_arcs_compared": 21174,
+      "uncovered_old_lines": 0,
+      "uncovered_old_arcs": 0,
+      "newly_covered_old_lines": 1,
+      "newly_covered_old_arcs": 2
+    },
+    "files_with_decreases": []
+  },
+  "ubuntu-22.04": {
+    "baseline_commit": "05ae5e238908b9bfba948a27f8123835b4d01104",
+    "candidate_commit": "69043ebc5a0ef941d2384164ce1ab83913090f65",
+    "totals": {
+      "unchanged_lines_compared": 58148,
+      "unchanged_arcs_compared": 21174,
+      "uncovered_old_lines": 0,
+      "uncovered_old_arcs": 0,
+      "newly_covered_old_lines": 1,
+      "newly_covered_old_arcs": 2
+    },
+    "files_with_decreases": []
+  }
+}

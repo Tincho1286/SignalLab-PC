@@ -10,3 +10,5 @@ La 2.5.0 Preview reúne aritmética exacta, realización de filtros, cadenas por
 - [Diseño FIR](FIR_BAND_DESIGN.md), [realizaciones](FIXED_FILTER_REALIZATIONS.md) y [cambio de tasa](MULTIRATE_BLOCKS.md).
 - [Convertidores y noise shaping](CONVERTER_LAB.md) e [intercambio con sistemas embebidos](EMBEDDED_EXCHANGE.md).
 - [Trazabilidad, calificación y riesgos](QUALIFICATION.md) y [guía de aceptación](ACCEPTANCE.md).
+
+[Entrega verificada de 2.5.0 Preview](DELIVERY.md)

@@ -2,11 +2,13 @@
 
 ## Estado vigente
 
-**Fase 06** quedó cerrada e integrada en `main`. El merge `d8ab22b` incorpora 2.4.1 Preview y aprobó los controles posteriores en Windows y Ubuntu. La línea Stable/LTS conserva 2.0.0. [Cierre de Fase 06](phase_06/PHASE_06_INTEGRATION.md) · [Calificación de 2.4.1](phase_06/ux_2_4_1/QUALIFICATION.md)
+**Fase 07** está disponible en **2.5.0 Preview** desde `develop`. El candidato `69043eb` aprobó la matriz acumulativa en Windows y Ubuntu. La revisión funcional del propietario sigue pendiente. La línea Stable/LTS conserva 2.0.0. [Entrega de Fase 07](phase_07/DELIVERY.md) · [Guía de aceptación](phase_07/ACCEPTANCE.md)
 
-La siguiente fase prevista es **Fase 07**, punto fijo y DSP embebido. Su inicio requiere autorización propia. [Roadmap](ROADMAP.md#fase-07--punto-fijo-y-dsp-embebido)
+El siguiente hito de Fase 07 es la aceptación funcional. Una integración a `main` y el inicio de Fase 08 requieren autorización expresa.
 
 ## Expedientes anteriores
+
+**Fase 06** quedó cerrada e integrada en `main`. El merge `d8ab22b` incorpora 2.4.1 Preview y aprobó los controles posteriores en Windows y Ubuntu. [Cierre de Fase 06](phase_06/PHASE_06_INTEGRATION.md) · [Calificación de 2.4.1](phase_06/ux_2_4_1/QUALIFICATION.md)
 
 **Fase 05** cerrada e integrada en `main`. El merge `9474626` aprobó los controles en Windows y Ubuntu tras integrar 2.3.1 Preview. [Cierre de Fase 05](phase_05/PHASE_05_INTEGRATION.md)
 
