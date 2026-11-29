@@ -7,7 +7,7 @@
 | WP-02 | Compilador inicial para un dominio y un reloj comunes. | [Simulación de diagramas](REALIZATION_SIMULATION.md). Pendientes el perfil multitasa y la extensión de bloques y puertos. |
 | WP-03 | Pendiente de la ampliación del análisis LTI. | Diagnóstico inicial en la [auditoría](AUDIT_AND_SCOPE.md). |
 | WP-04 | Diseño LQR en continuo y discreto. | [Regulador LQR](STATE_MODELS.md#regulador-lqr). Pendientes la asignación de polos, los observadores, el lugar de raíces y el análisis de sensibilidad y robustez. |
-| WP-05 | PBH, FOH y diseño LQR en Windows. | [Modelos de estado](STATE_MODELS.md). Pendientes el análisis MIMO ampliado y la evaluación de reducción. |
+| WP-05 | PBH, FOH, diseño LQR y valores singulares de la respuesta MIMO. | [Modelos de estado](STATE_MODELS.md). Pendientes la paridad de CLI para los valores singulares y la evaluación de reducción. |
 | WP-06 | Primer recorrido validado en Windows. | [Álgebra lineal numérica](NUMERICAL_LINEAR_ALGEBRA.md). Incluye factorizaciones, diagnósticos, sistemas, ajuste, autovalores y espacio nulo. Pendiente la calificación acumulativa. |
 | WP-07–08 | Derivación, cuadratura y ecuaciones numéricas validadas inicialmente en Windows. | [Métodos numéricos](NUMERICAL_METHODS.md). Pendientes los incrementos simbólicos de CAS y la calificación acumulativa. |
 | WP-09–10 | Pendiente. | Interpolación y optimización. |

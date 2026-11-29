@@ -143,6 +143,10 @@
           "Se evalúa C(sI−A)⁻¹B+D en s=iΩ, o C(zI−A)⁻¹B+D en z=exp(iω). Cada par salida/entrada tiene su espectro y puede reutilizarse desde Resultados. El selector permite ver cualquier canal; el CSV conserva todos."
         ],
         [
+          "Valores singulares",
+          "El mayor valor singular σ₁ es la máxima ganancia para una entrada de norma uno a esa frecuencia. Los valores se ordenan de mayor a menor. Si falta un canal en una frecuencia, la figura de valores singulares deja un hueco en ese punto."
+        ],
+        [
           "Qué tener en cuenta",
           "Los puntos singulares se indican como no disponibles. El período T corresponde al modelo discreto y no transforma las unidades del eje mostrado. Una respuesta de un canal puede ocultar modos internos no controlables u observables."
         ],

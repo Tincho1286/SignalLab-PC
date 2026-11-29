@@ -101,3 +101,29 @@ def response(model, omega, *, normalized=False):
                 result[k,i,j] = channel.pair(point, exact_coordinate=exact_coordinate)[0]
     checkpoint(1)
     return result
+
+
+def singular_values(response):
+    """Return ordered singular values at each frequency, omitting invalid matrices."""
+    matrices = np.asarray(response,dtype=complex)
+    if matrices.ndim != 3 or not min(matrices.shape[1:]):
+        raise ValueError('La respuesta requiere una matriz de salidas × entradas por frecuencia.')
+    count, outputs, inputs = matrices.shape
+    ensure_working_set(max(1,count*min(outputs,inputs)+128*outputs*inputs),live_arrays=10)
+    values = np.full((count,min(outputs,inputs)),np.nan)
+    for start in range(0,count,128):
+        checkpoint()
+        block = matrices[start:start+128]
+        valid = np.isfinite(block).all(axis=(1,2))
+        if not valid.any():
+            continue
+        selected = block[valid]
+        scale = np.maximum(np.max(abs(selected.real),axis=(1,2)),np.max(abs(selected.imag),axis=(1,2)))
+        divisor = np.where(scale==0,1,scale)[:,None,None]
+        normalized = selected.real/divisor+1j*(selected.imag/divisor)
+        with np.errstate(over='ignore',invalid='ignore'):
+            evaluated = np.linalg.svd(normalized,compute_uv=False)*scale[:,None]
+        evaluated[~np.isfinite(evaluated)] = np.nan
+        values[start:start+len(block)][valid] = evaluated
+    checkpoint()
+    return values

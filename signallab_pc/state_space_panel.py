@@ -106,6 +106,13 @@ class StateSpacePanel(QWidget):
         if self.action=='simulation':self.plot_channel.currentIndexChanged.connect(self.show_simulation_formula)
         self.figure=Figure(figsize=(7,4));self.canvas=FigureCanvasQTAgg(self.figure);self.canvas.setMinimumHeight(260);plot_layout.addWidget(NavigationToolbar2QT(self.canvas,self));plot_layout.addWidget(self.canvas,1)
         if action in ('simulation','frequency'):self.canvas._signallab_plot_controls=plot_controls
+        if action=='frequency':
+            singular=QWidget();singular_layout=QVBoxLayout(singular)
+            self.singular_canvas=FigureCanvasQTAgg(Figure(figsize=(7,4)))
+            singular_layout.addWidget(NavigationToolbar2QT(self.singular_canvas,self))
+            singular_layout.addWidget(self.singular_canvas,1)
+            self.singular_index=self.result_tabs.addTab(singular,'Valores singulares')
+            self.result_tabs.setTabVisible(self.singular_index,False)
         self.model_actions=None;self.system_actions=None
         if action=='transfer':
             from .system_result_actions import SystemResultActions
@@ -332,7 +339,8 @@ class StateSpacePanel(QWidget):
         start,stop,count=real_field(self.w0),real_field(self.w1),integer_field(self.count)
         if not np.isfinite([start,stop]).all() or stop<=start or count<2:raise ValueError('Indicá un intervalo creciente y al menos dos puntos.')
         ensure_working_set(count*model.inputs*model.outputs,live_arrays=12);omega=np.linspace(start,stop,count);digital=model.dt is not None;units='rad/muestra' if digital else 'rad/s'
-        def accept(response):
+        def accept(study):
+            response,singular=study
             channels=[];names=[];missing=0
             for out in range(model.outputs):
                 for inp in range(model.inputs):
@@ -346,8 +354,31 @@ class StateSpacePanel(QWidget):
             self.result_tabs.setCurrentIndex(1)
             self.model_actions.set_result(model,model_id)
             self.set_channels(omega,channels,names,'ω (rad/muestra)' if digital else 'Ω (rad/s)',False)
-            self.report.setPlainText(f'{model.outputs} × {model.inputs} canales · {count} frecuencias\nPuntos no finitos: {missing}\n\nLa vista conjunta muestra hasta 16 canales. El selector permite ver cualquiera de ellos; el CSV incluye todos. Los puntos singulares se conservan como no disponibles, sin reemplazarlos por ceros.')
-        self.run('Calculando matriz de respuesta…',lambda:model.response(omega, normalized=digital),accept)
+            self.draw_singular_values(omega,singular,units)
+            from .result_journal import snapshot
+            report=f'{model.outputs} × {model.inputs} canales · {count} frecuencias\nPuntos de canal no finitos: {missing}\n\nLa vista conjunta muestra hasta 16 canales. El selector permite ver cualquiera de ellos; el CSV incluye todos. Los puntos singulares se conservan como no disponibles. σ₁ es la máxima ganancia de la matriz para entradas de norma unitaria.'
+            self.report.setPlainText(report)
+            self.window.publish({'report':report,'calculated_data':{'omega':snapshot(omega,None),'units':units,
+                                                                   'singular_values':snapshot(singular,None)}},
+                                title='Ganancias por valores singulares',operation='Respuesta MIMO',parents=[model_id])
+            journal=getattr(self.window,'_result_journal',None)
+            if journal is not None:journal.reported(study,outputs_registered=True)
+        self.run('Calculando matriz de respuesta…',lambda:model.frequency_study(omega,normalized=digital),accept)
+
+    def draw_singular_values(self,omega,values,units):
+        canvas=self.singular_canvas
+        canvas.figure.clear()
+        self.result_tabs.setTabVisible(self.singular_index,bool(np.isfinite(values).any()))
+        axis=canvas.figure.add_subplot(111)
+        from .ui import SignalLabWindow
+        for index,column in enumerate(values.T[:16],1):
+            chosen=SignalLabWindow._plot_indices(column,budget=6000)
+            plot_samples(axis,omega[chosen],column[chosen],label=f'σ{index}')
+        axis.set(xlabel=f'Frecuencia ({units})',ylabel='Ganancia singular')
+        axis.legend()
+        axis.grid(alpha=.2)
+        canvas.figure.tight_layout()
+        canvas.draw_idle()
 
     def set_channels(self,coordinates,channels,names,xlabel,discrete):
         if getattr(self,'_plot_axis_kind',None)!=xlabel:

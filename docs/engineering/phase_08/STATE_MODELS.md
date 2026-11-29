@@ -59,6 +59,10 @@ python -m signallab_pc state --session entrada.json --record ID_MODELO --input I
 
 El grupo preparado guarda modelos, entradas, estado inicial, interpolación, relojes, trayectorias y un informe que las vincula. La simulación descarta el grupo completo si se cancela o si la procedencia de una entrada referenciada cambió. En FOH se conservan ambos pesos físicos junto con la realización discreta de estado desplazado. El oráculo integra una rampa con origen no nulo y comprueba estado, salida, contribuciones y reloj por separado.
 
+## Valores singulares de la respuesta MIMO
+
+El análisis frecuencial ofrece una figura de valores singulares en la misma cuadrícula que la matriz de respuesta. `σ₁(ω)` es la máxima ganancia de amplitud de salida para una entrada de norma unitaria a esa frecuencia. Los valores se ordenan de mayor a menor por frecuencia. Si un canal es singular, el conjunto de valores singulares de esa matriz queda sin dato, aunque otros canales sigan visibles. La API `StateModel.frequency_study(omega, normalized=...)` devuelve las dos matrices. Se verificó una transferencia diagonal con un canal singular y la invariancia de la ganancia al rotar unitariamente las entradas.
+
 ## Primera evidencia
 
 En Windows se ejecutó `python -B -X utf8 -m unittest discover -s tests -p 'test_state*.py'` con 36 pruebas aprobadas. El oráculo de FOH integra una entrada lineal compleja en un modelo MIMO. Los oráculos de PBH incluyen modos diagonales estables e inestables, un bloque de Jordan y un polo casi sobre la frontera. La prueba de la CLI confirma que ejecuta sin importar Qt. También se verifica la reapertura, el rechazo por presupuesto y la cancelación antes del commit. Aprobó el lote de 37 regresiones de `test_toolbox` y `test_math_lti_workflows`. Este incremento todavía requiere la matriz acumulativa de candidato.

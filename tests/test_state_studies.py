@@ -117,6 +117,18 @@ class Interface(unittest.TestCase):
         self.assertIn('estado físico',panel.simulation_results.summary.plain_text())
         self.assertEqual(panel.last_simulation[0].origin,4)
         assert_allclose(panel.last_simulation[2][:,0],[2,2.5,4])
+    def test_mimo_frequency_singular_values_have_their_own_curve(self):
+        panel = self.panel('frequency')
+        model = StateModel(np.diag([-1,-2]),np.eye(2),np.eye(2),np.zeros((2,2)))
+        panel.set_model(model)
+        panel.w1.setText('2')
+        panel.count.setText('3')
+        panel.calculate()
+        self.assertEqual(self.errors,[])
+        self.assertTrue(panel.result_tabs.isTabVisible(panel.singular_index))
+        lines = panel.singular_canvas.figure.axes[0].lines
+        assert_allclose(lines[0].get_ydata(),1/abs(1+1j*np.arange(3)))
+        assert_allclose(lines[1].get_ydata(),1/abs(2+1j*np.arange(3)))
     def test_large_step_uses_a_view_job_and_accepts_integer_expressions(self):
         from signallab_pc.state_steps_panel import StateStepsPanel
         p=StateStepsPanel(self.host);self.widgets.append(p);m=StateModel([[.5]],np.ones((1,513)),[[1]],np.zeros((1,513)),.1);sources=[Signal([0,0,0]) for _ in range(513)];run=response.simulate(m,prepare_inputs(m,sources),[2]);jobs=[]

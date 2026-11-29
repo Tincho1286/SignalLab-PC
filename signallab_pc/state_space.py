@@ -75,6 +75,11 @@ class StateModel:
         """Evaluate in rad/s, or in rad/muestra for a normalized digital grid."""
         from .state_frequency import response
         return response(self, omega, normalized=normalized)
+    def frequency_study(self,omega,*,normalized=False):
+        """Evaluate each channel and the ordered multiport gains on the same grid."""
+        from .state_frequency import singular_values
+        response=self.response(omega,normalized=normalized)
+        return response,singular_values(response)
     def discretize(self,dt,method='zoh'):
         """Convert a continuous model to a sampled realization.
 

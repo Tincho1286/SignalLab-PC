@@ -60,6 +60,18 @@ class StateSpaceTests(unittest.TestCase):
         assert_allclose(self.scalar().response(w)[:,0,0],3/(2+1j*w)+.5)
         m=StateModel([[.5]],[[2]],[[3]],[[1]],.2)
         assert_allclose(m.response(w)[:,0,0],6/(np.exp(1j*w*.2)-.5)+1)
+    def test_singular_frequency_curves_follow_mimo_gain_and_preserve_missing_points(self):
+        model = StateModel([[0,0],[0,-2]],np.eye(2),np.eye(2),np.zeros((2,2)))
+        omega = np.array([0.,1.,4.])
+        channels,singular = model.frequency_study(omega)
+        self.assertTrue(np.isnan(singular[0]).all())
+        self.assertTrue(np.isfinite(channels[0,1,1]))
+        assert_allclose(singular[1:],np.column_stack((1/omega[1:],1/abs(2+1j*omega[1:]))),
+                        rtol=1e-10,atol=1e-12)
+        from signallab_pc.state_frequency import singular_values
+        scale = np.array([3e290,2e290])
+        rotation = np.array([[1,1j],[1j,1]])/np.sqrt(2)
+        assert_allclose(singular_values(np.array([np.diag(scale)@rotation]))[0],scale,rtol=1e-10)
     def test_complex_channel_conversion(self):
         m=StateModel([[-1+2j]],[[1-1j]],[[2+3j]],[[.25j]])
         w=np.array([.1,1,4]);assert_allclose(m.to_transfer().response(w),m.response(w)[:,0,0],rtol=1e-12)
