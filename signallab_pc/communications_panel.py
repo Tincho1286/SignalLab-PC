@@ -40,6 +40,7 @@ from .communications_sweep import (
 )
 from .dsp_application import store_signal
 from .execution import ExecutionContext
+from .form_options import AdvancedOptions
 from .numeric_input import integer_field, real_field
 from .plot_view import hide_plot
 from .project import Project
@@ -60,6 +61,8 @@ _LABELS = {
     'channel_pipeline': 'Ejecutar cadena',
     'measure': 'Medir calidad', 'sweep': 'Ejecutar barrido',
 }
+_ADVANCED = ('seed', 'padding', 'rotation', 'normalization', 'span', 'pulse_normalization',
+             'extra_axes', 'repetitions', 'seed_policy')
 _CONSTE = 'Constelación'
 _IQ = 'I/Q'
 _EYE = 'Ojo'
@@ -189,6 +192,9 @@ class CommunicationsPanel(QWidget):
         rows.addWidget(self.calculate_button)
         rows.addLayout(self.form)
         getattr(self, f'_build_{mode}')()
+        self.advanced_options = AdvancedOptions(self.form, (self.fields[key] for key in _ADVANCED if key in self.fields))
+        from .operation_guides import bind_operation_help
+        bind_operation_help(('communications', mode), self)
         rows.addStretch()
         self.result_state = ResultState(list(self.fields.values()), self.calculate_button, self.sources)
         rows.insertWidget(1, self.result_state)
@@ -206,6 +212,7 @@ class CommunicationsPanel(QWidget):
             self.result.views.setTabVisible(index, False)
             self.canvas[title] = canvas, index
         self.output_choice = QComboBox()
+        self.output_choice.setProperty('sessionTransient', True)
         self.output_choice.setAccessibleName('Resultado numérico disponible')
         self.output_choice.currentIndexChanged.connect(self._select_output)
         self.output_choice.hide()
@@ -221,6 +228,7 @@ class CommunicationsPanel(QWidget):
         elif mode == 'sweep':
             self.campaign = None
             self.run_choice = QComboBox()
+            self.run_choice.setProperty('sessionTransient', True)
             self.run_choice.setAccessibleName('Corrida guardada')
             self.run_choice.hide()
             self.result.layout().insertWidget(2, self.run_choice)
@@ -273,8 +281,11 @@ class CommunicationsPanel(QWidget):
         return source
 
     def _visible(self, widget, shown):
-        self.form.setRowVisible(widget, shown)
-        widget.setProperty('calculationInput', shown)
+        if hasattr(self, 'advanced_options'):
+            self.advanced_options.set_relevant(widget, shown)
+        else:
+            self.form.setRowVisible(widget, shown)
+            widget.setProperty('calculationInput', shown)
 
     def _bits(self, *, manual=True):
         self._line('bit_count', 'Cantidad de bits aleatorios', 4096)

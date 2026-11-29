@@ -79,6 +79,8 @@ class KalmanPanel(QWidget):
         view.addWidget(self.output, 1)
         self.tabs.addTab(graph, 'Trayectorias')
         self.tabs.setTabVisible(1, False)
+        from .operation_guides import bind_operation_help
+        bind_operation_help(('estimation', 'kalman'), self)
 
     def choose_model(self):
         key = self.window.choose_record('state_space', ['digital'])

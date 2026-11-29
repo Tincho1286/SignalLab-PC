@@ -5,6 +5,7 @@ from PySide6.QtWidgets import (QComboBox, QFormLayout, QHBoxLayout, QLabel, QLin
 
 from .adaptive_filter import METHODS, adaptive_fir, compare_adaptive, store_adaptive, store_adaptive_comparison
 from .estimation_panel import _value, _vector_text
+from .form_options import AdvancedOptions
 from .numeric_input import integer_field, real_field
 from .report_view import ReportView, report_panel
 from .result_state import ResultState
@@ -52,6 +53,7 @@ class AdaptivePanel(QWidget):
         self.note = QLabel()
         self.note.setWordWrap(True)
         self.form.addRow(self.note)
+        self.advanced_options = AdvancedOptions(self.form, (self.reserve, self.floor, self.ridge))
         self.button = QPushButton('Calcular')
         self.button.setObjectName('primary')
         self.button.clicked.connect(self.calculate)
@@ -85,6 +87,8 @@ class AdaptivePanel(QWidget):
             selector.currentIndexChanged.connect(self.configure)
         self.choice.currentIndexChanged.connect(self.show_variant)
         self.configure()
+        from .operation_guides import bind_operation_help
+        bind_operation_help(('estimation', 'adaptive'), self)
 
     def _field(self,label,placeholder):
         widget = QLineEdit()
@@ -100,8 +104,7 @@ class AdaptivePanel(QWidget):
                                (self.sweep,mode=='sweep'), (self.step,mode=='one' and method!='rls'),
                                (self.floor,mode!='methods' and method=='nlms'), (self.ridge,mode!='methods' and method=='rls'),
                                (self.forgetting,mode=='one' and method=='rls')):
-            self.form.setRowVisible(field,visible)
-            field.setProperty('calculationInput',visible)
+            self.advanced_options.set_relevant(field,visible)
         self.sweep.setPlaceholderText('Factores de olvido separados por comas' if method=='rls' else 'Pasos separados por comas')
         self.note.setText({
             'identification':'Usá una entrada conocida y la salida observada del sistema. El error de cada instante se calcula antes de actualizar los coeficientes.',

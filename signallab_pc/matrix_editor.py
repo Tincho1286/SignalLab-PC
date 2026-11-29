@@ -6,7 +6,7 @@ from .resources import ensure_working_set
 
 class MatrixCells(QAbstractTableModel):
     def __init__(self,parent=None):
-        super().__init__(parent);self.rows=0;self.columns=0;self.cells={}
+        super().__init__(parent);self.rows=0;self.columns=0;self.cells={};self.header_prefix=''
     def rowCount(self,parent=QModelIndex()):return 0 if parent.isValid() else self.rows
     def columnCount(self,parent=QModelIndex()):return 0 if parent.isValid() else self.columns
     def data(self,index,role=Qt.ItemDataRole.DisplayRole):
@@ -15,7 +15,12 @@ class MatrixCells(QAbstractTableModel):
         if role==Qt.ItemDataRole.ToolTipRole:return self.cells.get((index.row(),index.column()),'0')
         if role==Qt.ItemDataRole.TextAlignmentRole:return Qt.AlignmentFlag.AlignRight|Qt.AlignmentFlag.AlignVCenter
     def headerData(self,section,orientation,role=Qt.ItemDataRole.DisplayRole):
-        if role==Qt.ItemDataRole.DisplayRole:return str(section+1)
+        if role==Qt.ItemDataRole.DisplayRole:return self.header_prefix+str(section+1)
+    def set_header_prefix(self,prefix):
+        self.header_prefix=prefix
+        for orientation,count in ((Qt.Orientation.Horizontal,self.columns),(Qt.Orientation.Vertical,self.rows)):
+            if count:
+                self.headerDataChanged.emit(orientation,0,count-1)
     def flags(self,index):return super().flags(index)|Qt.ItemFlag.ItemIsEditable
     def setData(self,index,value,role=Qt.ItemDataRole.EditRole):
         if role!=Qt.ItemDataRole.EditRole or not index.isValid():return False
@@ -44,8 +49,9 @@ class MatrixTable(QTableView):
         super().keyPressEvent(event)
 
 class MatrixEditor(QWidget):
-    def __init__(self,value='',parent=None):
+    def __init__(self,value='',parent=None,*,editable_dimensions=True):
         super().__init__(parent);self._loading=False
+        self.editable_dimensions = editable_dimensions
         box=QVBoxLayout(self);box.setContentsMargins(0,0,0,0)
         from .figure_controls import WrappedControls
         dimensions=QWidget();bar=WrappedControls(dimensions);policy=dimensions.sizePolicy();policy.setHeightForWidth(True);dimensions.setSizePolicy(policy);box.addWidget(dimensions)
@@ -53,6 +59,7 @@ class MatrixEditor(QWidget):
         for title,field in [('Filas',self.rows),('Columnas',self.columns)]:
             field.setRange(0,2147483647);field.setKeyboardTracking(False);field.setMinimumHeight(44)
             pair=QWidget();row=QHBoxLayout(pair);row.setContentsMargins(0,0,0,0);row.addWidget(QLabel(title));row.addWidget(field);bar.addWidget(pair)
+        dimensions.setVisible(editable_dimensions)
         self.model=MatrixCells(self);self.table=MatrixTable(self);self.table.setSelectionMode(QAbstractItemView.SelectionMode.ContiguousSelection);self.table.setModel(self.model);self.table.setMinimumHeight(160);self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Interactive);self.table.horizontalHeader().setDefaultSectionSize(145);box.addWidget(self.table)
         hint=QLabel('Una celda por coeficiente. Se admiten números complejos, por ejemplo 1+2i. Las celdas nuevas valen cero. Podés pegar un bloque de una planilla (Ctrl+V).');hint.setWordWrap(True);box.addWidget(hint)
         self.rows.setToolTip('Reducir la matriz oculta celdas; al ampliar se recuperan hasta cargar otro modelo.');self.columns.setToolTip(self.rows.toolTip())
@@ -87,7 +94,10 @@ class MatrixEditor(QWidget):
         if any(len(row)!=columns for row in rows):raise ValueError('El bloque pegado debe tener igual cantidad de columnas en cada fila.')
         ensure_working_set(len(rows)*columns,bytes_per_sample=128,live_arrays=3)
         current=self.table.currentIndex();top=current.row() if current.isValid() else 0;left=current.column() if current.isValid() else 0
-        if top+len(rows)>self.rows.maximum() or left+columns>self.columns.maximum():raise ValueError('El bloque excede las dimensiones admitidas por la tabla.')
+        row_limit = self.rows.maximum() if self.editable_dimensions else self.model.rows
+        column_limit = self.columns.maximum() if self.editable_dimensions else self.model.columns
+        if top+len(rows)>row_limit or left+columns>column_limit:
+            raise ValueError('El bloque excede las dimensiones admitidas por la tabla.')
         self._loading=True;self.rows.setValue(max(self.rows.value(),top+len(rows)));self.columns.setValue(max(self.columns.value(),left+columns));self._loading=False
         self.model.resize(self.rows.value(),self.columns.value())
         for r,row in enumerate(rows):

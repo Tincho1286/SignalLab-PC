@@ -2,6 +2,7 @@
 from types import SimpleNamespace
 
 import numpy as np
+from PySide6.QtWidgets import QMessageBox
 import sympy as sp
 
 from signallab_pc.cas_engine import restore
@@ -27,6 +28,10 @@ class TransformReuseContracts(DesktopSessionFixture):
         panel.upper.setText('7')
         library={example['id']:example for example in example_records()}
         direct=library['z-impulso-desplazado']
+        self.question.return_value=QMessageBox.StandardButton.No
+        window.open_library_example(direct)
+        self.assertEqual(panel.lower.text(),'4')
+        self.question.return_value=QMessageBox.StandardButton.Yes
         window.open_library_example(direct)
         self.assertEqual(panel.direct_input.currentIndex(),0)
         self.assertEqual(panel.lower.text(),str(direct['request']['lower']))

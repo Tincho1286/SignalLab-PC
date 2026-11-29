@@ -8,8 +8,9 @@ from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg, NavigationToolb
 from matplotlib.figure import Figure
 from matplotlib.ticker import MaxNLocator
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QFileDialog, QFormLayout, QHBoxLayout, QLabel, QLineEdit,
-                               QPushButton, QScrollArea, QTabWidget, QToolButton, QVBoxLayout, QWidget)
+                               QPushButton, QScrollArea, QTabWidget, QVBoxLayout, QWidget)
 
+from .form_options import AdvancedOptions
 from .input_files import read_json
 from .monte_carlo import (CampaignSpec, Scenario, campaign_spec, campaign_trajectory, export_campaign_csv,
                          load_campaign, run_campaign, store_campaign)
@@ -67,6 +68,7 @@ class MonteCarloPanel(QWidget):
             self.block = self._line('Longitud del bloque de remuestreo','1')
             self.block.setToolTip('1 remuestrea observaciones individuales. Un bloque mayor conserva dependencia dentro de cada tramo.')
             sources.append(self.source)
+            self.advanced_options = AdvancedOptions(self.form, (self.seed,))
         self.button = QPushButton('Simular' if task=='campaign' else 'Estimar incertidumbre')
         self.button.setObjectName('primary')
         self.button.clicked.connect(self.calculate)
@@ -111,6 +113,8 @@ class MonteCarloPanel(QWidget):
             self.configure_family()
         self.metric.currentIndexChanged.connect(self.configure_metric)
         self.configure_metric()
+        from .operation_guides import bind_operation_help
+        bind_operation_help(('statistical_experiment', task), self)
 
     def _line(self,title,text='',*,placeholder='', form=None):
         field = QLineEdit(text)
@@ -132,13 +136,8 @@ class MonteCarloPanel(QWidget):
         folder_button = QPushButton('Elegir carpeta…')
         folder_button.clicked.connect(self.choose_directory)
         self.form.addRow(folder_button)
-        advanced = QToolButton()
-        advanced.setText('Barrido y opciones de ejecución')
-        advanced.setCheckable(True)
-        self.form.addRow(advanced)
-        extra = QWidget()
-        self.advanced = QFormLayout(extra)
-        self.advanced.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapAllRows)
+        self.advanced_options = AdvancedOptions(self.form, (self.seed,))
+        self.advanced = self.advanced_options.form
         self.axis = QComboBox()
         self.advanced.addRow('Parámetro a variar',self.axis)
         self.fields.append(self.axis)
@@ -152,9 +151,6 @@ class MonteCarloPanel(QWidget):
         definition = QPushButton('Ejecutar definición JSON…')
         definition.clicked.connect(self.calculate_file)
         self.advanced.addRow(definition)
-        self.form.addRow(extra)
-        extra.hide()
-        advanced.toggled.connect(extra.setVisible)
 
     def configure_family(self):
         definitions = {key:rule for key,_,rule in FAMILIES[self.family.currentData()].parameters}

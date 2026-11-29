@@ -1,0 +1,313 @@
+import numpy as np
+from numpy.testing import assert_allclose
+from PySide6.QtCore import Qt
+from PySide6.QtTest import QTest
+
+from signallab_pc.rf_storage import load_network
+from signallab_pc.workspaces import ROUTES
+from test_desktop_session import DesktopSessionFixture
+
+
+class RFWorkbenchTests(DesktopSessionFixture):
+    def panel(self,window,task):
+        route=ROUTES['rf',task]
+        window.open_tool(route)
+        return window.pages[route].panel
+
+    def test_rf_network_definition_publishes_and_reuses_the_result(self):
+        window=self.window()
+        panel=self.panel(window,'network')
+        panel.mode.setCurrentIndex(panel.mode.findData('define'))
+        panel.editors['reference'].setText('50,75')
+        matrices=panel.network_matrices
+        matrices.frequency.setText('3e6')
+        self.app.clipboard().setText('0\t0.01\n0.5\t0')
+        QTest.keyClick(matrices.matrix.table,Qt.Key.Key_V,Qt.KeyboardModifier.ControlModifier)
+        matrices.add_button.click()
+        matrices.frequency.setText('1e6')
+        self.app.clipboard().setText('0\t0.02\n0.7+0.1i\t0')
+        QTest.keyClick(matrices.matrix.table,Qt.Key.Key_V,Qt.KeyboardModifier.ControlModifier)
+        matrices.selector.setCurrentIndex(0)
+        self.assertEqual(matrices.frequency.text(),'3e6')
+        self.assertEqual(matrices.matrix.model.data(matrices.matrix.model.index(1,0)),'0.5')
+        panel.calculate()
+        self.wait_for_calculation(window)
+        net=load_network(window.project,panel.active_record)
+        assert_allclose(net.frequencies_hz,[1e6,3e6])
+        assert_allclose(net.values[:,1,0],[.7+.1j,.5])
+        assert_allclose(net.values[:,0,1],[.02,.01])
+        matrices.matrix.model.setData(matrices.matrix.model.index(1,0),'0.6')
+        self.assertTrue(panel.state.property('resultStale'))
+        self.assertTrue(panel.canvas._signallab_has_plot_result)
+        previous=panel.active_record
+        panel.mode.setCurrentIndex(panel.mode.findData('renormalize'))
+        panel._set_input(0,net.name,previous)
+        panel.editors['new_reference'].setText('50')
+        panel.calculate()
+        self.wait_for_calculation(window)
+        self.assertNotEqual(previous,panel.active_record)
+        assert_allclose(load_network(window.project,panel.active_record).reference_ohm,50)
+        self.assertIn('Frecuencias',panel.report.toPlainText())
+        result=panel.active_record
+        window.focus_result(result)
+        self.assertTrue(window.reuse_selection.isEnabled())
+        self.assertIn('Huella de matrices',window.project_details.toPlainText())
+        window.prepare_selected_reuse()
+        next(action for action in window.reuse_actions if 'Analizar' in action.text()).trigger()
+        self.assertEqual(panel.inputs[0][1],result)
+        self.assertEqual(panel.mode.currentData(),'analyze')
+
+    def test_matching_chart_contains_smith_grid_and_reflection_marker(self):
+        window=self.window()
+        panel=self.panel(window,'line')
+        panel.mode.setCurrentIndex(panel.mode.findData('match'))
+        panel.editors['method'].setCurrentIndex(panel.editors['method'].findData('quarter_wave'))
+        panel.editors['load'].setText('100')
+        panel.calculate()
+        self.wait_for_calculation(window)
+        self.assertIn('Longitud de línea',panel.report.toPlainText())
+        panel.figure_choice.setCurrentIndex(panel.figure_choice.findData('admittance'))
+        axis,f,gamma,marker=panel._smith
+        from signallab_pc.probe_data import collect
+        self.assertFalse(collect(panel.figure))
+        panel.canvas.draw()
+        self.assertFalse(panel.canvas._signallab_probe.action.isVisible())
+        at=np.flatnonzero(f==1e9)[0]
+        assert_allclose(gamma[at],0,atol=1e-15)
+        from types import SimpleNamespace
+        panel._mark_smith(SimpleNamespace(inaxes=axis,button=1,xdata=gamma[at].real,ydata=gamma[at].imag))
+        self.assertIn('Hz',panel._smith[-1].get_text())
+        marker=panel._smith[-1]
+        panel._mark_smith(SimpleNamespace(inaxes=axis,button=1,xdata=-.9,ydata=.7))
+        self.assertIs(panel._smith[-1],marker)
+        panel._mark_smith(SimpleNamespace(inaxes=axis,button=1,xdata=gamma[0].real,ydata=gamma[0].imag))
+        self.assertEqual(list(axis.texts),[panel._smith[-1]])
+        panel.figure_choice.setCurrentIndex(panel.figure_choice.findData('reflection'))
+        panel.canvas.draw()
+        self.assertTrue(panel.canvas._signallab_probe.action.isVisible())
+
+    def test_network_form_context_and_session_preserve_multiple_matrices(self):
+        from signallab_pc.session_fields import snapshot_page, restore_page
+
+        window=self.window()
+        panel=self.panel(window,'network')
+        route=ROUTES['rf','network']
+        panel.mode.setCurrentIndex(panel.mode.findData('define'))
+        matrices=panel.network_matrices
+        matrices.frequency.setText('100e6')
+        matrices.matrix.model.setData(matrices.matrix.model.index(1,0),'0.8+0.1j')
+        matrices.add_button.click()
+        matrices.frequency.setText('200e6')
+        matrices.matrix.model.setData(matrices.matrix.model.index(0,1),'0.02')
+        self.assertIn('S₂₁',matrices.note.text())
+        self.assertEqual(matrices.matrix.model.headerData(1,Qt.Orientation.Vertical),'Puerto 2')
+        representation=panel.editors['representation']
+        representation.setCurrentIndex(representation.findData('ABCD'))
+        self.assertFalse(matrices.ports.isEnabled())
+        self.assertIn('A, B',matrices.note.text())
+        representation.setCurrentIndex(representation.findData('S'))
+        self.assertTrue(matrices.ports.isEnabled())
+        panel.mode.setCurrentIndex(panel.mode.findData('convert'))
+        conversion=panel.editors['conversion_representation']
+        conversion.setCurrentIndex(conversion.findData('ABCD'))
+        panel.mode.setCurrentIndex(panel.mode.findData('renormalize'))
+        panel.editors['new_reference'].setText('75')
+        panel.mode.setCurrentIndex(panel.mode.findData('define'))
+        self.assertEqual(representation.currentData(),'S')
+        self.assertEqual(panel.editors['reference'].text(),'50')
+        panel.calculate()
+        self.wait_for_calculation(window)
+        record=panel.active_record
+        panel._set_input(0,'Red RF',record)
+        panel._set_input(1,self.path/'no-se-lee-al-restaurar.s2p',None)
+        draft=snapshot_page(window.pages[route],{record})
+
+        restored=self.window()
+        restored.project=window.project
+        restored_panel=self.panel(restored,'network')
+        restore_page(restored.pages[route],draft,restored.project)
+        self.assertEqual(restored_panel.mode.currentData(),'define')
+        self.assertEqual(restored_panel.network_matrices.draft(),matrices.draft())
+        self.assertEqual(restored_panel.inputs[0][1],record)
+        self.assertEqual(restored_panel.inputs[1][0],self.path/'no-se-lee-al-restaurar.s2p')
+        self.assertIsNone(restored_panel.active_record)
+        restored.open_help()
+        guide=restored.pages['menu','Biblioteca'].guide_context.operation
+        self.assertEqual(guide.key,'definir')
+
+    def test_line_plots_reflection_and_vswr_on_the_real_frequency_band(self):
+        window=self.window()
+        panel=self.panel(window,'line')
+        panel.editors['load'].setText('82')
+        panel.calculate()
+        self.wait_for_calculation(window)
+        gamma=(82-50)/(82+50)
+        for mode,expected in (('reflection',20*np.log10(gamma)),('vswr',82/50)):
+            with self.subTest(mode=mode):
+                panel.figure_choice.setCurrentIndex(panel.figure_choice.findData(mode))
+                axis,=panel.figure.axes
+                curve,=axis.lines
+                assert_allclose(curve.get_xdata()[[0,-1]],[5e8,1.5e9])
+                assert_allclose(curve.get_ydata(),expected,atol=1e-12)
+                self.assertLessEqual(axis.get_xlim()[0],5e8)
+                self.assertGreaterEqual(axis.get_xlim()[1],1.5e9)
+
+    def test_line_reveals_an_invalid_advanced_input_and_keeps_the_draft(self):
+        window=self.window()
+        window.show()
+        panel=self.panel(window,'line')
+        field=panel.editors['points']
+        self.assertFalse(panel.options.button.isChecked())
+        panel.editors['load'].setText('82')
+        field.setText('1')
+        panel.calculate()
+        self.assertTrue(panel.options.button.isChecked())
+        self.assertTrue(field.property('inputError'))
+        self.assertEqual(field.text(),'1')
+        self.assertEqual(panel.editors['load'].text(),'82')
+        self.assertIsNone(panel.active_record)
+        field.setText('5')
+        panel.options.button.setChecked(False)
+        panel.calculate()
+        self.wait_for_calculation(window)
+        panel.figure_choice.setCurrentIndex(panel.figure_choice.findData('vswr'))
+        curve,=panel.figure.axes[0].lines
+        self.assertEqual(len(curve.get_xdata()),5)
+
+    def test_zoom_preserves_origin_and_bessel_control_is_contextual(self):
+        window=self.window()
+        panel=self.panel(window,'spectral')
+        panel.source.expression.setText('1+n')
+        panel.source.origin.setText('-2')
+        panel.source.count.setText('3')
+        panel.editors['count'].setText('21')
+        panel.calculate()
+        self.wait_for_calculation(window)
+        value=window.project.get(panel.active_record)
+        expected=np.exp(-1j*np.outer(value.axis,[-2,-1,0])) @ [-1,0,1]
+        assert_allclose(value.values,expected,atol=1e-14)
+        route=ROUTES['course_tools','analog']
+        window.open_tool(route)
+        designer=window.pages[route].panel
+        method=designer.fields['method']
+        method.setCurrentIndex(method.findData('bessel_prototype'))
+        self.assertTrue(designer.band_edges.isHidden())
+        designer.fields['bessel_norm'].setCurrentIndex(designer.fields['bessel_norm'].findData('delay'))
+        designer.calculate()
+        self.wait_for_calculation(window)
+        self.assertIn('Bessel',designer.report.toPlainText())
+
+    def test_library_has_context_for_every_rf_tool(self):
+        from PySide6.QtCore import QUrl
+        from signallab_pc.guide_context import configured_guide
+        from signallab_pc.library_catalog import sections
+        from signallab_pc.visual_help import diagrams_for
+        from signallab_pc.rf_panel import MODES
+
+        window=self.window()
+        for task in ('network','line','link','spectral'):
+            article=next(a for a in sections() if a['article_id']==f'tool:rf:{task}')
+            self.assertGreaterEqual(len(article['blocks']),4)
+            self.assertTrue(diagrams_for(article))
+            panel=self.panel(window,task)
+            for _,mode in MODES[task]:
+                with self.subTest(task=task,mode=mode):
+                    panel.mode.setCurrentIndex(panel.mode.findData(mode))
+                    guide=configured_guide(ROUTES['rf',task],panel).operation
+                    self.assertEqual(guide.when['mode'],mode)
+                    self.assertIn('Resultados',dict(guide.blocks))
+        panel=self.panel(window,'network')
+        panel.mode.setCurrentIndex(panel.mode.findData('define'))
+        window.open_help()
+        library=window.pages['menu','Biblioteca']
+        self.assertIn('cargá una matriz por frecuencia',library.text.toPlainText())
+        library.follow_reference(QUrl('library:operation/terminar'))
+        self.assertIn('Terminá el puerto 2',library.text.toPlainText())
+
+    def test_rf_matrix_points_to_duplicate_and_invalid_coefficient(self):
+        from signallab_pc.validation import FieldError
+
+        window=self.window()
+        panel=self.panel(window,'network')
+        panel.mode.setCurrentIndex(panel.mode.findData('define'))
+        matrices=panel.network_matrices
+        matrices.frequency.setText('100e6')
+        matrices.add_button.click()
+        matrices.frequency.setText('10^8')
+        with self.assertRaisesRegex(FieldError,'frecuencia ya está cargada'):
+            matrices.definition()
+        self.assertEqual(matrices.selector.currentIndex(),1)
+        matrices.frequency.setText('200e6')
+        matrices.selector.setCurrentIndex(0)
+        matrices.matrix.model.setData(matrices.matrix.model.index(1,0),'q+2')
+        matrices.selector.setCurrentIndex(1)
+        with self.assertRaisesRegex(FieldError,'Matriz 1 · fila 2, columna 1'):
+            matrices.definition()
+        self.assertEqual(matrices.selector.currentIndex(),0)
+
+    def test_link_uncertainty_publishes_report_and_convergence(self):
+        window=self.window()
+        panel=self.panel(window,'link')
+        panel.mode.setCurrentIndex(panel.mode.findData('link_campaign'))
+        panel.editors['replicas'].setText('8')
+        panel.editors['directory'].setText(str(self.path/'rf'))
+        panel.calculate()
+        self.wait_for_calculation(window)
+        self.assertTrue(panel.canvas._signallab_has_plot_result)
+        curve,=panel.figure.axes[0].lines
+        assert_allclose(curve.get_xdata(),np.arange(1,9))
+        self.assertTrue(np.isfinite(curve.get_ydata()).all())
+        self.assertEqual(panel.active_result.data.report['replicas'],8)
+        self.assertTrue((self.path/'rf'/'monte-carlo.json').is_file())
+        saved=window.project.get(panel.active_record)
+        self.assertEqual(len(saved['replicate_summaries']),8)
+
+    def test_noise_device_and_link_views_make_plots_available(self):
+        window=self.window()
+        panel=self.panel(window,'link')
+        for operation, view in [('noise','noise_power'), ('device','device_products'), ('link','ledger')]:
+            with self.subTest(operation=operation):
+                panel.mode.setCurrentIndex(panel.mode.findData(operation))
+                panel.calculate()
+                self.wait_for_calculation(window)
+                self.assertEqual(panel.figure_choice.currentData(),view)
+                self.assertTrue(panel.canvas._signallab_plot_action_scope.isEnabled())
+                line,=panel.figure.axes[0].lines
+                measured=panel.active_result.data
+                if operation=='noise':
+                    assert_allclose(line.get_ydata(),[measured.input_noise_dbm,measured.output_noise_dbm])
+                    self.assertAlmostEqual(np.diff(line.get_ydata())[0],15.)
+                    panel.figure_choice.setCurrentIndex(panel.figure_choice.findData('noise_temperature'))
+                    assert_allclose([bar.get_height() for bar in panel.figure.axes[0].patches],
+                                    [measured.source_temperature_k,measured.equivalent_temperature_k])
+                elif operation=='device':
+                    assert_allclose(line.get_ydata(),[measured.fundamental_per_tone_dbm,
+                                                    measured.third_harmonic_dbm,measured.im3_per_product_dbm])
+                    panel.figure_choice.setCurrentIndex(panel.figure_choice.findData('device_compression'))
+                    bar,=panel.figure.axes[0].patches
+                    self.assertAlmostEqual(bar.get_height(),measured.compression_db)
+                else:
+                    assert_allclose(line.get_ydata(),[power for _,_,power in measured.ledger])
+
+    def test_sensitivity_views_use_same_result_as_python(self):
+        window=self.window()
+        panel=self.panel(window,'line')
+        panel.mode.setCurrentIndex(panel.mode.findData('matching_sweep'))
+        panel.editors['method'].setCurrentIndex(panel.editors['method'].findData('quarter_wave'))
+        panel.editors['load'].setText('100')
+        panel.editors['minimum'].setText('1e9')
+        panel.editors['maximum'].setText('2e9')
+        panel.editors['points'].setText('2')
+        panel.calculate()
+        self.wait_for_calculation(window)
+        data=panel.active_result.data
+        assert_allclose(data.reflection[:,0],(100-data.values)/(100+data.values),atol=1e-15)
+        self.assertIn('mayor',panel.report.toPlainText())
+        link=self.panel(window,'link')
+        link.mode.setCurrentIndex(link.mode.findData('noise_sweep'))
+        link.calculate()
+        self.wait_for_calculation(window)
+        self.assertEqual(len(link.active_result.data['noise']),3)
+        self.assertTrue(link.canvas._signallab_has_plot_result)
+        curve,=link.figure.axes[0].lines
+        assert_allclose(curve.get_xdata(),[1,3,6])

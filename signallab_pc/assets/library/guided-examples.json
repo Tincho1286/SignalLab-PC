@@ -1,0 +1,231 @@
+{
+  "version": 1,
+  "examples": [
+    {
+      "id": "red-s-dos-puertos",
+      "title": "Medir una red S de dos puertos",
+      "category": "RF y microondas",
+      "tool": [
+        "rf",
+        "network"
+      ],
+      "statement": "Definir una red con transmisiones distintas según el sentido.",
+      "objective": "Leer S₂₁ y S₁₂ en sus posiciones de la matriz.",
+      "data": "Referencia común de 50 Ω. A 100 MHz la primera fila es [0, 0.02] y la segunda [0.8, 0].",
+      "form": {
+        "mode": "define",
+        "representation": "S",
+        "name": "Demostración de red S",
+        "reference": "50",
+        "matrix": {
+          "ports": 2,
+          "selected": 0,
+          "matrices": [
+            {
+              "frequency": "100e6",
+              "cells": [
+                [
+                  0,
+                  0,
+                  "0"
+                ],
+                [
+                  0,
+                  1,
+                  "0.02"
+                ],
+                [
+                  1,
+                  0,
+                  "0.8"
+                ],
+                [
+                  1,
+                  1,
+                  "0"
+                ]
+              ]
+            }
+          ]
+        }
+      },
+      "procedure": "Calculá y usá la red resultante en Analizar parámetros y puertos. Elegí el par 2,1 en el gráfico de módulo y repetí con 1,2.",
+      "expected": "S₂₁ = 0,8 (−1,94 dB). S₁₂ = 0,02 (−33,98 dB).",
+      "conditions": "La red tiene una sola frecuencia. El retardo de grupo requiere varias.",
+      "interpretation": "La fila indica el puerto de salida y la columna el excitado. La transmisión es mayor desde el puerto 1 al 2."
+    },
+    {
+      "id": "adaptacion-un-cuarto-de-onda",
+      "title": "Adaptar 100 Ω a 50 Ω",
+      "category": "RF y microondas",
+      "tool": [
+        "rf",
+        "line"
+      ],
+      "statement": "Adaptar a 1 GHz una carga resistiva de 100 Ω a una línea de 50 Ω.",
+      "objective": "Identificar el efecto de una sección de un cuarto de longitud de onda.",
+      "data": "Banda de 0,5 a 1,5 GHz y factor de velocidad 0,8.",
+      "form": {
+        "mode": "match",
+        "method": "quarter_wave",
+        "frequency_hz": "1e9",
+        "source_ohm": "50",
+        "load": "100",
+        "minimum": "5e8",
+        "maximum": "1.5e9",
+        "velocity_factor": "0.8",
+        "points": "401"
+      },
+      "procedure": "Calculá y elegí el gráfico de reflexión o la carta de Smith. Leé el valor a 1 GHz.",
+      "expected": "Impedancia √(50·100) ≈ 70,71 Ω. Longitud ≈ 5,996 cm. A 1 GHz, Γ = 0 y VSWR = 1.",
+      "conditions": "Sección ideal sin pérdidas, carga resistiva y velocidad de fase constante.",
+      "interpretation": "La entrada queda adaptada en la frecuencia de diseño. La adaptación se degrada alrededor de ella."
+    },
+    {
+      "id": "enlace-qpsk-sin-ruido",
+      "title": "Recibir una trama QPSK sin ruido",
+      "category": "Comunicaciones digitales",
+      "tool": [
+        "communications",
+        "link"
+      ],
+      "statement": "Transmitir los bits 00011110 en QPSK usando un canal ideal.",
+      "objective": "Relacionar los bits, los símbolos I/Q y las métricas de recepción.",
+      "data": "QPSK Gray con energía unitaria, pulsos rectangulares de 4 muestras y sincronización conocida.",
+      "form": {
+        "manual_bits": "00011110",
+        "symbol_rate": "12000",
+        "seed": "2026",
+        "padding": false,
+        "family": "psk",
+        "order": "4",
+        "rotation": "pi/4",
+        "labeling": "gray",
+        "normalization": "unit_energy",
+        "pulse": "rectangular",
+        "span": "1",
+        "sps": "4",
+        "pulse_normalization": "unit_energy",
+        "noise_enabled": false,
+        "channel_enabled": false,
+        "sync": "ideal"
+      },
+      "procedure": "Calculá, leé BER y SER en el informe y abrí la constelación de recepción.",
+      "expected": "8 bits en 4 símbolos. BER = 0, SER = 0 y EVM ≈ 0 %.",
+      "conditions": "Sin efectos de canal y con las observaciones alineadas con la referencia.",
+      "interpretation": "La detección coincide con la secuencia transmitida."
+    },
+    {
+      "id": "canal-dos-trayectorias",
+      "title": "Observar un eco de cuatro muestras",
+      "category": "Comunicaciones digitales",
+      "tool": [
+        "communications",
+        "multipath"
+      ],
+      "statement": "Aplicar un canal de dos trayectorias a un impulso discreto.",
+      "objective": "Identificar el retardo y la ganancia de cada trayectoria en la salida.",
+      "data": "Entrada δ[n] de 8 muestras desde n = 0. Camino directo de ganancia 1 y eco de 0,25 a las 4 muestras.",
+      "form": {
+        "source": {
+          "expression": "Impulse(n)",
+          "origin": "0",
+          "count": "8"
+        },
+        "paths": "0 = 1\n4 = 0.25",
+        "normalize_power": false,
+        "sps": ""
+      },
+      "procedure": "Calculá y abrí el gráfico temporal de salida. Leé los índices y las amplitudes de las dos muestras no nulas.",
+      "expected": "y[n] = δ[n] + 0,25·δ[n−4]. La amplitud es 1 en n = 0 y 0,25 en n = 4.",
+      "conditions": "Retardos enteros, ganancias constantes y normalización desactivada.",
+      "interpretation": "La respuesta al impulso reproduce los coeficientes y demoras del canal."
+    },
+    {
+      "id": "markov-alternante",
+      "title": "Analizar dos estados que alternan",
+      "category": "Señales aleatorias",
+      "tool": [
+        "random",
+        "generate"
+      ],
+      "statement": "Generar una cadena de Markov que cambia de estado en cada paso.",
+      "objective": "Leer una matriz de transición desde el estado actual hacia el siguiente.",
+      "data": "Estado inicial 0, primera fila [0, 1], segunda [1, 0], 6 muestras y semilla 2026.",
+      "form": {
+        "distribution": "markov",
+        "method": "generate",
+        "markov.initial": "0",
+        "markov.transition": "0, 1; 1, 0",
+        "count": "6",
+        "origin": "0",
+        "replicas": "1",
+        "sample_rate": "",
+        "seed": "2026"
+      },
+      "procedure": "Calculá y abrí la realización generada para ver los estados visitados.",
+      "expected": "Secuencia 0, 1, 0, 1, 0, 1.",
+      "conditions": "Estados numerados desde 0. Las probabilidades de cada fila suman 1.",
+      "interpretation": "La transición está fijada por el estado actual. La semilla no cambia esta trayectoria."
+    },
+    {
+      "id": "estimacion-ruido-independiente",
+      "title": "Estimar con dos mediciones",
+      "category": "Estadística y estimación",
+      "tool": [
+        "estimation",
+        "gaussian"
+      ],
+      "statement": "Estimar una constante a partir de dos mediciones con ruido gaussiano independiente de varianza unitaria.",
+      "objective": "Comprobar que máxima verosimilitud coincide con el promedio de las observaciones.",
+      "data": "y = [1, 3], A = [1, 1]ᵀ y R = I₂. Sin información previa.",
+      "form": {
+        "data": "1, 3",
+        "design": "1; 1",
+        "noise": "1, 0; 0, 1",
+        "prior": "",
+        "prior_covariance": "",
+        "truth": ""
+      },
+      "procedure": "Calculá y buscá el estimador de máxima verosimilitud y su covarianza en el informe.",
+      "expected": "Estimación 2 y varianza 0,5.",
+      "conditions": "Ruido de media cero. Las dos varianzas son conocidas e iguales.",
+      "interpretation": "Las observaciones reciben el mismo peso. El promedio reduce a la mitad la varianza de la medición."
+    },
+    {
+      "id": "lms-identificar-ganancia",
+      "title": "Identificar una ganancia con LMS",
+      "category": "Estadística y estimación",
+      "tool": [
+        "estimation",
+        "adaptive"
+      ],
+      "statement": "Estimar un sistema de ganancia 2 con una entrada constante.",
+      "objective": "Leer el error antes de cada actualización de LMS.",
+      "data": "FIR de un coeficiente, x[n] = 1, d[n] = 2, paso μ = 0,5 y cuatro muestras desde n = 0.",
+      "form": {
+        "purpose": "identification",
+        "mode": "one",
+        "method": "lms",
+        "drive": {
+          "expression": "1",
+          "origin": "0",
+          "count": "4"
+        },
+        "target": {
+          "expression": "2",
+          "origin": "0",
+          "count": "4"
+        },
+        "length": "1",
+        "delay": "0",
+        "reserve": "0",
+        "step": "0.5"
+      },
+      "procedure": "Calculá. Compará el error de aprendizaje y el coeficiente del FIR reutilizable.",
+      "expected": "Errores de 2, 1, 0,5 y 0,25. Coeficiente final de 1,875.",
+      "conditions": "Coeficiente inicial cero y sin muestras de validación.",
+      "interpretation": "Cada paso incorpora la mitad del error restante y acerca la ganancia a 2."
+    }
+  ]
+}

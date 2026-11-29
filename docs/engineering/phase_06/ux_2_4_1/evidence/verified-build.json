@@ -1,0 +1,640 @@
+{
+  "run_id": 46206399723,
+  "commit": "05ae5e238908b9bfba948a27f8123835b4d01104",
+  "version": "2.4.1",
+  "channel": "preview",
+  "url": "https://github.com/Tincho1286/SignalLab-PC/actions/runs/46206399723",
+  "conclusion": "success",
+  "attempt": 1,
+  "verified_at": "2026-11-29T01:06:31.906385+00:00",
+  "reports": {
+    "quality-gate-46206399723": {
+      "artifact": {
+        "id": 15289495695,
+        "name": "quality-gate-46206399723",
+        "size_in_bytes": 21523,
+        "digest": "sha256:df248236b700046941d31b42d86d91dad282f37384fb97ec834383415a8d697f",
+        "expires_at": "2026-12-13T01:05:40Z"
+      },
+      "files": {
+        "quality-gate-06.json": {
+          "sha256": "03dd2cb635204bb489ca3e2348c64558703bd47661ae7eed3d54eafaa5237611",
+          "size": 167402
+        },
+        "quality-gate-06.md": {
+          "sha256": "17505b7a64e7220f2c19eb16ebfbbfd9f824becf4d92d0cf622cbf0af96fd585",
+          "size": 1546
+        },
+        "quality-gate.json": {
+          "sha256": "f78929ea9b04d618cee41fdd7c98020e26345149068a568a090596e791d19808",
+          "size": 19335
+        },
+        "quality-gate.md": {
+          "sha256": "c9c527c54ddb3e4c34bdf1ab089299f0b68c5f8571c4be4091bbbdd9a94df7c8",
+          "size": 5208
+        }
+      }
+    },
+    "engineering-distribution-windows-2022-46206399723": {
+      "artifact": {
+        "id": 15288900021,
+        "name": "engineering-distribution-windows-2022-46206399723",
+        "size_in_bytes": 47637,
+        "digest": "sha256:ba8743cd026f31be8539970c70eb8c357859d72f35f255549c430212f90245f3",
+        "expires_at": "2026-12-13T00:45:02Z"
+      },
+      "files": {
+        "channel-modeling-performance.json": {
+          "sha256": "8914236dbb717c4434918caf11fce6a29c44f4549c93d720b8278398f08ff474",
+          "size": 14387
+        },
+        "candidate-bundle.json": {
+          "sha256": "70fc7f3ef5dcad31c8edd5a957dd9dee835c47e55a1a4a71e6846455f9d2902e",
+          "size": 1054
+        },
+        "communications-performance.json": {
+          "sha256": "624d05ae3b412e02b005555b68c3eeb41ded952639102621c39ba0b55affe763",
+          "size": 4060
+        },
+        "core-performance.json": {
+          "sha256": "2333c4595d1f845cea8832e442f150ab2c8665cb32b99b07ad59bd9021f1be43",
+          "size": 51461
+        },
+        "native-inventory.json": {
+          "sha256": "e8bf6cbd9b531d351edaea6b5ec19dae5f8f88e32ad024a59ad73ecd56b8132f",
+          "size": 81403
+        },
+        "native.cdx.json": {
+          "sha256": "bf0fc127ca5e2f43f5b1bafe376af1a884f0db3f126db7eac8b19a63307fde12",
+          "size": 115235
+        },
+        "resources.json": {
+          "sha256": "ec9f6054865e413e218b1ed42afa4100ce31d8aa5092320f2136b294fbb00e00",
+          "size": 2205
+        },
+        "recovery-responsiveness.json": {
+          "sha256": "555a3fa885bce83c6e8948fb52efadee0c9f5a05d2a51b240bccb53fff1e64c4",
+          "size": 2405
+        },
+        "rf-performance.json": {
+          "sha256": "424c8aa8c631e597bb28c2804e24d3b543bba64273a8db52dc79f1ac5b26b605",
+          "size": 5259
+        },
+        "scientific-campaign.json": {
+          "sha256": "83da25a955fef260021e7c64170a23e1fe8eddbb7bead18d3b1463c4aac6a4e8",
+          "size": 26187
+        },
+        "statistical-performance.json": {
+          "sha256": "d2ce6b00035f7dc8ebadbccc7ddfe1d08a3f3899061cb8c4800f219512263e4a",
+          "size": 7299
+        },
+        "update.json": {
+          "sha256": "b2420af37be4bb8c4acb4abb4aea766df6863552a449346764c871afd997425a",
+          "size": 2417
+        },
+        "workflow-checks.json": {
+          "sha256": "e2a4bdea1b1d29bff186aebc827d6586eb07b4f8ee59bad3a65b68cae91c16b1",
+          "size": 2058
+        }
+      }
+    },
+    "engineering-baseline-windows-2022-46206399723": {
+      "artifact": {
+        "id": 15288833803,
+        "name": "engineering-baseline-windows-2022-46206399723",
+        "size_in_bytes": 662964,
+        "digest": "sha256:36bcf7b38f73948c6b91eba065aaa342a2a27aa6c6e32a11e15b73b90b4fc8f8",
+        "expires_at": "2026-12-13T01:05:27Z"
+      },
+      "files": {
+        "baseline.json": {
+          "sha256": "69958008432dae66dbf27f7117102380b1f1e69cd7aadf87d2f19650dc9403c7",
+          "size": 10338
+        },
+        "coverage.json": {
+          "sha256": "fdf9ad9dd87b8260553b390baa723ac45ce817390641a3ed68378318a0f68747",
+          "size": 4962737
+        },
+        "demonstrators/A/report.json": {
+          "sha256": "8c9c5dbe64c7be7cd8aaa6bf6dd3418519fce97c16928bf061a619f798598509",
+          "size": 59413
+        },
+        "demonstrators/C/report.json": {
+          "sha256": "3404a8b39bd92186c203bd722516ecf8f027dd5d7864d9c490e8647d48283f7b",
+          "size": 1965
+        },
+        "demonstrators/B/report.json": {
+          "sha256": "0f8d6b95f996f06b6cb5287130b0f84e6450cb21fd367f47b8ab422cc47a94b2",
+          "size": 5503
+        },
+        "demonstrators/D/monte-carlo.slproj": {
+          "sha256": "47564d357e43e549d4db3b6ef166d48ff834c8e845ca46cf57e20f0ea38e362b",
+          "size": 3612
+        },
+        "demonstrators/D/report.json": {
+          "sha256": "30c5f10cf114602ce99043bfdcc4dcf549b3713f1cb942c9d987bc1bc3165a5d",
+          "size": 11582
+        },
+        "demonstrators/E/canales.slproj": {
+          "sha256": "8aaee4bcb732e58b3458d5aabe0e689d75acb35f2d9731b1c08a071fc65c0478",
+          "size": 332337
+        },
+        "demonstrators/E/report.json": {
+          "sha256": "2e64c471530ad8d7c6d2cc62cafd1b4a5cfe54884be28541f1f9d6f8dc57f510",
+          "size": 17147
+        },
+        "integral-checks.json": {
+          "sha256": "dcdf0c3dcd8a6b17aff514de4dde70319cb66a567ce61a8c635f347f0a29645c",
+          "size": 279505
+        },
+        "integral.log": {
+          "sha256": "c80e5e7ea613f46ef81363b8b0b4e35325445fe3ddaf8d416491da24482de4d1",
+          "size": 262186
+        },
+        "integral-checks-preventive.json": {
+          "sha256": "4fcb43ad1e74633d1146a4e6495da7704b60af6331cdd63b2ecfb8e52b50f6bb",
+          "size": 64456
+        },
+        "packaged-smoke.json": {
+          "sha256": "290bd8c557970496fbc7accb8c2d6e8a00bff820d9bb1e5e63bc3dab95560ea7",
+          "size": 1718
+        },
+        "rf-demonstrators/A/report.json": {
+          "sha256": "9d44ee8849787a06d42db34d8502111de2133e0ab2dcb42e123a764df90224a1",
+          "size": 1013
+        },
+        "rf-demonstrators/C/report.json": {
+          "sha256": "84f8e63cd3dfa16e1dff06d7ac349eac0d19ce5877bdff753b834b751b7398da",
+          "size": 1045
+        },
+        "rf-demonstrators/D/report.json": {
+          "sha256": "90827b51d9be1cec2d7861681a144001fa6d90a8a9c39202b809728c9fc91ea5",
+          "size": 720
+        },
+        "rf-demonstrators/B/report.json": {
+          "sha256": "f0714e98582005bf372cd737731ebb69d5a4690126b2d902756aeb9b90a6ad55",
+          "size": 720
+        },
+        "rf-demonstrators/E/report.json": {
+          "sha256": "6f97fdbac2bd7d92305f859453797b238de3e7bdc570b515d7cd6bf05fe0da00",
+          "size": 1237
+        },
+        "rf-demonstrators/F/asymmetry.s2p": {
+          "sha256": "719f01c666080cf6427cbf2fc52e82ab598291cb23f89f886a7e3a0ec9323741",
+          "size": 70
+        },
+        "rf-demonstrators/F/report.json": {
+          "sha256": "3ae7db6ade419b7ab8893ceafb2d3b8f2c8e59c7986cec62c49cc7b7cd9a9914",
+          "size": 838
+        },
+        "rf-demonstrators/F/experiment.slproj": {
+          "sha256": "13ed6d6a47f7b28c8bd4464c01b04d172e6041c835f90434c8152714c4ca46cf",
+          "size": 2067
+        },
+        "rf-qualification.json": {
+          "sha256": "1634e393f6d295f7790b1b793a295d76800174faea0d8e5f6248837c194a0c5d",
+          "size": 2705
+        },
+        "statistical-qualification.json": {
+          "sha256": "2a8dc72ac140ea57063f976e4a174c8812ad0cf78b29c4e6bbb58fb6a1d46b34",
+          "size": 3138
+        }
+      }
+    },
+    "engineering-distribution-ubuntu-22.04-46206399723": {
+      "artifact": {
+        "id": 15287853353,
+        "name": "engineering-distribution-ubuntu-22.04-46206399723",
+        "size_in_bytes": 69481,
+        "digest": "sha256:764f3af9e6e1ea59e684df6be60a58b562a619f7b605abd27970d22b0ccc98ef",
+        "expires_at": "2026-12-13T00:45:28Z"
+      },
+      "files": {
+        "candidate-bundle.json": {
+          "sha256": "9a6898959e77e71f826baf99272157075a1596162bd67ce42b20b0e7bcf7563d",
+          "size": 893
+        },
+        "communications-performance.json": {
+          "sha256": "2dd40b4666411fc258e7641bc248b5f98a52f0b0c9e61e491a22ceb34c9def59",
+          "size": 3928
+        },
+        "channel-modeling-performance.json": {
+          "sha256": "c1067e83f7b8d33cd5dc52d7fbf39806c9f12d6d6df65ae684cbfabcbda13390",
+          "size": 13904
+        },
+        "core-performance.json": {
+          "sha256": "cd0216755d6e0508dafcc4f1c613241d59f85cbd30c8bfc146084b673b889ee5",
+          "size": 53786
+        },
+        "fedora-updates.json": {
+          "sha256": "57fbace9af77f35e4a2294413240cb13aa2896cff4e5dcd43b96bed34f53aa2c",
+          "size": 132
+        },
+        "native-inventory.json": {
+          "sha256": "b6e81d982be6d8582e591a5187bd00a3062bc09b60c3139c6853af694bca0468",
+          "size": 141745
+        },
+        "native.cdx.json": {
+          "sha256": "61583cf92249d2904da3ce90faed04d22f0ef77ad435378094d53b0d032fdbc4",
+          "size": 201522
+        },
+        "recovery-responsiveness.json": {
+          "sha256": "1cc2016783755c2b64be34896bbda4e480012b7aca926aae036fb7227b72ea70",
+          "size": 2332
+        },
+        "resources.json": {
+          "sha256": "51184f0741b2e3c2334285b30842aed2efed623e7b2a17ecad1d65983358d68c",
+          "size": 2139
+        },
+        "rf-performance.json": {
+          "sha256": "096922b757990394ccbea3df9495075fccf2e7e0d288eb2b7d6104ee3bc43bbe",
+          "size": 5058
+        },
+        "scientific-campaign.json": {
+          "sha256": "807e63d25f0689f5ef1de4510f09ef767c4a442c7c625649f9881b4917f87705",
+          "size": 25365
+        },
+        "statistical-performance.json": {
+          "sha256": "2d9a26a1962f380f39ec51e1d7d06d49f34e621176bb0553773a9f9d9062848b",
+          "size": 7238
+        },
+        "update.json": {
+          "sha256": "907c35b1fcddb17676b07a57c411ba875d16e9b3c6795b3a70f080e115f9aa9c",
+          "size": 2269
+        },
+        "workflow-checks.json": {
+          "sha256": "043bf7817d8e68607a68db1496de74702b401b97c371664d2f3412e7dcef07be",
+          "size": 1989
+        }
+      }
+    },
+    "engineering-baseline-ubuntu-22.04-46206399723": {
+      "artifact": {
+        "id": 15288394957,
+        "name": "engineering-baseline-ubuntu-22.04-46206399723",
+        "size_in_bytes": 663026,
+        "digest": "sha256:de3ec8ae57415c675a76938efad6141723ac29775fa9fb9068ef039a62f2c89a",
+        "expires_at": "2026-12-13T00:59:10Z"
+      },
+      "files": {
+        "baseline.json": {
+          "sha256": "76e42f7f996e42133c9bf2ba354a452689e14972712eff6c92bdc0e9634d4dee",
+          "size": 9995
+        },
+        "coverage.json": {
+          "sha256": "d4a860ca7224b524c9b29e5cdb4bd5b83d80b1ca969b974d971b9aa4bb40a97b",
+          "size": 4962224
+        },
+        "demonstrators/A/report.json": {
+          "sha256": "6645213595f8079dacd38aac5153dff2a49850056e1e11bde6d7577e05fb6c4b",
+          "size": 57515
+        },
+        "demonstrators/B/report.json": {
+          "sha256": "04189d790b53e397242d8d79a6a3e95491078f88e429426191ac68e41d47fa4f",
+          "size": 5279
+        },
+        "demonstrators/C/report.json": {
+          "sha256": "1bf2f932fc438160468c35f74c3f79b79b8a85bc099df0f6741d5ec0de054e3b",
+          "size": 1892
+        },
+        "demonstrators/D/monte-carlo.slproj": {
+          "sha256": "d667aa90cc8f862ff301ad78e22fe27f5f8fb1dffb63a8d8a7b7de3b175ec034",
+          "size": 3613
+        },
+        "demonstrators/D/report.json": {
+          "sha256": "54c2e13e470839812cc31e9c4fb643c7c24345aec024e13e4cf507414c485123",
+          "size": 11043
+        },
+        "demonstrators/E/canales.slproj": {
+          "sha256": "b092f86b4c488f7cbb1fca6ab35c3f68aa3aa7a82eccf5152e22dc308253b9c7",
+          "size": 332293
+        },
+        "demonstrators/E/report.json": {
+          "sha256": "5b588c9a661422a487ceb9f3c3d20ad6ce719da479252ff05a58e4b119ffae46",
+          "size": 16578
+        },
+        "integral-checks-preventive.json": {
+          "sha256": "7b71ee8a3245f816668f8d8d9d00c70c527c79c5568b6c5933f880b343695bf6",
+          "size": 61996
+        },
+        "integral-checks.json": {
+          "sha256": "7059aa65e321da19e285f93f0ca6a2f1ddc2e45d2bde73e0832bb627e3f0334f",
+          "size": 271709
+        },
+        "integral.log": {
+          "sha256": "aaa1e43b2423bc2c9529c9a43feb9d01e706f65a89110d9c2ac47aa7c333e98b",
+          "size": 273014
+        },
+        "packaged-smoke.json": {
+          "sha256": "0b39ec84f6d0ce5e6d7f6b08d32de949644548cce594a24c0c4ceef12d197baf",
+          "size": 1688
+        },
+        "rf-demonstrators/A/report.json": {
+          "sha256": "52f24521a90c78c8b512c61c045978c1118ea6d68225cc6fae0009f5d7c38b40",
+          "size": 972
+        },
+        "rf-demonstrators/B/report.json": {
+          "sha256": "54956f466bd305ce800161e7cf8517882b4fbd3ad163ed6093df7e8cffbeec0d",
+          "size": 691
+        },
+        "rf-demonstrators/C/report.json": {
+          "sha256": "a0d5dd0a792868050ec98249591235354585ec57ae7191318ce556de67e4e3fe",
+          "size": 1004
+        },
+        "rf-demonstrators/D/report.json": {
+          "sha256": "96ccc43d2bcc06881db7749bb388931370c5df373c8962dae50f092d3a3fd526",
+          "size": 691
+        },
+        "rf-demonstrators/E/report.json": {
+          "sha256": "4659d3912c4678012d9da98dbc61fa77f9f541c30fb4ca47278b5d9a316ab752",
+          "size": 1191
+        },
+        "rf-demonstrators/F/asymmetry.s2p": {
+          "sha256": "d407263480f0ba04f29df1b7b2d54f2a443072b00706cc1e1ddd04bdf6f5847e",
+          "size": 67
+        },
+        "rf-demonstrators/F/experiment.slproj": {
+          "sha256": "819a5e33f083b376722f698a34781090e550bfcfdaf0ef45bf0a57a347725dfe",
+          "size": 2067
+        },
+        "rf-demonstrators/F/report.json": {
+          "sha256": "17f8e1630da7ae38684f2db1b19025a25d4b29e8740043694df18a69baefecd1",
+          "size": 803
+        },
+        "rf-qualification.json": {
+          "sha256": "f8001e2340a21b3d96d1d34505d1e81defce3a1360b24e1606e2619fffd3bd71",
+          "size": 2595
+        },
+        "statistical-qualification.json": {
+          "sha256": "2cb6a072c0dacbf33c8d9cbe26651fa70cfd7a45939f7081e06ec165183a364c",
+          "size": 3014
+        }
+      }
+    }
+  },
+  "packages": {
+    "windows-2022": {
+      "artifact": {
+        "id": 15288527326,
+        "name": "phase-candidate-windows-2022-46206399723",
+        "size_in_bytes": 235943065,
+        "digest": "sha256:76321b6f179e42d560956972cc46fc0824473cd7a1d91df4512e34769f7c7e73",
+        "expires_at": "2026-12-06T00:44:58Z"
+      },
+      "bundle": {
+        "schema": 1,
+        "commit": "05ae5e238908b9bfba948a27f8123835b4d01104",
+        "version": "2.4.1",
+        "channel": "preview",
+        "source_fingerprint": "082b3e90cf29aae57bcb1d3f632002e0b20b056460e43fd43e08fddce5308e34",
+        "platform": "windows",
+        "files": {
+          "SignalLab-PC-2.4.1.exe": {
+            "sha256": "23bbcfa91d3a20d8af5201ff265f879979a042c62b54e9aae0f65ee434cfb331",
+            "size": 113959865
+          },
+          "SignalLab-PC-2.4.1-setup.exe": {
+            "sha256": "dcff59bb5d3b0f1af35a54fce9baaabad2d742ed5ea9df0e134a4580b74bf72f",
+            "size": 115156289
+          },
+          "installer-windows.json": {
+            "sha256": "eeabb86be63b6684899f47994fd55fda7c01f04368d04805805fdf4b3733ef6d",
+            "size": 402
+          },
+          "SignalLab-PC-2.4.1-source.zip": {
+            "sha256": "5e66d62a99adc18f9130a91a11f92cb968e863288a761cef94f083572745eb01",
+            "size": 6824727
+          }
+        },
+        "installer_sha256": "dcff59bb5d3b0f1af35a54fce9baaabad2d742ed5ea9df0e134a4580b74bf72f",
+        "portable_sha256": "23bbcfa91d3a20d8af5201ff265f879979a042c62b54e9aae0f65ee434cfb331"
+      },
+      "files": {
+        "candidate-windows.json": {
+          "sha256": "70fc7f3ef5dcad31c8edd5a957dd9dee835c47e55a1a4a71e6846455f9d2902e",
+          "size": 1054
+        },
+        "SignalLab-PC-2.4.1.exe": {
+          "sha256": "23bbcfa91d3a20d8af5201ff265f879979a042c62b54e9aae0f65ee434cfb331",
+          "size": 113959865
+        },
+        "SignalLab-PC-2.4.1-setup.exe": {
+          "sha256": "dcff59bb5d3b0f1af35a54fce9baaabad2d742ed5ea9df0e134a4580b74bf72f",
+          "size": 115156289
+        },
+        "installer-windows.json": {
+          "sha256": "eeabb86be63b6684899f47994fd55fda7c01f04368d04805805fdf4b3733ef6d",
+          "size": 402
+        },
+        "SignalLab-PC-2.4.1-source.zip": {
+          "sha256": "5e66d62a99adc18f9130a91a11f92cb968e863288a761cef94f083572745eb01",
+          "size": 6824727
+        }
+      }
+    },
+    "ubuntu-22.04": {
+      "artifact": {
+        "id": 15287559104,
+        "name": "phase-candidate-ubuntu-22.04-46206399723",
+        "size_in_bytes": 322472501,
+        "digest": "sha256:18eb869092972b33bc32629a3be7610e7d0d0c5ed4f08228e25659f74a0b7daa",
+        "expires_at": "2026-12-06T00:45:26Z"
+      },
+      "bundle": {
+        "schema": 1,
+        "commit": "05ae5e238908b9bfba948a27f8123835b4d01104",
+        "version": "2.4.1",
+        "channel": "preview",
+        "source_fingerprint": "082b3e90cf29aae57bcb1d3f632002e0b20b056460e43fd43e08fddce5308e34",
+        "platform": "linux",
+        "files": {
+          "SignalLab-PC-2.4.1-linux-x86_64.tar.gz": {
+            "sha256": "08dd1dad524e06eb293726045546eb41be30dee130f59018a40f4f7601c993a1",
+            "size": 161260577
+          },
+          "SignalLab-PC-2.4.1-linux-x86_64.run": {
+            "sha256": "7821907d68f2fe1d5b93143058b3da151159aa0f90c4303096b56356d5a72471",
+            "size": 161210019
+          },
+          "installer-linux.json": {
+            "sha256": "32fe93fa2d77d71e585fc0507c7e44befd36d06cf3334283b68f6e12fc999565",
+            "size": 396
+          }
+        },
+        "installer_sha256": "7821907d68f2fe1d5b93143058b3da151159aa0f90c4303096b56356d5a72471",
+        "portable_sha256": "08dd1dad524e06eb293726045546eb41be30dee130f59018a40f4f7601c993a1"
+      },
+      "files": {
+        "candidate-linux.json": {
+          "sha256": "9a6898959e77e71f826baf99272157075a1596162bd67ce42b20b0e7bcf7563d",
+          "size": 893
+        },
+        "SignalLab-PC-2.4.1-linux-x86_64.tar.gz": {
+          "sha256": "08dd1dad524e06eb293726045546eb41be30dee130f59018a40f4f7601c993a1",
+          "size": 161260577
+        },
+        "SignalLab-PC-2.4.1-linux-x86_64.run": {
+          "sha256": "7821907d68f2fe1d5b93143058b3da151159aa0f90c4303096b56356d5a72471",
+          "size": 161210019
+        },
+        "installer-linux.json": {
+          "sha256": "32fe93fa2d77d71e585fc0507c7e44befd36d06cf3334283b68f6e12fc999565",
+          "size": 396
+        }
+      }
+    }
+  },
+  "native": {
+    "windows-2022": {
+      "files": 218,
+      "symlinks": 0,
+      "python": "3.14.10",
+      "qt": "6.12.1",
+      "cryptography_openssl": "OpenSSL 4.0.3 29 Sep 2026",
+      "portable_sha256": "23bbcfa91d3a20d8af5201ff265f879979a042c62b54e9aae0f65ee434cfb331"
+    },
+    "ubuntu-22.04": {
+      "files": 385,
+      "symlinks": 28,
+      "python": "3.14.10",
+      "qt": "6.12.1",
+      "cryptography_openssl": "OpenSSL 4.0.3 29 Sep 2026",
+      "portable_sha256": "08dd1dad524e06eb293726045546eb41be30dee130f59018a40f4f7601c993a1"
+    }
+  },
+  "updates": {
+    "windows-2022": {
+      "upgrade_from_stable": {
+        "from": "2.0.0",
+        "to": "2.4.1",
+        "stable_sha256": "261dbd5ffd82adcf61cd33305532b37498e5cfdb673d3082b0c8b8638abfa487",
+        "candidate_sha256": "dcff59bb5d3b0f1af35a54fce9baaabad2d742ed5ea9df0e134a4580b74bf72f",
+        "session_preserved": true,
+        "corrupt_download_rejected": true,
+        "native_handoff": true,
+        "in_place": true
+      },
+      "native_checks": [
+        "native_upgrade_same_installation",
+        "per_user_registration",
+        "uninstall_preserves_untracked_files",
+        "real_installed_application_self_check",
+        "native_downgrade_rejected"
+      ],
+      "runtime": {
+        "python": "3.14.10",
+        "openssl": "OpenSSL 3.5.9 29 Sep 2026",
+        "expat": "expat_2.9.0",
+        "qt": "6.12.1",
+        "pillow_jpeg2000": false
+      }
+    },
+    "ubuntu-22.04": {
+      "upgrade_from_stable": {
+        "from": "2.0.0",
+        "to": "2.4.1",
+        "stable_sha256": "a3fa8ce6ed4a5d559d8b8eb007c595dc680bc2070da92298d20f69f8f983f3c4",
+        "candidate_sha256": "7821907d68f2fe1d5b93143058b3da151159aa0f90c4303096b56356d5a72471",
+        "session_preserved": true,
+        "corrupt_download_rejected": true,
+        "native_handoff": true,
+        "in_place": true
+      },
+      "native_checks": [
+        "real_run_payload",
+        "installed_packaged_self_check",
+        "repair_in_place",
+        "uninstall_preserves_data"
+      ],
+      "runtime": {
+        "python": "3.14.10",
+        "openssl": "OpenSSL 3.0.2 15 Mar 2022",
+        "expat": "expat_2.9.0",
+        "qt": "6.12.1",
+        "pillow_jpeg2000": false
+      }
+    }
+  },
+  "jobs": [
+    {
+      "id": 141169986324,
+      "name": "phase-05-source",
+      "conclusion": "success",
+      "started_at": "2026-11-29T00:26:40Z",
+      "completed_at": "2026-11-29T00:26:44Z",
+      "html_url": "https://github.com/Tincho1286/SignalLab-PC/actions/runs/46206399723/job/141169986324"
+    },
+    {
+      "id": 141169987266,
+      "name": "workflow-integration",
+      "conclusion": "skipped",
+      "started_at": "2026-11-29T00:26:38Z",
+      "completed_at": "2026-11-29T00:26:38Z",
+      "html_url": "https://github.com/Tincho1286/SignalLab-PC/actions/runs/46206399723/job/141169987266"
+    },
+    {
+      "id": 141169987513,
+      "name": "static-actions",
+      "conclusion": "skipped",
+      "started_at": "2026-11-29T00:26:38Z",
+      "completed_at": "2026-11-29T00:26:38Z",
+      "html_url": "https://github.com/Tincho1286/SignalLab-PC/actions/runs/46206399723/job/141169987513"
+    },
+    {
+      "id": 141169987541,
+      "name": "desktop-regressions",
+      "conclusion": "skipped",
+      "started_at": "2026-11-29T00:26:38Z",
+      "completed_at": "2026-11-29T00:26:38Z",
+      "html_url": "https://github.com/Tincho1286/SignalLab-PC/actions/runs/46206399723/job/141169987541"
+    },
+    {
+      "id": 141170011777,
+      "name": "core-mathematics",
+      "conclusion": "skipped",
+      "started_at": "2026-11-29T00:26:44Z",
+      "completed_at": "2026-11-29T00:26:38Z",
+      "html_url": "https://github.com/Tincho1286/SignalLab-PC/actions/runs/46206399723/job/141170011777"
+    },
+    {
+      "id": 141170014095,
+      "name": "engineering-distribution (ubuntu-22.04)",
+      "conclusion": "success",
+      "started_at": "2026-11-29T00:26:47Z",
+      "completed_at": "2026-11-29T00:45:31Z",
+      "html_url": "https://github.com/Tincho1286/SignalLab-PC/actions/runs/46206399723/job/141170014095"
+    },
+    {
+      "id": 141170014101,
+      "name": "engineering-distribution (windows-2022)",
+      "conclusion": "success",
+      "started_at": "2026-11-29T00:26:47Z",
+      "completed_at": "2026-11-29T00:45:07Z",
+      "html_url": "https://github.com/Tincho1286/SignalLab-PC/actions/runs/46206399723/job/141170014101"
+    },
+    {
+      "id": 141170014121,
+      "name": "engineering-baseline (ubuntu-22.04)",
+      "conclusion": "success",
+      "started_at": "2026-11-29T00:26:47Z",
+      "completed_at": "2026-11-29T00:59:15Z",
+      "html_url": "https://github.com/Tincho1286/SignalLab-PC/actions/runs/46206399723/job/141170014121"
+    },
+    {
+      "id": 141170014143,
+      "name": "engineering-baseline (windows-2022)",
+      "conclusion": "success",
+      "started_at": "2026-11-29T00:26:47Z",
+      "completed_at": "2026-11-29T01:05:32Z",
+      "html_url": "https://github.com/Tincho1286/SignalLab-PC/actions/runs/46206399723/job/141170014143"
+    },
+    {
+      "id": 141179855772,
+      "name": "engineering-quality-gate",
+      "conclusion": "success",
+      "started_at": "2026-11-29T01:05:35Z",
+      "completed_at": "2026-11-29T01:05:43Z",
+      "html_url": "https://github.com/Tincho1286/SignalLab-PC/actions/runs/46206399723/job/141179855772"
+    }
+  ]
+}

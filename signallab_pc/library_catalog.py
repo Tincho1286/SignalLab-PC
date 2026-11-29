@@ -1,8 +1,9 @@
 """Single library catalog; educational data are independent of Qt rendering."""
 from pathlib import Path
 import json,re,unicodedata
+from functools import lru_cache
 
-CATEGORIES=('Fundamentos de señales','Señales continuas y discretas','Operaciones y transformaciones de señales','Sistemas LTI','Convolución y correlación','Series y transformadas de Fourier','Transformadas de Laplace y Z','Muestreo y reconstrucción','Análisis de sistemas','Diseño de filtros FIR e IIR','Ecuaciones diferenciales y en diferencias','Procesamiento digital de señales','Señales aleatorias','Herramientas matemáticas complementarias')
+CATEGORIES=('Fundamentos de señales','Señales continuas y discretas','Operaciones y transformaciones de señales','Sistemas LTI','Convolución y correlación','Series y transformadas de Fourier','Transformadas de Laplace y Z','Muestreo y reconstrucción','Análisis de sistemas','Diseño de filtros FIR e IIR','Ecuaciones diferenciales y en diferencias','Procesamiento digital de señales','Señales aleatorias','Herramientas matemáticas complementarias','RF y microondas','Comunicaciones digitales','Estadística y estimación')
 
 from .library_content import data_root
 
@@ -21,6 +22,26 @@ def example_records():
     return examples
 
 
+@lru_cache(maxsize=1)
+def guided_example_records():
+    from .workspaces import ROUTES
+
+    document = json.loads((data_root()/'guided-examples.json').read_text(encoding='utf-8'))
+    if document.get('version') != 1:
+        raise ValueError('Versión de ejemplos de formulario no compatible.')
+    seen = {example['id'] for example in example_records()}
+    for example in document['examples']:
+        names = ('id', 'title', 'category', 'statement', 'objective', 'data', 'procedure',
+                 'expected', 'conditions', 'interpretation')
+        if (any(not isinstance(example.get(name), str) or not example[name].strip() for name in names)
+                or not isinstance(example.get('form'), dict) or not example['form']
+                or tuple(example['tool']) not in ROUTES or example['category'] not in CATEGORIES
+                or not re.fullmatch('[a-z0-9-]+', example['id']) or example['id'] in seen):
+            raise ValueError('Ejemplo de formulario inválido o duplicado.')
+        seen.add(example['id'])
+    return tuple(document['examples'])
+
+
 def category(section):
     route=section.get('route');kind=route[1] if route else '';task=route[2] if route else None
     if route is None and not section.get('reference'):
@@ -34,6 +55,9 @@ def category(section):
         if task in ('bandpass_sampling','mapping'):return CATEGORIES[7]
         return CATEGORIES[5]
     if kind=='dsp_extensions':return CATEGORIES[4] if task=='blocks' else CATEGORIES[5]
+    if kind=='rf':return CATEGORIES[5] if task=='spectral' else 'RF y microondas'
+    if kind=='communications':return CATEGORIES[15]
+    if kind in ('estimation','statistical_experiment'):return CATEGORIES[16]
     if kind=='difference_equation' or kind=='symbolic' and task==4:return CATEGORIES[10]
     if kind in ('transform_lab','symbolic'):return CATEGORIES[6]
     if kind in ('random','random_correlation','random_model'):return CATEGORIES[12]
@@ -73,6 +97,8 @@ def sections():
     from .help_content import sections as tools
     from .desktop_help import ARTICLE_ID,FIGURES_ID,sections as desktop
     from .workspaces import ROUTES
+    from .operation_guides import operation_guides
+    guides = operation_guides()
     values=desktop()+cas_sections()+function_sections()+concept_sections()+tools()
     for section in values:
         route=section.get('route')
@@ -81,9 +107,14 @@ def sections():
         section['content_kind']='reference' if section.get('reference') else 'tool' if route else 'concept'
         if section['content_kind']=='tool':
             section.setdefault('related',[]).extend([(ARTICLE_ID,'Interfaz de trabajo'),(FIGURES_ID,'Gráficos y cursores')])
-    for example in example_records():
+            section['operations'] = guides.get(tuple(route[1:3]), ())
+    for example in (*example_records(), *guided_example_records()):
         route=ROUTES[tuple(example['tool'])]
-        values.append(dict(title='Ejemplo: '+example['title'],article_id='example:'+example['id'],category=example['category'],route=route,content_kind='example',example=example,blocks=[('Enunciado',example['statement']),('Objetivo',example['objective']),('Datos',data_description(example['request'])),('Procedimiento verificado',example['procedure']),('Relación matemática',example['expected']),('Condiciones',example['conditions']),('Interpretación',example['interpretation'])]))
+        guided = 'form' in example
+        inputs = example['data'] if guided else data_description(example['request'])
+        procedure = 'Procedimiento' if guided else 'Procedimiento verificado'
+        result = 'Resultado esperado' if guided else 'Relación matemática'
+        values.append(dict(title='Ejemplo: '+example['title'],article_id='example:'+example['id'],category=example['category'],route=route,content_kind='example',example=example,blocks=[('Enunciado',example['statement']),('Objetivo',example['objective']),('Datos',inputs),(procedure,example['procedure']),(result,example['expected']),('Condiciones',example['conditions']),('Interpretación',example['interpretation'])]))
         for section in values:
             if section.get('content_kind')=='tool' and section.get('route')==route:section.setdefault('examples',[]).append((example['id'],example['title']))
     for section in values:

@@ -165,6 +165,8 @@ class ARFitPanel(QWidget):
             export.setProperty('resultExport',True)
         page=QWidget();layout=QVBoxLayout(page);self.selector=QComboBox();self.selector.setProperty('sessionTransient',True);layout.addWidget(self.selector);self.output=ResultView();layout.addWidget(self.output,1);self.tabs.addTab(page,'Curvas');self.selector.currentIndexChanged.connect(self.show_curve)
         self.actions=SystemResultActions(window);self.actions.reuse.setText('Usar modelo en…');self.actions.cas_button.setText('Modelo a CAS');self.actions.export_button.setText('Exportar modelo…');right.addWidget(self.actions)
+        from .operation_guides import bind_operation_help
+        bind_operation_help(('random_model','fit'), self)
 
     def options(self):
         lag,lag_notice=optional('Retardos del diagnóstico',lambda:integer_field(self.lag,minimum=0))

@@ -52,6 +52,7 @@ class _OperationWorker(QRunnable):
         except Exception as exc:
             import traceback
             self.input_failure = isinstance(exc, ValueError)
+            self.failure_type = type(exc)
             self.failure_details=''.join(traceback.format_exception(type(exc),exc,exc.__traceback__))
             self.signals.failed.emit(self, str(exc))
         finally:
@@ -727,7 +728,9 @@ class SignalLabWindow(QMainWindow):
             return
         self.statusBar().showMessage("El cálculo no terminó.")
         from .runtime_diagnostics import report_error
-        report_error(self,'No se pudo completar el cálculo',error,details=getattr(worker,'failure_details',''),context=getattr(worker,'origin',None) or worker.label)
+        from .validation import calculation_failure
+        title, message = calculation_failure(worker.failure_type, error)
+        report_error(self,title,message,details=worker.failure_details,context=getattr(worker,'origin',None) or worker.label)
 
     def _operation_succeeded(self, result, message):
         self._set_signal(result)

@@ -1,0 +1,914 @@
+{
+  "version": 1,
+  "guides": [
+    {
+      "route": [
+        "rf",
+        "network"
+      ],
+      "id": "definir",
+      "title": "Definir una red",
+      "summary": "Un puerto es un punto de conexión de la red. Elegí cómo describir la red y cargá una matriz por frecuencia.",
+      "when": {
+        "mode": "define"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "Cada puerto representa un punto de conexión. En S, a es la onda incidente, b la saliente y b = S·a. Z relaciona tensiones con corrientes mediante V = Z·I. Y usa I = Y·V. En ABCD se relaciona [V₁, I₁] con [V₂, −I₂]. Las corrientes del modelo son positivas hacia la red."
+        ],
+        [
+          "Parámetros de entrada",
+          "Elegí S sin unidad, Z en Ω, Y en siemens o ABCD para dos puertos. En ABCD, B está en Ω y C en siemens. Escribí una impedancia de referencia real positiva para todos los puertos o una por puerto. La referencia fija qué se considera una carga adaptada."
+        ],
+        [
+          "Procedimiento",
+          "Fijá la cantidad de puertos. En la primera matriz ingresá su frecuencia en Hz y editá las celdas. Ctrl+V pega un bloque desde una planilla. Agregá más matrices para formar el barrido. Calcular ordena las frecuencias y conserva su matriz asociada."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Elegí S, dos puertos, referencia 50 Ω y 100 MHz. En la fila 1 escribí 0 y 0.02. En la fila 2 escribí 0.8 y 0. La transmisión de 1 a 2 es 0,8, equivalente a −1,94 dB en módulo."
+        ],
+        [
+          "Resultados",
+          "Usá la red en Analizar parámetros y puertos, Convertir, Cambiar referencias o Conectar en cascada. También podés guardarla como Touchstone cuando su representación sea compatible."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "Cada frecuencia debe ser distinta. Los números complejos usan i o j. Si un bloque pegado excede la tabla, corregí la cantidad de puertos o el rango copiado. Las referencias dependientes de la frecuencia se conservan en proyectos o en la API, y Touchstone 2.0 admite una referencia fija por puerto."
+        ]
+      ],
+      "references": [
+        [
+          "Steer · Parámetros de dispersión",
+          "https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electronics/Fundamentals_of_Microwave_and_RF_Design_%28Steer%29/07%3A_Microwave_Network_Analysis/7.03%3A_Scattering_Parameters"
+        ],
+        [
+          "IBIS Open Forum · Touchstone 2.0",
+          "https://ibis.org/touchstone_ver2.0/touchstone_ver2_0.pdf"
+        ]
+      ],
+      "fields": {
+        "representation": "S para ondas de potencia, Z en Ω, Y en siemens y ABCD para dos puertos.",
+        "reference": "Un valor real positivo en Ω para todos los puertos, o un valor por puerto en orden."
+      }
+    },
+    {
+      "route": [
+        "rf",
+        "network"
+      ],
+      "id": "analizar",
+      "title": "Analizar parámetros y puertos",
+      "summary": "Elegí qué entrada se excita y en qué salida se lee la respuesta.",
+      "when": {
+        "mode": "analyze"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "Sᵢⱼ = bᵢ/aⱼ con los otros puertos adaptados. La diagonal mide reflexión. El retardo de grupo es −(1/2π)·d arg(Sᵢⱼ)/df, con f en Hz. La máxima singular de S indica si una combinación de ondas incidentes puede entregar más potencia que la recibida."
+        ],
+        [
+          "Parámetros de entrada",
+          "Cargá una red Touchstone o reutilizá una red del proyecto. El selector 2,1 corresponde a salida 2 y entrada 1. Smith y VSWR leen la reflexión en el puerto de entrada de ese par."
+        ],
+        [
+          "Procedimiento",
+          "Calculá. Abrí el gráfico y elegí módulo, fase, retardo, pérdida o Smith. En la trayectoria de Smith, un clic cercano identifica la frecuencia y los valores de z e y normalizados."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Una carga de 100 Ω en referencia de 50 Ω da Γ = 1/3, VSWR = 2 y pérdida de retorno de 9,54 dB."
+        ],
+        [
+          "Resultados",
+          "Usá el módulo para transmisión, la pérdida de retorno para adaptación y el retardo para cambios de fase en banda."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "La fase y su derivada pierden significado en un nulo. Una malla muy separada puede perder saltos de fase. Un archivo con frecuencia en MHz se convierte a Hz al importarlo."
+        ]
+      ],
+      "references": [
+        [
+          "Steer · Parámetros de dispersión",
+          "https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electronics/Fundamentals_of_Microwave_and_RF_Design_%28Steer%29/07%3A_Microwave_Network_Analysis/7.03%3A_Scattering_Parameters"
+        ],
+        [
+          "IBIS Open Forum · Touchstone 2.0",
+          "https://ibis.org/touchstone_ver2.0/touchstone_ver2_0.pdf"
+        ]
+      ],
+      "fields": {}
+    },
+    {
+      "route": [
+        "rf",
+        "network"
+      ],
+      "id": "convertir",
+      "title": "Convertir representación",
+      "summary": "Expresá la relación de la misma red como S, Z, Y o ABCD.",
+      "when": {
+        "mode": "convert"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "Cambiar de representación conserva V e I físicos. Por ejemplo, en un puerto Z = R₀(1+S₁₁)/(1−S₁₁). Las conversiones multipuerto resuelven un sistema lineal con las referencias de la red."
+        ],
+        [
+          "Parámetros de entrada",
+          "Cargá la red origen y elegí la representación destino. ABCD se admite en dos puertos. Las referencias quedan asociadas a la red."
+        ],
+        [
+          "Procedimiento",
+          "Calculá y consultá Partes real e imaginaria. Guardá la nueva representación para conectarla con otra red."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Con una red de un puerto y R₀ = 50 Ω, S₁₁ = 1/3 se convierte a Z = 100 Ω."
+        ],
+        [
+          "Resultados",
+          "La salida conserva frecuencias, nombres de puerto y procedencia."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "Un abierto ideal hace singular la conversión a Z. Usá una representación finita, como S para ese ejemplo. Una red puede tener una conversión singular solo en parte de su banda."
+        ]
+      ],
+      "references": [
+        [
+          "Steer · Parámetros de dispersión",
+          "https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electronics/Fundamentals_of_Microwave_and_RF_Design_%28Steer%29/07%3A_Microwave_Network_Analysis/7.03%3A_Scattering_Parameters"
+        ]
+      ],
+      "fields": {
+        "conversion_representation": "Representación de destino de la misma red. ABCD requiere dos puertos."
+      }
+    },
+    {
+      "route": [
+        "rf",
+        "network"
+      ],
+      "id": "referencias",
+      "title": "Cambiar impedancias de referencia",
+      "summary": "Calculá los parámetros respecto de otro sistema de impedancias nominales.",
+      "when": {
+        "mode": "renormalize"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "Las ondas a y b se expresan con la referencia de cada puerto. Cambiar esa referencia transforma los coeficientes, aunque la relación física entre tensión y corriente se conserva."
+        ],
+        [
+          "Parámetros de entrada",
+          "Cargá la red y escribí un valor real positivo en Ω para todos los puertos, o una lista en el orden 1, 2, …"
+        ],
+        [
+          "Procedimiento",
+          "Calculá, abrí el gráfico de reflexión y compará el resultado con la referencia original. Usá la nueva red si encaja con el sistema de medición o de conexión."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Una carga de 100 Ω tiene Γ = 1/3 respecto de 50 Ω. Con referencia 75 Ω queda Γ = 1/7."
+        ],
+        [
+          "Resultados",
+          "La impedancia en Ω se mantiene. La reflexión normalizada puede cambiar."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "Indicá un número común o exactamente uno por puerto. Cambiar referencia en el informe no añade un adaptador físico."
+        ]
+      ],
+      "references": [
+        [
+          "Steer · Parámetros de dispersión",
+          "https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electronics/Fundamentals_of_Microwave_and_RF_Design_%28Steer%29/07%3A_Microwave_Network_Analysis/7.03%3A_Scattering_Parameters"
+        ],
+        [
+          "IBIS Open Forum · Touchstone 2.0",
+          "https://ibis.org/touchstone_ver2.0/touchstone_ver2_0.pdf"
+        ]
+      ],
+      "fields": {
+        "new_reference": "Impedancia real positiva en Ω. Un valor común o un valor para cada puerto, en orden."
+      }
+    },
+    {
+      "route": [
+        "rf",
+        "network"
+      ],
+      "id": "cascada",
+      "title": "Conectar dos redes en cascada",
+      "summary": "Uní el puerto 2 de la primera red con el puerto 1 de la segunda.",
+      "when": {
+        "mode": "cascade"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "Una cascada puede incluir reflexiones entre etapas. Las relaciones ABCD se multiplican en el orden físico de la cadena cuando esas matrices existen."
+        ],
+        [
+          "Parámetros de entrada",
+          "Elegí dos redes de dos puertos con las mismas frecuencias. Si sus referencias internas son distintas, elegí Igualar las referencias de la conexión o renormalizá antes."
+        ],
+        [
+          "Procedimiento",
+          "Cargá Red 1 y Red 2 siguiendo el orden desde la fuente hacia la carga. Calculá y elegí el elemento 2,1 para ver transmisión directa."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Dos redes adaptadas con S₂₁ = S₁₂ = 0,5 y diagonales nulas dan S₂₁ = 0,25 en cascada. El módulo total es −12,04 dB."
+        ],
+        [
+          "Resultados",
+          "La salida reúne las dos etapas en una red reutilizable. Se conservan los puertos externos y sus referencias."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "Las rejillas deben coincidir punto a punto. Podés interpolar dentro de la banda compartida. Una solución singular se identifica por su frecuencia."
+        ]
+      ],
+      "references": [
+        [
+          "Steer · Parámetros de dispersión",
+          "https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electronics/Fundamentals_of_Microwave_and_RF_Design_%28Steer%29/07%3A_Microwave_Network_Analysis/7.03%3A_Scattering_Parameters"
+        ]
+      ],
+      "fields": {}
+    },
+    {
+      "route": [
+        "rf",
+        "network"
+      ],
+      "id": "terminar",
+      "title": "Terminar puertos con cargas",
+      "summary": "Reducí la red conservando los puertos que querés estudiar.",
+      "when": {
+        "mode": "terminate"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "La carga refleja una fracción ΓL = (ZL−R₀)/(ZL+R₀) de la onda que llega al puerto. La ecuación de la red y esa condición determinan las ondas que se observan en los puertos retenidos."
+        ],
+        [
+          "Parámetros de entrada",
+          "Ingresá los puertos a conservar desde 1 y en el orden deseado. Carga es una impedancia en Ω, o matched, open o short para referencia, abierto o cortocircuito."
+        ],
+        [
+          "Procedimiento",
+          "Cargá la red, elegí la lista de puertos y aplicá la carga. Luego analizá la red reducida con la numeración que quedó."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Terminá el puerto 2 de un paso ideal con 100 Ω respecto de 50 Ω y conservá el puerto 1. La red resultante tiene un puerto y Γ = 1/3."
+        ],
+        [
+          "Resultados",
+          "La reflexión de la red reducida incluye el efecto de la terminación. Podés abrir Smith para verla en banda."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "La lista tiene que contener puertos distintos, válidos. Revisá qué lado quedó como entrada. Los límites abierto y corto se tratan como condiciones ideales."
+        ]
+      ],
+      "references": [
+        [
+          "Steer · Parámetros de dispersión",
+          "https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electronics/Fundamentals_of_Microwave_and_RF_Design_%28Steer%29/07%3A_Microwave_Network_Analysis/7.03%3A_Scattering_Parameters"
+        ],
+        [
+          "Steer · Línea terminada y transformador de cuarto de onda",
+          "https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electronics/Fundamentals_of_Microwave_and_RF_Design_%28Steer%29/03%3A_Transmission_Lines/3.04%3A_Special_Cases_of_Lossless_Terminated_Lines"
+        ]
+      ],
+      "fields": {
+        "keep": "Puertos que siguen accesibles en el orden indicado. La numeración comienza en 1.",
+        "load": "Impedancia en Ω aplicada a los puertos restantes. También matched, open o short."
+      }
+    },
+    {
+      "route": [
+        "rf",
+        "network"
+      ],
+      "id": "interpolar",
+      "title": "Interpolar dentro de la banda",
+      "summary": "Llevá una red medida a una rejilla de frecuencias compatible con otra.",
+      "when": {
+        "mode": "interpolate"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "Cada entrada de la matriz se interpola linealmente en sus partes real e imaginaria. También se llevan las referencias a la nueva rejilla cuando varían con la frecuencia."
+        ],
+        [
+          "Parámetros de entrada",
+          "Ingresá la rejilla destino en Hz, separada por comas y en orden creciente. Cada frecuencia debe caer dentro de la banda original."
+        ],
+        [
+          "Procedimiento",
+          "Cargá la red, ingresá el eje deseado y calculá. En una cascada usá exactamente la misma rejilla para ambas redes."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Si S₂₁ vale 0,4 a 100 MHz y 0,8 a 200 MHz, la interpolación a 150 MHz da 0,6 cuando ambos valores son reales."
+        ],
+        [
+          "Resultados",
+          "La red guarda las frecuencias nuevas y puede compararse o conectarse a otra con esa rejilla."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "Una malla dispersa puede perder nulos o resonancias estrechas. La interpolación lineal no recupera información entre mediciones."
+        ]
+      ],
+      "references": [
+        [
+          "Steer · Parámetros de dispersión",
+          "https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electronics/Fundamentals_of_Microwave_and_RF_Design_%28Steer%29/07%3A_Microwave_Network_Analysis/7.03%3A_Scattering_Parameters"
+        ],
+        [
+          "IBIS Open Forum · Touchstone 2.0",
+          "https://ibis.org/touchstone_ver2.0/touchstone_ver2_0.pdf"
+        ]
+      ],
+      "fields": {
+        "frequencies": "Puntos en Hz, crecientes y dentro del intervalo original. Separá los valores por comas."
+      }
+    },
+    {
+      "route": [
+        "rf",
+        "line"
+      ],
+      "id": "uniforme",
+      "title": "Línea uniforme",
+      "summary": "Calculá qué ve la fuente al mirar una línea terminada.",
+      "when": {
+        "mode": "line"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "La onda recorre la longitud ℓ con γ = α + jβ. Respecto de Zc, Γentrada = Γcarga·exp(−2γℓ). En onda estacionaria el eje d mide desde la carga hacia la entrada. d = 0 está en el puerto 2 y d = ℓ en el puerto 1."
+        ],
+        [
+          "Parámetros de entrada",
+          "Ingresá longitud en m, Zc en Ω, atenuación en dB/m y factor de velocidad mayor que 0 y hasta 1. Indicá la referencia de entrada y la carga. La banda se fija en Hz."
+        ],
+        [
+          "Procedimiento",
+          "Calculá. En la figura elegí Reflexión, VSWR, Smith o Impedancia de entrada. Para Onda estacionaria elegí una de las frecuencias de lectura."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Con Zc y referencia de 50 Ω, carga 82 Ω y atenuación 0, la reflexión en módulo es 0,2424 a cualquier frecuencia. El gráfico tiene −12,31 dB y VSWR = 1,64."
+        ],
+        [
+          "Resultados",
+          "El informe separa pérdida intrínseca y desadaptación. Exportá la línea como red para agregarla a una cascada."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "Verificá si el dato de atenuación del cable está tabulado por metro o por 100 m. La impedancia a la entrada cambia con la longitud. La reflexión en dB usa la referencia de entrada."
+        ]
+      ],
+      "references": [
+        [
+          "Steer · Líneas de transmisión",
+          "https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electronics/Microwave_and_RF_Design_II_-_Transmission_Lines_%28Steer%29/02%3A_Transmission_Lines"
+        ],
+        [
+          "Steer · Línea terminada y transformador de cuarto de onda",
+          "https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electronics/Fundamentals_of_Microwave_and_RF_Design_%28Steer%29/03%3A_Transmission_Lines/3.04%3A_Special_Cases_of_Lossless_Terminated_Lines"
+        ]
+      ],
+      "fields": {
+        "length_m": "Longitud física de la línea, en metros. El cero del eje de onda estacionaria queda en la carga.",
+        "source_ohm": "Referencia en Ω del puerto de entrada para Γ y VSWR.",
+        "attenuation_db_per_m": "Atenuación intrínseca de propagación en dB por metro. Cero usa una línea sin pérdidas."
+      }
+    },
+    {
+      "route": [
+        "rf",
+        "line"
+      ],
+      "id": "rlgc",
+      "title": "Línea a partir de R, L, G y C",
+      "summary": "Calculá la propagación a partir de parámetros distribuidos por metro.",
+      "when": {
+        "mode": "rlgc"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "La impedancia serie por metro es Z′ = R + jωL y la admitancia transversal es Y′ = G + jωC. La línea calcula γ = √(Z′Y′) y Zc = √(Z′/Y′)."
+        ],
+        [
+          "Parámetros de entrada",
+          "Usá R en Ω/m, L en H/m, G en S/m y C en F/m. L y C son positivas. El intervalo empieza en una frecuencia estrictamente positiva."
+        ],
+        [
+          "Procedimiento",
+          "Ingresá largo, referencia, carga y los cuatro parámetros. Calculá. El informe presenta los valores de propagación en una frecuencia de lectura."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Con R = G = 0, L = 250 nH/m y C = 100 pF/m, se obtiene Zc = 50 Ω y velocidad de fase de 2·10⁸ m/s."
+        ],
+        [
+          "Resultados",
+          "Usá Onda estacionaria para recorrer la línea. Impedancia y Reflexión de entrada se leen en el extremo de la fuente."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "Cargá parámetros por metro. Los parámetros de un solo tramo entero deben convertirse antes de usarlos. El modelo es uniforme a lo largo de la línea."
+        ]
+      ],
+      "references": [
+        [
+          "Steer · Líneas de transmisión",
+          "https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electronics/Microwave_and_RF_Design_II_-_Transmission_Lines_%28Steer%29/02%3A_Transmission_Lines"
+        ]
+      ],
+      "fields": {
+        "resistance_ohm_per_m": "Resistencia serie de los conductores por metro. Valor real no negativo en Ω/m.",
+        "conductance_s_per_m": "Conductancia transversal en S/m. Puede valer cero."
+      }
+    },
+    {
+      "route": [
+        "rf",
+        "line"
+      ],
+      "id": "adaptar",
+      "title": "Adaptar impedancias",
+      "summary": "Elegí un circuito para que la fuente vea su impedancia de referencia en una frecuencia.",
+      "when": {
+        "mode": "match"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "La condición de adaptación es Zentrada = Rfuente, equivalente a Γentrada = 0. Una red L usa dos reactancias. Un cuarto de onda transforma una resistencia mediante Zentrada = Zc²/Rcarga. Un stub en derivación aporta la susceptancia necesaria después de un tramo de línea."
+        ],
+        [
+          "Parámetros de entrada",
+          "Ingresá la referencia real de entrada, una carga con parte real positiva y la frecuencia de diseño en Hz. Cuarto de onda requiere carga real. Para líneas elegí el factor de velocidad. Para stub elegí abierto o cortocircuitado."
+        ],
+        [
+          "Procedimiento",
+          "Seleccioná el método, calculá y elegí una solución si hay varias. Abrí Smith y compará la frecuencia de diseño con las frecuencias que la rodean."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Para 50 Ω de referencia y carga de 100 Ω, el cuarto de onda requiere Zc = √(50·100) = 70,71 Ω. Con factor 0,8 y 1 GHz mide aproximadamente 0,05996 m."
+        ],
+        [
+          "Resultados",
+          "El centro de Smith corresponde a adaptación. Potencia entregada muestra la fracción que alcanza la carga en el modelo ideal."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "El adaptador se sintetiza en una frecuencia. El barrido evalúa los mismos componentes fijos. El modelo usa elementos ideales, con el alcance físico que corresponda a cada método."
+        ]
+      ],
+      "references": [
+        [
+          "Steer · Línea terminada y transformador de cuarto de onda",
+          "https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electronics/Fundamentals_of_Microwave_and_RF_Design_%28Steer%29/03%3A_Transmission_Lines/3.04%3A_Special_Cases_of_Lossless_Terminated_Lines"
+        ],
+        [
+          "Steer · Líneas de transmisión",
+          "https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electronics/Microwave_and_RF_Design_II_-_Transmission_Lines_%28Steer%29/02%3A_Transmission_Lines"
+        ]
+      ],
+      "fields": {
+        "frequency_hz": "Frecuencia de diseño puntual en Hz. En esta frecuencia se busca minimizar Γ.",
+        "method": "Elegí una red L, un cuarto de onda para carga real o un stub en derivación."
+      }
+    },
+    {
+      "route": [
+        "rf",
+        "line"
+      ],
+      "id": "sensibilidad",
+      "title": "Sensibilidad de un adaptador",
+      "summary": "Evaluá la adaptación cuando cambia una carga o un componente.",
+      "when": {
+        "mode": "matching_sweep"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "El diseño fija los elementos originales. Para cada perturbación se calcula Γ(f) y se toma su módulo máximo en la banda. Esto describe el peor caso de la rejilla evaluada."
+        ],
+        [
+          "Parámetros de entrada",
+          "Especificá primero el diseño y después el parámetro a variar. Cargá valores crecientes en las unidades indicadas. Número de solución señala qué realización se mantiene fija."
+        ],
+        [
+          "Procedimiento",
+          "Calculá y abrí Mayor reflexión en banda. Compará la curva de sensibilidad con el punto nominal."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Para un cuarto de onda de 50 a 100 Ω a 1 GHz, evaluá cargas de 90, 100 y 110 Ω. En 1 GHz la reflexión exacta vale (100−R)/(100+R). Para 100 Ω queda cero."
+        ],
+        [
+          "Resultados",
+          "Usá la sensibilidad para decidir si conviene una banda más estrecha o tolerancias menores de componente."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "Un parámetro de un elemento que no pertenece a la solución no se puede variar. Si aparecen soluciones alternativas, el índice se muestra desde 1. Un máximo de rejilla depende de los puntos elegidos."
+        ]
+      ],
+      "references": [
+        [
+          "Steer · Línea terminada y transformador de cuarto de onda",
+          "https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electronics/Fundamentals_of_Microwave_and_RF_Design_%28Steer%29/03%3A_Transmission_Lines/3.04%3A_Special_Cases_of_Lossless_Terminated_Lines"
+        ],
+        [
+          "Steer · Líneas de transmisión",
+          "https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electronics/Microwave_and_RF_Design_II_-_Transmission_Lines_%28Steer%29/02%3A_Transmission_Lines"
+        ]
+      ],
+      "fields": {
+        "parameter": "Parámetro físico de la carga o de un elemento disponible en la solución elegida.",
+        "sweep_values": "Valores crecientes en las unidades del parámetro seleccionado."
+      }
+    },
+    {
+      "route": [
+        "rf",
+        "link"
+      ],
+      "id": "presupuesto",
+      "title": "Presupuesto de enlace",
+      "summary": "Calculá el nivel recibido y el margen frente al requisito de SNR.",
+      "when": {
+        "mode": "link"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "En espacio libre la pérdida vale 20·log₁₀(4πdf/c), con d en m y f en Hz. Las ganancias y pérdidas se suman en dB a una potencia absoluta en dBm."
+        ],
+        [
+          "Parámetros de entrada",
+          "Ingresá potencia TX en dBm, frecuencia en Hz, distancia en m, ganancias de antena en dBi y pérdidas de cable en dB positivos. Para el receptor cargá ganancia, figura de ruido, ancho de ruido y SNR requerida."
+        ],
+        [
+          "Procedimiento",
+          "Calculá. Usá Potencia por etapa para seguir el balance del transmisor al receptor. Compará la potencia a la entrada con la sensibilidad."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Con 0 dBm, 1 GHz, 100 m, antenas de 0 dBi y sin pérdidas de cable, el nivel en la antena RX es aproximadamente −72,45 dBm."
+        ],
+        [
+          "Resultados",
+          "El margen positivo indica que la potencia a la entrada supera la sensibilidad del modelo de receptor."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "El modelo de espacio libre supone condiciones acordes a esa propagación. El margen calculado depende de las pérdidas y del ruido ingresados."
+        ]
+      ],
+      "references": [
+        [
+          "Steer · Antenas y enlace RF",
+          "https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electronics/Microwave_and_RF_Design_I_-_Radio_Systems_%28Steer%29/04%3A_Antennas_and_the_RF_Link"
+        ],
+        [
+          "Friis · Noise Figures of Radio Receivers",
+          "https://ieeexplore.ieee.org/document/1695024/"
+        ]
+      ],
+      "fields": {
+        "distance_m": "Distancia física en metros del modelo de espacio libre.",
+        "carrier_hz": "Frecuencia de la portadora en Hz, estrictamente positiva.",
+        "transmitted_dbm": "Potencia absoluta al comienzo del transmisor, en dBm."
+      }
+    },
+    {
+      "route": [
+        "rf",
+        "link"
+      ],
+      "id": "friis",
+      "title": "Ruido en cascada",
+      "summary": "Estimá el efecto combinado de un cable y el receptor.",
+      "when": {
+        "mode": "noise"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "Friis suma en factores lineales F = F₁ + (F₂−1)/G₁ para dos etapas. G₁ es ganancia de potencia. La temperatura equivalente es T₀(F−1), con T₀ = 290 K. El ruido total referido a entrada es k·(Tfuente+Teq)·B."
+        ],
+        [
+          "Parámetros de entrada",
+          "Cargá pérdida de cable y figura de ruido en dB. Ingresá ancho equivalente de ruido en Hz y ganancia del receptor en dB. La fuente usa 290 K de partida y se puede cambiar en Opciones avanzadas."
+        ],
+        [
+          "Procedimiento",
+          "Calculá y compará el ruido integrado de entrada y salida. La segunda figura separa la temperatura aportada por la fuente y la equivalente de la cascada."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Con cable de 3 dB a 290 K y receptor de 3 dB de figura de ruido, la figura total es 6 dB. Un cable pasivo antes del receptor empeora la figura en su pérdida a la temperatura de referencia."
+        ],
+        [
+          "Resultados",
+          "La sensibilidad suma la SNR requerida al ruido referido a la entrada. La potencia de salida incorpora la ganancia total de la cascada."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "Se supone una cascada lineal, adaptada y con ruidos de etapa no correlacionados. Usá ancho equivalente de ruido, en Hz, y SNR requerida en dB."
+        ]
+      ],
+      "references": [
+        [
+          "Friis · Noise Figures of Radio Receivers",
+          "https://ieeexplore.ieee.org/document/1695024/"
+        ],
+        [
+          "NIST · Constante de Boltzmann",
+          "https://physics.nist.gov/cuu/Constants/Value/k.html"
+        ]
+      ],
+      "fields": {
+        "bandwidth_hz": "Ancho equivalente de ruido en Hz. Debe ser mayor que cero.",
+        "required_snr_db": "SNR necesaria para definir la sensibilidad, en dB.",
+        "source_temperature_k": "Temperatura de la fuente en K. El valor de partida es 290 K."
+      }
+    },
+    {
+      "route": [
+        "rf",
+        "link"
+      ],
+      "id": "distorsion",
+      "title": "Compresión e intermodulación",
+      "summary": "Compará fundamental, tercer armónico y productos IM3 en la zona débilmente no lineal.",
+      "when": {
+        "mode": "device"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "El modelo sin memoria usa un término lineal y otro cúbico. Cerca de pequeña señal, IM3 crece 3 dB por cada dB de entrada. IIP3 es el cruce extrapolado referido a entrada. P1dB es el nivel donde la fundamental cae 1 dB respecto de la recta ideal."
+        ],
+        [
+          "Parámetros de entrada",
+          "Cargá ganancia de pequeña señal en dB y potencia de entrada en dBm por tono. Elegí uno o dos tonos de igual potencia y calibrá con IIP3 o P1dB. El piso de ruido de salida es opcional."
+        ],
+        [
+          "Procedimiento",
+          "Calculá y abrí Productos de salida para comparar niveles. Compresión muestra la caída de la fundamental y el límite de 1 dB del modelo."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Con 15 dB de ganancia, IIP3 = 0 dBm y dos tonos de −30 dBm por tono, se estima IM3 = −75 dBm por producto."
+        ],
+        [
+          "Resultados",
+          "El informe usa dBm por producto o por tono. SFDR se informa si el cruce con el ruido integrado cae en el dominio modelado."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "Los tonos se suponen distintos y sin coincidencia con sus productos. Reducí la excitación si supera 1 dB de compresión. El modelo no describe saturación profunda."
+        ]
+      ],
+      "references": [
+        [
+          "Steer · Distorsión no lineal e IP3",
+          "https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electronics/Microwave_and_RF_Design_IV%3A_Modules_%28Steer%29/04%3A_Noise_Distortion_and_Dynamic_Range/4.05%3A_Nonlinear_Distortion"
+        ]
+      ],
+      "fields": {
+        "level": "Valor de IIP3 o P1dB referido a la entrada, en dBm. El nombre depende de la calibración elegida.",
+        "input_per_tone_dbm": "Potencia individual en dBm, tanto para una como para dos excitaciones.",
+        "output_noise_dbm": "Piso de ruido integrado de salida en dBm. Opcional, usado para SFDR."
+      }
+    },
+    {
+      "route": [
+        "rf",
+        "link"
+      ],
+      "id": "barrido-nf",
+      "title": "Barrido de figura de ruido",
+      "summary": "Calculá cuánto cambia la sensibilidad si cambia la figura de ruido del receptor.",
+      "when": {
+        "mode": "noise_sweep"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "Se recalcula la cascada para cada figura de ruido. A la temperatura de referencia, sin pérdida de cable, un aumento de 1 dB en la figura se traduce en 1 dB más de potencia mínima requerida."
+        ],
+        [
+          "Parámetros de entrada",
+          "Ingresá la lista creciente de figuras en dB y fijá ancho equivalente, pérdidas y SNR requerida. Las condiciones restantes se conservan en toda la comparación."
+        ],
+        [
+          "Procedimiento",
+          "Calculá. Abrí Sensibilidad frente a figura de ruido y leé los puntos del eje horizontal en dB."
+        ],
+        [
+          "Ejemplo reproducible",
+          "A 290 K, ancho 1 MHz, SNR requerida 10 dB y cable sin pérdida, cambiar la figura de 1 a 6 dB eleva en 5 dB la potencia de entrada requerida."
+        ],
+        [
+          "Resultados",
+          "El gráfico muestra sensibilidad en dBm para cada figura seleccionada. En este cálculo, una sensibilidad numéricamente mayor exige más nivel de entrada."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "Si cambia la temperatura de la fuente o la pérdida previa, interpretá la curva completa de Friis. Usá valores de figura de ruido no negativos."
+        ]
+      ],
+      "references": [
+        [
+          "Friis · Noise Figures of Radio Receivers",
+          "https://ieeexplore.ieee.org/document/1695024/"
+        ],
+        [
+          "NIST · Constante de Boltzmann",
+          "https://physics.nist.gov/cuu/Constants/Value/k.html"
+        ]
+      ],
+      "fields": {
+        "figures_db": "Lista creciente de figuras de ruido en dB, separadas por comas."
+      }
+    },
+    {
+      "route": [
+        "rf",
+        "link"
+      ],
+      "id": "incertidumbre",
+      "title": "Incertidumbre del margen de enlace",
+      "summary": "Medí cómo dispersión de pérdidas, ganancia y ruido modifica el margen estimado.",
+      "when": {
+        "mode": "link_campaign"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "El modelo usa perturbaciones gaussianas independientes en dB. El margen variable suma o resta cada perturbación según su efecto físico. Las réplicas reproducibles evalúan media o frecuencia de margen no negativo."
+        ],
+        [
+          "Parámetros de entrada",
+          "Fijá el enlace nominal y los desvíos de cada perturbación en dB. Elegí media o probabilidad y una carpeta para guardar bloques. Semilla y réplicas se ajustan en Opciones avanzadas."
+        ],
+        [
+          "Procedimiento",
+          "Calculá y abrí Convergencia por réplica. Para reanudar, elegí la misma carpeta con los mismos parámetros experimentales."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Con desvíos 2 dB de propagación, 1 dB de ganancia y 0 dB de ruido, el margen tiene desvío teórico √5 ≈ 2,24 dB. La media de muchas réplicas se acerca al margen nominal."
+        ],
+        [
+          "Resultados",
+          "La figura muestra la estimación acumulada y el informe conserva el intervalo y la procedencia reproducible."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "Se supone independencia. Las réplicas cuantifican el error muestral del modelo, que depende de las distribuciones ingresadas. Cambiar la semilla o la configuración requiere otra campaña."
+        ]
+      ],
+      "references": [
+        [
+          "Steer · Antenas y enlace RF",
+          "https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electronics/Microwave_and_RF_Design_I_-_Radio_Systems_%28Steer%29/04%3A_Antennas_and_the_RF_Link"
+        ],
+        [
+          "Friis · Noise Figures of Radio Receivers",
+          "https://ieeexplore.ieee.org/document/1695024/"
+        ]
+      ],
+      "fields": {
+        "directory": "Carpeta de la campaña, necesaria para guardar y reanudar los bloques calculados."
+      }
+    },
+    {
+      "route": [
+        "rf",
+        "spectral"
+      ],
+      "id": "zoom",
+      "title": "Zoom FFT dentro de una banda",
+      "summary": "Evaluá la transformada de una secuencia en una banda elegida.",
+      "when": {
+        "mode": "zoom"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "La transformada evalúa Σ x[n]·w[n]·exp(−jωn) en una rejilla densa. El índice inicial forma parte de la fase. La separación nominal de una DFT de L muestras es 2π/L, o Fs/L en Hz."
+        ],
+        [
+          "Parámetros de entrada",
+          "Cargá una secuencia, elegí unidades y extremos. Hz requiere Fs conocida. Elegí la ventana y, en Opciones avanzadas, densidad de la rejilla, malla de ventana, picos y comparación con bins."
+        ],
+        [
+          "Procedimiento",
+          "Calculá y leé la banda. Usá los bins del mismo registro para comparar con la DFT. Para una frecuencia conocida off-bin, activá la medida de picos compatibles con tonos complejos aislados."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Con cuatro muestras y Fs = 48 kHz, la separación nominal es 12 kHz. Si elegís de −500 a 2500 Hz con 401 puntos, el paso mostrado es 7,5 Hz."
+        ],
+        [
+          "Resultados",
+          "Se conservan la fase del origen, la frecuencia de muestreo y las unidades del eje si corresponde."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "Elegí una banda de hasta un período de la DTFT. Más puntos detallan la curva y la adquisición y la ventana determinan la separación de tonos."
+        ]
+      ],
+      "references": [
+        [
+          "SciPy · Zoom FFT y resolución",
+          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.ZoomFFT.html"
+        ]
+      ],
+      "fields": {
+        "count": "Cantidad de evaluaciones equiespaciadas entre los extremos, con ambos incluidos.",
+        "rate_hz": "Fs en Hz. Completar solo si el reloj no está guardado en la señal."
+      }
+    },
+    {
+      "route": [
+        "rf",
+        "spectral"
+      ],
+      "id": "czt",
+      "title": "Chirp-Z sobre un contorno",
+      "summary": "Evaluá la transformada Z de una secuencia finita en puntos de una trayectoria.",
+      "when": {
+        "mode": "czt"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "Cada punto tiene radio r₀·qᵏ y ángulo θ₀ + k·Δθ. Se evalúa X(zₖ) = Σ x[n]zₖ⁻ⁿ. Cuando r₀ = q = 1, se obtiene una evaluación sobre el círculo unidad."
+        ],
+        [
+          "Parámetros de entrada",
+          "Cargá la secuencia, radio inicial positivo, razón positiva y ángulo inicial en radianes. En Opciones avanzadas fijá puntos y paso angular, o dejá el paso vacío para una vuelta."
+        ],
+        [
+          "Procedimiento",
+          "Calculá y alterná entre el contorno y las partes real e imaginaria o el módulo. El índice k identifica cada punto de evaluación."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Con x[0] = 1 y x[1] = 2, radio inicial 2 y ángulo inicial 0, el primer punto es z = 2 y X(z) = 2."
+        ],
+        [
+          "Resultados",
+          "En radio unidad podés comparar con DTFT. Zoom FFT se usa para una banda angular densa de esa misma circunferencia."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "Radios o registros muy grandes pueden superar el rango de doble precisión. El resultado describe evaluaciones del registro finito en el contorno elegido."
+        ]
+      ],
+      "references": [
+        [
+          "SciPy · Chirp Z y su contorno",
+          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.CZT.html"
+        ],
+        [
+          "SciPy · Zoom FFT y resolución",
+          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.ZoomFFT.html"
+        ]
+      ],
+      "fields": {
+        "initial_radius": "Radio r₀ del primer punto. Es una magnitud real positiva.",
+        "radius_ratio": "Factor q que multiplica el radio entre evaluaciones. q = 1 mantiene un radio fijo."
+      }
+    }
+  ]
+}

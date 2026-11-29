@@ -1,0 +1,112 @@
+{
+  "candidate": "05ae5e238908b9bfba948a27f8123835b4d01104",
+  "prior_routes": 109,
+  "current_routes": 109,
+  "all_routes_have_an_article_and_fields": true,
+  "cas_retained": true,
+  "guides": 86,
+  "all_guides_reachable": true,
+  "areas": {
+    "communications": 15,
+    "filters": 13,
+    "random": 11,
+    "rf": 3,
+    "sampling": 9,
+    "signals": 26,
+    "spectra": 20,
+    "systems": 8,
+    "transforms": 4
+  },
+  "forms": [
+    {
+      "route": [
+        "rf",
+        "network"
+      ],
+      "before": 1,
+      "after": 1,
+      "expanded": null,
+      "operation_guides": 7
+    },
+    {
+      "route": [
+        "rf",
+        "line"
+      ],
+      "before": 10,
+      "after": 9,
+      "expanded": 10,
+      "operation_guides": 4
+    },
+    {
+      "route": [
+        "rf",
+        "link"
+      ],
+      "before": 13,
+      "after": 12,
+      "expanded": 13,
+      "operation_guides": 5
+    },
+    {
+      "route": [
+        "rf",
+        "spectral"
+      ],
+      "before": 12,
+      "after": 8,
+      "expanded": 12,
+      "operation_guides": 2
+    },
+    {
+      "route": [
+        "communications",
+        "link"
+      ],
+      "before": 19,
+      "after": 13,
+      "expanded": 19,
+      "operation_guides": 1
+    },
+    {
+      "route": [
+        "communications",
+        "sweep"
+      ],
+      "before": 24,
+      "after": 15,
+      "expanded": 24,
+      "operation_guides": 1
+    },
+    {
+      "route": [
+        "estimation",
+        "adaptive"
+      ],
+      "before": 13,
+      "after": 12,
+      "expanded": 13,
+      "operation_guides": 3
+    },
+    {
+      "route": [
+        "statistical_experiment",
+        "campaign"
+      ],
+      "before": 9,
+      "after": 8,
+      "expanded": 15,
+      "operation_guides": 1
+    },
+    {
+      "route": [
+        "statistical_experiment",
+        "bootstrap"
+      ],
+      "before": 8,
+      "after": 7,
+      "expanded": 8,
+      "operation_guides": 2
+    }
+  ]
+}

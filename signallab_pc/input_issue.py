@@ -62,7 +62,7 @@ class InputIssue(QFrame):
     def go_to_field(self):
         self.workspace.show_inputs()
         field = self.field()
-        if field is not None and field.isVisible():
+        if field is not None and (field.isVisible() or field.property('calculationInput') is True):
             reveal_field(field)
 
     def clear(self):

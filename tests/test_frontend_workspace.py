@@ -17,6 +17,36 @@ class Frontend(unittest.TestCase):
         for widget in self.widgets:widget.close();widget.deleteLater()
         self.app.processEvents()
     def settle(self):self.app.processEvents();QTest.qWait(20);self.app.processEvents()
+
+    def test_navigation_fits_every_label_and_reaches_rf_on_a_short_window(self):
+        from types import SimpleNamespace
+        from signallab_pc.desktop_navigation import DesktopNavigation
+        from signallab_pc.desktop_theme import desktop_style
+
+        selected = []
+        rail = DesktopNavigation(SimpleNamespace(show_area=selected.append))
+        self.widgets.append(rail)
+        rail.setStyleSheet(desktop_style())
+        rail.adapt(1200, 800)
+        rail.resize(rail.width(), 700)
+        rail.show()
+        self.settle()
+        button, _ = rail.buttons['rf']
+        self.assertEqual(button.text(), 'RF')
+        self.assertEqual(button.accessibleName(), 'RF y microondas')
+        self.assertIn('RF y microondas', button.toolTip())
+        self.assertEqual(rail.horizontalScrollBar().maximum(), 0)
+        self.assertTrue(all(item.geometry().right() < rail.viewport().width() for item, _ in rail.buttons.values()))
+
+        rail.adapt(900, 450)
+        rail.resize(rail.width(), 280)
+        self.settle()
+        self.assertGreater(rail.verticalScrollBar().maximum(), 0)
+        rail.ensureWidgetVisible(button)
+        self.assertTrue(rail.viewport().rect().contains(button.mapTo(rail.viewport(), button.rect().center())))
+        button.click()
+        self.assertEqual(selected, ['rf'])
+
     def test_action_slots_do_not_move_when_an_action_is_unavailable(self):
         bar=ResultActionBar();self.widgets.append(bar)
         for role in ('export','cas','reuse','graph'):
@@ -228,6 +258,8 @@ class Frontend(unittest.TestCase):
             ('respuesta al escalón discreta', ('systems',9), {'domain': 1, 'stimulus': 0}),
             ('Bode de H(s)', ('system_analysis',0), {'domain': 0}),
             ('DFT vs. DTFT', ('fourier',0), {}),
+            ('Chirp-Z', ('rf','spectral'), {}),
+            ('CZT', ('rf','spectral'), {}),
             ('enventanar h[n]', ('fir_window',0), {}),
         )
         for query, key, settings in cases:

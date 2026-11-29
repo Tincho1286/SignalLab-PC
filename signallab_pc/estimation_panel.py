@@ -4,6 +4,7 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QFormLayout, QHBoxLayout, Q
                                QLineEdit, QPushButton, QScrollArea, QTabWidget, QVBoxLayout, QWidget)
 
 from .matrix_editor import MatrixEditor
+from .form_options import AdvancedOptions
 from .numeric_input import integer_field, real_field
 from .optimal_estimation import linear_gaussian, store_gaussian_estimate
 from .report_view import ReportView, report_panel
@@ -99,6 +100,8 @@ class EstimationPanel(QWidget):
             for field in signals:
                 field.bind_project(window)
                 self.form.addRow(field)
+        advanced = (self.truth,) if task == 'gaussian' else (self.reserve, self.offset)
+        self.advanced_options = AdvancedOptions(self.form, advanced)
         self.form.addRow(self.button)
         self.state = ResultState(fields, self.button, signals)
         self.form.insertRow(0, self.state)
@@ -122,6 +125,8 @@ class EstimationPanel(QWidget):
         if task == 'wiener':
             self.mode.currentIndexChanged.connect(self._configure_wiener)
             self._configure_wiener()
+        from .operation_guides import bind_operation_help
+        bind_operation_help(('estimation', task), self)
 
     def _field(self, label, placeholder=''):
         widget = QLineEdit()
@@ -161,8 +166,7 @@ class EstimationPanel(QWidget):
         for widget, enabled in [(field, empirical) for field in
                                 (self.observed, self.desired, self.length, self.reserve, self.offset)] + [
                                 (field, not empirical) for field in (self.autocorrelation, self.cross, self.power)]:
-            self.form.setRowVisible(widget, enabled)
-            widget.setProperty('calculationInput', enabled)
+            self.advanced_options.set_relevant(widget, enabled)
         self.state.refresh()
 
     def calculate(self):

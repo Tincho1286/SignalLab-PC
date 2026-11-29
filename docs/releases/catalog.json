@@ -1,6 +1,36 @@
 {
   "releases": [
     {
+      "tag": "v2.4.1",
+      "title": "Interfaz y ayuda científica",
+      "channel": "preview",
+      "summary": "La edición de redes RF incorpora matrices por frecuencia. La Biblioteca agrega ayuda contextual y ejemplos que se pueden cargar desde el Workbench. También se corrigen las figuras de reflexión, VSWR, ruido y dispositivos.",
+      "changes": [
+        "Matrices RF por frecuencia",
+        "Ayuda contextual y ejemplos",
+        "Gráficos y validación de entradas"
+      ],
+      "limits": [
+        "Stable/LTS conserva 2.0.0."
+      ],
+      "notes": "docs/releases/v2.4.1.md"
+    },
+    {
+      "tag": "v2.4.0",
+      "title": "RF y microondas",
+      "channel": "preview",
+      "summary": "Análisis multipuerto, líneas y adaptación, presupuesto de enlace y Fourier avanzadas.",
+      "changes": [
+        "Redes S/Z/Y/ABCD y Touchstone",
+        "Bessel, Zoom FFT y Chirp-Z",
+        "Ruido, compresión y campañas reanudables"
+      ],
+      "limits": [
+        "La versión estable de mantenimiento es 2.0.0."
+      ],
+      "notes": "docs/releases/v2.4.0.md"
+    },
+    {
       "tag": "v2.3.1",
       "title": "Gráficos de estadística y recepción",
       "channel": "preview",

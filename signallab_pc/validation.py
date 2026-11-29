@@ -57,6 +57,12 @@ def mark_field(widget, message):
 def reveal_field(widget):
     from PySide6.QtCore import Qt
     from PySide6.QtWidgets import QScrollArea
+    parent = widget.parentWidget()
+    while parent is not None:
+        open_options = getattr(parent, '_open_advanced_options', None)
+        if open_options is not None:
+            open_options()
+        parent = parent.parentWidget()
     target = widget.focusProxy() or widget
     target.setFocus(Qt.FocusReason.OtherFocusReason)
     if hasattr(target, 'selectAll'):
@@ -97,7 +103,28 @@ def show_input_error(parent, title, error):
         if belongs or page is parent or getattr(page, 'panel', None) is parent:
             workspace.show_input_issue(str(error), field)
             return
-    QMessageBox.warning(parent, title, str(error))
+    heading, message = calculation_failure(type(error), str(error))
+    if isinstance(error, (ValueError, MemoryError, TimeoutError, ArithmeticError, OSError)):
+        QMessageBox.warning(parent, title if isinstance(error, ValueError) else heading, message)
+    else:
+        from traceback import format_exception
+        from .runtime_diagnostics import report_error
+        report_error(parent, heading, message, details=''.join(format_exception(error)),
+                     context=getattr(window, 'current_operation', None) or title)
+
+
+def calculation_failure(error_type, detail):
+    if issubclass(error_type, MemoryError):
+        return 'Límite de recursos', detail or 'Reducí la longitud del registro, la malla o la cantidad de réplicas y volvé a calcular.'
+    if issubclass(error_type, TimeoutError):
+        return 'Límite de tiempo', detail or 'Reducí el tamaño del cálculo o dividilo en operaciones más pequeñas.'
+    if issubclass(error_type, ArithmeticError):
+        return 'Límite numérico', 'La operación encontró valores fuera del rango numérico o una condición singular. Revisá la escala de los datos y los parámetros.'
+    if issubclass(error_type, OSError):
+        return 'No se pudo acceder a los datos', detail or 'Revisá que el archivo o la carpeta existan y sean accesibles.'
+    if issubclass(error_type, ValueError):
+        return 'No se pudo completar el cálculo', detail
+    return 'Error interno', 'El cálculo se interrumpió. Podés copiar el diagnóstico para identificar la causa.'
 
 
 def ordered_interval(start_widget,stop_widget,start,stop,*,logarithmic=False):
