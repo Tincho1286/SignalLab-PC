@@ -16,6 +16,9 @@ from .active_stack import ActiveTabs
 from .result_state import ResultState
 from .system_result_actions import SystemResultActions
 from .filter_arithmetic import simulate,simulation_summary
+from .fixed_application import run_fixed, store_fixed
+from .fixed_controls import FixedControls
+from .result_summary import Section, Summary
 
 
 class CoefficientTable(QAbstractTableModel):
@@ -39,7 +42,7 @@ class PrecisionPanel(QWidget):
     def __init__(self,window):
         super().__init__();self.window=window;self.result=None;self.result_id=None;self.parent_id=None
         root=QHBoxLayout(self);controls=QWidget();form=QFormLayout(controls);form.setProperty('stackFields',True);form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapAllRows)
-        self.study=QComboBox();self.study.addItems(['Representar un número','Coeficientes de un filtro','Filtrar con precisión finita']);form.addRow('Estudio',self.study)
+        self.study=QComboBox();self.study.addItems(['Representar un número','Coeficientes de un filtro','Filtrar con precisión finita','Aritmética de punto fijo']);form.addRow('Estudio',self.study)
         self.format=QComboBox()
         for title,key in [('Punto fijo con signo · Q','fixed'),('IEEE 754 · binary16','float16'),('IEEE 754 · binary32','float32'),('IEEE 754 · binary64','float64')]:self.format.addItem(title,key)
         form.addRow('Formato de almacenamiento',self.format)
@@ -64,8 +67,10 @@ class PrecisionPanel(QWidget):
         self.overflow=QComboBox();self.overflow.addItems(['Saturación','Complemento a dos cíclico']);af.addRow('Desborde durante la ejecución',self.overflow)
         self.initial=QLineEdit('0');self.initial.setToolTip('Un valor inicial para todas las memorias o una lista d[0], d[1], … . En SOS: las dos memorias de la sección 1, las de la sección 2, etc. Se admiten pi, fracciones y complejos.');af.addRow('Memoria inicial · un valor o lista',self.initial)
         self.tail=QLineEdit('64');af.addRow('Ceros agregados al final',self.tail);form.addRow(self.simulation_box)
+        self.exact_controls=FixedControls();form.addRow(self.exact_controls)
+        self.fields={f'fixed_{name}': widget for name,widget in self.exact_controls.fields.items()}
         self.calculate_button=QPushButton('Calcular precisión');self.calculate_button.setObjectName('primary');self.calculate_button.clicked.connect(self.calculate);form.insertRow(0,self.calculate_button)
-        self.result_state=ResultState([self.study,self.format,self.integer_bits,self.fractional_bits,self.rounding,self.value,self.b,self.a,self.definition_mode,self.transfer_formula,self.structure,self.operation_rounding,self.guard_bits,self.overflow,self.initial,self.tail],self.calculate_button,[self.input]);form.insertRow(1,self.result_state)
+        self.result_state=ResultState([self.study,self.format,self.integer_bits,self.fractional_bits,self.rounding,self.value,self.b,self.a,self.definition_mode,self.transfer_formula,self.structure,self.operation_rounding,self.guard_bits,self.overflow,self.initial,self.tail,*self.fields.values()],self.calculate_button,[self.input]);form.insertRow(1,self.result_state)
         scroll=QScrollArea();scroll.setWidgetResizable(True);scroll.setWidget(controls);root.addWidget(scroll,1)
         right=QWidget();out=QVBoxLayout(right);root.addWidget(right,2);self.tabs=ActiveTabs();out.addWidget(self.tabs,1)
         self.report=TransferResultReport();self.tabs.addTab(report_panel(self.report),'Informe')
@@ -80,9 +85,12 @@ class PrecisionPanel(QWidget):
         self.study.currentIndexChanged.connect(self.update_fields);self.format.currentIndexChanged.connect(self.update_fields);self.operation_rounding.currentIndexChanged.connect(self.update_fields);self.update_fields()
         self.update_structure();self.tabs.setTabVisible(1,False);self.tabs.setTabVisible(2,False);self.report.setPlainText('Elegí un formato y completá el número o H(z). El resultado indicará qué valores se pueden almacenar y qué cambios produce la conversión.')
     def update_fields(self,*_):
-        form=self.integer_bits.parentWidget().layout();fixed=self.format.currentData()=='fixed';system=self.study.currentIndex()!=0;simulation=self.study.currentIndex()==2
+        form=self.integer_bits.parentWidget().layout();study=self.study.currentIndex()
+        exact=study==3;fixed=self.format.currentData()=='fixed' and not exact;system=study in (1,2);simulation=study==2
+        form.setRowVisible(self.format,not exact)
         for widget in (self.integer_bits,self.fractional_bits,self.rounding):form.setRowVisible(widget,fixed)
-        form.setRowVisible(self.value,not system);self.system_box.setVisible(system)
+        form.setRowVisible(self.value,study==0);self.system_box.setVisible(system)
+        form.setRowVisible(self.exact_controls,exact)
         self.simulation_box.setVisible(simulation);self.simulation_box.layout().setRowVisible(self.guard_bits,fixed and self.operation_rounding.currentIndex()==0);self.simulation_box.layout().setRowVisible(self.overflow,fixed)
         self.scope.setText('Elegí dónde aplicar el redondeo al filtrar.' if simulation else 'Este estudio mide el efecto de redondear los coeficientes.')
     def update_structure(self,*_):
@@ -99,8 +107,11 @@ class PrecisionPanel(QWidget):
         if key:self.set_system(self.window.project.get(key),key)
     def calculate(self):
         try:
-            fixed=self.format.currentData()=='fixed';encoding=Encoding(self.format.currentData(),integer_field(self.integer_bits) if fixed else 2,integer_field(self.fractional_bits) if fixed else 14,'round' if self.rounding.currentIndex()==0 else 'truncate')
             study=self.study.currentIndex();snapshot=self.result_state.snapshot()
+            if study==3:
+                self.calculate_exact(snapshot)
+                return
+            fixed=self.format.currentData()=='fixed';encoding=Encoding(self.format.currentData(),integer_field(self.integer_bits) if fixed else 2,integer_field(self.fractional_bits) if fixed else 14,'round' if self.rounding.currentIndex()==0 else 'truncate')
             if study:
                 system=read_system(self);preserve=self.structure.currentIndex()==0;parent=self.parent_id
                 if study==2:
@@ -128,6 +139,39 @@ class PrecisionPanel(QWidget):
                 self.export.setText('Exportar comparación CSV…' if simulation else 'Exportar coeficientes CSV…' if is_system else 'Exportar representación JSON…');self.export.setEnabled(True);self.result_state.accept(snapshot)
             self.window._run_operation('Calculando efectos de precisión…',job,accept)
         except Exception as exc:show_input_error(self,'Revisá el formato o la entrada',exc)
+    def calculate_exact(self,snapshot):
+        request=self.exact_controls.request()
+        project=self.window.project
+        route=getattr(self.window,'current_operation',None)
+        tool={'title':route[0],'route':list(route)} if route else None
+
+        def shown(text):
+            return text if len(text)<=96 else text[:40]+'…'+text[-40:]+' (completo en JSON)'
+
+        def accept(result):
+            if project is not self.window.project:return
+            self.result_id=store_fixed(project,result,tool=tool)
+            self.result=result.document()
+            sections=[]
+            for label,title in (('output','Resultado'),('product','Producto intermedio'),('accumulator','Acumulador')):
+                item=getattr(result,label)
+                if item is None:continue
+                row=self.result[label]
+                sections.append(Section(title,rows=[('Formato',item.word.encoding.name),('Valor exacto',shown(row['value'])),
+                    ('Código entero',shown(row['code'])),('Código antes del ajuste',shown(row['raw_code'])),
+                    ('Binario',shown(row['binary'])),('Hexadecimal',shown(row['pattern'])),
+                    ('Desbordó','Sí' if item.overflow else 'No')]))
+            self.report.set_readable(Summary('Aritmética de punto fijo',sections))
+            self.tabs.setCurrentIndex(0)
+            for index in (1,2,self.output_index):self.tabs.setTabVisible(index,False)
+            self.actions.hide()
+            self.table_model.set_rows([])
+            self.export.setText('Exportar aritmética JSON…')
+            self.export.setEnabled(True)
+            self.window.refresh_project()
+            self.result_state.accept(snapshot)
+
+        self.window._run_operation('Calculando aritmética exacta…',lambda:run_fixed(request),accept)
     def draw(self):
         import numpy as np
         from .theme_tokens import COLORS as C

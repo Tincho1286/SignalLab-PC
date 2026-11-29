@@ -7,7 +7,7 @@ from fractions import Fraction
 import math
 import numpy as np
 from scipy import signal as scipy_signal
-from .precision import Encoding,_rounded,ratio_text
+from .precision import Encoding,round_fixed,ratio_text
 from .filters import Transfer
 from .model import Signal
 from .resources import ensure_working_set
@@ -18,19 +18,19 @@ class Arithmetic:
     def __init__(self,encoding,guard_bits=0,overflow='saturate',operations=True,complex_values=False):
         if overflow not in ('saturate','wrap'):raise ValueError('Elegí saturación o complemento a dos cíclico.')
         if isinstance(guard_bits,bool) or int(guard_bits)!=guard_bits or guard_bits<0:raise ValueError('Los bits extra del acumulador deben ser enteros no negativos.')
-        self.storage=encoding;self.accumulator=Encoding('fixed',encoding.integer_bits+int(guard_bits),encoding.fractional_bits,encoding.rounding) if encoding.kind=='fixed' else encoding
+        self.storage=encoding;self.accumulator=Encoding('fixed',encoding.integer_bits+int(guard_bits),encoding.fractional_bits,encoding.rounding,encoding.signed) if encoding.kind=='fixed' else encoding
         self.overflow=overflow;self.operations=bool(operations);self.complex_values=complex_values
         self.stats={};self.index=None
     def cast_real(self,value,stage,accumulator=False):
         encoding=self.accumulator if accumulator else self.storage
-        encoded=encoding.encode(value)
         if encoding.kind=='fixed' and self.overflow=='wrap' and stage not in ('coeficientes',):
-            scale=1<<encoding.fractional_bits;scaled=value*scale;magnitude=abs(scaled)
-            code=_rounded(magnitude,False) if encoding.rounding=='round' else magnitude.numerator//magnitude.denominator
-            if scaled<0:code=-code
-            limit=1<<(encoding.width-1);overflow=not -limit<=code<limit
-            represented=Fraction((code+limit)%(2*limit)-limit,scale)
+            scale=1<<encoding.fractional_bits
+            code=round_fixed(value*scale,encoding.rounding)
+            low,high=encoding.code_range
+            overflow=not low<=code<=high
+            represented=Fraction((code-low)%(high-low+1)+low,scale)
         else:
+            encoded=encoding.encode(value)
             represented=encoded['value'];overflow=encoded['saturated']
         if represented is None:raise ValueError(f'Desborde flotante en {stage}'+(f', índice {self.index}' if self.index is not None else '')+'. Aumentá el rango del formato o reducí la escala de entrada y estados.')
         row=self.stats.setdefault(stage,{'casts':0,'changed':0,'overflows':0})

@@ -202,7 +202,7 @@
       "blocks": [
         [
           "Qué podés hacer",
-          "Representar un número muestra qué valor puede guardar un formato. Coeficientes mide cómo cambia H(z) al almacenar el filtro. Filtrar simula también el redondeo mientras se calcula la salida."
+          "Representar un número muestra qué valor puede guardar un formato. Coeficientes mide cómo cambia H(z) al almacenar el filtro. Filtrar simula también el redondeo mientras se calcula la salida. Aritmética de punto fijo permite sumar, restar, multiplicar, dividir, desplazar y acumular palabras exactas."
         ],
         [
           "Cómo preparar el cálculo",
@@ -219,6 +219,14 @@
         [
           "Formatos y redondeo",
           "En punto fijo Q, los bits enteros incluyen el signo. Se usa complemento a dos con el redondeo o truncamiento elegido. Los coeficientes Q saturan al salir del rango y a[0]=1 permanece implícito. En ejecución, podés ampliar el acumulador y elegir saturación o desborde cíclico. IEEE 754 redondea al valor más cercano con empates al par. La representación escalar distingue subnormales y cero con signo. La simulación incluye subnormales y detiene el cálculo si un resultado flotante se desborda."
+        ],
+        [
+          "Aritmética de punto fijo",
+          "Elegí la operación y el formato del resultado. En Q, los bits enteros incluyen el signo. En UQ se almacenan valores sin signo y podés usar cero bits enteros. Con F bits fraccionarios, el valor es código × 2⁻ᶠ y la resolución es 2⁻ᶠ. Cada operando admite una fracción, un decimal exacto o un patrón con prefijo 0b o 0x. Si un operando no entra exactamente en su formato, usá Convertir para decidir el redondeo antes de operar. En MAC, podés conservar el producto exacto o convertirlo a su propio formato antes de sumar; el acumulador y la salida tienen conversiones separadas."
+        ],
+        [
+          "Ejemplo de conversión",
+          "Elegí Convertir, ingresá 3/16 y usá Q con 2 bits enteros y 3 fraccionarios. El valor queda a mitad de camino entre 1/8 y 1/4. Empate al par da código 2, valor 1/4 y patrón 00010. Si cambiás a 5/16, el empate al par conserva el código 2 y el empate lejos de cero selecciona el código 3. Un patrón negativo se interpreta con complemento a dos si el formato es Q. La política de desborde se aplica después de redondear y el informe separa producto, acumulador y resultado."
         ],
         [
           "Respuesta, polos y escala de error",
