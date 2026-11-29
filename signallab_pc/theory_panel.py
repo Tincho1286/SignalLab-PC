@@ -1,7 +1,7 @@
 """Biblioteca con conceptos, glosario y procedimientos separados."""
 import html
 from PySide6.QtCore import QTimer,QUrl,Qt
-from PySide6.QtGui import QCursor,QTextDocument
+from PySide6.QtGui import QCursor,QDesktopServices,QTextDocument
 from .visual_help import diagrams_for
 from PySide6.QtWidgets import QApplication,QComboBox,QLabel,QLineEdit,QMenu,QPushButton,QSplitter,QToolButton,QToolTip,QTreeWidget,QTreeWidgetItem,QVBoxLayout,QWidget
 from .library_catalog import sections as library_sections
@@ -19,6 +19,7 @@ class TheoryPanel(QWidget):
     def __init__(self,on_open=None,on_example=None):
         super().__init__();self.on_example=on_example;self.sections=library_sections();self.filtered=[];self.on_open=on_open;self.selected_route=None;self.return_route=None
         self.guide_context = None
+        self.operation_selection = None
         self.guide_anchors = {}
         self.search_index = [self.search_entry(section) for section in self.sections]
         self.last_query = ''
@@ -123,6 +124,7 @@ class TheoryPanel(QWidget):
         keywords = normalize(' '.join((section.get('original_title', ''), section['topic'], section['category'], *aliases)))
         body = [name + ' ' + value for name, value in section['blocks']]
         body.extend(form['syntax'] for form in section.get('forms', []))
+        body.extend(guide.title + ' ' + guide.summary for guide in section.get('operations', ()))
         return section, title, aliases, keywords, normalize(' '.join(body))
 
     def select_topic(self, item, *_):
@@ -255,6 +257,7 @@ class TheoryPanel(QWidget):
     def set_return_route(self, route):
         had_context = self.guide_context is not None
         self.guide_context = None
+        self.operation_selection = None
         self.return_route = tuple(route) if route else None
         self.return_button.setToolTip(route[0] if route else '')
         if had_context and route is None:
@@ -287,12 +290,22 @@ class TheoryPanel(QWidget):
         self.selected_article_id = section['article_id']
         self.selected_example = section.get('example')
         self.selected_route = section['route']
-        blocks=list(section['blocks'])
+        operations = section.get('operations', ())
+        context = self.guide_context if self.selected_route == self.return_route else None
+        chosen = self.operation_selection
+        operation = None
+        if chosen is not None and chosen[0] == self.selected_article_id:
+            operation = next((guide for guide in operations if guide.key == chosen[1]), None)
+        elif context is not None:
+            operation = context.operation
+        blocks = list(operation.blocks if operation is not None else section['blocks'])
         self.text._formula_number=0
         body = [f'<p>{html.escape(KIND_LABELS[section["content_kind"]] + " · " + section["topic"])}</p>',
                 '<h1>'+html.escape(section['title'])+'</h1>']
-        context = self.guide_context if self.selected_route == self.return_route else None
-        if context is not None:
+        if operation is not None:
+            body.append('<p style="color:#8ab6df"><b>'+html.escape(operation.title)+'</b></p>')
+            body.append('<p>'+html.escape(operation.summary)+'</p>')
+        elif context is not None:
             body.append('<p style="color:#8ab6df"><b>'+html.escape(context.label)+'</b></p>')
             body.append('<p>'+html.escape(context.instructions)+'</p>')
         self.contents_menu.clear()
@@ -349,7 +362,9 @@ class TheoryPanel(QWidget):
             form_blocks.append(('Campos de entrada','\n\n'.join(name+'\n'+meaning for name,meaning in fields)))
 
         for index,(title,content) in enumerate(blocks):
-            add_heading(title, 'results' if is_guide and title == 'Cómo interpretar la salida' else None)
+            chapter = {'Cómo interpretar la salida': 'results', 'Resultados': 'results',
+                       'Parámetros de entrada': 'fields'}.get(title) if is_guide else None
+            add_heading(title, chapter)
             if title=='Relación matemática':
                 for line in content.splitlines():body.append(self.text._render_formula(line) or '<p>'+html.escape(line)+'</p>')
             else:
@@ -357,10 +372,24 @@ class TheoryPanel(QWidget):
             if index==0:
                 append_forms()
                 append_illustrations()
-            if index==1 and is_guide:
+            if index==1 and is_guide and operation is None:
                 append_fields()
         insert_at = 2 if is_guide else 1
         blocks[insert_at:insert_at] = form_blocks
+        if operations:
+            add_heading('Operaciones relacionadas')
+            for guide in operations:
+                if guide != operation:
+                    body.append(f'<p><a href="library:operation/{guide.key}">{html.escape(guide.title)}</a></p>')
+            if operation is not None:
+                body.append('<p><a href="library:operation/overview">Ver la guía general</a></p>')
+        references = operation.references if operation is not None else ()
+        self.external_references = {url for _, url in references}
+        if references:
+            add_heading('Referencias técnicas')
+            for title, url in references:
+                body.append(f'<p><a href="{html.escape(url, quote=True)}">{html.escape(title)}</a></p>')
+            blocks.append(('Referencias técnicas', '\n'.join(f'{title} · {url}' for title, url in references)))
         if section.get('related'):
             add_heading('Temas relacionados')
             blocks.append(('Temas relacionados','\n'.join(title for _,title in section['related'])))
@@ -372,7 +401,9 @@ class TheoryPanel(QWidget):
         if section.get('route') is not None or section.get('reference'):
             body.append('<p><a href="library:glossary">Consultar el glosario de siglas y términos</a></p>')
         exported = [section['title']]
-        if context is not None:
+        if operation is not None:
+            exported.append(operation.title+'\n'+operation.summary)
+        elif context is not None:
             exported.append(context.label+'\n'+context.instructions)
         exported.extend(title+'\n'+text for title,text in blocks)
         exported.extend(title+'\n'+caption for title,_,caption in illustrations)
@@ -380,6 +411,9 @@ class TheoryPanel(QWidget):
         self.text.setHtml('<html><body style="font-family:Segoe UI;color:#dce4ef;font-size:11pt;margin:20px">'+''.join(body)+'</body></html>')
         self.refresh_actions()
     def follow_reference(self,url):
+        if url.scheme() == 'https' and url.toString() in getattr(self, 'external_references', ()):
+            QDesktopServices.openUrl(url)
+            return
         if url.scheme()!='library':return
         if url.path().startswith('copy-formula/'):
             index = url.path().split('/',1)[1]
@@ -391,6 +425,10 @@ class TheoryPanel(QWidget):
             self.select_article(url.path().split('/',1)[1]);return
         if url.path().startswith('example/'):
             self.select_article('example:'+url.path().split('/',1)[1]);return
+        if url.path().startswith('operation/'):
+            self.operation_selection = (self.selected_article_id, url.path().split('/',1)[1])
+            self.show_section(self.selected_index())
+            return
         if url.path()=='fields':
             self.open_chapter('fields')
         elif url.path()=='glossary':

@@ -1,0 +1,1072 @@
+{
+  "version": 1,
+  "guides": [
+    {
+      "route": [
+        "communications",
+        "link"
+      ],
+      "id": "trama",
+      "title": "Enlace de extremo a extremo",
+      "summary": "Armá una transmisión, recuperá sus símbolos y comparalos con los que enviaste.",
+      "when": {},
+      "blocks": [
+        [
+          "Fundamento",
+          "Los bits se agrupan en k = log₂(M) por símbolo. El conformador transmite los símbolos cada L muestras. El receptor usa el pulso conjugado e invertido, recupera posiciones de símbolos y decide por cercanía en I/Q."
+        ],
+        [
+          "Parámetros de entrada",
+          "Ingresá bits manuales para fijar el mensaje. Si queda vacío se generan con la cantidad y semilla indicadas. Rs es la tasa de símbolos en símbolos/s. El reloj de la onda I/Q es Fs = L·Rs. Eb/N₀ es la relación entre energía por bit y densidad de ruido, en dB. Elegí retardo conocido, alineación asistida o búsqueda con un piloto conocido."
+        ],
+        [
+          "Procedimiento",
+          "Cargá la trama y elegí constelación y pulso. Para ver el efecto del canal por separado, comenzá con el ejemplo sin ruido."
+        ],
+        [
+          "Resultados",
+          "BER es la fracción de bits errados y SER la de símbolos errados. EVM mide la distancia RMS relativa al grupo de símbolos de referencia."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Usá 00011110, QPSK Gray, pulso rectangular de 4 muestras y AWGN desactivado. Se recuperan los 4 símbolos sin errores."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "Los bordes de un registro corto pueden reducir el número de símbolos útiles si el filtro o el canal alargan el transitorio. Revisá cuántos se evaluaron."
+        ]
+      ],
+      "references": [
+        [
+          "Gallager y Forney · Comunicaciones digitales",
+          "https://ocw.mit.edu/courses/6-450-principles-of-digital-communication-i-fall-2009/pages/lecture-notes/"
+        ]
+      ],
+      "fields": {
+        "manual_bits": "Ingresá bits manuales para fijar el mensaje. Si queda vacío se generan con la cantidad y semilla indicadas.",
+        "symbol_rate": "Rs es la tasa de símbolos en símbolos/s. El reloj de la onda I/Q es Fs = L·Rs.",
+        "eb_n0": "Eb/N₀ es la relación entre energía por bit y densidad de ruido, en dB.",
+        "sync": "Elegí retardo conocido, alineación asistida o búsqueda con un piloto conocido."
+      }
+    },
+    {
+      "route": [
+        "communications",
+        "sweep"
+      ],
+      "id": "barrido",
+      "title": "Barrido reproducible",
+      "summary": "Compará la misma cadena bajo distintas condiciones y guardá los resultados por corrida.",
+      "when": {},
+      "blocks": [
+        [
+          "Fundamento",
+          "Un barrido enumera el producto de los ejes. Las réplicas permiten comparar la variabilidad de las métricas en cada punto. Con semilla común se reutiliza la realización aleatoria entre configuraciones comparables."
+        ],
+        [
+          "Parámetros de entrada",
+          "Elegí el parámetro de diseño que varía. Los valores usan la unidad física de ese parámetro. Ingresá valores separados por coma. Usá punto para decimales. Cantidad entera de réplicas en cada combinación. Carpeta donde se guardan parámetros y corridas para poder retomar el estudio."
+        ],
+        [
+          "Procedimiento",
+          "Fijá el resto de la cadena, asigná la carpeta y corré el barrido. Consultá una corrida individual desde el selector de resultados."
+        ],
+        [
+          "Resultados",
+          "Las tablas y curvas muestran las métricas medidas por configuración y sus réplicas. El informe indica resultados pendientes o incompletos."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Con un eje de Eb/N₀ de 0, 4 y 8 dB y dos réplicas hay seis corridas."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "Si comparás tasas de error muy bajas, aumentá el número de bits o réplicas. Un cero observado en una trama corta tiene incertidumbre."
+        ]
+      ],
+      "references": [
+        [
+          "Gallager y Forney · Comunicaciones digitales",
+          "https://ocw.mit.edu/courses/6-450-principles-of-digital-communication-i-fall-2009/pages/lecture-notes/"
+        ]
+      ],
+      "fields": {
+        "axis": "Elegí el parámetro de diseño que varía. Los valores usan la unidad física de ese parámetro.",
+        "axis_values": "Ingresá valores separados por coma. Usá punto para decimales.",
+        "repetitions": "Cantidad entera de réplicas en cada combinación.",
+        "directory": "Carpeta donde se guardan parámetros y corridas para poder retomar el estudio."
+      }
+    },
+    {
+      "route": [
+        "communications",
+        "modulate"
+      ],
+      "id": "etiquetas",
+      "title": "Etiquetas y constelación",
+      "summary": "Convertí grupos de bits en símbolos complejos I/Q.",
+      "when": {},
+      "blocks": [
+        [
+          "Fundamento",
+          "En M-PSK los puntos tienen radio constante y están separados por 2π/M. En QAM cuadrada los centros forman una cuadrícula. Gray cambia la etiqueta de vecinos sin mover sus posiciones."
+        ],
+        [
+          "Parámetros de entrada",
+          "M es la cantidad de puntos. Usá una potencia de dos para PSK o de cuatro para QAM cuadrada. Gray hace que puntos vecinos difieran en un bit. Binario natural usa etiquetas consecutivas. Energía unitaria fija la media de |c|² de toda la constelación en 1. Rotación inicial de todos los puntos, en radianes."
+        ],
+        [
+          "Procedimiento",
+          "Elegí el mapa antes de generar la trama. Revisá las etiquetas, los ejes I/Q y el relleno en el informe."
+        ],
+        [
+          "Resultados",
+          "Se guardan los bits, las etiquetas y la secuencia compleja a un símbolo por muestra."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Con 00011110 y M = 4 hay cuatro grupos: 00, 01, 11 y 10. Con todos los puntos usados una vez y normalización unitaria, su energía media es 1."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "El relleno agrega ceros para formar el último grupo. El receptor debe usar la misma familia, rotación y convención de etiquetas."
+        ]
+      ],
+      "references": [
+        [
+          "Gallager y Forney · Comunicaciones digitales",
+          "https://ocw.mit.edu/courses/6-450-principles-of-digital-communication-i-fall-2009/pages/lecture-notes/"
+        ]
+      ],
+      "fields": {
+        "order": "M es la cantidad de puntos. Usá una potencia de dos para PSK o de cuatro para QAM cuadrada.",
+        "labeling": "Gray hace que puntos vecinos difieran en un bit. Binario natural usa etiquetas consecutivas.",
+        "normalization": "Energía unitaria fija la media de |c|² de toda la constelación en 1.",
+        "rotation": "Rotación inicial de todos los puntos, en radianes."
+      }
+    },
+    {
+      "route": [
+        "communications",
+        "pulse"
+      ],
+      "id": "pulso",
+      "title": "Generar o aplicar un pulso",
+      "summary": "Elegí cómo convertir una sucesión de símbolos en una onda muestreada.",
+      "when": {},
+      "blocks": [
+        [
+          "Fundamento",
+          "Para interpolar se insertan L−1 ceros entre símbolos y se convoluciona con el pulso p[n]. El FIR adaptado a p[n] invierte y conjuga sus coeficientes. Un par de pulsos RRC aproxima un RC en cascada."
+        ],
+        [
+          "Parámetros de entrada",
+          "Rectangular para una referencia simple, RC para una respuesta de Nyquist o RRC para repartir el conformado entre TX y RX. L es la cantidad entera de muestras por símbolo. Duración en símbolos del pulso truncado. Se usa para determinar la longitud del FIR. β entre 0 y 1 controla el exceso de ancho de banda de RC/RRC. Intercalar ceros para símbolos a un dato por período. Para un registro ya sobremuestreado usá filtrar o el adaptado RX."
+        ],
+        [
+          "Procedimiento",
+          "Para diseñar, indicá Rs y L. Para filtrar, activá Aplicar y cargá la señal de entrada con su reloj."
+        ],
+        [
+          "Resultados",
+          "El informe muestra orden, longitud, energía y reloj. La respuesta al impulso se puede reutilizar."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Un rectangular de un símbolo con L = 4 y energía discreta igual a 1 tiene cuatro coeficientes de magnitud 0,5."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "El truncamiento limita la aproximación al criterio de Nyquist. La normalización de pico y la de energía producen escalas distintas."
+        ]
+      ],
+      "references": [
+        [
+          "Gallager y Forney · Comunicaciones digitales",
+          "https://ocw.mit.edu/courses/6-450-principles-of-digital-communication-i-fall-2009/pages/lecture-notes/"
+        ]
+      ],
+      "fields": {
+        "pulse": "Rectangular para una referencia simple, RC para una respuesta de Nyquist o RRC para repartir el conformado entre TX y RX.",
+        "sps": "L es la cantidad entera de muestras por símbolo.",
+        "span": "Duración en símbolos del pulso truncado. Se usa para determinar la longitud del FIR.",
+        "rolloff": "β entre 0 y 1 controla el exceso de ancho de banda de RC/RRC.",
+        "filter_kind": "Intercalar ceros para símbolos a un dato por período. Para un registro ya sobremuestreado usá filtrar o el adaptado RX."
+      }
+    },
+    {
+      "route": [
+        "communications",
+        "awgn"
+      ],
+      "id": "relacion",
+      "title": "Calibración del ruido blanco",
+      "summary": "Agregá ruido gaussiano con un nivel basado en potencia o energía.",
+      "when": {},
+      "blocks": [
+        [
+          "Fundamento",
+          "Con ρ = 10^(dB/10), la opción por muestra fija la potencia de ruido en P/ρ. Para Es/N₀ se usa N₀ = Es/ρ. Para Eb/N₀ se usa Eb = Es/k. Cada componente real tiene varianza N₀/2 cuando se especifica energía."
+        ],
+        [
+          "Parámetros de entrada",
+          "SNR por muestra usa potencia media. Es/N₀ usa energía de símbolo. Eb/N₀ requiere también bits por símbolo. Es positiva y referida al reloj de la señal procesada. Cantidad de bits por símbolo k = log₂(M). Potencia media opcional de referencia. Vacío estima la media de |x[n]|². Para I/Q elegí complejo circular. Ruido real requiere entrada real."
+        ],
+        [
+          "Procedimiento",
+          "Elegí una sola referencia y cargá el valor en dB. Conservá la semilla si querés repetir la realización."
+        ],
+        [
+          "Resultados",
+          "El informe separa la varianza nominal de la potencia y las relaciones medidas sobre el registro."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Con ruido complejo, Es = 2, k = 2 y Eb/N₀ = 10 dB se obtiene N₀ = 0,1 y varianza por componente 0,05."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "La SNR por muestra difiere de Es/N₀ si el pulso distribuye energía en varias muestras. Las medidas cambian por semilla en registros cortos."
+        ]
+      ],
+      "references": [
+        [
+          "Tse y Viswanath · Detección y estimación en AWGN",
+          "https://web.stanford.edu/~dntse/Chapters_PDF/Fundamentals_Wireless_Communication_AppendixA.pdf"
+        ]
+      ],
+      "fields": {
+        "reference": "SNR por muestra usa potencia media. Es/N₀ usa energía de símbolo. Eb/N₀ requiere también bits por símbolo.",
+        "symbol_energy": "Es positiva y referida al reloj de la señal procesada.",
+        "bits_per_symbol": "Cantidad de bits por símbolo k = log₂(M).",
+        "signal_power": "Potencia media opcional de referencia. Vacío estima la media de |x[n]|².",
+        "domain": "Para I/Q elegí complejo circular. Ruido real requiere entrada real."
+      }
+    },
+    {
+      "route": [
+        "communications",
+        "multipath"
+      ],
+      "id": "ecos",
+      "title": "Ecos con retardos enteros",
+      "summary": "Sumá copias retardadas de una señal con distintas ganancias.",
+      "when": {},
+      "blocks": [
+        [
+          "Fundamento",
+          "Con retardos dₘ enteros, y[n] = Σₘ hₘ x[n−dₘ]. La respuesta espectral es Σₘ hₘ e^(−jωdₘ). El perfil de potencia pondera los retardos por |hₘ|²."
+        ],
+        [
+          "Parámetros de entrada",
+          "Una línea por camino: retardo en muestras = ganancia. Admite una ganancia como 0.25+0.1i. Lleva Σ|hₘ|² a 1 para comparar la forma; modifica el nivel absoluto. Separación entre símbolos en muestras. Sirve para medir aportes fuera del instante deseado."
+        ],
+        [
+          "Procedimiento",
+          "Cargá el registro y las trayectorias. Abrí los taps o el gráfico temporal."
+        ],
+        [
+          "Resultados",
+          "El informe distingue retardos en muestras y en segundos cuando se conoce Fs. También calcula retardo medio y dispersión RMS."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Para x[n] = δ[n] y caminos 0 = 1 y 4 = 0.25, hay dos muestras no nulas de magnitudes 1 y 0,25."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "Los retardos son no negativos y enteros. Para modelar desplazamientos fraccionarios usá el efecto de reloj e interpolación."
+        ]
+      ],
+      "references": [
+        [
+          "Tse y Viswanath · Canal inalámbrico",
+          "https://web.stanford.edu/~dntse/Chapters_PDF/Fundamentals_Wireless_Communication_chapter2.pdf"
+        ]
+      ],
+      "fields": {
+        "paths": "Una línea por camino: retardo en muestras = ganancia. Admite una ganancia como 0.25+0.1i.",
+        "normalize_power": "Lleva Σ|hₘ|² a 1 para comparar la forma; modifica el nivel absoluto.",
+        "sps": "Separación entre símbolos en muestras. Sirve para medir aportes fuera del instante deseado."
+      }
+    },
+    {
+      "route": [
+        "communications",
+        "fading"
+      ],
+      "id": "iid",
+      "title": "Ganancias independientes",
+      "summary": "Usá ganancias que cambian en cada muestra.",
+      "when": {
+        "process": "iid"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "En cada camino con potencia P y relación K, la parte determinista tiene potencia P·K/(1+K) y la difusa P/(1+K). Con K = 0 se obtiene Rayleigh."
+        ],
+        [
+          "Parámetros de entrada",
+          "Escribí retardo en muestras = potencia media, K, fase de la línea directa en radianes. Sin K ni fase se usa Rayleigh. Elegí K lineal o en dB. K es la relación de potencias directa/difusa. Número de fila del camino activo que se mostrará en los diagnósticos."
+        ],
+        [
+          "Procedimiento",
+          "Cargá la señal con su reloj, ingresá los caminos y abrí la distribución o el espectro Doppler de una trayectoria."
+        ],
+        [
+          "Resultados",
+          "La salida combina las copias retardadas y ponderadas. Los diagnósticos describen el camino elegido."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Con un camino de potencia 1 y K = 0, la potencia media teórica de la ganancia es 1. Con K = 3 es 0,75 en línea directa y 0,25 difusa."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "Cada muestra se sortea sin correlación temporal. Usá Clarke si necesitás estudiar variación lenta."
+        ]
+      ],
+      "references": [
+        [
+          "Tse y Viswanath · Canal inalámbrico",
+          "https://web.stanford.edu/~dntse/Chapters_PDF/Fundamentals_Wireless_Communication_chapter2.pdf"
+        ]
+      ],
+      "fields": {
+        "paths": "Escribí retardo en muestras = potencia media, K, fase de la línea directa en radianes. Sin K ni fase se usa Rayleigh.",
+        "k_scale": "Elegí K lineal o en dB. K es la relación de potencias directa/difusa.",
+        "diagnostic_path": "Número de fila del camino activo que se mostrará en los diagnósticos."
+      }
+    },
+    {
+      "route": [
+        "communications",
+        "fading"
+      ],
+      "id": "clarke",
+      "title": "Fading correlacionado de Clarke",
+      "summary": "Relacioná el cambio temporal de la ganancia con un Doppler máximo.",
+      "when": {
+        "process": "clarke"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "La parte difusa de un modelo isotrópico de Clarke tiene una correlación teórica proporcional a J₀(2π fD τ). Una malla finita aproxima su espectro Doppler."
+        ],
+        [
+          "Parámetros de entrada",
+          "Escribí retardo en muestras = potencia media, K, fase de la línea directa en radianes. Sin K ni fase se usa Rayleigh. Elegí K lineal o en dB. K es la relación de potencias directa/difusa. Doppler máximo de la parte difusa, en Hz. Número de fila del camino activo que se mostrará en los diagnósticos."
+        ],
+        [
+          "Procedimiento",
+          "Cargá la señal con su reloj, ingresá los caminos y abrí la distribución o el espectro Doppler de una trayectoria."
+        ],
+        [
+          "Resultados",
+          "La salida combina las copias retardadas y ponderadas. Los diagnósticos describen el camino elegido."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Con Fs = 1000 Hz y fD = 25 Hz, el soporte Doppler difuso teórico ocupa de −25 a 25 Hz."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "Fs debe ser conocida y fD debe quedar por debajo de Nyquist. En un registro corto faltan observaciones para estimar bien el espectro."
+        ]
+      ],
+      "references": [
+        [
+          "Tse y Viswanath · Canal inalámbrico",
+          "https://web.stanford.edu/~dntse/Chapters_PDF/Fundamentals_Wireless_Communication_chapter2.pdf"
+        ]
+      ],
+      "fields": {
+        "paths": "Escribí retardo en muestras = potencia media, K, fase de la línea directa en radianes. Sin K ni fase se usa Rayleigh.",
+        "k_scale": "Elegí K lineal o en dB. K es la relación de potencias directa/difusa.",
+        "max_doppler_hz": "Doppler máximo de la parte difusa, en Hz.",
+        "diagnostic_path": "Número de fila del camino activo que se mostrará en los diagnósticos."
+      }
+    },
+    {
+      "route": [
+        "communications",
+        "carrier"
+      ],
+      "id": "portadora",
+      "title": "Doppler común y fase inicial",
+      "summary": "Desplazá el espectro completo de una señal compleja.",
+      "when": {},
+      "blocks": [
+        [
+          "Fundamento",
+          "La salida se multiplica por exp(j·[φ₀+2π fΔ n/Fs]), con n medido desde la primera muestra del registro."
+        ],
+        [
+          "Parámetros de entrada",
+          "Una frecuencia positiva traslada el contenido hacia frecuencias mayores. Indicá Hz. Fase aplicada en la primera muestra, en radianes."
+        ],
+        [
+          "Procedimiento",
+          "Cargá I/Q con su reloj para usar un desplazamiento en Hz. Compará entrada y salida en el espectro."
+        ],
+        [
+          "Resultados",
+          "Se preservan el módulo muestral y la energía. Cambian fase y posición espectral."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Con x[n]=1, Fs=100 Hz, fΔ=25 Hz y fase cero, las primeras muestras son 1, j, −1, −j."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "El espectro es periódico con período Fs. Revisá si el espectro se pliega cuando cruza Nyquist."
+        ]
+      ],
+      "references": [
+        [
+          "Tse y Viswanath · Canal inalámbrico",
+          "https://web.stanford.edu/~dntse/Chapters_PDF/Fundamentals_Wireless_Communication_chapter2.pdf"
+        ]
+      ],
+      "fields": {
+        "frequency_hz": "Una frecuencia positiva traslada el contenido hacia frecuencias mayores. Indicá Hz.",
+        "phase_rad": "Fase aplicada en la primera muestra, en radianes."
+      }
+    },
+    {
+      "route": [
+        "communications",
+        "impairments"
+      ],
+      "id": "reloj",
+      "title": "Retardo y error de reloj",
+      "summary": "Desplazá una onda y cambiá el reloj al que se observa.",
+      "when": {
+        "impairment": "timing"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "Con r = 1+ppm/10⁶, la muestra m de salida toma la entrada en m/r−d. d se mide en muestras de entrada. El interpolador aproxima coordenadas no enteras."
+        ],
+        [
+          "Parámetros de entrada",
+          "Un retardo positivo desplaza la onda hacia la derecha, en muestras de entrada. Un valor positivo aumenta la tasa de muestreo de salida y alarga la onda en cantidad de muestras."
+        ],
+        [
+          "Procedimiento",
+          "Cargá un registro y elegí la distorsión de reloj. Revisá en el informe el reloj resultante y los bordes."
+        ],
+        [
+          "Resultados",
+          "Se conserva el número de muestras de la ventana observada. La salida guarda el nuevo reloj si la entrada lo tenía."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Con ppm = 0 y d = 2, un impulso en el índice inicial pasa dos índices a la derecha."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "El modelo usa valor cero fuera del registro. Cerca de bordes, el interpolador puede alterar una señal constante truncada."
+        ]
+      ],
+      "references": [
+        [
+          "Gallager y Forney · Comunicaciones digitales",
+          "https://ocw.mit.edu/courses/6-450-principles-of-digital-communication-i-fall-2009/pages/lecture-notes/"
+        ]
+      ],
+      "fields": {
+        "delay_samples": "Un retardo positivo desplaza la onda hacia la derecha, en muestras de entrada.",
+        "sfo_ppm": "Un valor positivo aumenta la tasa de muestreo de salida y alarga la onda en cantidad de muestras."
+      }
+    },
+    {
+      "route": [
+        "communications",
+        "impairments"
+      ],
+      "id": "fase",
+      "title": "Ruido de fase Wiener",
+      "summary": "Simulá una fase que acumula incrementos gaussianos.",
+      "when": {
+        "impairment": "phase_noise"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "El modelo parte de fase cero. Cada incremento tiene varianza 2π·Δν/Fs, con ancho de línea Δν en Hz. Multiplicar por exp(jφ[n]) preserva el módulo."
+        ],
+        [
+          "Parámetros de entrada",
+          "Ancho de línea completo en Hz. Cero produce fase idénticamente nula. Semilla de los incrementos aleatorios."
+        ],
+        [
+          "Procedimiento",
+          "Cargá I/Q con frecuencia de muestreo y elegí el ancho de línea. Abrí la curva de fase."
+        ],
+        [
+          "Resultados",
+          "Se guardan la señal perturbada y la trayectoria de fase en radianes."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Con Fs = 1000 Hz y ancho de 10 Hz, la varianza por paso es 0,02π rad²."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "La fase sigue una caminata. La varianza de la fase total crece con el tiempo, aunque la de los incrementos sea fija."
+        ]
+      ],
+      "references": [
+        [
+          "Tse y Viswanath · Canal inalámbrico",
+          "https://web.stanford.edu/~dntse/Chapters_PDF/Fundamentals_Wireless_Communication_chapter2.pdf"
+        ]
+      ],
+      "fields": {
+        "linewidth_hz": "Ancho de línea completo en Hz. Cero produce fase idénticamente nula.",
+        "seed": "Semilla de los incrementos aleatorios."
+      }
+    },
+    {
+      "route": [
+        "communications",
+        "impairments"
+      ],
+      "id": "iq",
+      "title": "Desbalance de cuadratura",
+      "summary": "Modelá ganancia, fase y offset distintos en las ramas I/Q.",
+      "when": {
+        "impairment": "iq"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "La rama Q se multiplica por b = 10^(g/20)·exp(jε). La salida sin DC es I + jbQ. En representación compleja los pesos de componente deseada e imagen son (1+b)/2 y (1−b)/2."
+        ],
+        [
+          "Parámetros de entrada",
+          "Ganancia relativa de Q respecto de I en dB de amplitud. Ángulo de error de Q en radianes. Constante real sumada a I. Constante real sumada a Q."
+        ],
+        [
+          "Procedimiento",
+          "Tomá una señal compleja conocida. Cambiá primero la ganancia o la fase y compará las componentes imagen y deseada."
+        ],
+        [
+          "Resultados",
+          "El informe identifica la relación de rechazo de imagen cuando ambas componentes tienen energía."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Con ganancia 0 dB, ε = π y DC nulo, b = −1. La salida es el conjugado de la entrada."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "La ausencia exacta de imagen o de componente deseada se distingue en el informe de un cociente finito."
+        ]
+      ],
+      "references": [
+        [
+          "Gallager y Forney · Comunicaciones digitales",
+          "https://ocw.mit.edu/courses/6-450-principles-of-digital-communication-i-fall-2009/pages/lecture-notes/"
+        ]
+      ],
+      "fields": {
+        "q_gain_db": "Ganancia relativa de Q respecto de I en dB de amplitud.",
+        "q_phase_rad": "Ángulo de error de Q en radianes.",
+        "dc_i": "Constante real sumada a I.",
+        "dc_q": "Constante real sumada a Q."
+      }
+    },
+    {
+      "route": [
+        "communications",
+        "interference"
+      ],
+      "id": "interferente",
+      "title": "Interferencia y ruido",
+      "summary": "Sumá una perturbación a un registro y separá su potencia de la del ruido.",
+      "when": {},
+      "blocks": [
+        [
+          "Fundamento",
+          "SIR = Ps/Pi y SINR = Ps/(Pi+Pn). La calibración cambia la amplitud del interferente por la raíz de la razón de potencias."
+        ],
+        [
+          "Parámetros de entrada",
+          "Tonos complejos, banda limitada o una señal externa con reloj compatible. Conservá el nivel del modelo o fijá potencia, SIR o SINR. Ancho total de la banda interferente en Hz. Incluí AWGN con su SNR nominal al analizar SINR."
+        ],
+        [
+          "Procedimiento",
+          "Elegí tipo y nivel, cargá el reloj en señales que requieren Hz y compará los espectros de cada componente."
+        ],
+        [
+          "Resultados",
+          "El informe presenta potencias por separado, SIR y SINR. Las curvas permiten localizar el interferente."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Si Ps = 1, Pi = 0,1 y Pn = 0,01, SIR = 10 dB y SINR ≈ 9,59 dB."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "El nivel de ruido puede superar por sí solo el objetivo de SINR. En ese caso no existe una potencia de interferencia no negativa que lo consiga."
+        ]
+      ],
+      "references": [
+        [
+          "Tse y Viswanath · Canal inalámbrico",
+          "https://web.stanford.edu/~dntse/Chapters_PDF/Fundamentals_Wireless_Communication_chapter2.pdf"
+        ]
+      ],
+      "fields": {
+        "interference_mode": "Tonos complejos, banda limitada o una señal externa con reloj compatible.",
+        "calibration": "Conservá el nivel del modelo o fijá potencia, SIR o SINR.",
+        "bandwidth_hz": "Ancho total de la banda interferente en Hz.",
+        "add_noise": "Incluí AWGN con su SNR nominal al analizar SINR."
+      }
+    },
+    {
+      "route": [
+        "communications",
+        "propagation"
+      ],
+      "id": "gain",
+      "title": "Ganancia fija",
+      "summary": "Aplicá un modelo de pérdida a la amplitud del registro.",
+      "when": {
+        "propagation_model": "gain"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "La misma ganancia de amplitud multiplica todas las muestras: 10^(G/20)."
+        ],
+        [
+          "Parámetros de entrada",
+          "Ganancia adicional en dB. Introducí un valor negativo para atenuar."
+        ],
+        [
+          "Procedimiento",
+          "Elegí la ley y completá las distancias o nivel. El informe muestra cada término antes de sumarlos."
+        ],
+        [
+          "Resultados",
+          "Obtenés la señal escalada y el presupuesto de pérdida y ganancia."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Con −20 dB y entrada de amplitud 1, la amplitud resultante es 0,1."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "El modelo aplica una escala constante a todo el registro."
+        ]
+      ],
+      "references": [
+        [
+          "Tse y Viswanath · Canal inalámbrico",
+          "https://web.stanford.edu/~dntse/Chapters_PDF/Fundamentals_Wireless_Communication_chapter2.pdf"
+        ]
+      ],
+      "fields": {
+        "gain_db": "Ganancia adicional en dB. Introducí un valor negativo para atenuar."
+      }
+    },
+    {
+      "route": [
+        "communications",
+        "propagation"
+      ],
+      "id": "free-space",
+      "title": "Pérdida de espacio libre",
+      "summary": "Aplicá un modelo de pérdida a la amplitud del registro.",
+      "when": {
+        "propagation_model": "free_space"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "L = 20 log₁₀(4π d f/c), con d en metros y f en Hz. La salida se escala por 10^[(G−L)/20]."
+        ],
+        [
+          "Parámetros de entrada",
+          "Distancia física positiva en metros. Frecuencia de portadora en Hz. Vacío usa la portadora del registro si está disponible."
+        ],
+        [
+          "Procedimiento",
+          "Elegí la ley y completá las distancias o nivel. El informe muestra cada término antes de sumarlos."
+        ],
+        [
+          "Resultados",
+          "Obtenés la señal escalada y el presupuesto de pérdida y ganancia."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Duplicar la distancia aumenta la pérdida en 20 log₁₀(2) ≈ 6,02 dB."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "La expresión presupone espacio libre. La sombra se agrega como término separado, en dB."
+        ]
+      ],
+      "references": [
+        [
+          "Tse y Viswanath · Canal inalámbrico",
+          "https://web.stanford.edu/~dntse/Chapters_PDF/Fundamentals_Wireless_Communication_chapter2.pdf"
+        ]
+      ],
+      "fields": {
+        "distance_m": "Distancia física positiva en metros.",
+        "carrier_hz": "Frecuencia de portadora en Hz. Vacío usa la portadora del registro si está disponible."
+      }
+    },
+    {
+      "route": [
+        "communications",
+        "propagation"
+      ],
+      "id": "log-distance",
+      "title": "Pérdida log-distancia",
+      "summary": "Aplicá un modelo de pérdida a la amplitud del registro.",
+      "when": {
+        "propagation_model": "log_distance"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "Desde d₀, L = L₀ + 10·η·log₁₀(d/d₀). η caracteriza la tasa de crecimiento de la pérdida."
+        ],
+        [
+          "Parámetros de entrada",
+          "Distancia de referencia positiva, en metros. Pérdida conocida en dB a la distancia de referencia. Vacío calcula espacio libre en d₀. Exponente positivo del modelo de propagación."
+        ],
+        [
+          "Procedimiento",
+          "Elegí la ley y completá las distancias o nivel. El informe muestra cada término antes de sumarlos."
+        ],
+        [
+          "Resultados",
+          "Obtenés la señal escalada y el presupuesto de pérdida y ganancia."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Con η = 3 y d = 10d₀ se obtienen 30 dB de pérdida adicional."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "Usá una referencia compatible con el entorno y con la banda de interés. El exponente resume datos o hipótesis del entorno."
+        ]
+      ],
+      "references": [
+        [
+          "Tse y Viswanath · Canal inalámbrico",
+          "https://web.stanford.edu/~dntse/Chapters_PDF/Fundamentals_Wireless_Communication_chapter2.pdf"
+        ]
+      ],
+      "fields": {
+        "reference_distance_m": "Distancia de referencia positiva, en metros.",
+        "reference_loss_db": "Pérdida conocida en dB a la distancia de referencia. Vacío calcula espacio libre en d₀.",
+        "exponent": "Exponente positivo del modelo de propagación."
+      }
+    },
+    {
+      "route": [
+        "communications",
+        "channel_pipeline"
+      ],
+      "id": "etapas",
+      "title": "Encadenar efectos del canal",
+      "summary": "Aplicá efectos sucesivos y examiná su contribución intermedia.",
+      "when": {},
+      "blocks": [
+        [
+          "Fundamento",
+          "La señal que sale de una etapa entra a la siguiente. Un efecto con ganancia, filtrado o ruido puede modificar los efectos posteriores. El orden forma parte del modelo."
+        ],
+        [
+          "Parámetros de entrada",
+          "Agregá y ordená las etapas que quieras aplicar. Cada una conserva sus parámetros y la semilla cuando corresponda."
+        ],
+        [
+          "Procedimiento",
+          "Cargá un registro, agregá las etapas en el orden físico y calculá. Abrí las salidas intermedias para localizar el cambio que te interesa."
+        ],
+        [
+          "Resultados",
+          "Se guardan la salida final y las intermedias. El informe lista tamaño y potencia por etapa."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Escalá una entrada a la mitad y luego agregá un tono de amplitud 1. Si se invierte el orden, el tono también se reduce a la mitad."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "Comprobá las unidades y el reloj inicial. Cambiar el reloj en una etapa modifica cómo se interpreta Hz en las etapas posteriores."
+        ]
+      ],
+      "references": [
+        [
+          "Tse y Viswanath · Canal inalámbrico",
+          "https://web.stanford.edu/~dntse/Chapters_PDF/Fundamentals_Wireless_Communication_chapter2.pdf"
+        ]
+      ],
+      "fields": {
+        "pipeline": "Agregá y ordená las etapas que quieras aplicar. Cada una conserva sus parámetros y la semilla cuando corresponda."
+      }
+    },
+    {
+      "route": [
+        "communications",
+        "receive"
+      ],
+      "id": "ideal",
+      "title": "Retardo y fase conocidos",
+      "summary": "Recuperá observaciones I/Q a la tasa de símbolos.",
+      "when": {
+        "sync": "ideal"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "Se toma una muestra cada L desde la primera posición, compensando la fase y la ganancia indicadas."
+        ],
+        [
+          "Parámetros de entrada",
+          "Primera posición relativa al inicio del registro en muestras. Fase conocida que se compensa, en radianes. L es el espaciamiento de símbolos en muestras del registro. Cantidad de símbolos a extraer. Ganancia por la que se divide la observación."
+        ],
+        [
+          "Procedimiento",
+          "Cargá el registro filtrado y elegí cómo determinar el primer símbolo. Usá luego el resultado en Decisión de constelación."
+        ],
+        [
+          "Resultados",
+          "El informe muestra alineación y símbolos recuperados. Conserva las posiciones y el reloj identificados."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Con L=4, primer índice relativo 2 y tres símbolos, se leen las posiciones 2, 6 y 10."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "La opción supone que el retardo ingresado corresponde a la entrada después del filtro adaptado."
+        ]
+      ],
+      "references": [
+        [
+          "Tse y Viswanath · Detección y estimación en AGWN",
+          "https://web.stanford.edu/~dntse/Chapters_PDF/Fundamentals_Wireless_Communication_AppendixA.pdf"
+        ]
+      ],
+      "fields": {
+        "offset": "Primera posición relativa al inicio del registro en muestras.",
+        "phase": "Fase conocida que se compensa, en radianes.",
+        "sps": "L es el espaciamiento de símbolos en muestras del registro.",
+        "count": "Cantidad de símbolos a extraer.",
+        "gain": "Ganancia por la que se divide la observación."
+      }
+    },
+    {
+      "route": [
+        "communications",
+        "receive"
+      ],
+      "id": "assisted",
+      "title": "Alineación asistida",
+      "summary": "Recuperá observaciones I/Q a la tasa de símbolos.",
+      "when": {
+        "sync": "assisted"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "El muestreo usa los valores de alineación que ingresás a partir de una medición."
+        ],
+        [
+          "Parámetros de entrada",
+          "Primera muestra inferida del gráfico o de una referencia conocida. Fase que se retira de cada símbolo antes de decidir. L es el espaciamiento de símbolos en muestras del registro. Cantidad de símbolos a extraer. Ganancia por la que se divide la observación."
+        ],
+        [
+          "Procedimiento",
+          "Cargá el registro filtrado y elegí cómo determinar el primer símbolo. Usá luego el resultado en Decisión de constelación."
+        ],
+        [
+          "Resultados",
+          "El informe muestra alineación y símbolos recuperados. Conserva las posiciones y el reloj identificados."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Con fase observada π/2 y un símbolo j, la compensación recupera 1."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "Ingresá el ángulo en radianes y verificá que todos los símbolos entren en el registro."
+        ]
+      ],
+      "references": [
+        [
+          "Tse y Viswanath · Detección y estimación en AGWN",
+          "https://web.stanford.edu/~dntse/Chapters_PDF/Fundamentals_Wireless_Communication_AppendixA.pdf"
+        ]
+      ],
+      "fields": {
+        "offset": "Primera muestra inferida del gráfico o de una referencia conocida.",
+        "phase": "Fase que se retira de cada símbolo antes de decidir.",
+        "sps": "L es el espaciamiento de símbolos en muestras del registro.",
+        "count": "Cantidad de símbolos a extraer.",
+        "gain": "Ganancia por la que se divide la observación."
+      }
+    },
+    {
+      "route": [
+        "communications",
+        "receive"
+      ],
+      "id": "estimated",
+      "title": "Estimar con piloto",
+      "summary": "Recuperá observaciones I/Q a la tasa de símbolos.",
+      "when": {
+        "sync": "estimated"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "La herramienta compara el patrón conocido con posiciones candidatas para estimar el inicio y la rotación compleja."
+        ],
+        [
+          "Parámetros de entrada",
+          "Símbolos conocidos del piloto a la tasa de símbolos. Primer desplazamiento candidato relativo al inicio, en muestras. Último desplazamiento candidato. Vacío abarca el resto del intervalo válido. L es el espaciamiento de símbolos en muestras del registro. Cantidad de símbolos a extraer. Ganancia por la que se divide la observación."
+        ],
+        [
+          "Procedimiento",
+          "Cargá el registro filtrado y elegí cómo determinar el primer símbolo. Usá luego el resultado en Decisión de constelación."
+        ],
+        [
+          "Resultados",
+          "El informe muestra alineación y símbolos recuperados. Conserva las posiciones y el reloj identificados."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Si un piloto de símbolos distintos empieza 7 muestras después del inicio, el retardo verdadero sólo puede salir si el intervalo de búsqueda incluye 7."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "Un piloto ambiguo o una búsqueda demasiado estrecha puede impedir la identificación. Revisá el diagnóstico antes de decidir."
+        ]
+      ],
+      "references": [
+        [
+          "Tse y Viswanath · Detección y estimación en AGWN",
+          "https://web.stanford.edu/~dntse/Chapters_PDF/Fundamentals_Wireless_Communication_AppendixA.pdf"
+        ]
+      ],
+      "fields": {
+        "pilot_input": "Símbolos conocidos del piloto a la tasa de símbolos.",
+        "search_first": "Primer desplazamiento candidato relativo al inicio, en muestras.",
+        "search_last": "Último desplazamiento candidato. Vacío abarca el resto del intervalo válido.",
+        "sps": "L es el espaciamiento de símbolos en muestras del registro.",
+        "count": "Cantidad de símbolos a extraer.",
+        "gain": "Ganancia por la que se divide la observación."
+      }
+    },
+    {
+      "route": [
+        "communications",
+        "decide"
+      ],
+      "id": "distancia",
+      "title": "Decisión por distancia",
+      "summary": "Asigná una etiqueta a cada observación I/Q alineada.",
+      "when": {},
+      "blocks": [
+        [
+          "Fundamento",
+          "Para cada punto observado r se elige el centro cₘ que minimiza |r−cₘ|². La etiqueta se convierte a log₂(M) bits."
+        ],
+        [
+          "Parámetros de entrada",
+          "Cantidad de puntos de la constelación usada al transmitir. Rotación aplicada a los centros de decisión, en radianes. Longitud útil si querés excluir el relleno del último símbolo."
+        ],
+        [
+          "Procedimiento",
+          "Cargá observaciones a un dato por símbolo. Replicá exactamente familia, etiquetado y escala de TX."
+        ],
+        [
+          "Resultados",
+          "Se publican las decisiones y se pueden usar para comparar contra la transmisión."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Con BPSK sin rotación y niveles ±1, la frontera de decisión es Re(r)=0. Una muestra 0,8+0,1i elige +1."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "Una distorsión de escala o fase anterior a la decisión puede desplazar los puntos. Revisá alineación en Recuperar símbolos."
+        ]
+      ],
+      "references": [
+        [
+          "Tse y Viswanath · Detección y estimación en AGWN",
+          "https://web.stanford.edu/~dntse/Chapters_PDF/Fundamentals_Wireless_Communication_AppendixA.pdf"
+        ]
+      ],
+      "fields": {
+        "order": "Cantidad de puntos de la constelación usada al transmitir.",
+        "rotation": "Rotación aplicada a los centros de decisión, en radianes.",
+        "valid_bits": "Longitud útil si querés excluir el relleno del último símbolo."
+      }
+    },
+    {
+      "route": [
+        "communications",
+        "measure"
+      ],
+      "id": "calidad",
+      "title": "Fracciones de error y EVM",
+      "summary": "Evaluá los errores entre etiquetas y los errores de amplitud y fase de los puntos I/Q.",
+      "when": {},
+      "blocks": [
+        [
+          "Fundamento",
+          "SER cuenta etiquetas distintas y BER cuenta los bits distintos dentro de ellas. EVM RMS = √(Σ|r−s|²/Σ|s|²), con r observado y s de referencia."
+        ],
+        [
+          "Parámetros de entrada",
+          "M debe coincidir en ambas secuencias. Índice inicial de TX dentro de la secuencia de etiquetas, desde 0. Índice inicial de RX que corresponde al mismo símbolo inicial, desde 0. Cantidad de símbolos alineados por comparar. Vacío toma el tramo disponible. Para EVM cargá también los dos registros complejos con igual unidad de amplitud."
+        ],
+        [
+          "Procedimiento",
+          "Alineá TX y RX. Cargá las etiquetas o recuperalas de los resultados. Abrí las tasas acumuladas y el diagrama I/Q si activaste EVM."
+        ],
+        [
+          "Resultados",
+          "Las tasas incluyen numerador y denominador. Se informa el relleno excluido y los intervalos cuando corresponde."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Para M = 4, TX=[0,1] y RX=[0,3] hay un símbolo errado entre dos y un bit errado entre cuatro. SER=0,5 y BER=0,25."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "Un intervalo de confianza de conteos requiere un modelo de independencia. Si la referencia tiene energía cero, EVM es indefinida."
+        ]
+      ],
+      "references": [
+        [
+          "Tse y Viswanath · Detección y estimación en AGWN",
+          "https://web.stanford.edu/~dntse/Chapters_PDF/Fundamentals_Wireless_Communication_AppendixA.pdf"
+        ]
+      ],
+      "fields": {
+        "order": "M debe coincidir en ambas secuencias.",
+        "tx_start": "Índice inicial de TX dentro de la secuencia de etiquetas, desde 0.",
+        "rx_start": "Índice inicial de RX que corresponde al mismo símbolo inicial, desde 0.",
+        "count": "Cantidad de símbolos alineados por comparar. Vacío toma el tramo disponible.",
+        "measure_evm": "Para EVM cargá también los dos registros complejos con igual unidad de amplitud."
+      }
+    }
+  ]
+}

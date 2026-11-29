@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 
 from PySide6.QtWidgets import QComboBox, QFormLayout, QLineEdit, QPlainTextEdit, QSpinBox, QDoubleSpinBox
+from .operation_guides import OperationGuide, panel_guide
 
 
 @dataclass(frozen=True)
@@ -10,12 +11,16 @@ class GuideContext:
     label: str
     instructions: str
     diagram: str = ''
+    operation: OperationGuide | None = None
 
 
 def configured_guide(route, panel):
     if panel is None:
         return None
     kind, task = route[1:3]
+    operation = panel_guide((kind, task), panel)
+    if operation is not None:
+        return GuideContext(operation.title, operation.summary, operation=operation)
     if kind == 'transform_lab':
         inverse = panel.mode.currentIndex() == 1
         if task == 'z':

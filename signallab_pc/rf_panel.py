@@ -11,6 +11,8 @@ from PySide6.QtWidgets import (
 )
 
 from .numeric_input import integer_field, real_field
+from .form_options import AdvancedOptions
+from .operation_guides import update_field_help
 from .report_view import ReportView, report_panel
 from .result_state import ResultState
 from .result_summary import Section, Summary, number
@@ -20,8 +22,9 @@ from .rf_application import RFRequest, run_rf, store_rf
 from .rf_line import smith_grid, smith_values
 from .rf_storage import is_rf_data, load_network
 from .scalar_expression import constant_value
+from .theme_tokens import COLORS
 from .touchstone import read_touchstone, write_touchstone
-from .validation import show_input_error
+from .validation import invalid, show_input_error
 from .visible_curve import VisibleCurve
 
 
@@ -44,6 +47,11 @@ MODES = {
 NETWORK_INPUTS = {'analyze', 'convert', 'renormalize', 'cascade', 'terminate', 'interpolate'}
 _LINK_SETTINGS = ('link','noise','noise_sweep','link_campaign')
 _LINK_PATH = ('link','link_campaign')
+_ADVANCED = {
+    'line': ('points',),
+    'link': ('source_temperature_k', 'output_noise_dbm', 'seed', 'replicas'),
+    'spectral': ('count', 'symmetric', 'complex_tone_peaks', 'compare_dft', 'angle_step_rad'),
+}
 _POWER_FIELDS = {
     'eirp_dbm':'Potencia isotrópica equivalente (dBm)', 'received_at_antenna_dbm':'Potencia en la antena RX (dBm)',
     'receiver_output_dbm':'Potencia a la salida del receptor (dBm)', 'snr_db':'SNR (dB)',
@@ -68,10 +76,17 @@ def _display(value):
     return number(value)
 
 
-def _vectors(text, *, complex_values=False):
+def _power_points(axis, levels, ylabel, *, rotated=False):
+    labels, values = zip(*levels)
+    positions = range(len(values))
+    axis.plot(positions, values, linestyle='none', marker='o', markersize=6)
+    axis.set_xticks(positions, labels, rotation=28 if rotated else 0, ha='right' if rotated else 'center')
+    axis.set_ylabel(ylabel)
+    axis.margins(x=.15)
+
+
+def _vectors(text):
     values = [constant_value(part.strip()) for part in text.split(',')]
-    if complex_values:
-        return [[float(value.real),float(value.imag)] for value in values]
     if any(value.imag for value in values):
         raise ValueError('La lista requiere valores reales.')
     return [float(value.real) for value in values]
@@ -86,12 +101,17 @@ class RFPanel(QWidget):
         self.inputs=[None,None]
         self.input_tokens=[]
         self.editors={}
+        self.fields=self.editors
         self.visible_in={}
         root=QHBoxLayout(self)
         controls=QWidget()
         self.form=QFormLayout(controls)
         self.form.setProperty('stackFields',True)
         self.mode=self._choice('operation','Operación',MODES[task])
+        self.operation_note = QLabel()
+        self.operation_note.setObjectName('muted')
+        self.operation_note.setWordWrap(True)
+        self.form.addRow(self.operation_note)
         if task=='network':
             self._network_fields()
         elif task=='line':
@@ -100,6 +120,7 @@ class RFPanel(QWidget):
             self._link_fields()
         else:
             self._spectral_fields()
+        self.options = AdvancedOptions(self.form, (self.editors[key] for key in _ADVANCED.get(task, ())))
         self.calculate_button=QPushButton('Calcular')
         self.calculate_button.setObjectName('primary')
         self.calculate_button.clicked.connect(self.calculate)
@@ -119,8 +140,11 @@ class RFPanel(QWidget):
     def _add(self,key,label,widget,modes):
         self.editors[key]=widget
         self.visible_in[key]=tuple(modes.split()) if modes else ()
-        widget.setAccessibleName(label)
-        self.form.addRow(label,widget)
+        if label:
+            widget.setAccessibleName(label)
+            self.form.addRow(label,widget)
+        else:
+            self.form.addRow(widget)
         return widget
 
     def _text(self,key,label,value='',modes=''):
@@ -152,12 +176,26 @@ class RFPanel(QWidget):
             token=QLineEdit(box)
             token.hide()
             self.input_tokens.append(token)
-        self._choice('representation','Representación',[(key,key) for key in ('S','Z','Y','ABCD')],'define convert')
+        parameter_types = [
+            ('S · Reflexión y transmisión','S'), ('Z · Impedancia','Z'),
+            ('Y · Admitancia','Y'), ('ABCD · Transmisión de dos puertos','ABCD'),
+        ]
+        representation = self._choice('representation','Tipo de parámetros',parameter_types,'define')
+        self._choice('conversion_representation','Tipo de parámetros de salida',parameter_types,'convert')
+        from .rf_matrix_editor import RFMatrixEditor
+        self.network_matrices = self._add('matrix','',RFMatrixEditor(),'define')
+        self.network_matrices.setAccessibleName('Matrices por frecuencia')
         self._text('name','Nombre de la red','Red RF','define')
-        self._text('frequencies','Frecuencias en Hz, separadas por coma','','define interpolate')
-        self._text('reference','Referencias en Ω, común o por puerto','50','define renormalize')
-        self._text('matrix','Entradas por filas; separá matrices con ;','','define').setToolTip(
-            'En cada matriz, ingresá los elementos en orden 11, 12, 21, 22 para dos puertos. Usá i o j en la parte imaginaria.')
+        self._text('frequencies','Frecuencias en Hz, separadas por coma','','interpolate')
+        for key, label, mode in [('reference','Impedancias de referencia (Ω)','define'),
+                                 ('new_reference','Nuevas impedancias de referencia (Ω)','renormalize')]:
+            reference = self._text(key,label,'50',mode)
+            reference.setToolTip('Un valor se aplica a todos los puertos. Para referencias distintas, ingresá un valor por puerto separado por comas. Todas deben ser reales y positivas.')
+        representation.currentIndexChanged.connect(lambda: self.network_matrices.set_representation(representation.currentData()))
+        matrix_revision = QLineEdit('0', self.network_matrices)
+        matrix_revision.hide()
+        self.input_tokens.append(matrix_revision)
+        self.network_matrices.changed.connect(lambda: matrix_revision.setText(str(int(matrix_revision.text())+1)))
         self._text('keep','Puertos a conservar, desde 1','1','terminate')
         self._text('load','Carga de los otros puertos en Ω, o matched/open/short','matched','terminate')
         option=QCheckBox('Igualar las referencias de la conexión')
@@ -274,9 +312,11 @@ class RFPanel(QWidget):
         controls=QWidget()
         toolbar=QHBoxLayout(controls)
         self.figure_choice=QComboBox()
+        self.figure_choice.setProperty('sessionTransient',True)
         self.figure_choice.setAccessibleName('Magnitud del gráfico')
         toolbar.addWidget(self.figure_choice,2)
         self.channel=QComboBox()
+        self.channel.setProperty('sessionTransient',True)
         self.channel.setAccessibleName('Parámetro de red o solución')
         toolbar.addWidget(self.channel,1)
         self.figure_choice.currentIndexChanged.connect(self.draw)
@@ -314,8 +354,10 @@ class RFPanel(QWidget):
                 controls={item[0]:name for name,item in WINDOW_PARAMETERS.items()}
                 if key in controls:
                     visible=visible and self.editors['window'].currentData()==controls[key]
-            self.form.setRowVisible(widget,visible)
-            widget.setProperty('calculationInput',visible)
+            self.options.set_relevant(widget,visible)
+        guide = update_field_help(('rf', self.task), self)
+        self.operation_note.setText(guide.summary if guide is not None else '')
+        self.operation_note.setVisible(guide is not None)
         self.state.refresh()
 
     def _select_file(self,index):
@@ -338,7 +380,39 @@ class RFPanel(QWidget):
     def _set_input(self,index,value,record):
         self.inputs[index]=(value,record)
         getattr(self,'source_label_'+str(index)).setText(value.name if isinstance(value,Path) else value)
+        getattr(self,'source_label_'+str(index)).setToolTip(str(value) if isinstance(value,Path) else '')
         self.input_tokens[index].setText(record or str(value))
+
+    def snapshot_network_sources(self, records):
+        sources = {}
+        for index, source in enumerate(self.inputs):
+            if source is None:
+                continue
+            value, record = source
+            if record in records:
+                sources[str(index)] = {'record': record}
+            elif isinstance(value, Path):
+                sources[str(index)] = {'path': str(value)}
+        return sources
+
+    def restore_network_sources(self, sources, project):
+        if self.task != 'network' or not isinstance(sources, dict) or not sources.keys() <= {'0', '1'}:
+            raise ValueError('Las fuentes guardadas no corresponden a Redes multipuerto.')
+        restored = {}
+        for index, source in sources.items():
+            if not isinstance(source, dict) or len(source) != 1:
+                raise ValueError('Cada entrada necesita un resultado RF o un archivo Touchstone.')
+            if isinstance(source.get('record'), str):
+                record = source['record']
+                if project.describe(record).get('data_kind') != 'rf_network':
+                    raise ValueError('El resultado guardado no es una red RF.')
+                restored[int(index)] = (project._records[record]['title'], record)
+            elif isinstance(source.get('path'), str) and source['path'].strip():
+                restored[int(index)] = (Path(source['path']), None)
+            else:
+                raise ValueError('La referencia a la red guardada no es válida.')
+        for index, (value, record) in restored.items():
+            self._set_input(index, value, record)
 
     def _settings(self):
         op=self.mode.currentData()
@@ -349,17 +423,21 @@ class RFPanel(QWidget):
         params={}
         values=[]
         if op=='define':
-            frequency=_vectors(text('frequencies'))
-            matrices=[_vectors(row,complex_values=True) for row in text('matrix').split(';')]
-            width=int(np.sqrt(len(matrices[0])))
-            if width**2!=len(matrices[0]) or any(len(row)!=width**2 for row in matrices):
-                raise ValueError('Cada frecuencia requiere una matriz cuadrada del mismo tamaño.')
-            params={'frequencies_hz':frequency,'value_pairs':np.asarray(matrices).reshape(-1,width,width,2).tolist(),
+            frequency, matrices = self.network_matrices.definition()
+            params={'frequencies_hz':frequency,'value_pairs':matrices,
                     'name':text('name'),'representation':choice('representation')}
         if op in ('define','renormalize'):
-            reference=_vectors(text('reference'))
+            reference_key = 'reference' if op == 'define' else 'new_reference'
+            try:
+                reference=_vectors(text(reference_key))
+            except (ValueError, TypeError, SyntaxError):
+                invalid(field[reference_key], 'ingresá impedancias reales separadas por comas.')
+            if min(reference)<=0:
+                invalid(field[reference_key], 'cada impedancia debe ser mayor que cero.')
+            if op=='define' and len(reference) not in (1, self.network_matrices.ports.value()):
+                invalid(field[reference_key], 'ingresá una impedancia común o una por cada puerto.')
             params['reference_ohm']=reference[0] if len(reference)==1 else reference
-        if op=='convert':params['representation']=choice('representation')
+        if op=='convert':params['representation']=choice('conversion_representation')
         if op=='interpolate':params['frequencies_hz']=_vectors(text('frequencies'))
         if op=='cascade':params['renormalize_internal']=field['renormalize_internal'].isChecked()
         if op=='terminate':
@@ -548,6 +626,12 @@ class RFPanel(QWidget):
                           for inp,in_name in enumerate(net.port_names) for out,out_name in enumerate(net.port_names)]
         elif op=='link':
             options={'Potencia por etapa (dBm)':'ledger'}
+        elif op=='noise':
+            options={'Ruido integrado de entrada y salida (dBm)':'noise_power',
+                     'Temperatura de ruido referida a la entrada (K)':'noise_temperature'}
+        elif op=='device':
+            options={'Productos de salida (dBm)':'device_products',
+                     'Compresión de la fundamental (dB)':'device_compression'}
         elif op=='matching_sweep':
             rows.append(('Valores evaluados',str(natural.values.size)))
             rows.append(('Frecuencias por valor',str(natural.frequencies_hz.size)))
@@ -636,10 +720,31 @@ class RFPanel(QWidget):
         if result.network is not None:
             self._draw_network(axis,mode,channel,result,data)
         elif mode=='ledger':
-            labels,_,powers=zip(*data.ledger,strict=True)
-            axis.bar(range(len(labels)),powers)
-            axis.set_xticks(range(len(labels)),labels,rotation=28,ha='right')
-            axis.set_ylabel('Potencia (dBm)')
+            _power_points(axis, [(label, power) for label, _, power in data.ledger], 'Potencia (dBm)', rotated=True)
+        elif mode=='noise_power':
+            _power_points(axis, [('Entrada', data.input_noise_dbm), ('Salida', data.output_noise_dbm)],
+                          'Ruido integrado (dBm)')
+        elif mode=='noise_temperature':
+            axis.bar(['Fuente', 'Cascada'], [data.source_temperature_k, data.equivalent_temperature_k])
+            axis.set_ylabel('Temperatura de ruido referida a la entrada (K)')
+        elif mode=='device_products':
+            levels = [('Fundamental\npor tono', data.fundamental_per_tone_dbm),
+                      ('Tercer armónico\npor producto', data.third_harmonic_dbm)]
+            if data.im3_per_product_dbm is not None:
+                levels.append(('IM3\npor producto', data.im3_per_product_dbm))
+            _power_points(axis, levels, 'Potencia de salida (dBm)')
+            noise_floor = result.request.parameters.get('output_noise_dbm')
+            if noise_floor is not None:
+                reference = axis.axhline(noise_floor, color=COLORS['muted'], linestyle='--', label='Ruido de salida')
+                reference._signallab_reference = True
+                axis.legend()
+        elif mode=='device_compression':
+            axis.bar([f'{number(data.input_per_tone_dbm)} dBm por tono'], [data.compression_db])
+            axis.set_title(f'Compresión calculada · {number(data.compression_db)} dB')
+            reference = axis.axhline(1, color=COLORS['amber'], linestyle='--', label='Límite del modelo · 1 dB')
+            reference._signallab_reference = True
+            axis.set_ylabel('Compresión (dB)')
+            axis.legend()
         elif mode=='matching_sweep':
             VisibleCurve(axis,data.values,np.max(np.abs(data.reflection),axis=1),label='Mayor |Γ|')
             axis.set(xlabel=self.editors['parameter'].currentText(),ylabel='Mayor |Γ| en la banda')
@@ -707,13 +812,16 @@ class RFPanel(QWidget):
                 values.update(vswr=metrics.vswr[:,j],return_=metrics.return_loss_db[:,j])
                 values['return']=values.pop('return_')
         if mode in ('impedance','admittance'):
+            axis._signallab_custom_cursor=True
             grid=smith_grid(mode)
             for collection in (grid['constant_real'],grid['constant_imaginary']):
                 for _,curve in collection:
-                    axis.plot(curve.real,curve.imag,color='0.55',lw=.6,alpha=.55)
-            axis.plot(grid['real_axis'],np.zeros(len(grid['real_axis'])),color='0.55',lw=.7)
-            axis.plot(gamma.real,gamma.imag,marker='.' if len(gamma)==1 else None,lw=1.6)
-            axis.plot(0,0,marker='+',color='0.6')
+                    axis.plot(curve.real,curve.imag,color=COLORS['muted'],lw=.6,alpha=.35)
+            axis.plot(grid['real_axis'],np.zeros(len(grid['real_axis'])),color=COLORS['muted'],lw=.7,alpha=.5)
+            marker = 'o' if np.all(gamma == gamma[0]) else None
+            axis.plot(gamma.real,gamma.imag,marker=marker,markevery=[0],markersize=4,
+                      lw=1.9,color=COLORS['blue'],zorder=4)
+            axis.plot(0,0,marker='+',color=COLORS['muted'],alpha=.65)
             axis.set(xlabel='Re Γ',ylabel='Im Γ',aspect='equal',title='Carta de Smith · '+('impedancia' if mode=='impedance' else 'admitancia'))
             self._smith=(axis,hz,gamma,None)
         elif mode=='complex':
@@ -731,11 +839,14 @@ class RFPanel(QWidget):
                 VisibleCurve(axis,hz,visible,label=label)
                 axis.text(.02,.04,'Los límites ±∞ se muestran en los bordes de la escala.',
                           transform=axis.transAxes,fontsize=8)
-            elif finite.size:
-                VisibleCurve(axis,hz,np.where(np.isfinite(ordinate),ordinate,np.nan),label=label)
             else:
-                axis.text(.5,.5,'La magnitud no tiene valores finitos en esta rejilla.',
-                          transform=axis.transAxes,ha='center',wrap=True)
+                VisibleCurve(axis,hz,np.where(np.isfinite(ordinate),ordinate,np.nan),label=label)
+                if not finite.size:
+                    message = ('VSWR = ∞ en toda la banda. Hay reflexión total.'
+                               if mode=='vswr' and np.isposinf(ordinate).all()
+                               else 'La magnitud no tiene valores finitos en esta rejilla.')
+                    axis.text(.5,.5,message,transform=axis.transAxes,ha='center',wrap=True)
+                    axis.set_yticks([])
             axis.set_ylabel(self.figure_choice.currentText())
         if mode not in ('impedance','admittance'):
             axis.set_xlabel('Frecuencia (Hz)')
@@ -744,13 +855,24 @@ class RFPanel(QWidget):
         if self._smith is None or event.inaxes is not self._smith[0] or event.button!=1 or event.xdata is None:
             return
         axis,hz,gamma,previous=self._smith
-        if event.ydata is None:
+        if event.ydata is None or self.canvas.widgetlock.locked():
             return
-        index=int(np.argmin(np.abs(gamma-complex(event.xdata,event.ydata))))
+        points=axis.transData.transform(np.column_stack((gamma.real,gamma.imag)))
+        click=axis.transData.transform((event.xdata,event.ydata))
+        distances=np.hypot(*(points-click).T)
+        index=int(np.argmin(distances))
+        if distances[index]>8*axis.figure.dpi/72:
+            return
         point=gamma[index]
         z,y=smith_values(point)
         if previous is not None:previous.remove()
+        left=point.real>sum(axis.get_xlim())/2
+        below=point.imag>sum(axis.get_ylim())/2
         mark=axis.annotate(f'{number(hz[index])} Hz\nz = {complex(z):.4g}\ny = {complex(y):.4g}',(point.real,point.imag),
-                           xytext=(10,10),textcoords='offset points',arrowprops={'arrowstyle':'->'})
+                           xytext=(-10 if left else 10,-10 if below else 10),textcoords='offset points',
+                           ha='right' if left else 'left',va='top' if below else 'bottom',fontsize=9,
+                           bbox={'boxstyle':'round,pad=.25','fc':COLORS['report'],'ec':COLORS['disabled']},
+                           arrowprops={'arrowstyle':'->','color':COLORS['blue']})
+        mark.set_in_layout(False)
         self._smith=(axis,hz,gamma,mark)
         self.canvas.draw_idle()

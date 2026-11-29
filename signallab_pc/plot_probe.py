@@ -399,6 +399,8 @@ class PlotProbe:
 
     def press(self,event):
         if not self.enabled or event.inaxes is None or event.button!=1 or self.toolbar.mode or getattr(self.canvas,'_signallab_editable',False):return
+        if getattr(event.inaxes, '_signallab_custom_cursor', False):
+            return
         hits=[]
         if event.key!='shift':
             for target,points,key in (('a',self.a,self.a_key),('b',self.b,self.b_key)):
@@ -450,6 +452,8 @@ class PlotProbe:
 
     def motion(self,event,force=False):
         if not self.enabled or self.toolbar.mode or event.inaxes is None or event.xdata is None or event.ydata is None:return
+        if getattr(event.inaxes, '_signallab_custom_cursor', False):
+            return
         now=time.monotonic()
         if not force and now-self.last_motion<.025:return
         self.last_motion=now
@@ -499,9 +503,14 @@ class PlotProbe:
                 self.markers[trace.key]=[self.artist(trace.axis,[],[],color,linestyle='none',marker=shape,markersize=6,markerfacecolor=C['panel'],markeredgewidth=1.5) for color,shape in styles]
             self.refresh_sample()
         self.update_sample_note()
-        only_3d=bool(self.canvas.figure.axes) and all(axis.name=='3d' for axis in self.canvas.figure.axes)
-        self.inspect_action.setEnabled(bool(traces) and not only_3d)
-        self.action.setVisible(not only_3d);self.widget.setVisible(self.enabled and not only_3d)
+        axes = self.canvas.figure.axes
+        cursor_visible = not axes or any(
+            axis.name != '3d' and not getattr(axis, '_signallab_custom_cursor', False) for axis in axes
+        )
+        self.inspect_action.setEnabled(bool(traces) and cursor_visible)
+        if not cursor_visible and self.inspect_action.isChecked():
+            self.inspect_action.setChecked(False)
+        self.action.setVisible(cursor_visible);self.widget.setVisible(self.enabled and cursor_visible)
         self.table_toggle.setEnabled(bool(traces));self.refresh_reading_panel()
         try:self.background=self.canvas.copy_from_bbox(self.canvas.figure.bbox)
         except (AttributeError,RuntimeError):self.background=None

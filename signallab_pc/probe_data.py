@@ -109,6 +109,8 @@ class PlanePointer:
 def collect(figure):
     traces=[]
     for axis in figure.axes:
+        if getattr(axis, '_signallab_custom_cursor', False):
+            continue
         if axis.name=='3d' or not axis.axison or getattr(axis,'_colorbar',None) is not None:continue
         if getattr(axis,'_signallab_plane',False):traces.append(PlanePointer(axis));continue
         stems={id(c.markerline):c for c in axis.containers if isinstance(c,StemContainer)}

@@ -170,6 +170,8 @@ class CourseToolsPanel(QWidget):
                     self.fields['method'].currentIndexChanged.connect(show_analog_inputs)
                     self.fields['bessel_kind'].currentIndexChanged.connect(show_analog_inputs)
                     show_analog_inputs()
+                    from .operation_guides import bind_operation_help
+                    bind_operation_help(('course_tools','analog'), self)
                 self.fields['method'].currentIndexChanged.connect(lambda *_:form.setRowVisible(self.fields['period'],self.fields['method'].currentData() in ('bilinear','impulse')));form.setRowVisible(self.fields['period'],False)
                 self.family_note=QLabel();self.family_note.setWordWrap(True);form.addRow(self.family_note)
                 def explain_family(*_):

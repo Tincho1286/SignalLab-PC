@@ -129,7 +129,7 @@ for mode, group, title, description in (
     ('measure','Recepción','Medir BER, SER y EVM','Compará etiquetas y observaciones I/Q alineadas.'),
 ):
     add('communications',group,('communications',mode),title,description,'comunicaciones digital qpsk iq bpsk')
-add('rf','Redes',('rf','network'),'Redes multipuerto','Importá Touchstone o definí matrices. Convertí, conectá o medí parámetros.','S Z Y ABCD referencia impedancia cascada aislamiento')
+add('rf','Redes',('rf','network'),'Redes multipuerto','Definí una red con una matriz por frecuencia o importá Touchstone. Analizá su transmisión o conectala a otra red.','S Z Y ABCD referencia impedancia cascada aislamiento definir red matriz frecuencia s11 s21 touchstone s2p vna')
 add('rf','Líneas',('rf','line'),'Líneas y adaptación','Líneas uniformes y RLGC, VSWR, adaptadores y carta de Smith.','transmision smith stub impedancia cuarto de onda')
 add('rf','Enlace',('rf','link'),'Enlace, ruido y dispositivos','Potencia, sensibilidad, ruido en cascada y distorsión de tercer orden.','friis EIRP IIP3 OIP3 IM3 p1db sfdr')
 # Operations have one canonical home, regardless of their historical routes.

@@ -1,7 +1,50 @@
 """Load a library example through existing tools; never calculate automatically."""
+
+
+def fill_example(owner, values):
+    from PySide6.QtWidgets import QComboBox, QCheckBox, QLineEdit, QPlainTextEdit
+    from .expression_editor import ExpressionEditor
+    from .matrix_editor import MatrixEditor
+    from .operation_guides import panel_fields
+    from .rf_matrix_editor import RFMatrixEditor
+    from .toolbox import LocalInput
+
+    fields = panel_fields(owner)
+    if not values.keys() <= fields.keys():
+        raise ValueError('El ejemplo contiene campos que la herramienta no reconoce.')
+    for name, value in values.items():
+        control = fields[name]
+        if isinstance(control, QComboBox):
+            index = control.findData(value)
+            if index < 0 and type(value) is int and 0 <= value < control.count() and control.itemData(value) is None:
+                index = value
+            if index < 0:
+                raise ValueError(f'La opción del ejemplo no está disponible en {name}.')
+            control.setCurrentIndex(index)
+        elif isinstance(control, QCheckBox) and type(value) is bool:
+            control.setChecked(value)
+        elif isinstance(control, RFMatrixEditor) and isinstance(value, dict):
+            control.restore_draft(value)
+        elif isinstance(control, LocalInput) and isinstance(value, dict):
+            control.entry_modes.select(0)
+            fill_example(control, value)
+        elif isinstance(control, (QLineEdit, MatrixEditor, ExpressionEditor)) and isinstance(value, str):
+            control.setText(value)
+        elif isinstance(control, QPlainTextEdit) and isinstance(value, str):
+            control.setPlainText(value)
+        else:
+            raise ValueError(f'Los datos del ejemplo no corresponden al campo {name}.')
+
+
 def apply_example(window,example):
     from .workspaces import ROUTES
-    route=ROUTES[tuple(example['tool'])];request=example['request']
+    route=ROUTES[tuple(example['tool'])]
+    if 'form' in example:
+        window.open_tool(route)
+        fill_example(window.pages[route].panel, example['form'])
+        window.statusBar().showMessage('Datos de demostración cargados. Revisá las entradas y presioná Calcular.')
+        return
+    request=example['request']
     if 'system' in example:
         from .filters import Transfer
         window.send_system(Transfer(**example['system']),None,route)

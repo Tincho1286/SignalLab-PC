@@ -10,7 +10,7 @@ from .tool_catalog import AREAS
 SHORT_NAMES = {
     'signals': 'Señales', 'systems': 'Sistemas', 'filters': 'Filtros',
     'spectra': 'Fourier', 'sampling': 'Muestreo', 'transforms': 'Laplace / Z',
-    'random': 'Aleatorias', 'communications': 'Comunic.',
+    'random': 'Aleatorias', 'communications': 'Comunic.', 'rf': 'RF',
 }
 
 
@@ -21,7 +21,7 @@ class DesktopNavigation(QScrollArea):
         self.setFrameShape(QFrame.Shape.NoFrame)
         self.setWidgetResizable(True)
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
         content = QWidget()
         content.setObjectName('desktopNavigationBody')
         layout = QVBoxLayout(content)
@@ -45,22 +45,25 @@ class DesktopNavigation(QScrollArea):
             self.buttons[key] = (button, symbol)
         layout.addStretch()
         self.setWidget(content)
-        self.adapt(1200, 800)
         self.refresh_theme()
+        self.adapt(1200, 800)
 
     def adapt(self, width, height):
         compact = width < 930 or height < 640
         button_height = 30 if height < 400 else 36 if height < 530 else 40 if compact else 55
-        if getattr(self, '_button_height', None) == button_height:
-            return
-        self._button_height = button_height
-        self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded if button_height == 30
-                                        else Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        self.setFixedWidth(55 if compact else 94)
-        style = Qt.ToolButtonStyle.ToolButtonIconOnly if compact else Qt.ToolButtonStyle.ToolButtonTextUnderIcon
-        for button, _ in self.buttons.values():
-            button.setToolButtonStyle(style)
-            button.setFixedHeight(button_height)
+        if getattr(self, '_button_height', None) != button_height:
+            self._button_height = button_height
+            style = Qt.ToolButtonStyle.ToolButtonIconOnly if compact else Qt.ToolButtonStyle.ToolButtonTextUnderIcon
+            for button, _ in self.buttons.values():
+                button.setToolButtonStyle(style)
+                button.setFixedHeight(button_height)
+
+        # Leave room for the full button row even if the vertical scrollbar appears.
+        content_width = self.widget().minimumSizeHint().width()
+        scrollbar_width = self.verticalScrollBar().sizeHint().width()
+        rail_width = max(55 if compact else 94, content_width + scrollbar_width + 2 * self.frameWidth())
+        if self.minimumWidth() != rail_width:
+            self.setFixedWidth(rail_width)
 
     def select(self, area, *, catalog=False):
         for key, (button, _) in self.buttons.items():

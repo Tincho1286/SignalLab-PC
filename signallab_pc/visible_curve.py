@@ -23,8 +23,14 @@ class VisibleCurve:
         self.axis=axis;self.x=np.asarray(x);self.y=np.asarray(y);self.busy=False
         if self.x.ndim!=1 or self.y.shape!=self.x.shape or not len(self.x) or not np.isfinite(self.x).all() or not np.all(self.x[1:]>self.x[:-1]):
             raise ValueError('La curva debe tener coordenadas finitas y crecientes.')
-        self.line=axis.plot([],[],label=label,color=color)[0]
+        self.line=axis.plot([],[],label=label,color=color,marker='o' if len(self.x)==1 else None)[0]
         self.line._signallab_probe_curve=(self.x,self.y)
+        self.line._signallab_visible_curve=self  # Keep the zoom callback alive with its line.
+        # Seed autoscaling from the source before selecting the visible samples.
+        finite = self.y[np.isfinite(self.y)]
+        low, high = (finite.min(), finite.max()) if finite.size else (0, 0)
+        axis.update_datalim([(self.x[0], low), (self.x[-1], high)], updatey=bool(finite.size))
+        axis.autoscale_view()
         self.connection=axis.callbacks.connect('xlim_changed',self.update)
         axis.figure.canvas.mpl_connect('resize_event',self.update)
         self.update()
@@ -46,6 +52,8 @@ class VisibleStem(VisibleCurve):
         from matplotlib.collections import LineCollection
         self.bottom=bottom;self.stems=LineCollection([]);self.stems._signallab_reference=True;axis.add_collection(self.stems)
         super().__init__(axis,x,y,label=label)
+        axis.update_datalim([(self.x[0], bottom)], updatex=False)
+        axis.autoscale_view(scalex=False)
         self.line.set_linestyle('none');self.line.set_marker('.');self.stems.set_color(self.line.get_color());self.update()
     def update(self,*_):
         super().update()

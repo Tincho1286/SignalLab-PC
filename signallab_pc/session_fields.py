@@ -8,6 +8,7 @@ from .band_edges import BandEdgesEditor, KINDS
 from .coefficient_editor import CoefficientEditor
 from .expression_editor import ExpressionEditor
 from .matrix_editor import MatrixEditor
+from .rf_matrix_editor import RFMatrixEditor
 from .project import decode, encode
 from .realization_editor import RealizationInput
 from .realization_graph import RealizationGraph
@@ -20,7 +21,7 @@ from .toolbox import LocalInput
 TEXT_TYPES = (ExpressionEditor, CoefficientEditor, QLineEdit)
 SELECT_TYPES = (QCheckBox, QRadioButton, QComboBox, QSpinBox, QDoubleSpinBox)
 INPUT_TYPES = TEXT_TYPES + SELECT_TYPES + (
-    BandEdgesEditor, LocalInput, RealizationInput, MatrixEditor, StateInputSources,
+    BandEdgesEditor, LocalInput, RealizationInput, MatrixEditor, RFMatrixEditor, StateInputSources,
 )
 
 
@@ -102,6 +103,8 @@ def snapshot(widget, records):
         return dict(kind=widget.current, values={kind: list(values) for kind, values in widget.saved.items()})
     if isinstance(widget, RealizationInput):
         return {domain: graph.to_document() for domain, graph in widget.graphs.items()}
+    if isinstance(widget, RFMatrixEditor):
+        return widget.draft()
     if isinstance(widget, MatrixEditor):
         return {'shape': [widget.model.rows, widget.model.columns],
                 'cells': [[row, col, value] for (row,col),value in sorted(widget.model.cells.items())]}
@@ -189,6 +192,9 @@ def restore(widget, value, project):
         widget.graphs = graphs
         widget.set_domain(widget.domain)
         return
+    if isinstance(widget, RFMatrixEditor):
+        widget.restore_draft(value)
+        return
     if isinstance(widget, MatrixEditor):
         restore_matrix(widget, value)
         return
@@ -258,8 +264,14 @@ PARENT_FIELDS = ('input_id', 'parent_id', 'system_id', 'model_parent')
 
 
 def snapshot_page(page, records):
+    from .rf_panel import RFPanel
+
     panel = getattr(page, 'panel', page)
     saved = dict(fields=field_values(panel, records))
+    if isinstance(panel, RFPanel) and panel.task == 'network':
+        sources = panel.snapshot_network_sources(records)
+        if sources:
+            saved['rf_sources'] = sources
     if (page.context is not None and isinstance(page.context.source, LocalInput)
             and page.context.source not in controls(panel).values()):
         saved['source'] = snapshot(page.context.source, records)
@@ -404,8 +416,10 @@ def restore_table(panel, table, parent_id, project):
 
 
 def restore_page(page, saved, project):
+    from .rf_panel import RFPanel
+
     known = {'fields','source','system','formula_context','table','expression_context',
-             'context_system',*PARENT_FIELDS}
+             'context_system','rf_sources',*PARENT_FIELDS}
     if not isinstance(saved, dict) or not saved.keys() <= known or 'fields' not in saved:
         raise ValueError('La herramienta tiene datos de sesión incompatibles.')
     panel = getattr(page, 'panel', page)
@@ -421,6 +435,10 @@ def restore_page(page, saved, project):
         panel.render()
     else:
         restore_fields(panel, saved['fields'], project)
+    if 'rf_sources' in saved:
+        if not isinstance(panel, RFPanel):
+            raise ValueError('Las redes guardadas no corresponden a esta herramienta.')
+        panel.restore_network_sources(saved['rf_sources'], project)
     if page.tool_item[1:3] == ('basic', 'dft') and 'dft_phase_reference' not in saved['fields']:
         phase = page.dft_phase_reference
         phase.setCurrentIndex(phase.findData('record_offset'))

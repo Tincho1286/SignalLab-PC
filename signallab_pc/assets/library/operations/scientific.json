@@ -1,0 +1,1616 @@
+{
+  "version": 1,
+  "guides": [
+    {
+      "route": [
+        "estimation",
+        "gaussian"
+      ],
+      "id": "modelo-dos-mediciones",
+      "title": "Estimación lineal gaussiana",
+      "summary": "Estimá parámetros reales a partir de observaciones con una covarianza de ruido conocida.",
+      "when": {},
+      "blocks": [
+        [
+          "Fundamento",
+          "y = Aθ+v. El estimador ML minimiza (y−Aθ)ᵀ R⁻¹(y−Aθ). Cuando A tiene rango completo, su covarianza es (Aᵀ R⁻¹ A)⁻¹. Con un previo gaussiano, la media del posterior coincide con MAP y MMSE."
+        ],
+        [
+          "Parámetros de entrada",
+          "Vector y de observaciones reales. Su longitud debe coincidir con la cantidad de filas de A. A tiene una fila por observación y una columna por parámetro. R tiene una fila y columna por observación. Debe ser simétrica definida positiva. Opcional. Para el posterior ingresá también P, de tamaño igual a la cantidad de parámetros. Parámetro fijo opcional para evaluar el desempeño del estimador con ese valor."
+        ],
+        [
+          "Procedimiento",
+          "Ingresá y. En la pestaña Diseño A cargá la matriz de observación. En Ruido R cargá su covarianza. Si usás un previo, completá la pestaña Previa P."
+        ],
+        [
+          "Resultados",
+          "El informe separa el estimador ML, la información de Fisher y el posterior. Indica cuando el modelo no identifica por ML todos los parámetros."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Con y = [1,3], A = [1,1]ᵀ y R = I₂, ML vale 2 con varianza 1/2."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "Con cualquier covarianza, el elemento (i,j) debe tener unidades de amplitud i por amplitud j. Las desviaciones estándar de las mediciones independientes deben elevarse al cuadrado para construir R."
+        ]
+      ],
+      "references": [
+        [
+          "Tse y Viswanath · Estimación en ruido gaussiano",
+          "https://web.stanford.edu/~dntse/Chapters_PDF/Fundamentals_Wireless_Communication_AppendixA.pdf"
+        ]
+      ],
+      "fields": {
+        "data": "Vector y de observaciones reales. Su longitud debe coincidir con la cantidad de filas de A.",
+        "design": "A tiene una fila por observación y una columna por parámetro.",
+        "noise": "R tiene una fila y columna por observación. Debe ser simétrica definida positiva.",
+        "prior": "Opcional. Para el posterior ingresá también P, de tamaño igual a la cantidad de parámetros.",
+        "truth": "Parámetro fijo opcional para evaluar el desempeño del estimador con ese valor."
+      }
+    },
+    {
+      "route": [
+        "estimation",
+        "wiener"
+      ],
+      "id": "wiener-0",
+      "title": "Wiener desde registros",
+      "summary": "Diseñá un FIR que minimiza la potencia del error de estimación.",
+      "when": {
+        "mode": 0
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "Los coeficientes de un FIR causal minimizan el error cuadrático medio en las filas de entrenamiento. El término constante permite reproducir una diferencia media."
+        ],
+        [
+          "Parámetros de entrada",
+          "Registro observado x[n] que entra al FIR. Registro de referencia d[n] con el que se calcula el error. Cantidad de coeficientes, contando el de retardo cero. Cantidad de últimas muestras que se usan para comprobar el ajuste sin entrenarlo con ellas."
+        ],
+        [
+          "Procedimiento",
+          "Elegí el tipo de datos que tenés y cargá los datos de esa variante."
+        ],
+        [
+          "Resultados",
+          "El informe presenta los coeficientes y el error. El filtro se puede reutilizar en Análisis LTI."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Si d[n]=2x[n], L=1 y la entrada tiene energía positiva, un único coeficiente 2 reproduce el registro exactamente."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "Alineá ambos registros en un reloj común. La estimación y el error sólo cubren posiciones donde existe un vector de retardos completo."
+        ]
+      ],
+      "references": [
+        [
+          "Widrow et al. · Adaptive Noise Cancelling",
+          "https://isl.stanford.edu/people/widrow/papers/j1975adaptivenoise.pdf"
+        ],
+        [
+          "Kalman · A New Approach to Linear Filtering and Prediction Problems",
+          "https://www.cs.unc.edu/~welch/kalman/media/pdf/Kalman1960.pdf"
+        ]
+      ],
+      "fields": {
+        "observed": "Registro observado x[n] que entra al FIR.",
+        "desired": "Registro de referencia d[n] con el que se calcula el error.",
+        "length": "Cantidad de coeficientes, contando el de retardo cero.",
+        "reserve": "Cantidad de últimas muestras que se usan para comprobar el ajuste sin entrenarlo con ellas."
+      }
+    },
+    {
+      "route": [
+        "estimation",
+        "wiener"
+      ],
+      "id": "wiener-1",
+      "title": "Wiener desde correlaciones",
+      "summary": "Diseñá un FIR que minimiza la potencia del error de estimación.",
+      "when": {
+        "mode": 1
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "Las ecuaciones Wiener–Hopf son Rxx·h = rdx. Rxx es Toeplitz y se construye desde el retardo cero. El error óptimo se obtiene de la potencia deseada y la correlación cruzada."
+        ],
+        [
+          "Parámetros de entrada",
+          "Empezá por Rxx[0], la potencia de entrada, y seguí por retardos positivos. Rdx[k] = E(d[n]·conj(x[n−k])). El orden comienza en k=0. Potencia de la señal deseada E(|d[n]|²), no una amplitud."
+        ],
+        [
+          "Procedimiento",
+          "Elegí el tipo de datos que tenés y cargá los datos de esa variante."
+        ],
+        [
+          "Resultados",
+          "El informe presenta los coeficientes y el error. El filtro se puede reutilizar en Análisis LTI."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Rxx=[2], Rdx=[4] y potencia deseada 8 dan h[0]=2 y error óptimo 0."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "La matriz de correlaciones y el vector cruzado deben ser compatibles con la potencia dada. Si modificás su escala, comprobá las unidades de los tres datos."
+        ]
+      ],
+      "references": [
+        [
+          "Widrow et al. · Adaptive Noise Cancelling",
+          "https://isl.stanford.edu/people/widrow/papers/j1975adaptivenoise.pdf"
+        ],
+        [
+          "Kalman · A New Approach to Linear Filtering and Prediction Problems",
+          "https://www.cs.unc.edu/~welch/kalman/media/pdf/Kalman1960.pdf"
+        ]
+      ],
+      "fields": {
+        "autocorrelation": "Empezá por Rxx[0], la potencia de entrada, y seguí por retardos positivos.",
+        "cross": "Rdx[k] = E(d[n]·conj(x[n−k])). El orden comienza en k=0.",
+        "power": "Potencia de la señal deseada E(|d[n]|²), no una amplitud."
+      }
+    },
+    {
+      "route": [
+        "estimation",
+        "kalman"
+      ],
+      "id": "mediciones-estado",
+      "title": "Estimación dinámica de estados",
+      "summary": "Combiná un modelo discreto con observaciones parciales y ruidosas.",
+      "when": {},
+      "blocks": [
+        [
+          "Fundamento",
+          "La predicción propaga el estado con A y la covarianza con A·P·Aᵀ+Q. La corrección usa la innovación y ajusta su peso con la covarianza de medición R."
+        ],
+        [
+          "Parámetros de entrada",
+          "Período de muestreo discreto en segundos. Primer índice de las mediciones. Media inicial del estado. P₀ describe su incertidumbre inicial."
+        ],
+        [
+          "Procedimiento",
+          "En Modelo cargá A, B, C y D. En Covarianzas cargá Q, R y P₀. En Datos poné una fila de mediciones por instante, con una máscara opcional de 1 para presente y 0 para ausente."
+        ],
+        [
+          "Resultados",
+          "El gráfico separa predicción y corrección por estado. También muestra cómo cambia la varianza posterior."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Para un estado inicial 0, varianza 1, medición 1 y varianza de medición 1, con C=1 y sin propagación previa del primer dato, la corrección vale 1/2 y P posterior 1/2."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "Una medición ausente se excluye de la actualización. No uses cero para codificarla si cero es una observación posible."
+        ]
+      ],
+      "references": [
+        [
+          "Kalman · A New Approach to Linear Filtering and Prediction Problems",
+          "https://www.cs.unc.edu/~welch/kalman/media/pdf/Kalman1960.pdf"
+        ]
+      ],
+      "fields": {
+        "period": "Período de muestreo discreto en segundos.",
+        "origin": "Primer índice de las mediciones.",
+        "initial": "Media inicial del estado. P₀ describe su incertidumbre inicial."
+      }
+    },
+    {
+      "route": [
+        "estimation",
+        "adaptive"
+      ],
+      "id": "identification",
+      "title": "Identificar un sistema",
+      "summary": "Entrená un FIR que cambia sus coeficientes con los datos.",
+      "when": {
+        "purpose": "identification"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "d[n] es la salida observada del sistema. El adaptativo compara esa salida con la de un FIR que recibe la entrada conocida."
+        ],
+        [
+          "Parámetros de entrada",
+          "Cantidad de coeficientes del FIR. Primer retardo de entrada. En predicción usa muestras anteriores. LMS usa un paso fijo, NLMS divide por la energía de entrada más un piso y RLS pondera observaciones pasadas con un factor de olvido. Paso μ. Aumentarlo acelera la adaptación y puede volverla inestable. En RLS, λ está en (0,1]. λ=1 conserva igual peso de los datos pasados. Últimas muestras para comprobar el FIR final sin actualizarlo."
+        ],
+        [
+          "Procedimiento",
+          "Elegí el objetivo y cargá las señales requeridas. Elegí un algoritmo o compará sobre los mismos registros."
+        ],
+        [
+          "Resultados",
+          "La estimación reproduce la salida observada y el FIR final aproxima la dinámica en esa banda."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Una entrada unitaria, salida 2 y LMS de un coeficiente con μ=0,5 dejan un error de 2, 1, 0,5 y 0,25 en cuatro instantes."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "La identificación requiere excitar los modos cuyos coeficientes se buscan. Una constante permite medir una ganancia, pero no identificar cualquier FIR."
+        ]
+      ],
+      "references": [
+        [
+          "Widrow et al. · Adaptive Noise Cancelling",
+          "https://isl.stanford.edu/people/widrow/papers/j1975adaptivenoise.pdf"
+        ]
+      ],
+      "fields": {
+        "length": "Cantidad de coeficientes del FIR.",
+        "delay": "Primer retardo de entrada. En predicción usa muestras anteriores.",
+        "method": "LMS usa un paso fijo, NLMS divide por la energía de entrada más un piso y RLS pondera observaciones pasadas con un factor de olvido.",
+        "step": "Paso μ. Aumentarlo acelera la adaptación y puede volverla inestable.",
+        "forgetting": "En RLS, λ está en (0,1]. λ=1 conserva igual peso de los datos pasados.",
+        "reserve": "Últimas muestras para comprobar el FIR final sin actualizarlo."
+      }
+    },
+    {
+      "route": [
+        "estimation",
+        "adaptive"
+      ],
+      "id": "cancellation",
+      "title": "Cancelar ruido con referencia",
+      "summary": "Entrená un FIR que cambia sus coeficientes con los datos.",
+      "when": {
+        "purpose": "cancellation"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "La entrada del FIR es una referencia correlacionada con el contaminante de d[n]. La diferencia d[n]−ŷ[n] estima la señal limpia."
+        ],
+        [
+          "Parámetros de entrada",
+          "Cantidad de coeficientes del FIR. Primer retardo de entrada. En predicción usa muestras anteriores. LMS usa un paso fijo, NLMS divide por la energía de entrada más un piso y RLS pondera observaciones pasadas con un factor de olvido. Paso μ. Aumentarlo acelera la adaptación y puede volverla inestable. En RLS, λ está en (0,1]. λ=1 conserva igual peso de los datos pasados. Últimas muestras para comprobar el FIR final sin actualizarlo."
+        ],
+        [
+          "Procedimiento",
+          "Elegí el objetivo y cargá las señales requeridas. Elegí un algoritmo o compará sobre los mismos registros."
+        ],
+        [
+          "Resultados",
+          "La salida estimada del FIR representa el ruido. Para obtener la señal limpia, reutilizá el residuo."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Si la referencia reproduce exactamente la interferencia y el FIR converge a ganancia 1, restarla recupera la señal útil."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "Si la referencia también contiene señal útil correlacionada, el cancelador puede atenuarla."
+        ]
+      ],
+      "references": [
+        [
+          "Widrow et al. · Adaptive Noise Cancelling",
+          "https://isl.stanford.edu/people/widrow/papers/j1975adaptivenoise.pdf"
+        ]
+      ],
+      "fields": {
+        "length": "Cantidad de coeficientes del FIR.",
+        "delay": "Primer retardo de entrada. En predicción usa muestras anteriores.",
+        "method": "LMS usa un paso fijo, NLMS divide por la energía de entrada más un piso y RLS pondera observaciones pasadas con un factor de olvido.",
+        "step": "Paso μ. Aumentarlo acelera la adaptación y puede volverla inestable.",
+        "forgetting": "En RLS, λ está en (0,1]. λ=1 conserva igual peso de los datos pasados.",
+        "reserve": "Últimas muestras para comprobar el FIR final sin actualizarlo."
+      }
+    },
+    {
+      "route": [
+        "estimation",
+        "adaptive"
+      ],
+      "id": "prediction",
+      "title": "Predecir desde retardos",
+      "summary": "Entrená un FIR que cambia sus coeficientes con los datos.",
+      "when": {
+        "purpose": "prediction"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "Se estima x[n] con x[n−d], x[n−d−1], … para d positivo. Los datos son del mismo registro, sin usar el futuro en la estimación de cada muestra."
+        ],
+        [
+          "Parámetros de entrada",
+          "Cantidad de coeficientes del FIR. Primer retardo de entrada. En predicción usa muestras anteriores. LMS usa un paso fijo, NLMS divide por la energía de entrada más un piso y RLS pondera observaciones pasadas con un factor de olvido. Paso μ. Aumentarlo acelera la adaptación y puede volverla inestable. En RLS, λ está en (0,1]. λ=1 conserva igual peso de los datos pasados. Últimas muestras para comprobar el FIR final sin actualizarlo."
+        ],
+        [
+          "Procedimiento",
+          "Elegí el objetivo y cargá las señales requeridas. Elegí un algoritmo o compará sobre los mismos registros."
+        ],
+        [
+          "Resultados",
+          "Obtenés error de predicción y coeficientes del FIR. Separá el tramo de validación si querés estimar el desempeño fuera del ajuste."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Si x[n]=x[n−1] sobre todo el registro, un coeficiente de valor 1 con retardo 1 predice el valor constante."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "La predicción causal debe usar un retardo mayor que cero. Un error bajo sobre el tramo de ajuste puede ocultar una mala generalización."
+        ]
+      ],
+      "references": [
+        [
+          "Widrow et al. · Adaptive Noise Cancelling",
+          "https://isl.stanford.edu/people/widrow/papers/j1975adaptivenoise.pdf"
+        ]
+      ],
+      "fields": {
+        "length": "Cantidad de coeficientes del FIR.",
+        "delay": "Primer retardo de entrada. En predicción usa muestras anteriores.",
+        "method": "LMS usa un paso fijo, NLMS divide por la energía de entrada más un piso y RLS pondera observaciones pasadas con un factor de olvido.",
+        "step": "Paso μ. Aumentarlo acelera la adaptación y puede volverla inestable.",
+        "forgetting": "En RLS, λ está en (0,1]. λ=1 conserva igual peso de los datos pasados.",
+        "reserve": "Últimas muestras para comprobar el FIR final sin actualizarlo."
+      }
+    },
+    {
+      "route": [
+        "statistical_experiment",
+        "campaign"
+      ],
+      "id": "replicas",
+      "title": "Campañas de Monte Carlo",
+      "summary": "Simulá datos de un modelo elegido para estimar una magnitud y su variación.",
+      "when": {},
+      "blocks": [
+        [
+          "Fundamento",
+          "Cada réplica obtiene un estadístico de un nuevo registro. Promediar las réplicas estima su esperanza. La dispersión entre réplicas permite estimar el error de ese promedio."
+        ],
+        [
+          "Parámetros de entrada",
+          "Distribución que genera los datos de cada réplica. Cantidad de observaciones por réplica. Cantidad máxima de réplicas por configuración. Carpeta con la configuración y los registros para reanudar. Nivel porcentual de confianza del informe."
+        ],
+        [
+          "Procedimiento",
+          "Configurá el modelo y el estadístico. Si querés comparar un parámetro, configurá su eje en Opciones avanzadas. Elegí una carpeta y simulá."
+        ],
+        [
+          "Resultados",
+          "La curva sigue el estimado acumulado. El informe distingue réplicas completadas de un estudio en curso y guarda la configuración para retomarlo."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Para un Bernoulli con p=0,3, la media teórica de la muestra es 0,3. Con suficientes observaciones y réplicas el promedio de réplicas se acerca a ese valor."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "Una curva plana puede resultar de muy pocas observaciones de un evento raro. El intervalo caracteriza el modelo que simulaste."
+        ]
+      ],
+      "references": [
+        [
+          "Efron · The Jackknife, the Bootstrap, and Other Resampling Plans",
+          "https://statistics.stanford.edu/technical-reports/jackknife-bootstrap-and-other-resampling-plans-0"
+        ]
+      ],
+      "fields": {
+        "family": "Distribución que genera los datos de cada réplica.",
+        "samples": "Cantidad de observaciones por réplica.",
+        "replicas": "Cantidad máxima de réplicas por configuración.",
+        "directory": "Carpeta con la configuración y los registros para reanudar.",
+        "confidence": "Nivel porcentual de confianza del informe."
+      }
+    },
+    {
+      "route": [
+        "statistical_experiment",
+        "bootstrap"
+      ],
+      "id": "individual",
+      "title": "Remuestreo por observaciones o bloques",
+      "summary": "Estimá incertidumbre a partir de un solo registro observado.",
+      "when": {},
+      "blocks": [
+        [
+          "Fundamento",
+          "El bootstrap reemplaza la población desconocida por una distribución de remuestreo basada en el registro. Repite el cálculo de la magnitud para cada réplica."
+        ],
+        [
+          "Parámetros de entrada",
+          "Con bloque 1 se sortean observaciones individuales. Un bloque mayor conserva su orden interno. Cantidad de remuestreos del mismo registro con reemplazo. Nivel de confianza en %. El resultado se apoya en los cuantiles de las réplicas."
+        ],
+        [
+          "Procedimiento",
+          "Cargá el registro y seleccioná media, varianza o frecuencia del evento. Elegí observaciones individuales o bloques."
+        ],
+        [
+          "Resultados",
+          "El informe entrega el estimado original, la dispersión entre réplicas y el intervalo. El gráfico muestra los valores remuestreados."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Para un registro [3,3,3,3], toda réplica tiene media 3 y el intervalo de la media se reduce a [3,3]."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "En series dependientes, un bloque de longitud uno puede subestimar la incertidumbre. Un intervalo estrecho tampoco corrige un sesgo de selección de datos."
+        ]
+      ],
+      "references": [
+        [
+          "Efron · The Jackknife, the Bootstrap, and Other Resampling Plans",
+          "https://statistics.stanford.edu/technical-reports/jackknife-bootstrap-and-other-resampling-plans-0"
+        ]
+      ],
+      "fields": {
+        "block": "Con bloque 1 se sortean observaciones individuales. Un bloque mayor conserva su orden interno.",
+        "replicas": "Cantidad de remuestreos del mismo registro con reemplazo.",
+        "confidence": "Nivel de confianza en %. El resultado se apoya en los cuantiles de las réplicas."
+      }
+    },
+    {
+      "route": [
+        "statistical_experiment",
+        "bootstrap"
+      ],
+      "id": "evento",
+      "title": "Incertidumbre de una frecuencia observada",
+      "summary": "Estimá incertidumbre a partir de un solo registro observado.",
+      "when": {
+        "metric": "probability"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "El bootstrap reemplaza la población desconocida por una distribución de remuestreo basada en el registro. Repite el cálculo de la magnitud para cada réplica."
+        ],
+        [
+          "Parámetros de entrada",
+          "Extremo inferior del evento. Extremo superior del evento. Si hay dependencia temporal, elegí una longitud de bloque que conserve parte de ella. Cantidad de registros remuestreados."
+        ],
+        [
+          "Procedimiento",
+          "Cargá el registro y seleccioná media, varianza o frecuencia del evento. Elegí observaciones individuales o bloques."
+        ],
+        [
+          "Resultados",
+          "El informe entrega el estimado original, la dispersión entre réplicas y el intervalo. El gráfico muestra los valores remuestreados."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Para un registro [3,3,3,3] y un evento entre 1 y 2, la frecuencia observada y todos los remuestreos son cero."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "En series dependientes, un bloque de longitud uno puede subestimar la incertidumbre. Un intervalo estrecho tampoco corrige un sesgo de selección de datos."
+        ]
+      ],
+      "references": [
+        [
+          "Efron · The Jackknife, the Bootstrap, and Other Resampling Plans",
+          "https://statistics.stanford.edu/technical-reports/jackknife-bootstrap-and-other-resampling-plans-0"
+        ]
+      ],
+      "fields": {
+        "low": "Extremo inferior del evento.",
+        "high": "Extremo superior del evento.",
+        "block": "Si hay dependencia temporal, elegí una longitud de bloque que conserve parte de ella.",
+        "replicas": "Cantidad de registros remuestreados."
+      }
+    },
+    {
+      "route": [
+        "random_model",
+        "model"
+      ],
+      "id": "familia-0",
+      "title": "Modelo AR",
+      "summary": "Calculá la teoría y, si la necesitás, simulá una realización del filtro excitado por ruido blanco.",
+      "when": {
+        "kind": 0
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "En H(z)=1/A(z), los polos determinan la memoria del proceso. Para x[n]=a·x[n−1]+e[n], la lista de denominador es [1,−a]."
+        ],
+        [
+          "Parámetros de entrada",
+          "Coeficientes [1,a₁,…] del denominador en potencias de z⁻¹. Desviación estándar de la excitación e[n], no la de la salida."
+        ],
+        [
+          "Procedimiento",
+          "Cargá el modelo y la excitación. Ajustá retardo máximo, puntos de PSD y tipo de inicialización si vas a generar muestras."
+        ],
+        [
+          "Resultados",
+          "Separamos correlación y PSD teórica de la realización finita. Se puede reutilizar el filtro del modelo."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Con a=0,5 y ruido de varianza 1, la varianza estacionaria es 1/(1−0,5²)=4/3."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "Para teoría estacionaria el filtro debe ser causal y estable. Una realización corta puede apartarse del promedio de población."
+        ]
+      ],
+      "references": [
+        [
+          "Oppenheim, Schafer y Buck · Procesamiento digital de señales",
+          "https://ocw.mit.edu/courses/res-6-dtsp-discrete-time-signal-processing/download/"
+        ],
+        [
+          "Kalman · A New Approach to Linear Filtering and Prediction Problems",
+          "https://www.cs.unc.edu/~welch/kalman/media/pdf/Kalman1960.pdf"
+        ]
+      ],
+      "fields": {
+        "a": "Coeficientes [1,a₁,…] del denominador en potencias de z⁻¹.",
+        "std": "Desviación estándar de la excitación e[n], no la de la salida."
+      }
+    },
+    {
+      "route": [
+        "random_model",
+        "model"
+      ],
+      "id": "familia-1",
+      "title": "Modelo MA",
+      "summary": "Calculá la teoría y, si la necesitás, simulá una realización del filtro excitado por ruido blanco.",
+      "when": {
+        "kind": 1
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "H(z)=B(z). La salida pondera la excitación actual y las anteriores. La correlación de un MA de orden q cumple R[k]=0 para |k|>q en media cero."
+        ],
+        [
+          "Parámetros de entrada",
+          "Coeficientes [b₀,b₁,…] del numerador en potencias de z⁻¹. Desviación estándar de la excitación e[n]."
+        ],
+        [
+          "Procedimiento",
+          "Cargá el modelo y la excitación. Ajustá retardo máximo, puntos de PSD y tipo de inicialización si vas a generar muestras."
+        ],
+        [
+          "Resultados",
+          "Separamos correlación y PSD teórica de la realización finita. Se puede reutilizar el filtro del modelo."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Para B(z)=1+z⁻¹ y ruido unitario, R[0]=2, R[1]=1 y R[2]=0."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "Para teoría estacionaria el filtro debe ser causal y estable. Una realización corta puede apartarse del promedio de población."
+        ]
+      ],
+      "references": [
+        [
+          "Oppenheim, Schafer y Buck · Procesamiento digital de señales",
+          "https://ocw.mit.edu/courses/res-6-dtsp-discrete-time-signal-processing/download/"
+        ],
+        [
+          "Kalman · A New Approach to Linear Filtering and Prediction Problems",
+          "https://www.cs.unc.edu/~welch/kalman/media/pdf/Kalman1960.pdf"
+        ]
+      ],
+      "fields": {
+        "b": "Coeficientes [b₀,b₁,…] del numerador en potencias de z⁻¹.",
+        "std": "Desviación estándar de la excitación e[n]."
+      }
+    },
+    {
+      "route": [
+        "random_model",
+        "model"
+      ],
+      "id": "familia-2",
+      "title": "Modelo ARMA",
+      "summary": "Calculá la teoría y, si la necesitás, simulá una realización del filtro excitado por ruido blanco.",
+      "when": {
+        "kind": 2
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "La fuente blanca pasa por H(z)=B(z)/A(z). La PSD de fluctuaciones es σe²|H(eʲω)|². La media depende de la ganancia en continua y de la media de la excitación."
+        ],
+        [
+          "Parámetros de entrada",
+          "Denominador del filtro, en orden creciente de retardos. Numerador del filtro, en orden creciente de retardos. Estado estacionario para estadísticas desde el primer dato. Reposo o estado manual para observar transitorios."
+        ],
+        [
+          "Procedimiento",
+          "Cargá el modelo y la excitación. Ajustá retardo máximo, puntos de PSD y tipo de inicialización si vas a generar muestras."
+        ],
+        [
+          "Resultados",
+          "Separamos correlación y PSD teórica de la realización finita. Se puede reutilizar el filtro del modelo."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Con B(z)=A(z) y ruido blanco de varianza 1, la ganancia vale 1 y la PSD de fluctuaciones es plana."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "Para teoría estacionaria el filtro debe ser causal y estable. Una realización corta puede apartarse del promedio de población."
+        ]
+      ],
+      "references": [
+        [
+          "Oppenheim, Schafer y Buck · Procesamiento digital de señales",
+          "https://ocw.mit.edu/courses/res-6-dtsp-discrete-time-signal-processing/download/"
+        ],
+        [
+          "Kalman · A New Approach to Linear Filtering and Prediction Problems",
+          "https://www.cs.unc.edu/~welch/kalman/media/pdf/Kalman1960.pdf"
+        ]
+      ],
+      "fields": {
+        "a": "Denominador del filtro, en orden creciente de retardos.",
+        "b": "Numerador del filtro, en orden creciente de retardos.",
+        "initialization": "Estado estacionario para estadísticas desde el primer dato. Reposo o estado manual para observar transitorios."
+      }
+    },
+    {
+      "route": [
+        "random_model",
+        "fit"
+      ],
+      "id": "ar",
+      "title": "Ajustar un modelo AR",
+      "summary": "Estimá la dinámica de un registro y examiná qué explica el modelo.",
+      "when": {
+        "family": "ar"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "Cada predicción combina las p muestras anteriores. Yule–Walker usa covarianzas, Burg emplea errores hacia ambos sentidos y mínimos cuadrados usa filas observadas."
+        ],
+        [
+          "Parámetros de entrada",
+          "p indica cuántos retardos entran en el modelo. p=0 ajusta media y ruido. Elegí la estimación de AR. Al comparar varios órdenes se usa un intervalo común de entrenamiento."
+        ],
+        [
+          "Procedimiento",
+          "Cargá un registro real. Elegí un orden o la comparación de órdenes. Revisá pronóstico, residuos y ajuste antes de reutilizar el modelo."
+        ],
+        [
+          "Resultados",
+          "El informe distingue desempeño de entrenamiento, reserva, predicción de un paso y pronósticos de varios pasos."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Un AR(0) ajustado a una serie de media 3 pronostica 3 en los pasos futuros cuando el cálculo identifica esa media."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "Para comparar órdenes mantené el mismo tramo de datos y reservá un tramo final para verificar fuera del ajuste."
+        ]
+      ],
+      "references": [
+        [
+          "Oppenheim, Schafer y Buck · Procesamiento digital de señales",
+          "https://ocw.mit.edu/courses/res-6-dtsp-discrete-time-signal-processing/download/"
+        ],
+        [
+          "Kalman · A New Approach to Linear Filtering and Prediction Problems",
+          "https://www.cs.unc.edu/~welch/kalman/media/pdf/Kalman1960.pdf"
+        ]
+      ],
+      "fields": {
+        "order": "p indica cuántos retardos entran en el modelo. p=0 ajusta media y ruido.",
+        "method": "Elegí la estimación de AR. Al comparar varios órdenes se usa un intervalo común de entrenamiento."
+      }
+    },
+    {
+      "route": [
+        "random_model",
+        "fit"
+      ],
+      "id": "ma",
+      "title": "Ajustar un modelo MA",
+      "summary": "Estimá la dinámica de un registro y examiná qué explica el modelo.",
+      "when": {
+        "family": "ma"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "Un MA de orden q combina la innovación del instante con q innovaciones anteriores. El ajuste usa verosimilitud gaussiana condicional."
+        ],
+        [
+          "Parámetros de entrada",
+          "q es el número de retardos de la innovación incluidos. Cantidad de muestras al final que no participa del ajuste."
+        ],
+        [
+          "Procedimiento",
+          "Cargá un registro real. Elegí un orden o la comparación de órdenes. Revisá pronóstico, residuos y ajuste antes de reutilizar el modelo."
+        ],
+        [
+          "Resultados",
+          "El informe distingue desempeño de entrenamiento, reserva, predicción de un paso y pronósticos de varios pasos."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Para q=1, sólo se usa un ruido previo además de la innovación actual. Más allá del primer paso, la predicción de media estacionaria deja de depender del último residuo."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "Las innovaciones iniciales se toman nulas para el ajuste. Puede afectar modelos de alta memoria o registros cortos."
+        ]
+      ],
+      "references": [
+        [
+          "Oppenheim, Schafer y Buck · Procesamiento digital de señales",
+          "https://ocw.mit.edu/courses/res-6-dtsp-discrete-time-signal-processing/download/"
+        ],
+        [
+          "Kalman · A New Approach to Linear Filtering and Prediction Problems",
+          "https://www.cs.unc.edu/~welch/kalman/media/pdf/Kalman1960.pdf"
+        ]
+      ],
+      "fields": {
+        "ma_order": "q es el número de retardos de la innovación incluidos.",
+        "reserve": "Cantidad de muestras al final que no participa del ajuste."
+      }
+    },
+    {
+      "route": [
+        "random_model",
+        "fit"
+      ],
+      "id": "arma",
+      "title": "Ajustar un modelo ARMA",
+      "summary": "Estimá la dinámica de un registro y examiná qué explica el modelo.",
+      "when": {
+        "family": "arma"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "Combina retardos de la observación y de las innovaciones. Al comparar, q queda fijo y se varía p."
+        ],
+        [
+          "Parámetros de entrada",
+          "p es el número de retardos de la observación. q es el número de retardos de la innovación."
+        ],
+        [
+          "Procedimiento",
+          "Cargá un registro real. Elegí un orden o la comparación de órdenes. Revisá pronóstico, residuos y ajuste antes de reutilizar el modelo."
+        ],
+        [
+          "Resultados",
+          "El informe distingue desempeño de entrenamiento, reserva, predicción de un paso y pronósticos de varios pasos."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Un ARMA(1,1) produce una predicción de un paso a partir de un retardo de la señal y otro del residuo."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "Revisá los residuos y el error en la reserva. Un modelo con menor error de entrenamiento puede ser peor para pronósticos."
+        ]
+      ],
+      "references": [
+        [
+          "Oppenheim, Schafer y Buck · Procesamiento digital de señales",
+          "https://ocw.mit.edu/courses/res-6-dtsp-discrete-time-signal-processing/download/"
+        ],
+        [
+          "Kalman · A New Approach to Linear Filtering and Prediction Problems",
+          "https://www.cs.unc.edu/~welch/kalman/media/pdf/Kalman1960.pdf"
+        ]
+      ],
+      "fields": {
+        "order": "p es el número de retardos de la observación.",
+        "ma_order": "q es el número de retardos de la innovación."
+      }
+    },
+    {
+      "route": [
+        "random_model",
+        "fit"
+      ],
+      "id": "arima",
+      "title": "Ajustar un modelo ARIMA",
+      "summary": "Estimá la dinámica de un registro y examiná qué explica el modelo.",
+      "when": {
+        "family": "arima"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "Aplica d diferencias a la serie y ajusta ARMA a la serie diferenciada. El pronóstico se reconstruye en los niveles originales."
+        ],
+        [
+          "Parámetros de entrada",
+          "p es el orden AR después de diferenciar. q es el orden MA después de diferenciar. d es la cantidad de diferencias sucesivas."
+        ],
+        [
+          "Procedimiento",
+          "Cargá un registro real. Elegí un orden o la comparación de órdenes. Revisá pronóstico, residuos y ajuste antes de reutilizar el modelo."
+        ],
+        [
+          "Resultados",
+          "El informe distingue desempeño de entrenamiento, reserva, predicción de un paso y pronósticos de varios pasos."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Si x[n]=x[n−1]+e[n], la primera diferencia es e[n]. Un ARIMA(0,1,0) sin deriva da un pronóstico de nivel igual al último dato."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "Diferenciar elimina un dato por diferencia. El diagnóstico de residuos trabaja en el modelo ajustado y un valor p grande no prueba independencia."
+        ]
+      ],
+      "references": [
+        [
+          "Oppenheim, Schafer y Buck · Procesamiento digital de señales",
+          "https://ocw.mit.edu/courses/res-6-dtsp-discrete-time-signal-processing/download/"
+        ],
+        [
+          "Kalman · A New Approach to Linear Filtering and Prediction Problems",
+          "https://www.cs.unc.edu/~welch/kalman/media/pdf/Kalman1960.pdf"
+        ]
+      ],
+      "fields": {
+        "order": "p es el orden AR después de diferenciar.",
+        "ma_order": "q es el orden MA después de diferenciar.",
+        "differences": "d es la cantidad de diferencias sucesivas."
+      }
+    },
+    {
+      "route": [
+        "course_tools",
+        "analog"
+      ],
+      "id": "bessel-orden",
+      "title": "Bessel · Orden y frecuencia",
+      "summary": "Diseñá un prototipo Bessel analógico con orden conocido y una normalización explícita.",
+      "when": {
+        "method": "bessel_prototype"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "Bessel privilegia el retardo de grupo cerca de continua en el prototipo pasabajos. Con normalización por retardo τg(0)=1/Ωn. Por magnitud |H(jΩn)|=1/√2. La normalización por fase fija el punto medio de su transición de fase."
+        ],
+        [
+          "Parámetros de entrada",
+          "Orden del prototipo, entero de 1 a 25. Pasa y rechaza banda duplican el orden del denominador final. Frecuencia característica en rad/s. En filtros de banda es la inferior. Frecuencia superior en rad/s, mayor que la inferior. Elegí qué significa la frecuencia característica en el prototipo: Fase, Retardo o Magnitud."
+        ],
+        [
+          "Procedimiento",
+          "Elegí el tipo de filtro y la normalización. Ingresá las frecuencias angulares y el orden. Mirá el retardo de grupo junto al módulo."
+        ],
+        [
+          "Resultados",
+          "El resultado es H(s), su informe y sus respuestas. En las bandas transformadas, la normalización se aplica al prototipo."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Con pasabajos de orden 1, Ωn=1 rad/s y magnitud, H(s)=1/(s+1) y el módulo vale 1/√2 en 1 rad/s."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "El campo característico por orden no equivale a un par de bordes de tolerancia. Para requisitos de paso y rechazo usá Bessel por bandas."
+        ]
+      ],
+      "references": [
+        [
+          "SciPy · Normalizaciones del prototipo de Bessel",
+          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.bessel.html"
+        ]
+      ],
+      "fields": {
+        "bessel_order": "Orden del prototipo, entero de 1 a 25. Pasa y rechaza banda duplican el orden del denominador final.",
+        "bessel_low": "Frecuencia característica en rad/s. En filtros de banda es la inferior.",
+        "bessel_high": "Frecuencia superior en rad/s, mayor que la inferior.",
+        "bessel_norm": "Elegí qué significa la frecuencia característica en el prototipo: Fase, Retardo o Magnitud."
+      }
+    },
+    {
+      "route": [
+        "course_tools",
+        "analog"
+      ],
+      "id": "bessel",
+      "title": "Bessel · Bandas y tolerancias",
+      "summary": "Diseñá a partir de bordes y límites de amplitud en el dominio analógico.",
+      "when": {
+        "method": "bessel"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "Se evalúan los bordes sobre H(jΩ). En Bessel la ganancia y el escalado del prototipo deben hacer compatibles las dos restricciones, además de mantener el orden dentro del rango admitido."
+        ],
+        [
+          "Parámetros de entrada",
+          "Variación de amplitud permitida en paso, según la unidad seleccionada. Límite de amplitud permitido en rechazo, según la unidad seleccionada. Elegí amplitud o dB y mantené esa interpretación para las dos tolerancias."
+        ],
+        [
+          "Procedimiento",
+          "Elegí la banda y cargá sus bordes en rad/s. En una comparación, seleccioná cada familia para ver su respuesta y retardo."
+        ],
+        [
+          "Resultados",
+          "El resultado distingue las familias realizables para las especificaciones y muestra el filtro de cada diseño válido."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Un pasabajos con bordes en 1 y 10 rad/s deja una transición más amplia que con 1 y 1,2 rad/s. A igual tolerancia, la segunda especificación necesita más selectividad."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "Cumplir el módulo y tener retardo plano son objetivos diferentes. Una especificación demasiado exigente puede excluir Bessel del conjunto realizable."
+        ]
+      ],
+      "references": [
+        [
+          "SciPy · Normalizaciones del prototipo de Bessel",
+          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.bessel.html"
+        ],
+        [
+          "MIT · Diseño de filtros continuos",
+          "https://ocw.mit.edu/courses/2-161-signal-processing-continuous-and-discrete-fall-2008/pages/study-materials/"
+        ]
+      ],
+      "fields": {
+        "dp": "Variación de amplitud permitida en paso, según la unidad seleccionada.",
+        "ds": "Límite de amplitud permitido en rechazo, según la unidad seleccionada.",
+        "tolerance_units": "Elegí amplitud o dB y mantené esa interpretación para las dos tolerancias."
+      }
+    },
+    {
+      "route": [
+        "course_tools",
+        "analog"
+      ],
+      "id": "compare-rf",
+      "title": "Comparar familias con Bessel",
+      "summary": "Diseñá a partir de bordes y límites de amplitud en el dominio analógico.",
+      "when": {
+        "method": "compare_rf"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "Se evalúan los bordes sobre H(jΩ). En Bessel la ganancia y el escalado del prototipo deben hacer compatibles las dos restricciones, además de mantener el orden dentro del rango admitido."
+        ],
+        [
+          "Parámetros de entrada",
+          "Variación de amplitud permitida en paso, según la unidad seleccionada. Límite de amplitud permitido en rechazo, según la unidad seleccionada. Elegí amplitud o dB y mantené esa interpretación para las dos tolerancias."
+        ],
+        [
+          "Procedimiento",
+          "Elegí la banda y cargá sus bordes en rad/s. En una comparación, seleccioná cada familia para ver su respuesta y retardo."
+        ],
+        [
+          "Resultados",
+          "El resultado distingue las familias realizables para las especificaciones y muestra el filtro de cada diseño válido."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Un pasabajos con bordes en 1 y 10 rad/s deja una transición más amplia que con 1 y 1,2 rad/s. A igual tolerancia, la segunda especificación necesita más selectividad."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "Cumplir el módulo y tener retardo plano son objetivos diferentes. Una especificación demasiado exigente puede excluir Bessel del conjunto realizable."
+        ]
+      ],
+      "references": [
+        [
+          "SciPy · Normalizaciones del prototipo de Bessel",
+          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.bessel.html"
+        ],
+        [
+          "MIT · Diseño de filtros continuos",
+          "https://ocw.mit.edu/courses/2-161-signal-processing-continuous-and-discrete-fall-2008/pages/study-materials/"
+        ]
+      ],
+      "fields": {
+        "dp": "Variación de amplitud permitida en paso, según la unidad seleccionada.",
+        "ds": "Límite de amplitud permitido en rechazo, según la unidad seleccionada.",
+        "tolerance_units": "Elegí amplitud o dB y mantené esa interpretación para las dos tolerancias."
+      }
+    },
+    {
+      "route": [
+        "window_signal",
+        0
+      ],
+      "id": "boxcar",
+      "title": "Rectangular",
+      "summary": "Generá una secuencia finita de ventana y estudiá su espectro.",
+      "when": {
+        "kind": "boxcar"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "La ventana es 1 para sus L muestras. Su transformada tiene módulo |sin(Lω/2)/sin(ω/2)|, con valor L en cero."
+        ],
+        [
+          "Parámetros de entrada",
+          "L es la cantidad total de muestras. El último índice es n₀+L−1. Simétrica para conservar simetría al diseñar FIR. Periódica para ponderar un registro de DFT. Índice inicial entero del registro."
+        ],
+        [
+          "Procedimiento",
+          "Elegí la malla. Definí el índice inicial o centrá la ventana. Abrí el espectro para comparar su forma."
+        ],
+        [
+          "Resultados",
+          "La herramienta publica la secuencia y calcula ganancia coherente, ancho equivalente y otras métricas cuando son definibles."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Para L=8, el primer nulo positivo está en π/4."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "El lóbulo principal es angosto frente a ventanas suavizadas de igual largo. Sus lóbulos secundarios son más altos."
+        ]
+      ],
+      "references": [
+        [
+          "MIT · Diseño FIR por enventanado",
+          "https://ocw.mit.edu/courses/6-341-discrete-time-signal-processing-fall-2005/e3fd3fd602bd9a2c91b063ce4dc8607b_lec09.pdf"
+        ],
+        [
+          "SciPy · Ventanas para diseño y análisis",
+          "https://docs.scipy.org/doc/scipy/reference/signal.windows.html"
+        ]
+      ],
+      "fields": {
+        "length": "L es la cantidad total de muestras. El último índice es n₀+L−1.",
+        "grid_mode": "Simétrica para conservar simetría al diseñar FIR. Periódica para ponderar un registro de DFT.",
+        "origin": "Índice inicial entero del registro."
+      }
+    },
+    {
+      "route": [
+        "window_signal",
+        0
+      ],
+      "id": "hann",
+      "title": "Hann",
+      "summary": "Generá una secuencia finita de ventana y estudiá su espectro.",
+      "when": {
+        "kind": "hann"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "Para L>1 y malla simétrica, w[m]=0,5−0,5 cos(2πm/(L−1)). En periódica se usa L en el denominador."
+        ],
+        [
+          "Parámetros de entrada",
+          "L es la cantidad total de muestras. El último índice es n₀+L−1. Simétrica para conservar simetría al diseñar FIR. Periódica para ponderar un registro de DFT. Índice inicial entero del registro."
+        ],
+        [
+          "Procedimiento",
+          "Elegí la malla. Definí el índice inicial o centrá la ventana. Abrí el espectro para comparar su forma."
+        ],
+        [
+          "Resultados",
+          "La herramienta publica la secuencia y calcula ganancia coherente, ancho equivalente y otras métricas cuando son definibles."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Hann simétrica con L=3 da [0,1,0]."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "Una Hann muy corta puede ser degenerada. Elegí la malla según el objetivo."
+        ]
+      ],
+      "references": [
+        [
+          "MIT · Diseño FIR por enventanado",
+          "https://ocw.mit.edu/courses/6-341-discrete-time-signal-processing-fall-2005/e3fd3fd602bd9a2c91b063ce4dc8607b_lec09.pdf"
+        ],
+        [
+          "SciPy · Ventanas para diseño y análisis",
+          "https://docs.scipy.org/doc/scipy/reference/signal.windows.html"
+        ]
+      ],
+      "fields": {
+        "length": "L es la cantidad total de muestras. El último índice es n₀+L−1.",
+        "grid_mode": "Simétrica para conservar simetría al diseñar FIR. Periódica para ponderar un registro de DFT.",
+        "origin": "Índice inicial entero del registro."
+      }
+    },
+    {
+      "route": [
+        "window_signal",
+        0
+      ],
+      "id": "hamming",
+      "title": "Hamming",
+      "summary": "Generá una secuencia finita de ventana y estudiá su espectro.",
+      "when": {
+        "kind": "hamming"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "Para L>1, la Hamming simétrica usa w[m]=0,54−0,46 cos(2πm/(L−1))."
+        ],
+        [
+          "Parámetros de entrada",
+          "L es la cantidad total de muestras. El último índice es n₀+L−1. Simétrica para conservar simetría al diseñar FIR. Periódica para ponderar un registro de DFT. Índice inicial entero del registro."
+        ],
+        [
+          "Procedimiento",
+          "Elegí la malla. Definí el índice inicial o centrá la ventana. Abrí el espectro para comparar su forma."
+        ],
+        [
+          "Resultados",
+          "La herramienta publica la secuencia y calcula ganancia coherente, ancho equivalente y otras métricas cuando son definibles."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Hamming simétrica con L=3 da [0,08,1,0,08]."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "Sus extremos son distintos de cero. No confundas ganancia coherente con energía media."
+        ]
+      ],
+      "references": [
+        [
+          "MIT · Diseño FIR por enventanado",
+          "https://ocw.mit.edu/courses/6-341-discrete-time-signal-processing-fall-2005/e3fd3fd602bd9a2c91b063ce4dc8607b_lec09.pdf"
+        ],
+        [
+          "SciPy · Ventanas para diseño y análisis",
+          "https://docs.scipy.org/doc/scipy/reference/signal.windows.html"
+        ]
+      ],
+      "fields": {
+        "length": "L es la cantidad total de muestras. El último índice es n₀+L−1.",
+        "grid_mode": "Simétrica para conservar simetría al diseñar FIR. Periódica para ponderar un registro de DFT.",
+        "origin": "Índice inicial entero del registro."
+      }
+    },
+    {
+      "route": [
+        "window_signal",
+        0
+      ],
+      "id": "blackman",
+      "title": "Blackman",
+      "summary": "Generá una secuencia finita de ventana y estudiá su espectro.",
+      "when": {
+        "kind": "blackman"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "La ventana combina términos con coseno fundamental y segundo armónico. La simétrica estándar usa 0,42−0,5 cos(θ)+0,08 cos(2θ)."
+        ],
+        [
+          "Parámetros de entrada",
+          "L es la cantidad total de muestras. El último índice es n₀+L−1. Simétrica para conservar simetría al diseñar FIR. Periódica para ponderar un registro de DFT. Índice inicial entero del registro."
+        ],
+        [
+          "Procedimiento",
+          "Elegí la malla. Definí el índice inicial o centrá la ventana. Abrí el espectro para comparar su forma."
+        ],
+        [
+          "Resultados",
+          "La herramienta publica la secuencia y calcula ganancia coherente, ancho equivalente y otras métricas cuando son definibles."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Con L=3 y malla simétrica, w=[0,1,0]."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "A igual largo, bajar los lóbulos secundarios suele ensanchar el lóbulo principal."
+        ]
+      ],
+      "references": [
+        [
+          "MIT · Diseño FIR por enventanado",
+          "https://ocw.mit.edu/courses/6-341-discrete-time-signal-processing-fall-2005/e3fd3fd602bd9a2c91b063ce4dc8607b_lec09.pdf"
+        ],
+        [
+          "SciPy · Ventanas para diseño y análisis",
+          "https://docs.scipy.org/doc/scipy/reference/signal.windows.html"
+        ]
+      ],
+      "fields": {
+        "length": "L es la cantidad total de muestras. El último índice es n₀+L−1.",
+        "grid_mode": "Simétrica para conservar simetría al diseñar FIR. Periódica para ponderar un registro de DFT.",
+        "origin": "Índice inicial entero del registro."
+      }
+    },
+    {
+      "route": [
+        "window_signal",
+        0
+      ],
+      "id": "bartlett",
+      "title": "Bartlett",
+      "summary": "Generá una secuencia finita de ventana y estudiá su espectro.",
+      "when": {
+        "kind": "bartlett"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "La Bartlett simétrica recorre linealmente desde cero al centro y vuelve a cero."
+        ],
+        [
+          "Parámetros de entrada",
+          "L es la cantidad total de muestras. El último índice es n₀+L−1. Simétrica para conservar simetría al diseñar FIR. Periódica para ponderar un registro de DFT. Índice inicial entero del registro."
+        ],
+        [
+          "Procedimiento",
+          "Elegí la malla. Definí el índice inicial o centrá la ventana. Abrí el espectro para comparar su forma."
+        ],
+        [
+          "Resultados",
+          "La herramienta publica la secuencia y calcula ganancia coherente, ancho equivalente y otras métricas cuando son definibles."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Con L=5 las muestras sucesivas son 0 → 0,5 → 1 → 0,5 → 0."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "Para L par el centro geométrico cae entre dos muestras y el pico puede quedar por debajo de 1."
+        ]
+      ],
+      "references": [
+        [
+          "MIT · Diseño FIR por enventanado",
+          "https://ocw.mit.edu/courses/6-341-discrete-time-signal-processing-fall-2005/e3fd3fd602bd9a2c91b063ce4dc8607b_lec09.pdf"
+        ],
+        [
+          "SciPy · Ventanas para diseño y análisis",
+          "https://docs.scipy.org/doc/scipy/reference/signal.windows.html"
+        ]
+      ],
+      "fields": {
+        "length": "L es la cantidad total de muestras. El último índice es n₀+L−1.",
+        "grid_mode": "Simétrica para conservar simetría al diseñar FIR. Periódica para ponderar un registro de DFT.",
+        "origin": "Índice inicial entero del registro."
+      }
+    },
+    {
+      "route": [
+        "window_signal",
+        0
+      ],
+      "id": "kaiser",
+      "title": "Kaiser",
+      "summary": "Generá una secuencia finita de ventana y estudiá su espectro.",
+      "when": {
+        "kind": "kaiser"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "Ajusta la forma de la ventana con el cociente de funciones de Bessel modificadas I₀. Al aumentar β crece el suavizado de los extremos."
+        ],
+        [
+          "Parámetros de entrada",
+          "L es la cantidad total de muestras. El último índice es n₀+L−1. Simétrica para conservar simetría al diseñar FIR. Periódica para ponderar un registro de DFT. Índice inicial entero del registro. β no negativo. Controla el compromiso entre ancho principal y lóbulos."
+        ],
+        [
+          "Procedimiento",
+          "Elegí la malla. Definí el índice inicial o centrá la ventana. Abrí el espectro para comparar su forma."
+        ],
+        [
+          "Resultados",
+          "La herramienta publica la secuencia y calcula ganancia coherente, ancho equivalente y otras métricas cuando son definibles."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Con β=0, todos los coeficientes son 1."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "Elegí β ≥ 0. La atenuación y la anchura dependen de β y de L."
+        ]
+      ],
+      "references": [
+        [
+          "MIT · Diseño FIR por enventanado",
+          "https://ocw.mit.edu/courses/6-341-discrete-time-signal-processing-fall-2005/e3fd3fd602bd9a2c91b063ce4dc8607b_lec09.pdf"
+        ],
+        [
+          "SciPy · Ventanas para diseño y análisis",
+          "https://docs.scipy.org/doc/scipy/reference/signal.windows.html"
+        ]
+      ],
+      "fields": {
+        "length": "L es la cantidad total de muestras. El último índice es n₀+L−1.",
+        "grid_mode": "Simétrica para conservar simetría al diseñar FIR. Periódica para ponderar un registro de DFT.",
+        "origin": "Índice inicial entero del registro.",
+        "beta": "β no negativo. Controla el compromiso entre ancho principal y lóbulos."
+      }
+    },
+    {
+      "route": [
+        "window_signal",
+        0
+      ],
+      "id": "tukey",
+      "title": "Tukey",
+      "summary": "Generá una secuencia finita de ventana y estudiá su espectro.",
+      "when": {
+        "kind": "tukey"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "La fracción α indica qué parte del registro tiene bordes con forma de coseno."
+        ],
+        [
+          "Parámetros de entrada",
+          "L es la cantidad total de muestras. El último índice es n₀+L−1. Simétrica para conservar simetría al diseñar FIR. Periódica para ponderar un registro de DFT. Índice inicial entero del registro."
+        ],
+        [
+          "Procedimiento",
+          "Elegí la malla. Definí el índice inicial o centrá la ventana. Abrí el espectro para comparar su forma."
+        ],
+        [
+          "Resultados",
+          "La herramienta publica la secuencia y calcula ganancia coherente, ancho equivalente y otras métricas cuando son definibles."
+        ],
+        [
+          "Ejemplo reproducible",
+          "α=0 produce rectangular y α=1, Hann."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "α debe estar entre 0 y 1."
+        ]
+      ],
+      "references": [
+        [
+          "MIT · Diseño FIR por enventanado",
+          "https://ocw.mit.edu/courses/6-341-discrete-time-signal-processing-fall-2005/e3fd3fd602bd9a2c91b063ce4dc8607b_lec09.pdf"
+        ],
+        [
+          "SciPy · Ventanas para diseño y análisis",
+          "https://docs.scipy.org/doc/scipy/reference/signal.windows.html"
+        ]
+      ],
+      "fields": {
+        "length": "L es la cantidad total de muestras. El último índice es n₀+L−1.",
+        "grid_mode": "Simétrica para conservar simetría al diseñar FIR. Periódica para ponderar un registro de DFT.",
+        "origin": "Índice inicial entero del registro."
+      }
+    },
+    {
+      "route": [
+        "window_signal",
+        0
+      ],
+      "id": "flattop",
+      "title": "Flat Top",
+      "summary": "Generá una secuencia finita de ventana y estudiá su espectro.",
+      "when": {
+        "kind": "flattop"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "Una combinación de cosenos aplana la cima espectral para reducir la variación al estimar la amplitud de una línea entre bins."
+        ],
+        [
+          "Parámetros de entrada",
+          "L es la cantidad total de muestras. El último índice es n₀+L−1. Simétrica para conservar simetría al diseñar FIR. Periódica para ponderar un registro de DFT. Índice inicial entero del registro."
+        ],
+        [
+          "Procedimiento",
+          "Elegí la malla. Definí el índice inicial o centrá la ventana. Abrí el espectro para comparar su forma."
+        ],
+        [
+          "Resultados",
+          "La herramienta publica la secuencia y calcula ganancia coherente, ancho equivalente y otras métricas cuando son definibles."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Un tono que cae a medio bin suele perder menos amplitud con Flat Top que con rectangular si se compensa la ganancia coherente."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "El lóbulo principal ancho dificulta separar tonos cercanos. La compensación de ganancia debe aplicarla la herramienta posterior."
+        ]
+      ],
+      "references": [
+        [
+          "MIT · Diseño FIR por enventanado",
+          "https://ocw.mit.edu/courses/6-341-discrete-time-signal-processing-fall-2005/e3fd3fd602bd9a2c91b063ce4dc8607b_lec09.pdf"
+        ],
+        [
+          "SciPy · Ventanas para diseño y análisis",
+          "https://docs.scipy.org/doc/scipy/reference/signal.windows.html"
+        ]
+      ],
+      "fields": {
+        "length": "L es la cantidad total de muestras. El último índice es n₀+L−1.",
+        "grid_mode": "Simétrica para conservar simetría al diseñar FIR. Periódica para ponderar un registro de DFT.",
+        "origin": "Índice inicial entero del registro."
+      }
+    },
+    {
+      "route": [
+        "window_signal",
+        0
+      ],
+      "id": "nuttall",
+      "title": "Nuttall",
+      "summary": "Generá una secuencia finita de ventana y estudiá su espectro.",
+      "when": {
+        "kind": "nuttall"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "Usa una suma de cuatro términos de coseno para reducir lóbulos secundarios."
+        ],
+        [
+          "Parámetros de entrada",
+          "L es la cantidad total de muestras. El último índice es n₀+L−1. Simétrica para conservar simetría al diseñar FIR. Periódica para ponderar un registro de DFT. Índice inicial entero del registro."
+        ],
+        [
+          "Procedimiento",
+          "Elegí la malla. Definí el índice inicial o centrá la ventana. Abrí el espectro para comparar su forma."
+        ],
+        [
+          "Resultados",
+          "La herramienta publica la secuencia y calcula ganancia coherente, ancho equivalente y otras métricas cuando son definibles."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Compará una Nuttall y una rectangular de L=51. Una línea débil lejos de la principal queda menos expuesta a lóbulos secundarios de esta última con Nuttall."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "El lóbulo principal crece frente al de la rectangular de la misma longitud."
+        ]
+      ],
+      "references": [
+        [
+          "MIT · Diseño FIR por enventanado",
+          "https://ocw.mit.edu/courses/6-341-discrete-time-signal-processing-fall-2005/e3fd3fd602bd9a2c91b063ce4dc8607b_lec09.pdf"
+        ],
+        [
+          "SciPy · Ventanas para diseño y análisis",
+          "https://docs.scipy.org/doc/scipy/reference/signal.windows.html"
+        ]
+      ],
+      "fields": {
+        "length": "L es la cantidad total de muestras. El último índice es n₀+L−1.",
+        "grid_mode": "Simétrica para conservar simetría al diseñar FIR. Periódica para ponderar un registro de DFT.",
+        "origin": "Índice inicial entero del registro."
+      }
+    },
+    {
+      "route": [
+        "window_signal",
+        0
+      ],
+      "id": "dpss",
+      "title": "DPSS · Primer taper",
+      "summary": "Generá una secuencia finita de ventana y estudiá su espectro.",
+      "when": {
+        "kind": "dpss"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "El primer taper maximiza la energía concentrada dentro de la banda discreta especificada, sobre L muestras."
+        ],
+        [
+          "Parámetros de entrada",
+          "L es la cantidad total de muestras. El último índice es n₀+L−1. Simétrica para conservar simetría al diseñar FIR. Periódica para ponderar un registro de DFT. Índice inicial entero del registro."
+        ],
+        [
+          "Procedimiento",
+          "Elegí la malla. Definí el índice inicial o centrá la ventana. Abrí el espectro para comparar su forma."
+        ],
+        [
+          "Resultados",
+          "La herramienta publica la secuencia y calcula ganancia coherente, ancho equivalente y otras métricas cuando son definibles."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Con L=64 y NW=2,5 se define un semiancho W=2,5/64 ciclos por muestra."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "Para L>1 se requiere 0 < NW < L/2. El generador entrega el primer taper."
+        ]
+      ],
+      "references": [
+        [
+          "MIT · Diseño FIR por enventanado",
+          "https://ocw.mit.edu/courses/6-341-discrete-time-signal-processing-fall-2005/e3fd3fd602bd9a2c91b063ce4dc8607b_lec09.pdf"
+        ],
+        [
+          "SciPy · Ventanas para diseño y análisis",
+          "https://docs.scipy.org/doc/scipy/reference/signal.windows.html"
+        ]
+      ],
+      "fields": {
+        "length": "L es la cantidad total de muestras. El último índice es n₀+L−1.",
+        "grid_mode": "Simétrica para conservar simetría al diseñar FIR. Periódica para ponderar un registro de DFT.",
+        "origin": "Índice inicial entero del registro."
+      }
+    },
+    {
+      "route": [
+        "window_signal",
+        0
+      ],
+      "id": "chebwin",
+      "title": "Dolph–Chebyshev",
+      "summary": "Generá una secuencia finita de ventana y estudiá su espectro.",
+      "when": {
+        "kind": "chebwin"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "Se fija la atenuación de los lóbulos y la respuesta presenta ondulación de igual nivel en rechazo."
+        ],
+        [
+          "Parámetros de entrada",
+          "L es la cantidad total de muestras. El último índice es n₀+L−1. Simétrica para conservar simetría al diseñar FIR. Periódica para ponderar un registro de DFT. Índice inicial entero del registro."
+        ],
+        [
+          "Procedimiento",
+          "Elegí la malla. Definí el índice inicial o centrá la ventana. Abrí el espectro para comparar su forma."
+        ],
+        [
+          "Resultados",
+          "La herramienta publica la secuencia y calcula ganancia coherente, ancho equivalente y otras métricas cuando son definibles."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Con 90 dB, los máximos idealmente iguales de los lóbulos quedan 90 dB por debajo del máximo principal."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "Se admiten de 45 a 600 dB. La precisión finita limita el nivel que se puede leer en un gráfico."
+        ]
+      ],
+      "references": [
+        [
+          "MIT · Diseño FIR por enventanado",
+          "https://ocw.mit.edu/courses/6-341-discrete-time-signal-processing-fall-2005/e3fd3fd602bd9a2c91b063ce4dc8607b_lec09.pdf"
+        ],
+        [
+          "SciPy · Ventanas para diseño y análisis",
+          "https://docs.scipy.org/doc/scipy/reference/signal.windows.html"
+        ]
+      ],
+      "fields": {
+        "length": "L es la cantidad total de muestras. El último índice es n₀+L−1.",
+        "grid_mode": "Simétrica para conservar simetría al diseñar FIR. Periódica para ponderar un registro de DFT.",
+        "origin": "Índice inicial entero del registro."
+      }
+    }
+  ]
+}

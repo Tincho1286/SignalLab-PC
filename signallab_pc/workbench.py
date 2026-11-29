@@ -502,6 +502,18 @@ class WorkbenchWindow(ToolboxWindow):
             library=self.pages[key];library.topic_toggle.setChecked(True);library.search.setFocus()
     def open_library_example(self,example):
         from .library_actions import apply_example
+        from .workspaces import ROUTES
+        from PySide6.QtWidgets import QMessageBox
+
+        route = ROUTES[tuple(example['tool'])]
+        if route in self.pages:
+            result = QMessageBox.question(
+                self, 'Cargar datos del ejemplo',
+                'La herramienta ya está abierta. ¿Querés reemplazar sus datos de entrada con los del ejemplo?',
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No, QMessageBox.StandardButton.No,
+            )
+            if result != QMessageBox.StandardButton.Yes:
+                return
         apply_example(self,example)
     def show_function_help(self, article=None):
         origin = self.current_operation if self.category not in ('Inicio','Proyecto','Biblioteca') else None

@@ -13,7 +13,7 @@ from signallab_pc.probe_data import collect,readings
 from signallab_pc.result_comparison import compare,errors
 from signallab_pc.comparison_trace import capture,export_csv
 from signallab_pc.model import Signal
-from signallab_pc.visible_curve import visible_indices
+from signallab_pc.visible_curve import VisibleCurve, visible_indices
 
 
 class MeasurementMath(unittest.TestCase):
@@ -95,6 +95,22 @@ class MeasurementMath(unittest.TestCase):
         self.assertIn(43210,ids);self.assertIn(43211,ids);self.assertIn(80000,ids)
         close=visible_indices(x,y,x[43200],x[43220],budget=1000)
         self.assertEqual(close.tolist(),list(range(43199,43222)))
+
+    def test_adaptive_curves_start_at_the_source_limits_and_follow_zoom(self):
+        figure = Figure()
+        axis = figure.add_subplot()
+        frequencies = np.linspace(5e8, 1.5e9, 10001)
+        values = np.linspace(-20, -10, len(frequencies))
+        line = VisibleCurve(axis, frequencies, values).line
+        assert_allclose(line.get_xdata()[[0, -1]], frequencies[[0, -1]])
+        self.assertLessEqual(axis.get_ylim()[0], -20)
+        axis.set_xlim(frequencies[5000], frequencies[5010])
+        assert_allclose(line.get_xdata(), frequencies[4999:5012])
+
+        single_axis = figure.add_subplot(212)
+        single = VisibleCurve(single_axis, [2e9], [1]).line
+        self.assertEqual(single.get_marker(), 'o')
+        assert_allclose(single.get_data(), ([2e9], [1]))
 
     def test_theme_does_not_replace_colors_from_a_scalar_map(self):
         from matplotlib.backends.backend_agg import FigureCanvasAgg

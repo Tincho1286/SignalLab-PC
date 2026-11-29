@@ -93,6 +93,9 @@ class RandomModelPanel(QWidget):
         self.output=ResultView();self.selector=QComboBox();self.selector.setProperty('sessionTransient',True);result=QWidget();results=QVBoxLayout(result);results.setContentsMargins(0,0,0,0);results.addWidget(self.selector);results.addWidget(self.output,1);self.tabs.addTab(result,'Curvas y realizaciones')
         self.actions=SystemResultActions(window);self.actions.reuse.setText('Usar modelo en…');self.actions.export_button.setText('Exportar modelo…');box.addWidget(self.actions);self.actions.hide()
         self.selector.currentIndexChanged.connect(self.show_signal);self.tabs.currentChanged.connect(self.show_signal)
+        if action=='model':
+            from .operation_guides import bind_operation_help
+            bind_operation_help(('random_model','model'), self)
 
     def set_system(self,system,key=None):
         if self.action!='model' or system.domain!='digital' or system.advance:

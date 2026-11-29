@@ -48,6 +48,8 @@ class WindowSignalPanel(QWidget):
         self.output=ResultView();root.addWidget(self.output,2)
         from .window_spectrum_view import WindowSpectrumView
         self.spectrum_view=WindowSpectrumView();self.spectrum_index=self.output.views.addTab(self.spectrum_view,'Espectro de la ventana');self.output.views.setTabVisible(self.spectrum_index,False)
+        from .operation_guides import bind_operation_help
+        bind_operation_help(('window_signal', 0), self)
 
     def calculate(self):
         try:
