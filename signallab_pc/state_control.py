@@ -1,9 +1,12 @@
 """State feedback and verification of the algebraic Riccati solution."""
 
 from dataclasses import dataclass
+import warnings
 
 import numpy as np
 from scipy.linalg import cho_factor, cho_solve, solve_continuous_are, solve_discrete_are
+from scipy.optimize import linear_sum_assignment
+from scipy.signal import place_poles
 
 from .execution import ExecutionContext
 from .jobs import checkpoint
@@ -14,6 +17,7 @@ from .state_space import StateModel
 _EPS = np.finfo(float).eps
 _MAX_INPUTS = 64
 _RICCATI_TOL = 1e-10
+MAX_PLACEMENT_STATES = 32
 
 
 @dataclass(frozen=True, slots=True)
@@ -24,6 +28,20 @@ class LQRDesign:
     poles: np.ndarray
     riccati_residual: float
     stability_margin: float
+
+
+@dataclass(frozen=True, slots=True)
+class PlacementDesign:
+    gain: np.ndarray
+    realization: StateModel
+    requested_poles: np.ndarray
+    poles: np.ndarray
+    pole_residual: float
+    rank_ratio: float
+    stability_margin: float
+    method: str
+    iterations: int | None
+    observer: bool
 
 
 def _scale(matrix):
@@ -123,3 +141,97 @@ def design_lqr(model: StateModel, q, r, *, context: ExecutionContext | None = No
         return LQRDesign(K, P, closed, poles, residual, margin)
 
     return ctx.run(calculate, work_bytes=4096+512*(dimension**2 + model.outputs*(n+m)))
+
+
+def _reachable_basis(a, b):
+    blocks=[b]
+    for _ in range(1,len(a)):
+        checkpoint()
+        blocks.append(a@blocks[-1])
+    return np.concatenate(blocks,axis=1)
+
+
+def _ackermann(a, basis, poles):
+    coefficients=np.poly(poles).real
+    identity=np.eye(len(a))
+    polynomial=identity
+    for coefficient in coefficients[1:]:
+        polynomial=a@polynomial+coefficient*identity
+    selector=identity[-1]
+    return np.linalg.solve(basis.T,selector)[None,:]@polynomial
+
+
+def design_placement(model: StateModel, poles, *, observer=False, context: ExecutionContext | None = None):
+    """Assign poles to a real plant or to the error dynamics of a full-order observer."""
+    if not isinstance(model,StateModel) or type(observer) is not bool:
+        raise TypeError('Se requiere un modelo y un modo de diseño válido.')
+    n,m,p=model.states,model.inputs,model.outputs
+    if not 1<=n<=MAX_PLACEMENT_STATES or max(m,p)>_MAX_INPUTS:
+        raise ResourceLimitError(f'La asignación admite de 1 a {MAX_PLACEMENT_STATES} estados y hasta {_MAX_INPUTS} canales por lado.')
+    targets=np.asarray(poles,dtype=complex)
+    if targets.shape!=(n,) or not np.isfinite(targets).all():
+        raise ValueError(f'Ingresá {n} polos objetivo finitos.')
+    targets=targets.copy()
+    if sorted(targets[targets.imag>0],key=lambda pole:(pole.real,pole.imag))!=sorted(
+            targets[targets.imag<0].conj(),key=lambda pole:(pole.real,pole.imag)):
+        raise ValueError('Los polos complejos deben ingresarse en pares conjugados para una ganancia real.')
+    if any(np.any(matrix.imag) for matrix in (model.A,model.B,model.C,model.D)):
+        raise ValueError('El perfil de asignación y observación requiere matrices reales.')
+    ctx=context if context is not None else ExecutionContext()
+
+    def calculate():
+        plant_a=model.A.real
+        a_original=plant_a.T if observer else plant_a
+        channels=model.C.real.T if observer else model.B.real
+        scale=max(_scale(a_original),_scale(targets)) or 1.
+        coupling_scale=_scale(channels)
+        rank_error=('La observabilidad completa' if observer else 'La controlabilidad completa')+' no se puede acreditar con las escalas de este modelo.'
+        if not coupling_scale:
+            raise ValueError(rank_error)
+        a,b,wanted=a_original/scale,channels/coupling_scale,targets/scale
+        basis=_reachable_basis(a,b)
+        singular=np.linalg.svd(basis,compute_uv=False)
+        ratio=float(singular[-1]/singular[0])
+        if ratio<=32*max(basis.shape)*_EPS:
+            raise ValueError(rank_error)
+        checkpoint(.25)
+        if b.shape[1]==1 and len(np.unique(wanted))<n:
+            normalized=_ackermann(a,basis,wanted)
+            method,iterations='ackermann',None
+        else:
+            try:
+                with warnings.catch_warnings():
+                    warnings.simplefilter('error',UserWarning)
+                    placed=place_poles(a,b,wanted,rtol=1e-6,maxiter=100)
+            except (ValueError,UserWarning,np.linalg.LinAlgError) as error:
+                raise ValueError('No se pudo acreditar la asignación. Revisá la multiplicidad de los polos y el rango de los canales.') from error
+            normalized=placed.gain_matrix
+            method,iterations='yang-tits',int(placed.nb_iter) if np.isfinite(placed.nb_iter) else None
+        with np.errstate(over='ignore',under='ignore',divide='ignore',invalid='ignore'):
+            gain=normalized/coupling_scale*scale if coupling_scale>=scale else normalized*scale/coupling_scale
+            if not np.isfinite(gain).all():
+                raise FloatingPointError('La ganancia requerida excede el rango numérico.')
+            if observer:
+                gain=gain.T
+                closed=plant_a-gain@model.C.real
+                realization=StateModel(closed,np.column_stack((model.B-gain@model.D,gain)),
+                                       np.eye(n),np.zeros((n,m+p)),model.dt,model.name+' · observador')
+            else:
+                closed=plant_a-model.B.real@gain
+                realization=StateModel(closed,model.B,model.C-model.D@gain,model.D,model.dt,model.name+' · realimentado')
+        achieved=np.linalg.eigvals(realization.A/scale)
+        difference=abs(wanted[:,None]-achieved[None,:])
+        _,order=linear_sum_assignment(difference)
+        assigned=achieved[order]*scale
+        error=float(np.max(difference[np.arange(n),order]))
+        if not np.isfinite(assigned).all() or error>1e-7:
+            raise ValueError('Los polos calculados no reproducen los objetivos con la precisión de este perfil.')
+        margin=float(np.min(-assigned.real if model.dt is None else 1-abs(assigned)))
+        if not np.isfinite(margin):
+            raise FloatingPointError('El margen de estabilidad excede el rango numérico.')
+        checkpoint(.95)
+        return PlacementDesign(gain,realization,targets,assigned,error,ratio,margin,method,iterations,observer)
+
+    size=n*n*(m+p+1)+n*(m+p)+m*p
+    ensure_working_set(size,live_arrays=12)
+    return ctx.run(calculate,work_bytes=4096+192*size)

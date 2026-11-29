@@ -6,8 +6,8 @@
 | WP-01 | Simulación MIMO ZOH y FOH integrada con el estado físico y el reloj. | [Simulación e interoperabilidad](STATE_MODELS.md#simulación-mimo-con-entradas-registradas). Las interconexiones multitasa y los demostradores acumulativos siguen en desarrollo. |
 | WP-02 | Compilador inicial para un dominio y un reloj comunes. | [Simulación de diagramas](REALIZATION_SIMULATION.md). Pendientes el perfil multitasa y la extensión de bloques y puertos. |
 | WP-03 | Vistas de Nyquist y Nichols, retardo al cruce y refinamiento de cruces agrupados. | [Análisis de lazo](LTI_FREQUENCY.md). Pendientes las métricas temporales y la calificación acumulativa. |
-| WP-04 | Diseño LQR en continuo y discreto. | [Regulador LQR](STATE_MODELS.md#regulador-lqr). Pendientes la asignación de polos, los observadores, el lugar de raíces y el análisis de sensibilidad y robustez. |
-| WP-05 | PBH, FOH, diseño LQR y valores singulares de la respuesta MIMO. | [Modelos de estado](STATE_MODELS.md). Pendientes la paridad de CLI para los valores singulares y la evaluación de reducción. |
+| WP-04 | LQR, asignación de polos y observador nominal continuo y discreto. | [Diseño de control y observación](STATE_MODELS.md#asignación-de-polos-y-observador). Pendientes el lugar de raíces y el análisis de sensibilidad y robustez. |
+| WP-05 | PBH, FOH, diseño LQR y asignación de polos, observadores y valores singulares de la respuesta MIMO. | [Modelos de estado](STATE_MODELS.md). Pendientes la paridad de CLI para los valores singulares y la evaluación de reducción. |
 | WP-06 | Primer recorrido validado en Windows. | [Álgebra lineal numérica](NUMERICAL_LINEAR_ALGEBRA.md). Incluye factorizaciones, diagnósticos, sistemas, ajuste, autovalores y espacio nulo. Pendiente la calificación acumulativa. |
 | WP-07–08 | Derivación, cuadratura y ecuaciones numéricas validadas inicialmente en Windows. | [Métodos numéricos](NUMERICAL_METHODS.md). Pendientes los incrementos simbólicos de CAS y la calificación acumulativa. |
 | WP-09 | Interpolación y ajuste probados inicialmente en Windows. | [Interpolación](INTERPOLATION.md). |

@@ -33,7 +33,7 @@ def _execute(args, context):
 
 
 def main(argv):
-    parser = ArgumentParser(prog='signallab-pc state', description='Análisis, simulación, discretización y diseño LQR.')
+    parser = ArgumentParser(prog='signallab-pc state', description='Análisis, simulación, discretización y diseño de control y observadores.')
     parser.add_argument('--request', type=Path, required=True, help='Solicitud JSON de esquema 1.')
     parser.add_argument('--session', type=Path, required=True, help='Sesión o proyecto con el modelo de estado.')
     parser.add_argument('--record', required=True, help='Identificador del modelo dentro de la sesión.')

@@ -137,7 +137,7 @@ class StateSpacePanel(QWidget):
             self.diagnostics=StateDiagnostics();self.result_tabs.addTab(self.diagnostics,'Controlabilidad / observabilidad')
             self.coordinate_study=StateStudy(window,'coordinates');self.result_tabs.addTab(self.coordinate_study,'Coordenadas')
             self.equilibrium_study=StateStudy(window,'equilibrium');self.result_tabs.addTab(self.equilibrium_study,'Equilibrio')
-            self.control_design=StateControlPanel(window);self.result_tabs.addTab(self.control_design,'Diseño LQR')
+            self.control_design=StateControlPanel(window);self.result_tabs.addTab(self.control_design,'Control y observación')
         self.report.setPlainText('Completá el modelo y presioná '+labels[action]+'. Los resultados se guardan en la biblioteca.')
         empty=self.figure.add_subplot(111);empty.set_axis_off();empty.text(.5,.5,'El resultado aparecerá aquí',ha='center',va='center',color='#91a0b5',transform=empty.transAxes)
         tracked=[self.domain,self.step,*self.fields.values()]

@@ -3,11 +3,13 @@
 from dataclasses import dataclass
 import math
 
+import numpy as np
+
 from .execution import ExecutionContext
 from .matrix_document import decode_pairs, encode_pairs, finite_matrix
 from .operation_provenance import content_digest, encoded_digest, settings_digest
 from .result_journal import snapshot
-from .state_control import LQRDesign, design_lqr
+from .state_control import LQRDesign, MAX_PLACEMENT_STATES, PlacementDesign, design_lqr, design_placement
 from .state_modes import MAX_PBH_STATES
 from .state_space import DISCRETIZATION_METHODS, StateModel
 
@@ -24,8 +26,19 @@ class StateRequest:
     method: str | None = None
     q: tuple[tuple[complex, ...], ...] | None = None
     r: tuple[tuple[complex, ...], ...] | None = None
+    poles: tuple[complex, ...] | None = None
 
     def __post_init__(self):
+        if self.operation in ('place','observer') and all(value is None for value in (self.period_s,self.method,self.q,self.r)):
+            if self.poles is None or not 1<=len(self.poles)<=MAX_PLACEMENT_STATES:
+                raise ValueError(f'Ingresá hasta {MAX_PLACEMENT_STATES} polos objetivo.')
+            values=tuple(complex(value) for value in self.poles)
+            if not np.isfinite(values).all():
+                raise ValueError('Los polos objetivo deben ser finitos.')
+            object.__setattr__(self,'poles',values)
+            return
+        if self.poles is not None:
+            raise ValueError('Los polos objetivo corresponden a la asignación o al observador.')
         if self.operation == 'lqr' and self.period_s is None and self.method is None:
             object.__setattr__(self, 'q', _weights(self.q, 'Q'))
             object.__setattr__(self, 'r', _weights(self.r, 'R'))
@@ -51,16 +64,19 @@ class StateRequest:
             document.update(period_s=self.period_s, method=self.method)
         if self.operation == 'lqr':
             document.update(q=encode_pairs(self.q), r=encode_pairs(self.r))
+        if self.operation in ('place','observer'):
+            document['poles']=encode_pairs([self.poles])[0]
         return document
 
     @classmethod
     def from_document(cls, document):
         if (not isinstance(document, dict) or type(document.get('schema')) is not int
                 or document['schema'] != 1
-                or document.keys() - {'schema', 'operation', 'period_s', 'method', 'q', 'r'}):
+                or document.keys() - {'schema', 'operation', 'period_s', 'method', 'q', 'r', 'poles'}):
             raise ValueError('La solicitud de estados requiere el esquema 1.')
         matrices = {name: decode_pairs(document[name], MAX_PBH_STATES) for name in ('q','r') if name in document}
-        request = cls(document.get('operation'), document.get('period_s'), document.get('method'), **matrices)
+        poles=decode_pairs([document['poles']],MAX_PLACEMENT_STATES)[0] if 'poles' in document else None
+        request = cls(document.get('operation'), document.get('period_s'), document.get('method'), **matrices,poles=poles)
         if request.document().keys() != document.keys():
             raise ValueError('La solicitud debe incluir los campos de la operación seleccionada.')
         return request
@@ -71,12 +87,14 @@ class StateExecution:
     request: StateRequest
     model: StateModel
     model_sha256: str
-    result: dict | StateModel | LQRDesign
+    result: dict | StateModel | LQRDesign | PlacementDesign
     result_sha256: str
 
 
 def _typed_output(result):
-    return result.closed_loop if isinstance(result, LQRDesign) else result if isinstance(result, StateModel) else None
+    if isinstance(result,LQRDesign):return result.closed_loop
+    if isinstance(result,PlacementDesign):return result.realization
+    return result if isinstance(result, StateModel) else None
 
 
 def _diagnostics(result, model_digest):
@@ -84,6 +102,10 @@ def _diagnostics(result, model_digest):
         result = {'gain': result.gain, 'cost_to_go': result.cost_to_go, 'poles': result.poles,
                   'riccati_residual': result.riccati_residual, 'stability_margin': result.stability_margin,
                   'closed_loop_sha256': model_digest}
+    if isinstance(result,PlacementDesign):
+        result={'gain':result.gain,'poles':result.poles,'target_poles':result.requested_poles,
+                'pole_residual':result.pole_residual,'rank_ratio':result.rank_ratio,'stability_margin':result.stability_margin,
+                'method':result.method,'iterations':result.iterations,'observer':result.observer,'realization_sha256':model_digest}
     return None if isinstance(result, StateModel) else snapshot(result, None)
 
 
@@ -101,11 +123,12 @@ def run_state(model, request: StateRequest, *, context=None):
     ctx = context if context is not None else ExecutionContext()
     n, m, p = model.states, model.inputs, model.outputs
     entries = n*n + n*(m+p) + m*p
-    if request.operation == 'lqr':
+    if request.operation in ('lqr','place','observer'):
         with ctx.reserve(4096+128*entries):
             source = StateModel(model.A, model.B, model.C, model.D, model.dt, model.name)
             model_digest = content_digest(source, ctx.checkpoint)
-        result = design_lqr(source, request.q, request.r, context=ctx)
+        result=(design_lqr(source,request.q,request.r,context=ctx) if request.operation=='lqr'
+                else design_placement(source,request.poles,observer=request.operation=='observer',context=ctx))
         result_digest, *_ = _result_proof(result, ctx)
         return StateExecution(request, source, model_digest, result, result_digest)
     if request.operation == 'analysis':
@@ -133,7 +156,8 @@ def store_state(project, execution: StateExecution, *, model_id=None, source_par
     if result_digest != execution.result_sha256:
         raise ValueError('El resultado cambió después del cálculo.')
     operation = {'analysis': 'Análisis de estados', 'discretize': 'Discretización',
-                 'lqr': 'Diseño de regulador LQR'}[execution.request.operation]
+                 'lqr': 'Diseño de regulador LQR','place':'Asignación de polos',
+                 'observer':'Diseño de observador'}[execution.request.operation]
     if execution.request.method is not None:
         operation += ' ' + execution.request.method
     source_digest = execution.model_sha256
