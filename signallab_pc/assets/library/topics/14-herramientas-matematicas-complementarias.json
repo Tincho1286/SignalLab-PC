@@ -54,6 +54,16 @@
         ["Laplace y Poisson", "Poisson resuelve Δu=f. En Laplace se usa f=0. El operador de diferencias finitas se diagonaliza con una transformada seno. El residuo mide el ajuste a la ecuación de la malla. Para estimar error de discretización, compará mallas sucesivamente más finas."],
         ["Cómo leer los gráficos", "En evolución hay un mapa de x y t y un perfil espacial por instante guardado. El paso temporal se aplica incluso si guardás solamente algunos cuadros. En campos estacionarios, el mapa usa x e y."]
       ]
+    },
+    {
+      "key": ["numerical_interpolation", 0],
+      "blocks": [
+        ["Qué podés hacer", "Obtené una curva por interpolación o ajustá un polinomio con mínimo residuo cuadrático."],
+        ["Cómo cargar datos", "Usá una fila por observación, con x real en la primera columna e y en la segunda. Los nodos deben ser distintos y en orden creciente. PCHIP exige y real para conservar monotonicidad."],
+        ["Métodos y diagnóstico", "Lineal une los nodos con segmentos. Newton y Lagrange baricéntrico representan el mismo polinomio global. Spline cúbico y PCHIP son interpoladores por tramos. El ajuste polinómico minimiza el residuo en los datos y admite penalizar los coeficientes no constantes. El residuo indica el error en los nodos, no entre ellos."],
+        ["Fuera del intervalo", "La extrapolación se activa de forma expresa y se dibuja con línea entrecortada. Su validez depende del modelo y puede ser sensible al método. Para reconstrucción limitada en banda se requiere un modelo de muestreo y un método apropiado para esa hipótesis."],
+        ["Ejemplo", "Los pares (0,0), (1,1), (2,4), (3,9), (4,16) provienen de y=x². Los polinomios interpoladores reproducen esos valores y x² entre ellos. El ajuste de grado dos con penalización cero reproduce el mismo polinomio."]
+      ]
     }
   ],
   "guides": [
@@ -106,6 +116,16 @@
         ["Cuadros", "Guardar cada k pasos reduce el registro. El integrador usa todos los pasos."]
       ],
       "reading": "En evolución revisá la relación de estabilidad y compará perfiles. En Poisson y Laplace compará el residuo con un refinamiento de malla."
+    },
+    {
+      "key": ["numerical_interpolation", 0],
+      "flow": ["Pares x, y", "Elegir curva", "Valores y residuo"],
+      "parameters": [
+        ["Nodos", "Cargá los valores de x ordenados de menor a mayor."],
+        ["Evaluación", "Desde y hasta vacíos usan el intervalo de los nodos."],
+        ["Grado", "Sólo para ajuste. Debe ser menor que la cantidad de nodos."]
+      ],
+      "reading": "Compará la curva con los nodos y con otro método. La extrapolación se informa explícitamente."
     }
   ]
 }

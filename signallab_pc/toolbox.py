@@ -762,6 +762,9 @@ class ToolPage(QWidget):
         if kind=='numerical_field':
             from .pde_panel import FieldPanel
             self.panel=FieldPanel(window);root.addWidget(self.panel);return
+        if kind=='numerical_interpolation':
+            from .interpolation_panel import InterpolationPanel
+            self.panel=InterpolationPanel(window);root.addWidget(self.panel);return
         if kind=='signal_editor':
             from .signal_editor_panel import SignalEditorPanel
             self.panel=SignalEditorPanel(window);root.addWidget(self.panel);return

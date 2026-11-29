@@ -32,7 +32,8 @@ GROUPS={
  ('Operación', [('Transformada directa e inversa',('transform_lab','laplace')),('Resolver ecuación diferencial',('symbolic',4)),('Resolver ecuación en diferencias',('difference_equation',0))])]),
 'numerical':('Transformadas','Métodos numéricos','laplace',[
  ('Operación', [('Álgebra lineal',('numerical_matrix',0)),('Derivar e integrar',('numerical_methods','calculus')),
-                ('Resolver ecuaciones',('numerical_methods','roots')),('Integrar una EDO',('numerical_ode',0)),
+                ('Resolver ecuaciones',('numerical_methods','roots')),('Interpolar y ajustar',('numerical_interpolation',0)),
+                ('Integrar una EDO',('numerical_ode',0)),
                 ('Resolver una EDP',('numerical_field',0))])]),
 'random':('Aleatorias','Realizaciones y estadística','random',[
  ('Operación', [('Generar realización',('random','generate')),('Estadísticas e histograma',('random','statistics')),('Correlación y covarianza',('random_correlation',0)),('Modelo AR / MA / ARMA',('random_model','model')),('Estimar modelo temporal',('random_model','fit'))]),

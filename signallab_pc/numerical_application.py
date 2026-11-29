@@ -8,6 +8,7 @@ import numpy as np
 from .execution import ExecutionContext
 from .numeric_formula import MAX_FORMULA_LENGTH, compile_numeric_formula
 from .numerical_calculus import DERIVATIVE_KINDS, MAX_AXES, differentiate, integrate_numeric
+from .numerical_interpolation import MAX_INTERPOLATION_NODES, MAX_INTERPOLATION_POINTS, interpolate_samples
 from .numerical_pde import MAX_POISSON_AXIS, MAX_SPACE_NODES, FieldEvolution, evolve_field, solve_poisson
 from .numerical_roots import solve_scalar_root, solve_system_root
 from .operation_provenance import encoded_digest, settings_digest
@@ -21,6 +22,7 @@ _SETTINGS = {
     'system': {'initial','jacobian','xtol','ftol','max_evaluations'},
     'field': {'length','width','height','nodes','nodes_y','coefficient','dt','steps',
               'boundary','boundary_values','record_every'},
+    'interpolate': {'nodes','samples','start','stop','count','extrapolate','degree','penalty'},
 }
 _ROOT_REASONS = {
     'residual': 'Residuo dentro de tolerancia.',
@@ -34,7 +36,7 @@ _ROOT_REASONS = {
 }
 
 
-def _freeze(value, depth=0):
+def _freeze(value, depth=0, limit=MAX_AXES):
     if type(value) in (str,int,float):
         if isinstance(value,str) and len(value) > MAX_FORMULA_LENGTH:
             raise ValueError('Una opción de texto supera la longitud admitida.')
@@ -43,7 +45,7 @@ def _freeze(value, depth=0):
         if type(value) is int and value.bit_length() > 64:
             raise ValueError('Una opción entera excede el rango admitido.')
         return value
-    if type(value) in (tuple,list) and depth < 2 and len(value) <= MAX_AXES:
+    if type(value) in (tuple,list) and depth < 2 and len(value) <= limit:
         return tuple(_freeze(item,depth+1) for item in value)
     raise ValueError('Una opción tiene dimensiones o tipo no admitidos.')
 
@@ -71,7 +73,8 @@ class NumericalRequest:
         if (not isinstance(self.operation,str) or self.operation not in _SETTINGS
                 or not isinstance(self.method,str) or not self.method or len(self.method)>32):
             raise ValueError('La solicitud requiere una operación y un método.')
-        if (not isinstance(self.expressions,(tuple,list)) or not 1 <= len(self.expressions) <= MAX_AXES
+        minimum = 0 if self.operation=='interpolate' else 1
+        if (not isinstance(self.expressions,(tuple,list)) or not minimum <= len(self.expressions) <= MAX_AXES
                 or any(not isinstance(expr,str) or not expr.strip() or len(expr)>MAX_FORMULA_LENGTH
                        for expr in self.expressions)):
             raise ValueError('Ingresá una o más expresiones matemáticas de longitud válida.')
@@ -79,7 +82,14 @@ class NumericalRequest:
         if len(settings) != len(self.settings) or settings.keys() - _SETTINGS[self.operation]:
             raise ValueError('Una opción está duplicada o no corresponde a la operación.')
         object.__setattr__(self,'expressions',tuple(self.expressions))
-        object.__setattr__(self,'settings',tuple(sorted((key,_freeze(value)) for key,value in settings.items())))
+        frozen={}
+        for key,value in settings.items():
+            if key=='extrapolate' and type(value) is bool:
+                frozen[key]=value
+            else:
+                limit=MAX_INTERPOLATION_NODES if self.operation=='interpolate' and key in ('nodes','samples') else MAX_AXES
+                frozen[key]=_freeze(value,limit=limit)
+        object.__setattr__(self,'settings',tuple(sorted(frozen.items())))
 
     def document(self):
         return {'schema':1,'operation':self.operation,'method':self.method,'expressions':list(self.expressions),
@@ -106,6 +116,8 @@ def _calculate(request, options, ctx):
     operation, method = request.operation,request.method
     if operation == 'field':
         return _field(request,options,ctx)
+    if operation == 'interpolate':
+        return _interpolate(request,options,ctx)
     if operation == 'root':
         if len(request.expressions) != 1:
             raise ValueError('La búsqueda escalar requiere una expresión.')
@@ -192,7 +204,35 @@ def _field(request,options,ctx):
     return solve_poisson(*fields,context=ctx,**options)
 
 
+def _interpolate(request,options,ctx):
+    if request.expressions:
+        raise ValueError('La interpolación recibe pares de nodo y muestra.')
+    nodes=options.pop('nodes')
+    pairs=options.pop('samples')
+    if (not isinstance(nodes,tuple) or not isinstance(pairs,tuple) or len(nodes)!=len(pairs) or len(nodes)<2
+            or any(not isinstance(pair,tuple) or len(pair)!=2 or any(type(part) not in (int,float) for part in pair)
+                   for pair in pairs)):
+        raise ValueError('Cargá nodos reales y pares [real, imaginaria] para sus muestras.')
+    count=options.pop('count',501)
+    start,stop=float(options.pop('start',nodes[0])),float(options.pop('stop',nodes[-1]))
+    if type(count) is not int or not 2<=count<=MAX_INTERPOLATION_POINTS or not all(map(math.isfinite,(start,stop,stop-start))) or start>=stop:
+        raise ValueError('La cuadrícula requiere un intervalo creciente y entre 2 y 100.000 puntos.')
+    q=np.linspace(start,stop,count)
+    if np.any(np.diff(q)<=0):
+        raise ValueError('El intervalo no permite distinguir las consultas con esta precisión.')
+    return interpolate_samples(nodes,tuple(complex(*pair) for pair in pairs),q,
+                               method=request.method,context=ctx,**options)
+
+
 def _summary(result, operation):
+    if operation=='interpolate':
+        lines=['Aproximación polinómica' if result.method=='polynomial' else 'Interpolación de datos',
+               'Residuo máximo en los nodos · '+number(result.node_residual),
+               'Razón entre separaciones mínima y máxima · '+number(result.node_spacing_ratio),
+               f'Puntos fuera del intervalo · {np.count_nonzero(result.extrapolated)}']
+        if result.condition is not None:
+            lines.append('Condición del ajuste · '+number(result.condition))
+        return '\n\n'.join(lines+list(result.warnings))
     if operation=='field':
         if isinstance(result,FieldEvolution):
             lines=[f'Campo de {result.equation}',f'Nodos espaciales · {len(result.space)}',
@@ -231,7 +271,7 @@ def run_numerical(request, *, context=None):
     result = _calculate(request,dict(request.settings),ctx)
     request_doc = request.document()
     entries = (result.coordinates.size if request.operation in ('root','system')
-               else result.values.size if request.operation=='field' else 256)
+               else result.values.size if request.operation in ('field','interpolate') else 256)
     with ctx.reserve(4096+384*entries):
         document = {'schema':1,'kind':'numerical-method','request':request_doc,
                     'request_sha256':settings_digest(request_doc),'result':snapshot(result,None),

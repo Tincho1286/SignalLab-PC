@@ -1,0 +1,167 @@
+{
+  "version": 1,
+  "guides": [
+    {
+      "route": [
+        "numerical_interpolation",
+        0
+      ],
+      "id": "linear",
+      "title": "Lineal por tramos",
+      "summary": "Une puntos consecutivos por segmentos. En modo extrapolación continúa la pendiente del primer o último segmento.",
+      "when": {
+        "method": "linear"
+      },
+      "blocks": [
+        [
+          "Fundamento y alcance",
+          "Une puntos consecutivos por segmentos. En modo extrapolación continúa la pendiente del primer o último segmento."
+        ]
+      ],
+      "references": [
+        [
+          "SciPy · Interpolación",
+          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.interpolate.BarycentricInterpolator.html"
+        ]
+      ],
+      "fields": {
+        "data": "Dos columnas, con nodos reales crecientes y una observación por fila."
+      }
+    },
+    {
+      "route": [
+        "numerical_interpolation",
+        0
+      ],
+      "id": "barycentric",
+      "title": "Lagrange baricéntrico",
+      "summary": "Evalúa un polinomio global en forma baricéntrica. La estabilidad de la evaluación depende de la distribución de nodos y del grado.",
+      "when": {
+        "method": "barycentric"
+      },
+      "blocks": [
+        [
+          "Fundamento y alcance",
+          "Evalúa un polinomio global en forma baricéntrica. La estabilidad de la evaluación depende de la distribución de nodos y del grado."
+        ]
+      ],
+      "references": [
+        [
+          "SciPy · Interpolación",
+          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.interpolate.BarycentricInterpolator.html"
+        ]
+      ],
+      "fields": {
+        "data": "Dos columnas, con nodos reales crecientes y una observación por fila."
+      }
+    },
+    {
+      "route": [
+        "numerical_interpolation",
+        0
+      ],
+      "id": "newton",
+      "title": "Newton por diferencias divididas",
+      "summary": "Construye los coeficientes del polinomio global mediante diferencias divididas. Se muestran en la coordenada reescalada.",
+      "when": {
+        "method": "newton"
+      },
+      "blocks": [
+        [
+          "Fundamento y alcance",
+          "Construye los coeficientes del polinomio global mediante diferencias divididas. Se muestran en la coordenada reescalada."
+        ]
+      ],
+      "references": [
+        [
+          "SciPy · Interpolación",
+          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.interpolate.BarycentricInterpolator.html"
+        ]
+      ],
+      "fields": {
+        "data": "Dos columnas, con nodos reales crecientes y una observación por fila."
+      }
+    },
+    {
+      "route": [
+        "numerical_interpolation",
+        0
+      ],
+      "id": "cubic",
+      "title": "Spline cúbico",
+      "summary": "Usa polinomios cúbicos por tramos con continuidad de derivadas. Aplica condiciones de borde not-a-knot.",
+      "when": {
+        "method": "cubic"
+      },
+      "blocks": [
+        [
+          "Fundamento y alcance",
+          "Usa polinomios cúbicos por tramos con continuidad de derivadas. Aplica condiciones de borde not-a-knot."
+        ]
+      ],
+      "references": [
+        [
+          "SciPy · Interpolación",
+          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.interpolate.BarycentricInterpolator.html"
+        ]
+      ],
+      "fields": {
+        "data": "Dos columnas, con nodos reales crecientes y una observación por fila."
+      }
+    },
+    {
+      "route": [
+        "numerical_interpolation",
+        0
+      ],
+      "id": "pchip",
+      "title": "Interpolación cúbica monótona",
+      "summary": "Conserva la forma monótona de valores reales en cada tramo. Puede ser apropiada cuando un spline cúbico introduce oscilaciones.",
+      "when": {
+        "method": "pchip"
+      },
+      "blocks": [
+        [
+          "Fundamento y alcance",
+          "Conserva la forma monótona de valores reales en cada tramo. Puede ser apropiada cuando un spline cúbico introduce oscilaciones."
+        ]
+      ],
+      "references": [
+        [
+          "SciPy · PCHIP",
+          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.interpolate.PchipInterpolator.html"
+        ]
+      ],
+      "fields": {
+        "data": "Dos columnas, con nodos reales crecientes y una observación por fila."
+      }
+    },
+    {
+      "route": [
+        "numerical_interpolation",
+        0
+      ],
+      "id": "polynomial",
+      "title": "Ajuste polinómico",
+      "summary": "Minimiza el residuo cuadrático en una base de Chebyshev. Una penalización positiva reduce los coeficientes no constantes.",
+      "when": {
+        "method": "polynomial"
+      },
+      "blocks": [
+        [
+          "Fundamento y alcance",
+          "Minimiza el residuo cuadrático en una base de Chebyshev. Una penalización positiva reduce los coeficientes no constantes."
+        ]
+      ],
+      "references": [
+        [
+          "SciPy · Interpolación",
+          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.interpolate.BarycentricInterpolator.html"
+        ]
+      ],
+      "fields": {
+        "data": "Dos columnas, con nodos reales crecientes y una observación por fila."
+      }
+    }
+  ]
+}

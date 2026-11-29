@@ -148,6 +148,9 @@ add('transforms','Métodos numéricos',('numerical_methods','roots'),'Ecuaciones
 add('transforms','Métodos numéricos',('numerical_field',0),'Ecuaciones en derivadas parciales',
     'Resuelve calor, onda, Laplace y Poisson en mallas regulares.',
     'edp pde calor onda laplace poisson cfl dirichlet neumann malla difusividad')
+add('transforms','Métodos numéricos',('numerical_interpolation',0),'Interpolación y ajuste',
+    'Reconstruí una curva a partir de pares de datos y verificá su residuo en los nodos.',
+    'interpolar interpolacion lagrange newton spline pchip ajuste chebyshev regularizacion')
 # Operations have one canonical home, regardless of their historical routes.
 for entry in ENTRIES:
     if entry['key'] in (('basic','sum'),('signal_product',0)):entry['section']='Combinar y comparar'
