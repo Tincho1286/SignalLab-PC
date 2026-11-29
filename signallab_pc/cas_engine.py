@@ -6,6 +6,8 @@ from sympy.core.relational import Relational
 from .resources import ensure_working_set
 from .impulse_pairs import impulse
 from .cas_domains import bare, substitute, with_domain, scoped_result, solve_scalar, intrinsic_system_domain, function_domain
+from .cas_calculus import characteristic, compare, gradient, hessian, jacobian, linear_solve, matrix_rank_condition
+from .cas_result_status import classify
 
 
 SERIALIZED_CONSTANTS={name:getattr(sp,name) for name in ('EulerGamma','Catalan','GoldenRatio','TribonacciConstant')}
@@ -31,6 +33,8 @@ FUNCTIONS.update({'sinc':lambda x:sp.Piecewise((sp.S.One,sp.Eq(x,0)),(sp.sin(sp.
     'rref':lambda a:a.rref(),'diag':sp.diag,'eye':sp.eye,'zeros':sp.zeros,'ones':sp.ones,
     'eq':lambda a,b:sp.Eq(a,b,evaluate=False),'ne':lambda a,b:sp.Ne(a,b,evaluate=False)})
 FUNCTIONS.update({'int':sp.integrate,'derive':sp.diff,
+    'gradient':gradient,'jacobian':jacobian,'hessian':hessian,'charpoly':characteristic,
+    'linear_solve':linear_solve,'compare':compare,
     'trig2exp':lambda value: value.applyfunc(lambda entry:entry.rewrite(sp.exp)) if isinstance(value,sp.MatrixBase) else value.rewrite(sp.exp),
     'exp2trig':lambda value:value.replace(lambda v:v.func==sp.exp,lambda v:sp.cos(v.args[0]/sp.I)+sp.I*sp.sin(v.args[0]/sp.I))})
 from .hyperbolic import symbolic_functions
@@ -119,7 +123,7 @@ class Calculator:
         self.functions={name:(value['parameters'],restore(value['body'])) for name,value in state['functions'].items()}
         self.assumptions=state.setdefault('assumptions',{});self.assumption_changes=set()
         self.contexts=[];self.domain_restrictions=[];self.referenced_axes=set();self.coordinate_symbols={}
-        self.locals={};self.undefined=set();self._resolving=set();self.numeric_root=False
+        self.locals={};self.undefined=set();self._resolving=set();self.numeric_root=False;self.approximation_requested=False
         self.frequency_axis_removed=False;self.removed_coordinates=set()
         self.operation_notices=[]
 
@@ -257,6 +261,9 @@ class Calculator:
                             exponent=bare(b)
                             self.domain_restrictions.append(sp.Or(sp.Ne(bare(a),0),sp.Eq(exponent,0),
                                 sp.And(sp.Eq(sp.im(exponent),0),sp.re(exponent)>0)))
+                    if isinstance(a,sp.MatrixBase) and isinstance(b,sp.Integer) and b<0 and a.free_symbols:
+                        if a.rows!=a.cols:raise ValueError('La potencia inversa requiere una matriz cuadrada.')
+                        self.domain_restrictions.append(sp.Ne(bare(a.det()),0))
                     if isinstance(a,sp.Integer) and isinstance(b,sp.Integer) and b>0:
                         estimated=max(1,abs(int(a)).bit_length())*b//8+1
                         ensure_working_set(int(estimated),bytes_per_sample=1,live_arrays=4)
@@ -380,6 +387,9 @@ class Calculator:
                     if key in {'limit'} and len(args)==4 and args[3] in (sp.Symbol('left'),sp.Symbol('right')):args[3]='-' if str(args[3])=='left' else '+'
                     if key in {'integrate','int','sum','summation','prod','product'} and len(args)==4:args=[args[0],tuple(args[1:])]
                     if key in {'det','inv','transpose','rank','trace','eigenvalues','nullspace','rref'} and (not args or not isinstance(args[0],sp.MatrixBase)):raise ValueError('Esta operación requiere matrix([[…],[…]]).')
+                    if key=='inv' and len(args)==1 and args[0].free_symbols:
+                        if args[0].rows!=args[0].cols:raise ValueError('La inversa requiere una matriz cuadrada.')
+                        self.domain_restrictions.append(sp.Ne(bare(args[0].det()),0))
                     if key=='nsolve':
                         self.numeric_root=True
                         try:result=fn(*args)
@@ -393,6 +403,10 @@ class Calculator:
                     elif key=='laplace_transform' and len(args)==3 and isinstance(args[1],sp.Symbol):
                         from .impulse_pairs import unilateral_laplace
                         result=unilateral_laplace(*args)
+                    elif key in {'rank','rref','nullspace'} and len(args)==1 and args[0].free_symbols:
+                        reduced,pivots=args[0].rref()
+                        self.domain_restrictions.append(matrix_rank_condition(args[0],pivots))
+                        result=(sp.Integer(len(pivots)) if key=='rank' else (reduced,pivots) if key=='rref' else fn(*args))
                     else:result=fn(*args)
                     if key=='nsolve' and len(args)>1:
                         from .cas_assumptions import solution_domain
@@ -416,6 +430,7 @@ class Calculator:
             digits=args[1] if len(args)==2 else sp.Integer(15)
             if not isinstance(digits,sp.Integer) or digits<1:raise ValueError('Los dígitos deben ser un entero positivo.')
             ensure_working_set(int(digits),bytes_per_sample=64,live_arrays=4)
+            self.approximation_requested=True
             def approximate(value):
                 if isinstance(value,dict):
                     result={approximate(key):approximate(item) for key,item in value.items()}
@@ -541,11 +556,18 @@ def calculate(request):
     state['results'][str(cell)]=encoded;state['ans']=cell
     if calculator.undefined:notice.append('Funciones simbólicas sin definición: '+', '.join(sorted(calculator.undefined))+'.')
     if calculator.numeric_root:notice.append('Raíz numérica local: depende de la aproximación inicial y no representa todas las soluciones.')
-    if isinstance(value,sp.Basic) and value.has(sp.Integral,sp.Sum,sp.Product,sp.Derivative,sp.Limit,sp.ConditionSet):notice.append('El resultado conserva operaciones o condiciones sin resolver; no se reemplazan por una aproximación supuesta.')
-    if isinstance(value,sp.Basic) and value.has(sp.zoo,sp.nan):notice.append('El resultado no representa un valor finito definido.')
     if defined:notice.append('Definición guardada: '+defined+'.')
     from .cas_context import combine,remember
     context=combine(calculator,value,body if assignment else source,notice)
+    inherited=any(origin.get('numeric_origin') is True for origin in calculator.contexts)
+    result_status,qualifiers=classify(value,conditioned=domain is not sp.true or bool(context.get('system_context')),
+                                      source=body if assignment else source,
+                                      approximate=calculator.numeric_root or calculator.approximation_requested or inherited)
+    if result_status=='approximate' or 'approximate' in qualifiers:context['numeric_origin']=True
+    if result_status=='pending':notice.append('El resultado conserva términos o condiciones simbólicas pendientes.')
+    if result_status=='undefined':notice.append('Al menos un componente del resultado carece de un valor definido.')
+    if inherited and not calculator.approximation_requested and result_status=='approximate':
+        notice.append('El cálculo conserva el origen numérico de al menos una referencia.')
     if domain is not sp.true:
         context['domain_condition']=encode(domain)
         context['domain_symbols']=sorted({symbol.name for symbol in domain.free_symbols})
@@ -559,13 +581,13 @@ def calculate(request):
     assumption_rows=descriptions(calculator.assumptions)
     for name,description in assumption_rows:
         if name in calculator.assumption_changes:notice.append('Supuestos de '+name+': '+description+'.')
-    from .signal_notation import source as signal_source
     plain,view,presentation_notices=present_result(value)
     notice.extend(presentation_notices)
     expression=None;symbols=[]
     if isinstance(value,sp.Expr) and not isinstance(value,sp.MatrixExpr):
         symbols=sorted(str(v) for v in value.free_symbols);expression=sp.sstr(value)
     return {**context,'state':state,'text':plain,'presentation':view,'notices':notice,'expression':expression,'symbols':symbols,
+        'result_status':result_status,'result_qualifiers':qualifiers,
         'assumptions':assumption_rows,
         'variables':[(name,str(calculator.resolve(value))) for name,value in calculator.variables.items()],
         'functions':[(name+'('+', '.join(params)+')',str(body)) for name,(params,body) in calculator.functions.items()]}

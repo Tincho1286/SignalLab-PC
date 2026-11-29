@@ -1,0 +1,49 @@
+"""Classify worker results without evaluating unresolved expressions."""
+
+import re
+
+LABELS={
+    'exact':'Resultado exacto',
+    'approximate':'Resultado aproximado',
+    'conditioned':'Resultado sujeto a condiciones',
+    'pending':'Resultado simbólico pendiente',
+    'unevaluated':'Expresión sin evaluar por solicitud',
+    'undefined':'Resultado indefinido',
+    'extended':'Resultado en el dominio extendido',
+}
+
+def _values(value,sp):
+    if isinstance(value,dict):
+        for key,item in value.items():
+            yield from _values(key,sp)
+            yield from _values(item,sp)
+    elif isinstance(value,(list,tuple,sp.MatrixBase)):
+        for item in value:yield from _values(item,sp)
+    elif isinstance(value,sp.Basic):
+        yield value
+
+
+def classify(value,*,conditioned=False,source='',approximate=False):
+    import sympy as sp
+    from sympy.core.function import AppliedUndef
+
+    unresolved=(sp.Integral,sp.Sum,sp.Product,sp.Derivative,sp.Limit,sp.ConditionSet)
+    pending=undefined=extended=unknown=False
+    for term in _values(value,sp):
+        approximate=approximate or term.has(sp.Float)
+        pending=pending or term.has(*unresolved)
+        undefined=undefined or term.has(sp.zoo,sp.nan)
+        extended=extended or term.has(sp.oo,-sp.oo)
+        unknown=unknown or term.has(AppliedUndef)
+    constructor=re.match(r'\s*(integral|derivative)\s*\(',source,re.IGNORECASE)
+    if undefined:primary='undefined'
+    elif pending:primary='unevaluated' if constructor else 'pending'
+    elif unknown:primary='pending'
+    elif conditioned:primary='conditioned'
+    elif approximate:primary='approximate'
+    elif extended:primary='extended'
+    else:primary='exact'
+    qualifiers=[]
+    if conditioned and primary!='conditioned':qualifiers.append('conditioned')
+    if approximate and primary!='approximate':qualifiers.append('approximate')
+    return primary,qualifiers

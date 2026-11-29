@@ -11,6 +11,7 @@ from .theme_tokens import COLORS as C
 from .symbolic_process import run_request
 from .jobs import OperationCancelled
 from .cas_reference import CAS_ROUTE
+from .cas_result_status import LABELS as RESULT_LABELS
 
 
 def math_formula(latex,size=17):
@@ -215,7 +216,7 @@ class CasWorksheet(QWidget):
             if 'error' in answer:entry.update(status='error',error=answer['error'])
             else:
                 new_state=answer.pop('state')
-                saved={name:answer[name] for name in ('text','presentation','notices','expression','symbols','assumptions','calculation_notes','provenance','frequency_units','frequency_condition','coordinate_variable','origin_conditions','context_rewrite','system_context','domain_condition','domain_symbols','domain_condition_implicit','domain_condition_analysis') if name in answer}
+                saved={name:answer[name] for name in ('text','presentation','notices','expression','symbols','assumptions','calculation_notes','provenance','frequency_units','frequency_condition','coordinate_variable','origin_conditions','context_rewrite','system_context','domain_condition','domain_symbols','domain_condition_implicit','domain_condition_analysis','result_status','result_qualifiers') if name in answer}
                 saved['encoded_value']=new_state['results'][str(cell)]
                 try:
                     record=self.window.publish({'cas_answer':saved,'source':source},title='CAS · '+source,operation='Resultado CAS',parents=parents)
@@ -306,6 +307,11 @@ class CasWorksheet(QWidget):
             if entry['status']=='pending':parts.append('<tr><td></td><td style="color:'+C['muted']+'">Calculando…</td></tr></table>');continue
             if entry['status']=='error':parts.append('<tr><td></td><td style="color:'+C['amber']+'">'+html.escape(entry['error'])+'</td></tr></table>');raw.append('No aplicado: '+entry['error']);continue
             answer=entry['answer'];parts.append(f'<tr><td valign="top"><a href="cas-result:{cell}" title="Reutilizar resultado">r{cell}</a></td><td>'+self.present_entry(entry,width-65)+f'<p><a href="cas-view:{cell}">Ampliar resultado</a></p></td></tr>')
+            labels=[RESULT_LABELS[status] for status in (answer.get('result_status'),*answer.get('result_qualifiers',())) if isinstance(status,str) and status in RESULT_LABELS]
+            if labels:
+                annotation=' · '.join(labels)
+                parts.append('<tr><td></td><td style="color:'+C['muted']+'">'+html.escape(annotation)+'</td></tr>')
+                raw.append(annotation)
             for notice in answer['notices']:
                 if not notice.startswith('Definición guardada:'):parts.append('<tr><td></td><td style="color:'+C['muted']+'">'+html.escape(notice)+'</td></tr>')
             parts.append('</table><p style="margin:0;color:'+C['rule']+'">────────────────────────</p>')

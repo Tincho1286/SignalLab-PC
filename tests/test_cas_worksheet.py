@@ -46,5 +46,40 @@ class CasWorksheetTests(unittest.TestCase):
         result=self.run_cas('approx([1/3,[2/3]],20)');self.assertIsInstance(result[1],list);self.assertAlmostEqual(float(result[1][0]),2/3)
         result=self.run_cas('approx(solve(x^2-2,x),20)');self.assertIsInstance(result,sp.FiniteSet);self.assertEqual(len(result),2)
 
+    def test_multivariate_calculus_matrix_solve_and_characteristic_polynomial(self):
+        x,y,s=sp.symbols('x y s')
+        self.assertEqual(self.run_cas('gradient(x^2*y+sin(y),[x,y])'),sp.Matrix([2*x*y,x*x+sp.cos(y)]))
+        self.assertEqual(self.run_cas('hessian(x^2*y+sin(y),[x,y])'),sp.Matrix([[2*y,2*x],[2*x,-sp.sin(y)]]))
+        self.assertEqual(self.run_cas('jacobian([x*y,x+y^2],[y,x])'),sp.Matrix([[x,y],[2*y,1]]))
+        self.assertEqual(self.run_cas('charpoly(matrix([[1,x],[2,3]]),s)'),s**2-4*s+3-2*x)
+        self.assertEqual(self.run_cas('linear_solve(matrix([[1,2],[3,4]]),[5,11])'),sp.FiniteSet((1,2)))
+        self.assertEqual(self.run_cas('linear_solve(matrix([[1],[2]]),[1,1])'),sp.EmptySet)
+        with self.assertRaisesRegex(ValueError,'parámetros libres'):
+            self.run_cas('linear_solve(matrix([[x]]),[1])')
+
+    def test_matrix_results_keep_domains_and_compare_only_where_defined(self):
+        self.assertEqual(self.run_cas('compare((x^2-1)/(x-1),x+1)'),sp.true)
+        guard=restore(self.state['result_contexts']['1']['domain_condition'])
+        self.assertEqual(guard.subs(sp.Symbol('x'),1),sp.false)
+        self.assertEqual(guard.subs(sp.Symbol('x'),2),sp.true)
+        for source in ('inv(matrix([[x]]))','matrix([[x]])^(-2)','rank(matrix([[x]]))',
+                       'rref(matrix([[x]]))','nullspace(matrix([[x]]))'):
+            with self.subTest(source=source):
+                self.run_cas(source)
+                self.assertEqual(restore(self.state['result_contexts'][str(self.cell)]['domain_condition']),sp.Ne(sp.Symbol('x'),0))
+                with self.assertRaisesRegex(ValueError,'fuera del dominio'):
+                    calculate({'source':f'subst(r{self.cell},x,0)','cell':99,'state':self.state})
+
+    def test_classification_comes_from_results_and_preserves_numeric_origin(self):
+        inputs=(('1/3','exact'),('approx(pi,40)','approximate'),('exact(r2)','approximate'),
+                ('simplify(x/x)','conditioned'),('integral(sin(x),x)','unevaluated'),('integrate(f(x),x)','pending'),
+                ('limit(1/x,x,0,right)','extended'),('[1,nan]','undefined'))
+        for cell,(source,status) in enumerate(inputs,1):
+            with self.subTest(source=source):
+                answer=calculate({'source':source,'cell':cell,'state':self.state})
+                self.assertEqual(answer['result_status'],status)
+                self.state=answer['state']
+        self.assertTrue(self.state['result_contexts']['3']['numeric_origin'])
+
 
 if __name__=='__main__':unittest.main()

@@ -1,6 +1,7 @@
 """Inert, versioned CAS session data. Symbolic evaluation remains in the worker."""
 
 from copy import deepcopy
+from .cas_result_status import LABELS
 
 
 _STATE_FIELDS = {'version', 'variables', 'functions', 'results', 'ans', 'assumptions'}
@@ -87,6 +88,9 @@ def _answer(project, row, encoded):
             or not isinstance(answer.get('symbols'), list)
             or not all(isinstance(name, str) for name in answer['symbols'])
             or not isinstance(answer.get('notices'), list)
-            or not all(isinstance(text, str) for text in answer['notices'])):
+            or not all(isinstance(text, str) for text in answer['notices'])
+            or not isinstance(answer.get('result_status','exact'),str) or answer.get('result_status','exact') not in LABELS
+            or not isinstance(answer.get('result_qualifiers',[]),list)
+            or any(not isinstance(tag,str) or tag not in LABELS for tag in answer.get('result_qualifiers',[]))):
         raise ValueError('El resultado publicado no coincide con la celda CAS.')
     return answer

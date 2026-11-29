@@ -22,6 +22,10 @@
       "El cálculo es exacto cuando puede serlo: 1/3+1/6 devuelve 1/2. Un decimal escrito también se interpreta exactamente; por ejemplo, 0.1 se guarda como 1/10.\n\nSi necesitás decimales de salida, usá approx(expr,15) o N(expr,15). La cantidad indica cifras de precisión. exact(expr) intenta proponer una forma simbólica para un valor aproximado, pero no garantiza recuperar el original después de un redondeo."
     ],
     [
+      "Cómo leer la clasificación",
+      "Cada salida indica si es exacta, aproximada o si depende de condiciones. Una forma algebraica reconstruida a partir de una aproximación conserva su origen numérico. Una expresión sin evaluar por solicitud, como integral(sin(x),x), es distinta de una operación pedida que el motor dejó pendiente. Un infinito en un límite pertenece al dominio extendido. Un valor indefinido aparece identificado incluso dentro de una matriz o lista."
+    ],
+    [
       "Cómo guardar variables y funciones",
       "a:=2 guarda un valor y f(x):=sin(a*x) define una función usando el valor actual de a. Evaluá f(pi/4) para obtener su valor. Los parámetros de la función son locales.\n\nOpciones de hoja → Variables y supuestos muestra las definiciones guardadas. Para liberar un nombre usá purge(a), o purge(a,f) para varios. Si querés derivar o resolver respecto de x, comprobá que x esté libre."
     ],
@@ -58,6 +62,10 @@
       "diff(expr,x) deriva respecto de x y diff(expr,x,2) obtiene la segunda derivada. integrate(expr,x) busca una primitiva sin agregar una constante arbitraria; integrate(expr,x,a,b) calcula una integral definida.\n\nlimit(expr,x,a) calcula el límite derecho por defecto. Podés elegir el lado con limit(expr,x,a,left) o right. Para un desarrollo usá series(expr,x,0,6), que conserva el término de orden; para sumas y productos, sum(expr,n,a,b) y prod(expr,n,a,b), con extremos incluidos."
     ],
     [
+      "Derivar con varias variables",
+      "Para una fórmula escalar, gradient(expr,[x,y]) devuelve una derivada por variable como vector columna y hessian(expr,[x,y]) devuelve las derivadas segundas. jacobian([f,g],[x,y]) usa una fila por función y una columna por variable. La lista determina el orden de las filas o columnas correspondientes."
+    ],
+    [
       "Integrales con impulsos",
       "En integrate(Dirac(t-a),(t,b,c)), un impulso situado dentro del intervalo aporta su peso completo; en un extremo finito aporta la mitad. Esta convención simétrica no cambia al desplazar la señal. Por ejemplo, integrar Dirac(t) entre 0 y 1 da 1/2, igual que integrar Dirac(t-1) entre 0 y 1.\n\nUna derivada de Dirac en un extremo necesita una convención adicional; elegí límites que la dejen estrictamente adentro o afuera. Laplace unilateral usa otra frontera explícita, 0−, que incluye por completo el impulso en el origen."
     ],
@@ -67,7 +75,11 @@
     ],
     [
       "Trabajar con matrices",
-      "A:=matrix([[1,2],[3,4]]) guarda una matriz. A+B suma matrices compatibles, A*B las multiplica y A^(-1) busca la inversa. Para crear un vector usá vector([1,2]).\n\nLos índices comienzan en cero. A[0,1] selecciona la primera fila y segunda columna. El grupo Matrices de Comandos reúne det, inv, transpose, rank, eigenvalues y rref. También podés escribir trace o nullspace en la entrada."
+      "A:=matrix([[1,2],[3,4]]) guarda una matriz. A+B suma matrices compatibles, A*B las multiplica y A^(-1) busca la inversa. Para crear un vector usá vector([1,2]).\n\nLos índices comienzan en cero. A[0,1] selecciona la primera fila y segunda columna. charpoly(A,s) devuelve det(sI − A). linear_solve(A,b) devuelve el conjunto de soluciones si A y b tienen valores sin parámetros libres. La inversa y los estudios de rango con matrices simbólicas registran cuándo el determinante o un menor debe ser distinto de cero."
+    ],
+    [
+      "Comparar resultados",
+      "compare(a,b) simplifica la diferencia entre dos expresiones o entre entradas correspondientes de dos matrices. La igualdad se interpreta en la intersección de los dominios de las entradas. Si la igualdad depende de una condición que el motor no puede decidir, la condición queda escrita en la salida."
     ],
     [
       "Cómo leer una operación pendiente",
@@ -95,6 +107,30 @@
     ]
   ],
   "forms": [
+    {
+      "title": "Gradiente y hessiana",
+      "syntax": "gradient(expresión, [x, y, …]) / hessian(expresión, [x, y, …])",
+      "arguments": [["expresión", "Función escalar que querés derivar."], ["[x, y, …]", "Símbolos libres en el orden que tendrán los ejes de la salida."]],
+      "examples": [["gradient(x^2*y,[x,y])", "Devuelve la columna (2*x*y, x^2)."]]
+    },
+    {
+      "title": "Jacobiano",
+      "syntax": "jacobian([f, g, …], [x, y, …])",
+      "arguments": [["[f, g, …]", "Funciones escalares, una por fila del resultado."], ["[x, y, …]", "Variables de derivación, una por columna."]],
+      "examples": [["jacobian([x*y,x+y^2],[y,x])", "Devuelve las filas (x, y) y (2*y, 1)."]]
+    },
+    {
+      "title": "Resolver un sistema matricial",
+      "syntax": "linear_solve(A, b)",
+      "arguments": [["A", "Matriz de coeficientes, una fila por ecuación."], ["b", "Vector columna o lista con el término independiente de cada fila. Ambos argumentos deben estar libres de parámetros."]],
+      "examples": [["linear_solve(matrix([[1,2],[3,4]]),[5,11])", "Devuelve la solución (1,2). Un conjunto vacío indica incompatibilidad."]]
+    },
+    {
+      "title": "Polinomio característico",
+      "syntax": "charpoly(A, s)",
+      "arguments": [["A", "Matriz cuadrada."], ["s", "Variable libre que no aparece en los coeficientes de A."]],
+      "examples": [["charpoly(matrix([[1,x],[2,3]]),s)", "Devuelve s^2 − 4*s + 3 − 2*x."]]
+    },
     {
       "title": "Sustituir una variable",
       "syntax": "subst(expresión, variable, valor)",

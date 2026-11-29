@@ -13,11 +13,14 @@ GROUPS = (
         ('Sustituir', 'subst(expr,x,valor)'), ('Aproximar', 'approx(expr,15)'),
         ('Proponer forma exacta', 'exact(expr)'), ('Declarar supuesto', 'assume(x>0)'),
         ('Exponenciales a trigonometría', 'exp2trig(expr)'), ('Trigonometría a exponenciales', 'trig2exp(expr)'),
+        ('Comparar expresiones', 'compare(expr,referencia)'),
     )),
     ('Cálculo', (
         ('Derivar', 'diff(expr,x)'), ('Integral', 'integrate(expr,x)'), ('Integral definida', 'integrate(expr,x,a,b)'),
         ('Límite', 'limit(expr,x,0)'), ('Serie', 'series(expr,x,0,6)'),
         ('Sumatoria', 'sum(expr,n,a,b)'), ('Producto', 'prod(expr,n,a,b)'),
+        ('Gradiente', 'gradient(expr,[x,y])'), ('Jacobiano', 'jacobian([expr,g],[x,y])'),
+        ('Hessiana', 'hessian(expr,[x,y])'),
     )),
     ('Ecuaciones', (
         ('Resolver en complejos', 'solve(expr,x)'), ('Resolver en reales', 'solve_real(expr,x)'),
@@ -29,6 +32,7 @@ GROUPS = (
         ('Crear matriz', 'matrix([[a,b],[c,d]])'), ('Determinante', 'det(expr)'), ('Inversa', 'inv(expr)'),
         ('Transpuesta', 'transpose(expr)'), ('Rango', 'rank(expr)'),
         ('Autovalores', 'eigenvalues(expr)'), ('Forma escalonada reducida', 'rref(expr)'),
+        ('Polinomio característico', 'charpoly(expr,s)'), ('Resolver sistema matricial', 'linear_solve(expr,vector([a,b]))'),
     )),
     ('Hiperbólicas', tuple((name, f'{name}(x)') for name in
                           ('sinh', 'cosh', 'tanh', 'sech', 'csch', 'coth', 'asinh', 'acosh', 'atanh', 'asech', 'acsch', 'acoth'))),
