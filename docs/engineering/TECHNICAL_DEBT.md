@@ -1,5 +1,12 @@
 # Deuda técnica priorizada
 
+## Decisiones de alcance de Fase 08
+
+- El compilador resuelve lazos algebraicos lineales de reloj común. Las cascadas de reloj racional ejecutan etapas con orden explícito. Un planificador general de eventos o una red con lazos no lineales requiere formular su causalidad, su criterio de existencia y su presupuesto antes de incorporar nuevos bloques.
+- Los diseños de control acreditados son asignación de polos, observadores y LQR nominal. Un diseño PID nuevo requiere un caso de uso con anti-windup, saturación y convenciones de derivación discretas verificadas. Su evaluación queda separada del análisis de controladores racionales ya posible en LTI.
+- El perfil de campos conserva mallas regulares y condiciones verificadas por ecuación. Otros dominios y métodos requieren contrastar unicidad, condiciones de contorno, coste y error de discretización para cada familia.
+- El análisis de sensibilidad cubre el lazo nominal y barridos de un parámetro. Los límites de la malla y de la realimentación se registran como hipótesis de la calificación. [Riesgos de 2.6.0](RISK_REGISTER.md#riesgos-residuales-de-260-preview) · [Referencias y decisiones numéricas](phase_08/REFERENCE_ASSESSMENT.md)
+
 ## Prioridades activas posteriores a Fase 05
 
 Los expedientes históricos conservan sus recuentos. Para el estado vigente se utilizan la matriz y el grafo del código integrado. Este registro asigna a cada fase el trabajo que modifica su propio contrato y deja Fase 11 para la calificación del conjunto. [Auditoría de arquitectura](ARCHITECTURE_AS_IS.md#línea-base-posterior-a-fase-05) · [Riesgos vigentes](RISK_REGISTER.md#situación-posterior-a-fase-05)

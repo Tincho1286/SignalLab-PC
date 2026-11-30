@@ -284,6 +284,14 @@ def diagrams_for(section):
     if section.get('article_id')==ARTICLE_ID:return [('Ubicación de los controles',workspace_image(),'Verde: definición de entrada. Azul: resultado. La barra mantiene el mismo orden de acciones; su disponibilidad depende del resultado calculado.')]
     diagrams=_diagrams_for(section);route=section.get('route')
     if route:
+        from .calculation_help_images import transform_diagram,loop_diagram,methods_diagram
+        kind,task=route[1:3]
+        if kind=='transform_numeric':
+            diagrams=[transform_diagram(task)]
+        elif (kind,task)==('system_analysis',0):
+            diagrams.append(loop_diagram())
+        elif kind.startswith('numerical_'):
+            diagrams=[methods_diagram(kind,task)]
         from .tool_catalog import locate
         entry=locate(route)
         if entry and entry['title']=='Diseñar filtro' and route[1:3]!=('systems',6):

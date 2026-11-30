@@ -41,7 +41,7 @@ def isolated_integral(output):
         QSettings.setDefaultFormat(QSettings.Format.IniFormat)
         QSettings.setPath(QSettings.Format.IniFormat, QSettings.Scope.UserScope, profile)
         with patch.object(QStandardPaths, 'writableLocation', side_effect=scratch):
-            return main(['--verbose', '--report', str(output/'integral-checks.json')])
+            return main(['--verbose', '--fail-fast', '--report', str(output/'integral-checks.json')])
 
 
 def run_stage(output, name, env, *arguments):
@@ -86,18 +86,20 @@ def run(output):
                         'MPLCONFIGDIR': str(output/'matplotlib'),
                         'COVERAGE_RCFILE': str(ROOT/'tools/engineering.coveragerc'),
                         'COVERAGE_FILE': str(output/'.coverage')}
-    stages = {
-        'static': run_stage(output, 'static', env, 'tools/check_static.py'),
-        'integral': run_stage(output, 'integral', env, '-m', 'coverage', 'run',
-                              'tools/check_engineering_baseline.py', '--integral', str(output)),
-    }
-    sys.path.insert(0, str(ROOT))
-    parts = coverage_parts(output)
-    stages['coverage_combine'] = run_stage(output, 'coverage-combine', env, '-m', 'coverage', 'combine')
-    stages['coverage_json'] = run_stage(output, 'coverage-json', env, '-m', 'coverage', 'json',
-                                       '-o', str(output/'coverage.json'))
+    stages = {'static': run_stage(output, 'static', env, 'tools/check_static.py')}
+    if stages['static'] == 0:
+        stages['integral'] = run_stage(output, 'integral', env, '-m', 'coverage', 'run',
+                                       'tools/check_engineering_baseline.py', '--integral', str(output))
+    parts = {'data_files_before_combine': 0, 'data_files_executing_symbolic_worker': 0}
+    if stages.get('integral') == 0:
+        sys.path.insert(0, str(ROOT))
+        parts = coverage_parts(output)
+        stages['coverage_combine'] = run_stage(output, 'coverage-combine', env, '-m', 'coverage', 'combine')
+        if stages['coverage_combine'] == 0:
+            stages['coverage_json'] = run_stage(output, 'coverage-json', env, '-m', 'coverage', 'json',
+                                               '-o', str(output/'coverage.json'))
     line_and_branch_coverage = None
-    if not stages['coverage_json']:
+    if stages.get('coverage_json') == 0:
         data = json.loads((output/'coverage.json').read_text(encoding='utf-8'))
         selected = {'sampling.py', 'fourier.py', 'filters.py', 'model.py', 'session.py', 'symbolic_process.py',
                     'execution.py', 'dft_application.py', 'dsp_application.py', 'dsp_pipeline.py',

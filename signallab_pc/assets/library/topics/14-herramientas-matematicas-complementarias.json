@@ -1,6 +1,151 @@
 {
   "version": 1,
   "category": "Herramientas matemáticas complementarias",
-  "articles": [],
-  "guides": []
+  "articles": [
+    {
+      "key": ["numerical_matrix", 0],
+      "blocks": [
+        ["Qué podés hacer", "Resolvé AX = B, calculá un ajuste por mínimos cuadrados o estudiá el rango, los autovalores y las factorizaciones de una matriz real o compleja."],
+        ["Cómo cargar las matrices", "Elegí una operación. En A, cargá una entrada por celda. Podés pegar una matriz completa con Ctrl+V. Para AX = B, poné un lado derecho en cada columna de B y usá la misma cantidad de filas que en A. Cargar ejemplo completa los campos del método activo."],
+        ["Rango y condición", "El rango cuenta los valores singulares σᵢ que cumplen σᵢ > rcond·σ₁. La tolerancia automática es máx(filas, columnas) por el épsilon de float64. Una condición grande indica que pequeñas perturbaciones de los datos pueden cambiar mucho la solución. Si se descartan valores singulares, el informe identifica rango deficiente a la tolerancia elegida."],
+        ["Sistemas y ajuste", "Resolver AX = B exige compatibilidad numérica. Si hay una familia, se muestra un representante X₀ de norma mínima y una base N del espacio nulo. La familia es X = X₀ + N·C. Mínimos cuadrados admite datos incompatibles y minimiza la norma del residuo. El error hacia atrás cuantifica la perturbación relativa de los datos necesaria para explicar la solución. El error hacia adelante requiere conocer la solución exacta o una cota ligada al condicionamiento."],
+        ["Factorizaciones", "Para evitar desbordamientos, el informe muestra factores de A dividida por su escala. LU usa A/escala = P·L·U. QR usa Q·R con Q de columnas ortonormales. Cholesky usa L·Lᴴ y requiere que A sea hermítica definida positiva. SVD usa U·diag(s)·Vᴴ, incluida la forma rectangular. Los autovalores y la pseudoinversa se entregan en la escala original."],
+        ["Alcance y limitaciones", "La herramienta opera en float64 complejo y admite matrices densas de hasta 512 × 512. Para un rango simbólico o una operación exacta con racionales, usá el CAS. El presupuesto cubre una estimación de memoria y la cancelación se comprueba entre operaciones nativas."],
+        ["Ejemplo reproducible", "En Mínimos cuadrados, cargá el ejemplo con filas de A (1,0), (1,1), (1,2) y B = (0,0,3)ᵀ. El ajuste da X = (−0,5; 1,5)ᵀ. El residuo A·X − B es ortogonal a las columnas de A."]
+      ]
+    },
+    {
+      "key": ["numerical_ode", 0],
+      "blocks": [
+        ["Qué podés hacer", "Resolvé problemas de valor inicial y′ = f(t,y) y compará métodos de integración en el mismo intervalo."],
+        ["Cómo cargar un sistema", "Escribí una derivada por línea. Usá t para el tiempo y y1, y2, … para los estados. Cargá un valor inicial por ecuación, en el mismo orden. Para y″+y=0, definí y1=y e y2=y′ y escribí y2 y −y1 en dos líneas. Cargar oscilador completa ese caso con y1(0)=1 e y2(0)=0."],
+        ["Métodos", "Euler, Heun y RK4 usan una malla fija. RK45 adapta el paso a las tolerancias. Radau y BDF se destinan a ecuaciones rígidas. Radau admite estados reales. Con BDF complejo se exige que la derivada sea diferenciable en el plano complejo."],
+        ["Eventos y discontinuidades", "El método adaptativo puede detenerse en un cruce por cero, por ejemplo y1−0.5. La dirección se mide en el orden de integración. El evento se busca entre los extremos de cada paso aceptado. Un contacto tangencial o varios cruces dentro de un paso pueden pasar inadvertidos. Limitá el paso o dividí el intervalo si conocés discontinuidades."],
+        ["Cómo leer el resultado", "El informe distingue el extremo del intervalo de la terminación por evento. Se conservan estados y tiempos aceptados y se puede ver el tamaño del paso. La tolerancia adaptativa controla un error local estimado. En paso fijo, el refinamiento da una indicación del error final si la trayectoria es regular. La estimación puede perder validez fuera de la región de estabilidad."],
+        ["Intercambio", "Las trayectorias de paso fijo se guardan también como señales de eje uniforme. Los métodos adaptativos conservan la cuadrícula real de pasos en el resultado. Podés usar sus datos completos del informe exportado sin imponerles un reloj uniforme."]
+      ]
+    },
+    {
+      "key": ["numerical_methods", "calculus"],
+      "blocks": [
+        ["Qué podés hacer", "Estima derivadas, gradientes, Jacobianos y Hessianos en puntos reales. Integra funciones reales o complejas en una coordenada o en un rectángulo."],
+        ["Cómo cargar los datos", "Usá x, y o x1, x2, … como variables. El punto contiene un valor por coordenada. Para el Jacobiano, escribí una componente por línea. En integración, cada límite corresponde a una coordenada. El método adaptativo acepta inf y -inf y permite dividir el intervalo en puntos conocidos."],
+        ["Derivación y error", "Las diferencias centrales comparan valores simétricos. Richardson combina varios pasos para reducir el error de truncamiento en funciones suaves. Un paso muy pequeño puede empeorar el resultado por redondeo. La derivada direccional mide el cambio de f(p + εv) respecto de ε, incluyendo la magnitud de v."],
+        ["Cuadratura y convergencia", "Trapecio y Simpson usan una malla. Gauss–Legendre emplea nodos y pesos internos. Los métodos fijos comparan una malla inicial y otra refinada. El método adaptativo controla un error estimado y devuelve un diagnóstico si no converge. Un valor aproximado no prueba la existencia de una integral impropia."],
+        ["Ejemplo", "Para f(x,y)=x²y+y²+3x, en (2,3) el gradiente es (15,10) y el Hessiano tiene filas (6,4) y (4,2). La integral de exp(−x) en (0,∞) vale 1."]
+      ]
+    },
+    {
+      "key": ["numerical_methods", "roots"],
+      "blocks": [
+        ["Qué podés hacer", "Busca una raíz real de una función escalar o de un sistema no lineal. Cada resultado conserva el residuo y el criterio que detuvo el cálculo."],
+        ["Cómo cargar los datos", "Para un problema escalar usá x. Bisección y Brent usan dos extremos. Secante usa dos estimaciones iniciales. Newton usa una estimación y puede recibir una derivada. Punto fijo usa la expresión g(x) de x=g(x). Para un sistema, escribí una ecuación por línea y una estimación por incógnita. Podés aportar el Jacobiano en opciones avanzadas."],
+        ["Cómo leer la convergencia", "El residuo debe quedar dentro de la tolerancia. Una iteración que se detiene por paso pequeño o por límite puede conservar una estimación, con un diagnóstico de falta de convergencia. El gráfico incluye todas las evaluaciones, incluidos los extremos y las usadas para estimar pendientes."],
+        ["Hipótesis", "Bisección y Brent requieren continuidad en el intervalo. El cambio de signo puede indicar una discontinuidad. Una raíz de multiplicidad par puede mantener el mismo signo a ambos lados. Newton, Secante y Punto fijo dependen de la estimación inicial. Un resultado numérico individual no establece unicidad."],
+        ["Ejemplo", "Para x²−2 con extremos 0 y 2, la raíz es √2. En el sistema x²+y−2=0, x+y²−2=0, la estimación (0,8;1,2) converge cerca de (1;1)."]
+      ]
+    },
+    {
+      "key": ["numerical_field", 0],
+      "blocks": [
+        ["Qué podés hacer", "Calculá la evolución del calor o una onda en un segmento, o un campo de Laplace o Poisson en un rectángulo."],
+        ["Malla y condiciones", "Indicá las longitudes en metros, el número de nodos de cada eje y las fórmulas. En calor y onda, x recorre el segmento y se usa un paso Δt en segundos. Dirichlet fija dos valores. Neumann impone derivada espacial nula en ambos extremos. En el rectángulo, g(x,y) fija los cuatro lados."],
+        ["Calor y onda", "Para calor, uₜ = αuₓₓ con α en m²/s, y se exige αΔt/Δx² ≤ 1/2. Para onda, uₜₜ = c²uₓₓ con c en m/s, y se exige cΔt/Δx ≤ 1. En onda se ingresa también la velocidad inicial. Los algoritmos explícitos pueden fallar fuera de esas condiciones."],
+        ["Laplace y Poisson", "Poisson resuelve Δu=f. En Laplace se usa f=0. El operador de diferencias finitas se diagonaliza con una transformada seno. El residuo mide el ajuste a la ecuación de la malla. Para estimar error de discretización, compará mallas sucesivamente más finas."],
+        ["Cómo leer los gráficos", "En evolución hay un mapa de x y t y un perfil espacial por instante guardado. El paso temporal se aplica incluso si guardás solamente algunos cuadros. En campos estacionarios, el mapa usa x e y."]
+      ]
+    },
+    {
+      "key": ["numerical_interpolation", 0],
+      "blocks": [
+        ["Qué podés hacer", "Obtené una curva por interpolación o ajustá un polinomio con mínimo residuo cuadrático."],
+        ["Cómo cargar datos", "Usá una fila por observación, con x real en la primera columna e y en la segunda. Los nodos deben ser distintos y en orden creciente. PCHIP exige y real para conservar monotonicidad."],
+        ["Métodos y diagnóstico", "Lineal une los nodos con segmentos. Newton y Lagrange baricéntrico representan el mismo polinomio global. Spline cúbico y PCHIP son interpoladores por tramos. El ajuste polinómico minimiza el residuo en los datos y admite penalizar los coeficientes no constantes. El residuo indica el error en los nodos, no entre ellos."],
+        ["Fuera del intervalo", "La extrapolación se activa de forma expresa y se dibuja con línea entrecortada. Su validez depende del modelo y puede ser sensible al método. Para reconstrucción limitada en banda se requiere un modelo de muestreo y un método apropiado para esa hipótesis."],
+        ["Ejemplo", "Los pares (0,0), (1,1), (2,4), (3,9), (4,16) provienen de y=x². Los polinomios interpoladores reproducen esos valores y x² entre ellos. El ajuste de grado dos con penalización cero reproduce el mismo polinomio."]
+      ]
+    },
+    {
+      "key": ["numerical_optimization", 0],
+      "blocks": [
+        ["Qué podés hacer", "Buscá un mínimo local de una función real o ajustá un modelo minimizando la suma cuadrática de residuos."],
+        ["Cómo cargar datos", "Usá x, y o x1, x2, … y cargá un valor inicial por variable. El método escalar usa dos extremos. En los métodos con límites, cada fila contiene límite inferior y superior. Si un extremo es libre, escribí −inf o inf."],
+        ["Restricciones", "SLSQP admite igualdades con expresiones que deben valer cero y desigualdades que deben ser mayores o iguales a cero. Usá una fórmula por línea. Newton requiere gradiente y Hessiano. En mínimos cuadrados, cada línea representa un residuo."],
+        ["Cómo leer el informe", "La violación máxima indica la factibilidad. Si está disponible, el residuo de estacionariedad mide una condición local de primer orden. Un candidato puede ser factible aunque el algoritmo no haya convergido. En problemas no convexos, el mínimo depende de la estimación inicial."],
+        ["Ejemplo", "Minimizá x²+y² con x+y−1=0 y x−0.8≥0. La solución es (0.8,0.2), con objetivo 0.68 y ambas restricciones activas."]
+      ]
+    }
+  ],
+  "guides": [
+    {
+      "key": ["numerical_matrix", 0],
+      "flow": ["Matrices", "Elegir método", "Solución y diagnóstico"],
+      "parameters": [
+        ["Matriz A", "Una celda por coeficiente. Usá i para la parte imaginaria."],
+        ["Lados derechos B", "Sólo para sistemas y mínimos cuadrados. Cada columna representa un conjunto de datos."],
+        ["Tolerancia relativa de rango", "Dejá automático para usar el tamaño y la precisión. Aumentala para estudiar direcciones pequeñas."]
+      ],
+      "reading": "Revisá el rango y el residuo antes de interpretar una solución. Los factores de una matriz reescalada requieren la escala indicada para reconstruir la matriz original."
+    },
+    {
+      "key": ["numerical_ode", 0],
+      "flow": ["Derivadas y estado inicial", "Integrar", "Estados y pasos"],
+      "parameters": [
+        ["Derivadas", "Usá una expresión por estado en el orden y1, y2, …"],
+        ["Intervalo", "Los extremos se expresan en segundos. El estado inicial corresponde al primer extremo, incluso cuando se integra hacia atrás."],
+        ["Método", "Compará paso fijo y adaptativo. Los métodos implícitos son apropiados para problemas rígidos."]
+      ],
+      "reading": "Verificá el motivo de terminación y el tamaño del paso. Un resultado aproximado se puede contrastar con una solución analítica o con un refinamiento."
+    },
+    {
+      "key": ["numerical_methods", "calculus"],
+      "flow": ["Expresión y dominio", "Elegir método", "Estimación y error"],
+      "parameters": [
+        ["Punto", "Para derivar, cargá las coordenadas separadas por coma."],
+        ["Límites", "Para integrar, indicá los extremos de cada intervalo."],
+        ["Paso", "Dejá automático para una escala adecuada o ingresá uno para estudiar el refinamiento."]
+      ],
+      "reading": "Compará el valor obtenido con el indicador de refinamiento. Los límites impropios y las discontinuidades exigen revisar las hipótesis del método."
+    },
+    {
+      "key": ["numerical_methods", "roots"],
+      "flow": ["Ecuación y datos iniciales", "Iterar", "Residuo y parada"],
+      "parameters": [
+        ["Intervalo", "Brent y bisección requieren un cambio de signo para una función continua."],
+        ["Estimación", "Cargá una para Newton y Punto fijo, dos para Secante o una por incógnita para el método híbrido."],
+        ["Tolerancia de residuo", "Sólo se acredita una aproximación cuyo residuo esté dentro de esta tolerancia."]
+      ],
+      "reading": "Verificá el criterio de parada y observá el residuo antes de usar la estimación."
+    },
+    {
+      "key": ["numerical_field", 0],
+      "flow": ["Dominio y contorno", "Resolver malla", "Campo y diagnóstico"],
+      "parameters": [
+        ["Nodos", "Incluyen ambos extremos de cada eje."],
+        ["Contorno", "Dirichlet fija el valor. Neumann fija gradiente nulo en la evolución unidimensional."],
+        ["Cuadros", "Guardar cada k pasos reduce el registro. El integrador usa todos los pasos."]
+      ],
+      "reading": "En evolución revisá la relación de estabilidad y compará perfiles. En Poisson y Laplace compará el residuo con un refinamiento de malla."
+    },
+    {
+      "key": ["numerical_interpolation", 0],
+      "flow": ["Pares x, y", "Elegir curva", "Valores y residuo"],
+      "parameters": [
+        ["Nodos", "Cargá los valores de x ordenados de menor a mayor."],
+        ["Evaluación", "Desde y hasta vacíos usan el intervalo de los nodos."],
+        ["Grado", "Sólo para ajuste. Debe ser menor que la cantidad de nodos."]
+      ],
+      "reading": "Compará la curva con los nodos y con otro método. La extrapolación se informa explícitamente."
+    },
+    {
+      "key": ["numerical_optimization", 0],
+      "flow": ["Objetivo y región", "Elegir método", "Punto y diagnóstico"],
+      "parameters": [
+        ["Funciones", "Definí la expresión escalar o la lista de residuos del ajuste."],
+        ["Factibilidad", "Ingresá límites o restricciones si el método los admite."],
+        ["Tolerancias", "La tolerancia del método y la de factibilidad se expresan por separado."]
+      ],
+      "reading": "Revisá la causa de parada, la factibilidad y el residuo de estacionariedad antes de usar el candidato."
+    }
+  ]
 }

@@ -2,11 +2,11 @@
 
 ## Estado vigente
 
-**Fase 07** quedó cerrada e integrada en `main`. El merge `ee64d97` incorpora 2.5.1 Preview y pasó los controles posteriores en Windows y Ubuntu. La línea Stable/LTS conserva 2.0.0. [Cierre e integración](phase_07/PHASE_07_INTEGRATION.md) · [Revisión 2.5.1](phase_07/PREVIEW_2_5_1.md)
-
-La siguiente fase prevista es Fase 08, simulación de sistemas e ingeniería numérica. Su inicio requiere autorización independiente. [Roadmap](ROADMAP.md#fase-08--simulación-de-sistemas-e-ingeniería-numérica)
+**Fase 08** cuenta con 2.6.3 Preview calificada y aceptada. El propietario aprobó el cierre funcional y autorizó integrar `develop` en `main`. Stable/LTS conserva 2.0.0. [Aceptación](phase_08/ACCEPTANCE_DECISION.md) · [Calificación de 2.6.3](phase_08/QUALIFICATION_2.6.3.md)
 
 ## Expedientes anteriores
+
+**Fase 07** quedó cerrada e integrada en `main`. El merge `ee64d97` incorpora 2.5.1 Preview y pasó los controles posteriores en Windows y Ubuntu. [Cierre de Fase 07](phase_07/PHASE_07_INTEGRATION.md)
 
 **Fase 06** quedó cerrada e integrada en `main`. El merge `d8ab22b` incorpora 2.4.1 Preview y aprobó los controles posteriores en Windows y Ubuntu. [Cierre de Fase 06](phase_06/PHASE_06_INTEGRATION.md) · [Calificación de 2.4.1](phase_06/ux_2_4_1/QUALIFICATION.md)
 

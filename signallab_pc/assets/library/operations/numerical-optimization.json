@@ -1,0 +1,194 @@
+{
+  "version": 1,
+  "guides": [
+    {
+      "route": [
+        "numerical_optimization",
+        0
+      ],
+      "id": "bounded",
+      "title": "Mínimo escalar acotado",
+      "summary": "Busca un mínimo dentro de un intervalo finito y compara ambos extremos. Una función con varios mínimos requiere comparar intervalos o puntos iniciales.",
+      "when": {
+        "method": "bounded"
+      },
+      "blocks": [
+        [
+          "Hipótesis y resultado",
+          "Busca un mínimo dentro de un intervalo finito y compara ambos extremos. Una función con varios mínimos requiere comparar intervalos o puntos iniciales."
+        ]
+      ],
+      "references": [
+        [
+          "SciPy · Métodos de optimización",
+          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.minimize.html"
+        ]
+      ],
+      "fields": {
+        "objective": "Una expresión escalar del objetivo."
+      }
+    },
+    {
+      "route": [
+        "numerical_optimization",
+        0
+      ],
+      "id": "gradient",
+      "title": "Descenso por gradiente",
+      "summary": "Reduce el objetivo mediante una búsqueda lineal y proyecta los pasos sobre los límites cuando existen.",
+      "when": {
+        "method": "gradient"
+      },
+      "blocks": [
+        [
+          "Hipótesis y resultado",
+          "Reduce el objetivo mediante una búsqueda lineal y proyecta los pasos sobre los límites cuando existen."
+        ]
+      ],
+      "references": [
+        [
+          "SciPy · Métodos de optimización",
+          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.minimize.html"
+        ]
+      ],
+      "fields": {
+        "objective": "Una expresión escalar del objetivo."
+      }
+    },
+    {
+      "route": [
+        "numerical_optimization",
+        0
+      ],
+      "id": "newton",
+      "title": "Newton",
+      "summary": "Usa un modelo cuadrático local con gradiente, Hessiano y una región de confianza. Los candidatos satisfacen un criterio local.",
+      "when": {
+        "method": "newton"
+      },
+      "blocks": [
+        [
+          "Hipótesis y resultado",
+          "Usa un modelo cuadrático local con gradiente, Hessiano y una región de confianza. Los candidatos satisfacen un criterio local."
+        ]
+      ],
+      "references": [
+        [
+          "SciPy · Métodos de optimización",
+          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.minimize.html"
+        ]
+      ],
+      "fields": {
+        "objective": "Una expresión escalar del objetivo."
+      }
+    },
+    {
+      "route": [
+        "numerical_optimization",
+        0
+      ],
+      "id": "bfgs",
+      "title": "BFGS",
+      "summary": "Actualiza una aproximación de curvatura y busca un mínimo sin restricciones. El gradiente se puede cargar o estimar.",
+      "when": {
+        "method": "bfgs"
+      },
+      "blocks": [
+        [
+          "Hipótesis y resultado",
+          "Actualiza una aproximación de curvatura y busca un mínimo sin restricciones. El gradiente se puede cargar o estimar."
+        ]
+      ],
+      "references": [
+        [
+          "SciPy · Métodos de optimización",
+          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.minimize.html"
+        ]
+      ],
+      "fields": {
+        "objective": "Una expresión escalar del objetivo."
+      }
+    },
+    {
+      "route": [
+        "numerical_optimization",
+        0
+      ],
+      "id": "lbfgsb",
+      "title": "L-BFGS-B",
+      "summary": "Usa memoria limitada para aproximar curvatura y respeta los límites por variable.",
+      "when": {
+        "method": "lbfgsb"
+      },
+      "blocks": [
+        [
+          "Hipótesis y resultado",
+          "Usa memoria limitada para aproximar curvatura y respeta los límites por variable."
+        ]
+      ],
+      "references": [
+        [
+          "SciPy · Métodos de optimización",
+          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.minimize.html"
+        ]
+      ],
+      "fields": {
+        "objective": "Una expresión escalar del objetivo."
+      }
+    },
+    {
+      "route": [
+        "numerical_optimization",
+        0
+      ],
+      "id": "slsqp",
+      "title": "SLSQP",
+      "summary": "Admite igualdades y desigualdades junto con límites. Se verifica la máxima violación de restricciones y se informa estacionariedad si hay multiplicadores.",
+      "when": {
+        "method": "slsqp"
+      },
+      "blocks": [
+        [
+          "Hipótesis y resultado",
+          "Admite igualdades y desigualdades junto con límites. Se verifica la máxima violación de restricciones y se informa estacionariedad si hay multiplicadores."
+        ]
+      ],
+      "references": [
+        [
+          "SciPy · Métodos de optimización",
+          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.minimize.html"
+        ]
+      ],
+      "fields": {
+        "objective": "Una expresión escalar del objetivo."
+      }
+    },
+    {
+      "route": [
+        "numerical_optimization",
+        0
+      ],
+      "id": "least-squares",
+      "title": "Mínimos cuadrados no lineales",
+      "summary": "Minimiza la mitad de la suma de cuadrados de las expresiones cargadas, con límites opcionales por variable.",
+      "when": {
+        "method": "least_squares"
+      },
+      "blocks": [
+        [
+          "Hipótesis y resultado",
+          "Minimiza la mitad de la suma de cuadrados de las expresiones cargadas, con límites opcionales por variable."
+        ]
+      ],
+      "references": [
+        [
+          "SciPy · Métodos de optimización",
+          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.minimize.html"
+        ]
+      ],
+      "fields": {
+        "objective": "Una expresión de residuo por línea."
+      }
+    }
+  ]
+}

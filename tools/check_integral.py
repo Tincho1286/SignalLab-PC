@@ -2,6 +2,10 @@
 from pathlib import Path
 import argparse,hashlib,json,os,sys,time,unittest
 ROOT=Path(__file__).resolve().parents[1]
+DESKTOP_FIRST=('test_reconstruction_studies','test_workbench_fourier_variants','test_math_sampling_fourier',
+               'test_loop_studies','test_numerical_interpolation',
+               'test_expression_measures','test_workflow_contracts','test_workbench_results','test_time_frequency_library',
+               'test_frontend_workspace','test_update_channels_tools')
 
 
 class RecordedResult(unittest.TextTestResult):
@@ -25,6 +29,12 @@ def identifiers(suite):
         else:yield test.id()
 
 
+def desktop_first(suite):
+    priority={name:index for index,name in enumerate(DESKTOP_FIRST)}
+    def rank(group):
+        module=next(identifiers(group),'').partition('.')[0]
+        return priority.get(module,len(priority))
+    return unittest.TestSuite(sorted(suite,key=rank))
 
 def source_snapshot():
     from audit_mathematics import fingerprint as math_fingerprint
@@ -39,6 +49,7 @@ def main(argv=None):
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--list',action='store_true',help='Show test count without executing calculations.')
     parser.add_argument('--verbose',action='store_true',help='Print each test before it starts.')
+    parser.add_argument('--fail-fast',action='store_true',help='Check desktop contracts first and stop at the first failure.')
     parser.add_argument('--report',type=Path,default=ROOT/'work/integral-checks.json')
     args=parser.parse_args(argv)
     sys.path[:0]=[str(ROOT),str(ROOT/'tools'),str(ROOT/'tests')]
@@ -49,14 +60,19 @@ def main(argv=None):
     suite=unittest.defaultTestLoader.discover(str(ROOT/'tests'));expected=list(identifiers(suite))
     print('Complete test discovery:',len(expected),flush=True)
     if args.list:return 0
-    result=unittest.TextTestRunner(verbosity=2 if args.verbose else 1,resultclass=RecordedResult).run(suite)
+    if args.fail_fast:suite=desktop_first(suite)
+    result=unittest.TextTestRunner(verbosity=2 if args.verbose else 1,resultclass=RecordedResult,
+                                   failfast=args.fail_fast).run(suite)
     families={}
     for name,(prefix,minimum) in FAMILIES.items():
         rows=[row for row in result.records if row['id'].startswith(prefix+'.')]
         families[name]=dict(tests=len(rows),minimum=minimum,passed=len(rows)>=minimum and all(row['passed'] for row in rows))
     flows=[row for row in result.records if row['id'].startswith('test_workflow_contracts.WorkflowContracts.')]
     args.report.parent.mkdir(parents=True,exist_ok=True)
-    audit=run_audit(args.report.with_name(args.report.stem+'-preventive.json'))
+    if result.wasSuccessful() or not args.fail_fast:
+        audit=run_audit(args.report.with_name(args.report.stem+'-preventive.json'))
+    else:
+        audit=dict(passed=False,completed_cases=0,failed_cases=0,seeds=[])
     coverage=sorted(expected)==sorted(row['id'] for row in result.records) and len(set(expected))==len(expected)
     unchanged=source==source_snapshot()
     passed=result.wasSuccessful() and not result.skipped and coverage and unchanged and audit['passed'] and all(row['passed'] for row in families.values()) and len(flows)>=47 and all(row['passed'] for row in flows)

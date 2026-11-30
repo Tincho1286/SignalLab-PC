@@ -69,6 +69,17 @@ def analyze_frequency(system,omega,*,advance=0,logarithmic=False,margins=False):
     return result
 
 
+def loop_coordinates(data, representation):
+    """Convert the evaluated interval without bridging poles or inventing a contour."""
+    finite = np.isfinite(data.response)
+    if representation=='nyquist':
+        return np.where(finite,data.response.real,np.nan),np.where(finite,data.response.imag,np.nan)
+    if representation=='nichols':
+        valid = finite & np.isfinite(data.phase) & np.isfinite(data.db)
+        return np.where(valid,np.rad2deg(data.phase),np.nan),np.where(valid,data.db,np.nan)
+    raise ValueError('Elegí Nyquist o Nichols.')
+
+
 def _crossings(omega,values,function,*,eligible=None,tolerance=1e-8):
     """Bracket sign changes, refine local touches, reject poles by residual."""
     finite=np.isfinite(values);near=finite&(np.abs(values)<=tolerance)
@@ -77,7 +88,7 @@ def _crossings(omega,values,function,*,eligible=None,tolerance=1e-8):
     flat=np.zeros(omega.size,dtype=bool)
     adjacent=near[:-1]&near[1:]
     flat[:-1]|=adjacent;flat[1:]|=adjacent
-    nonisolated=bool(np.any(flat&eligible));roots=[];rejected=0
+    nonisolated=False;roots=[];rejected=0
 
     def add(value):
         nonlocal rejected
@@ -87,10 +98,20 @@ def _crossings(omega,values,function,*,eligible=None,tolerance=1e-8):
         if value>0 and not any(math.isclose(value,old,rel_tol=1e-8,abs_tol=0) for old in roots):roots.append(float(value))
 
     for index in np.flatnonzero(near&~flat):add(omega[index])
-    pairs=np.flatnonzero(finite[:-1]&finite[1:]&~flat[:-1]&~flat[1:]&(np.signbit(values[:-1])!=np.signbit(values[1:])))
-    for number,index in enumerate(pairs):
+    changes=np.flatnonzero(finite[:-1]&finite[1:]&~flat[:-1]&~flat[1:]&(np.signbit(values[:-1])!=np.signbit(values[1:])))
+    pairs=[(index,index+1) for index in changes]
+    edges=np.flatnonzero(np.diff(np.r_[False,flat,False]))
+    for start,end in zip(edges[::2],edges[1::2],strict=True):
+        low,high=start-1,end
+        # A well resolved sign change on either side still brackets a root,
+        # even when several near-zero grid values fill the center.
+        if low>=0 and high<len(values) and finite[low] and finite[high] and np.signbit(values[low])!=np.signbit(values[high]):
+            pairs.append((low,high))
+        elif np.any(eligible[start:end]):
+            nonisolated=True
+    for number,(left,right) in enumerate(pairs):
         if number%32==0:checkpoint()
-        lo,hi=omega[index:index+2]
+        lo,hi=omega[left],omega[right]
         # Normalize the solving coordinate, including very small/large frequency ranges.
         use_log=lo>0
         def coordinate(t):return math.exp((1-t)*math.log(lo)+t*math.log(hi)) if use_log else (1-t)*lo+t*hi
@@ -155,7 +176,9 @@ def crossover_margins(system,omega,response,*,advance=0):
         value=evaluate(frequency)
         # Signed shortest angular distance to an odd multiple of pi, in [-pi,pi).
         pm=float(np.angle(value)%(2*np.pi)-np.pi)
-        result['gain_crossings'].append({'frequency':frequency,'phase_margin_rad':pm})
+        delay=float((pm%(2*np.pi))/frequency)
+        result['gain_crossings'].append({'frequency':frequency,'phase_margin_rad':pm,
+                                         'additional_delay':delay if math.isfinite(delay) else None})
     for frequency in wp:
         value=evaluate(frequency)
         if value.real>=0:continue
@@ -163,6 +186,7 @@ def crossover_margins(system,omega,response,*,advance=0):
         if not np.isfinite(gm) or gm<=0:continue
         result['phase_crossings'].append({'frequency':frequency,'gain_margin':float(gm),'gain_margin_db':20*math.log10(gm)})
     result.update(nonisolated_gain=flat_gain,nonisolated_phase=flat_phase,rejected_intervals=bad_gain+bad_phase)
+    result['delay_units']='muestras' if system.domain=='digital' else 's'
     return result
 
 
@@ -196,8 +220,13 @@ def frequency_summary(exact,data):
         else:
             sections.append(Section('Márgenes de lazo abierto',rows=[('Intervalo de búsqueda',number(margins['interval'][0])+' a '+number(margins['interval'][1])+' '+margins['units'])],paragraphs=['Realimentación negativa unitaria.']))
             if margins['gain_crossings']:
-                rows=[('ωg = '+number(row['frequency'])+' '+data.units,'MF = '+number(row['phase_margin_rad'])+' rad') for row in margins['gain_crossings'][:20]]
-                sections.append(Section('Cruces de ganancia (margen de fase)',rows=rows))
+                rows=[]
+                for row in margins['gain_crossings'][:20]:
+                    phase='MF = '+number(row['phase_margin_rad'])+' rad'
+                    delay=row.get('additional_delay')
+                    if delay is not None:phase+=' · Retardo al cruce = '+number(delay)+' '+margins['delay_units']
+                    rows.append(('ωg = '+number(row['frequency'])+' '+data.units,phase))
+                sections.append(Section('Cruces de ganancia y retardo',rows=rows,paragraphs=['El retardo de cada cruce es el adicional que rota ese punto hasta −1. Se calcula dentro del intervalo evaluado y por sí solo no acredita estabilidad ni un margen global del lazo.']))
             else:sections.append(Section('Cruces de ganancia',paragraphs=['Sin cruces aislados en el intervalo.']))
             if margins['phase_crossings']:
                 rows=[('ωp = '+number(row['frequency'])+' '+data.units,'MG = '+number(row['gain_margin'])+' · '+number(row['gain_margin_db'])+' dB') for row in margins['phase_crossings'][:20]]

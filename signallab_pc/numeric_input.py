@@ -40,3 +40,12 @@ def integer_field(widget,*,minimum=None,maximum=None):
     if minimum is not None and value<minimum:invalid(widget,'valor fuera de rango.',f'Ingresá un entero mayor o igual que {minimum}.')
     if maximum is not None and value>maximum:invalid(widget,'valor fuera de rango.',f'Ingresá un entero menor o igual que {maximum}.')
     return value
+
+
+def real_list(text):
+    from .systems_panel import parse_list
+
+    values=tuple(complex(value) for value in parse_list(text))
+    if any(value.imag for value in values):
+        raise ValueError('Ingresá coordenadas reales.')
+    return tuple(value.real for value in values)

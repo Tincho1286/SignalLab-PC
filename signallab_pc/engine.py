@@ -7,6 +7,7 @@ import numpy as np
 
 from .model import Signal
 from .resources import ensure_working_set
+from .chebyshev_basis import numeric_term
 
 
 _BIN = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul,
@@ -52,7 +53,7 @@ _FUNCS = {"sin": np.sin, "cos": np.cos, "tan": np.tan, "exp": np.exp,
           "impulse": lambda v: np.asarray(v) == 0,
           "dirac": lambda v: np.asarray(v) == 0,
           "diracdelta": lambda v: np.asarray(v) == 0,
-          "sinc": np.sinc}
+          "sinc": np.sinc, "chebyshevt":numeric_term}
 
 
 from .hyperbolic import NUMERIC as _HYPERBOLIC

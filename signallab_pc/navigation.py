@@ -49,6 +49,7 @@ MENUS['Señales'].insert(2,('Transformar una señal continua','time_transform',0
 MENUS['Señales'] += [(title,'time_transform',index,'continuous') for index,title in [(1,'Desplazar señal continua'),(2,'Invertir señal continua'),(3,'Escalar amplitud continua'),(4,'Partes par e impar continuas')]]
 
 MENUS['Filtros y sistemas'].insert(1,('Conectar sistemas','interconnection',0,None))
+MENUS['Control'].append(('Simular cascada multitasa','multirate_cascade',0,None))
 
 MENUS['Fourier'] += [('Ventanas, FFT y resolución espectral','course_tools','fft','discrete'),('Energía espectral por banda','course_tools','band','frequency'),('Potencia periódica y líneas espectrales','course_tools','lines','discrete')]
 MENUS['Fourier'].append(('Zoom FFT y Chirp-Z','rf','spectral','discrete'))
@@ -83,6 +84,16 @@ FILTER_KEYS={item[1:3] for item in MENUS['Filtros y sistemas'] if item[1]!='inte
 TRANSFORM_ALIASES={('symbolic',0):LAPLACE_ROUTE,('symbolic',1):LAPLACE_ROUTE,('symbolic',2):Z_ROUTE,('symbolic',3):Z_ROUTE,('course_tools','inverse_z'):Z_ROUTE}
 MENUS['Filtros y sistemas'].append(FILTER_ROUTE)
 MENUS['Transformadas'] += [LAPLACE_ROUTE,Z_ROUTE]
+MENUS['Transformadas'] += [('Evaluar X(s) o X(z) en puntos','transform_numeric',0,None),
+                          ('Inversa numérica de Laplace','transform_numeric','laplace',None),
+                          ('Inversa numérica de Z','transform_numeric','z',None)]
+MENUS['Métodos numéricos'] = [('Álgebra lineal numérica','numerical_matrix',0,None),
+                          ('Integración numérica de EDO','numerical_ode',0,None),
+                          ('Derivación e integración','numerical_methods','calculus',None),
+                          ('Ecuaciones no lineales','numerical_methods','roots',None),
+                          ('Ecuaciones en derivadas parciales','numerical_field',0,None),
+                          ('Interpolación y ajuste','numerical_interpolation',0,None),
+                          ('Optimización numérica','numerical_optimization',0,None)]
 
 from .tool_groups import GROUPS,GROUP_ROUTES
 for _key,(_area,_,_,_) in GROUPS.items():MENUS.setdefault(_area,[]).append(GROUP_ROUTES[_key])

@@ -2,11 +2,55 @@
 
 import ast
 from itertools import islice
+import re
 from tokenize import TokenError
 
 import sympy as sp
 
 from .periodic_signals import ImpulseTrain, _common_period, _wrap_geometry, affine_train_term
+
+
+_LITERAL_TRAIN = re.compile(r'\s*ImpulseTrain\(\s*([nt])\s*,\s*([1-9][0-9]{0,8})\s*\)\s*', re.ASCII)
+
+
+def literal_train_period(source, domain):
+    """Return the declared period of a unit-slope train with an integer literal."""
+    if not isinstance(source, str) or len(source) > 96:
+        return None
+    expected = {'continuous': 't', 'discrete': 'n'}.get(domain)
+    match = _LITERAL_TRAIN.fullmatch(source)
+    if match is None or match[1] != expected:
+        return None
+    return int(match[2])
+
+
+def immediate_formula_period(source, domain):
+    """Use the exact period solver immediately for short, elementary tones."""
+    declared = literal_train_period(source, domain)
+    if declared is not None:
+        return declared
+    variable = {'continuous': 't', 'discrete': 'n'}.get(domain)
+    if not isinstance(source, str) or len(source) > 96 or variable is None:
+        return None
+    from .math_source import normalize
+
+    try:
+        tone = ast.parse(normalize(source), mode='eval').body
+    except (SyntaxError, TokenError):
+        return None
+    if (not isinstance(tone, ast.Call) or not isinstance(tone.func, ast.Name)
+            or tone.func.id.lower() not in ('sin', 'cos', 'tan') or len(tone.args) != 1 or tone.keywords):
+        return None
+    arithmetic = (ast.BinOp, ast.UnaryOp, ast.Load, ast.Add, ast.Sub, ast.Mult, ast.Div, ast.UAdd, ast.USub)
+    for node in ast.walk(tone.args[0]):
+        if isinstance(node, arithmetic):
+            continue
+        if isinstance(node, ast.Name) and node.id in {variable, 'pi'}:
+            continue
+        if isinstance(node, ast.Constant) and type(node.value) in (int, float):
+            continue
+        return None
+    return formula_period(source, domain)
 
 
 def _periods(value, variable):

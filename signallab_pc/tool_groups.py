@@ -27,9 +27,18 @@ GROUPS={
  ('Representación', [('Cuantización y SNR',('sampling',4)),('Precisión numérica y ejecución',('sampling',5))]),
  ('Convertidores', [('ADC, DAC y sobremuestreo',('converter',0))])]),
 'states':('Sistemas','Espacio de estados','states',[
- ('Modelo', [('Analizar estabilidad y estructura',('state_space','analysis')),('Simular estados y salidas',('state_space','simulation')),('Respuesta en frecuencia MIMO',('state_space','frequency')),('Discretizar modelo',('state_space','discretize')),('Obtener función de transferencia',('state_space','transfer'))])]),
+ ('Modelo', [('Analizar estabilidad y estructura',('state_space','analysis')),('Simular estados y salidas',('state_space','simulation')),('Respuesta en frecuencia MIMO',('state_space','frequency')),('Discretizar modelo',('state_space','discretize')),('Obtener función de transferencia',('state_space','transfer'))]),
+ ('Interconectar', [('Simular cascada multitasa',('multirate_cascade',0))])]),
 'laplace':('Transformadas','Laplace y ecuaciones','laplace',[
- ('Operación', [('Transformada directa e inversa',('transform_lab','laplace')),('Resolver ecuación diferencial',('symbolic',4)),('Resolver ecuación en diferencias',('difference_equation',0))])]),
+ ('Operación', [('Transformada directa e inversa',('transform_lab','laplace')),('Inversa numérica de Laplace',('transform_numeric','laplace')),
+                ('Evaluar en puntos complejos',('transform_numeric',0)),('Inversa numérica de Z',('transform_numeric','z')),
+                ('Resolver ecuación diferencial',('symbolic',4)),('Resolver ecuación en diferencias',('difference_equation',0))])]),
+'numerical':('Métodos numéricos','Métodos numéricos','measure',[
+ ('Operación', [('Álgebra lineal',('numerical_matrix',0)),('Derivar e integrar',('numerical_methods','calculus')),
+                ('Resolver ecuaciones',('numerical_methods','roots')),('Interpolar y ajustar',('numerical_interpolation',0)),
+                ('Buscar un mínimo',('numerical_optimization',0)),
+                ('Integrar una EDO',('numerical_ode',0)),
+                ('Resolver una EDP',('numerical_field',0))])]),
 'random':('Aleatorias','Realizaciones y estadística','random',[
  ('Operación', [('Generar realización',('random','generate')),('Estadísticas e histograma',('random','statistics')),('Correlación y covarianza',('random_correlation',0)),('Modelo AR / MA / ARMA',('random_model','model')),('Estimar modelo temporal',('random_model','fit'))]),
  ('Estimación', [('ML, MAP y MMSE',('estimation','gaussian')),('Filtro de Wiener',('estimation','wiener')),('Filtro de Kalman',('estimation','kalman')),('Filtrado adaptativo',('estimation','adaptive'))]),

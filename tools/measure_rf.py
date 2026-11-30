@@ -172,6 +172,7 @@ def _cancellation():
 
 
 def _desktop():
+    from desktop_measurement import close_profile
     from PySide6.QtCore import QSettings
     from PySide6.QtWidgets import QApplication
     from signallab_pc.workbench import WorkbenchWindow
@@ -204,9 +205,7 @@ def _desktop():
         pane.draw()
         pane.canvas.draw()
         render=perf_counter()-before
-        window.hide()
-        window.deleteLater()
-        app.processEvents()
+        close_profile(window)
     return {'seconds_startup':startup,'cold_open_seconds':dict(zip(('network','line','link','spectral'),cold,strict=True)),
             'warm_navigation_median_seconds':median(hot),'warm_navigation_max_seconds':max(hot),
             'seconds_render':render,'peak_rss_bytes':peak_rss(),'platform_plugin':app.platformName(),'verified':True}

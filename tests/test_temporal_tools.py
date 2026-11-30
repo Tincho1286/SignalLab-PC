@@ -50,6 +50,19 @@ class Arithmetic(unittest.TestCase):
     def test_discrete_crossings_keep_large_integer_coordinates_and_physical_units(self):
         origin=2**60;output=Signal(1-.5**(np.arange(10)+1),origin,metadata={'sample_rate_hz':8});m=ta.step_metrics(Transfer([.5],[1,-.5]),output,12.5)
         self.assertEqual(m['crossing_10'],origin);self.assertEqual(m['crossing_90'],origin+3);self.assertEqual(m['rise_time'],3);self.assertEqual(m['settling_coordinate'],origin+2);self.assertEqual(m['physical_seconds']['rise_time'],3/8)
+
+    def test_inverse_response_reports_undershoot_and_requires_observed_settling_tail(self):
+        model=Transfer([-.2,.6],[1,-.5])
+        short=ta.step_metrics(model,Signal(.8-.5**np.arange(7)))
+        self.assertAlmostEqual(short['undershoot_percent'],25)
+        self.assertEqual(short['undershoot_coordinate'],0)
+        self.assertAlmostEqual(short['unit_tracking_error'],.2)
+        self.assertIsNone(short['settling_from_start'])
+        long=ta.step_metrics(model,Signal(.8-.5**np.arange(10),metadata={'sample_rate_hz':8}))
+        self.assertEqual(long['settling_from_start'],6)
+        self.assertEqual(long['settling_observed_span'],3)
+        self.assertEqual(long['physical_seconds']['settling_observed_span'],3/8)
+        self.assertAlmostEqual(long['remaining_to_final'],2.**-9)
     def test_undefined_percentages_are_explained_and_subnormal_thresholds_survive(self):
         t=np.linspace(0,2,21)
         unstable=ta.step_metrics(Transfer([1],[1,-1],domain='analog'),Signal(np.exp(t)-1,0,.1,'s','y','continuous'));self.assertFalse(unstable['available'])

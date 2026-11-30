@@ -1,7 +1,8 @@
 """Time-frequency results: figure controls, frame records and reversible synthesis."""
 import csv,json
 import numpy as np
-from PySide6.QtWidgets import QWidget,QVBoxLayout,QHBoxLayout,QFormLayout,QComboBox,QLineEdit,QSpinBox,QPushButton,QLabel,QTabWidget,QMessageBox,QFileDialog,QAbstractSpinBox
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QWidget,QVBoxLayout,QFormLayout,QComboBox,QLineEdit,QSpinBox,QPushButton,QLabel,QTabWidget,QMessageBox,QFileDialog
 from matplotlib.figure import Figure
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg,NavigationToolbar2QT
 from .report_view import ReportView,report_panel
@@ -16,11 +17,10 @@ class StftExplorer(QWidget):
         super().__init__();self.owner=owner;self.data=None;self.parents=[];self.saved={};self.selection=None
         from .toolbox import ResultView
         layout=QVBoxLayout(self);layout.setContentsMargins(0,0,0,0)
-        self.frame_controls=QWidget();row=QHBoxLayout(self.frame_controls);row.setContentsMargins(0,0,0,0);layout.addWidget(self.frame_controls);self.frame=QSpinBox();self.frame.setRange(1,1);self.frame.setPrefix('Ventana ');self.frame.setAccessibleName('Ventana temporal seleccionada');self.frame.setButtonSymbols(QAbstractSpinBox.ButtonSymbols.NoButtons)
-        self.previous=QPushButton('‹');self.next=QPushButton('›')
-        for button,name in ((self.previous,'Ventana anterior'),(self.next,'Ventana siguiente')):button.setMaximumWidth(36);button.setAccessibleName(name);row.addWidget(button)
-        self.previous.clicked.connect(self.frame.stepDown);self.next.clicked.connect(self.frame.stepUp);row.insertWidget(1,self.frame)
-        self.part=QComboBox();self.part.addItems(['Espectro de la ventana','Tramo de entrada','Ventana aplicada','Tramo enventanado','Densidad bilateral de la ventana']);row.addWidget(self.part,1)
+        self.frame_controls=QWidget();form=QFormLayout(self.frame_controls);form.setContentsMargins(0,0,0,0);form.setProperty('stackFields',True);layout.addWidget(self.frame_controls)
+        self.frame=QSpinBox();self.frame.setRange(1,1);self.frame.setAlignment(Qt.AlignmentFlag.AlignCenter);self.frame.setAccessibleName('Ventana temporal seleccionada')
+        form.addRow('Ventana temporal',self.frame)
+        self.part=QComboBox();self.part.addItems(['Espectro de la ventana','Tramo de entrada','Ventana aplicada','Tramo enventanado','Densidad bilateral de la ventana']);form.addRow('Mostrar de la ventana',self.part)
         self.tabs=QTabWidget();layout.addWidget(self.tabs,1)
         page=QWidget();plot=QVBoxLayout(page);self.tabs.addTab(page,'Espectrograma')
         controls=QWidget();form=QFormLayout(controls);form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapLongRows)
@@ -94,7 +94,6 @@ class StftExplorer(QWidget):
         if self.data is None:return
         try:
             index=self.frame.value()-1;part=self.part.currentIndex();phase='global' if self.phase.currentIndex()==0 else 'local'
-            self.previous.setEnabled(index>0);self.next.setEnabled(index+1<self.data['metadata']['frames'])
             value=math.spectrum(self.data,index,physical=self.physical,phase=phase) if part==0 else math.density_spectrum(self.data,index,self.physical) if part==4 else math.frame_signals(self.data,index)[part-1]
             key=(index,part,self.physical,phase)
             if key not in self.saved:self.saved[key]=self.owner.publish(value,operation='Inspección STFT · '+value.name,parents=self.parents)

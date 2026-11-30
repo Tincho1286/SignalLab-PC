@@ -2,6 +2,7 @@
 import re,unicodedata,copy
 import sympy as sp
 from .cas_engine import Calculator,empty_state,restore,encode,present_result
+from .cas_result_status import classify
 from .signal_notation import source as signal_source
 
 
@@ -98,11 +99,16 @@ def import_result(request):
     state['results'][str(cell)]=encoded;state['ans']=cell
     expression=sp.sstr(value) if isinstance(value,sp.Expr) else None
     from .cas_context import imported,remember
-    context=imported(data,value,notices);remember(state,cell,context)
+    context=imported(data,value,notices)
+    status,qualifiers=classify(value,conditioned=bool(context.get('domain_condition') or context.get('system_context')),
+                              approximate=bool(data.get('numeric_source') or data.get('numeric_origin')))
+    if status=='approximate' or 'approximate' in qualifiers:context['numeric_origin']=True
+    remember(state,cell,context)
     calculator=Calculator(state)
     from .cas_assumptions import descriptions
     plain,view,presentation_notices=present_result(value);notices.extend(presentation_notices)
     return {**context,'state':state,'encoded_value':encoded,'text':plain,'presentation':view,
+            'result_status':status,'result_qualifiers':qualifiers,
             'expression':expression,'symbols':sorted(str(v) for v in value.free_symbols) if isinstance(value,sp.Basic) else [],
             'provenance':copy.deepcopy(request['payload'].get('provenance')),'notices':list(dict.fromkeys(notices)),'assumptions':descriptions(calculator.assumptions),'variables':[(k,str(v)) for k,v in calculator.variables.items()],
             'functions':[(name+'('+', '.join(params)+')',str(body)) for name,(params,body) in calculator.functions.items()]}

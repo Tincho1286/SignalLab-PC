@@ -59,7 +59,7 @@ def category(section):
     if kind=='communications':return CATEGORIES[15]
     if kind in ('estimation','statistical_experiment'):return CATEGORIES[16]
     if kind=='difference_equation' or kind=='symbolic' and task==4:return CATEGORIES[10]
-    if kind in ('transform_lab','symbolic'):return CATEGORIES[6]
+    if kind in ('transform_lab','transform_numeric','symbolic'):return CATEGORIES[6]
     if kind in ('random','random_correlation','random_model'):return CATEGORIES[12]
     if kind in ('sampling','rational_resampling','converter'):return CATEGORIES[7]
     if kind in ('system_analysis','state_space'):return CATEGORIES[8]
@@ -70,7 +70,7 @@ def category(section):
     if kind in ('systems','interconnection'):return CATEGORIES[3]
     if kind in ('signal_product','time_transform'):return CATEGORIES[2]
     if kind in ('signal_editor','window_signal','basic'):return CATEGORIES[1]
-    if section.get('reference') or kind=='cas':return CATEGORIES[13]
+    if section.get('reference') or kind=='cas' or kind.startswith('numerical_'):return CATEGORIES[13]
     title=section['title'].casefold()
     for word,index in [('aleator',12),('muestre',7),('alias',7),('fourier',5),('laplace',6),('convergencia',6),('lti',3),('filtro',9),('convol',4),('correl',4),('estado',8)]:
         if word in title:return CATEGORIES[index]

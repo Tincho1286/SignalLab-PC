@@ -43,6 +43,11 @@ class GuidedExampleTests(DesktopSessionFixture):
             'adc-dac-escalones': self.adc,
             'sigma-delta-continua': self.sigma_delta,
             'fir-halfband-exportacion': self.halfband,
+            'edo-oscilador-segundo-orden': self.oscillator,
+            'integrar-una-onda-senoidal': self.quadrature,
+            'matriz-ajuste-minimos-cuadrados': self.least_squares,
+            'poisson-contorno-campo-armonico': self.harmonic,
+            'z-inversa-roc-interior-numero': self.left_sequence,
         }
         examples = guided_example_records()
         self.assertEqual(set(expected), {example['id'] for example in examples})
@@ -133,3 +138,26 @@ class GuidedExampleTests(DesktopSessionFixture):
     def halfband(self,panel,project,records):
         self.assertEqual(panel.system.b[15],.5)
         self.assertEqual(panel.system.b[13],0)
+
+    def oscillator(self,panel,project,records):
+        assert_allclose(panel.trajectory.states[-1,0],.5+.5*np.exp(-4),atol=2e-11)
+        self.assertTrue(panel.tabs.isTabVisible(panel.plots[0][1]))
+
+    def quadrature(self,panel,project,records):
+        result=next(project.get(row['id']) for row in records if row['kind']=='calculation')
+        value=result['result']['value']
+        assert_allclose(complex(value['real'],value['imag']) if isinstance(value,dict) else value,2,atol=1e-12)
+
+    def least_squares(self,panel,project,records):
+        result=next(project.get(row['id']) for row in records if row['kind']=='calculation')
+        values=result['study']['arrays']['solution']['values']
+        assert_allclose([complex(*item) for item in values],[5/6,1.5],atol=1e-12)
+
+    def harmonic(self,panel,project,records):
+        x,y=np.meshgrid(np.linspace(0,1,21),np.linspace(0,1,21))
+        assert_allclose(panel.field.values, x*x-y*y,atol=1e-12)
+
+    def left_sequence(self,panel,project,records):
+        result,=[project.get(row['id']) for row in records if row['kind']=='signal']
+        assert_allclose(result.values,[-8,-4,-2,0,0,0,0],atol=2e-11)
+        self.assertEqual(result.origin,-3)

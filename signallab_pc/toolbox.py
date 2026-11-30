@@ -146,8 +146,7 @@ class LocalInput(QGroupBox):
         form.insertRow(index+2,'Período N (muestras)' if self.kind=='discrete' else 'Período T (s)',self.period)
         form.insertRow(index+3,'Inicio del período',self.period_origin)
         from .period_input import PeriodInput
-        from .signal_period import formula_period
-        self.repeat_length=PeriodInput(self.period,lambda:formula_period(self.expression.text(),self.kind),self.expression.textChanged)
+        self.repeat_length=PeriodInput.for_formula(self.period,self.expression.text,lambda:self.kind,self.expression.textChanged)
         self.repeat_period.setToolTip('La fórmula o las muestras describen un período. Inicio y cantidad del gráfico determinan la ventana visible.')
         def refresh(*_):
             formula=self.mode.currentIndex()==0
@@ -164,7 +163,6 @@ class LocalInput(QGroupBox):
         return [self.repeat_period,self.period,self.period_origin]
     def enable_discrete_series_period(self):
         from .period_input import PeriodInput
-        from .signal_period import formula_period
 
         self.series_analysis=True
         field=QLineEdit()
@@ -177,10 +175,8 @@ class LocalInput(QGroupBox):
             if self.mode.currentIndex()==2 and self.loaded is not None:
                 return self.loaded.full_definition
             return None
-        def detect():
-            text=formula()
-            return formula_period(text,'discrete') if text else None
-        self.series_length=PeriodInput(field,detect,self.expression.textChanged,self.mode.currentIndexChanged,self.sourceChanged)
+        self.series_length=PeriodInput.for_formula(field,formula,lambda:'discrete',self.expression.textChanged,
+                                                 self.mode.currentIndexChanged,self.sourceChanged)
         def refresh(*_):
             use_period=self.series_analysis and formula() is not None
             form.setRowVisible(field,use_period)
@@ -499,7 +495,9 @@ class ResultView(QWidget):
             self.draw_signal()
             self.label.setText(f'Resultado · {signals[0].values.size:,} valores')
             from .result_summary import signal_summary
-            self.text.set_readable(summary or signal_summary(result,operation));self.details_view.setPlainText('\n\n'.join(f'{x.name}\n'+json.dumps(x.metadata,ensure_ascii=False,indent=2) for x in signals))
+            self.text.set_readable(summary or signal_summary(result,operation))
+            self.details_view.setPlainText('\n\n'.join(f'{x.name}\n'+json.dumps(
+                {key:value for key,value in x.metadata.items() if key!='calculated_formula'},ensure_ascii=False,indent=2) for x in signals))
         else:
             from dataclasses import is_dataclass
             from .result_summary import measurement_summary,calculation_summary
@@ -627,6 +625,8 @@ class LocalContext:
     def _remember_signal(self,result):
         self.saved.append(result);self.result=result
         key=self.window.publish(result,operation=self.tool_title,parents=self.parents);self.output.bind_action_result(result,[key])
+        from .finite_formula import publish
+        self.output.expression_key=publish(self.window,result,parent=key,operation=self.tool_title)
     def _remember_system(self,system):
         if self.ready:
             self.system_id=self.window.publish(system,operation=self.tool_title,parents=self.parents)
@@ -750,6 +750,30 @@ class ToolPage(QWidget):
         if kind=='state_space':
             from .state_space_panel import StateSpacePanel
             self.panel=StateSpacePanel(window,index);root.addWidget(self.panel);return
+        if kind=='multirate_cascade':
+            from .multirate_panel import CascadePanel
+            self.panel=CascadePanel(window);root.addWidget(self.panel);return
+        if kind=='numerical_matrix':
+            from .matrix_panel import MatrixPanel
+            self.panel=MatrixPanel(window);root.addWidget(self.panel);return
+        if kind=='numerical_ode':
+            from .ode_panel import OdePanel
+            self.panel=OdePanel(window);root.addWidget(self.panel);return
+        if kind=='numerical_methods':
+            from .numerical_methods_panel import NumericalMethodsPanel
+            self.panel=NumericalMethodsPanel(window,index);root.addWidget(self.panel);return
+        if kind=='numerical_field':
+            from .pde_panel import FieldPanel
+            self.panel=FieldPanel(window);root.addWidget(self.panel);return
+        if kind=='numerical_interpolation':
+            from .interpolation_panel import InterpolationPanel
+            self.panel=InterpolationPanel(window);root.addWidget(self.panel);return
+        if kind=='numerical_optimization':
+            from .optimization_panel import OptimizationPanel
+            self.panel=OptimizationPanel(window);root.addWidget(self.panel);return
+        if kind=='transform_numeric':
+            from .transform_numeric_panel import TransformNumericPanel
+            self.panel=TransformNumericPanel(window,index);root.addWidget(self.panel);return
         if kind=='signal_editor':
             from .signal_editor_panel import SignalEditorPanel
             self.panel=SignalEditorPanel(window);root.addWidget(self.panel);return
@@ -1471,8 +1495,10 @@ class ToolboxWindow(SignalLabWindow):
 
     def send_model(self,value,key,item):
         kalman = item[1:3] == ('estimation','kalman')
-        if not isinstance(value,StateModel) or not (item[1]=='state_space' or kalman):raise ValueError('El destino requiere un modelo de estados.')
+        cascade=item[1:3]==('multirate_cascade',0)
+        if not isinstance(value,StateModel) or not (item[1]=='state_space' or kalman or cascade):raise ValueError('El destino requiere un modelo de estados.')
         if kalman and value.dt is None:raise ValueError('Kalman requiere un modelo discreto.')
+        if cascade and value.dt is None:raise ValueError('La cascada multitasa requiere modelos discretos.')
         if item[2]=='discretize' and value.dt is not None:raise ValueError('Discretizar requiere un modelo continuo.')
         self.open_tool(item);page=self.pages.get(tuple(item),self.stack.currentWidget());panel=page.panel
         if key is None:key=self.publish(value,operation='Modelo enviado a otro estudio')

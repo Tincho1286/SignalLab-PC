@@ -1,0 +1,117 @@
+{
+  "version": 1,
+  "guides": [
+    {
+      "route": [
+        "numerical_field",
+        0
+      ],
+      "id": "heat",
+      "title": "Calor 1D",
+      "summary": "El método explícito usa αΔt/Δx² ≤ 1/2. Para el ejemplo seno y contorno cero, la amplitud decae como exp(−απ²t) en longitud unitaria.",
+      "when": {
+        "equation": "heat"
+      },
+      "blocks": [
+        [
+          "Modelo y comprobación",
+          "El método explícito usa αΔt/Δx² ≤ 1/2. Para el ejemplo seno y contorno cero, la amplitud decae como exp(−απ²t) en longitud unitaria."
+        ]
+      ],
+      "references": [
+        [
+          "MIT · Estabilidad de diferencias finitas",
+          "https://math.mit.edu/classes/18.300/Notes/Notes_vNSA.pdf"
+        ]
+      ],
+      "fields": {
+        "nodes": "Cantidad de nodos, incluidos ambos extremos del eje x.",
+        "dt": "Paso de integración temporal, expresado en segundos."
+      }
+    },
+    {
+      "route": [
+        "numerical_field",
+        0
+      ],
+      "id": "wave",
+      "title": "Onda 1D",
+      "summary": "La condición CFL es cΔt/Δx ≤ 1. Cargá desplazamiento y velocidad iniciales. Con velocidad inicial nula, el modo sin(πx) de longitud unitaria oscila como cos(cπt).",
+      "when": {
+        "equation": "wave"
+      },
+      "blocks": [
+        [
+          "Modelo y comprobación",
+          "La condición CFL es cΔt/Δx ≤ 1. Cargá desplazamiento y velocidad iniciales. Con velocidad inicial nula, el modo sin(πx) de longitud unitaria oscila como cos(cπt)."
+        ]
+      ],
+      "references": [
+        [
+          "MIT · Estabilidad de diferencias finitas",
+          "https://math.mit.edu/classes/18.300/Notes/Notes_vNSA.pdf"
+        ]
+      ],
+      "fields": {
+        "nodes": "Cantidad de nodos, incluidos ambos extremos del eje x.",
+        "dt": "Paso de integración temporal, expresado en segundos."
+      }
+    },
+    {
+      "route": [
+        "numerical_field",
+        0
+      ],
+      "id": "poisson",
+      "title": "Poisson 2D",
+      "summary": "La fuente se interpreta como Δu=f. El ejemplo con f=−2π² sen(πx) sen(πy) y g=x+2y da u=x+2y+sen(πx) sen(πy).",
+      "when": {
+        "equation": "poisson"
+      },
+      "blocks": [
+        [
+          "Modelo y comprobación",
+          "La fuente se interpreta como Δu=f. El ejemplo con f=−2π² sen(πx) sen(πy) y g=x+2y da u=x+2y+sen(πx) sen(πy)."
+        ]
+      ],
+      "references": [
+        [
+          "SciPy · Transformada seno discreta",
+          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.fft.dstn.html"
+        ]
+      ],
+      "fields": {
+        "nodes": "Cantidad de nodos, incluidos ambos extremos del eje x.",
+        "boundary_formula": "Valor del campo en los cuatro lados, expresado como función de x e y."
+      }
+    },
+    {
+      "route": [
+        "numerical_field",
+        0
+      ],
+      "id": "laplace",
+      "title": "Laplace 2D",
+      "summary": "La fuente interior vale cero. Con g=x+2y, el campo armónico exacto es u=x+2y, verificable en cualquier malla.",
+      "when": {
+        "equation": "laplace"
+      },
+      "blocks": [
+        [
+          "Modelo y comprobación",
+          "La fuente interior vale cero. Con g=x+2y, el campo armónico exacto es u=x+2y, verificable en cualquier malla."
+        ]
+      ],
+      "references": [
+        [
+          "SciPy · Transformada seno discreta",
+          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.fft.dstn.html"
+        ]
+      ],
+      "fields": {
+        "nodes": "Cantidad de nodos, incluidos ambos extremos del eje x.",
+        "boundary_formula": "Valor del campo en los cuatro lados, expresado como función de x e y."
+      }
+    }
+  ]
+}

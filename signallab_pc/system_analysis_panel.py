@@ -70,6 +70,8 @@ class SystemAnalysisPanel(QWidget):
         self.system_import=install_system_import(choose,window,self.set_system,self.choose)
         from .system_result_actions import SystemResultActions
         self.result_actions=SystemResultActions(window);self.result_actions.analysis.hide();self.result_actions.reuse_excluded={('system_analysis',0)}
+        self._calculated_diagram=None
+        self.result_actions.reuse_menu.aboutToShow.connect(self.add_diagram_reuse)
         self.export_button=self.result_actions.export_button;self.send_button=self.result_actions.reuse
         self.export_button.setText('Exportar sistema…');self.send_button.setText('Usar sistema en…')
         # Editing the draft keeps the last calculated result available. ResultState
@@ -106,6 +108,19 @@ class SystemAnalysisPanel(QWidget):
         self.measurements=FrequencyMeasurementsPanel(window);self.measurements_index=self.result_tabs.addTab(self.measurements,'Medidas de frecuencia');self.result_tabs.setTabVisible(self.measurements_index,False)
         for index,title in ((0,'Resumen'),(1,'Frecuencia'),(2,'Polos y ceros'),(3,'Realización'),(self.transfer_index,'Transferencia'),(self.measurements_index,'Medidas')):
             self.result_tabs.setTabToolTip(index,self.result_tabs.tabText(index));self.result_tabs.setTabText(index,title)
+        self.loop_figures={}
+        for mode,title in (('nyquist','Nyquist'),('nichols','Nichols')):
+            page=QWidget();box=QVBoxLayout(page)
+            chart=FigureCanvasQTAgg(Figure(figsize=(7,4)))
+            box.addWidget(NavigationToolbar2QT(chart,self));box.addWidget(chart,1)
+            index=self.result_tabs.addTab(page,title)
+            self.result_tabs.setTabVisible(index,False)
+            chart._signallab_prepare_plot=lambda present,key=mode:self.prepare_loop_figure(key,present)
+            self.loop_figures[mode]=(index,chart)
+        from .loop_study_panel import LoopStudyPanel
+        self.loop_study=LoopStudyPanel(window)
+        self.loop_study_index=self.result_tabs.addTab(self.loop_study,'Lazo de control')
+        self.result_tabs.setTabVisible(self.loop_study_index,False)
         def update_roc(*_):
             digital=self.domain.currentIndex()==1
             labels=['Secuencia derecha · exterior a polos','Secuencia izquierda · interior a polos','Anillo que contiene un radio','ROC no especificada'] if digital else ['A la derecha de todos los polos','A la izquierda de todos los polos','Franja que contiene una línea σ','ROC no especificada']
@@ -130,6 +145,9 @@ class SystemAnalysisPanel(QWidget):
         self.report.set_readable(transfer_summary(system));self.result_state.accept(self.result_state.snapshot())
         self.result_state.setText('Plano del filtro copiado. Analizar sistema calcula también su respuesta en frecuencia.')
         self.result_actions.set_result(self.system,self.input_id);self.result_actions.setEnabled(True)
+        self.loop_study.set_source(system,self.input_id)
+        self.result_tabs.setTabVisible(self.loop_study_index,True)
+        self._calculated_diagram=None
         self.result_tabs.setTabVisible(self.transfer_index,True)
         self.show_poles_zeros()
     def _result_tab_changed(self,index):
@@ -141,6 +159,33 @@ class SystemAnalysisPanel(QWidget):
         elif index==self.transfer_index:
             from .plot_view import enlarge_plot
             self.prepare_transfer_figure(lambda: enlarge_plot(self.transfer_view.canvas, self.transfer_view))
+        else:
+            for representation,(position,canvas) in self.loop_figures.items():
+                if index==position:
+                    from .plot_view import enlarge_plot
+                    self.prepare_loop_figure(representation,lambda:enlarge_plot(canvas,self))
+                    break
+
+    def prepare_loop_figure(self,representation,present):
+        data=self.frequency_data
+        if data is None:return
+        _,canvas=self.loop_figures[representation]
+        if getattr(canvas,'_drawn_loop_data',None) is not data:
+            from .frequency_analysis import loop_coordinates
+            x,y=loop_coordinates(data,representation)
+            canvas.figure.clear();axis=canvas.figure.add_subplot(111)
+            axis.plot(x,y,label='Intervalo evaluado')
+            if representation=='nyquist':
+                marker,=axis.plot([-1],[0],marker='x',linestyle='None',label='Punto crítico −1')
+                marker._signallab_reference=True
+                axis.set(xlabel='Parte real',ylabel='Parte imaginaria')
+                axis.set_aspect('equal',adjustable='datalim')
+            else:
+                axis.set(xlabel='Fase (°)',ylabel='Módulo (dB)')
+                axis.axhline(0,color='#667b97',linestyle=':')._signallab_reference=True
+            axis.legend();axis.grid(alpha=.2);canvas.figure.tight_layout();canvas.draw_idle()
+            canvas._drawn_loop_data=data
+        present()
 
     def prepare_transfer_figure(self, present):
         if self.analyzed_system is not None:
@@ -151,6 +196,10 @@ class SystemAnalysisPanel(QWidget):
         from .plot_view import hide_plot
         for view in (self.roots_view, self.transfer_view):
             hide_plot(view.canvas)
+        for index,canvas in self.loop_figures.values():
+            hide_plot(canvas);self.result_tabs.setTabVisible(index,False)
+        self.loop_study.set_source(None)
+        self.result_tabs.setTabVisible(self.loop_study_index,False)
         if hide_frequency:
             hide_plot(self.canvas)
     def show_realization(self):
@@ -236,6 +285,36 @@ class SystemAnalysisPanel(QWidget):
         self.diagram_input.set_graph(graph)
         self.definition_mode.setCurrentIndex(3)
         remember_period(self,None)
+    def add_diagram_reuse(self):
+        if self._calculated_diagram is not None:
+            self.result_actions.reuse_menu.addAction('Simular los estados internos del diagrama',self.simulate_diagram)
+    def simulate_diagram(self):
+        if self._calculated_diagram is None:return
+        from .realization_graph import RealizationGraph
+        from .realization_state import compile_realization,store_realization_model
+        from .workspaces import ROUTES
+        diagram,definition=self._calculated_diagram
+        try:
+            graph=RealizationGraph.from_document(diagram)
+            period=graph.sample_period_s
+            if graph.domain=='digital' and period is None:
+                from PySide6.QtWidgets import QInputDialog
+                from .scalar_expression import real_value
+                text,accepted=QInputDialog.getText(self,'Período de actualización','Período T (s)')
+                if not accepted:return
+                period=real_value(text)
+            def accepted(realization):
+                journal=getattr(self.window,'_result_journal',None)
+                receipt=store_realization_model(self.window.project,realization,parent=definition,
+                                                tool=journal.origin if journal is not None else None)
+                key=receipt['model_id']
+                register=getattr(self.window,'register_publication',None)
+                if register is not None:register(key,realization.model)
+                if journal is not None:journal.reported(realization,outputs_registered=True)
+                self.window.send_model(realization.model,key,ROUTES['state_space','simulation'])
+            self.window._run_operation('Compilando los estados del diagrama…',
+                                       lambda:compile_realization(graph,period_s=period),accepted)
+        except Exception as error:show_input_error(self,'Revisá el reloj del diagrama',error)
     def load_expression(self,expression,key=None,record=None,roc_spec=None):
         from copy import deepcopy
         from .transform_context import result_roc
@@ -380,14 +459,19 @@ class SystemAnalysisPanel(QWidget):
                 self.hide_previous_figures(hide_frequency=data is None)
                 definition=self.window.publish({'request':request,'result':exact},title='Definición algebraica del sistema',operation='Análisis numérico y algebraico',parents=[parent] if parent else [])
                 self._definition_id=definition;analytic=exact.get('model_kind') in ('expression','frequency')
+                self._calculated_diagram=(request['diagram'],definition) if mode==3 else None
                 self.set_definition_capabilities(not analytic)
                 self.system=None;self.analyzed_system=system;self.analysis_advance=0;self._roots_cache=None;self.realization_view.clear_result();self.result_tabs.setTabEnabled(2,False)
                 self.frequency_data=data;self.frequency_export.setEnabled(data is not None)
+                for index,_ in self.loop_figures.values():
+                    self.result_tabs.setTabVisible(index,data is not None)
                 if system is not None:
                     self.system=system
                     if self.system is not None:self.input_id=self.window.publish(system,operation='Aproximación numérica de la definición',parents=[definition])
                 else:self.input_id=definition
                 self.measurements.set_source(data,self.input_id);self.result_tabs.setTabVisible(self.measurements_index,data is not None)
+                self.loop_study.set_source(system,self.input_id,data)
+                self.result_tabs.setTabVisible(self.loop_study_index,system is not None)
                 if data is not None:self.draw_frequency()
                 else:
                     self.figure.clear();empty=self.figure.add_subplot(111);empty.set_axis_off();empty.text(.5,.5,exact.get('frequency_notice','Asigná valores a los parámetros para obtener la respuesta numérica.'),ha='center',va='center',wrap=True,transform=empty.transAxes);self.canvas.draw_idle()

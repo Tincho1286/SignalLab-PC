@@ -449,11 +449,11 @@ class WorkbenchWindow(ToolboxWindow):
             document=ProblemDocument(entry);self.pages[doc_route]=document
             view=QScrollArea();view.setWidgetResizable(True);view.setFrameShape(QFrame.Shape.NoFrame);view.setWidget(document);self.views[doc_route]=view;self.stack.addWidget(view)
         document=self.pages[doc_route]
-        new_page = route not in self.pages
-        if new_page:self.pages[route]=ToolPage(self,route)
+        if route not in self.pages:self.pages[route]=ToolPage(self,route)
         page=self.pages[route];document.select_page(page);self.pages[requested]=page if requested[1]!='workspace' else document
+        configure_page=not getattr(page,'_desktop_configured',False)
         view=self.views[doc_route];view.active_page=page;view.panel=getattr(page,'panel',None);view.context=getattr(page,'context',None)
-        if new_page:
+        if configure_page:
             from .tool_workspace import install as install_workspace
             workspace=install_workspace(page)
             if workspace is not None:
@@ -463,8 +463,9 @@ class WorkbenchWindow(ToolboxWindow):
         if item[1:3] in TRANSFORM_ALIASES:page.panel.select_legacy(item[1:3])
         if item[1:3]==('systems',7):page.panel.fields['method'].setCurrentIndex(1)
         self.active_route=doc_route;self.category=AREA_BY_ID[entry['area']][1];self.activate_view(doc_route,entry['title'],view);self.back.hide();self.help.show()
-        if new_page:
+        if configure_page:
             self._configure_readable_layouts(page, view)
+            page._desktop_configured=True
         self.operation_changed(route)
         self._remember_tool(key, entry)
     def ensure_cas(self):
@@ -770,7 +771,7 @@ class WorkbenchWindow(ToolboxWindow):
             self.settings.setValue('studio/panels',self.saveState())
     def _configure_readable_layouts(self, page=None, view=None):
         """Prepare one document when its workspace is created."""
-        from PySide6.QtWidgets import QFormLayout,QScrollArea,QSizePolicy,QTabWidget
+        from PySide6.QtWidgets import QAbstractSpinBox,QFormLayout,QScrollArea,QSizePolicy,QTabWidget
         from matplotlib.backends.backend_qtagg import NavigationToolbar2QT
         from .plot_view import install_enlarge
         from .tool_guide import ToolGuide
@@ -785,6 +786,8 @@ class WorkbenchWindow(ToolboxWindow):
         for toolbar in document_widgets(NavigationToolbar2QT):install_enlarge(toolbar)
         for guide in document_widgets(ToolGuide):guide.hide()
         for field in document_widgets(QLineEdit)+document_widgets(QComboBox):
+            if isinstance(field.parentWidget(), QAbstractSpinBox):
+                continue
             field.setMinimumHeight(34);field.setMinimumWidth(0);field.setSizePolicy(QSizePolicy.Policy.Expanding,QSizePolicy.Policy.Fixed)
             if isinstance(field,QComboBox):
                 if field.property('fitComboText'):
@@ -798,7 +801,7 @@ class WorkbenchWindow(ToolboxWindow):
             form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapAllRows if form.property('stackFields') else QFormLayout.RowWrapPolicy.WrapLongRows);form.setVerticalSpacing(6);form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
             form.setFormAlignment(Qt.AlignmentFlag.AlignTop);form.setAlignment(Qt.AlignmentFlag.AlignTop)
             if form.property('stackFields'):
-                form.setLabelAlignment(Qt.AlignmentFlag(0))
+                form.setLabelAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
                 for row in range(form.rowCount()):
                     item=form.itemAt(row,QFormLayout.ItemRole.LabelRole)
                     if item is not None and item.widget() is not None:item.widget().setSizePolicy(QSizePolicy.Policy.Expanding,QSizePolicy.Policy.Fixed)
@@ -818,6 +821,7 @@ class WorkbenchWindow(ToolboxWindow):
         if workspace is not None:
             from .result_action_dock import install as install_action_dock
             install_action_dock(workspace.results)
+            workspace.schedule_width()
         elif view is not None and not view.property('auxiliaryDocument'):
             from .responsive_tools import install_tool_columns
             install_tool_columns(view)

@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "phase": "08",
+  "findings": [
+    {"id": "SIM-01", "priority": "P1", "internal": true, "status": "closed", "summary": "La simulación FOH necesitaba preservar el estado físico y el reloj de las entradas registradas.", "test": "test_state_simulation"},
+    {"id": "SIM-02", "priority": "P1", "internal": true, "status": "closed", "summary": "El lugar de raíces conectaba puntos por proximidad aunque no pudiera distinguir ramas.", "test": "test_loop_studies"},
+    {"id": "SIM-03", "priority": "P1", "internal": true, "status": "closed", "summary": "El CAS perdía condiciones de validez al invertir o calcular el rango de matrices simbólicas.", "test": "test_cas_worksheet"},
+    {"id": "SIM-04", "priority": "P1", "internal": true, "status": "closed", "summary": "La respuesta MIMO debía publicar sus canales y la matriz de ganancias en una sola transacción.", "test": "test_state_reduction_and_frequency_application"},
+    {"id": "SIM-05", "priority": "P2", "internal": true, "status": "closed", "summary": "Un único punto al final de la banda no acreditaba permanencia observable del escalón.", "test": "test_temporal_tools"},
+    {"id": "SIM-06", "priority": "P2", "internal": true, "status": "closed", "summary": "La inversión numérica requería controles explícitos para no confirmar oscilaciones subresueltas.", "test": "test_transform_numeric"},
+    {"id": "SIM-07", "priority": "P1", "internal": true, "status": "closed", "summary": "Formar el gramiano con coeficientes sin escalar podía producir desbordamientos o un residuo de Lyapunov no acreditable con entradas físicamente representables. Se factoriza con entradas normalizadas y se verifica el rango al recuperar la escala.", "test": "test_phase08_admission"},
+    {"id": "SIM-08", "priority": "P1", "internal": true, "status": "closed", "summary": "Un ejemplo nuevo superaba el límite de 38 caracteres para títulos de Biblioteca. Se abrevia el título de origen y se preservan su identificador, su ruta y los datos del ejercicio.", "test": "test_time_frequency_library"},
+    {"id": "SIM-09", "priority": "P2", "internal": true, "status": "closed", "summary": "La sugerencia del período de un tren de impulsos literal podía quedar pendiente durante la prueba integral. Los formularios muestran de inmediato el período entero declarado cuando la variable coincide con el dominio. Las demás expresiones conservan la detección simbólica diferida.", "test": "test_workflow_contracts"}
+  ]
+}

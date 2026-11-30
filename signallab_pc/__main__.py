@@ -35,6 +35,27 @@ def main(argv=None):
     if args[:1] == ['embedded']:
         from .embedded_cli import main as embedded
         return embedded(args[1:])
+    if args[:1] == ['state']:
+        from .state_cli import main as state
+        return state(args[1:])
+    if args[:1] == ['matrix']:
+        from .matrix_cli import main as matrix
+        return matrix(args[1:])
+    if args[:1] == ['ode']:
+        from .ode_cli import main as ode
+        return ode(args[1:])
+    if args[:1] == ['numerical']:
+        from .numerical_cli import main as numerical
+        return numerical(args[1:])
+    if args[:1] == ['realization']:
+        from .realization_cli import main as realization
+        return realization(args[1:])
+    if args[:1] == ['loop']:
+        from .loop_cli import main as loop
+        return loop(args[1:])
+    if args[:1] == ['transform-numeric']:
+        from .transform_numeric_cli import main as transform_numeric
+        return transform_numeric(args[1:])
     if len(args) == 3 and args[0] == '--symbolic-job':
         from .symbolic_process import worker
         return worker(args[1], args[2])

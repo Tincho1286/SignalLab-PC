@@ -39,15 +39,20 @@ class ToolWorkspace(QWidget):
     def __init__(self,inputs,results,parent=None,*,titles=('Datos de entrada','Resultado'),captions=('', '')):
         super().__init__(parent);self.setObjectName('toolWorkspace');self.setProperty('workspaceLayout',True);self.compact=None;self.result_preferred=False;self.titles=titles;self.wide_sizes=[380,790]
         self.output_expanded = False
+        self._input_width_chosen = False
+        self._width_pending = False
+        self._width_basis = None
         self._compact_index_before_expansion = None
         self._height_pending = False
         self.handoff = None
         self.input_issue = None
         root=QVBoxLayout(self);root.setContentsMargins(16,0,16,12);self.modes=ActiveStack();root.addWidget(self.modes)
         self.split=QSplitter(Qt.Orientation.Horizontal);self.split.setObjectName('toolSplit');self.split.setChildrenCollapsible(False);self.split.setHandleWidth(12);self.modes.addWidget(self.split)
+        self.split.splitterMoved.connect(self.remember_input_width)
         self.tabs=ActiveTabs();self.tabs.setObjectName('workspaceModes');self.modes.addWidget(self.tabs)
         self.tabs.currentChanged.connect(self.schedule_height)
         self.inputs=Surface(titles[0],captions[0],inputs,True);self.results=Surface(titles[1],captions[1],results)
+        self.inputs.content.widget().installEventFilter(self)
         self.results.installEventFilter(self)
         self.inputs.setObjectName('inputSurface');self.results.setObjectName('resultSurface');self.switch_mode(False)
     def minimumSizeHint(self):return QSize(300,max(160 if self.compact else 240,self.modes.minimumSizeHint().height()+12))
@@ -57,11 +62,38 @@ class ToolWorkspace(QWidget):
         # A scrollbar must not repeatedly flip between the two workspace layouts.
         self.switch_mode(self.width() < (888 if self.compact else 870))
         if event.oldSize().width() != event.size().width():
+            self.schedule_width()
             self.schedule_height()
+
+    def remember_input_width(self, *_):
+        self._input_width_chosen = True
+
+    def schedule_width(self):
+        if not (self.compact or self.output_expanded or self._input_width_chosen or self._width_pending):
+            self._width_pending = True
+            QTimer.singleShot(0, self, self.fit_input_width)
+
+    def fit_input_width(self):
+        self._width_pending = False
+        if self.compact or self.output_expanded or self._input_width_chosen:
+            return
+        viewport = self.inputs.content
+        body = viewport.widget() if isinstance(viewport, QScrollArea) else viewport
+        if body is None:
+            return
+        margins = self.inputs.layout().contentsMargins()
+        chrome = margins.left() + margins.right() + 18
+        available = self.split.width() - self.split.handleWidth()
+        width = min(available // 2, max(380, body.minimumSizeHint().width() + chrome))
+        if width > 0 and (width, available) != self._width_basis:
+            self._width_basis = width, available
+            self.split.setSizes([width, available - width])
 
     def eventFilter(self, watched, event):
         if watched is self.results and event.type() == QEvent.Type.LayoutRequest:
             self.schedule_height()
+        if watched is self.inputs.content.widget() and event.type() == QEvent.Type.LayoutRequest:
+            self.schedule_width()
         return super().eventFilter(watched, event)
 
     def schedule_height(self, *_):
@@ -83,6 +115,7 @@ class ToolWorkspace(QWidget):
             sizes=self.split.sizes()
             if all(size>0 for size in sizes):self.wide_sizes=sizes
         self.compact=compact
+        self._width_basis=None
         for surface in (self.inputs,self.results):
             surface.title.setVisible(not compact)
             surface.caption.setVisible(not compact and bool(surface.caption.text()))
@@ -98,6 +131,7 @@ class ToolWorkspace(QWidget):
         else:
             while self.tabs.count():self.tabs.removeTab(0)
             self.split.addWidget(self.inputs);self.split.addWidget(self.results);self.modes.setCurrentWidget(self.split);self.inputs.setVisible(not self.output_expanded);self.results.show();self.split.setStretchFactor(0,0);self.split.setStretchFactor(1,1);self.split.setSizes(self.wide_sizes)
+            self.schedule_width()
         if focused_surface is not None and focused.isVisibleTo(self):focused.setFocus(Qt.FocusReason.OtherFocusReason)
 
     def set_output_expanded(self, expanded):
@@ -116,6 +150,8 @@ class ToolWorkspace(QWidget):
             self.inputs.setVisible(not expanded)
             if not expanded:
                 self.split.setSizes(self.wide_sizes)
+                self._width_basis=None
+                self.schedule_width()
         self.tabs.updateGeometry()
         self.modes.updateGeometry()
         self.updateGeometry()
@@ -154,7 +190,10 @@ class ToolWorkspace(QWidget):
 def install(page):
     """Adapt the two-column containers used by the existing tool families."""
     if getattr(page,'workspace',None) is not None:return page.workspace
-    panel=getattr(page,'panel',page);layout=panel.layout()
+    panel=getattr(page,'panel',page)
+    native=getattr(panel,'workspace',None)
+    if isinstance(native,ToolWorkspace):return configure_surfaces(page,panel,native)
+    layout=panel.layout()
     outer=page.layout()
     if outer is not None and any(isinstance(outer.itemAt(i).widget(),QSplitter) for i in range(outer.count())):panel=page;layout=outer
     if layout is None or not layout.count() or layout.count()==1 and not isinstance(layout.itemAt(0).widget(),QSplitter):panel=page;layout=page.layout()
@@ -181,7 +220,12 @@ def install(page):
     else:return None
     layout.setContentsMargins(0,0,0,0);workspace=ToolWorkspace(inputs,results,panel)
     if isinstance(layout,QBoxLayout):layout.setDirection(QBoxLayout.Direction.TopToBottom)
-    layout.addWidget(workspace);page.workspace=workspace;panel.setMinimumWidth(0)
+    layout.addWidget(workspace)
+    return configure_surfaces(page,panel,workspace)
+
+
+def configure_surfaces(page,panel,workspace):
+    page.workspace=workspace;panel.setMinimumWidth(0)
     context=getattr(page,'context',None)
     if context is not None:
         kind=page.tool_item[1]
@@ -199,6 +243,7 @@ def install(page):
     install_action_dock(workspace.results)
     from .result_state import ResultState
     for state in workspace.findChildren(ResultState):
+        if state.property('inlineResultState'):continue
         visible=not state.isHidden();previous=state.parentWidget().layout()
         if isinstance(previous,QFormLayout) and previous.indexOf(state)>=0:previous.takeRow(state)
         elif previous is not None:previous.removeWidget(state)

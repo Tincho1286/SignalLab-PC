@@ -263,6 +263,7 @@ def cancel_and_recover():
 
 
 def desktop_trial():
+    from desktop_measurement import close_profile
     from PySide6.QtCore import QDeadlineTimer, QSettings, QTimer, Qt
     from PySide6.QtTest import QTest
     from PySide6.QtWidgets import QApplication, QMessageBox
@@ -305,7 +306,7 @@ def desktop_trial():
             assert not (window._workers or warning.called or error.called) and panel.campaign is not None
             assert len(panel.campaign.replicas) == replicas and len(ticks)>1
             gaps = [b-a for a,b in zip([start,*ticks],[*ticks,end],strict=True)]
-            window.close()
+            close_profile(window)
     return {'qt_platform': app.platformName(), 'window': [940,700], 'replicas': replicas, 'samples': samples,
             'heartbeat_period_ms': 10, 'heartbeat_count': len(ticks), 'median_gap_seconds': median(gaps),
             'maximum_gap_seconds': max(gaps), 'seconds': end-start, 'peak_rss_bytes': peak_rss(), 'passed': True}

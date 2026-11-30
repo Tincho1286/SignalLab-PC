@@ -322,8 +322,9 @@ class TheoryPanel(QWidget):
                 self.guide_anchors[chapter] = destination
 
         illustrations=diagrams_for(section)
-        if context is not None and context.diagram:
-            illustrations = sorted(illustrations, key=lambda diagram: diagram[0] != context.diagram)
+        featured = (operation.diagram if operation is not None else '') or (context.diagram if context is not None else '')
+        if featured:
+            illustrations = sorted(illustrations, key=lambda diagram: diagram[0] != featured)
         is_guide = section.get('field_reference', False)
         forms = section.get('forms',[])
         self.function_examples = []
@@ -344,25 +345,27 @@ class TheoryPanel(QWidget):
                                 f'<a href="library:copy-formula/{index}">Copiar fórmula</a><br>{html.escape(result)}</p>')
                     lines.append(f'{source}\n{result}')
                 form_blocks.append((title,'\n\n'.join(lines)))
-        def append_illustrations():
-            for index,(title,picture,caption) in enumerate(illustrations):
+        def append_illustrations(indices):
+            for index in indices:
+                title,picture,caption=illustrations[index]
                 url=QUrl(f'help-diagram-{index}');self.text.document().addResource(QTextDocument.ResourceType.ImageResource,url,picture)
                 width=min(680,max(120,self.text.viewport().width()-50));height=round(picture.height()*width/picture.width())
                 add_heading(title, 'diagrams' if is_guide and index == 0 else None)
                 body.append(f'<img src="{url.toString()}" width="{width}" height="{height}"><p>'+html.escape(caption)+'</p>')
 
-        def append_fields(*, overview=False):
-            from .library_fields import field_rows
-            fields = field_rows(self.selected_route)
+        def append_fields(fields):
             if not fields:
                 return
-            title = 'Referencia de todos los campos' if overview else 'Campos de entrada'
-            add_heading(title, None if overview else 'fields')
+            title = 'Qué cargar en cada campo'
+            add_heading(title, 'fields')
+            body.append('<table width="100%" cellspacing="0" cellpadding="7">')
             for name, meaning in fields:
-                body.append(f'<h3>{html.escape(name)}</h3><p>{html.escape(meaning)}</p>')
+                body.append(f'<tr><td width="30%" valign="top"><b>{html.escape(name)}</b></td>'
+                            f'<td valign="top">{html.escape(meaning)}</td></tr>')
+            body.append('</table>')
             form_blocks.append((title,'\n\n'.join(name+'\n'+meaning for name,meaning in fields)))
 
-        for index,(title,content) in enumerate(blocks):
+        def append_block(title,content):
             chapter = {'Cómo interpretar la salida': 'results', 'Resultados': 'results',
                        'Parámetros de entrada': 'fields'}.get(title) if is_guide else None
             add_heading(title, chapter)
@@ -370,15 +373,23 @@ class TheoryPanel(QWidget):
                 for line in content.splitlines():body.append(self.text._render_formula(line) or '<p>'+html.escape(line)+'</p>')
             else:
                 for paragraph in content.split('\n\n'):body.append('<p style="line-height:150%">'+html.escape(paragraph).replace('\n','<br>')+'</p>')
-            if index==0:
-                append_forms()
-                append_illustrations()
-            if index==1 and is_guide and operation is None:
-                append_fields()
-        if is_guide and operation is not None:
-            append_fields(overview=True)
-        insert_at = len(blocks) if operation is not None else 2 if is_guide else 1
-        blocks[insert_at:insert_at] = form_blocks
+        if is_guide:
+            from .library_fields import field_rows
+            intro=blocks[:1] if operation is None else []
+            for title,content in intro:append_block(title,content)
+            append_illustrations(range(min(1,len(illustrations))))
+            append_fields((operation.field_rows() if operation is not None else []) or field_rows(self.selected_route))
+            for title,content in blocks[len(intro):]:
+                if operation is None or content!=operation.summary:append_block(title,content)
+            append_illustrations(range(1,len(illustrations)))
+            blocks[len(intro):len(intro)]=form_blocks
+        else:
+            for index,(title,content) in enumerate(blocks):
+                append_block(title,content)
+                if index==0:
+                    append_forms()
+                    append_illustrations(range(len(illustrations)))
+            blocks[1:1]=form_blocks
         if operations:
             add_heading('Operaciones relacionadas')
             for guide in operations:

@@ -197,7 +197,7 @@ class Frontend(unittest.TestCase):
         attach(tabs,bar);install(tabs);parent.show();self.settle()
         selector = tabs.result_selector
         margins=layout.contentsMargins()
-        wide=selector.required_width()+margins.left()+margins.right()+40
+        wide=selector.row.flow.sizeHint().width()+margins.left()+margins.right()+40
         parent.resize(wide,500);self.settle()
         self.assertTrue(tabs.tabBar().isHidden())
         self.assertTrue(selector.row.isVisible())
@@ -210,12 +210,14 @@ class Frontend(unittest.TestCase):
         tabs.setTabVisible(1, True)
         parent.resize(340, 500)
         self.settle()
-        self.assertTrue(selector.picker.isVisible())
-        self.assertEqual([selector.picker.itemText(i) for i in range(selector.picker.count())], titles)
-        selector.picker.activated.emit(selector.picker.findData(1))
+        self.assertTrue(selector.row.isVisible())
+        self.assertEqual([button.text() for button in selector.buttons.values()],titles)
+        self.assertGreater(selector.buttons[2].y(),selector.buttons[0].y())
+        self.assertLessEqual(max(button.geometry().bottom() for button in selector.buttons.values()),selector.row.rect().bottom())
+        selector.buttons[1].click()
         self.assertEqual(tabs.currentIndex(), 1)
         self.assertEqual(clicked, [2, 1])
-        tabs.hide();self.settle();self.assertTrue(selector.container.isHidden())
+        tabs.hide();self.settle();self.assertTrue(selector.row.isHidden())
         tabs.show();parent.resize(wide,500);self.settle();self.assertTrue(selector.row.isVisible())
         selected=selector.buttons[0];parent.activateWindow();selected.setFocus();QTest.keyClick(selected,Qt.Key.Key_Space);self.settle();self.assertIs(selector.buttons[0],selected);self.assertIs(self.app.focusWidget(),selected)
     def test_action_dock_tracks_the_selected_result_without_losing_commands(self):
@@ -365,7 +367,7 @@ class Frontend(unittest.TestCase):
         editor=CoefficientEditor('pi, 0, 10^(-3)');self.widgets.append(editor);self.assertIn('s², s, 1',editor.order_note.text());editor.set_domain(True);self.assertIn('1, z⁻¹, z⁻²',editor.order_note.text());self.assertEqual(editor.text(),'pi, 0, 10^(-3)')
     def test_resize_keeps_the_focused_surface_and_splitter_proportions(self):
         from PySide6.QtWidgets import QLineEdit
-        inputs=QWidget();left=QVBoxLayout(inputs);entry=QLineEdit('dato');left.addWidget(entry);result=QWidget();right=QVBoxLayout(result);output=QLineEdit('salida');right.addWidget(output);space=ToolWorkspace(inputs,result);self.widgets.append(space);space.resize(1200,700);space.show();space.activateWindow();self.settle();space.split.setSizes([450,700]);before=space.split.sizes();space.show_results();entry.setFocus();space.resize(700,600);self.settle();self.assertEqual(space.tabs.currentIndex(),0);self.assertIs(self.app.focusWidget(),entry);space.resize(1200,700);self.settle();after=space.split.sizes();self.assertAlmostEqual(after[0]/sum(after),before[0]/sum(before),places=2);output.setFocus();space.resize(700,600);self.settle();self.assertEqual(space.tabs.currentIndex(),1);self.assertIs(self.app.focusWidget(),output)
+        inputs=QWidget();left=QVBoxLayout(inputs);entry=QLineEdit('dato');left.addWidget(entry);result=QWidget();right=QVBoxLayout(result);output=QLineEdit('salida');right.addWidget(output);space=ToolWorkspace(inputs,result);self.widgets.append(space);space.resize(1200,700);space.show();space.activateWindow();self.settle();space.split.moveSplitter(450,1);before=space.split.sizes();space.show_results();entry.setFocus();space.resize(700,600);self.settle();self.assertEqual(space.tabs.currentIndex(),0);self.assertIs(self.app.focusWidget(),entry);space.resize(1200,700);self.settle();after=space.split.sizes();self.assertAlmostEqual(after[0]/sum(after),before[0]/sum(before),places=2);output.setFocus();space.resize(700,600);self.settle();self.assertEqual(space.tabs.currentIndex(),1);self.assertIs(self.app.focusWidget(),output)
     def test_result_freshness_stays_with_the_output_and_keeps_its_input_tracking(self):
         from PySide6.QtWidgets import QLineEdit,QFormLayout,QHBoxLayout
         from signallab_pc.result_state import ResultState

@@ -59,9 +59,8 @@ class FourierPanel(QWidget):
         self.period = self._field(form, "Período continuo T (s)", "")
         self.synthesis_period = self._field(form, "Período de los coeficientes T (s)", "")
         from .period_input import PeriodInput
-        from .signal_period import formula_period
-        self.series_period = PeriodInput(self.period, lambda: formula_period(self.expression.text(),'continuous'),
-                                         self.expression.textChanged)
+        self.series_period = PeriodInput.for_formula(self.period, self.expression.text, lambda: 'continuous',
+                                                     self.expression.textChanged)
         coefficient_source = getattr(owner,'source',None)
         changes = (coefficient_source.sourceChanged,coefficient_source.mode.currentIndexChanged) if coefficient_source else ()
         self.coefficient_period = PeriodInput(self.synthesis_period, self._recorded_series_period, *changes,
@@ -424,13 +423,23 @@ class FourierPanel(QWidget):
         source,register=self._source()
         args=source,*self._frequency_args()
         def accept(pair):
-            spectrum,samples=pair;self._accept(spectrum)
-            self.comparison=samples;self.draw_result()
-            self.report.setPlainText('DTFT y DFT superpuestas\n\nLa curva es la misma DTFT del cálculo individual, con el intervalo y la cantidad de puntos elegidos. Los tallos muestran la DFT de la misma señal, sin unir sus muestras ni modificar la curva.\n\nAmbas respetan el índice inicial de la señal y usan rad/muestra. Las muestras de DFT se repiten cada 2π si el intervalo abarca varios períodos. Exportar conserva la DTFT mostrada. En el análisis ampliado, la fase desenrollada y el retardo corresponden a la DTFT.')
+            spectrum,samples=pair;self._accept(spectrum,comparison=samples)
         self._job(lambda:fourier.dtft_with_dft(*args),register,title='Superponiendo DFT y DTFT…',accept=accept)
 
-    def _accept(self, result):
-        self.result = result; self.comparison=None;self.spectral_interval=None;self.cross_report=None;self.psd_reference=None;self.owner._remember_signal(result)
+    def _accept(self, result, *, comparison=None):
+        self.result = result; self.comparison=comparison;self.spectral_interval=None;self.cross_report=None;self.psd_reference=None;self.owner._remember_signal(result)
+        from .finite_formula import stored
+        if stored(result):
+            from .result_summary import Section,signal_summary
+            summary=signal_summary(result)
+            if comparison is not None:
+                summary.title='DTFT y DFT superpuestas'
+                summary.sections.append(Section('Comparación',[
+                    'La curva es la DTFT del intervalo elegido. Los tallos muestran los bins de la misma señal en rad/muestra. Las posiciones se repiten cada 2π. La fase y el retardo del análisis ampliado corresponden a la DTFT.',
+                ]))
+            self.report.set_readable(summary)
+            self.draw_result()
+            return
         metadata=dict(result.metadata)
         if times:=metadata.pop('timestamps_s',None):
             metadata.update(observaciones=len(times),tiempo_inicial_s=times[0],tiempo_final_s=times[-1])

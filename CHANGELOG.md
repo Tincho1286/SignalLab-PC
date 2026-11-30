@@ -2,6 +2,37 @@
 
 La versión LTS es la [2.0.0](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.0.0). Los objetivos pendientes se consultan en la [hoja de ruta](docs/roadmap.md).
 
+## 2.6.3 · Preview
+
+- Reconstrucción muestra la función de cada método, con las muestras, el reloj y el núcleo ZOH, lineal o sinc.
+- La DTFT de un registro finito entrega su suma compleja con los índices y muestras de la entrada. La fórmula también está disponible en la superposición con la DFT.
+- La síntesis de Fourier continua y discreta muestra la serie con los coeficientes y el período del cálculo. Las fórmulas se pueden copiar, reutilizar o enviar al CAS.
+
+[Novedades](docs/releases/v2.6.3.md) · [Descargas](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.6.3)
+
+## 2.6.2 · Preview
+
+- El lugar de raíces vuelve a mostrar un cursor libre y hueco. Los botones de vistas se acomodan en varias filas y **Abrir gráfico** sigue el estudio seleccionado.
+- Interpolación y ajuste usa una tabla de dos columnas fijas e informa `f(x)` para los seis métodos. La expresión se puede copiar y abrir en el CAS con su dominio.
+- Sensibilidad del lazo muestra las transferencias de los canales y la relación que se usa para graficar la derivada respecto de la ganancia.
+
+[Novedades](docs/releases/v2.6.2.md) · [Descargas](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.6.2)
+
+## 2.6.1 · Preview
+
+- Formularios adaptados al ancho disponible, selector de ventana STFT legible y edición de Lazo de control sin superposición.
+- Gráfico principal según el resultado activo, con lectura libre del puntero en el lugar de raíces.
+- Área de Métodos numéricos, inversas numéricas en Laplace y Z, y guías con campos e ilustraciones.
+- Sugerencia inmediata de período cuando se puede determinar para un tono elemental.
+
+[Novedades](docs/releases/v2.6.1.md) · [Descargas](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.6.1)
+
+## 2.6.0 · Preview
+
+Simulación de diagramas y cascadas, espacio de estados y control, cálculo numérico, EDO y EDP, transformadas racionales y nuevas operaciones del CAS.
+
+[Novedades](docs/releases/v2.6.0.md) · [Descargas](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.6.0)
+
 ## 2.5.1 · Preview
 
 La notación `I2Q14` muestra la posición del punto binario. Se reduce el costo de mover los cursores A/B y los marcadores de polos y ceros.

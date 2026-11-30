@@ -15,7 +15,7 @@ def sections():
             ('Leé el último resultado','El informe reúne las fórmulas o valores obtenidos y las condiciones de ese cálculo. Si editás la entrada, el aviso Datos modificados indica que la salida todavía corresponde a la entrada anterior. Recalculá para actualizarla.'),
             ('Precisión de la lectura','Las tablas y las fórmulas numéricas pueden mostrar menos cifras que las almacenadas. Para continuar un cálculo, reutilizá el resultado o exportá sus datos. En una función por tramos se usa la primera condición que se cumple.'),
             ('Reutilizá o guardá','Junto al resultado están Abrir gráfico, Usar… en, Enviar a CAS y Exportar. En Resultados, Abrir herramienta vuelve a la operación. Recorrido muestra los datos de origen y los resultados que los usaron.'),
-            ('Ajustá el espacio de lectura','En una ventana angosta, elegí Datos de entrada o Resultado. Las vistas del resultado se agrupan en el selector Vista cuando hace falta espacio. Alt+1 abre los datos, Alt+2 lleva al resultado y Ctrl+Mayús+R lo amplía.'),
+            ('Ajustá el espacio de lectura','En una ventana angosta, elegí Datos de entrada o Resultado. Los botones de las vistas se acomodan en varias filas cuando hace falta espacio. Alt+1 abre los datos, Alt+2 lleva al resultado y Ctrl+Mayús+R lo amplía.'),
             ('Consultá la ayuda','F1 abre la guía de la herramienta. En este artículo lleva a sus apartados y Volver al cálculo recupera la herramienta con los datos que ya cargaste.'),
         ],related=[(FIGURES_ID,'Gráficos y cursores')]),
         dict(title='Gráficos y cursores',article_id=FIGURES_ID,route=None,category_label='Primeros pasos',blocks=[

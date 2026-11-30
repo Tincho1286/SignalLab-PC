@@ -18,6 +18,7 @@ PROFILES = ((640,420,1), (800,600,1), (1366,768,1), (1366,768,1.25),
 def capture(output, width, height, hold):
     from PySide6.QtCore import QSettings, QStandardPaths
     from PySide6.QtWidgets import QApplication
+    from desktop_measurement import close_profile
     from signallab_pc.cas_reference import CAS_ROUTE
     from signallab_pc.sampling import sample_expression
     from signallab_pc.workbench import WorkbenchWindow
@@ -65,11 +66,7 @@ def capture(output, width, height, hold):
                 requested_window=[width,height], minimum_window=[window.minimumWidth(),window.minimumHeight()],
                 screen=[screen.size().width(),screen.size().height()], scale=screen.devicePixelRatio(),
                 dpi=screen.logicalDotsPerInch(), captures_pixels=captures),indent=2)+'\n')
-            # These views create an unsaved session even with a clean project library.
-            # The audit uses a disposable profile and has no session to preserve.
-            with patch.object(window, 'session_has_changes', return_value=False):
-                if not window.close():
-                    raise RuntimeError('No se pudo cerrar el perfil descartable de auditoría.')
+            close_profile(window)
     return 0
 
 

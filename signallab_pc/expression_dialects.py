@@ -4,9 +4,10 @@ import ast
 
 def translate(source, *, symbolic):
     from .math_source import normalize
+    from .resources import ensure_working_set
     tree=ast.parse(normalize(source),mode='eval')
-    if sum(1 for _ in ast.walk(tree))>1000:
-        raise ValueError('La expresión es demasiado extensa para copiar su definición.')
+    nodes=sum(1 for _ in ast.walk(tree))
+    if nodes>1000:ensure_working_set(nodes,bytes_per_sample=1024,live_arrays=4)
     class Converter(ast.NodeTransformer):
         def visit_Name(self,node):
             if not symbolic:node.id={'I':'i','E':'e'}.get(node.id,node.id)

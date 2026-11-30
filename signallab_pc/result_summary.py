@@ -100,6 +100,8 @@ def signal_summary(value,operation=None):
     sections=[]
     for signal in signals:
         meta=signal.metadata
+        from .finite_formula import sections as calculated_sections
+        sections.extend(calculated_sections(signal))
         sections.append(Section(signal.name,rows=signal_record_rows(signal)))
         from .temporal_formula import sections as temporal_sections
         sections.extend(temporal_sections(signal))

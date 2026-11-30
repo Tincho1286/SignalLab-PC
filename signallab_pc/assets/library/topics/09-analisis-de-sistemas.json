@@ -3,11 +3,24 @@
   "category": "Análisis de sistemas",
   "articles": [
     {
+      "key": ["multirate_cascade", 0],
+      "blocks": [
+        ["Preparar las etapas", "Guardá cada modelo discreto desde Espacio de estados. Agregalos en orden de entrada a salida. Para la primera etapa, cargá una señal discreta por canal con la frecuencia de muestreo registrada."],
+        ["Conectar relojes", "Para cada etapa a partir de la segunda, ingresá L/M = Fs nueva / Fs anterior. Por ejemplo, si pasás de 10 Hz a 20/3 Hz, usá L=2 y M=3. Las unidades de una salida y la siguiente entrada deben coincidir, en el mismo orden."],
+        ["Elegir el puente", "Retención usa la última muestra disponible y en un instante simultáneo toma la muestra nueva. La interpolación lineal usa muestras a ambos lados del instante de consulta. El filtro polifásico atenúa componentes que causarían aliasing. Los dos últimos usan el registro completo."],
+        ["Leer los resultados", "El tick común y los pasos de cada reloj aparecen en el informe. Elegí una entrada, estado o salida para graficarla y reutilizarla. Podés cargar un informe anterior desde Resultados para reproducirlo."]
+      ]
+    },
+    {
       "key": [
         "system_analysis",
         0
       ],
       "blocks": [
+        [
+          "Estudiar un lazo de control",
+          "Analizá una planta racional y abrí Lazo de control. Para el lugar de raíces ingresá el intervalo de K de la realimentación negativa. Las interrupciones en una rama indican que no se pudo asociar un polo con el siguiente sin ambigüedad. El estudio de sensibilidad usa las frecuencias del análisis y una ganancia K. Sus curvas muestran la transmisión de perturbaciones, el seguimiento de la referencia y su variación respecto de K. Podés reutilizar las tres transferencias de sensibilidad."
+        ],
         [
           "Qué podés hacer",
           "Cargá un sistema para ver su transferencia, su respuesta en frecuencia y sus polos y ceros. También podés medir la respuesta o consultar una realización."
@@ -27,6 +40,10 @@
         [
           "Cómo interpretar la salida",
           "Respuesta en frecuencia evalúa el sistema sobre el eje imaginario de s o el círculo unitario de z. Podés ver módulo y fase o las partes real e imaginaria. Transferencia muestra H en el plano complejo, con la altura de cada superficie dada por una de esas componentes."
+        ],
+        [
+          "Nyquist, Nichols y retardo",
+          "Nyquist dibuja la parte real e imaginaria de la respuesta evaluada y marca el punto crítico −1. Nichols muestra fase en grados y módulo en decibelios. Los dos usan el intervalo ingresado y dejan huecos donde faltan datos. Con los márgenes de lazo abierto activados, el informe indica cuánto retardo adicional rota cada cruce de ganancia hasta −1. Esa medición no sustituye la verificación de estabilidad del lazo cerrado."
         ],
         [
           "Qué tener en cuenta",
@@ -64,7 +81,7 @@
         ],
         [
           "Cómo interpretar la salida",
-          "El rango de controlabilidad indica cuántas direcciones del estado pueden alcanzarse desde las entradas. El de observabilidad indica cuántas pueden distinguirse a partir de las salidas."
+          "El rango de controlabilidad indica cuántas direcciones del estado pueden alcanzarse desde las entradas. El de observabilidad indica cuántas pueden distinguirse a partir de las salidas. Para estabilizar mediante realimentación, basta con que los modos que no decaen sean controlables. Para que un observador pueda converger, esos modos deben ser observables. El análisis usa el criterio PBH y avisa si el cálculo queda cerca de su tolerancia numérica."
         ],
         [
           "Qué tener en cuenta",
@@ -73,6 +90,18 @@
         [
           "Matrices y estudios del modelo",
           "En Controlabilidad / observabilidad podés consultar las matrices y los valores singulares. El rango cuenta los valores singulares que superan el umbral numérico después de reescalar cada matriz. Por eso puede variar con las coordenadas o el condicionamiento del modelo.\n\nCoordenadas cambia la base y transforma el estado inicial. Equilibrio busca un estado constante para la entrada elegida. El resultado puede ser una solución única, una familia o ningún equilibrio."
+        ],
+        [
+          "Diseñar un regulador LQR",
+          "Analizá el modelo y abrí Control y observación → Regulador LQR. Q tiene una fila y columna por estado. R tiene una por entrada. Sus dimensiones se cargan desde el modelo. Aumentar un peso diagonal penaliza más esa variable. Q debe ser hermítica semidefinida positiva y R hermítica definida positiva. El motor comprueba que los actuadores puedan estabilizar los modos que no decaen y que el coste Q pueda detectarlos.\n\nEl resultado da u = v − Kx, la matriz P del coste, los polos y el residuo de Riccati. La matriz P da el coste mínimo x₀ᴴPx₀ cuando v = 0. En discreto se suman los costes por muestra y en continuo se integran en el tiempo. El modelo guardado recibe v como entrada. Para observar la regulación desde una condición inicial, simulalo con v = 0 y cargá x₀."
+        ],
+        [
+          "Asignar polos y estimar estados",
+          "En Control y observación, ingresá un polo por estado. Incluí ambos conjugados si hay polos complejos. Para estabilizar el modelo se eligen polos con parte real negativa en continuo o dentro del círculo unitario en discreto. El informe compara los polos solicitados con los calculados y presenta la ganancia K o L. El observador se puede simular cargando primero las señales que se aplicaron a las entradas de la planta y luego sus salidas medidas. Las salidas del observador son los estados estimados."
+        ],
+        [
+          "Reducir el número de estados",
+          "En Reducción, ingresá un orden menor al original. El método balanceado identifica qué direcciones aportan más al comportamiento entre entrada y salida de un modelo estable. Revisá los valores de Hankel y la cota de error teórica desde reposo. Podés reutilizar el modelo reducido para contrastar sus respuestas temporales y frecuenciales con las del original."
         ],
         [
           "Indeterminaciones y valores por continuidad",
@@ -98,7 +127,7 @@
         ],
         [
           "Cómo interpretar la salida",
-          "En discreto, x[n+1]=Ax[n]+Bu[n] e y[n]=Cx[n]+Du[n]. Las fórmulas se evalúan en n entero y el período T sólo describe el reloj físico. En continuo se aplica una entrada constante entre muestras (ZOH) y se propaga el estado mediante la exponencial matricial. Entradas, estados y salidas quedan en la biblioteca de resultados con el eje conservado."
+          "En discreto, x[n+1]=Ax[n]+Bu[n] e y[n]=Cx[n]+Du[n]. Las fórmulas se evalúan en n entero y el período T sólo describe el reloj físico. En continuo, elegí una entrada constante entre muestras (ZOH) o lineal (FOH). Las dos propagan el estado mediante la exponencial matricial. Entradas, estados y salidas quedan en Resultados con su eje y método de interpolación."
         ],
         [
           "Qué tener en cuenta",
@@ -110,7 +139,7 @@
         ],
         [
           "Leer un paso",
-          "Paso a paso muestra los productos de Cx+Du para una salida, o de Ax+Bu para el estado siguiente. En continuo utiliza Ad y Bd de la propagación ZOH. Usa los datos guardados y distingue posición en el registro de índice o instante físico. No inventa una transición después del último punto."
+          "Paso a paso muestra los productos de Cx+Du para una salida. Para el estado siguiente, ZOH usa la entrada actual y FOH usa aportes separados de la entrada actual y la siguiente. El visor usa los datos guardados y distingue la posición dentro del registro del índice o instante físico."
         ],
         [
           "Indeterminaciones y valores por continuidad",
@@ -139,6 +168,10 @@
           "Se evalúa C(sI−A)⁻¹B+D en s=iΩ, o C(zI−A)⁻¹B+D en z=exp(iω). Cada par salida/entrada tiene su espectro y puede reutilizarse desde Resultados. El selector permite ver cualquier canal; el CSV conserva todos."
         ],
         [
+          "Valores singulares",
+          "El mayor valor singular σ₁ es la máxima ganancia para una entrada de norma uno a esa frecuencia. Los valores se ordenan de mayor a menor. Si falta un canal en una frecuencia, la figura de valores singulares deja un hueco en ese punto."
+        ],
+        [
           "Qué tener en cuenta",
           "Los puntos singulares se indican como no disponibles. El período T corresponde al modelo discreto y no transforma las unidades del eje mostrado. Una respuesta de un canal puede ocultar modos internos no controlables u observables."
         ],
@@ -162,7 +195,7 @@
         ],
         [
           "Cómo preparar el cálculo",
-          "Cargá A, B, C y D continuas, indicá T en segundos y elegí ZOH, Tustin o Euler. El resultado muestra las matrices discretas y queda en Resultados. La entrada continua se conserva para comparar otro período o método."
+          "Cargá A, B, C y D continuas, indicá T en segundos y elegí ZOH, FOH, Tustin o Euler. El resultado muestra las matrices discretas y queda en Resultados. La entrada continua se conserva para comparar otro período o método."
         ],
         [
           "Cómo interpretar la salida",
@@ -170,7 +203,7 @@
         ],
         [
           "Qué tener en cuenta",
-          "ZOH supone entrada constante por intervalo. Tustin y Euler usan otras aproximaciones y pueden cambiar la interpretación de los estados iniciales. Reutilizar o exportar conserva el último resultado calculado aunque se hayan editado los campos. Cambiar T requiere un nuevo cálculo."
+          "ZOH supone entrada constante por intervalo. FOH supone entrada lineal entre muestras. La realización FOH usa q[n] = x(nT) − Γ₁u[n], donde Γ₁ es la integral de exp(A·(T−τ))·B·τ/T entre 0 y T. Para comparar con el modelo continuo, inicializá q[0] = x(0) − Γ₁u[0]. Por ejemplo, en dx/dt = Bu, Γ₁ = BT/2. Tustin y Euler usan otras aproximaciones y pueden cambiar la interpretación de los estados iniciales. Cambiar T requiere un nuevo cálculo."
         ],
         [
           "Indeterminaciones y valores por continuidad",
@@ -212,6 +245,16 @@
     }
   ],
   "guides": [
+    {
+      "key": ["multirate_cascade", 0],
+      "flow": ["Modelos discretos", "Puentes de reloj", "Trayectorias por etapa"],
+      "parameters": [
+        ["Unidades", "Una por canal, separadas por comas. Usá 1 para amplitudes adimensionales. La conversión de unidades requiere una etapa explícita."],
+        ["Estado inicial", "Ingresá un valor por estado para el primer instante. Una entrada vacía usa estado cero."],
+        ["L y M", "La tasa de la etapa actual es la anterior multiplicada por L/M. El modelo cargado debe tener el período correspondiente."]
+      ],
+      "reading": "Cada etapa usa su propia cuadrícula. Un cambio de reloj reindexa desde cero y conserva el instante físico inicial registrado."
+    },
     {
       "key": [
         "state_space",
@@ -326,7 +369,7 @@
           "La salida del último punto sí se puede consultar; su transición posterior no fue simulada. Editar el modelo o la entrada conserva la explicación anterior hasta recalcular. Preparar el inspector no vuelve a simular ni duplica las trayectorias en Resultados."
         ]
       ],
-      "reading": "Se guardan entradas, salidas, estados y datos del cálculo en Resultados. Los gráficos discretos usan índices enteros, tallos y cursor por muestra. El estado inicial se aplica al comienzo del registro, aunque su origen sea negativo o distinto de cero; no se deduce la historia anterior. En continuo se propaga con entrada constante por intervalo (ZOH)."
+      "reading": "Se guardan entradas, salidas, estados y datos del cálculo en Resultados. Los gráficos discretos usan índices enteros, tallos y cursor por muestra. El estado inicial se aplica al comienzo del registro, aunque su origen sea negativo o distinto de cero. En continuo, la propagación usa la entrada constante (ZOH) o lineal (FOH) elegida."
     },
     {
       "key": [

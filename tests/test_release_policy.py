@@ -188,6 +188,21 @@ class ReleasePolicyTests(unittest.TestCase):
                     validate_publication_files('v2.5.0',CANDIDATE,'preview',assets,gate|old)
             validate_publication_files('v2.5.0',CANDIDATE,'preview',assets,gate|{'phase':'07','version':'2.5.0'})
 
+    def test_numerical_preview_requires_its_own_version_and_cumulative_gate(self):
+        from check_quality_gate_08 import upgrade_fixture
+
+        self.assertEqual(upgrade_fixture('2.6.0'),'2.5.1')
+        self.assertEqual(upgrade_fixture('2.6.2'),'2.6.1')
+        with self.assertRaises(ValueError):upgrade_fixture('2.5.1')
+        with TemporaryDirectory() as directory:
+            root=Path(directory)
+            assets=self.files(root,'2.6.0','preview')
+            gate=self.gate(root)
+            for old in ({'phase':'07','version':'2.5.1'},{'phase':'08','version':'2.6.1'}):
+                with self.subTest(old=old),self.assertRaisesRegex(ValueError,'Fase 08'):
+                    validate_publication_files('v2.6.0',CANDIDATE,'preview',assets,gate|old)
+            validate_publication_files('v2.6.0',CANDIDATE,'preview',assets,gate|{'phase':'08','version':'2.6.0'})
+
     def test_preview_publication_flags_never_replace_latest_or_modify_published_release(self):
         with TemporaryDirectory() as directory:
             folder = Path(directory)

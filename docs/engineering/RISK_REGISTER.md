@@ -1,5 +1,14 @@
 # Registro de riesgos
 
+## Riesgos residuales de 2.6.0 Preview
+
+| Riesgo | Tratamiento y alcance | Evidencia |
+| --- | --- | --- |
+| Realizaciones casi singulares o polos muy próximos | Se informa el condicionamiento, se comprueba el residuo y se rechazan los cortes o diseños que quedan sin separación numérica. | [Modelos de estado](phase_08/STATE_MODELS.md) |
+| Interpretación de la frecuencia y la convergencia | Los estudios de lazo describen el modelo nominal y el máximo de la malla. La inversión numérica conserva la ROC y distingue índices acreditados de estimaciones pendientes. | [Lazo](phase_08/LTI_FREQUENCY.md) · [Transformadas](phase_08/TRANSFORM_NUMERIC.md) |
+| Carga nativa y capacidad de interrupción | Las reservas estiman el trabajo. La cancelación se comprueba entre operaciones y antes de registrar un resultado. El tiempo medido corresponde a los perfiles ejecutados. | [Calificación](phase_08/QUALIFICATION.md#recursos-y-cancelación) |
+| Sistemas externos y software distribuido | MAT conserva su alcance de confianza. El manifiesto del actualizador autentica los paquetes mediante sus sumas. La confianza del ejecutable en el sistema operativo conserva el seguimiento E-04. | [Riesgos históricos](#seguimiento-de-fase-02c) · [Distribución](phase_08/QUALIFICATION.md#distribución-y-aceptación) |
+
 ## Actualización de Fase 06
 
 Las referencias RF reales positivas, la orientación de puertos y las conversiones mal condicionadas tienen contratos y pruebas independientes. Touchstone está acotado al perfil S/Z/Y de 1.0 y 2.0. Se midió el límite de los perfiles RF y la cancelación antes de persistir. La memoria reservada es una estimación y las operaciones nativas conservan cancelación cooperativa. Quedan vigentes las decisiones previas de MAT y distribución. [Límites de Fase 06](phase_06/TECHNICAL_DEBT_REGISTER.md) · [Seguridad](phase_06/SECURITY_REVIEW.md) · [Recursos](phase_06/PERFORMANCE_REPORT.md)

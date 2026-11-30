@@ -200,6 +200,15 @@ def run(destination):
             export_embedded(exact_path, bundle_from_calculation(exact.document()))
             assert import_embedded(exact_path).vectors[0].codes == (2,)
             report['checks']['packaged_embedded_dsp']=True
+            from .matrix_application import MatrixRequest,run_matrix
+            from .transform_numeric import inverse_laplace_numeric
+
+            inverse=inverse_laplace_numeric(Transfer([1],[1,2],'analog'),[.1,.2])
+            assert inverse.converged.all()
+            np.testing.assert_allclose(inverse.values,np.exp(-2*np.array([.1,.2])),atol=1e-12)
+            linear=run_matrix(MatrixRequest('solve',[[2,0],[0,3]],[2,6]))
+            np.testing.assert_allclose(linear.study.arrays['solution'].ravel(),[1,2],atol=1e-12)
+            report['checks']['packaged_numerical_engineering']=True
         rf_item=ROUTES['rf','network']
         window.open_tool(rf_item)
         assert window.pages[rf_item].panel.mode.findData('renormalize')>=0
@@ -223,6 +232,12 @@ def run(destination):
         window.show_tool_help(converter_item)
         assert window.pages['menu','Biblioteca'].guide_context.operation.key=='adquisicion-adc'
         report['checks']['packaged_converter_help']=True
+        numeric_item=ROUTES['transform_numeric','z']
+        example=next(record for record in guided_example_records() if record['id']=='z-inversa-roc-interior-numero')
+        apply_example(window,example)
+        window.show_tool_help(numeric_item)
+        assert window.pages['menu','Biblioteca'].guide_context.operation.key=='transform-invert'
+        report['checks']['packaged_numerical_help']=True
         probability_item = ROUTES['random', 'generate']
         window.open_tool(probability_item)
         app.processEvents()

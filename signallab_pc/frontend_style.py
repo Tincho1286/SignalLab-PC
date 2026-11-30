@@ -136,6 +136,7 @@ QGroupBox::title {left:0;color:@text@;font-size:10pt;}
 QToolButton[segment="true"] {background:@input@;border:1px solid @rule@;border-radius:7px;padding:6px 10px;}
 QToolButton[segment="true"]:checked {background:@selected@;border:1px solid @accent@;}
 QLineEdit,QComboBox,QSpinBox,QDoubleSpinBox {background:@input@;border:1px solid @rule@;border-radius:7px;padding:6px 9px;}
+QAbstractSpinBox QLineEdit {background:transparent;border:0;padding:0;}
 QLineEdit:hover,QComboBox:hover {border-color:@border@;}
 QWidget#resultActionDock {background:transparent;border:0;}
 QWidget#resultActionDock QPushButton,QWidget#resultActionDock QToolButton {padding:6px 9px;border-radius:7px;}

@@ -1,0 +1,74 @@
+import math
+from threading import Event
+import unittest
+
+import numpy as np
+from numpy.testing import assert_allclose
+
+from signallab_pc.execution import ExecutionContext
+from signallab_pc.jobs import OperationCancelled
+from signallab_pc.numerical_calculus import differentiate, integrate_numeric
+from signallab_pc.resources import ResourceLimitError
+
+
+class NumericalCalculusTests(unittest.TestCase):
+    def test_gradient_jacobian_hessian_and_direction_against_polynomials(self):
+        def polynomial(x,y):
+            return x*x*y+y*y+3*x
+        point = [2.,3.]
+        grad = [15.,10.]
+        assert_allclose(differentiate(polynomial,point).value,grad,rtol=1e-6,atol=1e-8)
+        hessian = differentiate(polynomial,point,kind='hessian')
+        assert_allclose(hessian.value,[[6,4],[4,2]],rtol=1e-6,atol=1e-8)
+        direction = differentiate(polynomial,point,kind='directional',direction=[3,4])
+        assert_allclose(direction.value,85,rtol=1e-6,atol=1e-8)
+        j = differentiate(lambda x,y:[x*y,np.sin(x)+1j*y],point,kind='jacobian')
+        assert_allclose(j.value,[[3,2],[math.cos(2),1j]],rtol=1e-6,atol=1e-8)
+        self.assertGreater(hessian.evaluations,j.evaluations)
+
+    def test_richardson_improves_a_resolved_smooth_derivative(self):
+        coarse = differentiate(np.sin,[.3],step=.2,method='central')
+        refined = differentiate(np.sin,[.3],step=.2)
+        exact = math.cos(.3)
+        self.assertLess(abs(refined.value[0]-exact),1e-3*abs(coarse.value[0]-exact))
+        with self.assertRaisesRegex(ValueError,'paso'):
+            differentiate(np.sin,[1e30],step=1e-6)
+        with self.assertRaisesRegex(ValueError,'reales'):
+            differentiate(np.sin,np.array([1j]))
+
+    def test_fixed_quadrature_polynomial_convergence_and_orientation(self):
+        expected = 1/3
+        trapezoid = [integrate_numeric(lambda x:x*x,[(0,1)],method='trapezoid',size=n)
+                     for n in (4,8,16)]
+        self.assertAlmostEqual((trapezoid[0].value.real-expected)/(trapezoid[1].value.real-expected),4)
+        self.assertAlmostEqual(trapezoid[2].indicator,abs(trapezoid[2].value-expected))
+        assert_allclose(integrate_numeric(lambda x:x**3,[(1,0)],method='simpson',size=8).value,-.25,
+                        rtol=1e-8,atol=1e-10)
+        integral = integrate_numeric(lambda x,y:(x**4+1j*x)*y**2,[(0,1),(0,2)],method='gauss',size=4)
+        assert_allclose(integral.value,(1/5+.5j)*8/3,rtol=1e-8,atol=1e-10)
+
+    def test_improper_endpoints_and_detected_divergence_are_distinct(self):
+        semi = integrate_numeric(lambda x:np.exp(-x),[(0,math.inf)])
+        assert_allclose(semi.value,1,rtol=1e-8,atol=1e-10)
+        cusp = integrate_numeric(lambda x:1/np.sqrt(abs(x)),[(-1,1)],points=(0,))
+        assert_allclose(cusp.value,4,rtol=1e-8,atol=1e-10)
+        pole = integrate_numeric(lambda x:1/x,[(-1,1)],points=(0,))
+        self.assertIsNone(pole.value)
+        self.assertIn('convergencia',pole.reason)
+        bad = integrate_numeric(lambda x:1/x,[(1,math.inf)])
+        self.assertIsNone(bad.value)
+
+    def test_quadrature_budget_and_cooperative_cancel(self):
+        with self.assertRaises(ResourceLimitError):
+            integrate_numeric(lambda x:x,[(0,1)],method='simpson',size=32,max_evaluations=8)
+        event = Event()
+        def function(x):
+            if x>.5:
+                event.set()
+            return x*x
+        with self.assertRaises(OperationCancelled):
+            integrate_numeric(function,[(0,1)],method='trapezoid',context=ExecutionContext(cancel=event))
+
+
+if __name__ == '__main__':
+    unittest.main()

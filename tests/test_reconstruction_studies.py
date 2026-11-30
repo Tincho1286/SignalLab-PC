@@ -25,6 +25,18 @@ class Numerical(unittest.TestCase):
         r=calc.analyze(x,None,None,2,1,0);self.assertEqual(r['interval'],[1.75,2.25]);self.assertEqual(r['source_rate'],4)
         with self.assertRaises(ValueError):calc.analyze(x,8,2)
         override=calc.analyze(x,8,3,2,override_clock=True);self.assertEqual(override['source_start'],3);self.assertEqual(override['source_rate'],8)
+    def test_generated_functions_follow_the_curves_and_their_boundary_rules(self):
+        from signallab_pc.engine import evaluate_expression
+        from signallab_pc.finite_formula import stored
+
+        run=calc.analyze(Signal([1+2j,-2,3],-8),7,.3,5,1,2)
+        for method,signal in run['signals'].items():
+            with self.subTest(method=method):
+                model=stored(signal)
+                assert_allclose(evaluate_expression(model['source'],signal.axis),signal.values,atol=1e-13)
+                self.assertIsNone(stored(signal.copy_with(values=2*signal.values)))
+        zero=calc.analyze(Signal([0,0]),4,1)['signals']['sinc']
+        self.assertEqual(stored(zero)['source'],'0')
     def test_compensated_products_preserve_cancellation_and_subnormal_values(self):
         self.assertEqual(calc.weighted_sum(np.ones(3),np.array([1e308,1e-200,-1e308],complex)),1e-200)
         self.assertEqual(calc.weighted_sum(np.array([1.,1.,-1.]),np.full(3,1e308,complex)),1e308)
@@ -57,6 +69,15 @@ class Interface(unittest.TestCase):
     def test_only_one_global_action_and_method_selection_stays_in_sync(self):
         from signallab_pc.workbench import calculation_buttons
         p=self.calculate();self.assertEqual(calculation_buttons(p),[p.calculate_button]);index=next(i for i in range(p.choice.count()) if p.choice.itemData(i)==('models','linear'));p.choice.setCurrentIndex(index);self.assertEqual(p.method.currentData(),'linear');p.method.setCurrentIndex(2);self.assertEqual(p.choice.currentData(),('models','sinc'))
+        self.assertEqual(p.view.formula_keys,[('Fórmula · SINC',p.formulas['models','sinc'])])
+        self.assertIn('Fórmula · SINC',p.report.toPlainText())
+        from signallab_pc.cas_import import import_result
+        from signallab_pc.cas_transfer import payload
+        from signallab_pc.cas_engine import restore
+
+        value=restore(import_result({'payload':payload(self.host.project.get(p.view.expression_key)),'cell':1})['encoded_value'])
+        t=next(iter(value.free_symbols))
+        self.assertAlmostEqual(float(value.subs(t,.5)),2/np.pi)
     def test_export_of_a_four_curve_comparison_preserves_every_signal(self):
         p=self.calculate()
         with tempfile.TemporaryDirectory() as folder:

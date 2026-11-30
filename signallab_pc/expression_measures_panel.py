@@ -65,9 +65,8 @@ class ExpressionMeasuresPanel(QWidget):
         self.domain.currentIndexChanged.connect(self.change_domain);self.domain.currentIndexChanged.connect(self.refresh_origin)
         if mode=='periodic':
             from .period_input import PeriodInput
-            from .signal_period import formula_period
-            self.period_input=PeriodInput(self.period,lambda:formula_period(self.expression.text(),self.signal_domain()),
-                                          self.expression.textChanged,self.domain.currentIndexChanged)
+            self.period_input=PeriodInput.for_formula(self.period,self.expression.text,self.signal_domain,
+                                                      self.expression.textChanged,self.domain.currentIndexChanged)
             def period_units(*_):
                 form.labelForField(self.period).setText('Período N (muestras)' if self.domain.currentIndex() else 'Período T (s)')
             self.domain.currentIndexChanged.connect(period_units)

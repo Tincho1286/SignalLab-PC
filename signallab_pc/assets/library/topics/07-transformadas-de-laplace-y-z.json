@@ -3,6 +3,30 @@
   "category": "Transformadas de Laplace y Z",
   "articles": [
     {
+      "key": ["transform_numeric", 0],
+      "blocks": [
+        ["Cuándo usarla", "Calculá X(s) o X(z) en los puntos complejos que elijas y comprobá si están dentro de la región de convergencia."],
+        ["Ejemplo", "Con X(s)=1/(s+1), parte real 0 y parte imaginaria -1,0,1, se evalúan los puntos −j, 0 y j."],
+        ["Cómo interpretar la salida", "El informe distingue los puntos de la ROC, la evaluación algebraica fuera de ella y los puntos singulares."]
+      ]
+    },
+    {
+      "key": ["transform_numeric", "laplace"],
+      "blocks": [
+        ["Cuándo usarla", "Calculá valores de x(t) a partir de una X(s) racional, para tiempos positivos y soporte causal."],
+        ["Ejemplo", "Ingresá 1/(s+1) y elegí tiempos desde 0.1 hasta 2 segundos. El resultado aproxima exp(−t)."],
+        ["Cómo interpretar la salida", "El indicador compara refinamientos de la inversión y señala las muestras fuera de tolerancia. Usá el método algebraico para expresiones exactas o impulsos."]
+      ]
+    },
+    {
+      "key": ["transform_numeric", "z"],
+      "blocks": [
+        ["Cuándo usarla", "Calculá muestras de la secuencia x[n] desde una X(z) racional mediante integración de contorno."],
+        ["Ejemplo", "Para z/(z-0.5) con ROC exterior, elegí radio 1 e índices −2 a 3. La secuencia resultante es cero para n<0 y 0.5 elevado a n para n≥0."],
+        ["Cómo interpretar la salida", "Un radio interior y uno exterior pueden seleccionar secuencias diferentes. El indicador compara dos resoluciones y separa las muestras que exceden la tolerancia."]
+      ]
+    },
+    {
       "key": [
         "transform_lab",
         "laplace"
@@ -100,6 +124,28 @@
     }
   ],
   "guides": [
+    {
+      "key": ["transform_numeric", 0],
+      "flow": ["X(s) o X(z) y puntos", "Evaluar dentro de la ROC", "Valores complejos"],
+      "parameters": [
+        ["Variable y fórmula", "Elegí s o z e ingresá la fracción racional."],
+        ["Parte real e imaginaria", "Ingresá dos listas del mismo tamaño o un solo escalar para una de ellas."],
+        ["ROC", "Elegí derecha o izquierda en s, exterior o interior en z, o especificá una línea o circunferencia interior."]
+      ],
+      "reading": "El informe distingue la evaluación algebraica de los puntos donde converge la transformada."
+    },
+    {
+      "key": ["transform_numeric", "laplace"],
+      "flow": ["X(s) causal y tiempos", "Invertir numéricamente", "Muestras x(t) y error"],
+      "parameters": [["X(s)", "Ingresá una fracción racional real estrictamente propia."], ["Tiempos", "Indicá el primero, el último y la cantidad. Los tiempos son positivos y se expresan en segundos."]],
+      "reading": "Consultá el valor y el indicador de refinamiento en cada tiempo."
+    },
+    {
+      "key": ["transform_numeric", "z"],
+      "flow": ["X(z), ROC y radio", "Integrar en el contorno", "Muestras x[n] y error"],
+      "parameters": [["ROC y radio", "El contorno debe estar dentro de la región indicada."], ["Índices", "Ingresá el primer y el último índice entero. Ambos se incluyen."]],
+      "reading": "Revisá el refinamiento de cada muestra. La ROC determina el soporte de la inversa."
+    },
     {
       "key": [
         "symbolic",

@@ -2,7 +2,7 @@ import json,math,tempfile,unittest
 from pathlib import Path
 import numpy as np
 from signallab_pc.filters import Transfer
-from signallab_pc.frequency_analysis import frequency_grid,analyze_frequency,export_frequency
+from signallab_pc.frequency_analysis import frequency_grid,analyze_frequency,export_frequency,loop_coordinates
 
 
 class FrequencyAnalysisTests(unittest.TestCase):
@@ -22,6 +22,21 @@ class FrequencyAnalysisTests(unittest.TestCase):
         roots=np.roots([1,5,4,-4]);w=math.sqrt(next(x.real for x in roots if abs(x.imag)<1e-10 and x.real>0))
         self.assertAlmostEqual(gain[0]['frequency'],w,places=9)
         self.assertAlmostEqual(gain[0]['phase_margin_rad'],np.pi/2-np.arctan(w)-np.arctan(w/2),places=9)
+        self.assertAlmostEqual(gain[0]['additional_delay'],gain[0]['phase_margin_rad']/w,places=9)
+        self.assertEqual(data.margins['delay_units'],'s')
+
+    def test_loop_representations_keep_the_evaluated_grid_and_singular_gaps(self):
+        grid=np.array([-2.,-1.,0.,1.,2.])
+        data=analyze_frequency(Transfer([1],[1,0],'analog'),grid)
+        real,imag=loop_coordinates(data,'nyquist')
+        valid=grid!=0
+        np.testing.assert_allclose(real[valid],0,atol=1e-12)
+        np.testing.assert_allclose(imag[valid],-1/grid[valid],atol=1e-12)
+        self.assertTrue(np.isnan(real[2]) and np.isnan(imag[2]))
+        angle,db=loop_coordinates(data,'nichols')
+        np.testing.assert_allclose(abs(angle[valid]),90,atol=1e-12)
+        np.testing.assert_allclose(db[valid],-20*np.log10(abs(grid[valid])),atol=1e-12)
+        self.assertTrue(np.isnan(angle[2]) and np.isnan(db[2]))
 
     def test_zero_magnitude_endpoint_does_not_hide_crossing(self):
         data=analyze_frequency(Transfer([2,0],[1,1],'analog'),frequency_grid(0,1,2),margins=True)
@@ -41,6 +56,14 @@ class FrequencyAnalysisTests(unittest.TestCase):
         self.assertAlmostEqual(data.margins['gain_crossings'][0]['frequency'],np.sqrt(1-2*zeta*zeta),places=6)
         flat=analyze_frequency(Transfer([1],[1]),frequency_grid(0,np.pi,101),margins=True)
         self.assertTrue(flat.margins['nonisolated_gain']);self.assertFalse(flat.margins['gain_crossings'])
+
+    def test_clustered_near_zero_samples_do_not_hide_an_isolated_crossing(self):
+        from signallab_pc.frequency_analysis import _crossings
+        coordinates=np.array([.5,.9,1-5e-11,1+5e-11,1.1,2])
+        roots,flat,rejected=_crossings(coordinates,coordinates-1,lambda x:x-1,tolerance=1e-10)
+        np.testing.assert_allclose(roots,[1],rtol=1e-10)
+        self.assertEqual(rejected,0)
+        self.assertFalse(flat)
 
     def test_no_crossing_is_not_an_infinite_margin(self):
         data=analyze_frequency(Transfer([.5],[1,1],'analog'),frequency_grid(.1,10,101,True),margins=True)

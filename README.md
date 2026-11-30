@@ -13,7 +13,7 @@ SignalLab PC es un laboratorio de escritorio en español para **Sistemas y Seña
 | Canal | Cuándo elegirlo | Descarga |
 | --- | --- | --- |
 | **Estable / LTS** | Para clases, ejercicios y uso habitual. La versión estable vigente es **2.0.0**. | [Descargar estable](https://github.com/Tincho1286/SignalLab-PC/releases/latest) |
-| **Preview** | **2.5.1** mejora la lectura de punto fijo y el movimiento de cursores. | [Descargar Preview](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.5.1) |
+| **Preview** | **2.6.3** incorpora fórmulas reutilizables de reconstrucción, DTFT de registros finitos y síntesis de series de Fourier. | [Descargar Preview](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.6.3) |
 
 Cada versión ofrece un **instalador** y un **portable** para **Windows x64** y **Linux x86_64**. Ambos incluyen Python y las dependencias. Elegí el instalador para actualizar desde **Ayuda → Buscar actualizaciones**, o el portable para ejecutar la aplicación desde una carpeta. El canal estable es el predeterminado. Podés habilitar las preliminares desde el actualizador. [Instalación y requisitos](docs/installation.md) · [Cómo actualizar](docs/installed-updates.md)
 
@@ -24,7 +24,8 @@ Cada versión ofrece un **instalador** y un **portable** para **Windows x64** y 
 | **Señales** | Crear señales con fórmulas, tramos o muestras. Generar ventanas y calcular convolución, correlación, energía y potencia. |
 | **Sistemas LTI** | Cargar una función de transferencia H(s) o H(z), o deducirla de un diagrama de bloques. Analizar respuestas, polos, ceros y retardo de grupo. |
 | **Filtros** | Diseñar FIR e IIR, definir filtros ideales por bandas y convertir filtros analógicos a digitales. |
-| **Transformadas y ecuaciones** | Calcular series y transformadas de Fourier, Laplace y Z, incluidas inversas. Resolver ecuaciones diferenciales y en diferencias. |
+| **Transformadas y ecuaciones** | Calcular Laplace y Z, obtener sus inversas y resolver ecuaciones lineales diferenciales o en diferencias. |
+| **Métodos numéricos · Preview** | Resolver matrices, ecuaciones no lineales, EDO y EDP. Calcular derivadas e integrales, interpolar y buscar mínimos. |
 | **Muestreo y espectros** | Estudiar aliasing y reconstrucción, cambiar la tasa de muestreo, comparar DFT y DTFT y estimar espectros. |
 | **Señales aleatorias** | Generar procesos aleatorios y analizar sus estadísticas y espectros. |
 | **Comunicaciones digitales · Preview** | Diseñar y simular enlaces, aplicar modelos de canal y medir BER, SER y EVM. |
@@ -50,7 +51,7 @@ La guía de inicio muestra cómo generar una ventana Hann, ver sus muestras y en
 
 - **Uso diario** · Entradas, teclas rápidas, gráficos y mediciones. [Biblioteca de guías](docs/README.md) · [Gráficos y cursores](docs/cursors.md)
 - **Datos y cálculo** · Formatos de intercambio, sesiones y criterios para interpretar resultados. [Archivos y sesiones](docs/file-formats.md) · [Convenciones matemáticas](docs/conventions.md)
-- **Versiones** · Cambios y correcciones de cada entrega. [Historial de versiones](docs/releases/README.md) · [Novedades de 2.5.1](docs/releases/v2.5.1.md)
+- **Versiones** · Cambios y correcciones de cada entrega. [Historial de versiones](docs/releases/README.md) · [Novedades de 2.6.3](docs/releases/v2.6.3.md)
 
 ## Desarrollo y contribuciones
 
@@ -65,6 +66,8 @@ El laboratorio RF de la Preview reúne redes multipuerto, líneas, adaptación, 
 La 2.4.1 Preview incorpora edición de matrices por frecuencia, ayuda contextual y ejemplos con resultados comprobables. [Expediente de la revisión](docs/engineering/phase_06/ux_2_4_1/README.md)
 
 El laboratorio de DSP embebido enlaza formatos IQ, realizaciones de filtros, cadenas multirrate y modelos de convertidores. [Expediente de Fase 07](docs/engineering/phase_07/README.md)
+
+La Fase 08 incorpora simulaciones con estados y relojes explícitos, estudios de control y un área de cálculo numérico. Los demostradores enlazan las herramientas con referencias matemáticas y proyectos que podés abrir. [Simulación y métodos numéricos](docs/engineering/phase_08/README.md) · [Demostradores](docs/engineering/phase_08/DEMONSTRATORS.md)
 
 Si encontrás un problema, incluí la versión de SignalLab, los datos de entrada y el resultado esperado. [Informar un problema](https://github.com/Tincho1286/SignalLab-PC/issues/new/choose) · [Cómo contribuir](CONTRIBUTING.md)
 

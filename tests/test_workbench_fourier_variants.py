@@ -14,6 +14,27 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class FourierVariantContracts(DesktopSessionFixture):
+    def test_dtft_report_and_cas_use_the_actual_record_in_both_plot_modes(self):
+        from unittest.mock import patch
+        from signallab_pc.cas_import import import_result
+        from signallab_pc.cas_transfer import payload
+
+        window=self.window()
+        route=ROUTES['fourier',0]
+        window.open_tool(route)
+        page=window.pages[route]
+        signal=Signal([3,1j,-2],origin=-2)
+        page.context.source.set_source(signal,window.publish(signal,operation='Registro de prueba'))
+        with patch.object(window,'_run_operation',side_effect=lambda _label,work,accept:accept(work())):
+            for compute in (page.panel.dtft,page.panel.compare):
+                compute()
+                self.assertIn('Fórmula del resultado',page.panel.report.toPlainText())
+                key=page.output.expression_key
+                self.assertEqual(window.project.expression(key).units,'rad/muestra')
+                value=restore(import_result({'payload':payload(window.project.get(key)),'cell':1})['encoded_value'])
+                expected=sum(signal.values*np.exp(-.4j*signal.axis))
+                self.assertAlmostEqual(complex(value.subs(W,.4)),expected,places=12)
+
     def test_continuous_window_copies_impulses_at_both_ends_to_algebraic_fourier(self):
         numerical = ('fourier',1)
         algebraic = ('fourier_symbolic',0)

@@ -4,6 +4,19 @@ Auditoría sobre `10fe3f218de2cdf183a4cc282ebd54aed403a981`. El catálogo de Wor
 
 Los nombres de motores se refieren a módulos de `signallab_pc`. Los cambios de fase y sus criterios se aplican si se autoriza el alcance. La matriz de modernización detalla el trabajo que reutiliza varias herramientas. [Inventario científico](SCIENTIFIC_ENGINE_INVENTORY.md) · [Modernización por fase](TOOL_MODERNIZATION_PLAN.md)
 
+## Catálogo de 2.6.0 Preview
+
+El candidato `16a92bd` registra **64 herramientas de catálogo**, **119 rutas canónicas** y **9 áreas**. Workbench conserva **145 rutas** al contar los alias y contenedores. Las tablas históricas de esta página conservan la auditoría de 2.3.1. [Catálogo actual](../../signallab_pc/tool_catalog.py) · [Calificación](phase_08/QUALIFICATION.md)
+
+| Acceso en Workbench | Capacidades de Fase 08 | Alcance acreditado |
+| --- | --- | --- |
+| Sistemas → Analizar y simular | Nyquist, Nichols, márgenes, métricas de transitorio, lugar de raíces y sensibilidad. | Transferencias racionales SISO. Análisis nominal y barridos de un parámetro. [Análisis de lazo](phase_08/LTI_FREQUENCY.md) |
+| Sistemas → Espacio de estados | Simulación MIMO, retenedores, lugar de polos, observadores, LQR, valores singulares y reducción balanceada. | Modelos LTI con los requisitos de cada método. [Estados](phase_08/STATE_MODELS.md) |
+| Sistemas → Simular cascada multitasa | Estados, puertos con unidades, retardos y conversión entre etapas discretas. | Cascadas de dos a ocho etapas con relojes racionales. Los diagramas lineales con lazos válidos tienen su recorrido de reloj común. [Cascadas](phase_08/MULTIRATE.md) · [Diagramas](phase_08/REALIZATION_SIMULATION.md) |
+| Transformadas y cálculo → Métodos numéricos | Álgebra lineal, derivación, integración, raíces, interpolación, optimización, EDO y EDP. | Diagnósticos de rango, convergencia y estabilidad con presupuestos por operación. [Plan de validación](phase_08/PLAN_AND_VALIDATION.md) |
+| Transformadas y cálculo → Transformadas racionales numéricas | Evaluación compleja e inversas muestreadas de Laplace y Z. | Laplace causal racional estrictamente propia y Z racional con contorno válido. [Dominios y ejemplos](phase_08/TRANSFORM_NUMERIC.md) |
+| CAS | Cálculo multivariable, matrices, comparación y procedencia de resultados. | Conserva supuestos, condiciones y estados de resolución. [Hoja CAS](phase_08/CAS.md) |
+
 ## Señales · 7
 
 | Herramienta y variantes actuales | Motor y evidencia existente | Límite del alcance actual | Evolución, dependencia y criterio |

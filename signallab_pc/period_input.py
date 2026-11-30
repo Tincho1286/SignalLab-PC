@@ -6,10 +6,11 @@ from .validation import invalid
 
 
 class PeriodInput(QObject):
-    def __init__(self, field, detect, *changes, source='Detectado automáticamente'):
+    def __init__(self, field, detect, *changes, source='Detectado automáticamente', immediate=None):
         super().__init__(field)
         self.field = field
         self.detect = detect
+        self.immediate = immediate
         self.source = source
         self.updating = False
         self.suggestion = None
@@ -22,6 +23,13 @@ class PeriodInput(QObject):
             change.connect(self.schedule)
         field.textChanged.connect(self.edited)
         self.refresh()
+
+    @classmethod
+    def for_formula(cls, field, formula, domain, *changes):
+        from .signal_period import formula_period, immediate_formula_period
+
+        return cls(field, lambda: formula_period(formula(), domain()), *changes,
+                   immediate=lambda: immediate_formula_period(formula(), domain()))
 
     def edited(self, *_):
         if not self.updating:
@@ -38,13 +46,21 @@ class PeriodInput(QObject):
             self.updating = False
 
     def schedule(self, *_):
+        if self.immediate is not None:
+            value = self.immediate()
+            if value is not None:
+                self.timer.stop()
+                self.apply_suggestion(value)
+                return
         self.suggestion = None
         self.replace(None)
         self.field.setPlaceholderText('Detectando período…')
         self.timer.start()
 
     def refresh(self):
-        value = self.detect()
+        self.apply_suggestion(self.detect())
+
+    def apply_suggestion(self, value):
         self.suggestion = value
         self.replace(value)
         self.field.setPlaceholderText('Ingresá el período')

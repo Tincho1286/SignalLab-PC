@@ -151,10 +151,14 @@ DESKTOP_STYLE += "QToolBar#casToolbar {spacing:0;padding:2px;} QToolBar#casToolb
 def desktop_style():
     from .theme_assets import paths
     from .wallpaper import stylesheet
-    arrow,close,check,mixed=paths()
+    arrow,close,check,mixed,up=paths()
     from .frontend_style import stylesheet as frontend_stylesheet
     controls=f'''
 QComboBox::down-arrow {{image:url("{arrow}");width:12px;height:12px;}}
+QAbstractSpinBox::up-button,QAbstractSpinBox::down-button {{width:20px;background:@panel@;}}
+QAbstractSpinBox::up-button:hover,QAbstractSpinBox::down-button:hover {{background:@hover@;}}
+QAbstractSpinBox::up-arrow {{image:url("{up}");width:12px;height:12px;}}
+QAbstractSpinBox::down-arrow {{image:url("{arrow}");width:12px;height:12px;}}
 QToolButton#plotLauncher::menu-arrow {{image:url("{arrow}");width:20px;height:20px;}}
 QTabBar::close-button {{image:url("{close}");}}
 QCheckBox::indicator:checked {{image:url("{check}");}}
@@ -163,4 +167,4 @@ QPlainTextEdit#casInput {{font-family:'Consolas';font-size:11pt;}}
 QToolBar#casToolbar {{spacing:0;padding:2px;}}
 QToolBar#casToolbar QToolButton {{padding:3px 3px;}}
 '''
-    return colorize(_DESKTOP_TEMPLATE)+controls+frontend_stylesheet()+colorize(stylesheet())
+    return colorize(_DESKTOP_TEMPLATE+controls)+frontend_stylesheet()+colorize(stylesheet())
