@@ -68,6 +68,70 @@ class NumericalInterpolationTests(unittest.TestCase):
         curve=restored.get(key)['result']
         self.assertEqual(curve['extrapolated']['values'],[True,False,False,False,True])
         self.assertEqual(curve['values']['values'][2],[1,.5])
+        from signallab_pc.cas_engine import restore
+        from signallab_pc.cas_import import import_result
+        from signallab_pc.cas_transfer import payload
+        imported=import_result({'payload':payload(restored.get(key)),'cell':1})
+        self.assertIn('approximate',{imported['result_status'],*imported['result_qualifiers']})
+        value=restore(imported['encoded_value'])
+        x=next(iter(value.free_symbols))
+        self.assertEqual(complex(value.subs(x,.5)),1+.5j)
+        self.assertEqual(str(value.subs(x,1.5)),'nan')
+
+    def test_exported_formulas_follow_the_sampled_models(self):
+        from signallab_pc.cas_import import _value
+        from signallab_pc.cas_transfer import payload
+        from signallab_pc.numeric_formula import compile_numeric_formula
+        nodes=[-.5,.25,1,2]
+        queries=[-1,*nodes,1.5,2.3]
+        for method in ('linear','barycentric','newton','cubic','pchip','polynomial'):
+            for extrapolate in (False,True):
+                with self.subTest(method=method,extrapolate=extrapolate):
+                    result=interpolate_samples(nodes,[2,0,-1,3],queries,method=method,extrapolate=extrapolate)
+                    data=payload({'result':result.model.expression_fields()})
+                    expression=_value(data,[])
+                    x=next(iter(expression.free_symbols))
+                    values=[complex(expression.subs(x,value)) for value in queries]
+                    assert_allclose(values,result.values,atol=1e-12)
+                    evaluate=compile_numeric_formula(data['source'],('x',))
+                    for coordinate,expected in zip(queries,result.values,strict=True):
+                        if np.isfinite(expected):assert_allclose(evaluate(coordinate),expected,atol=1e-12)
+                        else:
+                            with self.assertRaises(FloatingPointError):evaluate(coordinate)
+
+    def test_fixed_data_columns_survive_paste_and_session_restore(self):
+        from PySide6.QtWidgets import QApplication
+        from signallab_pc.session_fields import restore_matrix
+        from signallab_pc.matrix_editor import MatrixEditor
+
+        app=QApplication.instance() or QApplication([])
+        editor=MatrixEditor(fixed_columns=('x (nodo)','y (valor)'),initial_rows=2)
+        try:
+            self.assertEqual((editor.model.rowCount(),editor.model.columnCount()),(2,2))
+            self.assertTrue(editor.columns.isHidden())
+            editor.paste_text('0\t1\n1\t2\n2\t4')
+            self.assertEqual(editor.text(),'0, 1; 1, 2; 2, 4')
+            for replace in (lambda:editor.paste_text('0\t1\t2'),lambda:editor.setText('1, 2, 3'),
+                            lambda:restore_matrix(editor,{'shape':[2,1],'cells':[[0,0,'1']]})):
+                with self.assertRaises(ValueError):replace()
+                self.assertEqual(editor.text(),'0, 1; 1, 2; 2, 4')
+            restore_matrix(editor,{'shape':[0,0],'cells':[]})
+            self.assertEqual((editor.model.rowCount(),editor.model.columnCount()),(0,2))
+        finally:
+            editor.deleteLater();app.processEvents()
+
+    def test_large_piecewise_model_keeps_every_interval_and_last_formula(self):
+        from signallab_pc.numeric_formula import compile_numeric_formula
+        nodes=np.arange(101)
+        result=interpolate_samples(nodes,nodes**2,[99.5],method='cubic')
+        model=result.model
+        self.assertEqual(model.piece_count,100)
+        formula=model.formula()
+        self.assertIn('0 <= x < 1',formula)
+        self.assertIn('99 <= x <= 100',formula)
+        last=compile_numeric_formula(model.formula(99),('x',))
+        self.assertAlmostEqual(last(99.5).real,99.5**2,places=10)
+        with self.assertRaises(FloatingPointError):last(98.5)
 
     def test_workbench_draws_the_interpolant_and_adapts_help(self):
         from PySide6.QtWidgets import QApplication
@@ -86,6 +150,10 @@ class NumericalInterpolationTests(unittest.TestCase):
             axis=panel.canvas.figure.axes[0]
             assert_allclose(axis.lines[0].get_ydata(),axis.lines[0].get_xdata()**2,atol=1e-10)
             self.assertIn('Chebyshev',panel.report.toPlainText())
+            self.assertIn('Función resultante',panel.report.toPlainText())
+            self.assertIsNotNone(host.project.expression(panel.result_key))
+            panel.copy_formula()
+            self.assertEqual(QApplication.clipboard().text(),panel.model.formula())
         finally:
             panel.close()
             panel.deleteLater()

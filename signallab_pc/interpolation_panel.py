@@ -3,18 +3,20 @@
 import numpy as np
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg,NavigationToolbar2QT
 from matplotlib.figure import Figure
-from PySide6.QtWidgets import QCheckBox,QComboBox,QFormLayout,QLineEdit,QPushButton,QVBoxLayout,QWidget
+from PySide6.QtWidgets import (QApplication,QCheckBox,QComboBox,QFormLayout,QLineEdit,
+                               QMenu,QPushButton,QSpinBox,QVBoxLayout,QWidget)
 
 from .active_stack import ActiveTabs
 from .matrix_editor import MatrixEditor
 from .numeric_input import integer_field,real_field
 from .numerical_application import NumericalRequest
 from .numerical_desktop import run_numerical_tool
-from .numerical_interpolation import INTERPOLATION_METHODS
+from .numerical_interpolation import INTERPOLATION_METHODS,MAX_INLINE_PIECES,MAX_INTERPOLATION_NODES
 from .operation_guides import bind_operation_help
 from .report_view import ReportView,report_panel
 from .result_state import ResultState
-from .result_summary import number
+from .result_summary import Formula,Section,Summary
+from .result_toolbar import ResultActionBar,attach
 from .signal_plot import plot_samples
 from .tool_workspace import ToolWorkspace
 from .validation import show_input_error
@@ -29,7 +31,8 @@ class InterpolationPanel(QWidget):
         self.method=QComboBox()
         for key,label in INTERPOLATION_METHODS.items():self.method.addItem(label,key)
         self.form.addRow('Método',self.method)
-        self.data=MatrixEditor(hint='Una fila por observación. Primera columna x real y segunda columna y real o compleja.')
+        self.data=MatrixEditor(fixed_columns=('x (nodo)','y (valor)'),initial_rows=2,maximum_rows=MAX_INTERPOLATION_NODES,
+                               hint='Completá ambas celdas de cada fila. Usá x reales crecientes e ingresá y real o compleja.')
         self.form.addRow('Pares de datos',self.data)
         self.start,self.stop,self.count=QLineEdit(),QLineEdit(),QLineEdit('501')
         self.start.setPlaceholderText('Primer nodo');self.stop.setPlaceholderText('Último nodo')
@@ -55,13 +58,27 @@ class InterpolationPanel(QWidget):
         self.report.setReadOnly(True)
         self.report.setPlainText('Cargá los pares x, y ordenados por x y seleccioná el método.')
         self.tabs=ActiveTabs()
-        self.tabs.addTab(report_panel(self.report),'Informe')
+        report_page=report_panel(self.report)
+        self.tabs.addTab(report_page,'Informe')
+        self.segment=QSpinBox();self.segment.setPrefix('Tramo ');self.segment.setAccessibleName('Tramo de la fórmula')
+        self.segment.setHidden(True)
+        self.segment.valueChanged.connect(self.show_formula)
+        report_page.layout().insertWidget(1,self.segment)
         page=QWidget();layout=QVBoxLayout(page)
         self.canvas=FigureCanvasQTAgg(Figure(figsize=(7,4)))
         layout.addWidget(NavigationToolbar2QT(self.canvas,self));layout.addWidget(self.canvas)
         self.tabs.addTab(page,'Datos y curva')
         self.tabs.setTabVisible(1,False)
-        QVBoxLayout(outputs).addWidget(self.tabs)
+        output_layout=QVBoxLayout(outputs)
+        actions=ResultActionBar();output_layout.addWidget(actions);output_layout.addWidget(self.tabs);attach(self.tabs,actions)
+        self.reuse=QPushButton('Usar función en…');menu=QMenu(self.reuse);self.reuse.setMenu(menu)
+        menu.addAction('Copiar fórmula completa',lambda:self.copy_formula())
+        self.copy_segment=menu.addAction('Copiar fórmula de este tramo',lambda:self.copy_formula(self.segment.value()-1))
+        self.cas=QPushButton('Enviar a CAS');self.cas.clicked.connect(self.send_to_cas)
+        for button,role in ((self.reuse,'reuse'),(self.cas,'cas')):
+            button.setEnabled(False);actions.add_action(button,role)
+        self.model=None
+        self.result_key=None
         self.workspace=ToolWorkspace(inputs,outputs,self,titles=('Datos observados','Curva y diagnóstico'))
         QVBoxLayout(self).addWidget(self.workspace)
         self.method.currentIndexChanged.connect(self.update_form)
@@ -98,21 +115,52 @@ class InterpolationPanel(QWidget):
             request=NumericalRequest('interpolate',method,(),tuple(options.items()))
             snapshot=self.state.snapshot()
 
-            def accept(execution):
-                report=execution.document['report']
+            def accept(execution,key):
                 analysis=execution.result
-                if analysis.coefficients is None:self.report.setPlainText(report)
-                else:
-                    center,scale=analysis.normalization
-                    label='Coeficientes de Chebyshev' if method=='polynomial' else 'Diferencias divididas'
-                    self.report.set_matrices(report+'\n\nCoordenada z = (x − '+number(center)+') / '+number(scale),
-                                             {label:analysis.coefficients[None,:]})
+                self.model=analysis.model
+                self.result_key=key
+                self.diagnostic=execution.document['report']
+                large=self.model.piece_count>MAX_INLINE_PIECES
+                self.segment.blockSignals(True)
+                self.segment.setRange(1,max(1,self.model.piece_count));self.segment.setValue(1)
+                self.segment.blockSignals(False)
+                self.segment.setVisible(large);self.copy_segment.setVisible(large)
+                self.cas.setToolTip('Enviar el tramo seleccionado a CAS.' if large else 'Enviar f(x) con su dominio a CAS.')
+                self.reuse.setEnabled(True);self.cas.setEnabled(True)
+                self.show_formula()
                 self.draw(data,analysis)
                 self.state.accept(snapshot)
                 self.workspace.show_results()
 
-            run_numerical_tool(self.window,request,'Evaluando la curva…',accept)
+            run_numerical_tool(self.window,request,'Evaluando la curva…',accept,with_key=True)
         except Exception as error:show_input_error(self,'Revisá los datos y la cuadrícula',error)
+
+    def show_formula(self,*_):
+        if self.model is None:return
+        model=self.model
+        segment=None if self.segment.isHidden() else self.segment.value()-1
+        definition=model.formula(segment,normalized=True)
+        formulas=[Formula('u = '+model.coordinate,'u = '+model.coordinate),
+                  Formula('f(x) = '+definition,'f(x) = '+definition,numeric=True)]
+        notes=[model.scope(segment)]
+        if model.method=='polynomial':notes.append('Tₖ es el polinomio de Chebyshev de grado k.')
+        if segment is not None:notes.append('Elegí el tramo en el selector. Usar función en… permite copiar la definición completa.')
+        self.report.set_readable(Summary(INTERPOLATION_METHODS[model.method],[
+            Section('Función resultante',notes,formulas=formulas),
+            Section('Diagnóstico',self.diagnostic.split('\n\n')[1:]),
+        ]))
+
+    def copy_formula(self,segment=None):
+        QApplication.clipboard().setText(self.model.formula(segment))
+
+    def send_to_cas(self):
+        from .cas_transfer import send_to_cas
+        if self.segment.isHidden():
+            send_to_cas(self.window,self.result_key)
+        else:
+            segment=self.segment.value()-1
+            send_to_cas(self.window,self.result_key,value={'result':self.model.expression_fields(segment)},
+                        label=f'Interpolación · tramo {segment+1}')
 
     def draw(self,data,analysis):
         self.tabs.setTabVisible(1,True)

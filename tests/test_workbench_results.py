@@ -86,12 +86,17 @@ class WorkbenchResultContracts(DesktopSessionFixture):
         self.assertIsInstance(collect(control.canvas.figure)[0],PlanePointer)
         control.canvas.draw()
         probe=control.canvas._signallab_probe
+        probe.enabled=True
         probe.read_position(axis,-0.37,0.42)
         self.assertEqual(probe.live[probe.live_key],(-0.37,0.42))
         probe.paint()
-        self.assertFalse(any(artist.get_visible() for artist in probe.artists))
+        visible=[artist.line for artist in probe.artists if artist.get_visible()]
+        self.assertEqual(len(visible),1)
+        self.assertEqual((visible[0].get_xdata()[0],visible[0].get_ydata()[0]),(-0.37,0.42))
+        self.assertEqual(visible[0].get_markerfacecolor(),'none')
         probe.leave_axis(SimpleNamespace(inaxes=axis))
         self.assertEqual(probe.live,{})
+        self.assertFalse(any(artist.get_visible() for artist in probe.artists))
         endpoints={line.get_label():line.get_marker() for line in axis.lines}
         self.assertEqual((endpoints['K inicial'],endpoints['K final']),('x','o'))
 

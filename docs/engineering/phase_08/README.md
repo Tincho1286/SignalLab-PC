@@ -23,5 +23,6 @@ La base de desarrollo es `d87ac10`, que registra el cierre de Fase 07 y desciend
 - [Notas y recorridos de aceptación de 2.6.0 Preview](../../releases/v2.6.0.md)
 - [Formularios, navegación y ayuda de 2.6.1 Preview](../../releases/v2.6.1.md)
 - [Calificación de la 2.6.1 Preview](QUALIFICATION_2.6.1.md)
+- [Fórmulas de interpolación y mejoras de vistas de 2.6.2 Preview](../../releases/v2.6.2.md)
 
 El cierre técnico requiere un SHA limpio con un Quality Gate acumulativo aprobado en Windows y Linux. La publicación de la Preview está autorizada al cumplir el Gate. La aceptación funcional y el merge corresponden a decisiones posteriores del propietario. La línea Stable/LTS conserva 2.0.0.

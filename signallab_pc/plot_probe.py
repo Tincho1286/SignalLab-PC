@@ -511,7 +511,7 @@ class PlotProbe:
         return event
 
     def leave_axis(self,event):
-        if not getattr(event.inaxes,'_signallab_readout_only',False):return
+        if not getattr(event.inaxes,'_signallab_free_cursor',False):return
         self.discard_motion()
         self.live={}
         self.live_key=None
@@ -572,6 +572,9 @@ class PlotProbe:
                 if trace.axis not in self.guides:
                     self.guides[trace.axis]=[self.artist(trace.axis,[0,0],[0,1],color,transform=trace.axis.get_xaxis_transform(),linestyle='--',linewidth=.85) for color,_ in styles]
                 self.markers[trace.key]=[self.artist(trace.axis,[],[],color,linestyle='none',marker=shape,markersize=6,markerfacecolor=C['panel'],markeredgewidth=1.5) for color,shape in styles]
+                if getattr(trace.axis,'_signallab_free_cursor',False):
+                    self.markers[trace.key].append(self.artist(trace.axis,[],[],C['green'],linestyle='none',
+                        marker='o',markersize=17,markerfacecolor='none',markeredgewidth=1.25))
             self.refresh_sample()
         self.update_sample_note()
         axes = self.canvas.figure.axes
@@ -661,7 +664,7 @@ class PlotProbe:
                 for trace in self.traces:
                     point=points.get(trace.key)
                     if point is None:continue
-                    if getattr(trace.axis,'_signallab_readout_only',False):continue
+                    if getattr(trace.axis,'_signallab_free_cursor',False):continue
                     base=getattr(trace.axis,'_signallab_index_origin',0)
                     x,y=point[0]-base,point[1]
                     if trace.axis not in guided:
@@ -670,6 +673,11 @@ class PlotProbe:
                     marker=self.markers[trace.key][slot];marker.set_data([x],[y]);is_live=(self.a is None if slot==0 else self.b is None) if slot<2 else False
                     marker.line.set_markersize(8 if trace.key==key else 6)
                     marker.set_visible(bool(np.isfinite(y)) and not (is_live and getattr(self.canvas,'_signallab_editable',False)))
+            trace=self.trace_by_key.get(self.live_key)
+            if trace is not None and getattr(trace.axis,'_signallab_free_cursor',False):
+                x,y=self.live[trace.key][:2]
+                marker=self.markers[trace.key][-1]
+                marker.set_data([x],[y]);marker.set_visible(True)
         if self.background is None:return
         try:
             self.paint_regions(blit)

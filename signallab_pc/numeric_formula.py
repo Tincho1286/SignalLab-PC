@@ -86,6 +86,17 @@ def compile_numeric_formula(source, arguments):
             return lambda args: left(args) if test(args) else right(args)
         if isinstance(node,ast.Call) and isinstance(node.func,ast.Name) and not node.keywords:
             name = node.func.id.lower()
+            if name == 'piecewise':
+                if not node.args or any(not isinstance(pair,ast.Tuple) or len(pair.elts)!=2 for pair in node.args):
+                    raise ValueError('Cada tramo necesita un valor y su condición.')
+                pieces=[tuple(assemble(item) for item in pair.elts) for pair in node.args]
+
+                def piecewise(args):
+                    for value,condition in pieces:
+                        if condition(args):return value(args)
+                    return np.nan
+
+                return piecewise
             items = [assemble(value) for value in node.args]
             if name == 'where' and len(items) == 3:
                 test,left,right = items

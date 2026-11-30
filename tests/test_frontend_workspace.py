@@ -197,7 +197,7 @@ class Frontend(unittest.TestCase):
         attach(tabs,bar);install(tabs);parent.show();self.settle()
         selector = tabs.result_selector
         margins=layout.contentsMargins()
-        wide=selector.required_width()+margins.left()+margins.right()+40
+        wide=selector.row.flow.sizeHint().width()+margins.left()+margins.right()+40
         parent.resize(wide,500);self.settle()
         self.assertTrue(tabs.tabBar().isHidden())
         self.assertTrue(selector.row.isVisible())
@@ -210,9 +210,11 @@ class Frontend(unittest.TestCase):
         tabs.setTabVisible(1, True)
         parent.resize(340, 500)
         self.settle()
-        self.assertTrue(selector.picker.isVisible())
-        self.assertEqual([selector.picker.itemText(i) for i in range(selector.picker.count())], titles)
-        selector.picker.activated.emit(selector.picker.findData(1))
+        self.assertTrue(selector.row.isVisible())
+        self.assertEqual([button.text() for button in selector.buttons.values()],titles)
+        self.assertGreater(selector.buttons[2].y(),selector.buttons[0].y())
+        self.assertLessEqual(max(button.geometry().bottom() for button in selector.buttons.values()),selector.row.rect().bottom())
+        selector.buttons[1].click()
         self.assertEqual(tabs.currentIndex(), 1)
         self.assertEqual(clicked, [2, 1])
         tabs.hide();self.settle();self.assertTrue(selector.container.isHidden())

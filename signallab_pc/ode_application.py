@@ -129,7 +129,8 @@ def run_ode(request: OdeRequest, *, context=None):
             f'Pasos aceptados · {len(trajectory.time)-1}',
             f'Evaluaciones de la derivada · {trajectory.rhs_evaluations}',
             f'Último instante (s) · {number(trajectory.time[-1])}',
-            'Motivo de terminación · '+('Evento' if trajectory.reason == 'event' else 'Extremo del intervalo')]
+            'Motivo de terminación · '+('Evento' if trajectory.reason == 'event' else 'Extremo del intervalo'),
+            'Los estados se aproximan en los instantes de integración. Para buscar una solución simbólica de una EDO, usá dsolve en el CAS.']
     if trajectory.estimated_final_error is not None:
         desc.append('Mayor error final estimado por refinamiento · '+number(np.max(trajectory.estimated_final_error)))
     if request.method in ADAPTIVE_METHODS:

@@ -2,6 +2,14 @@
 
 La versión LTS es la [2.0.0](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.0.0). Los objetivos pendientes se consultan en la [hoja de ruta](docs/roadmap.md).
 
+## 2.6.2 · Preview
+
+- El lugar de raíces vuelve a mostrar un cursor libre y hueco. Los botones de vistas se acomodan en varias filas y **Abrir gráfico** sigue el estudio seleccionado.
+- Interpolación y ajuste usa una tabla de dos columnas fijas e informa `f(x)` para los seis métodos. La expresión se puede copiar y abrir en el CAS con su dominio.
+- Sensibilidad del lazo muestra las transferencias de los canales y la relación que se usa para graficar la derivada respecto de la ganancia.
+
+[Novedades](docs/releases/v2.6.2.md) · [Descargas](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.6.2)
+
 ## 2.6.1 · Preview
 
 - Formularios adaptados al ancho disponible, selector de ventana STFT legible y edición de Lazo de control sin superposición.

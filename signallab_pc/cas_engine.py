@@ -8,6 +8,7 @@ from .impulse_pairs import impulse
 from .cas_domains import bare, substitute, with_domain, scoped_result, solve_scalar, intrinsic_system_domain, function_domain
 from .cas_calculus import characteristic, compare, gradient, hessian, jacobian, linear_solve, matrix_rank_condition
 from .cas_result_status import classify
+from .chebyshev_basis import symbolic_term
 
 
 SERIALIZED_CONSTANTS={name:getattr(sp,name) for name in ('EulerGamma','Catalan','GoldenRatio','TribonacciConstant')}
@@ -32,7 +33,7 @@ FUNCTIONS.update({'sinc':lambda x:sp.Piecewise((sp.S.One,sp.Eq(x,0)),(sp.sin(sp.
     'trace':lambda a:a.trace(),'eigenvalues':lambda a:a.eigenvals(),'nullspace':lambda a:a.nullspace(),
     'rref':lambda a:a.rref(),'diag':sp.diag,'eye':sp.eye,'zeros':sp.zeros,'ones':sp.ones,
     'eq':lambda a,b:sp.Eq(a,b,evaluate=False),'ne':lambda a,b:sp.Ne(a,b,evaluate=False)})
-FUNCTIONS.update({'int':sp.integrate,'derive':sp.diff,
+FUNCTIONS.update({'int':sp.integrate,'derive':sp.diff,'chebyshevt':symbolic_term,
     'gradient':gradient,'jacobian':jacobian,'hessian':hessian,'charpoly':characteristic,
     'linear_solve':linear_solve,'compare':compare,
     'trig2exp':lambda value: value.applyfunc(lambda entry:entry.rewrite(sp.exp)) if isinstance(value,sp.MatrixBase) else value.rewrite(sp.exp),

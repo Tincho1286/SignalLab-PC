@@ -50,21 +50,34 @@ class MatrixTable(QTableView):
         super().keyPressEvent(event)
 
 class MatrixEditor(QWidget):
-    def __init__(self,value='',parent=None,*,editable_dimensions=True,dimension_titles=('Filas','Columnas'),hint=None):
+    def __init__(self,value='',parent=None,*,editable_dimensions=True,dimension_titles=('Filas','Columnas'),
+                 hint=None,fixed_columns=(),initial_rows=0,maximum_rows=2147483647):
         super().__init__(parent);self._loading=False
         self.editable_dimensions = editable_dimensions
+        self.fixed_columns = tuple(fixed_columns)
         box=QVBoxLayout(self);box.setContentsMargins(0,0,0,0)
         from .figure_controls import WrappedControls
         dimensions=QWidget();bar=WrappedControls(dimensions);policy=dimensions.sizePolicy();policy.setHeightForWidth(True);dimensions.setSizePolicy(policy);box.addWidget(dimensions)
         self.rows=QSpinBox();self.columns=QSpinBox()
-        for title,field in zip(dimension_titles,(self.rows,self.columns)):
+        for index,(title,field) in enumerate(zip(dimension_titles,(self.rows,self.columns))):
             field.setRange(0,2147483647);field.setKeyboardTracking(False);field.setMinimumHeight(44)
+            if index==1 and self.fixed_columns:
+                field.setRange(len(self.fixed_columns),len(self.fixed_columns))
+                field.setParent(self)
+                field.hide()
+                continue
             pair=QWidget();row=QHBoxLayout(pair);row.setContentsMargins(0,0,0,0);row.addWidget(QLabel(title));row.addWidget(field);bar.addWidget(pair)
         dimensions.setVisible(editable_dimensions)
         self.model=MatrixCells(self);self.table=MatrixTable(self);self.table.setSelectionMode(QAbstractItemView.SelectionMode.ContiguousSelection);self.table.setModel(self.model);self.table.setMinimumHeight(160);self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Interactive);self.table.horizontalHeader().setDefaultSectionSize(145);box.addWidget(self.table)
+        self.rows.setMaximum(maximum_rows)
+        self.model.column_labels=self.fixed_columns
+        if self.fixed_columns:
+            self.model.column_defaults=dict.fromkeys(range(len(self.fixed_columns)),'')
+            self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
         note=QLabel(hint or 'Una celda por coeficiente. Se admiten números complejos, por ejemplo 1+2i. Las celdas nuevas valen cero. Podés pegar un bloque de una planilla (Ctrl+V).');note.setWordWrap(True);box.addWidget(note)
         self.rows.setToolTip('Reducir la matriz oculta celdas; al ampliar se recuperan hasta cargar otro modelo.');self.columns.setToolTip(self.rows.toolTip())
         self.rows.valueChanged.connect(self.resize_matrix);self.columns.valueChanged.connect(self.resize_matrix);self.setText(value)
+        if not value and initial_rows:self.rows.setValue(initial_rows)
     def resize_matrix(self):
         if not self._loading:self.model.resize(self.rows.value(),self.columns.value())
     def setText(self,value):
@@ -76,6 +89,11 @@ class MatrixEditor(QWidget):
         self.replace_cells(len(rows),columns,cells)
 
     def replace_cells(self, rows, columns, cells):
+        if self.fixed_columns:
+            expected=len(self.fixed_columns)
+            if (rows,columns)==(0,0):columns=expected
+            if columns!=expected or any(not 0<=c<expected for _,c in cells):
+                raise ValueError(f'La tabla requiere exactamente {expected} columnas.')
         self._loading = True
         self.model.beginResetModel()
         try:
@@ -102,7 +120,9 @@ class MatrixEditor(QWidget):
         self._loading=True;self.rows.setValue(max(self.rows.value(),top+len(rows)));self.columns.setValue(max(self.columns.value(),left+columns));self._loading=False
         self.model.resize(self.rows.value(),self.columns.value())
         for r,row in enumerate(rows):
-            for c,cell in enumerate(row):self.model.cells[(top+r,left+c)]=cell.strip() or '0'
+            for c,cell in enumerate(row):
+                column=left+c
+                self.model.cells[(top+r,column)]=cell.strip() or self.model.column_defaults.get(column,'0')
         self.model.dataChanged.emit(self.model.index(top,left),self.model.index(top+len(rows)-1,left+columns-1))
     def text(self):
         ensure_working_set(self.model.rows*self.model.columns,bytes_per_sample=128,live_arrays=3)

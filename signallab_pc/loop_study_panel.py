@@ -11,16 +11,18 @@ from .active_stack import ActiveTabs
 from .loop_application import LoopRequest,run_loop,store_loop
 from .numeric_input import integer_field,real_field
 from .operation_guides import bind_operation_help
+from .phase_summary import transfer_formula
 from .plot_view import hide_plot
 from .report_view import ReportView,report_panel
 from .result_state import ResultState
+from .result_summary import Formula,Section,Summary,number
 from .system_result_actions import SystemResultActions
 from .validation import show_input_error
 
 
 def draw_locus(axis,result):
     axis._signallab_plane=True
-    axis._signallab_readout_only=True
+    axis._signallab_free_cursor=True
     cuts=np.flatnonzero(result.uncertain_links)+1
     for index,branch in enumerate(result.poles.T):
         separated=np.insert(branch,cuts,complex(np.nan,np.nan))
@@ -145,7 +147,23 @@ class LoopStudyPanel(QWidget):
             self.state.accept(None)
             return
         output,identifiers,draft=study
-        self.report.setPlainText(output.report)
+        if mode=='sensitivity':
+            sections=[]
+            for name,transfer in output.transfers.items():
+                formula,compact=transfer_formula(transfer,name,digits=17)
+                coefficients=[('b[k]',', '.join(map(number,transfer.b))),
+                              ('a[k]',', '.join(map(number,transfer.a)))] if compact else []
+                sections.append(Section(transfer.name,rows=coefficients,
+                                        formulas=[Formula(formula.expression,formula.text,numeric=True)]))
+            variable='s' if self.system.domain=='analog' else 'z'
+            expression=f'PS({variable})*S({variable})'
+            sections.append(Section('Variación con respecto a K',
+                ['La cuarta curva grafica el módulo de ∂T/∂K. PS designa el canal P·S.'],
+                formulas=[Formula(expression,'∂T/∂K = '+expression)]))
+            sections.append(Section('Diagnóstico',output.report.split('\n\n')[1:]))
+            self.report.set_readable(Summary('Sensibilidad del lazo',sections))
+        else:
+            self.report.setPlainText(output.report)
         self.set_transfers(output.transfers,identifiers)
         self.plot(output.result,mode,mode=='sensitivity' and self.grid[1])
         self.state.accept(draft)

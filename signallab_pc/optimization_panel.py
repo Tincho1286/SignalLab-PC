@@ -40,7 +40,8 @@ class OptimizationPanel(QWidget):
         self.initial=QLineEdit()
         self.initial.setPlaceholderText('Un valor por variable')
         self.form.addRow('Estimación inicial',self.initial)
-        self.bounds=MatrixEditor(hint='Una fila por variable con dos columnas, inferior y superior. Usá −inf e inf sin límite.')
+        self.bounds=MatrixEditor(fixed_columns=('Inferior','Superior'),
+                                 hint='Una fila por variable. Usá −inf e inf para un extremo sin límite.')
         self.form.addRow('Límites',self.bounds)
         self.equal=self.edit_form('Igualdades f(x) = 0')
         self.inequal=self.edit_form('Desigualdades g(x) ≥ 0')

@@ -8,7 +8,7 @@ import numpy as np
 from .execution import ExecutionContext
 from .numeric_formula import MAX_FORMULA_LENGTH, compile_numeric_formula
 from .numerical_calculus import DERIVATIVE_KINDS, MAX_AXES, differentiate, integrate_numeric
-from .numerical_interpolation import MAX_INTERPOLATION_NODES, MAX_INTERPOLATION_POINTS, interpolate_samples
+from .numerical_interpolation import MAX_INTERPOLATION_NODES, MAX_INTERPOLATION_POINTS, MAX_INLINE_PIECES, interpolate_samples
 from .numerical_optimization import Constraint, optimize
 from .numerical_pde import MAX_POISSON_AXIS, MAX_SPACE_NODES, FieldEvolution, evolve_field, solve_poisson
 from .numerical_roots import solve_scalar_root, solve_system_root
@@ -290,14 +290,16 @@ def _summary(result, operation):
         if isinstance(result,FieldEvolution):
             lines=[f'Campo de {result.equation}',f'Nodos espaciales · {len(result.space)}',
                    f'Cuadros guardados · {len(result.time)}',f'Paso temporal · {number(result.dt)} s',
-                   f'Relación de estabilidad · {number(result.cfl)} / {number(result.cfl_limit)}']
+                   f'Relación de estabilidad · {number(result.cfl)} / {number(result.cfl_limit)}',
+                   'El resultado es una aproximación del campo en nodos espaciales e instantes discretos.']
             if result.mass is not None:
                 lines.append('Cambio de la integral espacial · '+number(result.mass[-1]-result.mass[0]))
             return '\n\n'.join(lines)
         return ('Campo en un rectángulo con contorno Dirichlet\n\n'
                 f'Malla · {len(result.x)} × {len(result.y)}\n\n'
                 f'Residuo máximo del operador discreto · {number(result.residual_max)}\n\n'
-                f'Residuo relativo · {number(result.residual_relative)}')
+                f'Residuo relativo · {number(result.residual_relative)}\n\n'
+                'El resultado es una aproximación del campo en los nodos de la malla.')
     evaluations = f'Evaluaciones de la función · {result.evaluations}'
     if operation == 'differentiate':
         return ('Derivación numérica\n\n'+evaluations+'\n\n'
@@ -326,16 +328,25 @@ def run_numerical(request, *, context=None):
     entries = (result.coordinates.size if request.operation in ('root','system')
                else result.values.size if request.operation in ('field','interpolate')
                else result.history.size if request.operation=='optimize' else 256)
+    if request.operation=='interpolate':
+        entries+=3*result.model.nodes.size+result.model.coefficients.size
     with ctx.reserve(4096+384*entries):
         document = {'schema':1,'kind':'numerical-method','request':request_doc,
                     'request_sha256':settings_digest(request_doc),'result':snapshot(result,None),
                     'report':_summary(result,request.operation)}
+        if request.operation=='interpolate':
+            model=result.model
+            if model.piece_count<=MAX_INLINE_PIECES:
+                document['result'].update(model.expression_fields())
+            else:
+                document['result'].update(scope=model.scope(),evaluated=False)
         return NumericalExecution(result,document,encoded_digest('calculation',document,ctx.checkpoint))
 
 
 def store_numerical(project, execution, *, context=None, tool=None):
     ctx = context if context is not None else ExecutionContext()
     with project.stage_records(before_commit=ctx.checkpoint) as staged:
-        return staged.add(execution.document,title='Método numérico',
+        title='Interpolación y ajuste' if execution.document['request']['operation']=='interpolate' else 'Método numérico'
+        return staged.add(execution.document,title=title,
                           operation=execution.document['request']['operation'],tool=tool,
                           verification=(execution.digest,(),ctx.checkpoint))

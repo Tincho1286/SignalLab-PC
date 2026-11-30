@@ -121,7 +121,8 @@ def run_transform_numeric(system,request,*,context=None):
             if len(request.coordinates)>MAX_Z_INDICES or any(type(value) is not int for value in request.coordinates):
                 raise ValueError('La inversa Z requiere índices enteros.')
             result=inverse_z_numeric(source,request.coordinates,request.radius,**options)
-        text=[result.scope,f'Puntos dentro de tolerancia · {np.count_nonzero(result.converged)} / {len(result.converged)}']
+        text=[result.scope,f'Puntos dentro de tolerancia · {np.count_nonzero(result.converged)} / {len(result.converged)}',
+              'Para obtener una expresión temporal cuando el motor simbólico pueda resolverla, elegí el método Algebraico en la operación Inversa.']
         finite=result.indicator[np.isfinite(result.indicator)]
         if finite.size:text.append('Mayor indicador finito · '+number(np.max(finite)))
         produced=_signal(source,result)

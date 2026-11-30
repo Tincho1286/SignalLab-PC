@@ -19,6 +19,115 @@ INTERPOLATION_METHODS = {
 MAX_INTERPOLATION_NODES = 4096
 MAX_INTERPOLATION_POINTS = 100_000
 MAX_GLOBAL_NODES = 128
+MAX_INLINE_PIECES = 12
+
+
+def _literal(value):
+    value=complex(value)
+    def real(part):
+        return str(int(part)) if part.is_integer() and abs(part)<1e16 else repr(part)
+    if not value.imag:return real(value.real)
+    if not value.real:return f'({real(value.imag)}*i)'
+    sign='+' if value.imag>0 else '-'
+    return f'({real(value.real)}{sign}{real(abs(value.imag))}*i)'
+
+
+def _offset(variable,value):
+    if not value:return variable
+    sign='-' if value>0 else '+'
+    return f'({variable}{sign}{_literal(abs(value))})'
+
+
+def _horner_source(coefficients,factors):
+    source=_literal(coefficients[-1])
+    for coefficient,factor in zip(reversed(coefficients[:-1]),reversed(factors),strict=True):
+        source=f'({_literal(coefficient)}+{factor}*{source})' if coefficient else f'({factor}*{source})'
+    return source
+
+
+@dataclass(frozen=True, slots=True)
+class Interpolant:
+    """The coefficients and intervals of the model used for the sampled result."""
+    method: str
+    nodes: np.ndarray
+    scaled: np.ndarray
+    center: float
+    scale: float
+    amplitude: float
+    coefficients: np.ndarray
+    extrapolate: bool
+    weights: np.ndarray | None = None
+
+    @property
+    def piece_count(self):
+        return len(self.nodes)-1 if self.method in ('linear','cubic','pchip') else 0
+
+    @property
+    def coordinate(self):
+        x=_offset('x',self.center)
+        return x if self.scale==1 else f'({x}/{_literal(self.scale)})'
+
+    def interval(self,segment=None):
+        if segment is None:
+            return '' if self.extrapolate else f'{_literal(self.nodes[0])} <= x <= {_literal(self.nodes[-1])}'
+        last=segment==self.piece_count-1
+        lower='' if self.extrapolate and segment==0 else f'{_literal(self.nodes[segment])} <= '
+        relation='<=' if last else '<'
+        upper='' if self.extrapolate and last else f' {relation} {_literal(self.nodes[segment+1])}'
+        return f'{lower}x{upper}' if lower or upper else ''
+
+    def _rescale(self,expression):
+        return expression if self.amplitude==1 else f'{_literal(self.amplitude)}*({expression})'
+
+    def _piece(self,segment,u):
+        delta=_offset(u,self.scaled[segment])
+        if self.method=='linear':
+            first,second=self.coefficients[segment:segment+2]
+            width=self.scaled[segment+1]-self.scaled[segment]
+            difference=second-first
+            source=f'{_literal(first)}+({delta}/{_literal(width)})*{_literal(difference)}' if difference else _literal(first)
+        else:
+            column=self.coefficients[::-1,segment]
+            source=_horner_source(column,[delta]*(len(column)-1))
+        return self._rescale(source)
+
+    def formula(self,segment=None,*,normalized=False):
+        """Return a copyable expression in x, or show its normalized basis in u."""
+        u='u' if normalized else self.coordinate
+        if segment is not None:
+            if not 0<=segment<self.piece_count:raise ValueError('El tramo no pertenece al interpolante.')
+            cases=[(self._piece(segment,u),self.interval(segment))]
+        elif self.piece_count:
+            cases=[(self._piece(i,u),self.interval(i)) for i in range(self.piece_count)]
+        elif self.method=='barycentric':
+            terms=[f'({_literal(weight)}/{_offset(u,node)})' for weight,node in zip(self.weights,self.scaled,strict=True)]
+            numerator='+'.join(f'{_literal(value)}*{term}' for value,term in zip(self.coefficients,terms,strict=True) if value) or '0'
+            source=self._rescale(f'({numerator})/({"+".join(terms)})')
+            cases=[(self._rescale(_literal(value)),f'x == {_literal(node)}')
+                   for node,value in zip(self.nodes,self.coefficients,strict=True)]
+            cases.append((source,self.interval()))
+        else:
+            if self.method=='newton':
+                factors=[_offset(u,node) for node in self.scaled[:-1]]
+                source=_horner_source(self.coefficients,factors)
+            else:
+                terms=[f'{_literal(value)}*ChebyshevT({i},{u})' if i>1 else
+                       f'{_literal(value)}*{u}' if i==1 else _literal(value)
+                       for i,value in enumerate(self.coefficients) if value]
+                source='+'.join(terms) or '0'
+            cases=[(self._rescale(source),self.interval())]
+        if len(cases)==1 and not cases[0][1]:return cases[0][0]
+        return 'Piecewise('+', '.join(f'({value}, {condition or "True"})' for value,condition in cases)+')'
+
+    def scope(self,segment=None):
+        condition=self.interval(segment)
+        return ('Modelo con coeficientes numéricos. Válido para '+condition+'.' if condition else
+                'Modelo con coeficientes numéricos. La extrapolación queda habilitada para x real.')
+
+    def expression_fields(self,segment=None):
+        source=self.formula(segment)
+        return {'result':source,'display_result':source,'display_numeric':True,'evaluated':True,
+                'output_variable':'x','scope':self.scope(segment),'calculation_status':'approximate'}
 
 
 @dataclass(frozen=True, slots=True)
@@ -34,6 +143,7 @@ class InterpolationStudy:
     coefficients: np.ndarray | None
     normalization: tuple[float,float]
     warnings: tuple[str,...]
+    model: Interpolant
 
 
 def _real_vector(value,label,max_count):
@@ -117,11 +227,12 @@ def interpolate_samples(nodes, samples, queries, *, method='linear', extrapolate
         if outside.any():
             warnings.append('La extrapolación depende del modelo y puede amplificar errores.' if extrapolate
                             else 'Los puntos fuera del intervalo se conservaron como no disponibles.')
-        coefficients=condition=None
+        coefficients=condition=weights=None
         norm=max(float(np.max(abs(y.real))),float(np.max(abs(y.imag)))) or 1.
         normalized=y.real/norm+1j*(y.imag/norm)
         with np.errstate(divide='ignore',over='ignore',invalid='ignore'):
             if method=='linear':
+                model_coefficients=normalized
                 def function(coordinates):
                     result=np.interp(coordinates,scaled,normalized)
                     below,above=coordinates<scaled[0],coordinates>scaled[-1]
@@ -134,15 +245,21 @@ def interpolate_samples(nodes, samples, queries, *, method='linear', extrapolate
                     raise FloatingPointError('Las diferencias divididas exceden el rango disponible.')
                 function=lambda coordinates:_horner_newton(scaled,diagonal,coordinates)
                 coefficients=diagonal*norm
+                model_coefficients=diagonal
             elif method=='barycentric':
                 function=BarycentricInterpolator(scaled,normalized,rng=0)
+                model_coefficients=normalized
+                weights=function.wi
             elif method=='cubic':
                 function=CubicSpline(scaled,normalized)
+                model_coefficients=function.c
             elif method=='pchip':
                 function=PchipInterpolator(scaled,normalized.real)
+                model_coefficients=function.c
             else:
                 fit,condition=_polynomial(scaled,normalized,degree,penalty)
                 coefficients=fit*norm
+                model_coefficients=fit
                 function=lambda coordinates:chebval(coordinates,fit)
                 if condition is None:
                     warnings.append('La matriz de ajuste tiene rango deficiente en esta precisión.')
@@ -151,6 +268,8 @@ def interpolate_samples(nodes, samples, queries, *, method='linear', extrapolate
             node_residual=float(np.max(node_errors)*norm)
             if not math.isfinite(node_residual) or (coefficients is not None and not np.isfinite(coefficients).all()):
                 raise FloatingPointError('El residuo o los coeficientes exceden el rango disponible.')
+            if weights is not None and (not np.isfinite(weights).all() or np.any(weights==0)):
+                raise FloatingPointError('Los pesos baricéntricos exceden el rango disponible.')
             for start in range(0,len(q),256):
                 checkpoint(start/len(q))
                 section=slice(start,start+256)
@@ -162,7 +281,8 @@ def interpolate_samples(nodes, samples, queries, *, method='linear', extrapolate
                     if not np.isfinite(selected).all():
                         raise FloatingPointError('La evaluación produjo un valor fuera del rango disponible.')
                     values[section][mask]=selected
+        model=Interpolant(method,x.copy(),scaled,center,scale,norm,model_coefficients,extrapolate,weights)
         return InterpolationStudy(method,q.copy(),values,outside.copy(),(low,high),node_residual,
-                                  ratio,condition,coefficients,(center,scale),tuple(warnings))
+                                  ratio,condition,coefficients,(center,scale),tuple(warnings),model)
 
     return ctx.run(calculate,work_bytes=4096+128*estimate)

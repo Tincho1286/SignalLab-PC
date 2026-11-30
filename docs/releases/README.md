@@ -2,12 +2,13 @@
 
 [← Documentación](../README.md)
 
-La **2.0.0** es la versión LTS. La **2.6.1 Preview** mejora formularios, gráficos y ayuda. [Descargas de la LTS](https://github.com/Tincho1286/SignalLab-PC/releases/latest) · [Notas de la LTS](v2.0.0.md) · [Notas de Preview](v2.6.1.md)
+La **2.0.0** es la versión LTS. La **2.6.2 Preview** incorpora fórmulas de interpolación y mejora la lectura de las vistas de resultados. [Descargas de la LTS](https://github.com/Tincho1286/SignalLab-PC/releases/latest) · [Notas de la LTS](v2.0.0.md) · [Notas de Preview](v2.6.2.md)
 
 Este índice conserva el canal y las notas de cada publicación.
 
 | Versión | Cambios principales | Canal |
 | --- | --- | --- |
+| [2.6.2](v2.6.2.md) | Fórmulas de interpolación, botones de vistas y cursor de Lugar de raíces | Preview |
 | [2.6.1](v2.6.1.md) | Formularios, gráficos, navegación y ayuda ilustrada | Preview |
 | [2.6.0](v2.6.0.md) | Simulación, control, métodos numéricos, transformadas y CAS | Preview |
 | [2.5.1](v2.5.1.md) | Notación IQ, punto binario y rendimiento de cursores | Preview |
