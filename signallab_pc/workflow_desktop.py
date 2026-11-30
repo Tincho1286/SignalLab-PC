@@ -25,7 +25,8 @@ def _choose_inputs(window, definition, previous):
     scroll.setWidget(content)
     root.addWidget(scroll,1)
     catalog=[(record,window.project.describe(record['id'])) for record in reversed(window.project.headers())
-             if record['kind'] in ('signal','system')]
+             if record['kind'] in ('signal','system') and
+             (not record.get('organization',{}).get('archived') or record['id'] in previous.values())]
     choices={}
     for label in definition.inputs:
         select=QComboBox()
@@ -35,7 +36,8 @@ def _choose_inputs(window, definition, previous):
         select.addItem('Elegir un resultado…')
         for record,info in catalog:
             if definition.accepts_input(label,info):
-                select.addItem(record['title']+' · '+record['operation'],record['id'])
+                archived=' · Archivado' if record.get('organization',{}).get('archived') else ''
+                select.addItem(record['title']+' · '+record['operation']+archived,record['id'])
         if select.count()==1:
             select.setItemText(0,'No hay resultados compatibles')
         select.setCurrentIndex(max(0,select.findData(previous.get(label))))

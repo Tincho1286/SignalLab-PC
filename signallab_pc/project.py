@@ -90,6 +90,32 @@ def _calculated_references(value):
             pending.extend(item for item in node if isinstance(item,(dict,list)))
 
 
+def _dependencies(record):
+    yield from record['parents']
+    if record['kind']=='calculation':
+        yield from (key for _,_,key in _calculated_references(record['data'].get('calculated_data')))
+
+
+def _contains_id(value, key, checkpoint):
+    pending=[iter((value,))]
+    seen=set()
+    while pending:
+        checkpoint()
+        try:
+            node=next(pending[-1])
+        except StopIteration:
+            pending.pop()
+            continue
+        if isinstance(node,str) and node==key:
+            return True
+        if isinstance(node,(dict,list,tuple)) and id(node) not in seen:
+            seen.add(id(node))
+            if isinstance(node,dict) and key in node:
+                return True
+            pending.append(iter(node.values() if isinstance(node,dict) else node))
+    return False
+
+
 class Project:
     def __init__(self):
         self._records={};self.dirty=False
@@ -153,13 +179,22 @@ class Project:
                 cache[parent] = self._record_digest(self._records[parent], checkpoint)
             if cache[parent] != expected:
                 raise ValueError('El origen registrado no coincide con los datos utilizados en el cálculo.')
-    def records(self,kind=None):
-        return [_export_record(r) for r in self._records.values() if kind is None or r['kind']==kind or kind=='expression' and self.expression(r['id']) is not None]
-
     def _stable_records(self):
         """Take a shallow snapshot of the internally owned, immutable records."""
         with self._records_lock:
             return tuple(self._records.values())
+
+    def _select_records(self,kind,include_archived=True):
+        from .result_expressions import expression_result
+        for record in self._stable_records():
+            if not include_archived and record.get('organization',{}).get('archived'):
+                continue
+            if (kind is None or record['kind']==kind or kind=='expression' and record['kind']=='calculation'
+                    and expression_result(record['data']) is not None):
+                yield record
+
+    def records(self,kind=None):
+        return [_export_record(record) for record in self._select_records(kind)]
 
     def snapshot(self):
         """Capture the catalog under its lock and share immutable record samples."""
@@ -184,20 +219,68 @@ class Project:
         with self._records_lock:
             if self._records.keys() & prepared.keys():
                 raise ValueError('El proyecto ya contiene uno o más resultados preparados.')
-            if any(parent not in original or self._records.get(parent) is not original[parent]
+            if any(parent not in original or not self._same_dependency(parent,original[parent])
                    for parent in dependencies):
                 raise ValueError('Una entrada del cálculo cambió o ya no está en el proyecto.')
             before_commit()
             self._records.update(prepared)
             self.dirty = self.dirty or bool(prepared)
-    def headers(self,kind=None):
-        return [deepcopy({k:v for k,v in r.items() if k!="data"}) for r in self._records.values() if kind is None or r["kind"]==kind or kind=='expression' and self.expression(r['id']) is not None]
+    def _same_dependency(self,key,original):
+        current=self._records.get(key)
+        return current is not None and current['data'] is original['data'] and current['parents']==original['parents']
+
+    def headers(self,kind=None,*,include_archived=True):
+        return [deepcopy({key:value for key,value in record.items() if key!='data'})
+                for record in self._select_records(kind,include_archived)]
+
+    def organize(self,key,*,title=None,group=None,description=None,tags=None,archived=None):
+        """Edit catalog metadata without changing scientific values or provenance."""
+        from .project_catalog import organization, title_text
+        updates={name:value for name,value in (('group',group),('description',description),
+                                                ('tags',tags),('archived',archived)) if value is not None}
+        with self._records_lock:
+            current=self._records[key]
+            changed={**current}
+            if title is not None:
+                changed['title']=title_text(title)
+            if updates:
+                changed['organization']=organization({**current.get('organization',{}),**updates})
+            if changed['title']!=current['title'] or changed.get('organization')!=current.get('organization'):
+                self._records[key]=changed
+                self.dirty=True
+
+    def dependencies(self):
+        """Return the direct project links, including historical result references."""
+        records=self._stable_records()
+        known={record['id'] for record in records}
+        return {record['id']:tuple(dict.fromkeys(key for key in _dependencies(record) if key in known))
+                for record in records}
+
+    def remove_unreferenced(self,key,*,workspace,checkpoint=lambda:None):
+        """Remove a leaf only when no project record or saved workspace uses it."""
+        with self._records_lock:
+            checkpoint()
+            if key not in self._records:
+                raise KeyError(key)
+            if _contains_id(workspace,key,checkpoint):
+                raise ValueError('Un borrador o una hoja del escritorio conserva este resultado.')
+            for record in self._records.values():
+                checkpoint()
+                if record['id']!=key and key in _dependencies(record):
+                    raise ValueError('Otro resultado depende de este registro: '+record['title'])
+            checkpoint()
+            del self._records[key]
+            self.dirty=True
+
     def describe(self,key):
         record=self._records[key];data=record['data']
         if record['kind']=='signal':
             from .signal_semantics import comparison_traits, signal_kind
             metadata=data.get('metadata',{})
             details={k:deepcopy(data[k]) for k in ('domain','origin','step','units','name')}
+            dft_provenance=metadata.get('dft_provenance')
+            if isinstance(dft_provenance,dict) and isinstance(units:=dft_provenance.get('input_units'),str) and units:
+                details['dft_input_units']=units
             data_kind=signal_kind(data['domain'],data['units'],metadata)
             return dict(details,kind='signal',count=len(data['values']),data_kind=data_kind,
                         comparison_traits=comparison_traits(data['domain'],data_kind,metadata),
@@ -214,6 +297,8 @@ class Project:
                     'ports':data.get('ports'),'count':data.get('frequencies')}
         expression=self.expression(key)
         info={'kind':record['kind'],'expression':expression is not None,'variable':expression.variable if expression else None,'units':expression.units if expression else ''}
+        from .project_catalog import result_status
+        info['status'],info['qualifiers']=result_status(data)
         result=data.get('result',{});request=data.get('request',{})
         if isinstance(result,dict) and result.get('operation')=='signal_measures_expression' and request.get('expression'):
             info.update(input_expression=request['expression'],input_variable='n' if result['domain']=='discrete' else 't',input_conditions=tuple(request.get('input_conditions',())))
@@ -231,10 +316,7 @@ class Project:
             if current not in selected:
                 selected.add(current)
                 record = records[current]
-                pending.extend(record['parents'])
-                if record['kind'] == 'calculation':
-                    pending.extend(ref for _, _, ref in _calculated_references(record['data'].get('calculated_data'))
-                                   if ref in records)
+                pending.extend(ref for ref in _dependencies(record) if ref in records)
         return selected
 
     def export_record(self,key,path):
@@ -304,6 +386,9 @@ class Project:
             if any(parent not in staging for parent in record['parents']):raise ValueError('Procedencia faltante o circular.')
             stored = deepcopy(_record_without_samples(record))
             stored.setdefault('operation','')
+            if 'organization' in stored:
+                from .project_catalog import organization
+                stored['organization']=organization(stored['organization'])
             if isinstance(value, Signal):
                 value.values.setflags(write=False)
                 stored['data']['values'] = value.values

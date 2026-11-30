@@ -121,10 +121,11 @@ class TaskSearch(QDialog):
                 yield None, Choice(('document', route), title, 'Documento abierto', symbol, COLORS['accent'])
 
     def saved_results(self, query):
+        from .project_catalog import metadata_text
         symbols = {'signal': 'wave', 'system': 'blocks', 'state_space': 'states', 'calculation': 'math'}
-        for record in reversed(self.window_owner.project.headers()):
+        for record in reversed(self.window_owner.project.headers(include_archived=False)):
             choice = Choice(('result', record['id']), record['title'], operation_label(record['operation']),
-                            symbols.get(record['kind'], 'table'), COLORS['cyan'])
+                            symbols.get(record['kind'], 'table'), COLORS['cyan'],metadata_text(record))
             score = choice.search_rank(query)
             if score is not None:
                 yield score, choice

@@ -124,6 +124,8 @@ class RandomCorrelationPanel(QWidget):
         project = self.window.project
         for header in project.headers('signal'):
             key = header['id']
+            if key not in self._selection and header.get('organization',{}).get('archived'):
+                continue
             data = project.describe(key)
             if data.get('domain') != 'discrete' or data.get('data_kind') != 'temporal':
                 continue

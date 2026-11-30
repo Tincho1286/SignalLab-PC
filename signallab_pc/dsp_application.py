@@ -53,8 +53,6 @@ def calculate_idft(request: IDFTRequest, execution: ExecutionContext | None = No
     provenance = source.metadata.get('dft_provenance')
     if isinstance(provenance, dict) and isinstance(units := provenance.get('input_units'), str) and units:
         result.units = units
-    if isinstance(units := source.metadata.get('amplitude_units'), str):
-        result.metadata['amplitude_units'] = units
     spec = IDFTParameters(int(source.values.size), operations.is_centered_dft(source),
                           request.restore_origin, result.metadata['input_dft_phase_reference'])
     result.metadata['core_provenance'] = scientific_metadata('idft', spec)

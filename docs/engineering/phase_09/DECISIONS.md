@@ -11,3 +11,7 @@ El primer recorrido conserva el comparador de señales y transferencias y separa
 ## D-09-03 · Incorporar etapas de flujo como una sola transacción
 
 La definición secuencial depende de nombres y almacena por separado la asignación a registros del proyecto. Un catálogo privado comparte las entradas anteriores y acumula las nuevas etapas. El commit verifica las referencias externas al lote y conserva las altas concurrentes. El escritorio prepara en segundo plano y confirma en el hilo de la interfaz para que cancelar antes de la entrega descarte el lote completo. Se reutilizan la DFT, la inversa y el comparador científico. [Esquema y reproducción](PROJECT_WORKFLOWS.md)
+
+## D-09-04 · Mantener la organización en la cabecera del registro
+
+El nombre de catálogo, el grupo, las etiquetas y la descripción son propiedades editables del registro. El objeto científico y sus huellas permanecen asociados al mismo identificador. El esquema existente de proyecto admite estos campos opcionales. Archivar en el escritorio permite restaurar el registro y conserva el acceso por dependencias. La eliminación comprobada genera una copia desde una sesión guardada y verifica también sus borradores. [Organización y limpieza del catálogo](PROJECT_CATALOG.md)

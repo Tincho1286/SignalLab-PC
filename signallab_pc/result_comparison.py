@@ -43,7 +43,7 @@ class ComparisonDialog(QDialog):
 
     def refresh(self):
         selected=self.a.currentData();self.descriptions={};self.titles={};self.a.blockSignals(True);self.a.clear()
-        for record in self.owner.project.headers():
+        for record in self.owner.project.headers(include_archived=False):
             if record['kind'] not in ('signal','system'):continue
             self.descriptions[record['id']]=self.owner.project.describe(record['id']);self.titles[record['id']]=record['title'];self.a.addItem(record['title'],record['id'])
         index=self.a.findData(selected);self.a.setCurrentIndex(index if index>=0 else 0);self.a.blockSignals(False);self.choose_b()

@@ -11,6 +11,39 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class WorkbenchResultContracts(DesktopSessionFixture):
+    def test_catalog_search_and_archive_preserve_links_and_active_inputs(self):
+        from signallab_pc.project_picker import ProjectPicker
+
+        window=self.window()
+        source=window.project.add(Signal([2,-3,4],-1),title='Registro')
+        window.project.organize(source,group='Ensayo',tags=['Adquisición'])
+        linked=window.project.add({'calculated_data':{'record':source},'report':'Derivación'},title='Informe')
+        route=ROUTES['basic','dft']
+        window.open_tool(route)
+        input_field=window.pages[route].first
+        input_field.set_source(window.project.get(source),source,view=3)
+        window.focus_result(source)
+        browser=window.result_browser
+        window.result_search.setText('adquisicion')
+        self.assertEqual([row['id'] for row in window.visible_records],[source])
+        browser.update_organization_actions()
+        browser.archive_action.trigger()
+        self.assertEqual(window.visible_records,[])
+        self.assertEqual(input_field.recent.currentData(),source)
+        picker=ProjectPicker(window,'signal')
+        self.assertEqual(picker.records,[])
+        picker.deleteLater()
+        window.result_search.clear()
+        self.assertEqual([row['id'] for row in window.visible_records],[linked])
+        self.assertEqual(browser.link_ids,[source])
+        browser.follow_record(source)
+        self.assertEqual(browser.active_record['id'],source)
+        browser.update_organization_actions()
+        self.assertEqual(browser.archive_action.text(),'Restaurar al catálogo')
+        browser.archive_action.trigger()
+        self.assertEqual({row['id'] for row in window.visible_records},{source,linked})
+        self.assertEqual(browser.group_filter.findText('Ensayo'),2)
+
     def test_project_workflow_opens_receipt_and_replays_from_result_actions(self):
         import json
         from PySide6.QtWidgets import QComboBox, QDialog, QFileDialog

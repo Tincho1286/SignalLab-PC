@@ -6,14 +6,21 @@ from . import session
 from .cli_session import add_output_arguments, run_command, timeout_seconds
 from .comparison_application import ComparisonRequest, comparison_request, run_comparison, store_comparison
 from .input_files import read_json
+from .project_catalog import metadata_text, search_text
 from .workflow_application import MAX_DOCUMENT_BYTES, WorkflowDefinition, run_workflow, workflow_definition
 
 
 def _inspect(args, context):
     project,_=session.load(args.session,checkpoint=context.checkpoint)
     records=[]
-    for header in project.headers():
+    words=search_text(args.query).split()
+    for header in project.headers(include_archived=not args.active_only):
         context.checkpoint()
+        if args.group is not None and args.group!=header.get('organization',{}).get('group',''):
+            continue
+        match=search_text(' '.join((header['title'],header['operation'],metadata_text(header))))
+        if not all(word in match for word in words):
+            continue
         records.append({**header,'description':project.describe(header['id'])})
     return {'schema':1,'records':records}
 
@@ -50,11 +57,35 @@ def _workflow(args, context):
     return {'result_id':receipt.result_id,'outputs':dict(receipt.outputs)}
 
 
+def _organize(args, context):
+    if args.changes.resolve()==args.output.resolve():
+        raise ValueError('Separá el documento de cambios del proyecto de salida.')
+    project,workspace=session.load(args.session,checkpoint=context.checkpoint)
+    changes=read_json(args.changes,checkpoint=context.checkpoint,max_bytes=16*1024)
+    if not isinstance(changes,dict) or not changes or changes.keys()-{'title','group','description','tags','archived'}:
+        raise ValueError('El documento de cambios admite nombre, grupo, descripción, etiquetas y estado de archivo.')
+    project.organize(args.result_id,**changes)
+    session.save(args.output,project,workspace,checkpoint=context.checkpoint)
+    return {'result_id':args.result_id}
+
+
+def _remove(args, context):
+    if args.session.resolve()==args.output.resolve() or args.output.exists():
+        raise ValueError('Guardá el proyecto depurado en un archivo nuevo.')
+    project,workspace=session.load(args.session,checkpoint=context.checkpoint)
+    project.remove_unreferenced(args.result_id,workspace=workspace,checkpoint=context.checkpoint)
+    session.save(args.output,project,workspace,checkpoint=context.checkpoint)
+    return {'removed_id':args.result_id}
+
+
 def main(argv):
     parser=ArgumentParser(prog='signallab-pc project',description='Inspección y ejecución reproducible de proyectos SignalLab.')
     commands=parser.add_subparsers(dest='command',required=True)
     inspect=commands.add_parser('inspect',help='Listar resultados, metadatos y procedencia.')
     inspect.add_argument('--session',type=Path,required=True)
+    inspect.add_argument('--query',default='',help='Buscar por nombre, operación, descripción o etiqueta.')
+    inspect.add_argument('--group',help='Filtrar por grupo exacto.')
+    inspect.add_argument('--active-only',action='store_true',help='Excluir resultados archivados.')
     inspect.add_argument('--timeout',type=timeout_seconds)
     inspect.set_defaults(execute=_inspect,max_work_bytes=None)
     compare=commands.add_parser('compare',help='Comparar dos registros y guardar el resultado.')
@@ -72,4 +103,15 @@ def main(argv):
     workflow.add_argument('--bindings',type=Path,help='Objeto JSON que asigna entradas a registros del proyecto.')
     add_output_arguments(workflow)
     workflow.set_defaults(execute=_workflow)
+    organize=commands.add_parser('organize',help='Editar los datos de catálogo de un resultado.')
+    organize.add_argument('--session',type=Path,required=True)
+    organize.add_argument('--record',dest='result_id',required=True)
+    organize.add_argument('--changes',type=Path,required=True,help='Cambios en JSON.')
+    add_output_arguments(organize)
+    organize.set_defaults(execute=_organize)
+    remove=commands.add_parser('remove',help='Guardar una copia sin un resultado que ya no se usa.')
+    remove.add_argument('--session',type=Path,required=True)
+    remove.add_argument('--record',dest='result_id',required=True)
+    add_output_arguments(remove)
+    remove.set_defaults(execute=_remove)
     return run_command(parser,argv,None,'No se pudo completar la operación del proyecto')

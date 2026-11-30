@@ -63,6 +63,8 @@ class _ProjectSignalChoice(QComboBox):
         self.addItem('Elegí una señal del proyecto', None)
         for row in reversed(project.headers('signal')):
             key = row['id']
+            if key!=selected and row.get('organization',{}).get('archived'):
+                continue
             detail = project.describe(key)
             if detail['domain'] == 'discrete' and detail['data_kind'] == 'temporal':
                 self.addItem(f"{row['title']} · {detail['count']} muestras · {key[:6]}", key)

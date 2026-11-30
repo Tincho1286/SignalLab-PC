@@ -581,7 +581,7 @@ class WorkbenchWindow(ToolboxWindow):
         super().refresh_project()
         if not hasattr(self,'workspace_tree'):return
         self.workspace_tree.clear()
-        for record in reversed(self.project.headers()):
+        for record in reversed(self.project.headers(include_archived=False)):
             node=QTreeWidgetItem([record['title'],{'signal':'Señal','system':'Sistema','state_space':'Estados','calculation':'Cálculo'}.get(record['kind'],record['kind']),operation_label(record['operation'])]);node.setData(0,Qt.ItemDataRole.UserRole,record['id']);self.workspace_tree.addTopLevelItem(node)
         self.workspace_tree.resizeColumnToContents(0)
     def open_workspace_record(self,node,column=0):

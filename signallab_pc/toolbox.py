@@ -285,7 +285,7 @@ class LocalInput(QGroupBox):
         from .reuse_sources import compatible
         constraints=self.source_constraints()
         self.recent.blockSignals(True);self.recent.clear();self.recent.addItem('Elegir una señal reciente…',None)
-        records=reversed(self.project_window.project.headers('signal'))
+        records=reversed(self.project_window.project.headers('signal',include_archived=False))
         for record in records:
             info=self.project_window.project.describe(record['id'])
             if not compatible(info,**constraints):continue

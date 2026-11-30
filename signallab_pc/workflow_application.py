@@ -5,12 +5,13 @@ from dataclasses import dataclass, replace
 import re
 from types import MappingProxyType
 
-from . import __version__, operations
+from . import __version__
 from .comparison_application import ComparisonRequest, run_comparison, store_comparison
 from .dft_application import DFTRequest, calculate_dft, store_dft
+from .dsp_application import IDFTRequest, calculate_idft, stage_signal
 from .execution import ExecutionContext
 from .fourier_phase import DFT_REFERENCES
-from .operation_provenance import content_digest, encoded_digest, settings_digest
+from .operation_provenance import encoded_digest, settings_digest
 from .project import Project
 
 
@@ -127,7 +128,8 @@ def _check_step(step, descriptions):
         if not _accepts_source(step.operation,first):
             raise ValueError('La DFT inversa requiere un registro de bins DFT.')
         traits=(first['comparison_traits'][0],None,None,None,None)
-        return dict(kind='signal',domain='discrete',data_kind='temporal',count=first['count'],units='n',
+        return dict(kind='signal',domain='discrete',data_kind='temporal',count=first['count'],
+                    units=first.get('dft_input_units','n'),
                     comparison_traits=traits),first['count']
     if not _accepts_source(step.operation,first):
         raise ValueError('La DFT requiere una secuencia temporal de índices enteros.')
@@ -136,7 +138,7 @@ def _check_step(step, descriptions):
     traits=(first['comparison_traits'][0],None,step.options['phase_reference'],None,None)
     return dict(kind='signal',domain='frequency' if centered else 'discrete',count=count,
                 data_kind='spectrum' if centered else 'dft_bins',units='rad/muestra' if centered else 'bin k',
-                centered_dft=centered,comparison_traits=traits),count
+                dft_input_units=first['units'],centered_dft=centered,comparison_traits=traits),count
 
 
 def _plan(project, definition, bindings):
@@ -170,11 +172,8 @@ def _run_step(project, step, keys, context):
     if step.operation=='dft':
         result=calculate_dft(DFTRequest(source,**step.options),context)
         return store_dft(project,result,source_id=source_id,execution=context)[1]
-    source_digest=content_digest(source,context.checkpoint)
-    result=context.run(lambda:operations.idft(source,**step.options),
-                       work_bytes=operations.DFT_WORK_BYTES_PER_BIN*len(source.values))
-    proof=content_digest(result,context.checkpoint),(source_digest,),context.checkpoint
-    return project.add(result,operation='IDFT',parents=[source_id],verification=proof)
+    result=calculate_idft(IDFTRequest(source,**step.options),context)
+    return stage_signal(project,result,parents=(source_id,),execution=context)
 
 
 @dataclass(frozen=True, slots=True)

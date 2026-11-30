@@ -4,6 +4,7 @@ from PySide6.QtWidgets import QDialog,QVBoxLayout,QLineEdit,QListWidget,QLabel,Q
 from .active_stack import ActiveStack
 from .model import Signal
 from .filters import Transfer
+from .project_catalog import metadata_text, search_text
 from .report_view import ReportView
 from .reuse_sources import source_info,compatible,temporal_expression
 from .wrapping_row import WrappingRow
@@ -25,7 +26,8 @@ class ProjectPicker(QDialog):
         self.use=QPushButton('Cargar selección');self.use.setObjectName('primary');self.use.setDefault(True);self.use.clicked.connect(self.accept_selection)
         for widget in (self.use,cancel,self.import_button,self.note):footer.flow.addWidget(widget)
         root.addWidget(footer)
-        headers=self.project.headers() if kind in ('system_source','temporal_expression','cas_source') else self.project.headers(kind)
+        catalog_kind=None if kind in ('system_source','temporal_expression','cas_source') else kind
+        headers=self.project.headers(catalog_kind,include_archived=False)
         self.records=[];self.descriptions={};self.visible=[]
         for record in reversed(headers):
             info=source_info(self.project,record['id'],kind)
@@ -40,12 +42,11 @@ class ProjectPicker(QDialog):
             self.selected_id=key;self.accept()
         except Exception as exc:QMessageBox.warning(self,'No se pudo importar',str(exc))
     def filter(self,text):
-        import unicodedata
-        norm=lambda s:''.join(c for c in unicodedata.normalize('NFKD',s.casefold()) if not unicodedata.combining(c))
-        query=norm(text).split();selected=self.selected_id;self.items.blockSignals(True);self.items.clear();self.visible=[]
+        query=search_text(text).split();selected=self.selected_id;self.items.blockSignals(True);self.items.clear();self.visible=[]
         for record in self.records:
             details=self.descriptions[record['id']];label=details.get('label','')
-            if not all(word in norm(record['title']+' '+record['operation']+' '+label) for word in query):continue
+            searchable=search_text(' '.join((record['title'],record['operation'],label,metadata_text(record))))
+            if not all(word in searchable for word in query):continue
             # Evitar copiar vectores al filtrar: los dominios se consultan en los metadatos de la instantánea.
             self.visible.append(record)
             suffix=f" · {details['count']:,} valores" if 'count' in details else ''

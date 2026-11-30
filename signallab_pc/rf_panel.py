@@ -366,7 +366,7 @@ class RFPanel(QWidget):
             self._set_input(index,Path(filename),None)
 
     def _select_project(self,index):
-        records=[row for row in self.window.project.headers('calculation')
+        records=[row for row in self.window.project.headers('calculation',include_archived=False)
                  if is_rf_data(self.window.project._records[row['id']]['data']) and 'verified_provenance' in row]
         if not records:
             self.window.statusBar().showMessage('Todavía no hay redes RF en los resultados.')

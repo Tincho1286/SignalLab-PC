@@ -32,7 +32,7 @@ class ProjectWorkflowTests(unittest.TestCase):
         self.project=Project()
         self.samples=[2+1j,-3j,4,-1,2j]
         self.metadata={'amplitude_units':'V','sample_rate_hz':32.,'time_start_s':.25}
-        self.source=self.project.add(Signal(self.samples,-3,metadata=self.metadata))
+        self.source=self.project.add(Signal(self.samples,-3,units='muestra',metadata=self.metadata))
         self.bindings={'original':self.source}
 
     def test_independent_dft_oracle_and_replay_after_import(self):
@@ -47,6 +47,8 @@ class ProjectWorkflowTests(unittest.TestCase):
         restored=self.project.get(receipt.outputs['restored'])
         np.testing.assert_allclose(restored.values,self.samples,atol=2e-14)
         self.assertEqual(restored.origin,-3)
+        self.assertEqual(restored.units,'muestra')
+        self.assertEqual(restored.metadata['core_provenance']['operation'],'idft')
         self.assertEqual({key:restored.metadata[key] for key in self.metadata},self.metadata)
         metrics=self.project.get(receipt.outputs['error'])['metrics']
         self.assertEqual(metrics['count'],count)
@@ -86,6 +88,7 @@ class ProjectWorkflowTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'entrada del cálculo cambió'):
             prepared.publish(other)
         concurrent=self.project.add(Signal([7]))
+        self.project.organize(self.source,group='Entrada renombrada')
         key=prepared.publish(self.project).result_id
         expected=[self.source,concurrent]
         self.assertEqual([record['id'] for record in self.project.headers()[:2]],expected)
