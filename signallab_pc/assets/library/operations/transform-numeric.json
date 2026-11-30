@@ -2,24 +2,87 @@
   "version": 1,
   "guides": [
     {
-      "route": ["transform_numeric", 0],
+      "route": [
+        "transform_numeric",
+        0
+      ],
       "id": "transform-evaluate",
-      "title": "Evaluar en el plano complejo",
-      "summary": "Calcula la fracción racional en puntos individuales del plano s o z. La evaluación como transformada se restringe a la ROC declarada.",
-      "when": {"operation": "evaluate"},
-      "blocks": [["Fórmula y puntos", "Ingresá una fórmula racional y las partes real e imaginaria de cada punto. Si una lista tiene un único valor, se usa en todos los puntos. La opción algebraica permite evaluar fuera de la ROC y el informe aclara el alcance."]],
-      "references": [["NumPy · Evaluación polinómica", "https://numpy.org/doc/stable/reference/generated/numpy.polyval.html"]],
-      "fields": {"real": "Parte real de cada número complejo.", "imag": "Parte imaginaria de cada número complejo."}
+      "title": "Evaluar en puntos complejos",
+      "summary": "Calcula X(s) o X(z) en los puntos especificados e indica cuáles pertenecen a la región de convergencia.",
+      "when": {
+        "operation": "evaluate"
+      },
+      "diagram": "Puntos y región de convergencia",
+      "fields": {
+        "domain": "Elegí s para Laplace o z para una transformada Z.",
+        "formula": "Ingresá una fracción racional, como 1/(s+1) o z/(z-0.5).",
+        "region": "Declarala si querés comprobar dónde converge la transformada. Elegí derecha/izquierda en s o exterior/interior en z.",
+        "region_coordinate": "Si elegís una línea o un círculo interior, escribí σ = Re(s) o el radio positivo |z| según el dominio.",
+        "real": "Ingresá la parte real de cada punto, separando valores con comas.",
+        "imag": "Ingresá la parte imaginaria con la misma cantidad de valores. Un único valor en cualquiera de las dos listas se repite.",
+        "formal": "Incluye el valor de la fracción fuera de la ROC cuando existe. El informe distingue esos valores de la transformada convergente."
+      },
+      "field_labels": {
+        "region": "Región de convergencia (ROC)",
+        "region_coordinate": "Coordenada interior",
+        "formula": "Fórmula racional",
+        "real": "Parte real de cada punto",
+        "imag": "Parte imaginaria de cada punto",
+        "domain": "Variable",
+        "formal": "Evaluar fuera de la ROC",
+        "start": "Primer tiempo o índice",
+        "stop": "Último tiempo o índice",
+        "count": "Cantidad de tiempos",
+        "radius": "Radio del contorno en z"
+      },
+      "blocks": [
+        [
+          "Ejemplo",
+          "Para 1/(s+1), elegí ROC a la derecha y cargá parte real 0 y parte imaginaria -1,0,1. En el punto s=0 la respuesta es 1."
+        ]
+      ],
+      "references": []
     },
     {
-      "route": ["transform_numeric", 0],
+      "route": [
+        "transform_numeric",
+        0
+      ],
       "id": "transform-invert",
       "title": "Calcular muestras de la inversa",
-      "summary": "Obtiene valores temporales con un indicador de refinamiento por muestra.",
-      "when": {"operation": "inverse"},
-      "blocks": [["Laplace", "Usá una función racional real estrictamente propia con soporte causal. Los tiempos son positivos y están expresados en segundos."], ["Z", "Cargá índices enteros y elegí un radio estrictamente dentro de la ROC. La ROC decide si aparecen muestras a la izquierda, a la derecha o a ambos lados."]],
-      "references": [["mpmath · Inversión numérica de Laplace", "https://mpmath.org/doc/current/calculus/inverselaplace.html"]],
-      "fields": {"radius": "Radio positivo de la circunferencia de integración en el plano z."}
+      "summary": "Recupera muestras x[n] a partir de una X(z) racional. La ROC determina el soporte de la señal.",
+      "when": {
+        "operation": "inverse"
+      },
+      "diagram": "Contorno dentro de la ROC",
+      "fields": {
+        "formula": "Ingresá una fracción racional en la variable elegida.",
+        "region": "Elegí exterior para secuencia derecha, interior para izquierda o un anillo que contenga un círculo.",
+        "region_coordinate": "Cuando elegís «Contiene una línea o un círculo», este radio identifica el anillo entre polos.",
+        "radius": "Es el radio positivo del contorno de integración. Debe quedar estrictamente dentro de la ROC elegida.",
+        "start": "Primer índice entero para Z o primer tiempo positivo para Laplace.",
+        "stop": "Último índice o tiempo de evaluación."
+      },
+      "field_labels": {
+        "region": "Región de convergencia (ROC)",
+        "region_coordinate": "Coordenada interior",
+        "formula": "Fórmula racional",
+        "real": "Parte real de cada punto",
+        "imag": "Parte imaginaria de cada punto",
+        "domain": "Variable",
+        "formal": "Evaluar fuera de la ROC",
+        "start": "Primer tiempo o índice",
+        "stop": "Último tiempo o índice",
+        "count": "Cantidad de tiempos",
+        "radius": "Radio del contorno en z"
+      },
+      "blocks": [
+        [
+          "Qué muestra el informe",
+          "El indicador compara refinamientos del contorno. Revisá los índices que exceden la tolerancia antes de usar la señal."
+        ]
+      ],
+      "references": []
     }
   ]
 }

@@ -5,6 +5,10 @@ FAMILIES=[
  (('basic','generate'),('Fórmula o muestras',)),(('window_signal',0),('Ventana',))]),
  ('Ecuaciones lineales','Resolver ecuaciones diferenciales o en diferencias con coeficientes constantes y condiciones iniciales.',('Dominio',),[
  (('symbolic',4),('Continuo · diferencial',)),(('difference_equation',0),('Discreto · diferencias',))]),
+ ('Transformada de Laplace','Calculá la transformada algebraica directa o inversa, o evaluá la inversa causal por un método numérico.',('Método',),[
+ (('transform_lab','laplace'),('Algebraico',)),(('transform_numeric','laplace'),('Inversa numérica',))]),
+ ('Transformada Z','Calculá la transformada algebraica directa o inversa, o calculá muestras de la inversa mediante integración de contorno.',('Método',),[
+ (('transform_lab','z'),('Algebraico',)),(('transform_numeric','z'),('Inversa numérica',))]),
  ('Sumar o multiplicar señales','Combinar dos señales independientes, discretas o continuas.',('Operación',),[(('basic','sum'),('Suma',)),(('signal_product',0),('Producto',))]),
  ('Transformar una señal','Desplazamiento, inversión, amplitud y componentes par/impar.',('Dominio','Operación'),[
  (('basic','shift'),('Discreta','Desplazar')),(('basic','reverse'),('Discreta','Invertir')),(('basic','scale'),('Discreta','Amplitud')),(('basic','parity'),('Discreta','Par e impar')),(('time_transform',1),('Continua','Desplazar')),(('time_transform',2),('Continua','Invertir')),(('time_transform',3),('Continua','Amplitud')),(('time_transform',4),('Continua','Par e impar')),(('time_transform',0),('Continua','Transformación afín'))]),

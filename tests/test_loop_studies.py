@@ -81,7 +81,7 @@ class LoopStudyTests(unittest.TestCase):
             page.mode.setCurrentIndex(page.mode.findData('sensitivity'))
             page.calculate()
             self.assertIn('Sensibilidad del lazo nominal',page.report.toPlainText())
-            self.assertTrue(page.plot_button.isEnabled())
+            self.assertEqual(page.canvas.figure.axes[0].get_ylabel(),'Módulo')
             self.assertEqual(page.result_system.count(),3)
             report=host.project.headers('calculation')[-1]
             outputs=host.project.get(report['id'])['calculated_data']
@@ -91,8 +91,11 @@ class LoopStudyTests(unittest.TestCase):
             page.scenarios.setText('5')
             page.calculate()
             self.assertIn('Barrido regular de K · 5 escenarios',page.report.toPlainText())
-            self.assertTrue(page.tabs.isTabVisible(1))
+            self.assertEqual(len(page.canvas.figure.axes),2)
             self.assertTrue(page.actions.isHidden())
+            page.mode.setCurrentIndex(page.mode.findData('sensitivity'))
+            self.assertIn('Sensibilidad del lazo nominal',page.report.toPlainText())
+            self.assertEqual(page.canvas.figure.axes[0].get_ylabel(),'Módulo')
         finally:
             panel.close()
             app.processEvents()

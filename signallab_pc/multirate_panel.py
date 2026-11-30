@@ -9,7 +9,6 @@ from PySide6.QtWidgets import QComboBox,QFormLayout,QHBoxLayout,QLabel,QLineEdit
 from .active_stack import ActiveTabs
 from .multirate_simulation import MAX_CHANNELS,MAX_STAGES,CascadeRequest,ClockBridge,StageContract,run_cascade,store_cascade
 from .numeric_input import integer_field
-from .plot_view import enlarge_plot
 from .report_view import ReportView,report_panel
 from .result_state import ResultState
 from .result_summary import number
@@ -120,10 +119,6 @@ class CascadePanel(QWidget):
         self.report.setPlainText('Cargá los modelos discretos y las señales de entrada. L/M indica Fs nueva dividida por Fs anterior.')
         layout=QVBoxLayout(outputs)
         actions=ResultActionBar()
-        self.plot_button=QPushButton('Abrir gráfico')
-        self.plot_button.clicked.connect(lambda:enlarge_plot(self.canvas,self))
-        self.plot_button.setEnabled(False)
-        actions.add_action(self.plot_button,'graph')
         self.reuse=QPushButton('Usar señal en…')
         self.reuse_menu=QMenu(self.reuse)
         self.reuse.setMenu(self.reuse_menu)
@@ -134,13 +129,13 @@ class CascadePanel(QWidget):
         self.tabs=ActiveTabs()
         layout.addWidget(self.tabs,1)
         self.tabs.addTab(report_panel(self.report),'Informe')
-        page=QWidget();chart=QVBoxLayout(page)
+        page=QWidget(outputs);chart=QVBoxLayout(page)
         self.canvas=FigureCanvasQTAgg(Figure(layout='constrained'))
         self.canvas._signallab_explicit_plot=True
+        self.canvas._signallab_plot_label='Trayectoria'
         chart.addWidget(NavigationToolbar2QT(self.canvas,self))
         chart.addWidget(self.canvas)
-        self.tabs.addTab(page,'Trayectoria')
-        self.tabs.setTabVisible(1,False)
+        page.hide()
         self.workspace=ToolWorkspace(inputs,outputs,self,titles=('Etapas y relojes','Trayectorias'))
         QVBoxLayout(self).addWidget(self.workspace)
 
@@ -270,8 +265,6 @@ class CascadePanel(QWidget):
         self.report.setPlainText(execution.diagnostic())
         self.plot_choices.blockSignals(False)
         self.plot_choices.show()
-        self.tabs.setTabVisible(1,True)
-        self.plot_button.setEnabled(True)
         self.reuse.show()
         self.draw()
 

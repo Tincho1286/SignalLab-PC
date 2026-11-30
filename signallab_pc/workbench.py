@@ -770,7 +770,7 @@ class WorkbenchWindow(ToolboxWindow):
             self.settings.setValue('studio/panels',self.saveState())
     def _configure_readable_layouts(self, page=None, view=None):
         """Prepare one document when its workspace is created."""
-        from PySide6.QtWidgets import QFormLayout,QScrollArea,QSizePolicy,QTabWidget
+        from PySide6.QtWidgets import QAbstractSpinBox,QFormLayout,QScrollArea,QSizePolicy,QTabWidget
         from matplotlib.backends.backend_qtagg import NavigationToolbar2QT
         from .plot_view import install_enlarge
         from .tool_guide import ToolGuide
@@ -785,6 +785,8 @@ class WorkbenchWindow(ToolboxWindow):
         for toolbar in document_widgets(NavigationToolbar2QT):install_enlarge(toolbar)
         for guide in document_widgets(ToolGuide):guide.hide()
         for field in document_widgets(QLineEdit)+document_widgets(QComboBox):
+            if isinstance(field.parentWidget(), QAbstractSpinBox):
+                continue
             field.setMinimumHeight(34);field.setMinimumWidth(0);field.setSizePolicy(QSizePolicy.Policy.Expanding,QSizePolicy.Policy.Fixed)
             if isinstance(field,QComboBox):
                 if field.property('fitComboText'):
@@ -798,7 +800,7 @@ class WorkbenchWindow(ToolboxWindow):
             form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapAllRows if form.property('stackFields') else QFormLayout.RowWrapPolicy.WrapLongRows);form.setVerticalSpacing(6);form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
             form.setFormAlignment(Qt.AlignmentFlag.AlignTop);form.setAlignment(Qt.AlignmentFlag.AlignTop)
             if form.property('stackFields'):
-                form.setLabelAlignment(Qt.AlignmentFlag(0))
+                form.setLabelAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
                 for row in range(form.rowCount()):
                     item=form.itemAt(row,QFormLayout.ItemRole.LabelRole)
                     if item is not None and item.widget() is not None:item.widget().setSizePolicy(QSizePolicy.Policy.Expanding,QSizePolicy.Policy.Fixed)
@@ -818,6 +820,7 @@ class WorkbenchWindow(ToolboxWindow):
         if workspace is not None:
             from .result_action_dock import install as install_action_dock
             install_action_dock(workspace.results)
+            workspace.schedule_width()
         elif view is not None and not view.property('auxiliaryDocument'):
             from .responsive_tools import install_tool_columns
             install_tool_columns(view)

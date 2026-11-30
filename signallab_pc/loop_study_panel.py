@@ -5,12 +5,13 @@ from copy import deepcopy
 import numpy as np
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg,NavigationToolbar2QT
 from matplotlib.figure import Figure
-from PySide6.QtWidgets import QComboBox,QFormLayout,QLineEdit,QPushButton,QVBoxLayout,QWidget
+from PySide6.QtWidgets import QComboBox,QFormLayout,QFrame,QLineEdit,QPushButton,QScrollArea,QVBoxLayout,QWidget
 
 from .active_stack import ActiveTabs
 from .loop_application import LoopRequest,run_loop,store_loop
 from .numeric_input import integer_field,real_field
-from .plot_view import enlarge_plot,hide_plot
+from .operation_guides import bind_operation_help
+from .plot_view import hide_plot
 from .report_view import ReportView,report_panel
 from .result_state import ResultState
 from .system_result_actions import SystemResultActions
@@ -18,14 +19,18 @@ from .validation import show_input_error
 
 
 def draw_locus(axis,result):
+    axis._signallab_plane=True
+    axis._signallab_readout_only=True
     cuts=np.flatnonzero(result.uncertain_links)+1
     for index,branch in enumerate(result.poles.T):
         separated=np.insert(branch,cuts,complex(np.nan,np.nan))
         line,=axis.plot(separated.real,separated.imag,linewidth=1,label='Ramas' if index==0 else None)
         endpoints=np.unique(np.r_[cuts-1,cuts]);isolated=branch[endpoints]
         axis.plot(isolated.real,isolated.imag,linestyle='none',marker='.',markersize=3,color=line.get_color())
-    for values,marker,label in ((result.poles[0],'x','K inicial'),(result.poles[-1],'o','K final')):
-        axis.plot(values.real,values.imag,marker=marker,linestyle='none',markerfacecolor='none',label=label)
+    for values,marker,label,color,size in ((result.poles[0],'x','K inicial','#8ab6df',6),
+                                           (result.poles[-1],'o','K final','#dfb374',10)):
+        axis.plot(values.real,values.imag,marker=marker,linestyle='none',markerfacecolor='none',
+                  markeredgewidth=1.6,markersize=size,color=color,label=label,zorder=5)
     if result.multiple_roots:
         multiple=np.array([pole for _,pole in result.multiple_roots])
         axis.plot(multiple.real,multiple.imag,marker='D',linestyle='none',markerfacecolor='none',label='Raíz múltiple estimada')
@@ -46,9 +51,18 @@ class LoopStudyPanel(QWidget):
         self.setProperty('keepLocalAction',True)
         self.window=window
         self.system,self.key,self.grid=None,None,None
+        self.studies={}
         layout=QVBoxLayout(self)
-        self.form=QFormLayout()
-        layout.addLayout(self.form)
+        self.inputs=QScrollArea()
+        self.inputs.setWidgetResizable(True)
+        self.inputs.setFrameShape(QFrame.Shape.NoFrame)
+        self.inputs.setMinimumHeight(105)
+        layout.addWidget(self.inputs)
+        fields=QWidget()
+        self.inputs.setWidget(fields)
+        self.form=QFormLayout(fields)
+        self.form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapLongRows)
+        self.form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.ExpandingFieldsGrow)
         self.mode=QComboBox()
         self.mode.addItem('Lugar de raíces','locus')
         self.mode.addItem('Sensibilidad del lazo','sensitivity')
@@ -73,10 +87,6 @@ class LoopStudyPanel(QWidget):
         self.state=ResultState([self.mode,self.gain,self.low,self.high,self.count,self.parameter,self.coefficient,
                                 self.parameter_low,self.parameter_high,self.scenarios,self.seed],self.calculate_button)
         layout.addWidget(self.state)
-        self.plot_button=QPushButton('Abrir gráfico')
-        self.plot_button.setProperty('resultExport',True)
-        self.plot_button.clicked.connect(lambda:enlarge_plot(self.canvas,self))
-        layout.addWidget(self.plot_button)
         self.tabs=ActiveTabs()
         layout.addWidget(self.tabs,1)
         self.report=ReportView()
@@ -87,27 +97,25 @@ class LoopStudyPanel(QWidget):
         layout.addWidget(self.result_system)
         self.actions=SystemResultActions(window)
         layout.addWidget(self.actions)
-        page=QWidget()
+        page=QWidget(self)
         view=QVBoxLayout(page)
         self.canvas=FigureCanvasQTAgg(Figure(layout='constrained'))
         self.canvas._signallab_explicit_plot=True
         view.addWidget(NavigationToolbar2QT(self.canvas,self))
         view.addWidget(self.canvas)
-        self.tabs.addTab(page,'Gráfico')
+        page.hide()
         self.mode.currentIndexChanged.connect(self.update_fields)
+        self.mode.currentIndexChanged.connect(self.show_study)
         self.parameter.currentIndexChanged.connect(self.update_fields)
         self.set_source(None)
+        bind_operation_help(('system_analysis',0),self)
 
     def set_source(self,system,key=None,frequency=None):
         self.system,self.key=system,key
         self.grid=None if frequency is None else (frequency.omega.copy(),frequency.logarithmic)
-        hide_plot(self.canvas)
-        self.tabs.setTabVisible(1,False)
-        self.plot_button.setEnabled(False)
-        self.set_transfers({}, {})
-        self.report.setPlainText('El lugar de raíces usa la última función racional analizada. Para sensibilidad se usa también el intervalo de frecuencia de ese análisis.')
-        self.state.completed=None
+        self.studies.clear()
         self.update_fields()
+        self.show_study()
 
     def update_fields(self,*_):
         mode=self.mode.currentData()
@@ -119,7 +127,25 @@ class LoopStudyPanel(QWidget):
             field.setProperty('calculationInput',active)
         enabled=self.system is not None and (locus or self.grid is not None)
         self.calculate_button.setEnabled(enabled)
+        self.inputs.setMaximumHeight(self.form.minimumSize().height()+8)
         self.state.refresh()
+
+    def show_study(self,*_):
+        mode=self.mode.currentData()
+        study=self.studies.get(mode)
+        if study is None:
+            hide_plot(self.canvas)
+            self.canvas.figure.clear()
+            self.canvas.draw_idle()
+            self.set_transfers({}, {})
+            self.report.setPlainText('Primero analizá una transferencia racional. Después elegí el estudio y completá sus campos. La sensibilidad y los barridos usan el intervalo de frecuencia del análisis.')
+            self.state.accept(None)
+            return
+        output,identifiers,draft=study
+        self.report.setPlainText(output.report)
+        self.set_transfers(output.transfers,identifiers)
+        self.plot(output.result,mode,mode=='sensitivity' and self.grid[1])
+        self.state.accept(draft)
 
     def calculate(self):
         if not self.calculate_button.isEnabled() or getattr(self.window,'_workers',()):return
@@ -157,12 +183,8 @@ class LoopStudyPanel(QWidget):
                 if register is not None:
                     for name,transfer in systems.items():register(identifiers[name],transfer)
                 if journal is not None:journal.reported(output,outputs_registered=True)
-                self.report.setPlainText(output.report)
-                self.set_transfers(systems,identifiers)
-                self.plot(output.result,mode,grid[1] if mode=='sensitivity' else False)
-                self.plot_button.setEnabled(True)
-                self.tabs.setCurrentIndex(0)
-                self.state.accept(draft)
+                self.studies[mode]=output,identifiers,draft
+                if self.mode.currentData()==mode:self.show_study()
 
             self.window._run_operation('Calculando el estudio de lazo…',work,accept)
         except Exception as error:show_input_error(self,'Revisá la ganancia y el intervalo del estudio',error)
@@ -204,5 +226,4 @@ class LoopStudyPanel(QWidget):
             axis.set(xlabel='Frecuencia ('+result.units+')',ylabel='Módulo')
             axis.grid(alpha=.2)
             axis.legend()
-        self.tabs.setTabVisible(1,True)
         self.canvas.draw_idle()

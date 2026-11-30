@@ -7,7 +7,8 @@ AREAS=[
  ('filters','Diseño de filtros','Diseñar, ajustar y convertir filtros.','design'),
  ('spectra','Fourier y espectros','Transformadas, series, densidades y espectrogramas.','spectrum'),
  ('sampling','Muestreo y A/D','Muestrear, reconstruir, cambiar tasa y cuantizar.','sampling'),
- ('transforms','Transformadas y cálculo','Laplace, Z, ecuaciones y métodos numéricos.','zplane'),
+ ('transforms','Transformadas y ecuaciones','Laplace, Z y ecuaciones con solución algebraica.','zplane'),
+ ('numerical','Métodos numéricos','Matrices, derivadas, integrales, raíces, EDO, EDP, interpolación y optimización.','laplace'),
  ('random','Señales aleatorias','Estadística, correlación y modelos AR/MA/ARMA.','random'),
  ('communications','Comunicaciones digitales','Modulación, pulsos, ruido, recepción y métricas.','constellation'),
  ('rf','RF y microondas','Redes multipuerto, adaptación, líneas y enlaces.','rf'),
@@ -95,10 +96,13 @@ for key,title,summary,section in [
  (('sampling',5),'Precisión numérica','Punto fijo, IEEE 754, coeficientes y ejecución: redondeo, saturación, acumuladores, memorias y ciclos límite.','Cuantización')]:add('sampling',section,key,title,summary)
 add('sampling','Cuantización',('converter',0),'Convertidores ADC y DAC','Muestreo realista, linealidad, medidas FFT y sobremuestreo.')
 add('transforms','Transformadas',('transform_lab','laplace'),'Transformada de Laplace','Directa e inversa, unilateral o bilateral con ROC.','unilateral bilateral causal inversa s roc izquierda derecha')
-add('transforms','Transformadas',('transform_numeric',0),'Transformadas racionales numéricas',
-    'Evalúa X(s) o X(z) en puntos complejos y calcula muestras de la inversa con diagnóstico de convergencia.',
-    'laplace inversa z contorno roc complejo causal estabilidad fórmula')
+add('transforms','Evaluación puntual',('transform_numeric',0),'Evaluar X(s) o X(z) en puntos',
+    'Evalúa una fórmula racional en los puntos complejos que elijas.','laplace z roc complejo fórmula')
 add('transforms','Transformadas',('transform_lab','z'),'Transformada Z','Directa por fórmula o muestras; inversa con ROC e intervalo o soporte finito completo.','region convergencia bilateral secuencia inversa')
+add('transforms','Transformadas',('transform_numeric','laplace'),'Inversa numérica de Laplace',
+    'Aproxima x(t) en tiempos positivos desde una X(s) racional causal.','laplace método numérico convergencia')
+add('transforms','Transformadas',('transform_numeric','z'),'Inversa numérica de Z',
+    'Calcula x[n] a partir de X(z), una ROC y un contorno de integración.','z método numérico contorno roc bilateral')
 add('transforms','Ecuaciones',('symbolic',4),'Ecuaciones diferenciales','Solución algebraica y condiciones iniciales.','edo')
 add('transforms','Ecuaciones',('difference_equation',0),'Ecuaciones en diferencias','Solución en n, condiciones iniciales y respuesta forzada.','recurrencia discreta edd recursiva ecuacion historial entrada estado cero')
 for key,title,summary in [
@@ -138,25 +142,25 @@ for mode, group, title, description in (
 add('rf','Redes',('rf','network'),'Redes multipuerto','Definí una red con una matriz por frecuencia o importá Touchstone. Analizá su transmisión o conectala a otra red.','S Z Y ABCD referencia impedancia cascada aislamiento definir red matriz frecuencia s11 s21 touchstone s2p vna')
 add('rf','Líneas',('rf','line'),'Líneas y adaptación','Líneas uniformes y RLGC, VSWR, adaptadores y carta de Smith.','transmision smith stub impedancia cuarto de onda')
 add('rf','Enlace',('rf','link'),'Enlace, ruido y dispositivos','Potencia, sensibilidad, ruido en cascada y distorsión de tercer orden.','friis EIRP IIP3 OIP3 IM3 p1db sfdr')
-add('transforms','Métodos numéricos',('numerical_matrix',0),'Álgebra lineal numérica',
+add('numerical','Matrices',('numerical_matrix',0),'Álgebra lineal numérica',
     'Resolvé sistemas, factorizá matrices y medí el rango, la condición y los residuos.',
     'matrices matriz compleja lu qr cholesky svd autovalores pseudoinversa mínimos cuadrados')
-add('transforms','Métodos numéricos',('numerical_ode',0),'Integración numérica de EDO',
+add('numerical','Ecuaciones',('numerical_ode',0),'Integración numérica de EDO',
     'Simulá un problema de valor inicial y compará métodos de paso fijo, adaptativos y para ecuaciones rígidas.',
     'edó edo ecuaciones diferenciales ode rk4 rk45 euler heun bdf radau oscilador problema valor inicial')
-add('transforms','Métodos numéricos',('numerical_methods','calculus'),'Derivación e integración',
+add('numerical','Cálculo e interpolación',('numerical_methods','calculus'),'Derivación e integración',
     'Estimá derivadas, gradientes, Jacobianos, Hessianos e integrales con diagnósticos de error.',
     'derivar integrar integral múltiple simpson gauss trapecio richardson cuadratura gradiente')
-add('transforms','Métodos numéricos',('numerical_methods','roots'),'Ecuaciones no lineales',
+add('numerical','Ecuaciones',('numerical_methods','roots'),'Ecuaciones no lineales',
     'Buscá raíces y soluciones de sistemas. Inspeccioná residuos, iteraciones y condiciones de parada.',
     'raices ecuacion no lineal newton raphson brent biseccion secante punto fijo jacobiano')
-add('transforms','Métodos numéricos',('numerical_field',0),'Ecuaciones en derivadas parciales',
+add('numerical','Ecuaciones',('numerical_field',0),'Ecuaciones en derivadas parciales',
     'Resuelve calor, onda, Laplace y Poisson en mallas regulares.',
     'edp pde calor onda laplace poisson cfl dirichlet neumann malla difusividad')
-add('transforms','Métodos numéricos',('numerical_interpolation',0),'Interpolación y ajuste',
+add('numerical','Cálculo e interpolación',('numerical_interpolation',0),'Interpolación y ajuste',
     'Reconstruí una curva a partir de pares de datos y verificá su residuo en los nodos.',
     'interpolar interpolacion lagrange newton spline pchip ajuste chebyshev regularizacion')
-add('transforms','Métodos numéricos',('numerical_optimization',0),'Optimización numérica',
+add('numerical','Optimización',('numerical_optimization',0),'Optimización numérica',
     'Minimizá un objetivo o un conjunto de residuos. Revisá límites, factibilidad y terminación.',
     'optimizar minimo minimo local gradiente newton bfgs slsqp restricciones ajuste')
 # Operations have one canonical home, regardless of their historical routes.

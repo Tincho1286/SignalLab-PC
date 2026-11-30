@@ -25,14 +25,15 @@ from .validation import show_input_error
 
 
 class TransformNumericPanel(QWidget):
-    def __init__(self,window):
+    def __init__(self,window,task=None):
         super().__init__()
         self.window=window
         self.loaded=None
         inputs,outputs=QWidget(),QWidget()
         self.form=QFormLayout(inputs)
         importer=QPushButton()
-        install_system_import(importer,window,self.load_system,None)
+        fixed_domain={'laplace':'analog','z':'digital'}.get(task)
+        install_system_import(importer,window,self.load_system,None,domains=[fixed_domain] if fixed_domain else None)
         self.form.addRow(importer)
         self.domain=QComboBox()
         self.domain.addItem('Continua · s','analog')
@@ -42,23 +43,30 @@ class TransformNumericPanel(QWidget):
         self.operation.addItem('Evaluación en el plano complejo','evaluate')
         self.operation.addItem('Inversa numérica','inverse')
         self.form.addRow('Operación',self.operation)
+        if task is not None:self.form.setRowVisible(self.operation,False)
+        if fixed_domain is not None:
+            self.domain.setCurrentIndex(self.domain.findData(fixed_domain))
+            self.operation.setCurrentIndex(self.operation.findData('inverse'))
+            self.form.setRowVisible(self.domain,False)
         self.formula=QLineEdit()
         self.form.addRow('Fórmula racional',self.formula)
         self.region=QComboBox()
-        self.region.addItems(['Sin declarar','A la derecha / exterior','A la izquierda / interior','Contiene una línea o un círculo'])
+        self.region.addItems(['Sin declarar','','',''])
         self.form.addRow('Región de convergencia (ROC)',self.region)
         self.region_coordinate=QLineEdit()
         self.form.addRow('Coordenada interior',self.region_coordinate)
-        self.formal=QCheckBox('Incluir puntos fuera de la ROC como valores algebraicos')
+        self.formal=QCheckBox('Evaluar fuera de la ROC')
+        self.formal.setToolTip('Incluye el valor algebraico fuera de la región de convergencia cuando existe.')
         self.form.addRow(self.formal)
         self.real,self.imag=QLineEdit('1'),QLineEdit('0')
         self.form.addRow('Parte real de cada punto',self.real)
         self.form.addRow('Parte imaginaria de cada punto',self.imag)
         self.real.setToolTip('Ingresá una constante o una lista separada por comas. Se combina con la parte imaginaria por posición.')
         self.imag.setToolTip('Usá un solo valor para todos los puntos o una lista del mismo tamaño que la parte real.')
-        self.start,self.stop,self.count,self.radius=QLineEdit('0.1'),QLineEdit('2'),QLineEdit('16'),QLineEdit('1')
-        self.form.addRow('Primer tiempo o índice',self.start)
-        self.form.addRow('Último tiempo o índice',self.stop)
+        interval=('0','15') if fixed_domain=='digital' else ('0.1','2')
+        self.start,self.stop,self.count,self.radius=(QLineEdit(value) for value in (*interval,'16','1'))
+        self.form.addRow('Primero',self.start)
+        self.form.addRow('Último',self.stop)
         self.form.addRow('Cantidad de tiempos',self.count)
         self.form.addRow('Radio del contorno en z',self.radius)
         self.calculate_button=QPushButton('Calcular')
@@ -69,7 +77,10 @@ class TransformNumericPanel(QWidget):
                                 self.real,self.imag,self.start,self.stop,self.count,self.radius],self.calculate_button)
         self.form.addRow(self.state)
         self.report=ReportView()
-        self.report.setPlainText('Cargá una transferencia racional. Para invertir en z, indicá la ROC y un radio dentro de ella.')
+        self.report.setPlainText({
+            'laplace':'Cargá una X(s) racional causal y elegí los tiempos de evaluación, en segundos.',
+            'z':'Cargá X(z), elegí su región de convergencia y un radio dentro de ella, e indicá los índices que querés calcular.',
+        }.get(task,'Cargá una fórmula racional y las coordenadas de los puntos donde querés evaluarla.'))
         self.tabs=ActiveTabs()
         self.tabs.addTab(report_panel(self.report),'Informe')
         page=QWidget()
@@ -93,13 +104,18 @@ class TransformNumericPanel(QWidget):
         for selector in (self.operation,self.domain,self.region):
             selector.currentIndexChanged.connect(self.update_fields)
         self.update_fields()
-        bind_operation_help(('transform_numeric',0),self)
+        bind_operation_help(('transform_numeric',task or 0),self)
 
     def update_fields(self,*_):
         digital=self.domain.currentData()=='digital'
         inverse=self.operation.currentData()=='inverse'
+        regions=(('Exterior a los polos','Interior a los polos','Contiene un círculo') if digital
+                 else ('A la derecha de los polos','A la izquierda de los polos','Contiene una línea vertical'))
+        for index,label in enumerate(regions,1):self.region.setItemText(index,label)
         self.form.labelForField(self.region_coordinate).setText('Radio interior' if digital else 'Parte real interior σ')
         self.form.labelForField(self.formula).setText('X(z)' if digital else 'X(s)')
+        self.form.labelForField(self.start).setText('Primer índice' if digital else 'Primer tiempo (s)')
+        self.form.labelForField(self.stop).setText('Último índice' if digital else 'Último tiempo (s)')
         self.start.setToolTip('Índice entero inicial.' if digital else 'Primer tiempo estrictamente positivo en segundos.')
         self.stop.setToolTip('Índice entero final incluido.' if digital else 'Último tiempo en segundos.')
         for field,visible in ((self.region_coordinate,self.region.currentIndex()==3),(self.formal,not inverse),

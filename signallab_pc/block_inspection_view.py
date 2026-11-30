@@ -1,5 +1,5 @@
 """A block navigator shares the standard report, data and reuse actions."""
-from PySide6.QtWidgets import QWidget,QVBoxLayout,QHBoxLayout,QSpinBox,QComboBox,QLabel,QPushButton,QAbstractSpinBox
+from PySide6.QtWidgets import QWidget,QVBoxLayout,QHBoxLayout,QSpinBox,QComboBox,QLabel,QPushButton
 from . import block_inspection as math
 
 
@@ -8,7 +8,7 @@ class BlockInspector(QWidget):
         super().__init__();self.owner=owner;self.trace=None;self.data=None;self.parents=[];self.saved={}
         from .toolbox import ResultView
         layout=QVBoxLayout(self);layout.setContentsMargins(0,0,0,0);row=QHBoxLayout();layout.addLayout(row)
-        self.index=QSpinBox();self.index.setMinimum(1);self.index.setPrefix('Bloque ');self.index.setAccessibleName('Bloque de convolución');self.index.setButtonSymbols(QAbstractSpinBox.ButtonSymbols.NoButtons)
+        self.index=QSpinBox();self.index.setMinimum(1);self.index.setPrefix('Bloque ');self.index.setAccessibleName('Bloque de convolución')
         self.previous=QPushButton('‹');self.next=QPushButton('›')
         for button,name in ((self.previous,'Bloque anterior'),(self.next,'Bloque siguiente')):button.setMaximumWidth(36);button.setAccessibleName(name);row.addWidget(button)
         self.previous.clicked.connect(self.index.stepDown);self.next.clicked.connect(self.index.stepUp);row.insertWidget(1,self.index)

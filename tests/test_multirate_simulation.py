@@ -130,7 +130,7 @@ class MultiRateTests(unittest.TestCase):
             panel.rows[1].up.setText('2');panel.rows[1].down.setText('3')
             panel.calculate()
             self.assertIn('1/20',panel.report.toPlainText())
-            self.assertTrue(panel.plot_button.isEnabled())
+            self.assertTrue(panel.canvas.figure.axes)
             self.assertEqual(panel.plot_choices.count(),6)
             key=host.project.headers('calculation')[-1]['id']
             panel.rows[1].up.setText('1')

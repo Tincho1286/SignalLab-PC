@@ -769,7 +769,7 @@ class ToolPage(QWidget):
             self.panel=OptimizationPanel(window);root.addWidget(self.panel);return
         if kind=='transform_numeric':
             from .transform_numeric_panel import TransformNumericPanel
-            self.panel=TransformNumericPanel(window);root.addWidget(self.panel);return
+            self.panel=TransformNumericPanel(window,index);root.addWidget(self.panel);return
         if kind=='signal_editor':
             from .signal_editor_panel import SignalEditorPanel
             self.panel=SignalEditorPanel(window);root.addWidget(self.panel);return

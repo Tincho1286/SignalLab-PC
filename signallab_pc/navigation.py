@@ -84,10 +84,12 @@ FILTER_KEYS={item[1:3] for item in MENUS['Filtros y sistemas'] if item[1]!='inte
 TRANSFORM_ALIASES={('symbolic',0):LAPLACE_ROUTE,('symbolic',1):LAPLACE_ROUTE,('symbolic',2):Z_ROUTE,('symbolic',3):Z_ROUTE,('course_tools','inverse_z'):Z_ROUTE}
 MENUS['Filtros y sistemas'].append(FILTER_ROUTE)
 MENUS['Transformadas'] += [LAPLACE_ROUTE,Z_ROUTE]
-MENUS['Transformadas'].append(('Transformadas racionales numéricas','transform_numeric',0,None))
-MENUS['Transformadas'].append(('Álgebra lineal numérica','numerical_matrix',0,None))
-MENUS['Transformadas'].append(('Integración numérica de EDO','numerical_ode',0,None))
-MENUS['Transformadas'] += [('Derivación e integración','numerical_methods','calculus',None),
+MENUS['Transformadas'] += [('Evaluar X(s) o X(z) en puntos','transform_numeric',0,None),
+                          ('Inversa numérica de Laplace','transform_numeric','laplace',None),
+                          ('Inversa numérica de Z','transform_numeric','z',None)]
+MENUS['Métodos numéricos'] = [('Álgebra lineal numérica','numerical_matrix',0,None),
+                          ('Integración numérica de EDO','numerical_ode',0,None),
+                          ('Derivación e integración','numerical_methods','calculus',None),
                           ('Ecuaciones no lineales','numerical_methods','roots',None),
                           ('Ecuaciones en derivadas parciales','numerical_field',0,None),
                           ('Interpolación y ajuste','numerical_interpolation',0,None),

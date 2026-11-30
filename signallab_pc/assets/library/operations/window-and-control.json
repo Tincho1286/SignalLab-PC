@@ -1,0 +1,142 @@
+{
+  "version": 1,
+  "guides": [
+    {
+      "route": [
+        "dsp_extensions",
+        "stft"
+      ],
+      "id": "stft-frames",
+      "title": "Espectro por ventanas",
+      "summary": "Muestra cómo cambia el contenido de frecuencia de una señal a lo largo del tiempo. Cada columna del mapa pertenece a una ventana.",
+      "when": {},
+      "diagram": "Ventanas y reconstrucción",
+      "fields": {
+        "domain": "Elegí secuencia discreta o registro continuo con paso uniforme.",
+        "length": "Cantidad de muestras de cada tramo, L. Al aumentar L podés separar tonos más cercanos a costa de localizar peor los cambios temporales.",
+        "overlap": "Muestras compartidas entre tramos. Usá un entero de 0 a L−1. El salto entre ventanas es L menos el solapamiento.",
+        "nfft": "Puntos para evaluar la FFT. Debe ser al menos L. Aumentarlo densifica el eje de frecuencia.",
+        "taper": "Seleccioná el peso de los tramos. Hann suaviza los extremos y reduce la fuga con respecto a una rectangular.",
+        "beta": "Parámetro de forma de Kaiser. Usá un valor no negativo.",
+        "padding": "Completa ambos extremos con ceros para ayudar a cubrir las muestras al reconstruir."
+      },
+      "field_labels": {
+        "domain": "Dominio",
+        "length": "Muestras de cada ventana",
+        "overlap": "Muestras compartidas entre ventanas",
+        "nfft": "Puntos de FFT por ventana",
+        "taper": "Ventana",
+        "beta": "β de Kaiser",
+        "padding": "Completar ambos extremos con ceros"
+      },
+      "blocks": [
+        [
+          "Cargar la señal",
+          "Definí x[n] o x(t) por fórmula y muestreo, ingresá sus muestras o cargá un registro desde archivo o Resultados."
+        ],
+        [
+          "Leer el espectrograma",
+          "Usá el selector Ventana temporal o pulsá sobre el mapa para elegir un tramo. En Ventana seleccionada podés inspeccionar sus muestras, su ponderación o su espectro. La escala en segundos y rad/s requiere un reloj conocido."
+        ]
+      ],
+      "references": []
+    },
+    {
+      "route": [
+        "system_analysis",
+        0
+      ],
+      "id": "locus",
+      "title": "Lugar de raíces",
+      "summary": "Muestra cómo se desplazan los polos del lazo cerrado cuando cambia K en una realimentación negativa unitaria.",
+      "when": {
+        "mode": "locus"
+      },
+      "diagram": "Realimentación y lugar de raíces",
+      "fields": {
+        "low": "Menor K del barrido. Usá 0 o un valor positivo.",
+        "high": "Mayor K, estrictamente superior al inicial.",
+        "count": "Cantidad de ganancias entre los extremos, incluidos ambos. Más puntos mejoran el seguimiento de las ramas."
+      },
+      "field_labels": {
+        "mode": "Estudio",
+        "low": "K inicial",
+        "high": "K final",
+        "count": "Puntos de ganancia"
+      },
+      "blocks": [
+        [
+          "Cómo empezar",
+          "Calculá el análisis de una transferencia racional, abrí Lazo de control y elegí Lugar de raíces. La cruz indica K inicial y el círculo K final."
+        ]
+      ],
+      "references": []
+    },
+    {
+      "route": [
+        "system_analysis",
+        0
+      ],
+      "id": "sensitivity",
+      "title": "Sensibilidad del lazo",
+      "summary": "Compara S = 1/(1+KP) y T = KP/(1+KP), además del efecto de una perturbación de entrada y de variar K.",
+      "when": {
+        "mode": "sensitivity"
+      },
+      "diagram": "Realimentación y lugar de raíces",
+      "fields": {
+        "gain": "Ganancia real no negativa. Se usa el intervalo de frecuencia del último análisis de P."
+      },
+      "field_labels": {
+        "mode": "Estudio",
+        "gain": "Ganancia K"
+      },
+      "blocks": [
+        [
+          "Cómo empezar",
+          "Analizá la planta P, completá Ganancia K y calculá. El selector del informe permite elegir qué transferencia reutilizar."
+        ]
+      ],
+      "references": []
+    },
+    {
+      "route": [
+        "system_analysis",
+        0
+      ],
+      "id": "parameter",
+      "title": "Barrido de un parámetro",
+      "summary": "Compara los picos de sensibilidad y la distancia de los polos al límite de estabilidad al variar un parámetro.",
+      "when": {
+        "mode": "parameter"
+      },
+      "diagram": "Realimentación y lugar de raíces",
+      "fields": {
+        "parameter": "Elegí variar K o un coeficiente real del denominador de P.",
+        "coefficient": "Indicá qué coeficiente a[k] se modifica. El primero editable es k=1.",
+        "gain": "Ganancia fija no negativa cuando el parámetro es un coeficiente.",
+        "parameter_low": "Límite inferior del parámetro.",
+        "parameter_high": "Límite superior del parámetro.",
+        "scenarios": "Cantidad de valores que se prueban entre ambos límites.",
+        "seed": "Vacío usa un barrido regular. Un entero no negativo fija la semilla del muestreo uniforme."
+      },
+      "field_labels": {
+        "mode": "Estudio",
+        "parameter": "Parámetro que se modifica",
+        "coefficient": "Índice k del coeficiente a[k]",
+        "gain": "Ganancia K",
+        "parameter_low": "Parámetro mínimo",
+        "parameter_high": "Parámetro máximo",
+        "scenarios": "Escenarios",
+        "seed": "Semilla de muestreo uniforme"
+      },
+      "blocks": [
+        [
+          "Cómo empezar",
+          "Calculá primero una transferencia racional. En el gráfico, cada punto corresponde a un escenario. Consultá el informe para revisar el parámetro y los límites evaluados."
+        ]
+      ],
+      "references": []
+    }
+  ]
+}

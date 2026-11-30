@@ -11,6 +11,62 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class WorkbenchResultContracts(DesktopSessionFixture):
+    def test_transform_documents_offer_their_own_numeric_inverse_and_context_help(self):
+        from signallab_pc.tool_catalog import locate
+
+        window=self.window()
+        window.show()
+        self.assertIn('numerical',window.navigation.buttons)
+        self.assertEqual(locate(ROUTES['numerical_ode',0])['area'],'numerical')
+        for variable,domain in (('laplace','analog'),('z','digital')):
+            with self.subTest(variable=variable):
+                direct,numeric=ROUTES['transform_lab',variable],ROUTES['transform_numeric',variable]
+                window.open_tool(direct)
+                document=window.active_route
+                window.open_tool(numeric)
+                self.assertEqual(window.active_route,document)
+                panel=window.pages[numeric].panel
+                self.assertEqual((panel.domain.currentData(),panel.operation.currentData()),(domain,'inverse'))
+                self.assertFalse(panel.real.isVisible())
+                self.assertTrue(panel.start.isVisible())
+                window.show_tool_help(numeric)
+                library=window.pages['menu','Biblioteca']
+                self.assertEqual(library.guide_context.operation.key,'transform-invert')
+                self.assertIn('Qué cargar en cada campo',library.text.toPlainText())
+                self.assertIn('help-diagram-0',library.text.toHtml())
+
+    def test_control_report_opens_its_current_figure_and_locus_hover_keeps_endpoints_clear(self):
+        from types import SimpleNamespace
+        from signallab_pc.probe_data import collect,PlanePointer
+
+        window=self.window()
+        window.show()
+        route=ROUTES['system_analysis',0]
+        window.open_tool(route)
+        page=window.pages[route]
+        panel=page.panel
+        with patch.object(window,'_run_operation',side_effect=lambda _label,work,accept:accept(work())):
+            panel.calculate()
+            panel.result_tabs.setCurrentIndex(panel.loop_study_index)
+            control=panel.loop_study
+            control.calculate()
+        launcher=page.workspace.results.graph_launcher
+        with patch.object(launcher,'open_entry') as opened:
+            launcher.open_default()
+            self.assertIs(opened.call_args.args[0][0](),control.canvas)
+        axis=control.canvas.figure.axes[0]
+        self.assertIsInstance(collect(control.canvas.figure)[0],PlanePointer)
+        control.canvas.draw()
+        probe=control.canvas._signallab_probe
+        probe.read_position(axis,-0.37,0.42)
+        self.assertEqual(probe.live[probe.live_key],(-0.37,0.42))
+        probe.paint()
+        self.assertFalse(any(artist.get_visible() for artist in probe.artists))
+        probe.leave_axis(SimpleNamespace(inaxes=axis))
+        self.assertEqual(probe.live,{})
+        endpoints={line.get_label():line.get_marker() for line in axis.lines}
+        self.assertEqual((endpoints['K inicial'],endpoints['K final']),('x','o'))
+
     def test_different_cursor_readings_open_the_corresponding_rows_without_losing_alignment(self):
         window=self.window()
         window.show()

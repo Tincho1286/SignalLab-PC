@@ -3,6 +3,7 @@ from PySide6.QtWidgets import QWidget,QVBoxLayout,QHBoxLayout,QFormLayout,QCombo
 from .validation import show_input_error
 from .numeric_input import integer_field,real_field
 from .result_state import ResultState
+from .operation_guides import bind_operation_help
 from . import dsp_extensions as calc
 
 
@@ -37,6 +38,7 @@ class DspExtensionsPanel(QWidget):
         scroll=QScrollArea();scroll.setWidgetResizable(True);scroll.setWidget(controls);column.addWidget(scroll,1);root.addWidget(left,1)
         right=QWidget();out=QVBoxLayout(right);root.addWidget(right,2)
         watched=list(self.fields.values())+[self.domain]+([self.method] if action=='blocks' else [self.taper,self.padding] if action=='stft' else [])
+        if action=='stft':bind_operation_help(('dsp_extensions','stft'),self)
         self.state=ResultState(watched,self.button,self.sources+([self.kernel] if self.kernel else []));out.addWidget(self.state)
         if action=='stft':
             from .stft_view import StftExplorer

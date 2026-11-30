@@ -18,6 +18,11 @@ class OperationGuide:
     blocks: tuple
     references: tuple
     fields: dict
+    field_labels: dict
+    diagram: str
+
+    def field_rows(self):
+        return [(self.field_labels[key],text) for key,text in self.fields.items() if key in self.field_labels]
 
 
 @lru_cache(maxsize=1)
@@ -36,11 +41,12 @@ def operation_guides():
             if route not in ROUTES or not re.fullmatch('[a-z0-9-]+', key) or any(guide.key == key for guide in guide_list):
                 raise ValueError(f'Guía de operación inválida en {path.name} para {route} / {key}.')
             blocks = tuple(block_pairs(row['blocks']))
-            references = tuple(block_pairs(row['references']))
+            references = tuple(block_pairs(row['references'])) if row['references'] else ()
             if not all(urlsplit(url).scheme == 'https' and urlsplit(url).hostname for _, url in references):
                 raise ValueError(f'Una referencia no tiene una dirección HTTPS válida en {path.name}.')
             guide_list.append(OperationGuide(key, row['title'], row['summary'], row.get('when', {}),
-                                             blocks, references, row.get('fields', {})))
+                                             blocks, references, row.get('fields', {}),
+                                             row.get('field_labels', {}), row.get('diagram', '')))
     return {key: tuple(values) for key, values in catalog.items()}
 
 

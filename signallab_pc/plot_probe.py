@@ -95,7 +95,7 @@ class PlotProbe:
         self.action.setIcon(icon('cursor'));self.inspect_action.setIcon(icon('measure'))
         self.action.toggled.connect(self.toggle);self.pin_a.clicked.connect(lambda:self.pin('a'));self.pin_b.clicked.connect(lambda:self.pin('b'));self.reset.clicked.connect(self.clear)
         self.table_toggle.toggled.connect(lambda _:self.refresh_reading_panel());self.table_toggle.clicked.connect(self.open_readings_tab);self.refresh_reading_panel()
-        for event,handler in [('draw_event',self.drawn),('resize_event',self.resized),('motion_notify_event',self.motion),('button_press_event',self.press),('button_release_event',self.release),('key_press_event',self.key)]:canvas.mpl_connect(event,handler)
+        for event,handler in [('draw_event',self.drawn),('resize_event',self.resized),('motion_notify_event',self.motion),('axes_leave_event',self.leave_axis),('button_press_event',self.press),('button_release_event',self.release),('key_press_event',self.key)]:canvas.mpl_connect(event,handler)
         canvas._signallab_probe=self
 
     def copy_values(self):
@@ -510,6 +510,14 @@ class PlotProbe:
         event,self._pending_motion=self._pending_motion,None
         return event
 
+    def leave_axis(self,event):
+        if not getattr(event.inaxes,'_signallab_readout_only',False):return
+        self.discard_motion()
+        self.live={}
+        self.live_key=None
+        self.last_position=None
+        self.update()
+
     def flush_motion(self):
         event=self.discard_motion()
         if event is not None and self.enabled and not self.toolbar.mode and event.inaxes in self.canvas.figure.axes:
@@ -653,6 +661,7 @@ class PlotProbe:
                 for trace in self.traces:
                     point=points.get(trace.key)
                     if point is None:continue
+                    if getattr(trace.axis,'_signallab_readout_only',False):continue
                     base=getattr(trace.axis,'_signallab_index_origin',0)
                     x,y=point[0]-base,point[1]
                     if trace.axis not in guided:

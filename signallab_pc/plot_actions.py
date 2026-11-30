@@ -87,7 +87,7 @@ class FormulaPlotButton(SplitPlotButton):
 
 class PlotLauncher(SplitPlotButton):
     def __init__(self,parent):
-        super().__init__(parent);style_launcher(self);self.entries=[];self._refreshing=False
+        super().__init__(parent);style_launcher(self);self.entries=[];self._refreshing=False;self._observed_tabs=weakref.WeakSet()
         self.setToolTip('Abrir la figura del resultado. La flecha permite elegir otra figura disponible.')
         self.menu=QMenu(self);self.setMenu(self.menu);self.menu.aboutToShow.connect(self.rebuild)
         self.clicked.connect(self.open_default);self.setEnabled(False)
@@ -95,7 +95,11 @@ class PlotLauncher(SplitPlotButton):
         if any(_alive(entry[0]) is canvas for entry in self.entries):return
         self.entries.append((weakref.ref(canvas),[(weakref.ref(tabs),weakref.ref(page)) for tabs,page in routes],label))
         if isinstance(canvas,QAbstractButton):canvas.installEventFilter(self)
-        for tabs,_ in routes:tabs.tabBar().installEventFilter(self)
+        for tabs,_ in routes:
+            if tabs in self._observed_tabs:continue
+            self._observed_tabs.add(tabs)
+            tabs.tabBar().installEventFilter(self)
+            tabs.currentChanged.connect(self.refresh)
         canvas._signallab_plot_action_refresh=self.refresh;self.refresh()
     def available(self):
         result=[]
@@ -118,7 +122,7 @@ class PlotLauncher(SplitPlotButton):
                 path.append(index)
             if visible:result.append((tuple(reversed(path)), entry))
         return [entry for _, entry in sorted(result, key=lambda item: item[0])]
-    def refresh(self):
+    def refresh(self,*_):
         if self._refreshing:return
         self._refreshing=True
         try:
@@ -140,14 +144,18 @@ class PlotLauncher(SplitPlotButton):
         return super().eventFilter(watched,event)
     def open_default(self):
         entries=self.available()
-        if not entries:return
-        selected=entries[0]
-        for entry in entries:
-            if entry[1] and all((tabs := _alive(ref)) is not None and tabs.currentWidget() is _alive(page)
-                                for ref, page in entry[1]):
-                selected=entry
-                break
-        self.open_entry(selected)
+        if entries:self.open_entry(max(entries,key=self.active_path_score))
+
+    @staticmethod
+    def active_path_score(entry):
+        # A report and its figures can be siblings inside the active operation.
+        # Match the operation before considering its individual result views.
+        depth=0
+        for tabs_ref,page_ref in reversed(entry[1]):
+            tabs=_alive(tabs_ref)
+            if tabs is None or tabs.currentWidget() is not _alive(page_ref):break
+            depth+=1
+        return depth
     def open_entry(self, entry, present=None):
         canvas=_alive(entry[0])
         if canvas is not None:
@@ -241,7 +249,7 @@ def bind_canvas(canvas,origin):
     if scope is not None:
         launcher=getattr(scope,'graph_launcher',None)
         if launcher is None:launcher=PlotLauncher(scope);scope.graph_launcher=launcher;scope.action_dock.set_graph(launcher)
-        label=' · '.join(tabs.tabText(tabs.indexOf(page)) for tabs,page in reversed(routes)) if routes else 'Resultado'
+        label=getattr(canvas,'_signallab_plot_label',None) or (' · '.join(tabs.tabText(tabs.indexOf(page)) for tabs,page in reversed(routes)) if routes else 'Resultado')
         for tabs,_ in routes:
             tabs._signallab_plot_actions=launcher
             if not hasattr(tabs,'result_action_bar'):tabs.result_action_bar=scope.action_dock.current_bar()

@@ -232,7 +232,7 @@ def run(destination):
         window.show_tool_help(converter_item)
         assert window.pages['menu','Biblioteca'].guide_context.operation.key=='adquisicion-adc'
         report['checks']['packaged_converter_help']=True
-        numeric_item=ROUTES['transform_numeric',0]
+        numeric_item=ROUTES['transform_numeric','z']
         example=next(record for record in guided_example_records() if record['id']=='z-inversa-roc-interior-numero')
         apply_example(window,example)
         window.show_tool_help(numeric_item)

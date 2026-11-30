@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "guides": [
+    {
+      "route": [
+        "transform_numeric",
+        "laplace"
+      ],
+      "id": "transform-invert",
+      "title": "Inversa causal de Laplace",
+      "summary": "Estima x(t) para tiempos positivos a partir de una X(s) racional real y estrictamente propia.",
+      "when": {},
+      "diagram": "Puntos y región de convergencia",
+      "fields": {
+        "formula": "Ingresá una fracción racional en s. El grado del numerador debe ser menor que el del denominador.",
+        "region": "Dejá sin declarar para usar el soporte causal o elegí el semiplano a la derecha de los polos.",
+        "region_coordinate": "Si elegís una línea interior, ingresá una parte real σ dentro de la ROC causal.",
+        "start": "Primer tiempo, mayor que cero, en segundos.",
+        "stop": "Último tiempo, en segundos.",
+        "count": "Cantidad de evaluaciones equiespaciadas. El informe compara los refinamientos para cada tiempo."
+      },
+      "field_labels": {
+        "region": "Región de convergencia (ROC)",
+        "region_coordinate": "Parte real interior σ",
+        "formula": "X(s)",
+        "real": "Parte real de cada punto",
+        "imag": "Parte imaginaria de cada punto",
+        "domain": "Variable",
+        "formal": "Evaluar fuera de la ROC",
+        "start": "Primer tiempo",
+        "stop": "Último tiempo",
+        "count": "Cantidad de tiempos",
+        "radius": "Radio del contorno en z"
+      },
+      "blocks": [
+        [
+          "Ejemplo",
+          "Ingresá 1/(s+1), desde 0.1 hasta 2 s, y compará el resultado con exp(-t). Para una expresión exacta o impulsos usá el método algebraico."
+        ]
+      ],
+      "references": []
+    },
+    {
+      "route": [
+        "transform_numeric",
+        "z"
+      ],
+      "id": "transform-invert",
+      "title": "Inversa de Z por contorno",
+      "summary": "Recupera muestras x[n] a partir de una X(z) racional. La ROC determina el soporte de la señal.",
+      "when": {},
+      "diagram": "Contorno dentro de la ROC",
+      "fields": {
+        "formula": "Usá una fracción racional en z. Por ejemplo, z/(z-0.5).",
+        "region": "Elegí exterior para secuencia derecha, interior para izquierda o un anillo que contenga un círculo.",
+        "region_coordinate": "Cuando elegís «Contiene una línea o un círculo», este radio identifica el anillo entre polos.",
+        "radius": "Es el radio positivo del contorno de integración. Debe quedar estrictamente dentro de la ROC elegida.",
+        "start": "Primer índice entero del registro.",
+        "stop": "Último índice entero incluido. Puede ser negativo."
+      },
+      "field_labels": {
+        "region": "Región de convergencia (ROC)",
+        "region_coordinate": "Radio interior",
+        "formula": "X(z)",
+        "real": "Parte real de cada punto",
+        "imag": "Parte imaginaria de cada punto",
+        "domain": "Variable",
+        "formal": "Evaluar fuera de la ROC",
+        "start": "Primer índice",
+        "stop": "Último índice",
+        "count": "Cantidad de tiempos",
+        "radius": "Radio del contorno en z"
+      },
+      "blocks": [
+        [
+          "Qué muestra el informe",
+          "El indicador compara refinamientos del contorno. Revisá los índices que exceden la tolerancia antes de usar la señal."
+        ]
+      ],
+      "references": []
+    }
+  ]
+}

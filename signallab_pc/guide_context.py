@@ -18,9 +18,12 @@ def configured_guide(route, panel):
     if panel is None:
         return None
     context = legacy_context(route, panel)
+    study = getattr(panel,'loop_study',None)
+    if route[1:3]==('system_analysis',0) and study is not None and panel.result_tabs.currentWidget() is study:
+        panel=study
     operation = panel_guide(route[1:3], panel)
     if operation is not None:
-        diagram = context.diagram if context is not None else ''
+        diagram = operation.diagram or (context.diagram if context is not None else '')
         return GuideContext(operation.title, operation.summary, diagram, operation)
     return context
 

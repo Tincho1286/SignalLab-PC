@@ -61,7 +61,7 @@
       "id": "z-inversa-roc-interior-numero",
       "title": "Invertir en Z con una ROC interior",
       "category": "Transformadas de Laplace y Z",
-      "tool": ["transform_numeric", 0],
+      "tool": ["transform_numeric", "z"],
       "statement": "Calcular muestras de X(z)=1/(1−0,5/z) en la ROC |z|<0,5.",
       "objective": "Usar el radio dentro de la región para elegir el soporte izquierdo.",
       "data": "Radio = 0,25. Índices de −3 a 3.",

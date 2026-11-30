@@ -30,8 +30,10 @@ GROUPS={
  ('Modelo', [('Analizar estabilidad y estructura',('state_space','analysis')),('Simular estados y salidas',('state_space','simulation')),('Respuesta en frecuencia MIMO',('state_space','frequency')),('Discretizar modelo',('state_space','discretize')),('Obtener función de transferencia',('state_space','transfer'))]),
  ('Interconectar', [('Simular cascada multitasa',('multirate_cascade',0))])]),
 'laplace':('Transformadas','Laplace y ecuaciones','laplace',[
- ('Operación', [('Transformada directa e inversa',('transform_lab','laplace')),('Evaluar o invertir numéricamente',('transform_numeric',0)),('Resolver ecuación diferencial',('symbolic',4)),('Resolver ecuación en diferencias',('difference_equation',0))])]),
-'numerical':('Transformadas','Métodos numéricos','laplace',[
+ ('Operación', [('Transformada directa e inversa',('transform_lab','laplace')),('Inversa numérica de Laplace',('transform_numeric','laplace')),
+                ('Evaluar en puntos complejos',('transform_numeric',0)),('Inversa numérica de Z',('transform_numeric','z')),
+                ('Resolver ecuación diferencial',('symbolic',4)),('Resolver ecuación en diferencias',('difference_equation',0))])]),
+'numerical':('Métodos numéricos','Métodos numéricos','measure',[
  ('Operación', [('Álgebra lineal',('numerical_matrix',0)),('Derivar e integrar',('numerical_methods','calculus')),
                 ('Resolver ecuaciones',('numerical_methods','roots')),('Interpolar y ajustar',('numerical_interpolation',0)),
                 ('Buscar un mínimo',('numerical_optimization',0)),
