@@ -179,15 +179,13 @@ def inspect(run,time,method):
 
 
 def summary(run,*,selected=None):
-    from .finite_formula import section as formula_section
+    from .finite_formula import sections as formula_sections
     from .result_summary import Summary,Section,number
-    sections=[Section('Reloj y ventana',rows=[('Fs de entrada',number(run['source_rate'])+' muestras/s'),('Primer instante original',number(run['source_start'])+' s'),('Subdivisiones por período',str(run['factor'])),('Ventana mostrada',str(run['interval'])+' s'),('Puntos comunes',str(run['count']))])]
+    sections=[]
     for method,signal in run['signals'].items():
         if selected is None or selected==method:
-            formula=formula_section(signal)
-            if formula is not None:
-                formula.title='Fórmula · '+METHODS[method]
-                sections.append(formula)
+            sections.extend(formula_sections(signal,'Fórmula · '+METHODS[method]))
+    sections.append(Section('Reloj y ventana',rows=[('Fs de entrada',number(run['source_rate'])+' muestras/s'),('Primer instante original',number(run['source_start'])+' s'),('Subdivisiones por período',str(run['factor'])),('Ventana mostrada',str(run['interval'])+' s'),('Puntos comunes',str(run['count']))]))
     for row in run['methods']:
         if row['error']:sections.append(Section(row['label'],paragraphs=['No se obtuvo una señal representable: '+row['error']]));continue
         rows=[('Máximo desvío en los nudos originales',row['nodes']['maximum']['text']),('RMS del desvío en los nudos',row['nodes']['rms']['text'])]

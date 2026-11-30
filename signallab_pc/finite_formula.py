@@ -104,9 +104,9 @@ def stored(signal):
     return None
 
 
-def section(signal):
+def sections(signal, title='Fórmula del resultado'):
     model=stored(signal)
-    if not model:return None
+    if not model:return []
     from .result_summary import Formula,Section
     lhs={'w':'X(w)','t':'x(t)','n':'x[n]'}[model['variable']]
     expanded=model['terms']<=6 and len(model['source'])<=500
@@ -118,8 +118,8 @@ def section(signal):
     if not expanded:
         name='c' if model['display'].startswith('Sum(c[') else 'v'
         rows.extend((f'{name}[{index}]',value) for index,value in enumerate(model['first_coefficients']))
-    return Section('Fórmula del resultado',paragraphs=notes,rows=rows,
-                   formulas=[Formula(text,text,numeric=True)])
+    return [Section(title,formulas=[Formula(text,text,numeric=True)]),
+            Section('Coeficientes y alcance',paragraphs=notes,rows=rows)]
 
 
 def publish(window, signal, *, parent, operation):
