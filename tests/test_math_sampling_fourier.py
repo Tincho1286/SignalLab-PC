@@ -17,6 +17,37 @@ def sinc(value):
     return math.sin(math.pi * value) / (math.pi * value) if value else 1
 
 
+class FiniteFourierFormulaReferences(unittest.TestCase):
+    def test_long_dtft_source_keeps_all_terms_and_can_cross_editor_dialects(self):
+        from signallab_pc.engine import evaluate_expression
+        from signallab_pc.expression_dialects import to_numeric
+        from signallab_pc.finite_formula import stored
+
+        values=np.arange(1,513)/512+0.125j
+        x=Signal(values,-23)
+        y=fourier.dtft(x,-1,1,9)
+        model=stored(y)
+        self.assertEqual(model['terms'],512)
+        expected=np.array([np.dot(values,np.exp(-1j*w*x.axis)) for w in y.axis])
+        assert_allclose(evaluate_expression(to_numeric(model['source']),y.axis),expected,atol=1e-11)
+        assert_allclose(y.values,expected,atol=1e-11)
+
+    def test_synthesis_definitions_use_the_global_harmonics_and_period(self):
+        from signallab_pc.engine import evaluate_expression
+        from signallab_pc.finite_formula import stored
+
+        cs=Signal([2j,1,-2j],-1,units='k',metadata={'operation':'continuous_fourier_series','period_s':2})
+        continuous=fourier.synthesize_continuous(cs,-.5,1.5,9)
+        expected=1+4*np.sin(np.pi*continuous.axis)
+        assert_allclose(evaluate_expression(stored(continuous)['source'],continuous.axis),expected,atol=1e-12)
+        assert_allclose(continuous.values,expected,atol=1e-12)
+        wave=Signal([1,3,-2,4],-7)
+        discrete=fourier.synthesize_discrete(fourier.discrete_series(wave))
+        axis=np.arange(-7,1)
+        assert_allclose(evaluate_expression(stored(discrete)['source'],axis),np.tile(wave.values,2),atol=1e-12)
+        self.assertEqual(discrete.origin,wave.origin)
+
+
 class SamplingReferences(unittest.TestCase):
     def test_alias_preserves_complex_samples_and_initial_phase(self):
         rate, start, frequency = 8, 1/32, 13

@@ -115,6 +115,7 @@ def error_measurement(reference,calculated):
 
 
 def analyze(source,rate,start,factor=16,before=0,after=0,*,override_clock=False,reference=None):
+    from .finite_formula import reconstruction_formula
     _discrete(source);factor=integer_value(factor);before=integer_value(before);after=integer_value(after)
     if factor<1 or before<0 or after<0:raise ValueError('Las subdivisiones deben ser positivas y los períodos antes/después enteros no negativos.')
     source=source.copy_with(metadata=deepcopy(source.metadata));clock=sampling.reconstruct(source,rate,start,1,'zoh',override_clock=override_clock)
@@ -134,6 +135,8 @@ def analyze(source,rate,start,factor=16,before=0,after=0,*,override_clock=False,
             elif method=='linear':values=_linear(padded,factor)
             else:values,algorithm=_sinc(source.values,factor,before,after)
             signal=Signal(values,origin,step,'s',label+' · '+source.name,'continuous','',{**metadata,'method':method,'method_label':label,'input_interpolation':'hold' if method=='zoh' else 'linear','algorithm':algorithm,'scope':'Extensión nula de la secuencia original. ZOH retiene cada muestra un período; lineal utiliza núcleos triangulares y SINC conserva todas las colas del registro finito dentro de la ventana mostrada.'})
+            signal.metadata['calculated_formula']=reconstruction_formula(source.values,method,rate,start,
+                origin=origin,step=step,before=before,factor=factor)
             signals[method]=signal
             at_nodes=values[before*factor:(before+len(source.values)-1)*factor+1:factor]
             node_stats=statistics(at_nodes-source.values)
@@ -175,9 +178,16 @@ def inspect(run,time,method):
     return dict(method=method,time=time,position=position,value=value,stored=stored,residual=residual,weights=kernel,contributions=contributions,rows=rows,outside_window=not run['interval'][0]<=time<=run['interval'][1])
 
 
-def summary(run):
+def summary(run,*,selected=None):
+    from .finite_formula import section as formula_section
     from .result_summary import Summary,Section,number
     sections=[Section('Reloj y ventana',rows=[('Fs de entrada',number(run['source_rate'])+' muestras/s'),('Primer instante original',number(run['source_start'])+' s'),('Subdivisiones por período',str(run['factor'])),('Ventana mostrada',str(run['interval'])+' s'),('Puntos comunes',str(run['count']))])]
+    for method,signal in run['signals'].items():
+        if selected is None or selected==method:
+            formula=formula_section(signal)
+            if formula is not None:
+                formula.title='Fórmula · '+METHODS[method]
+                sections.append(formula)
     for row in run['methods']:
         if row['error']:sections.append(Section(row['label'],paragraphs=['No se obtuvo una señal representable: '+row['error']]));continue
         rows=[('Máximo desvío en los nudos originales',row['nodes']['maximum']['text']),('RMS del desvío en los nudos',row['nodes']['rms']['text'])]

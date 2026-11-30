@@ -77,12 +77,16 @@ class ReconstructionPanel(QWidget):
         except Exception as exc:QMessageBox.warning(self,'Reconstruir una señal',str(exc))
 
     def accept(self,data,parents,snapshot):
+        from .finite_formula import publish
         self.run=data;self.signals={('models',key):value for key,value in data['signals'].items()}
         if data['reference'] is not None:self.signals['reference',None]=data['reference']
         for key,error in data['errors'].items():
             if error['signal'] is not None:self.signals['errors',key]=error['signal']
-        self.ids={key:self.window.publish(value,operation='Reconstrucción: '+value.name,parents=parents) for key,value in self.signals.items()};summary=calc.summary(data);metrics={key:{k:v for k,v in value.items() if k!='signal'} for key,value in data['errors'].items()}
-        self.record_id=self.window.publish(dict(report=summary.plain_text(),methods=data['methods'],errors=metrics,reference_notice=data['reference_notice'],interval=data['interval'],calculated_data={str(key):{'result_id':value} for key,value in self.ids.items()}),title=summary.title,operation='Comparar reconstrucciones',parents=parents+list(self.ids.values()))
+        self.ids={key:self.window.publish(value,operation='Reconstrucción: '+value.name,parents=parents) for key,value in self.signals.items()}
+        self.formulas={key:publish(self.window,value,parent=self.ids[key],operation='Comparar reconstrucciones')
+                       for key,value in self.signals.items() if key[0]=='models'}
+        summary=calc.summary(data);metrics={key:{k:v for k,v in value.items() if k!='signal'} for key,value in data['errors'].items()}
+        self.record_id=self.window.publish(dict(report=summary.plain_text(),methods=data['methods'],errors=metrics,reference_notice=data['reference_notice'],interval=data['interval'],calculated_data={str(key):{'result_id':value} for key,value in self.ids.items()}),title=summary.title,operation='Comparar reconstrucciones',parents=parents+list(self.ids.values())+[key for key in self.formulas.values() if key])
         journal=getattr(self.window,'_result_journal',None)
         if journal is not None:journal.reported(data,outputs_registered=True)
         self.choice.blockSignals(True);self.choice.clear();self.choice.addItem('Comparar métodos y referencia',('all',None))
@@ -95,7 +99,9 @@ class ReconstructionPanel(QWidget):
     def show_choice(self,*_):
         if self.run is None:return
         category,method=self.choice.currentData();keys=[key for key in self.signals if key[0] in ('models','reference')] if category=='all' else [(category,method)]
-        values=tuple(self.signals[key] for key in keys);self.view.include_samples=category in ('all','models');self.view.show_result(values if len(values)>1 else values[0]);self.view.result_ids=[self.ids[key] for key in keys];self.report.set_readable(calc.summary(self.run));self.view.views.setTabVisible(self.node_index,True);self.view.views.setTabVisible(self.inspect_index,True)
+        values=tuple(self.signals[key] for key in keys);self.view.include_samples=category in ('all','models');self.view.show_result(values if len(values)>1 else values[0]);self.view.result_ids=[self.ids[key] for key in keys]
+        self.view.formula_keys=[('Fórmula · '+calc.METHODS[key[1]],self.formulas[key]) for key in keys if self.formulas.get(key)]
+        self.report.set_readable(calc.summary(self.run,selected=method));self.view.views.setTabVisible(self.node_index,True);self.view.views.setTabVisible(self.inspect_index,True)
         if method is not None:
             self.method.blockSignals(True);self.method.setCurrentIndex(self.method.findData(method));self.method.blockSignals(False);self.inspection_state.refresh()
 

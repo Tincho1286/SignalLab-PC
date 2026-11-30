@@ -2,6 +2,14 @@
 
 La versión LTS es la [2.0.0](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.0.0). Los objetivos pendientes se consultan en la [hoja de ruta](docs/roadmap.md).
 
+## 2.6.3 · Preview
+
+- Reconstrucción muestra la función de cada método, con las muestras, el reloj y el núcleo ZOH, lineal o sinc.
+- La DTFT de un registro finito entrega su suma compleja con los índices y muestras de la entrada. La fórmula también está disponible en la superposición con la DFT.
+- La síntesis de Fourier continua y discreta muestra la serie con los coeficientes y el período del cálculo. Las fórmulas se pueden copiar, reutilizar o enviar al CAS.
+
+[Novedades](docs/releases/v2.6.3.md) · [Descargas](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.6.3)
+
 ## 2.6.2 · Preview
 
 - El lugar de raíces vuelve a mostrar un cursor libre y hueco. Los botones de vistas se acomodan en varias filas y **Abrir gráfico** sigue el estudio seleccionado.

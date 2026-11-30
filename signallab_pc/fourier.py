@@ -60,8 +60,10 @@ def dtft(x, start=-math.pi, stop=math.pi, count=1025):
          "frequency_bounds": [float(start), float(stop)],
          "convention": "sum x[n] exp(-j*w*n); finite record, zero outside"})
     from .quality_steps import numeric_fourier
+    from .finite_formula import dtft_formula
     result.metadata['derivation']=numeric_fourier(x,result)
     result.metadata['derivation_operation']=result.metadata['operation']
+    result.metadata['calculated_formula']=dtft_formula(x.values,int(x.origin))
     return result
 
 
@@ -107,9 +109,11 @@ def synthesize_discrete(coefficients):
     values = np.fft.ifft(bins * np.exp(2j*np.pi*np.arange(n)*((origin%n)/n)))
     values = restore_scale(values,exponent,n)
     from .system_clock import inverse_spectrum_clock
+    from .finite_formula import synthesis_formula
     clock = inverse_spectrum_clock(coefficients,origin,n)
     return Signal(_finite_output(values, "La síntesis"), origin, 1, "n", "Síntesis_DFS", "discrete", "",
-                  {**clock, "operation": "discrete_series_synthesis", "period_samples": int(n)})
+                  {**clock, "operation": "discrete_series_synthesis", "period_samples": int(n),
+                   "calculated_formula":synthesis_formula(coefficients.values,0)})
 
 
 def ctft(x, start, stop, count):
@@ -206,8 +210,10 @@ def synthesize_continuous(coefficients, start, stop, count):
     time = grid(start, stop, count)
     omega = coefficients.axis*(2*np.pi/period)
     values = _sum(coefficients.values, omega, time, sign=1)
+    from .finite_formula import synthesis_formula
     return Signal(values, float(time[0]), (float(stop)-float(start))/(len(time)-1), "s", "Síntesis_FS", "continuous", "",
                   {"operation": "continuous_series_synthesis", "harmonics": int(coefficients.values.size),
+                   "calculated_formula":synthesis_formula(coefficients.values,int(coefficients.origin),period=period),
                    "convention": "Finite sum of harmonics; may exhibit Gibbs near jumps"})
 
 

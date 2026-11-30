@@ -89,7 +89,12 @@ class Signal:
         # caller explicitly supplies a new one. A metadata-only copy retains it.
         definition=self.expression if expression is None else expression
         changed_axis=(origin is not None and origin!=self.origin) or (step is not None and step!=self.step)
-        if expression is None and definition and (changed_axis or values is not None and not np.array_equal(np.asarray(values).reshape(-1),self.values)):definition=''
+        updated_metadata=dict(self.metadata if metadata is None else metadata)
+        if definition or 'calculated_formula' in updated_metadata:
+            changed=changed_axis or values is not None and not np.array_equal(np.asarray(values).reshape(-1),self.values)
+            if changed:
+                if expression is None:definition=''
+                updated_metadata.pop('calculated_formula',None)
         return Signal(
             self.values if values is None else values,
             self.origin if origin is None else origin,
@@ -98,6 +103,6 @@ class Signal:
             self.name if name is None else name,
             self.domain,
             definition,
-            dict(self.metadata if metadata is None else metadata),
+            updated_metadata,
         )
 

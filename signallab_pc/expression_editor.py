@@ -143,7 +143,9 @@ class ExpressionEditor(QWidget):
         rows=[(self.table.item(r,0).text() if self.table.item(r,0) else '0',self.table.item(r,1).text() if self.table.item(r,1) else 'False') for r in range(self.table.rowCount())]
         return serialize_cases(rows,self.other.text().strip() or None,self.symbolic)
     def setText(self,value):
-        self._loading=True;self.field.setText(value)
+        self._loading=True
+        if len(value)>self.field.maxLength():self.field.setMaxLength(len(value))
+        self.field.setText(value)
         try:cases=parse_cases(value)
         except (SyntaxError,ValueError,RecursionError):cases=None
         self._has_cases=cases is not None;self.table.setRowCount(0)

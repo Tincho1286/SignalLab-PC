@@ -495,7 +495,9 @@ class ResultView(QWidget):
             self.draw_signal()
             self.label.setText(f'Resultado · {signals[0].values.size:,} valores')
             from .result_summary import signal_summary
-            self.text.set_readable(summary or signal_summary(result,operation));self.details_view.setPlainText('\n\n'.join(f'{x.name}\n'+json.dumps(x.metadata,ensure_ascii=False,indent=2) for x in signals))
+            self.text.set_readable(summary or signal_summary(result,operation))
+            self.details_view.setPlainText('\n\n'.join(f'{x.name}\n'+json.dumps(
+                {key:value for key,value in x.metadata.items() if key!='calculated_formula'},ensure_ascii=False,indent=2) for x in signals))
         else:
             from dataclasses import is_dataclass
             from .result_summary import measurement_summary,calculation_summary
@@ -623,6 +625,8 @@ class LocalContext:
     def _remember_signal(self,result):
         self.saved.append(result);self.result=result
         key=self.window.publish(result,operation=self.tool_title,parents=self.parents);self.output.bind_action_result(result,[key])
+        from .finite_formula import publish
+        self.output.expression_key=publish(self.window,result,parent=key,operation=self.tool_title)
     def _remember_system(self,system):
         if self.ready:
             self.system_id=self.window.publish(system,operation=self.tool_title,parents=self.parents)
