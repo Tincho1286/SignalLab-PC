@@ -449,11 +449,11 @@ class WorkbenchWindow(ToolboxWindow):
             document=ProblemDocument(entry);self.pages[doc_route]=document
             view=QScrollArea();view.setWidgetResizable(True);view.setFrameShape(QFrame.Shape.NoFrame);view.setWidget(document);self.views[doc_route]=view;self.stack.addWidget(view)
         document=self.pages[doc_route]
-        new_page = route not in self.pages
-        if new_page:self.pages[route]=ToolPage(self,route)
+        if route not in self.pages:self.pages[route]=ToolPage(self,route)
         page=self.pages[route];document.select_page(page);self.pages[requested]=page if requested[1]!='workspace' else document
+        configure_page=not getattr(page,'_desktop_configured',False)
         view=self.views[doc_route];view.active_page=page;view.panel=getattr(page,'panel',None);view.context=getattr(page,'context',None)
-        if new_page:
+        if configure_page:
             from .tool_workspace import install as install_workspace
             workspace=install_workspace(page)
             if workspace is not None:
@@ -463,8 +463,9 @@ class WorkbenchWindow(ToolboxWindow):
         if item[1:3] in TRANSFORM_ALIASES:page.panel.select_legacy(item[1:3])
         if item[1:3]==('systems',7):page.panel.fields['method'].setCurrentIndex(1)
         self.active_route=doc_route;self.category=AREA_BY_ID[entry['area']][1];self.activate_view(doc_route,entry['title'],view);self.back.hide();self.help.show()
-        if new_page:
+        if configure_page:
             self._configure_readable_layouts(page, view)
+            page._desktop_configured=True
         self.operation_changed(route)
         self._remember_tool(key, entry)
     def ensure_cas(self):

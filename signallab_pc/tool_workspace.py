@@ -190,7 +190,10 @@ class ToolWorkspace(QWidget):
 def install(page):
     """Adapt the two-column containers used by the existing tool families."""
     if getattr(page,'workspace',None) is not None:return page.workspace
-    panel=getattr(page,'panel',page);layout=panel.layout()
+    panel=getattr(page,'panel',page)
+    native=getattr(panel,'workspace',None)
+    if isinstance(native,ToolWorkspace):return configure_surfaces(page,panel,native)
+    layout=panel.layout()
     outer=page.layout()
     if outer is not None and any(isinstance(outer.itemAt(i).widget(),QSplitter) for i in range(outer.count())):panel=page;layout=outer
     if layout is None or not layout.count() or layout.count()==1 and not isinstance(layout.itemAt(0).widget(),QSplitter):panel=page;layout=page.layout()
@@ -217,7 +220,12 @@ def install(page):
     else:return None
     layout.setContentsMargins(0,0,0,0);workspace=ToolWorkspace(inputs,results,panel)
     if isinstance(layout,QBoxLayout):layout.setDirection(QBoxLayout.Direction.TopToBottom)
-    layout.addWidget(workspace);page.workspace=workspace;panel.setMinimumWidth(0)
+    layout.addWidget(workspace)
+    return configure_surfaces(page,panel,workspace)
+
+
+def configure_surfaces(page,panel,workspace):
+    page.workspace=workspace;panel.setMinimumWidth(0)
     context=getattr(page,'context',None)
     if context is not None:
         kind=page.tool_item[1]

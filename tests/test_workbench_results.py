@@ -26,6 +26,8 @@ class WorkbenchResultContracts(DesktopSessionFixture):
                 window.open_tool(numeric)
                 self.assertEqual(window.active_route,document)
                 panel=window.pages[numeric].panel
+                self.assertIs(window.pages[numeric].workspace,panel.workspace)
+                self.assertIs(panel.canvas._signallab_plot_action_scope,panel.workspace.results.graph_launcher)
                 self.assertEqual((panel.domain.currentData(),panel.operation.currentData()),(domain,'inverse'))
                 self.assertFalse(panel.real.isVisible())
                 self.assertTrue(panel.start.isVisible())
@@ -34,6 +36,32 @@ class WorkbenchResultContracts(DesktopSessionFixture):
                 self.assertEqual(library.guide_context.operation.key,'transform-invert')
                 self.assertIn('Qué cargar en cada campo',library.text.toPlainText())
                 self.assertIn('help-diagram-0',library.text.toHtml())
+
+    def test_multirate_figure_has_a_launcher_in_the_shared_result_bar(self):
+        from signallab_pc.plot_actions import PlotLauncher
+        from signallab_pc.state_space import StateModel
+
+        window=self.window()
+        window.show()
+        route=ROUTES['multirate_cascade',0]
+        window.open_tool(route)
+        page=window.pages[route]
+        panel=page.panel
+        surface=page.workspace.results
+        for name in ('Primera etapa','Segunda etapa'):
+            model=StateModel([[0]],[[1]],[[1]],[[0]],.1,name)
+            panel.set_model(model,window.project.add(model))
+        signal=Signal([1,2,3],metadata={'sample_rate_hz':10})
+        panel.set_source(0,signal,window.project.add(signal))
+        with patch.object(window,'_run_operation',side_effect=lambda _label,work,accept:accept(work())):
+            panel.calculate()
+        self.app.processEvents()
+        launcher=surface.findChild(PlotLauncher)
+        self.assertIs(launcher,surface.graph_launcher)
+        self.assertTrue(launcher.isEnabled() and launcher.isVisible())
+        with patch.object(launcher,'open_entry') as opened:
+            launcher.open_default()
+            self.assertIs(opened.call_args.args[0][0](),panel.canvas)
 
     def test_control_report_opens_its_current_figure_and_locus_hover_keeps_endpoints_clear(self):
         from types import SimpleNamespace
