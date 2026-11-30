@@ -295,7 +295,21 @@ class Project:
         from .rf_storage import is_rf_data
         if is_rf_data(data):
             return {'kind':'calculation','data_kind':'rf_network','parameters':data.get('representation'),
-                    'ports':data.get('ports'),'count':data.get('frequencies')}
+                    'ports':data.get('ports'),'count':data.get('frequencies'),
+                    'verified':'verified_provenance' in record}
+        if record['kind']=='calculation' and type(data.get('schema')) is int and data['schema']==1:
+            verified='verified_provenance' in record
+            if data.get('format')=='signallab-communications':
+                if data.get('kind')=='bits':
+                    return {'kind':'calculation','data_kind':'communications_bits','count':data.get('length'),
+                            'verified':verified}
+                if data.get('kind')=='experiment':
+                    from .project_catalog import result_status
+                    status,qualifiers=result_status(data)
+                    return {'kind':'calculation','data_kind':'communications_experiment','verified':verified,
+                            'status':status,'qualifiers':qualifiers}
+            if data.get('operation')=='rf_flat_link':
+                return {'kind':'calculation','data_kind':'rf_flat_link','verified':verified,'status':'conditioned'}
         expression=self.expression(key)
         info={'kind':record['kind'],'expression':expression is not None,'variable':expression.variable if expression else None,'units':expression.units if expression else ''}
         from .project_catalog import result_status

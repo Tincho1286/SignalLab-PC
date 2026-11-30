@@ -124,6 +124,39 @@ class WorkbenchResultContracts(DesktopSessionFixture):
         comparison=data['calculated_data']['records']['error']['result_id']
         self.assertLess(window.project.get(comparison)['metrics']['absolute_max'],1e-12)
 
+    def test_rf_workflow_binds_a_verified_network_and_shows_the_calibration(self):
+        from PySide6.QtWidgets import QComboBox, QDialog, QFileDialog
+        from signallab_pc.communications_storage import load_experiment
+        from test_project_link_workflow import EXAMPLES, rf_input
+
+        window=self.window()
+        unrelated=window.project.add(Signal([1]))
+        network=rf_input(window.project)
+
+        def choose(dialog):
+            select,=dialog.findChildren(QComboBox)
+            self.assertGreaterEqual(select.findData(network),1)
+            self.assertEqual(select.findData(unrelated),-1)
+            select.setCurrentIndex(select.findData(network))
+            return QDialog.DialogCode.Accepted
+
+        menu=next(action.menu() for action in window.menuBar().actions() if action.text()=='Resultados')
+        action=next(item for item in menu.actions() if item.text()=='Ejecutar flujo…')
+        path=EXAMPLES/'rf-digital-link.json'
+        with (patch.object(QFileDialog,'getOpenFileName',return_value=(str(path),'')),
+              patch.object(QDialog,'exec',choose),
+              patch.object(window,'_run_view_operation',side_effect=lambda _label,work,accept:accept(work()))):
+            action.trigger()
+        root=window.result_browser.active_record['id']
+        outputs=window.project.get(root)['calculated_data']['records']
+        link=load_experiment(window.project,outputs['digital']['result_id'])
+        window.focus_result(link.records['rf_calibration'])
+        summary=window.project_details.toPlainText()
+        self.assertIn('Eb/N₀ (dB)',summary)
+        self.assertIn('2000',summary)
+        self.assertEqual(window.project.dependencies()[outputs['unmatched']['result_id']],(network,))
+        self.assertEqual(window.project.dependencies()[outputs['budget']['result_id']],(outputs['combined']['result_id'],))
+
     def test_transform_documents_offer_their_own_numeric_inverse_and_context_help(self):
         from signallab_pc.tool_catalog import locate
 

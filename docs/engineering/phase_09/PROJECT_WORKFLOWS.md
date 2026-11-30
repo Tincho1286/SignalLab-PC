@@ -48,6 +48,12 @@ El primer comando devuelve `result_id` con el identificador del informe y `outpu
 | `design_fir` | Parámetros de diseño | Requeridos `kind`, `taps`, `f1_rad`. Para pasabanda y rechaza banda también `f2_rad`. Opcionales `window`, `beta`, `sample_period_s`. | Transferencia digital y especificación |
 | `apply_fir` | Secuencia discreta, seguida de un filtro FIR causal | `mode` con `same` o `full` | Secuencia filtrada |
 | `measure` | Señal temporal | Usa la ventana almacenada | Energía, potencia promedio y RMS |
+| `rf_match` | Parámetros de diseño RF | `design` y solución numerada desde 0 | Red adaptadora evaluada sobre una rejilla en Hz |
+| `rf_cascade` | Dos redes de dos puertos | `renormalize_internal` si difieren las referencias conectadas | Red combinada y comprobante |
+| `rf_flat_link` | Red de dos puertos verificada | Presupuesto RF, impedancias, ancho de banda plana y tolerancia | Presupuesto de enlace con adaptación |
+| `communications_link` | Opcionalmente, un registro de bits | `specification` del experimento | Experimento con señales y métricas |
+| `communications_from_rf` | Presupuesto de banda plana y registro opcional de bits | `specification` del experimento | Experimento calibrado con la potencia y el ruido del presupuesto |
+| `communications_compare` | Dos experimentos compatibles | Usa sus mediciones guardadas | Comparación pareada de BER, SER y EVM |
 
 Se permiten hasta 24 etapas, con nombres únicos y referencias explícitas a entradas o etapas anteriores. Cada JSON de definición o asignación admite hasta 128 KiB. La comparación en segundos requiere que ambas secuencias declaren frecuencia de muestreo y tiempo inicial. Los parámetros de intervalo y cantidad de puntos de comparación se aplican a los sistemas. [Convenciones de comparación](PROJECT_COMPARISON.md)
 

@@ -218,7 +218,72 @@ def signal_summary(value,operation=None):
     sections.append(Section('Lectura y exportación',paragraphs=['Los valores completos están en Valores y en la exportación de la señal. Los índices enteros se muestran completos; las demás coordenadas se presentan con hasta 12 cifras significativas y sus unidades.']))
     return Summary(operation_label(operation) if operation else 'Resumen del resultado',sections)
 
+def link_summary(value):
+    operation=value.get('operation')
+    conditions=value.get('conditions',[])
+    if operation=='rf_flat_link' and {'adaptation','link_budget'}<=value.keys():
+        match,budget=value['adaptation'],value['link_budget']
+        return Summary('Presupuesto de enlace desde red RF',[
+            Section('Adaptación en transmisión',rows=[
+                ('Portadora (Hz)',number(match['carrier_hz'])),
+                ('Banda comprobada (Hz)',interval_text(match['band_hz'])),
+                ('Ganancia de potencia entregada (dB)',number(match['power_gain_db'])),
+                ('Variación compleja relativa máxima',number(match['maximum_relative_variation'])),
+                ('Reflexión de entrada en la portadora',number(complex(*match['center_input_reflection']))),
+            ]),
+            Section('Entrada del receptor',rows=[
+                ('Potencia recibida (dBm)',number(budget['received_at_antenna_dbm'])),
+                ('Densidad de ruido (dBm/Hz)',number(budget['noise']['input_density_dbm_per_hz'])),
+                ('Margen de enlace (dB)',number(budget['margin_db'])),
+            ]),
+            Section('Condiciones del modelo',paragraphs=conditions),
+        ])
+    if operation=='rf_baseband_calibration' and {'bit_rate_bps','formula','eb_n0_db'}<=value.keys():
+        return Summary('Equivalente complejo de banda base',[
+            Section('Canal AWGN',rows=[('Tasa bruta (bit/s)',number(value['bit_rate_bps'])),
+                                      ('Eb/N₀ (dB)',number(value['eb_n0_db']))],
+                    paragraphs=[value['formula']]),
+            Section('Condiciones del modelo',paragraphs=conditions),
+        ])
+    if operation=='communications_comparison' and {'metrics','comparison_basis'}<=value.keys():
+        metrics=value['metrics']
+        before,after,delta=(metrics[key] for key in ('baseline','variant','difference'))
+        return Summary('Comparación de calidad del enlace',[
+            Section('Referencia A → variante B',rows=[
+                (name.upper(),f'{number(before[name])}{unit} → {number(after[name])}{unit} · Δ {number(delta[name])}'
+                 + (' pp' if name=='evm' else ''))
+                for name,unit in (('ber',''),('ser',''),('evm',' %'))
+            ]), Section('Alcance',paragraphs=conditions)
+        ])
+    if value.get('format')=='signallab-communications' and value.get('kind')=='experiment':
+        report=value.get('report',{})
+        spec=report.get('specification',{})
+        if not {'symbol_rate_hz','bit_count'}<=spec.keys():
+            return None
+        sections=[Section('Transmisión',rows=[('Bits',spec['bit_count']),
+                                             ('Reloj (símbolos/s)',number(spec['symbol_rate_hz']))])]
+        channel=report.get('channel')
+        if isinstance(channel,dict) and channel.get('eb_n0_db') is not None:
+            sections.append(Section('Canal AWGN',rows=[('Eb/N₀ (dB)',number(channel['eb_n0_db']))]))
+        metrics=report.get('metrics')
+        if isinstance(metrics,dict):
+            sections.append(Section('Calidad medida',rows=[
+                *[(key.upper(),f"{metrics[key]['errors']} / {metrics[key]['evaluated']}") for key in ('ber','ser')],
+                ('EVM',number(metrics['evm']['percent'])+' %' if metrics['evm']['percent'] is not None else 'Sin medición'),
+            ]))
+        else:
+            sections.append(Section('Recepción',paragraphs=['El experimento no produjo decisiones válidas.']))
+        return Summary('Experimento de comunicaciones',sections)
+    return None
+
+
 def calculation_summary(value):
+    if isinstance(value,dict):
+        try:
+            link=link_summary(value)
+        except (KeyError,TypeError,ValueError):
+            link=None
+        if link is not None:return link
     if isinstance(value,dict) and value.get('operation')=='result_comparison':
         from .comparison_core import summary
         return summary(value)

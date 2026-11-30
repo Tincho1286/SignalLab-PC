@@ -12,6 +12,20 @@ El informe de la corrida debe conservar las etapas, los parámetros en rad/muest
 
 La verificación dirigida comprobó la DFT compleja, los coeficientes del filtro, las seis muestras, la energía, el reloj y la reapertura del proyecto con sus huellas. También rechazó un registro de 64 muestras/s para el filtro especificado a 32 muestras/s. La corrida guarda sus etapas y la especificación del FIR. Desde esa sesión se regenera el informe con valores, fórmulas, gráficos y procedencia. [Definición reutilizable](examples/filter-analysis.json) · [Notebook del recorrido](examples/proyecto-fir.ipynb)
 
+## B · Enlace digital y calidad
+
+La referencia usa BPSK con símbolos +1 y −1, cuatro muestras por símbolo y un pulso rectangular de energía unitaria. Cada símbolo transmitido se representa con cuatro muestras de amplitud ±1/2. El filtro adaptado recupera el símbolo original. Sin ruido ni rotación, la referencia analítica da BER = SER = EVM = 0. Aplicar una fase de π rad cambia el signo de todos los símbolos. Las decisiones invierten cada bit, por lo que BER = SER = 1, y la diferencia compleja por símbolo tiene módulo 2, lo que da EVM = 200 %.
+
+La verificación compara los bits de ambas recepciones, los pulsos, los símbolos observados, el reloj de 8000 muestras/s y el informe del flujo. La tolerancia absoluta para las muestras es 2×10⁻¹⁴ y para la EVM, 5×10⁻¹² puntos porcentuales. El flujo detecta una comparación despareada y conserva el registro de origen cuando se proporcionan los bits. [Definición](examples/communications-comparison.json)
+
+## C · Adaptación RF y simulación de banda base
+
+El atenuador tiene S₁₁ = S₂₂ = 0 y S₂₁ = S₁₂ = 1/2, con referencias de 50 Ω. La carga de 100 Ω presenta Γₗ = 1/3. Sin adaptador, Γᵢₙ = 1/12 y la fracción de potencia entregada es 2/9. El adaptador de cuarto de onda usa Z₀ = √(50 · 100) Ω. En la portadora transforma la carga a 50 Ω, por lo que Γᵢₙ pasa a cero y se entrega 1/4 de la potencia original.
+
+Con −108 dBm transmitidos y −20 dB de propagación, se espera Pr = −128 + 10 log₁₀(1/4) dBm. El receptor ideal de 290 K da N₀ = k·290 en W/Hz. Con 2000 bit/s en BPSK, el Eb/N₀ se obtiene de Pr/(N₀ · 2000), en unidades lineales. Para el pulso normalizado, el N₀ simulado vale 10^(−Eb/N₀[dB]/10). Se exigen errores absolutos ≤2×10⁻¹² en dB y ≤2×10⁻¹⁴ en la reflexión compleja.
+
+El recorrido guarda las redes, los presupuestos, la conversión, la realización con semilla y sus métricas. Se comprueba la cancelación antes de publicar, la incompatibilidad de un pulso más ancho y el rechazo de redes activas, dispersivas o con datos insuficientes. La repetición desde CLI debe conservar el informe y las muestras al reabrir el proyecto. [Definición](examples/rf-digital-link.json) · [Hipótesis y uso](RF_COMMUNICATIONS.md)
+
 ## F · CAS, cálculo numérico y retorno al CAS
 
 Se simplifica `sqrt(x^2)` con el supuesto `x > 0` en el CAS. La expresión resultante se integra numéricamente sobre [1, 2]. La primitiva independiente es `x²/2` y el resultado esperado es 1.5, con error absoluto ≤2×10⁻¹⁴. Una solicitud que incluya valores negativos debe rechazarse antes de calcular. El resultado vuelve al CAS con su origen aproximado y el proyecto conserva los vínculos a la expresión y su condición.

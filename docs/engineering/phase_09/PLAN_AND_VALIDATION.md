@@ -2,16 +2,16 @@
 
 Los umbrales y universos de Fase 08 se conservan. Antes de la matriz final se añadirán los módulos críticos de las fronteras nuevas, con pruebas de comportamiento por requisito. Es necesario acreditar ≥85 % de líneas globales, ≥75 % de ramas globales y ≥90 % de líneas y ≥85 % de ramas en los componentes críticos en ambos sistemas. Las decisiones y los comprobantes se añaden a este expediente a medida que se verifica cada alcance. [Criterios vigentes](../VALIDATION_MATRIX.md#criterios-vigentes)
 
-| Paquete | Criterio observable de salida | Estado inicial |
+| Paquete | Criterio observable de salida | Avance |
 | --- | --- | --- |
 | WP-00 · Auditoría | Aceptación, merge y base remota cotejados. Inventario de capacidades y brechas por área, contratos y riesgos previos a la implementación. | Auditoría inicial y línea base registradas. |
 | WP-01 · Core | Mismo servicio para recorridos equivalentes. Importación y ejecución headless con Qt bloqueado. Identificar las herramientas exclusivamente de escritorio. | Pendiente de integración. |
-| WP-02 · Contratos | Matriz de objetos, metadatos y conversiones. Pruebas de rechazo de incompatibilidades y conservación de unidades, fase, reloj y condiciones. | Pendiente. |
+| WP-02 · Contratos | Matriz de objetos, metadatos y conversiones. Pruebas de rechazo de incompatibilidades y conservación de unidades, fase, reloj y condiciones. | Validada la frontera estrecha RF → I/Q, además de los contratos de Fourier y CAS de los recorridos integrados. Falta completar el inventario transversal. |
 | WP-03 · Proyectos | Organizar, buscar, guardar y reabrir un proyecto multidisciplinario. Verificar identidades y relaciones con un proyecto histórico y uno nuevo. | Organización y archivo persistentes. Falta acreditar el proyecto multidisciplinario completo. |
 | WP-04 · Resultados | Inspeccionar, comparar, reutilizar y exportar desde el catálogo existente. Distinguir estado científico y eliminar solo cuando las dependencias lo permitan. | Archivo reversible, eliminación comprobada y estados para contratos identificados. Sigue la auditoría de productores y destinos. |
-| WP-05 · Interoperabilidad | Matriz por ruta de productores, consumidores, condiciones y conversiones. Acreditar los recorridos de WP-19 y rechazar conversiones implícitas. | Pendiente. |
+| WP-05 · Interoperabilidad | Matriz por ruta de productores, consumidores, condiciones y conversiones. Acreditar los recorridos de WP-19 y rechazar conversiones implícitas. | Integración dirigida de RF y comunicaciones, de CAS y métodos numéricos y de filtrado y Fourier. Faltan los recorridos restantes y la matriz transversal. |
 | WP-06 · CAS | Aplicar condiciones en cada destino, transferir expresiones y matrices de ida y vuelta, conservar aproximación y fórmulas de Fase 08. | Integradas matrices de constantes y funciones reales para derivar, integrar y buscar raíces. Sigue la evaluación de los demás destinos. |
-| WP-07 · Flujos | Solicitud versionada con dependencias explícitas, configurable y reproducible desde las tres interfaces. Casos de referencia inválida, ciclo, incompatibilidad y cancelación. | Integrados Fourier, diseño y aplicación FIR, medición y comparación. Faltan adaptadores de los demás recorridos. |
+| WP-07 · Flujos | Solicitud versionada con dependencias explícitas, configurable y reproducible desde las tres interfaces. Casos de referencia inválida, ciclo, incompatibilidad y cancelación. | Integrados Fourier, FIR, RF y simulación digital. Faltan adaptadores de los demás recorridos. |
 | WP-08 · Ejecución | Presupuesto, avance, cancelación y publicación consistentes. Cancelar o fallar dentro de un flujo y comprobar que no se publican resultados parciales ni se pierden registros anteriores. | Las etapas del primer flujo se publican juntas. Falta extender la validación al resto de operaciones. |
 | WP-09 · Experimentos | Identidad, métricas, semillas y huellas persistidas. Reanudar una corrida y contrastar resultados y número de réplicas ejecutadas. | Frontera común y recuperación comprobada para Monte Carlo y comunicaciones. Falta la integración con los demás estudios compatibles. |
 | WP-10 · Comparación | Mismo comparador en escritorio, Python y CLI para pares compatibles. Intersección de muestras sin interpolación implícita. Comparar diferencias con referencias independientes y preservar las condiciones de los modelos. | Señales y transferencias integradas. Falta comparación de otras representaciones y variantes. |
@@ -23,7 +23,7 @@ Los umbrales y universos de Fase 08 se conservan. Antes de la matriz final se a�
 | WP-16 · Almacenamiento | Reabrir proyecto multidisciplinario, verificar relaciones y metadatos. Probar corrupción, interrupción del guardado y recuperación sin cambiar los formatos históricos. | Pendiente. |
 | WP-17 · Workbench | Recorridos de proyecto, resultados, CAS, cálculo y reutilización accesibles en las áreas actuales. Pruebas funcionales y evidencia de respuesta en ambas plataformas. | Pendiente. |
 | WP-18 · Ayuda | Auditoría del contenido por operación. Verificar F1, niveles de ayuda y recorrido reproducible en Biblioteca. | Pendiente. |
-| WP-19 · Demostradores A–J | Entregar archivos, entradas, oráculos independientes, tolerancias ya fijadas y salida verificable de los diez recorridos. | Pendiente. |
+| WP-19 · Demostradores A–J | Entregar archivos, entradas, oráculos independientes, tolerancias ya fijadas y salida verificable de los diez recorridos. | Evidencia dirigida de A, B, C, F y J. Quedan pendientes D, E, G, H e I y la calificación acumulativa. |
 | WP-20 · Ciencia | Revalidar demostradores acumulados y verificar equivalencia, precisión, límites, compatibilidad histórica y entradas inválidas. | Pendiente. |
 | WP-21 · Rendimiento | Cotejar candidatos con perfiles reproducibles del mismo alcance, incluyendo inicio, transferencia, guardado, recuperación y cancelación. | Pendiente. |
 | WP-22 · Seguridad | Auditar dependencias, licencias, rutas, validación, formatos y recuperación. Registrar decisiones, riesgos y deuda. | Pendiente. |
@@ -65,3 +65,9 @@ El resumen compartido de Monte Carlo conserva la presentación y el manejo de ca
 ## CAS y cálculo numérico
 
 `test_cas_numerical_handoff` comprueba la integral de una expresión simplificada bajo hipótesis, el rechazo de intervalos incompatibles, la raíz de una ecuación, la solución de dos matrices de constantes y el retorno al CAS con su condición de aproximación. La prueba desde CLI se ejecuta sin importar Qt. La ruta de escritorio valida la matriz en el proceso simbólico, ejecuta el solver existente y recupera la solución en el CAS. Aprobaron 23 casos dirigidos de hoja CAS, matrices y escritorio en Windows y 10 casos del lote de intercambio, cálculo numérico y sesiones. [Contrato y ejemplos](CAS_NUMERICAL.md)
+
+## Red RF, comunicaciones y medición comparada
+
+`test_project_link_workflow` verifica por separado el oráculo BPSK y el balance de potencia de la red con y sin adaptador. Verifica también la relación entre la densidad de ruido RF y la varianza simulada, el reloj, las unidades del informe, la procedencia, la reapertura SLPROJ y la repetición vía CLI sin Qt. Las pruebas de fallo ejercitan la cancelación tras producir etapas intermedias, una red incompatible y la comparación con bits distintos. La prueba de escritorio confirma el selector tipado y el informe de calibración.
+
+Aprobaron 60 casos dirigidos en Windows con CPython 3.14.10 y Qt `offscreen`. El lote incluyó flujos de proyecto, informes, almacenamiento y motores de RF y comunicaciones. `tools/check_static.py` aprobó en 542 archivos. Se ejecutó la receta de terminal completa desde un Touchstone y se guardaron los dos ejemplos como proyectos SLPROJ temporales. Falta la matriz acumulativa y la verificación de escritorio real. [Guía reproducible](RF_COMMUNICATIONS.md) · [Oráculos B y C](DEMONSTRATORS.md#b--enlace-digital-y-calidad)

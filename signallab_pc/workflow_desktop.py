@@ -27,8 +27,7 @@ def _choose_inputs(window, definition, previous):
     scroll.setWidget(content)
     root.addWidget(scroll,1)
     catalog=[(record,window.project.describe(record['id'])) for record in reversed(window.project.headers())
-             if record['kind'] in ('signal','system') and
-             (not record.get('organization',{}).get('archived') or record['id'] in previous.values())]
+             if not record.get('organization',{}).get('archived') or record['id'] in previous.values()]
     choices={}
     for label in definition.inputs:
         select=QComboBox()

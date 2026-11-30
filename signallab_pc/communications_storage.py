@@ -1,7 +1,7 @@
 """Store typed communication records in the existing Project and session formats."""
 
 import base64
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from hashlib import sha256
 from pathlib import Path
 import sys
@@ -123,14 +123,18 @@ class StoredExperiment:
     chain: dict | None = None
 
 
-def load_experiment(project: Project, identifier: str) -> StoredExperiment:
+def load_experiment(project: Project, identifier: str, execution: ExecutionContext | None = None, *,
+                    verify_sources=False) -> StoredExperiment:
+    ctx = execution or ExecutionContext()
     project = project.snapshot()
     data = project.get(identifier)
-    header = next((row for row in project.headers('calculation') if row['id'] == identifier), None)
+    header = project._records[identifier]
     if (not isinstance(data, dict) or data.get('format') != _FORMAT or data.get('kind') != 'experiment'
             or type(data.get('schema')) is not int or data['schema'] != _SCHEMA
-            or header is None or 'verified_provenance' not in header):
+            or header['kind'] != 'calculation' or 'verified_provenance' not in header):
         raise ValueError('El registro no es un experimento verificable de comunicaciones.')
+    if verify_sources:
+        project._verify_record(header, ctx.checkpoint, {})
     roles, parents = data.get('roles'), header['parents']
     if (not isinstance(roles, list) or any(not isinstance(role, str) or not role for role in roles)
             or len(roles) != len(parents) or len(set(roles)) != len(roles)):
@@ -144,7 +148,7 @@ def load_experiment(project: Project, identifier: str) -> StoredExperiment:
     if spec.channel_pipeline is not None:
         if not {'channel_pipeline', 'channel_output', 'tx'} <= records.keys():
             raise ValueError('El experimento no conserva la cadena de canal indicada.')
-        configuration, chain = load_channel_pipeline(project, records['channel_pipeline'])
+        configuration, chain = load_channel_pipeline(project, records['channel_pipeline'], ctx)
         if (configuration != spec.channel_pipeline or chain['report_sha256'] != settings_digest(report.get('channel_pipeline'))
                 or chain['source_record'] != records['tx'] or chain['stage_records'][-1]['record'] != records['channel_output']):
             raise ValueError('La cadena guardada no corresponde al enlace.')
@@ -152,7 +156,8 @@ def load_experiment(project: Project, identifier: str) -> StoredExperiment:
 
 
 def store_experiment(project: Project, result: ExperimentResult,
-                     execution: ExecutionContext | None = None) -> str:
+                     execution: ExecutionContext | None = None, *,
+                     bit_record=None, rf_link_record=None) -> str:
     """Commit the scientific report and its entire lineage in one transaction."""
     if not isinstance(project, Project) or not isinstance(result, ExperimentResult):
         raise TypeError('La publicación requiere un proyecto y el resultado del experimento.')
@@ -185,7 +190,25 @@ def store_experiment(project: Project, result: ExperimentResult,
                                    verification=(digest, tuple(hashes[parent] for parent in parents), ctx.checkpoint))
             hashes[role] = digest
 
-        add('input_bits', encode_bits(result.input_bits), title='Bits transmitidos')
+        bits = encode_bits(result.input_bits)
+        if bit_record is None:
+            add('input_bits', bits, title='Bits transmitidos')
+        else:
+            digest = encoded_digest('calculation', bits, ctx.checkpoint)
+            if bit_record not in staged._records or staged.record_digest(bit_record, ctx.checkpoint) != digest:
+                raise ValueError('Los bits de entrada no coinciden con el registro de origen.')
+            ids['input_bits'], hashes['input_bits'] = bit_record, digest
+        calibration_parents = ()
+        if rf_link_record is not None:
+            from .rf_communications import calibrate_experiment
+            original = replace(result.specification, eb_n0_db=None)
+            calibrated, calibration = calibrate_experiment(staged, rf_link_record, original, context=ctx)
+            if calibrated != result.specification or result.channel is None:
+                raise ValueError('El ruido del experimento no coincide con el presupuesto RF registrado.')
+            ids['rf_budget'] = rf_link_record
+            hashes['rf_budget'] = staged.record_digest(rf_link_record, ctx.checkpoint)
+            add('rf_calibration', calibration, ('rf_budget',), title='Equivalente complejo de banda base')
+            calibration_parents = ('rf_calibration',)
         if result.pilot is not None:
             add('pilot', result.pilot, digest=expected['pilot'])
         pilot_parents = ('pilot',) if result.pilot is not None else ()
@@ -207,7 +230,7 @@ def store_experiment(project: Project, result: ExperimentResult,
             hashes['channel_output'] = expected['channel_output']
             receiver_parent = 'channel_output'
         if result.channel is not None:
-            add('awgn', signals['awgn'], (receiver_parent,), digest=expected['awgn'])
+            add('awgn', signals['awgn'], (receiver_parent, *calibration_parents), digest=expected['awgn'])
             receiver_parent = 'awgn'
         add('matched', signals['matched'], (receiver_parent, 'pulse_rx'), digest=expected['matched'])
         if result.reception.symbols is not None:

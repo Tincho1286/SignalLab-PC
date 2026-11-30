@@ -1,0 +1,7 @@
+! Atenuador ideal de ondas de potencia con referencias de 50 ohmios
+# Hz S RI R 50
+99998000   0 0   0.5 0   0.5 0   0 0
+99999000   0 0   0.5 0   0.5 0   0 0
+100000000  0 0   0.5 0   0.5 0   0 0
+100001000  0 0   0.5 0   0.5 0   0 0
+100002000  0 0   0.5 0   0.5 0   0 0

@@ -2,6 +2,7 @@
 
 from contextlib import ExitStack
 from dataclasses import asdict, dataclass, replace
+import json
 import math
 import re
 from sys import float_info
@@ -14,6 +15,7 @@ from .dsp_application import (FIRDesignRequest, FIRRequest, IDFTRequest, apply_f
                               design_fir, stage_signal, store_fir_design)
 from .execution import ExecutionContext
 from .fourier_phase import DFT_REFERENCES
+from . import link_workflow
 from .operation_provenance import encoded_digest, settings_digest
 from .operations import finite_measures
 from .project import Project
@@ -22,9 +24,11 @@ from .project import Project
 MAX_STEPS = 24
 MAX_DOCUMENT_BYTES = 128 * 1024
 _LABEL = re.compile(r'[a-zA-Z][a-zA-Z0-9_]{0,47}')
-_ARITY = {'dft':1,'idft':1,'compare':2,'design_fir':0,'apply_fir':2,'measure':1}
+_ARITY = {'dft':(1,), 'idft':(1,), 'compare':(2,), 'design_fir':(0,), 'apply_fir':(2,), 'measure':(1,),
+          **link_workflow.ARITIES}
 _NAMES = {'dft':'DFT','idft':'DFT inversa','compare':'Comparar resultados',
-          'design_fir':'Diseño FIR','apply_fir':'Filtrado FIR','measure':'Energía, potencia y RMS'}
+          'design_fir':'Diseño FIR','apply_fir':'Filtrado FIR','measure':'Energía, potencia y RMS',
+          **link_workflow.NAMES}
 
 
 def _labels(values, *, minimum=1):
@@ -36,6 +40,8 @@ def _labels(values, *, minimum=1):
 def _parameters(operation, sources, options):
     if not isinstance(options,dict):
         raise ValueError('Los parámetros de la etapa deben ser un objeto JSON.')
+    if operation in link_workflow.ARITIES:
+        return link_workflow.parameters(operation,options)
     if operation=='compare':
         if not options.keys()<={'alignment','start','stop','count'}:
             raise ValueError('La etapa de comparación contiene parámetros desconocidos.')
@@ -91,11 +97,15 @@ class _Step:
     label: str
     operation: str
     sources: tuple[str,...]
-    options: MappingProxyType
+    _options: str
+
+    @property
+    def options(self):
+        return json.loads(self._options)
 
     def document(self):
         return {'id':self.label,'operation':self.operation,'inputs':list(self.sources),
-                'parameters':dict(self.options)}
+                'parameters':self.options}
 
 
 @dataclass(frozen=True, slots=True, init=False)
@@ -119,13 +129,13 @@ class WorkflowDefinition:
             if (not isinstance(row,dict) or set(row)!={'id','operation','inputs','parameters'}
                     or not isinstance(row['operation'],str) or row['operation'] not in _ARITY
                     or not isinstance(row['id'],str) or not _LABEL.fullmatch(row['id']) or row['id'] in available
-                    or not _labels(row['inputs'],minimum=0) or len(row['inputs'])!=_ARITY[row['operation']]):
+                    or not _labels(row['inputs'],minimum=0) or len(row['inputs']) not in _ARITY[row['operation']]):
                 raise ValueError('La etapa requiere un nombre único, una operación admitida y sus entradas.')
             label,operation,sources=row['id'],row['operation'],tuple(row['inputs'])
             if not set(sources)<=available:
                 raise ValueError(f'Etapa {label}. Referencia inexistente, adelantada o circular.')
             options=_parameters(operation,sources,row['parameters'])
-            steps.append(_Step(label,operation,sources,MappingProxyType(options)))
+            steps.append(_Step(label,operation,sources,json.dumps(options,allow_nan=False)))
             available.add(label)
             used.update(sources)
         if not set(document['outputs'])<={step.label for step in steps} or not set(document['inputs'])<=used:
@@ -140,11 +150,13 @@ class WorkflowDefinition:
                 'steps':[step.document() for step in self.steps],'outputs':list(self.outputs)}
 
     def accepts_input(self, label, info):
-        return info['kind'] in ('signal','system') and all(
+        return label in self.inputs and all(
             _accepts_source(step.operation,info,step.sources.index(label)) for step in self.steps if label in step.sources)
 
 
 def _accepts_source(operation, info, position):
+    if operation in link_workflow.ARITIES:
+        return link_workflow.accepts_source(operation,info,position)
     if operation=='apply_fir' and position==1:
         return info['kind']=='system' and info.get('domain')=='digital' and not info.get('advance')
     if operation in ('dft','apply_fir','measure'):
@@ -152,7 +164,7 @@ def _accepts_source(operation, info, position):
         return info['kind']=='signal' and info.get('domain') in domains and info.get('data_kind')=='temporal'
     if operation=='idft':
         return bool(info.get('centered_dft')) or info.get('data_kind')=='dft_bins'
-    return True
+    return info['kind'] in ('signal','system')
 
 
 def _check_step(step, descriptions):
@@ -205,21 +217,27 @@ def _plan(project, definition, bindings):
     plan=[]
     for step in definition.steps:
         try:
-            info,storage=_check_step(step,descriptions)
+            if step.operation in link_workflow.ARITIES:
+                info,storage,decoded=link_workflow.plan_step(
+                    step.operation,step.options,[descriptions[name] for name in step.sources])
+            else:
+                info,storage=_check_step(step,descriptions)
+                decoded=0
+                if step.operation!='compare':
+                    for source in step.sources:
+                        entry=descriptions[source]
+                        decoded+=4096+16*entry['count'] if entry['kind']=='signal' else (
+                            4096+160*(entry['numerator_count']+entry['denominator_count']))
         except ValueError as exc:
             raise ValueError(f'Etapa {step.label}. {exc}') from exc
-        decoded=0
-        if step.operation!='compare':
-            for source in step.sources:
-                entry=descriptions[source]
-                decoded+=4096+16*entry['count'] if entry['kind']=='signal' else (
-                    4096+160*(entry['numerator_count']+entry['denominator_count']))
         plan.append((step,storage,decoded))
         descriptions[step.label]=info
     return plan
 
 
 def _run_step(project, step, keys, context):
+    if step.operation in link_workflow.ARITIES:
+        return link_workflow.run_step(project,step.operation,step.options,keys,context)
     if step.operation=='compare':
         request=ComparisonRequest(*keys,**step.options)
         return (store_comparison(project,run_comparison(project,request,context=context),context=context),)

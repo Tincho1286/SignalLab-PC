@@ -27,3 +27,7 @@ El catálogo de proyecto conserva la definición y una huella del prefijo ordena
 ## D-09-07 · Aplicar el dominio al pasar del CAS a cálculo numérico
 
 La conversión valida la expresión o matriz en el proceso simbólico aislado. La solicitud conserva la coordenada original, sus unidades y el dominio cuando el motor numérico puede aplicarlo. Los extremos se proyectan hacia el interior del dominio cuando hace falta redondearlos. El cálculo aplica la condición a cada evaluación del motor. La procedencia se verifica al incorporar el resultado al proyecto y el retorno al CAS conserva la aproximación. [Intercambio científico](CAS_NUMERICAL.md)
+
+## D-09-08 · Vincular RF a banda base mediante potencia y densidad de ruido
+
+La síntesis y cascada usan la frontera RF existente. La conexión a la carga usa la misma aritmética de adaptación del laboratorio. El flujo conserva el plano de potencia de entrada al receptor, las impedancias, la banda y la desviación compleja observada. A partir de ese plano, convierte potencia y densidad de ruido a Eb/N₀ mediante la tasa bruta declarada. El canal digital normalizado recibe ese cociente y la procedencia del presupuesto. La comparación de calidad exige igualdad científica de la carga útil y la medición. El proyecto registra la adaptación, el presupuesto, la calibración, el canal y los experimentos en la misma transacción. [Condiciones y ejemplo](RF_COMMUNICATIONS.md)

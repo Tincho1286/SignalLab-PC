@@ -169,6 +169,11 @@ def _working_set(spec, pilot_count):
     return retained + workspace
 
 
+def experiment_working_set(spec: ExperimentSpec) -> int:
+    """Estimated frame, pulse, receiver and channel workspace before execution."""
+    return _working_set(spec, spec.pilot_symbols if spec.synchronization.mode == 'estimated' else 0)
+
+
 def _child(ctx, index, *, start=None, width=10):
     start = index*10 if start is None else start
     highest = start-1
@@ -276,7 +281,7 @@ def run_experiment(spec: ExperimentSpec, *, bits: BitSequence | None = None, ext
     ctx = execution or ExecutionContext()
     ctx.checkpoint(0)
     pilot_count = spec.pilot_symbols if spec.synchronization.mode == 'estimated' else 0
-    estimate = _working_set(spec, pilot_count)
+    estimate = experiment_working_set(spec)
     seeds = _stream_seeds(spec.seed)
     clock = SymbolClock(spec.symbol_rate_hz)
     random_source = bits is None

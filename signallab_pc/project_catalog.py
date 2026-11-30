@@ -85,6 +85,10 @@ def result_status(data):
         if isinstance(impulses,dict) and isinstance(weights:=impulses.get('metrics'),dict):
             common=common or weights.get('count',0)
         return ('approximate' if common else 'incomplete'),()
+    if operation=='communications_comparison' and isinstance(data.get('comparison_basis'),dict):
+        return 'measured',()
+    if operation in ('rf_flat_link','rf_baseband_calibration') and isinstance(data.get('conditions'),list):
+        return 'conditioned',()
     if operation=='bootstrap' and {'estimate','standard_error','replicate_estimates','input_hashes'}<=data.keys():
         return 'estimated',()
     if operation=='monte_carlo' and {'specification','settings_sha256','summaries'}<=data.keys():
