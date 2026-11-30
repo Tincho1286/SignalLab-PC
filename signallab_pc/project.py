@@ -289,7 +289,8 @@ class Project:
         if record['kind']=='system':
             period=data['sample_period_s'] if 'sample_period_s' in data else self.sample_period(key)
             return {'kind':'system','domain':data['domain'],'name':data['name'],
-                    'advance':data.get('advance',0),'sample_period_s':period}
+                    'advance':data.get('advance',0),'sample_period_s':period,
+                    'numerator_count':len(data['b']),'denominator_count':len(data['a'])}
         if record['kind']=='state_space':return {'kind':'state_space','domain':'continuous' if data.get('dt') is None else 'discrete'}
         from .rf_storage import is_rf_data
         if is_rf_data(data):

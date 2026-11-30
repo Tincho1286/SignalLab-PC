@@ -66,6 +66,46 @@ class ProjectWorkflowTests(unittest.TestCase):
         repetition=run_workflow(verified,restored_definition,bindings)
         np.testing.assert_array_equal(verified.get(repetition.outputs['restored']).values,restored.values)
 
+    def test_filter_demonstrator_against_closed_form_impulse_response(self):
+        from signallab_pc.filters import Transfer
+
+        example=Path(__file__).resolve().parents[1]/'docs/engineering/phase_09/examples/filter-analysis.json'
+        definition=WorkflowDefinition(json.loads(example.read_text(encoding='utf-8')))
+        signal=Signal([1,0,0,0],-2,metadata={**self.metadata,'time_start_s':.125})
+        source=self.project.add(signal)
+        receipt=run_workflow(self.project,definition,{'original':source})
+        outputs=receipt.outputs
+        design=self.project.get(outputs['filter'])
+        self.assertIsInstance(design,Transfer)
+        edge=math.sqrt(3)/(2*math.pi)
+        np.testing.assert_allclose(design.b,[edge,1/3,edge],rtol=0,atol=2e-14)
+        np.testing.assert_allclose(self.project.get(outputs['input_spectrum']).values,[1,-1,1,-1],rtol=0,atol=2e-14)
+        expected=[edge,1/3,edge,0,0,0]
+        for name in ('filtered','reconstructed'):
+            result=self.project.get(outputs[name])
+            np.testing.assert_allclose(result.values,expected,rtol=0,atol=2e-14)
+            self.assertEqual(result.origin,signal.origin)
+            self.assertEqual(result.metadata['sample_rate_hz'],32.)
+            self.assertEqual(result.metadata['time_start_s'],.125)
+        metrics=self.project.get(outputs['measures'])
+        self.assertAlmostEqual(metrics['energy'],1/9+3/(2*math.pi**2),delta=2e-14)
+        self.assertEqual(metrics['amplitude_units'],'V')
+        error=self.project.get(outputs['error'])['metrics']
+        self.assertEqual(error['count'],6)
+        self.assertLess(error['absolute_max'],2e-14)
+        data=self.project.get(receipt.result_id)
+        spec_key=data['calculated_data']['details']['filter'][0]['result_id']
+        self.assertEqual(self.project.dependencies()[spec_key],(outputs['filter'],))
+        self.assertEqual(self.project.dependencies()[outputs['filtered']],(source,outputs['filter']))
+        self.assertEqual(data['definition']['steps'][1]['parameters']['f1_rad'],math.pi/3)
+        self.assertIn(spec_key,self.project.dependencies()[receipt.result_id])
+        self.assertAlmostEqual(self.project.get(spec_key)['f1'],1/6)
+        verified=Project.from_document(self.project.document())
+        self.assertEqual(verified.get(receipt.result_id),data)
+        with self.assertRaisesRegex(ValueError,'Etapa filtered.*período|Etapa filtered.*muestreo'):
+            other=self.project.add(signal.copy_with(metadata={**signal.metadata,'sample_rate_hz':64.}))
+            run_workflow(self.project,definition,{'original':other})
+
     def test_cancel_after_prepare_and_memory_pressure_preserve_catalog(self):
         definition=WorkflowDefinition(roundtrip())
         before=self.project.headers()

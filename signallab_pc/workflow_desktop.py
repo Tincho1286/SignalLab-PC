@@ -9,6 +9,8 @@ from .workflow_application import MAX_DOCUMENT_BYTES, WorkflowDefinition, prepar
 
 
 def _choose_inputs(window, definition, previous):
+    if not definition.inputs:
+        return {}
     dialog=QDialog(window)
     dialog.setWindowTitle('Entradas del flujo')
     root=QVBoxLayout(dialog)

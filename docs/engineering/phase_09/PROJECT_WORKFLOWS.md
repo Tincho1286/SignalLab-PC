@@ -45,7 +45,12 @@ El primer comando devuelve `result_id` con el identificador del informe y `outpu
 | `dft` | Una secuencia temporal | `length`, `centered`, `phase_reference` | Espectro en rad/muestra o bins k |
 | `idft` | Un registro de bins DFT | `restore_origin` | Secuencia en n |
 | `compare` | Dos registros compatibles | `alignment`, `start`, `stop`, `count` | Informe de comparación |
+| `design_fir` | Parámetros de diseño | Requeridos `kind`, `taps`, `f1_rad`. Para pasabanda y rechaza banda también `f2_rad`. Opcionales `window`, `beta`, `sample_period_s`. | Transferencia digital y especificación |
+| `apply_fir` | Secuencia discreta, seguida de un filtro FIR causal | `mode` con `same` o `full` | Secuencia filtrada |
+| `measure` | Señal temporal | Usa la ventana almacenada | Energía, potencia promedio y RMS |
 
 Se permiten hasta 24 etapas, con nombres únicos y referencias explícitas a entradas o etapas anteriores. Cada JSON de definición o asignación admite hasta 128 KiB. La comparación en segundos requiere que ambas secuencias declaren frecuencia de muestreo y tiempo inicial. Los parámetros de intervalo y cantidad de puntos de comparación se aplican a los sistemas. [Convenciones de comparación](PROJECT_COMPARISON.md)
+
+En el diseño FIR los cortes se ingresan en rad/muestra. El adaptador convierte a ciclos/muestra para invocar al motor existente y conserva la entrada angular en la definición del flujo. El modo `full` agrega la cola del filtro. Se verifica la compatibilidad de reloj entre la secuencia y el FIR. [Ejemplo con diseño, filtrado y reconstrucción](examples/filter-analysis.json)
 
 El cálculo se prepara en un catálogo privado. La publicación verifica que los registros de origen sigan disponibles y conserva las escrituras independientes que hayan entrado mientras se calculaba. Un error, una cancelación o un presupuesto insuficiente dejan el catálogo previo intacto. Los límites de memoria son estimaciones de trabajo y la cancelación es cooperativa. En CLI, `--max-work-bytes` y `--timeout` fijan esos límites. El guardado de la sesión conserva la escritura atómica del formato de destino.

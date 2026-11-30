@@ -1,29 +1,34 @@
 """Versioned scientific workflows over existing Project and execution services."""
 
 from contextlib import ExitStack
-from dataclasses import dataclass, replace
+from dataclasses import asdict, dataclass, replace
+import math
 import re
+from sys import float_info
 from types import MappingProxyType
 
 from . import __version__
 from .comparison_application import ComparisonRequest, run_comparison, store_comparison
 from .dft_application import DFTRequest, calculate_dft, store_dft
-from .dsp_application import IDFTRequest, calculate_idft, stage_signal
+from .dsp_application import (FIRDesignRequest, FIRRequest, IDFTRequest, apply_fir, calculate_idft,
+                              design_fir, stage_signal, store_fir_design)
 from .execution import ExecutionContext
 from .fourier_phase import DFT_REFERENCES
 from .operation_provenance import encoded_digest, settings_digest
+from .operations import finite_measures
 from .project import Project
 
 
 MAX_STEPS = 24
 MAX_DOCUMENT_BYTES = 128 * 1024
 _LABEL = re.compile(r'[a-zA-Z][a-zA-Z0-9_]{0,47}')
-_ARITY = {'dft':1,'idft':1,'compare':2}
-_NAMES = {'dft':'DFT','idft':'DFT inversa','compare':'Comparar resultados'}
+_ARITY = {'dft':1,'idft':1,'compare':2,'design_fir':0,'apply_fir':2,'measure':1}
+_NAMES = {'dft':'DFT','idft':'DFT inversa','compare':'Comparar resultados',
+          'design_fir':'Diseño FIR','apply_fir':'Filtrado FIR','measure':'Energía, potencia y RMS'}
 
 
-def _labels(values):
-    return (isinstance(values,list) and 1<=len(values)<=MAX_STEPS
+def _labels(values, *, minimum=1):
+    return (isinstance(values,list) and minimum<=len(values)<=MAX_STEPS
             and all(isinstance(value,str) and _LABEL.fullmatch(value) for value in values)
             and len(set(values))==len(values))
 
@@ -35,6 +40,17 @@ def _parameters(operation, sources, options):
         if not options.keys()<={'alignment','start','stop','count'}:
             raise ValueError('La etapa de comparación contiene parámetros desconocidos.')
         return ComparisonRequest(*sources,**options).settings()
+    if operation=='design_fir':
+        return _design_parameters(options)
+    if operation=='apply_fir':
+        mode=options.get('mode','same')
+        if options.keys()-{'mode'} or mode not in ('same','full'):
+            raise ValueError('El filtrado FIR admite el modo same o full.')
+        return {'mode':mode}
+    if operation=='measure':
+        if options:
+            raise ValueError('La medición evalúa el registro guardado y prescinde de parámetros adicionales.')
+        return {}
     if operation=='idft':
         restore=options.get('restore_origin',True)
         if not options.keys()<={'restore_origin'} or type(restore) is not bool:
@@ -48,6 +64,26 @@ def _parameters(operation, sources, options):
             or length is not None and (type(length) is not int or length<1)):
         raise ValueError('La DFT requiere una longitud positiva, un orden y una referencia de fase válidos.')
     return {'length':length,'centered':centered,'phase_reference':phase}
+
+
+def _design_parameters(options):
+    if (not {'kind','taps','f1_rad'}<=options.keys()
+            or options.keys()-{'kind','taps','f1_rad','f2_rad','window','beta','sample_period_s'}):
+        raise ValueError('El diseño FIR requiere tipo, longitud y corte angular f1_rad.')
+    kind,taps,f1=options['kind'],options['taps'],options['f1_rad']
+    f2=options.get('f2_rad')
+    window=options.get('window','hamming')
+    beta=options.get('beta',8.6)
+    period=options.get('sample_period_s')
+    band=kind in ('bandpass','bandstop')
+    if (kind not in ('lowpass','highpass','bandpass','bandstop') or type(taps) is not int or taps<1
+            or type(f1) not in (float,int) or not 0<f1<math.pi
+            or (band and (type(f2) not in (float,int) or not f1<f2<math.pi))
+            or (not band and f2 is not None) or not isinstance(window,str)
+            or type(beta) not in (float,int) or not 0<=beta<=float_info.max
+            or period is not None and (type(period) not in (float,int) or not 0<period<=float_info.max)):
+        raise ValueError('Revisá la longitud, los cortes en rad/muestra y el período de muestreo.')
+    return dict(kind=kind,taps=taps,f1_rad=f1,f2_rad=f2,window=window,beta=beta,sample_period_s=period)
 
 
 @dataclass(frozen=True, slots=True)
@@ -73,7 +109,7 @@ class WorkflowDefinition:
         if (not isinstance(document,dict) or set(document)!={'schema','title','inputs','steps','outputs'}
                 or type(document['schema']) is not int or document['schema']!=1
                 or not isinstance(document['title'],str) or not 1<=len(document['title'].strip())<=100
-                or not _labels(document['inputs']) or not _labels(document['outputs'])
+                or not _labels(document['inputs'],minimum=0) or not _labels(document['outputs'])
                 or not isinstance(document['steps'],list) or not 1<=len(document['steps'])<=MAX_STEPS):
             raise ValueError('El flujo requiere esquema 1, título, entradas, etapas y salidas nombradas.')
         available=set(document['inputs'])
@@ -83,7 +119,7 @@ class WorkflowDefinition:
             if (not isinstance(row,dict) or set(row)!={'id','operation','inputs','parameters'}
                     or not isinstance(row['operation'],str) or row['operation'] not in _ARITY
                     or not isinstance(row['id'],str) or not _LABEL.fullmatch(row['id']) or row['id'] in available
-                    or not _labels(row['inputs']) or len(row['inputs'])!=_ARITY[row['operation']]):
+                    or not _labels(row['inputs'],minimum=0) or len(row['inputs'])!=_ARITY[row['operation']]):
                 raise ValueError('La etapa requiere un nombre único, una operación admitida y sus entradas.')
             label,operation,sources=row['id'],row['operation'],tuple(row['inputs'])
             if not set(sources)<=available:
@@ -105,12 +141,15 @@ class WorkflowDefinition:
 
     def accepts_input(self, label, info):
         return info['kind'] in ('signal','system') and all(
-            _accepts_source(step.operation,info) for step in self.steps if label in step.sources)
+            _accepts_source(step.operation,info,step.sources.index(label)) for step in self.steps if label in step.sources)
 
 
-def _accepts_source(operation, info):
-    if operation=='dft':
-        return (info['kind'],info.get('domain'),info.get('data_kind'))==('signal','discrete','temporal')
+def _accepts_source(operation, info, position):
+    if operation=='apply_fir' and position==1:
+        return info['kind']=='system' and info.get('domain')=='digital' and not info.get('advance')
+    if operation in ('dft','apply_fir','measure'):
+        domains=('discrete','continuous') if operation=='measure' else ('discrete',)
+        return info['kind']=='signal' and info.get('domain') in domains and info.get('data_kind')=='temporal'
     if operation=='idft':
         return bool(info.get('centered_dft')) or info.get('data_kind')=='dft_bins'
     return True
@@ -119,26 +158,38 @@ def _accepts_source(operation, info):
 def _check_step(step, descriptions):
     from .comparison_core import compatible_descriptions
     sources=[descriptions[name] for name in step.sources]
+    if step.operation=='design_fir':
+        taps=step.options['taps']
+        return dict(kind='system',domain='digital',sample_period_s=step.options['sample_period_s'],
+                    numerator_count=taps,denominator_count=1),4096+256*taps
     first=sources[0]
     if step.operation=='compare':
         if not compatible_descriptions(*sources) or (step.options['alignment']=='physical' and first['domain']!='discrete'):
             raise ValueError('La comparación requiere registros y ejes compatibles con el modo elegido.')
-        return {'kind':'calculation'},0
+        return {'kind':'calculation'},4096
+    if step.operation in ('apply_fir','measure'):
+        if not all(_accepts_source(step.operation,info,index) for index,info in enumerate(sources)):
+            raise ValueError('La operación requiere una señal temporal y un filtro digital causal cuando corresponda.')
+        if step.operation=='measure':
+            return {'kind':'calculation'},4096
+        taps=sources[1]['numerator_count']
+        count=first['count']+(taps-1 if step.options['mode']=='full' else 0)
+        return {**first,'count':count},4096+64*count+160*taps
     if step.operation=='idft':
-        if not _accepts_source(step.operation,first):
+        if not _accepts_source(step.operation,first,0):
             raise ValueError('La DFT inversa requiere un registro de bins DFT.')
         traits=(first['comparison_traits'][0],None,None,None,None)
         return dict(kind='signal',domain='discrete',data_kind='temporal',count=first['count'],
                     units=first.get('dft_input_units','n'),
-                    comparison_traits=traits),first['count']
-    if not _accepts_source(step.operation,first):
+                    comparison_traits=traits),4096+64*first['count']
+    if not _accepts_source(step.operation,first,0):
         raise ValueError('La DFT requiere una secuencia temporal de índices enteros.')
     count=step.options['length'] or first['count']
     centered=step.options['centered']
     traits=(first['comparison_traits'][0],None,step.options['phase_reference'],None,None)
     return dict(kind='signal',domain='frequency' if centered else 'discrete',count=count,
                 data_kind='spectrum' if centered else 'dft_bins',units='rad/muestra' if centered else 'bin k',
-                dft_input_units=first['units'],centered_dft=centered,comparison_traits=traits),count
+                dft_input_units=first['units'],centered_dft=centered,comparison_traits=traits),4096+64*count
 
 
 def _plan(project, definition, bindings):
@@ -154,11 +205,16 @@ def _plan(project, definition, bindings):
     plan=[]
     for step in definition.steps:
         try:
-            info,count=_check_step(step,descriptions)
+            info,storage=_check_step(step,descriptions)
         except ValueError as exc:
             raise ValueError(f'Etapa {step.label}. {exc}') from exc
-        decoded=0 if step.operation=='compare' else 4096+16*descriptions[step.sources[0]]['count']
-        plan.append((step,4096+64*count,decoded))
+        decoded=0
+        if step.operation!='compare':
+            for source in step.sources:
+                entry=descriptions[source]
+                decoded+=4096+16*entry['count'] if entry['kind']=='signal' else (
+                    4096+160*(entry['numerator_count']+entry['denominator_count']))
+        plan.append((step,storage,decoded))
         descriptions[step.label]=info
     return plan
 
@@ -166,14 +222,30 @@ def _plan(project, definition, bindings):
 def _run_step(project, step, keys, context):
     if step.operation=='compare':
         request=ComparisonRequest(*keys,**step.options)
-        return store_comparison(project,run_comparison(project,request,context=context),context=context)
+        return (store_comparison(project,run_comparison(project,request,context=context),context=context),)
+    if step.operation=='design_fir':
+        options=dict(step.options)
+        f1,f2=options.pop('f1_rad'),options.pop('f2_rad')
+        request=FIRDesignRequest(**options,f1=f1/math.tau,f2=f2/math.tau if f2 is not None else None)
+        return store_fir_design(project,design_fir(request,context),execution=context)
     source_id=keys[0]
     source=project.get(source_id)
     if step.operation=='dft':
         result=calculate_dft(DFTRequest(source,**step.options),context)
-        return store_dft(project,result,source_id=source_id,execution=context)[1]
-    result=calculate_idft(IDFTRequest(source,**step.options),context)
-    return stage_signal(project,result,parents=(source_id,),execution=context)
+        return (store_dft(project,result,source_id=source_id,execution=context)[1],)
+    if step.operation=='measure':
+        checkpoint=context.checkpoint
+        data=asdict(context.run(lambda:finite_measures(source),work_bytes=128*len(source.values)))
+        if isinstance(units:=source.metadata.get('amplitude_units'),str) and units:
+            data['amplitude_units']=units
+        data['axis_units']=source.units
+        proof=encoded_digest('calculation',data,checkpoint),(project.record_digest(source_id,checkpoint),),checkpoint
+        return (project.add(data,title='Energía, potencia y RMS',operation='measures',parents=keys,verification=proof),)
+    if step.operation=='apply_fir':
+        result=apply_fir(FIRRequest(source,project.get(keys[1]),**step.options),context)
+    else:
+        result=calculate_idft(IDFTRequest(source,**step.options),context)
+    return (stage_signal(project,result,parents=keys,execution=context),)
 
 
 @dataclass(frozen=True, slots=True)
@@ -205,6 +277,7 @@ def prepare_workflow(project: Project, definition: WorkflowDefinition, bindings,
         raise ValueError('Asigná un identificador del proyecto a cada entrada del flujo.')
     records=dict(bindings)
     plan=_plan(baseline,definition,records)
+    details={}
     retained=4096
     with ctx.aggregate_progress() as progress, ExitStack() as memory:
         progress.checkpoint(0)
@@ -219,19 +292,22 @@ def prepare_workflow(project: Project, definition: WorkflowDefinition, bindings,
             child=replace(ctx,max_work_bytes=limit,progress=emit)
             with ctx.reserve(input_bytes):
                 try:
-                    records[step.label]=_run_step(staged,step,[records[name] for name in step.sources],child)
+                    primary,*auxiliary=_run_step(staged,step,[records[name] for name in step.sources],child)
+                    records[step.label]=primary
+                    if auxiliary:
+                        details[step.label]=[{'result_id':key} for key in auxiliary]
                 except ValueError as exc:
                     raise ValueError(f'Etapa {step.label}. {exc}') from exc
             emit(100)
         payload=definition.document()
         data={'schema':1,'operation':'project_workflow','definition':payload,'application_version':__version__,
               'request_sha256':settings_digest(payload),'calculated_data':{'records':{
-                  label:{'result_id':key} for label,key in records.items()}},
+                  label:{'result_id':key} for label,key in records.items()},'details':details},
               'report':'\n\n'.join([definition.title,'Etapas ejecutadas',*[
                   f'{step.label} · {_NAMES[step.operation]} ({", ".join(step.sources)})' for step in definition.steps
               ],'Salidas · '+', '.join(definition.outputs)])}
         checkpoint=ctx.checkpoint
-        parents=list(dict.fromkeys(records.values()))
+        parents=list(dict.fromkeys([*records.values(),*(ref['result_id'] for row in details.values() for ref in row)]))
         parent_digests=tuple(staged.record_digest(key,checkpoint) for key in parents)
         proof=encoded_digest('calculation',data,checkpoint),parent_digests,checkpoint
         key=staged.add(data,title=definition.title,operation='Flujo de proyecto',parents=parents,verification=proof)

@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "title": "Diseño, filtrado y reconstrucción FIR",
+  "inputs": ["original"],
+  "steps": [
+    {"id": "input_spectrum", "operation": "dft", "inputs": ["original"], "parameters": {}},
+    {
+      "id": "filter",
+      "operation": "design_fir",
+      "inputs": [],
+      "parameters": {
+        "kind": "lowpass",
+        "taps": 3,
+        "f1_rad": 1.0471975511965976,
+        "window": "boxcar",
+        "sample_period_s": 0.03125
+      }
+    },
+    {"id": "filtered", "operation": "apply_fir", "inputs": ["original", "filter"], "parameters": {"mode": "full"}},
+    {"id": "measures", "operation": "measure", "inputs": ["filtered"], "parameters": {}},
+    {"id": "output_spectrum", "operation": "dft", "inputs": ["filtered"], "parameters": {}},
+    {"id": "reconstructed", "operation": "idft", "inputs": ["output_spectrum"], "parameters": {}},
+    {"id": "error", "operation": "compare", "inputs": ["filtered", "reconstructed"], "parameters": {"alignment": "physical"}}
+  ],
+  "outputs": ["input_spectrum", "filter", "filtered", "measures", "reconstructed", "error"]
+}
