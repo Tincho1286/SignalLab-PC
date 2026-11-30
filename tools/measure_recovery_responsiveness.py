@@ -18,6 +18,7 @@ import numpy as np
 from PySide6.QtCore import QEventLoop, QSettings, QStandardPaths, QTimer, Qt
 from PySide6.QtWidgets import QApplication
 
+from desktop_measurement import close_profile
 from measure_core_hardening import peak_rss
 from signallab_pc import session
 from signallab_pc.atomic_file import write_json
@@ -111,7 +112,7 @@ def main():
                     rows.append(measure(window, profile, samples, attempt, mode))
             window.project.dirty = False
             window.sessions.saved = capture(window)
-            window.close()
+            close_profile(window)
         app.processEvents()
     report = {'commit': sha, 'clean_checkout': clean, 'os': platform.platform(),
               'qt_platform': app.platformName(), 'heartbeat_interval_ms': 10, 'trials': rows,

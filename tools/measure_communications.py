@@ -176,6 +176,7 @@ def cancel_and_campaign():
 
 
 def desktop_trial(*, configure=None):
+    from desktop_measurement import close_profile
     from PySide6.QtCore import QDeadlineTimer, QSettings, QTimer, Qt
     from PySide6.QtTest import QTest
     from PySide6.QtWidgets import QApplication, QMessageBox
@@ -223,7 +224,7 @@ def desktop_trial(*, configure=None):
                 identifier = panel.artifact.headers('calculation')[-1]['id']
                 experiment = load_experiment(panel.artifact, identifier)
                 stages = len(experiment.chain['stage_records']) if experiment.chain else 0
-            window.close()
+            close_profile(window)
     return {'qt_platform': app.platformName(), 'window': [940, 700], 'bit_count': 2*PROFILES[-1],
             'heartbeat_period_ms': 10, 'heartbeat_count': len(times), 'median_gap_seconds': median(ticks),
             'maximum_gap_seconds': max(ticks), 'seconds': elapsed, 'peak_rss_bytes': peak_rss(),

@@ -217,6 +217,7 @@ def cancel():
 
 
 def desktop():
+    from desktop_measurement import close_profile
     from PySide6.QtCore import QSettings
     from PySide6.QtWidgets import QApplication
     from signallab_pc.workbench import WorkbenchWindow
@@ -242,7 +243,7 @@ def desktop():
         while window._workers and perf_counter()<until:app.processEvents()
         assert panel.trajectory is not None
         begin=perf_counter();panel.plots[0][0].draw();elapsed=perf_counter()-begin
-        window.hide();window.deleteLater();app.processEvents()
+        close_profile(window)
     return {'verified':True,'platform_plugin':app.platformName(),'seconds_startup':startup,'cold_open_seconds':cold,
             'warm_navigation_median_seconds':median(warm),'warm_navigation_max_seconds':max(warm),
             'seconds_render':elapsed,'peak_rss_bytes':peak_rss()}

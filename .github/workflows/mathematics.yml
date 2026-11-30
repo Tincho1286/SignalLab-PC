@@ -440,6 +440,8 @@ jobs:
           $python = '.\.venv\Scripts\python.exe'
           & $python -m pip install --only-binary=:all: -r requirements-lock.txt -r requirements-quality.txt
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $python -B -X utf8 tools/desktop_measurement.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           & $python -B tools/check_resource_limits.py --output work/distribution-audit/resources.json
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           & .\build_portable.ps1
@@ -469,6 +471,7 @@ jobs:
         run: |
           python -m venv .venv
           .venv/bin/python -m pip install --only-binary=:all: -r requirements-lock.txt -r requirements-quality.txt
+          .venv/bin/python -B -X utf8 tools/desktop_measurement.py
           .venv/bin/python -B tools/check_resource_limits.py --output work/distribution-audit/resources.json
           if [[ "$STATISTICAL_PHASE" != true ]]; then
             xvfb-run -a -s '-screen 0 4096x2304x24' .venv/bin/python -B tools/capture_candidate_ui.py --output work/distribution-audit/ui
@@ -505,7 +508,7 @@ jobs:
           fi
           exit "$status"
       - name: Measure Core on Windows
-        if: ${{ !cancelled() && (inputs.engineering_baseline || (inputs.phase_05 || inputs.phase_06 || inputs.phase_07 || inputs.phase_08)) && runner.os == 'Windows' }}
+        if: ${{ success() && (inputs.engineering_baseline || (inputs.phase_05 || inputs.phase_06 || inputs.phase_07 || inputs.phase_08)) && runner.os == 'Windows' }}
         shell: pwsh
         run: |
           & '.\.venv\Scripts\python.exe' -B -X utf8 tools/measure_core_hardening.py --output work/distribution-audit/core-performance.json
@@ -519,7 +522,7 @@ jobs:
         run: |
           & '.\.venv\Scripts\python.exe' -B -X utf8 tools/capture_candidate_ui.py --output work/distribution-audit/ui
       - name: Measure Core on Linux
-        if: ${{ !cancelled() && (inputs.engineering_baseline || (inputs.phase_05 || inputs.phase_06 || inputs.phase_07 || inputs.phase_08)) && runner.os == 'Linux' }}
+        if: ${{ success() && (inputs.engineering_baseline || (inputs.phase_05 || inputs.phase_06 || inputs.phase_07 || inputs.phase_08)) && runner.os == 'Linux' }}
         run: |
           .venv/bin/python -B -X utf8 tools/measure_core_hardening.py --output work/distribution-audit/core-performance.json
           .venv/bin/python -B -X utf8 tools/measure_scientific_campaign.py --output work/distribution-audit/scientific-campaign.json
