@@ -19,3 +19,7 @@ El nombre de catálogo, el grupo, las etiquetas y la descripción son propiedade
 ## D-09-05 · Regenerar el informe desde el catálogo
 
 La proyección del informe toma una instantánea del proyecto, reutiliza los resúmenes de cada motor y conserva los enlaces a las entradas. Matplotlib Agg genera los gráficos a partir de valores guardados. HTML sirve para lectura e impresión y JSON para intercambio con Python. Las vistas acotadas del informe indican su alcance y la sesión nativa conserva los datos completos. Jupyter queda como entorno externo para reproducir los recorridos. [Informe y notebook](SCIENTIFIC_REPORTS.md)
+
+## D-09-06 · Vincular la campaña nativa con el proyecto
+
+El catálogo de proyecto conserva la definición y una huella del prefijo ordenado de réplicas o corridas. El usuario selecciona el manifiesto explícitamente al reanudar. El motor verifica el prefijo dentro del candado de escritura y sigue desde el último elemento válido. El proyecto conserva el estado anterior como antecedente de la nueva corrida. Así puede comprobarse la continuidad con una carpeta trasladada sin cambiar los formatos de Monte Carlo y comunicaciones. [Campañas y puntos de control](PROJECT_CAMPAIGNS.md)

@@ -11,3 +11,9 @@ La secuencia esperada es el vector de coeficientes seguido por tres ceros. La en
 El informe de la corrida debe conservar las etapas, los parámetros en rad/muestra y las dependencias entre la señal, el filtro, las métricas y la reconstrucción.
 
 La verificación dirigida comprobó la DFT compleja, los coeficientes del filtro, las seis muestras, la energía, el reloj y la reapertura del proyecto con sus huellas. También rechazó un registro de 64 muestras/s para el filtro especificado a 32 muestras/s. La corrida guarda sus etapas y la especificación del FIR. Desde esa sesión se regenera el informe con valores, fórmulas, gráficos y procedencia. [Definición reutilizable](examples/filter-analysis.json) · [Notebook del recorrido](examples/proyecto-fir.ipynb)
+
+## J · Recuperar una campaña y continuar
+
+Se ejecuta una campaña Bernoulli con probabilidad nula y se interrumpe después de confirmar el primer bloque de cuatro réplicas de 20 observaciones. La carpeta inicial debe conservar exactamente cuatro réplicas. La reanudación completa las cuatro restantes con la misma semilla y deja intacto el primer bloque. El oráculo es cero eventos sobre 160 observaciones y una cota binomial superior bilateral de confianza del 95 % igual a `1 − 0.025^(1/160)`, con tolerancia absoluta de 2×10⁻¹⁴. Se comparan también las réplicas completas con una ejecución desde cero. Una carpeta con un prefijo más corto o distinto debe rechazarse antes de ejecutar otra réplica.
+
+Para comunicaciones se rescata un archivo de corrida ya cerrado justo antes de su inclusión en el catálogo. El barrido sin ruido, con reloj y sincronismo conocidos, debe medir BER y SER nulas. Tras adoptar la corrida ya escrita, el motor ejecuta únicamente los puntos faltantes. Se comparan parámetros, semillas, métricas y sincronización con una corrida completa y se conserva el SHA-256 de cada archivo previo.

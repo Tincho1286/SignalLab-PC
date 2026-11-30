@@ -63,6 +63,33 @@ def campaign_summary(report, *, directory=None):
         ],paragraphs=[row['pairing']]))
     return Summary('Simulación de Monte Carlo',sections)
 
+
+def project_campaign_summary(value):
+    report=value['report']
+    point=value['checkpoint']
+    if value['kind']=='monte_carlo':
+        summary=campaign_summary(report)
+    else:
+        summary=Summary('Barrido de comunicaciones',[Section('Campaña',rows=[
+            ('Estado','Completa' if value['complete'] else 'Interrumpida'),
+            ('Corridas verificadas',f"{point['completed']} de {value['planned']}"),
+        ],paragraphs=[report['scope']])])
+        for group in report['summaries']:
+            title=' · '.join(str(name)+' = '+number(setting) for name,setting in group['parameters'].items())
+            rows=[]
+            for name,metric in group['measurements'].items():
+                mean,interval=metric['mean'],metric['confidence']
+                units=' %' if name=='evm' else ''
+                rows.append((name.upper(),(number(mean)+units if mean is not None else 'Sin medición')+
+                             f" · {metric['valid']} válidas"))
+                if interval is not None:
+                    rows.append(('Intervalo de '+name.upper(),interval_text((interval['lower'],interval['upper']))+units))
+            summary.sections.append(Section(title,rows=rows))
+    summary.sections.append(Section('Punto de control',rows=[
+        ('SHA-256 de configuración',point['definition_sha256']),('SHA-256 de corridas verificadas',point['prefix_sha256']),
+    ]))
+    return summary
+
 OPERATIONS={
  'window_generation':'Generar ventana',
  'generate':'Crear una señal','measures':'Energía, potencia y RMS','shift':'Desplazar una secuencia','time_shift':'Desplazar una secuencia','reverse':'Invertir una secuencia','time_reversal':'Invertir una secuencia','scale':'Escalar amplitud','sum':'Suma de señales','parity':'Partes par e impar','even_odd_decomposition':'Partes par e impar','convolve':'Convolución lineal','linear_convolution':'Convolución lineal','circular':'Convolución circular','circular_convolution':'Convolución circular','correlate':'Correlación lineal','linear_cross_correlation':'Correlación lineal','correlation':'Correlación','continuous_convolve':'Convolución continua','continuous_convolution':'Convolución continua','continuous_correlation':'Correlación continua','continuous_time_transform':'Transformación temporal continua','dft':'DFT','DFT':'DFT','idft':'DFT inversa','IDFT':'DFT inversa',
@@ -198,6 +225,9 @@ def calculation_summary(value):
     if isinstance(value,dict) and value.get('operation')=='monte_carlo' and {
             'specification','status','replicas','scope','summaries','differences'}<=value.keys():
         return campaign_summary(value)
+    if isinstance(value,dict) and value.get('operation')=='project_campaign' and {
+            'kind','checkpoint','planned','complete','report'}<=value.keys():
+        return project_campaign_summary(value)
     if isinstance(value,dict) and value.get('request',{}).get('operation')=='ode':
         from .equation_checks import ode_summary
         return ode_summary(value['request'],value['result'])

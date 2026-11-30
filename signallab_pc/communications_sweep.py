@@ -1,7 +1,7 @@
 """Resumable communication campaigns built on transactional project archives."""
 
 import csv
-from dataclasses import asdict, dataclass, replace
+from dataclasses import asdict, dataclass, field, replace
 import io
 from itertools import product
 import math
@@ -38,6 +38,7 @@ _FORMAT = 'signallab-communications-sweep'
 _SCHEMA = 1
 _MAX_RUNS = 1024
 _EXTERNAL_ARCHIVE = 'external-sources.slproj'
+SWEEP_MANIFEST = 'campaign.json'
 _CHANNEL_AXIS = re.compile(r'channel\.[1-9][0-9]*(?:\.[a-z][a-z0-9_]*|\.[1-9][0-9]*)+')
 _CHANNEL_LABELS = {
     'delay_samples': 'Retardo (muestras)', 'gain_real': 'Ganancia real', 'gain_imag': 'Ganancia imaginaria',
@@ -168,6 +169,9 @@ class SweepResult:
     planned: int
     runs: tuple[dict, ...]
     external_digests: tuple[tuple[str, str], ...] = ()
+    definition: dict | None = field(default=None,repr=False,compare=False)
+    fingerprint: str | None = field(default=None,repr=False,compare=False)
+    executed: int = field(default=0,repr=False,compare=False)
 
     @property
     def complete(self):
@@ -366,20 +370,29 @@ def _verify_runs(folder, catalog, plan, ctx, external):
     return list(rows)
 
 
+def sweep_header(directory, execution: ExecutionContext | None = None):
+    """Read configuration and identity without loading run archives."""
+    ctx=execution or ExecutionContext()
+    catalog=_read_manifest(_safe_file(Path(directory).resolve(),SWEEP_MANIFEST),ctx)
+    return _decode_definition(catalog['definition']),catalog['settings_sha256']
+
+
 def load_sweep(directory, execution: ExecutionContext | None = None) -> SweepResult:
     ctx = execution or ExecutionContext()
     folder = Path(directory).resolve()
-    catalog = _read_manifest(_safe_file(folder, 'campaign.json'), ctx)
+    catalog = _read_manifest(_safe_file(folder, SWEEP_MANIFEST), ctx)
     spec = _decode_definition(catalog.get('definition'))
     external = _external_digests(catalog)
     _archived_bindings(folder, spec, external, ctx)
     plan = tuple(_plan(spec))
     rows = _verify_runs(folder, catalog, plan, ctx, external)
     ctx.checkpoint(100)
-    return SweepResult(folder, spec, len(plan), tuple(rows), tuple(external.items()))
+    return SweepResult(folder,spec,len(plan),tuple(rows),tuple(external.items()),
+                       catalog['definition'],catalog['settings_sha256'])
 
 
-def run_sweep(spec: SweepSpec, directory, execution: ExecutionContext | None = None, *, external=None) -> SweepResult:
+def run_sweep(spec: SweepSpec, directory, execution: ExecutionContext | None = None, *, external=None,
+              resume_checkpoint=None) -> SweepResult:
     """Resume only verified complete runs. Reconcile an archive committed before its catalog row."""
     if not isinstance(spec, SweepSpec):
         raise TypeError('Indicá una configuración de barrido.')
@@ -387,9 +400,10 @@ def run_sweep(spec: SweepSpec, directory, execution: ExecutionContext | None = N
     ctx.checkpoint(0)
     plan = tuple(_plan(spec))
     folder = Path(directory).resolve()
-    folder.mkdir(parents=True, exist_ok=True)
+    if resume_checkpoint is None:
+        folder.mkdir(parents=True, exist_ok=True)
     with _locked(folder), ctx.aggregate_progress() as ctx:
-        path = _safe_file(folder, 'campaign.json')
+        path = _safe_file(folder, SWEEP_MANIFEST)
         if path.exists():
             catalog = _read_manifest(path, ctx)
             fingerprints = _external_digests(catalog)
@@ -400,7 +414,11 @@ def run_sweep(spec: SweepSpec, directory, execution: ExecutionContext | None = N
                 raise ValueError('Las señales externas indicadas no coinciden con el catálogo.')
             bindings = _archived_bindings(folder, spec, fingerprints, ctx)
             rows = _verify_runs(folder, catalog, plan, ctx, fingerprints)
+            if resume_checkpoint is not None:
+                resume_checkpoint.verify(proof,rows,ctx.checkpoint)
         else:
+            if resume_checkpoint is not None:
+                raise ValueError('Falta el manifiesto del barrido que querés continuar.')
             bindings, fingerprints = _store_bindings(folder, spec, {} if external is None else dict(external), ctx)
             definition = _definition(spec, fingerprints)
             proof = settings_digest(definition)
@@ -408,6 +426,7 @@ def run_sweep(spec: SweepSpec, directory, execution: ExecutionContext | None = N
             catalog = {'format': _FORMAT, 'schema': _SCHEMA, 'definition': definition,
                        'settings_sha256': proof, 'runs': rows}
             write_json(path, catalog, before_commit=ctx.checkpoint, checkpoint=ctx.checkpoint)
+        executed=0
         for index in range(len(rows), len(plan)):
             ctx.checkpoint(index*100//len(plan))
             archive = _safe_file(folder, _filename(index))
@@ -417,13 +436,14 @@ def run_sweep(spec: SweepSpec, directory, execution: ExecutionContext | None = N
 
                 result = run_experiment(plan[index][1], external=bindings, execution=replace(ctx, progress=progress))
                 save_experiment(archive, result, ctx)
+                executed+=1
                 del result
             row, _ = _artifact_entry(folder, index, plan[index], ctx, fingerprints)
             replacement = [*rows, row]
             write_json(path, catalog | {'runs': replacement}, before_commit=ctx.checkpoint, checkpoint=ctx.checkpoint)
             rows = replacement
         ctx.checkpoint(100)
-    return SweepResult(folder, spec, len(plan), tuple(rows), tuple(fingerprints.items()))
+    return SweepResult(folder,spec,len(plan),tuple(rows),tuple(fingerprints.items()),catalog['definition'],proof,executed)
 
 
 def load_sweep_run(result: SweepResult, ordinal: int, execution: ExecutionContext | None = None):

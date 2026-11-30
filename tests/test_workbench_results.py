@@ -11,6 +11,31 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class WorkbenchResultContracts(DesktopSessionFixture):
+    def test_result_catalog_incorporates_and_resumes_a_verified_campaign(self):
+        from PySide6.QtWidgets import QFileDialog
+        from signallab_pc.monte_carlo import CAMPAIGN_MANIFEST
+        from test_project_campaign import event_spec, interrupt_campaign
+
+        window=self.window()
+        folder=self.path/'study'
+        interrupt_campaign(self,event_spec(),folder)
+        manifest=folder/CAMPAIGN_MANIFEST
+        results=next(menu.menu() for menu in window.menuBar().actions() if menu.text()=='Resultados')
+        open_action=next(action for action in results.actions() if action.text()=='Incorporar campaña…')
+        with (patch.object(QFileDialog,'getOpenFileName',return_value=(str(manifest),'')),
+              patch.object(window,'_run_view_operation',side_effect=lambda _label,work,accept:accept(work()))):
+            open_action.trigger()
+            key=window.result_browser.active_record['id']
+            self.assertIn('Campaña interrumpida',window.project_details.toPlainText())
+            window.prepare_selected_reuse()
+            resume,=window.reuse_actions
+            self.assertEqual(resume.text(),'Reanudar campaña…')
+            resume.trigger()
+        result=window.result_browser.active_record['id']
+        self.assertNotEqual(result,key)
+        self.assertIn('Se completaron todas las réplicas',window.project_details.toPlainText())
+        self.assertEqual(window.project.dependencies()[result],(key,))
+
     def test_saved_result_uses_existing_export_action_for_scientific_report(self):
         from PySide6.QtWidgets import QFileDialog
 

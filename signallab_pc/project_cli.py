@@ -7,6 +7,7 @@ from .cli_session import add_output_arguments, run_command, timeout_seconds
 from .comparison_application import ComparisonRequest, comparison_request, run_comparison, store_comparison
 from .input_files import read_json
 from .project_catalog import metadata_text, search_text
+from .project import Project
 from .workflow_application import MAX_DOCUMENT_BYTES, WorkflowDefinition, run_workflow, workflow_definition
 
 
@@ -87,6 +88,29 @@ def _report(args, context):
     return {'result_id':args.result_id,'records':len(document['records']),'output':str(args.output)}
 
 
+def _campaign(args, context):
+    from .project_campaign import prepare_campaign
+    if args.prior is not None and args.session is None:
+        raise ValueError('Al reanudar un registro indicá también el proyecto en --session.')
+    folder=args.manifest.parent.resolve()
+    if args.output.resolve().is_relative_to(folder):
+        raise ValueError('Guardá el proyecto fuera de la carpeta nativa de campaña.')
+    if args.csv is not None and (args.csv.resolve().is_relative_to(folder) or
+                                 any(path is not None and path.resolve()==args.csv.resolve()
+                                     for path in (args.session,args.output))):
+        raise ValueError('Guardá el CSV fuera de la campaña y en una ruta distinta de las sesiones.')
+    if args.session is None:
+        project,workspace=Project(),session.empty_workspace()
+    else:
+        project,workspace=session.load(args.session,checkpoint=context.checkpoint)
+    result=prepare_campaign(project,args.manifest,prior=args.prior,context=context)
+    if args.csv is not None:
+        result.export_csv(args.csv)
+    result.publish(project)
+    session.save(args.output,project,workspace,checkpoint=context.checkpoint)
+    return result.receipt()
+
+
 def main(argv):
     parser=ArgumentParser(prog='signallab-pc project',description='Inspección y ejecución reproducible de proyectos SignalLab.')
     commands=parser.add_subparsers(dest='command',required=True)
@@ -129,4 +153,11 @@ def main(argv):
     report.add_argument('--no-figures',action='store_true',help='Generar solo tablas, fórmulas y procedencia.')
     add_output_arguments(report)
     report.set_defaults(execute=_report)
+    campaign=commands.add_parser('campaign',help='Incorporar o reanudar una campaña guardada.')
+    campaign.add_argument('--manifest',type=Path,required=True,help='Manifiesto monte-carlo.json o campaign.json.')
+    campaign.add_argument('--session',type=Path,help='Proyecto anterior.')
+    campaign.add_argument('--resume-record',dest='prior',help='Identificador guardado que se quiere reanudar.')
+    campaign.add_argument('--csv',type=Path,help='Exportar las corridas o réplicas verificadas.')
+    add_output_arguments(campaign)
+    campaign.set_defaults(execute=_campaign)
     return run_command(parser,argv,None,'No se pudo completar la operación del proyecto')

@@ -1558,9 +1558,11 @@ class ToolboxWindow(SignalLabWindow):
         value=cached if cached is not None else self.project.get(record['id'])
         self.result_browser.set_value(value)
         from .cas_transfer import can_send
+        from .project_catalog import can_resume_campaign
         from .rf_storage import is_rf_data
         transferable=can_send(value)
-        workflow=isinstance(value,dict) and value.get('operation')=='project_workflow' and hasattr(self,'_run_view_operation')
+        workflow=hasattr(self,'_run_view_operation') and (
+            isinstance(value,dict) and value.get('operation')=='project_workflow' or can_resume_campaign(value))
         if hasattr(self,'cas_selection'):self.cas_selection.setEnabled(transferable)
         self.reuse_selection.setEnabled(workflow or transferable or is_rf_data(value) or isinstance(value,(Signal,Transfer,StateModel)) or self.result_browser.record_info[record['id']].get('expression',False))
         if cached is not None:return
@@ -1635,6 +1637,11 @@ class ToolboxWindow(SignalLabWindow):
         if isinstance(value,dict) and value.get('operation')=='project_workflow' and hasattr(self,'_run_view_operation'):
             from .workflow_desktop import open_workflow
             self.reuse_actions.append(self.reuse_menu.addAction('Repetir flujo…',lambda:open_workflow(self,key)))
+            return
+        from .project_catalog import can_resume_campaign
+        if hasattr(self,'_run_view_operation') and can_resume_campaign(value):
+            from .campaign_desktop import open_campaign
+            self.reuse_actions.append(self.reuse_menu.addAction('Reanudar campaña…',lambda:open_campaign(self,key)))
             return
         from .rf_storage import is_rf_data
         if is_rf_data(value):

@@ -203,6 +203,8 @@ class WorkbenchWindow(ToolboxWindow):
         results=self.menuBar().addMenu('Resultados');results.addAction('Comparar resultados…',lambda:open_comparison(self))
         from .workflow_desktop import open_workflow
         results.addAction('Ejecutar flujo…',lambda:open_workflow(self))
+        from .campaign_desktop import open_campaign
+        results.addAction('Incorporar campaña…',lambda:open_campaign(self))
         tools=self.menuBar().addMenu('Herramientas');tools.addAction('Calculadora CAS',self.open_cas,'Ctrl+Shift+C');tools.addSeparator()
         for area,title,_,_ in AREAS:
             menu=tools.addMenu(title);menu.addAction('Ver herramientas',lambda checked=False,value=area:self.show_area(value));menu.addSeparator()
