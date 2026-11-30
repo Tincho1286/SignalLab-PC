@@ -114,7 +114,7 @@ def cancellation():
 
     def started(*args, **kwargs):
         process = real_popen(*args, **kwargs)
-        child.append((process, Path(kwargs['cwd'])))
+        child.append((process, Path(args[0][-2]).parent))
         timer.start()
         return process
 
@@ -148,6 +148,7 @@ def main():
     if args.output is None:
         parser.error('Specify --output.')
     env = os.environ | {'OPENBLAS_NUM_THREADS':'1', 'OMP_NUM_THREADS':'1'}
+    cancelled = cancellation()
     rows = []
     for name, sizes in (('dft',(16384,262144)), ('dtft',(1024,8192)),
                         ('resample',(16384,262144))):
@@ -157,7 +158,7 @@ def main():
             rows.append(json.loads(run))
     report = dict(platform=platform.platform(), python=platform.python_version(),
                   commit=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
-                  budget=boundaries(), cancellation=cancellation(), numeric=rows)
+                  budget=boundaries(), cancellation=cancelled, numeric=rows)
     args.output.parent.mkdir(parents=True,exist_ok=True)
     args.output.write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8')
 

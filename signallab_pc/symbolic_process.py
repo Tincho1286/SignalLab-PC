@@ -3,17 +3,36 @@ import json
 import subprocess
 import sys
 import tempfile
+from contextlib import contextmanager
 from pathlib import Path
+from time import sleep
 from .jobs import checkpoint
 
 
+@contextmanager
+def _request_directory():
+    directory = tempfile.TemporaryDirectory(prefix='signallab-cas-')
+    try:
+        yield Path(directory.name)
+    finally:
+        for delay in (.025, .05, .1, .2, .4, 0):
+            try:
+                directory.cleanup()
+                break
+            except PermissionError as error:
+                if not delay or getattr(error, 'winerror', None) not in (5, 32, 33):
+                    raise
+                sleep(delay)
+
+
 def run_request(request):
-    with tempfile.TemporaryDirectory(prefix="signallab-cas-") as directory:
-        source=Path(directory)/"request.json"; destination=Path(directory)/"result.json"
+    checkpoint()
+    with _request_directory() as directory:
+        source=directory/"request.json"; destination=directory/"result.json"
         source.write_text(json.dumps(request),encoding="utf-8")
         entry=[sys.executable] if getattr(sys,"frozen",False) else [sys.executable,str(Path(__file__).resolve().parent.parent/"main.py")]
         command=entry+["--symbolic-job",str(source),str(destination)]
-        process=subprocess.Popen(command, cwd=directory, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+        process=subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                                  stderr=subprocess.DEVNULL, creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0))
         try:
             while process.poll() is None:
