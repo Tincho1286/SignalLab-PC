@@ -1,8 +1,7 @@
 """Keep result views visible as buttons that wrap in narrow workspaces."""
 from PySide6.QtCore import QObject,QEvent,QTimer,Qt
 from PySide6.QtWidgets import (
-    QApplication, QBoxLayout, QToolButton,
-    QVBoxLayout, QWidget,
+    QApplication, QBoxLayout, QSizePolicy, QToolButton, QWidget,
 )
 from .wrapping_row import WrappingRow
 
@@ -11,19 +10,17 @@ class ResultSelector(QObject):
     def __init__(self,tabs,layout):
         super().__init__(tabs)
         self.tabs = tabs
-        self.container = QWidget(tabs.parentWidget())
-        controls = QVBoxLayout(self.container)
-        controls.setContentsMargins(0, 0, 0, 0)
-        controls.setSpacing(0)
         self.row = WrappingRow()
         self.row.setObjectName('resultViews')
         self.row.setAccessibleName('Vistas disponibles del resultado')
-        controls.addWidget(self.row)
+        policy=QSizePolicy(QSizePolicy.Policy.Expanding,QSizePolicy.Policy.Minimum)
+        policy.setHeightForWidth(True)
+        self.row.setSizePolicy(policy)
         self.signature = None
         self.structure = None
         self.buttons = {}
         self.pending = False
-        layout.insertWidget(layout.indexOf(tabs), self.container)
+        layout.insertWidget(layout.indexOf(tabs), self.row)
         # A hidden native tab bar does not request a new layout for every
         # visibility change. Observe the public operations used by tools too.
         for name in ('setTabVisible','setTabEnabled','setTabText','addTab','insertTab','removeTab'):
@@ -60,7 +57,7 @@ class ResultSelector(QObject):
         for index,(title,shown,enabled,selected) in enumerate(snapshot):
             if not shown:continue
             button=self.buttons[index];button.setChecked(selected);button.setEnabled(enabled);button.setToolTip(tabs.tabToolTip(index) or title)
-        self.container.setVisible(not tabs.isHidden() and len(self.buttons) > 1)
+        self.row.setVisible(not tabs.isHidden() and len(self.buttons) > 1)
         self.row.reserve_rows()
 
     def select(self,index):

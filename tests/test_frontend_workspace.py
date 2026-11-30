@@ -217,7 +217,7 @@ class Frontend(unittest.TestCase):
         selector.buttons[1].click()
         self.assertEqual(tabs.currentIndex(), 1)
         self.assertEqual(clicked, [2, 1])
-        tabs.hide();self.settle();self.assertTrue(selector.container.isHidden())
+        tabs.hide();self.settle();self.assertTrue(selector.row.isHidden())
         tabs.show();parent.resize(wide,500);self.settle();self.assertTrue(selector.row.isVisible())
         selected=selector.buttons[0];parent.activateWindow();selected.setFocus();QTest.keyClick(selected,Qt.Key.Key_Space);self.settle();self.assertIs(selector.buttons[0],selected);self.assertIs(self.app.focusWidget(),selected)
     def test_action_dock_tracks_the_selected_result_without_losing_commands(self):
