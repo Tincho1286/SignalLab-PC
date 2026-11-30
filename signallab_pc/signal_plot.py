@@ -2,6 +2,24 @@
 import numpy as np
 from .signal_semantics import is_discrete_plot
 
+
+def plot_indices(values, budget=60000):
+    """Reduce visual density while retaining real, imaginary and modulus extrema."""
+    count=values.size
+    if count<=budget:
+        return np.arange(count,dtype=np.int64)
+    blocks=max(1,(budget-2)//6)
+    width=(count+blocks-1)//blocks
+    chosen=[0,count-1]
+    for start in range(0,count,width):
+        segment=values[start:start+width]
+        with np.errstate(over='ignore'):
+            magnitude=np.hypot(segment.real,segment.imag)
+        for component in (segment.real,segment.imag,magnitude):
+            chosen.extend((start+int(np.argmin(component)),start+int(np.argmax(component))))
+    return np.unique(np.asarray(chosen,dtype=np.int64))
+
+
 def vertical_axis_name(axis):
     text = axis.get_ylabel()
     original, rendered = getattr(axis.yaxis.label, '_signallab_axis_text', (text, text))

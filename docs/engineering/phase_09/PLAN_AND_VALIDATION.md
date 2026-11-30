@@ -17,8 +17,8 @@ Los umbrales y universos de Fase 08 se conservan. Antes de la matriz final se a�
 | WP-10 · Comparación | Mismo comparador en escritorio, Python y CLI para pares compatibles. Intersección de muestras sin interpolación implícita. Comparar diferencias con referencias independientes y preservar las condiciones de los modelos. | Señales y transferencias integradas. Falta comparación de otras representaciones y variantes. |
 | WP-11 · API | API documentada e invocable sin Qt para proyecto, operaciones, flujos, experimentos y exportación. Mantener las firmas existentes. | Pendiente. |
 | WP-12 · CLI | Solicitudes y recibos JSON, códigos de salida, inspección, validación, ejecución, exportación y reanudación aplicables. Paridad verificable y compatibilidad con comandos previos. | Pendiente. |
-| WP-13 · Notebooks | Ejemplo externo reproducible que calcula, grafica, compara, guarda y reproduce sin iniciar Qt. | Pendiente. |
-| WP-14 · Informes | Informe regenerable a partir de entradas y registros con versiones, ecuaciones, datos, gráficos, métricas y procedencia según la operación. | Pendiente. |
+| WP-13 · Notebooks | Ejemplo externo reproducible que calcula, grafica, compara, guarda y reproduce sin iniciar Qt. | Notebook FIR y Monte Carlo elaborado y ejecutado como Python headless. |
+| WP-14 · Informes | Informe regenerable a partir de entradas y registros con versiones, ecuaciones, datos, gráficos, métricas y procedencia según la operación. | HTML y JSON con procedencia, tablas y gráficos del catálogo. Falta contrastar las fichas de los demás demostradores. |
 | WP-15 · Formatos | Verificar intercambio CSV, JSON, NumPy, MAT confiable, Touchstone y formatos nativos. Documentar pérdida de metadatos y restricciones con casos de ida y vuelta. | Pendiente. |
 | WP-16 · Almacenamiento | Reabrir proyecto multidisciplinario, verificar relaciones y metadatos. Probar corrupción, interrupción del guardado y recuperación sin cambiar los formatos históricos. | Pendiente. |
 | WP-17 · Workbench | Recorridos de proyecto, resultados, CAS, cálculo y reutilización accesibles en las áreas actuales. Pruebas funcionales y evidencia de respuesta en ambas plataformas. | Pendiente. |
@@ -51,3 +51,9 @@ En Windows con Qt `offscreen` aprobaron 36 casos de `test_project_catalog`, `tes
 ## Flujo FIR y medición
 
 El primer tramo del demostrador A reutiliza las fronteras de diseño y aplicación FIR y verifica por separado los coeficientes, la convolución, la energía, la reconstrucción y el rechazo por reloj incompatible. Pasaron 16 pruebas dirigidas de flujos, comparación y catálogo, incluida la reproducción desde Resultados en Windows con Qt `offscreen`. Aprobó `tools/check_static.py`. [Oráculo y criterios del recorrido A](DEMONSTRATORS.md)
+
+## Informes regenerables y ejecución externa
+
+`test_project_reporting` compara el informe estructurado antes y después de reabrir un SLPROJ. Comprueba fórmulas, unidades, vínculos, PNG generados desde muestras, cancelación de una escritura y escape de texto importado. La prueba ejecuta el comando de exportación con Qt bloqueado. Las celdas del notebook se ejecutan en Python con Agg, prueban la convolución contra los coeficientes analíticos, verifican el informe de Monte Carlo y reabren un proyecto que conserva ambas disciplinas. La prueba de escritorio exporta desde la acción **Exportar resultado**. Aprobaron 30 casos dirigidos de informes, flujos, catálogo y Resultados en Windows, además de `tools/check_static.py`. [Informe y notebook](SCIENTIFIC_REPORTS.md)
+
+El resumen compartido de Monte Carlo conserva la presentación y el manejo de campañas interrumpidas del escritorio. Aprobaron los 19 casos de `test_monte_carlo` y `test_monte_carlo_desktop`.

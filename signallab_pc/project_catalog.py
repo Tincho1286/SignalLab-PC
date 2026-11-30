@@ -77,6 +77,8 @@ def result_status(data):
         return ('approximate' if common else 'incomplete'),()
     if operation=='bootstrap' and {'estimate','standard_error','replicate_estimates','input_hashes'}<=data.keys():
         return 'estimated',()
+    if operation=='monte_carlo' and {'specification','settings_sha256','summaries'}<=data.keys():
+        return ('incomplete' if data.get('status')=='incomplete' else 'estimated'),()
     if data.get('format')=='signallab-communications' and kind=='experiment':
         report=data.get('report')
         if isinstance(report,dict):

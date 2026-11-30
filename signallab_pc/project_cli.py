@@ -78,6 +78,15 @@ def _remove(args, context):
     return {'removed_id':args.result_id}
 
 
+def _report(args, context):
+    from .project_reporting import export_report
+    if args.session.resolve()==args.output.resolve():
+        raise ValueError('El informe y el proyecto de origen requieren rutas distintas.')
+    project,_=session.load(args.session,checkpoint=context.checkpoint)
+    document=export_report(project,args.result_id,args.output,context=context,figures=not args.no_figures)
+    return {'result_id':args.result_id,'records':len(document['records']),'output':str(args.output)}
+
+
 def main(argv):
     parser=ArgumentParser(prog='signallab-pc project',description='Inspección y ejecución reproducible de proyectos SignalLab.')
     commands=parser.add_subparsers(dest='command',required=True)
@@ -114,4 +123,10 @@ def main(argv):
     remove.add_argument('--record',dest='result_id',required=True)
     add_output_arguments(remove)
     remove.set_defaults(execute=_remove)
+    report=commands.add_parser('report',help='Regenerar un informe científico en HTML o JSON.')
+    report.add_argument('--session',type=Path,required=True)
+    report.add_argument('--record',dest='result_id',required=True)
+    report.add_argument('--no-figures',action='store_true',help='Generar solo tablas, fórmulas y procedencia.')
+    add_output_arguments(report)
+    report.set_defaults(execute=_report)
     return run_command(parser,argv,None,'No se pudo completar la operación del proyecto')

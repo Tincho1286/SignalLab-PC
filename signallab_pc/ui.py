@@ -532,18 +532,8 @@ class SignalLabWindow(QMainWindow):
 
     @staticmethod
     def _plot_indices(values, budget=60000):
-        count = values.size
-        if count <= budget:
-            return np.arange(count, dtype=np.int64)
-        block = int(np.ceil(count / (budget // 6)))
-        chosen = [0,count-1]
-        for start in range(0, count, block):
-            stop = min(start + block, count)
-            segment = values[start:stop]
-            chosen.extend((start + int(np.argmin(segment.real)), start + int(np.argmax(segment.real)),
-                           start + int(np.argmin(segment.imag)), start + int(np.argmax(segment.imag)),
-                           start + int(np.argmin(abs(segment))), start + int(np.argmax(abs(segment)))))
-        return np.unique(np.asarray(chosen, dtype=np.int64))
+        from .signal_plot import plot_indices
+        return plot_indices(values,budget)
 
     def _render_plot(self):
         if self.signal is None: return

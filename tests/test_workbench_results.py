@@ -11,6 +11,20 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class WorkbenchResultContracts(DesktopSessionFixture):
+    def test_saved_result_uses_existing_export_action_for_scientific_report(self):
+        from PySide6.QtWidgets import QFileDialog
+
+        window=self.window()
+        key=window.project.add(Signal([1,2j],-1))
+        window.focus_result(key)
+        path=self.path/'scientific-result'
+        with (patch.object(QFileDialog,'getSaveFileName',return_value=(str(path),'Informe científico (*.html)')),
+              patch.object(window,'_run_view_operation',side_effect=lambda _label,work,accept:accept(work()))):
+            window.export_selection_button.click()
+        markup=path.with_suffix('.html').read_text(encoding='utf-8')
+        self.assertIn('data:image/png;base64,',markup)
+        self.assertIn(key,markup)
+
     def test_catalog_search_and_archive_preserve_links_and_active_inputs(self):
         from signallab_pc.project_picker import ProjectPicker
 

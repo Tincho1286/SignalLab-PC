@@ -34,6 +34,35 @@ def number(value):
     if not z.real:return format(z.imag,'.12g')+'i'
     return format(z.real,'.12g')+(' + ' if z.imag>=0 else ' − ')+format(abs(z.imag),'.12g')+'i'
 
+
+def interval_text(bounds):
+    if bounds is None or any(value is None for value in bounds):
+        return 'Indeterminado'
+    return '['+', '.join(number(value) for value in bounds)+']'
+
+
+def campaign_summary(report, *, directory=None):
+    status={'incomplete':'Campaña interrumpida','max_replicas':'Se completaron todas las réplicas',
+            'target_precision':'Se alcanzó el semiancho objetivo'}
+    rows=[('Estado',status[report['status']]),('Réplicas verificadas',str(report['replicas'])),
+          ('Semilla maestra',str(report['specification']['seed']))]
+    if directory is not None:
+        rows.append(('Carpeta',str(directory)))
+    sections=[Section('Campaña',rows=rows,paragraphs=[report['scope']])]
+    for row in report['summaries']:
+        entries=[('Estimación',number(row['value'])),('Intervalo',interval_text(row['interval']))]
+        if row['theory']['value'] is not None:
+            entries.append(('Referencia del modelo',number(row['theory']['value'])))
+        if 'successes' in row:
+            entries.append(('Eventos observados',f"{row['successes']} de {row['trials']} · "+row['evidence']))
+        sections.append(Section(row['scenario'],rows=entries))
+    for row in report['differences']:
+        sections.append(Section(row['second']+' − '+row['first'],rows=[
+            ('Diferencia estimada',number(row['value']) if row['value'] is not None else 'Fuera de rango'),
+            ('Intervalo para la diferencia',interval_text(row['interval'])),
+        ],paragraphs=[row['pairing']]))
+    return Summary('Simulación de Monte Carlo',sections)
+
 OPERATIONS={
  'window_generation':'Generar ventana',
  'generate':'Crear una señal','measures':'Energía, potencia y RMS','shift':'Desplazar una secuencia','time_shift':'Desplazar una secuencia','reverse':'Invertir una secuencia','time_reversal':'Invertir una secuencia','scale':'Escalar amplitud','sum':'Suma de señales','parity':'Partes par e impar','even_odd_decomposition':'Partes par e impar','convolve':'Convolución lineal','linear_convolution':'Convolución lineal','circular':'Convolución circular','circular_convolution':'Convolución circular','correlate':'Correlación lineal','linear_cross_correlation':'Correlación lineal','correlation':'Correlación','continuous_convolve':'Convolución continua','continuous_convolution':'Convolución continua','continuous_correlation':'Correlación continua','continuous_time_transform':'Transformación temporal continua','dft':'DFT','DFT':'DFT','idft':'DFT inversa','IDFT':'DFT inversa',
@@ -166,6 +195,9 @@ def calculation_summary(value):
     if isinstance(value,dict) and value.get('operation')=='result_comparison':
         from .comparison_core import summary
         return summary(value)
+    if isinstance(value,dict) and value.get('operation')=='monte_carlo' and {
+            'specification','status','replicas','scope','summaries','differences'}<=value.keys():
+        return campaign_summary(value)
     if isinstance(value,dict) and value.get('request',{}).get('operation')=='ode':
         from .equation_checks import ode_summary
         return ode_summary(value['request'],value['result'])

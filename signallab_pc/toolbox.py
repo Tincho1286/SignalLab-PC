@@ -1697,23 +1697,33 @@ class ToolboxWindow(SignalLabWindow):
         from pathlib import Path
         records=self.visible_records;index=self.project_list.currentRow()
         if not 0<=index<len(records):return
-        record=records[index];value=self.project.get(record['id'])
+        record=records[index]
         bundle = 'Resultado con dependencias (*.json)'
-        if isinstance(value,Signal):
-            formats = 'Señal SignalLab (*.json);;Tabla CSV (*.csv);;' + bundle
-        elif isinstance(value,Transfer):
-            formats = 'Sistema SignalLab (*.json);;' + bundle
+        report = 'Informe científico (*.html)'
+        if record['kind']=='signal':
+            formats = 'Señal SignalLab (*.json);;Tabla CSV (*.csv);;' + bundle + ';;' + report
+        elif record['kind']=='system':
+            formats = 'Sistema SignalLab (*.json);;' + bundle + ';;' + report
         else:
-            formats = bundle
+            formats = bundle + ';;' + report
         path,selected=QFileDialog.getSaveFileName(self,'Exportar resultado seleccionado','resultado',formats)
         if not path:return
+        if selected==report:
+            from .project_reporting import export_report
+            if Path(path).suffix.lower()!='.html':path+='.html'
+            snapshot=self.project.snapshot()
+            runner=getattr(self,'_run_view_operation',self._run_operation)
+            return runner('Preparando informe científico…',
+                          lambda:export_report(snapshot,record['id'],path),
+                          lambda _:self.statusBar().showMessage('Informe exportado a '+path))
         if not Path(path).suffix:path+=('.csv' if 'CSV' in selected else '.json')
         try:
             if selected == bundle:
                 self.project.export_record(record['id'],path)
-            elif isinstance(value,Signal):(save_csv if Path(path).suffix.lower()=='.csv' else save_json)(value,path)
-            elif isinstance(value,Transfer):
-                write_json(path,value.to_document())
+            elif record['kind']=='signal':
+                (save_csv if Path(path).suffix.lower()=='.csv' else save_json)(self.project.get(record['id']),path)
+            elif record['kind']=='system':
+                write_json(path,self.project.get(record['id']).to_document())
             else:
                 self.project.export_record(record['id'],path)
             self.statusBar().showMessage('Resultado exportado: '+path)

@@ -15,3 +15,7 @@ La definición secuencial depende de nombres y almacena por separado la asignaci
 ## D-09-04 · Mantener la organización en la cabecera del registro
 
 El nombre de catálogo, el grupo, las etiquetas y la descripción son propiedades editables del registro. El objeto científico y sus huellas permanecen asociados al mismo identificador. El esquema existente de proyecto admite estos campos opcionales. Archivar en el escritorio permite restaurar el registro y conserva el acceso por dependencias. La eliminación comprobada genera una copia desde una sesión guardada y verifica también sus borradores. [Organización y limpieza del catálogo](PROJECT_CATALOG.md)
+
+## D-09-05 · Regenerar el informe desde el catálogo
+
+La proyección del informe toma una instantánea del proyecto, reutiliza los resúmenes de cada motor y conserva los enlaces a las entradas. Matplotlib Agg genera los gráficos a partir de valores guardados. HTML sirve para lectura e impresión y JSON para intercambio con Python. Las vistas acotadas del informe indican su alcance y la sesión nativa conserva los datos completos. Jupyter queda como entorno externo para reproducir los recorridos. [Informe y notebook](SCIENTIFIC_REPORTS.md)
