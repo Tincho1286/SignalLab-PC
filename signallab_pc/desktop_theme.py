@@ -167,4 +167,4 @@ QPlainTextEdit#casInput {{font-family:'Consolas';font-size:11pt;}}
 QToolBar#casToolbar {{spacing:0;padding:2px;}}
 QToolBar#casToolbar QToolButton {{padding:3px 3px;}}
 '''
-    return colorize(_DESKTOP_TEMPLATE)+controls+frontend_stylesheet()+colorize(stylesheet())
+    return colorize(_DESKTOP_TEMPLATE+controls)+frontend_stylesheet()+colorize(stylesheet())
