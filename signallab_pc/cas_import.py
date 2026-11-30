@@ -93,8 +93,9 @@ def _value(data,notices):
 
 
 def import_result(request):
-    state=copy.deepcopy(request.get('state') or empty_state());cell=int(request['cell']);notices=[]
+    state=copy.deepcopy(request.get('state') or empty_state());cell=int(request['cell'])
     data=dict(request['payload'])
+    notices=list(data.get('conditions',()))
     value=_value(data,notices);encoded=encode(value);restore(encoded)
     state['results'][str(cell)]=encoded;state['ans']=cell
     expression=sp.sstr(value) if isinstance(value,sp.Expr) else None
@@ -109,6 +110,6 @@ def import_result(request):
     plain,view,presentation_notices=present_result(value);notices.extend(presentation_notices)
     return {**context,'state':state,'encoded_value':encoded,'text':plain,'presentation':view,
             'result_status':status,'result_qualifiers':qualifiers,
-            'expression':expression,'symbols':sorted(str(v) for v in value.free_symbols) if isinstance(value,sp.Basic) else [],
+            'expression':expression,'symbols':sorted(str(v) for v in value.free_symbols) if isinstance(value,(sp.Basic,sp.MatrixBase)) else [],
             'provenance':copy.deepcopy(request['payload'].get('provenance')),'notices':list(dict.fromkeys(notices)),'assumptions':descriptions(calculator.assumptions),'variables':[(k,str(v)) for k,v in calculator.variables.items()],
             'functions':[(name+'('+', '.join(params)+')',str(body)) for name,(params,body) in calculator.functions.items()]}

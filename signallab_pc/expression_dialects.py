@@ -2,7 +2,7 @@
 import ast
 
 
-def translate(source, *, symbolic):
+def translate(source, *, symbolic, keep_piecewise=False):
     from .math_source import normalize
     from .resources import ensure_working_set
     tree=ast.parse(normalize(source),mode='eval')
@@ -27,7 +27,7 @@ def translate(source, *, symbolic):
             name=node.func.id.lower()
             if symbolic and name=='where' and len(node.args)==3:
                 return piecewise(*node.args)
-            if not symbolic and name=='piecewise':
+            if not symbolic and name=='piecewise' and not keep_piecewise:
                 result=ast.Name(id='nan',ctx=ast.Load())
                 for pair in reversed(node.args):
                     if not isinstance(pair,ast.Tuple) or len(pair.elts)!=2:raise ValueError('Cada tramo necesita valor y condición.')
@@ -48,5 +48,5 @@ def translate(source, *, symbolic):
     return ast.unparse(Converter().visit(tree))
 
 
-def to_numeric(source):return translate(source,symbolic=False)
+def to_numeric(source, *, keep_piecewise=False):return translate(source,symbolic=False,keep_piecewise=keep_piecewise)
 def to_symbolic(source):return translate(source,symbolic=True)

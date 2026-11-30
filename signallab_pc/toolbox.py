@@ -1654,6 +1654,13 @@ class ToolboxWindow(SignalLabWindow):
             return
         from .tool_catalog import compact_destinations,AREA_BY_ID,destination_label
         items=[item for entries in MENUS.values() for item in entries]
+        from .result_expressions import numerical_cas_destinations
+        targets=numerical_cas_destinations(value.get('cas_answer')) if isinstance(value,dict) else ()
+        if targets and hasattr(self,'_run_view_operation'):
+            from .cas_numerical_desktop import open_numeric_source
+            for label,destination in targets:
+                self.reuse_actions.append(self.reuse_menu.addAction(label,
+                    lambda checked=False,target=destination:open_numeric_source(self,key,target)))
         expression=self.project.expression(key)
         if expression is not None:
             from .result_expressions import expression_destinations,send_expression

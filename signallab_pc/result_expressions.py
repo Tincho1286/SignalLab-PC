@@ -80,6 +80,24 @@ def signal_source(source):
     return to_numeric(source)
 
 
+def numerical_cas_destinations(answer):
+    if not isinstance(answer,dict) or not answer.get('encoded_value') or answer.get('result_status') in (
+            'pending','unevaluated','undefined','extended'):
+        return ()
+    presentation=answer.get('presentation')
+    symbols=set(answer.get('symbols',())) | set(answer.get('domain_symbols',()))
+    if isinstance(presentation,dict) and presentation.get('kind')=='matrix':
+        return () if symbols else (('Álgebra lineal · matriz A','matrix_a'),('Álgebra lineal · lado derecho B','matrix_b'))
+    if (len(symbols)>1 or symbols.intersection(('s','z','n','k')) or answer.get('coordinate_variable') in ('s','z','n','k')
+            or answer.get('frequency_units')=='incompatible' or answer.get('system_context')):
+        return ()
+    if answer.get('expression'):
+        return (('Derivación numérica','differentiate'),('Integración numérica','integrate'),
+                ('Búsqueda de raíces','root'))
+    if str(answer['encoded_value']).startswith('Equality('):
+        return (('Búsqueda de raíces','root'),)
+    return ()
+
 def frequency_validity(record):
     if not isinstance(record,dict):return 'True'
     result=record.get('cas_answer') or record.get('result',{})

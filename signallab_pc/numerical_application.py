@@ -343,10 +343,11 @@ def run_numerical(request, *, context=None):
         return NumericalExecution(result,document,encoded_digest('calculation',document,ctx.checkpoint))
 
 
-def store_numerical(project, execution, *, context=None, tool=None):
+def store_numerical(project, execution, *, context=None, tool=None, source_proofs=()):
     ctx = context if context is not None else ExecutionContext()
+    sources=dict(source_proofs)
     with project.stage_records(before_commit=ctx.checkpoint) as staged:
         title='Interpolación y ajuste' if execution.document['request']['operation']=='interpolate' else 'Método numérico'
         return staged.add(execution.document,title=title,
-                          operation=execution.document['request']['operation'],tool=tool,
-                          verification=(execution.digest,(),ctx.checkpoint))
+                          operation=execution.document['request']['operation'],tool=tool,parents=sources,
+                          verification=(execution.digest,tuple(sources.values()),ctx.checkpoint))

@@ -23,3 +23,7 @@ La proyección del informe toma una instantánea del proyecto, reutiliza los res
 ## D-09-06 · Vincular la campaña nativa con el proyecto
 
 El catálogo de proyecto conserva la definición y una huella del prefijo ordenado de réplicas o corridas. El usuario selecciona el manifiesto explícitamente al reanudar. El motor verifica el prefijo dentro del candado de escritura y sigue desde el último elemento válido. El proyecto conserva el estado anterior como antecedente de la nueva corrida. Así puede comprobarse la continuidad con una carpeta trasladada sin cambiar los formatos de Monte Carlo y comunicaciones. [Campañas y puntos de control](PROJECT_CAMPAIGNS.md)
+
+## D-09-07 · Aplicar el dominio al pasar del CAS a cálculo numérico
+
+La conversión valida la expresión o matriz en el proceso simbólico aislado. La solicitud conserva la coordenada original, sus unidades y el dominio cuando el motor numérico puede aplicarlo. Los extremos se proyectan hacia el interior del dominio cuando hace falta redondearlos. El cálculo aplica la condición a cada evaluación del motor. La procedencia se verifica al incorporar el resultado al proyecto y el retorno al CAS conserva la aproximación. [Intercambio científico](CAS_NUMERICAL.md)

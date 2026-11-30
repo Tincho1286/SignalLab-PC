@@ -98,6 +98,8 @@ def result_status(data):
         if isinstance(converged,dict) and converged.get('dtype')=='bool':
             flags=converged.get('values',[])
             converged=bool(flags) and all(flag is True for flag in flags)
+        if kind=='numerical-method' and isinstance(request:=data.get('request'),dict) and request.get('operation')=='integrate':
+            converged=result.get('value') is not None
         return ('incomplete' if converged is False else 'approximate'),()
     if isinstance(result,dict):
         if result.get('convergence_empty') is True:

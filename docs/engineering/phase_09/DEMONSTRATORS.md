@@ -12,6 +12,12 @@ El informe de la corrida debe conservar las etapas, los parámetros en rad/muest
 
 La verificación dirigida comprobó la DFT compleja, los coeficientes del filtro, las seis muestras, la energía, el reloj y la reapertura del proyecto con sus huellas. También rechazó un registro de 64 muestras/s para el filtro especificado a 32 muestras/s. La corrida guarda sus etapas y la especificación del FIR. Desde esa sesión se regenera el informe con valores, fórmulas, gráficos y procedencia. [Definición reutilizable](examples/filter-analysis.json) · [Notebook del recorrido](examples/proyecto-fir.ipynb)
 
+## F · CAS, cálculo numérico y retorno al CAS
+
+Se simplifica `sqrt(x^2)` con el supuesto `x > 0` en el CAS. La expresión resultante se integra numéricamente sobre [1, 2]. La primitiva independiente es `x²/2` y el resultado esperado es 1.5, con error absoluto ≤2×10⁻¹⁴. Una solicitud que incluya valores negativos debe rechazarse antes de calcular. El resultado vuelve al CAS con su origen aproximado y el proyecto conserva los vínculos a la expresión y su condición.
+
+El caso matricial usa `A = [[2, 1], [1, 2]]` y `B = [[5], [4]]`, preparados en CAS. La solución de referencia es `[[2], [1]]`, comprobable por sustitución, con error absoluto ≤2×10⁻¹⁴. Una matriz con parámetros libres queda en CAS hasta que todos sus valores estén definidos.
+
 ## J · Recuperar una campaña y continuar
 
 Se ejecuta una campaña Bernoulli con probabilidad nula y se interrumpe después de confirmar el primer bloque de cuatro réplicas de 20 observaciones. La carpeta inicial debe conservar exactamente cuatro réplicas. La reanudación completa las cuatro restantes con la misma semilla y deja intacto el primer bloque. El oráculo es cero eventos sobre 160 observaciones y una cota binomial superior bilateral de confianza del 95 % igual a `1 − 0.025^(1/160)`, con tolerancia absoluta de 2×10⁻¹⁴. Se comparan también las réplicas completas con una ejecución desde cero. Una carpeta con un prefijo más corto o distinto debe rechazarse antes de ejecutar otra réplica.

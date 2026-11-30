@@ -587,6 +587,8 @@ def calculate(request):
     expression=None;symbols=[]
     if isinstance(value,sp.Expr) and not isinstance(value,sp.MatrixExpr):
         symbols=sorted(str(v) for v in value.free_symbols);expression=sp.sstr(value)
+    elif isinstance(value,(sp.MatrixBase,sp.Equality)):
+        symbols=sorted(str(v) for v in value.free_symbols)
     return {**context,'state':state,'text':plain,'presentation':view,'notices':notice,'expression':expression,'symbols':symbols,
         'result_status':result_status,'result_qualifiers':qualifiers,
         'assumptions':assumption_rows,

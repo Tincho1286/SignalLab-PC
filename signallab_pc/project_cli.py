@@ -111,6 +111,38 @@ def _campaign(args, context):
     return result.receipt()
 
 
+def _from_cas(args, context):
+    from .cas_numerical import run_cas_matrix, run_cas_scalar
+    from .matrix_application import store_matrix
+    from .numerical_application import store_numerical
+
+    if args.request.resolve()==args.output.resolve():
+        raise ValueError('Separá la solicitud de la sesión de salida.')
+    document=read_json(args.request,checkpoint=context.checkpoint,max_bytes=128*1024)
+    if (not isinstance(document,dict) or type(document.get('schema')) is not int or document['schema']!=1
+            or document.get('kind') not in ('matrix','scalar')):
+        raise ValueError('La solicitud de CAS requiere el esquema 1 y el tipo matrix o scalar.')
+    project,workspace=session.load(args.session,checkpoint=context.checkpoint)
+    if document['kind']=='matrix':
+        if not {'operation'}<=document.keys() or document.keys()-{'schema','kind','operation','rcond'}:
+            raise ValueError('La solicitud matricial requiere operation y admite rcond.')
+        if 'rcond' in document and type(document['rcond']) not in (float,int):
+            raise ValueError('rcond requiere una tolerancia numérica.')
+        sources={'a':args.result_id}
+        if args.rhs is not None:
+            sources['b']=args.rhs
+        execution,proof=run_cas_matrix(project,document,sources,context=context)
+        result=store_matrix(project,execution,context=context,source_proofs=proof)
+    else:
+        if args.rhs is not None or set(document)!={'schema','kind','operation','method','settings'}:
+            raise ValueError('La solicitud escalar requiere operation, method y settings.')
+        request={key:value for key,value in document.items() if key!='kind'}
+        execution,proof=run_cas_scalar(project,args.result_id,request,context=context)
+        result=store_numerical(project,execution,context=context,source_proofs=proof)
+    session.save(args.output,project,workspace,checkpoint=context.checkpoint)
+    return {'result_id':result,'request_sha256':execution.document['request_sha256']}
+
+
 def main(argv):
     parser=ArgumentParser(prog='signallab-pc project',description='Inspección y ejecución reproducible de proyectos SignalLab.')
     commands=parser.add_subparsers(dest='command',required=True)
@@ -160,4 +192,11 @@ def main(argv):
     campaign.add_argument('--csv',type=Path,help='Exportar las corridas o réplicas verificadas.')
     add_output_arguments(campaign)
     campaign.set_defaults(execute=_campaign)
+    cas=commands.add_parser('from-cas',help='Ejecutar un método numérico a partir de resultados CAS guardados.')
+    cas.add_argument('--session',type=Path,required=True)
+    cas.add_argument('--record',dest='result_id',required=True)
+    cas.add_argument('--rhs-record',dest='rhs',help='Matriz CAS para el lado derecho B.')
+    cas.add_argument('--request',type=Path,required=True,help='Operación numérica compatible en JSON.')
+    add_output_arguments(cas)
+    cas.set_defaults(execute=_from_cas)
     return run_command(parser,argv,None,'No se pudo completar la operación del proyecto')

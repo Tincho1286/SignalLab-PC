@@ -11,5 +11,6 @@ La Fase 09 integra las herramientas científicas a través de proyectos, resulta
 - [Demostradores y referencias matemáticas](DEMONSTRATORS.md)
 - [Informes científicos y notebooks](SCIENTIFIC_REPORTS.md)
 - [Campañas y recuperación desde el proyecto](PROJECT_CAMPAIGNS.md)
+- [Intercambio entre CAS y métodos numéricos](CAS_NUMERICAL.md)
 
 El trabajo se realiza en `develop`. La fase concluye con la publicación verificada y queda sujeta a la aceptación funcional del propietario. [Política de entregas](../RELEASE_POLICY.md)

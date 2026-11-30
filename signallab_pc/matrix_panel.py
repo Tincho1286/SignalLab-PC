@@ -19,6 +19,7 @@ class MatrixPanel(QWidget):
     def __init__(self, window):
         super().__init__()
         self.window = window
+        self.matrix_a_id=self.matrix_b_id=None
         inputs, outputs = QWidget(), QWidget()
         self.form = QFormLayout(inputs)
         self.operation = QComboBox()
@@ -26,6 +27,9 @@ class MatrixPanel(QWidget):
             self.operation.addItem(label,key)
         self.form.addRow('Operación',self.operation)
         self.matrix_a, self.matrix_b = MatrixEditor(), MatrixEditor()
+        for editor,attribute in ((self.matrix_a,'matrix_a_id'),(self.matrix_b,'matrix_b_id')):
+            editor.model.modelReset.connect(lambda name=attribute:setattr(self,name,None))
+            editor.model.dataChanged.connect(lambda *_,name=attribute:setattr(self,name,None))
         self.form.addRow('Matriz A',self.matrix_a)
         self.form.addRow('Lados derechos B',self.matrix_b)
         self.advanced = QToolButton()
@@ -76,6 +80,15 @@ class MatrixPanel(QWidget):
             self.matrix_a.setText('1, 2, 0; 2, 4, 0')
         self.rcond.clear()
 
+    def load_cas_source(self,value,key,destination):
+        from .state_space_panel import matrix_text
+        if destination=='matrix_b' and self.operation.currentData() not in RHS_OPERATIONS:
+            self.operation.setCurrentIndex(self.operation.findData('solve'))
+        editor=getattr(self,destination)
+        editor.setText(matrix_text(value))
+        setattr(self,destination+'_id',key)
+        return editor
+
     def calculate(self):
         try:
             from .state_space_panel import matrix
@@ -85,13 +98,21 @@ class MatrixPanel(QWidget):
             request = MatrixRequest(mode,matrix(self.matrix_a.text()),rhs,cutoff)
             draft = self.state.snapshot()
             project = self.window.project
+            sources={slot:key for slot,key in (('a',self.matrix_a_id),('b',self.matrix_b_id if rhs is not None else None))
+                     if key is not None}
+            baseline=project.snapshot() if sources else None
             route = getattr(self.window,'current_operation',None)
             tool = {'title':route[0],'route':list(route)} if route is not None else None
 
             def work():
-                execution = run_matrix(request)
-                prepared = Project()
-                key = store_matrix(prepared,execution,tool=tool)
+                if baseline is None:
+                    execution,proof=run_matrix(request),()
+                    prepared=Project()
+                else:
+                    from .cas_numerical import run_cas_matrix
+                    execution,proof=run_cas_matrix(baseline,request,sources)
+                    prepared=baseline.snapshot()
+                key = store_matrix(prepared,execution,tool=tool,source_proofs=proof)
                 return execution, prepared, key
 
             def accept(result):
@@ -101,7 +122,7 @@ class MatrixPanel(QWidget):
                     journal.reported(result,outputs_registered=True)
                 if self.window.project is not project:
                     return
-                project.publish_prepared(prepared,before_commit=checkpoint)
+                project.publish_prepared(prepared,based_on=baseline,before_commit=checkpoint)
                 register = getattr(self.window,'register_publication',None)
                 if register is not None:
                     register(key,execution.document)

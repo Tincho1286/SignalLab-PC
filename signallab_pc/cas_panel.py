@@ -70,7 +70,13 @@ class CasWorksheet(QWidget):
         self.result_actions=ResultActionBar();right.addWidget(self.result_actions)
         self.enlarge_result=QPushButton('Ampliar fórmula');self.enlarge_result.setToolTip('Ver el resultado seleccionado en una ventana independiente.');self.enlarge_result.clicked.connect(self.show_result);self.result_actions.add_action(self.enlarge_result,'graph')
         self.reuse_result=QPushButton('Usar expresión en…');reuse=QMenu(self.reuse_result);self.reuse_result.setMenu(reuse)
-        for title,destination in [('Señal continua','continuous'),('Secuencia discreta','discrete'),('Análisis de H(s)','analog'),('Análisis de H(z)','digital'),('Respuesta en frecuencia H(ω)','frequency')]:reuse.addAction(title,lambda checked=False,key=destination:self.send_result(key))
+        self.expression_actions=[]
+        for title,destination in [('Señal continua','continuous'),('Secuencia discreta','discrete'),('Análisis de H(s)','analog'),('Análisis de H(z)','digital'),('Respuesta en frecuencia H(ω)','frequency')]:
+            self.expression_actions.append(reuse.addAction(title,lambda checked=False,key=destination:self.send_result(key)))
+        self.numeric_separator=reuse.addSeparator()
+        self.numeric_menu=reuse
+        self.numeric_actions=[]
+        reuse.aboutToShow.connect(self.update_numeric_actions)
         self.result_actions.add_action(self.reuse_result,'reuse')
         export=QPushButton('Exportar hoja…');export_menu=QMenu(export);export.setMenu(export_menu);export_menu.addAction('Copiar texto de la hoja',lambda:QApplication.clipboard().setText(self.report.toPlainText()));export_menu.addAction('Hoja con formato (HTML)…',lambda:self.report.export_document(True));export_menu.addAction('Texto completo…',lambda:self.report.export_document(False));self.result_actions.add_action(export,'export')
         self.export_sheet=export
@@ -216,8 +222,9 @@ class CasWorksheet(QWidget):
             if 'error' in answer:entry.update(status='error',error=answer['error'])
             else:
                 new_state=answer.pop('state')
-                saved={name:answer[name] for name in ('text','presentation','notices','expression','symbols','assumptions','calculation_notes','provenance','frequency_units','frequency_condition','coordinate_variable','origin_conditions','context_rewrite','system_context','domain_condition','domain_symbols','domain_condition_implicit','domain_condition_analysis','result_status','result_qualifiers') if name in answer}
-                saved['encoded_value']=new_state['results'][str(cell)]
+                from .cas_transfer import saved_answer
+                saved=saved_answer(answer,new_state,cell)
+                answer['encoded_value']=saved['encoded_value']
                 try:
                     record=self.window.publish({'cas_answer':saved,'source':source},title='CAS · '+source,operation='Resultado CAS',parents=parents)
                 except Exception as failure:
@@ -279,13 +286,34 @@ class CasWorksheet(QWidget):
         for action in self.result_operations:action.setEnabled(self.selected_entry() is not None and self.pending is None)
         if hasattr(self,'result_actions'):
             entry=self.selected_entry();ready=entry is not None and self.pending is None
-            self.enlarge_result.setEnabled(ready);self.copy_result_button.setEnabled(ready);self.result_tools.setEnabled(ready);self.reuse_result.setEnabled(ready and bool(entry['answer'].get('expression')));self.export_sheet.setEnabled(bool(self.entries))
-        self.selection_note.setText('Cálculo exacto · radianes · '+(str(len(self.state.get('assumptions',{})))+' símbolos con supuestos' if self.state.get('assumptions') else 'sin supuestos declarados')+(' · Seleccionado r'+str(self.selected) if self.selected_entry() is not None else ''))
+            answer=entry['answer'] if ready else {}
+            from .result_expressions import numerical_cas_destinations
+            destinations=numerical_cas_destinations(answer)
+            self.enlarge_result.setEnabled(ready);self.copy_result_button.setEnabled(ready);self.result_tools.setEnabled(ready);self.reuse_result.setEnabled(bool(answer.get('expression') or destinations));self.export_sheet.setEnabled(bool(self.entries))
+            self.reuse_result.setText('Usar expresión en…' if answer.get('expression') else 'Usar resultado en…')
+        entry=self.selected_entry()
+        status=RESULT_LABELS.get(entry['answer'].get('result_status'),'CAS') if entry else 'CAS'
+        self.selection_note.setText(status+' · radianes · '+(str(len(self.state.get('assumptions',{})))+' símbolos con supuestos' if self.state.get('assumptions') else 'sin supuestos declarados')+(' · Seleccionado r'+str(self.selected) if entry is not None else ''))
         index = self.history.findData(self.selected)
         self.history.setCurrentIndex(max(0, index))
 
     def selected_entry(self):
         return next((item for item in self.entries if item['cell']==self.selected and item['status']=='done'),None)
+
+    def update_numeric_actions(self):
+        from .result_expressions import numerical_cas_destinations
+        for action in self.numeric_actions:
+            self.numeric_menu.removeAction(action)
+            action.deleteLater()
+        self.numeric_actions=[]
+        entry=self.selected_entry()
+        answer=entry['answer'] if entry else {}
+        for action in self.expression_actions:
+            action.setVisible(bool(answer.get('expression')))
+        choices=numerical_cas_destinations(answer)
+        self.numeric_separator.setVisible(bool(answer.get('expression') and choices))
+        for title,destination in choices:
+            self.numeric_actions.append(self.numeric_menu.addAction(title,lambda checked=False,target=destination:self.send_result(target)))
 
     def copy_result(self):
         entry=self.selected_entry()
@@ -380,6 +408,9 @@ class CasWorksheet(QWidget):
         entry=self.selected_entry()
         if entry is None:return
         answer=entry['answer'];expression=answer.get('expression')
+        if destination in ('matrix_a','matrix_b','differentiate','integrate','root'):
+            from .cas_numerical_desktop import open_numeric_source
+            return open_numeric_source(self.window,entry['result_id'],destination)
         origin=self.window.capture_handoff() if hasattr(self.window,'capture_handoff') else None
         try:
             if not expression:raise ValueError('Seleccioná un resultado que sea una expresión escalar. Las listas, matrices y ecuaciones pueden copiarse desde Resultado.')

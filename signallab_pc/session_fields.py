@@ -267,7 +267,7 @@ def restore_banks(widget, value, project):
     widget.channel.setCurrentIndex(value['channel'])
 
 
-PARENT_FIELDS = ('input_id', 'parent_id', 'system_id', 'model_parent')
+PARENT_FIELDS = ('input_id', 'parent_id', 'system_id', 'model_parent', 'matrix_a_id', 'matrix_b_id')
 
 
 def snapshot_page(page, records):

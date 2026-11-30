@@ -30,6 +30,7 @@ _FIELDS = {
     'summaries':'Estimaciones por escenario', 'differences':'Diferencias entre configuraciones',
     'status':'Estado registrado', 'settings_sha256':'SHA-256 de la configuración',
     'checkpoint':'Punto de control', 'planned':'Corridas planificadas',
+    'cas_inputs':'Entradas desde CAS',
     'estimate':'Estimación', 'interval':'Intervalo', 'confidence':'Nivel de confianza',
     'standard_error':'Error estándar', 'seed':'Semilla', 'replicas':'Réplicas',
     'report_sha256':'SHA-256 del informe de origen', 'request_sha256':'SHA-256 de la solicitud',
