@@ -85,7 +85,10 @@ class Interpolant:
             first,second=self.coefficients[segment:segment+2]
             width=self.scaled[segment+1]-self.scaled[segment]
             difference=second-first
-            source=f'{_literal(first)}+({delta}/{_literal(width)})*{_literal(difference)}' if difference else _literal(first)
+            if difference:
+                change=f'({delta}/{_literal(width)})*{_literal(difference)}'
+                source=f'{_literal(first)}+{change}' if first else change
+            else:source=_literal(first)
         else:
             column=self.coefficients[::-1,segment]
             source=_horner_source(column,[delta]*(len(column)-1))

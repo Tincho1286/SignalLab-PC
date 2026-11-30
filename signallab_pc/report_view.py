@@ -175,7 +175,7 @@ class ReportView(QTextBrowser):
             if rows>20 or columns>12:body.append('<p>Vista parcial: primeras 20 filas y 12 columnas como máximo. La matriz completa se conserva en el modelo disponible en Resultados anteriores.</p>')
         self._raw='\n\n'.join(raw)
         self.setHtml('<html><body style="font-family:Segoe UI;font-size:11pt;color:#dce4ef;margin:18px">'+''.join(body)+'</body></html>')
-    def _render_formula(self,source,numeric=False,leading_dot=False,math_size=15):
+    def _render_formula(self,source,numeric=False,leading_dot=False,math_size=15,group=False):
         try:
             # Numerical output is already normalized. Re-reading its decimals
             # as exact rationals would create huge fractions in every mode.
@@ -247,15 +247,16 @@ class ReportView(QTextBrowser):
                     fragments=[]
                     for index,term in enumerate(terms):
                         text=ast.unparse(term)
-                        if isinstance(term,ast.BinOp) and isinstance(term.op,(ast.Add,ast.Sub)):text='('+text+')'
+                        grouped=isinstance(term,ast.BinOp) and isinstance(term.op,(ast.Add,ast.Sub))
+                        if positive and grouped and index==0:text='('+text+')'
                         if positive and index==0:text='+'+text
-                        fragment=self._render_formula(text,numeric=True,leading_dot=index>0,math_size=math_size)
+                        fragment=self._render_formula(text,numeric=True,leading_dot=index>0,math_size=math_size,group=grouped)
                         if not fragment:return None
                         fragments.append(fragment)
                     # Separate factors may wrap; the dot belongs to its factor,
                     # so a continued product cannot be mistaken for a new sum.
                     return ' '.join(fragments)
-            return self.vector_math_html(formula_vector(source,leading_dot,size=math_size),source)
+            return self.vector_math_html(formula_vector(source,leading_dot,size=math_size,group=group),source)
         except Exception:return None
     def appendPlainText(self,text):self.setPlainText(self._raw+'\n\n'+str(text))
     def toPlainText(self):

@@ -134,6 +134,8 @@ def formula_png(source,leading_dot=False):
 
 def formula_image(source,leading_dot=False):return QImage.fromData(formula_png(source,leading_dot))
 
-def formula_vector(source,leading_dot=False,size=15):
+def formula_vector(source,leading_dot=False,size=15,*,group=False):
     from .vector_math import render_latex
-    return render_latex((r'\cdot ' if leading_dot else '')+latex(source),size=size)
+    value=latex(source)
+    if group:value=r'\left('+value+r'\right)'
+    return render_latex((r'\cdot ' if leading_dot else '')+value,size=size)
