@@ -7,6 +7,7 @@ La versión LTS es la [2.0.0](https://github.com/Tincho1286/SignalLab-PC/release
 - Formularios adaptados al ancho disponible, selector de ventana STFT legible y edición de Lazo de control sin superposición.
 - Gráfico principal según el resultado activo, con lectura libre del puntero en el lugar de raíces.
 - Área de Métodos numéricos, inversas numéricas en Laplace y Z, y guías con campos e ilustraciones.
+- Sugerencia inmediata de período cuando se puede determinar para un tono elemental.
 
 [Novedades](docs/releases/v2.6.1.md) · [Descargas](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.6.1)
 

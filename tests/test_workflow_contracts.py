@@ -74,8 +74,6 @@ class WorkflowContracts(unittest.TestCase):
         return next(action for action in menu.actions() if action.text().startswith('Analizar'))
 
     def test_series_period_is_refreshed_and_required_only_when_unknown(self):
-        from PySide6.QtCore import QDeadlineTimer
-        from PySide6.QtTest import QTest
         from PySide6.QtWidgets import QPushButton
         from signallab_pc.toolbox import ToolPage
 
@@ -90,12 +88,8 @@ class WorkflowContracts(unittest.TestCase):
                 editor=page.panel.expression if page is continuous else page.context.source.expression
                 field=page.panel.period if page is continuous else page.context.source.series_length.field
                 editor.setText(source)
-                if page is continuous:
-                    self.assertEqual(field.text(),expected)
-                    self.assertFalse(page.panel.series_period.timer.isActive())
-                timeout=QDeadlineTimer(1500)
-                while not field.text() and not timeout.hasExpired():
-                    QTest.qWait(25)
+                detector=page.panel.series_period if page is continuous else page.context.source.series_length
+                self.assertFalse(detector.timer.isActive())
                 self.assertEqual(field.text(),expected)
                 button=next(item for item in page.findChildren(QPushButton) if item.property('actionTitle')==title)
                 button.click()

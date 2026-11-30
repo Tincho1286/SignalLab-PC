@@ -41,6 +41,17 @@ class ExpressionMeasureTests(unittest.TestCase):
         self.assertEqual(result['mean_square']['exact'],'5/2')
         with self.assertRaisesRegex(ValueError,'No se pudo detectar'):
             self.measure('cos(n)',domain='discrete',mode='periodic')
+
+    def test_elementary_tones_get_exact_periods_without_a_timer(self):
+        import sympy as sp
+        from signallab_pc.signal_period import immediate_formula_period
+
+        cases=(('cos(3*π*(n-4)/10)','discrete',20),('tan(pi*n/3)','discrete',3),
+               ('sin(2*t+0.5)','continuous',sp.pi),('cos(n)','discrete',None),
+               ('sin(t)*Step(t)','continuous',None),('cos(pi*n^2)','discrete',None))
+        for source,domain,expected in cases:
+            with self.subTest(source=source,domain=domain):
+                self.assertEqual(immediate_formula_period(source,domain),expected)
     def test_continuous_interval_complex(self):
         r=self.measure('1+i*t',domain='continuous',mode='interval',lower='-1',upper='2')
         self.assertEqual(r['energy']['exact'],'6');self.assertEqual(r['mean_square']['exact'],'2');self.assertEqual(r['rms']['exact'],'sqrt(2)')

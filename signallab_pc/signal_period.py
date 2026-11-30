@@ -24,6 +24,35 @@ def literal_train_period(source, domain):
     return int(match[2])
 
 
+def immediate_formula_period(source, domain):
+    """Use the exact period solver immediately for short, elementary tones."""
+    declared = literal_train_period(source, domain)
+    if declared is not None:
+        return declared
+    variable = {'continuous': 't', 'discrete': 'n'}.get(domain)
+    if not isinstance(source, str) or len(source) > 96 or variable is None:
+        return None
+    from .math_source import normalize
+
+    try:
+        tone = ast.parse(normalize(source), mode='eval').body
+    except (SyntaxError, TokenError):
+        return None
+    if (not isinstance(tone, ast.Call) or not isinstance(tone.func, ast.Name)
+            or tone.func.id.lower() not in ('sin', 'cos', 'tan') or len(tone.args) != 1 or tone.keywords):
+        return None
+    arithmetic = (ast.BinOp, ast.UnaryOp, ast.Load, ast.Add, ast.Sub, ast.Mult, ast.Div, ast.UAdd, ast.USub)
+    for node in ast.walk(tone.args[0]):
+        if isinstance(node, arithmetic):
+            continue
+        if isinstance(node, ast.Name) and node.id in {variable, 'pi'}:
+            continue
+        if isinstance(node, ast.Constant) and type(node.value) in (int, float):
+            continue
+        return None
+    return formula_period(source, domain)
+
+
 def _periods(value, variable):
     if not value.has(variable):
         return []

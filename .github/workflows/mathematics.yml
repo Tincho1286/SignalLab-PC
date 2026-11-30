@@ -377,7 +377,7 @@ jobs:
         if: ${{ inputs.phase_08 }}
         run: python -B -X utf8 tools/qualify_numerical_engineering.py --output work/engineering-baseline --findings docs/engineering/phase_08/tracked-findings.json
       - name: Verify a disposable portable with the fixed Qt runtime
-        if: ${{ !cancelled() }}
+        if: ${{ success() }}
         run: python -B -X utf8 tools/check_engineering_package.py --output work/engineering-baseline/packaged-smoke.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()

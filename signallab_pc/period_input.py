@@ -26,10 +26,10 @@ class PeriodInput(QObject):
 
     @classmethod
     def for_formula(cls, field, formula, domain, *changes):
-        from .signal_period import formula_period, literal_train_period
+        from .signal_period import formula_period, immediate_formula_period
 
         return cls(field, lambda: formula_period(formula(), domain()), *changes,
-                   immediate=lambda: literal_train_period(formula(), domain()))
+                   immediate=lambda: immediate_formula_period(formula(), domain()))
 
     def edited(self, *_):
         if not self.updating:
