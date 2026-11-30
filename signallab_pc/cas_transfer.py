@@ -69,6 +69,8 @@ def payload(value,window=None,seen=None):
         if isinstance(value.get('result'),dict) and value['result'].get('operation')=='signal_measures_expression':
             data={name:{'expression':value['result'][name]['exact']} for name in ('energy','mean_square','rms')}
             return {'kind':'measures','items':data,'conditions':[value['result']['scope'],value['result']['classification']]}
+        if value.get('operation')=='result_comparison' and value.get('schema')==1:
+            return payload({'metrics':value['metrics'],'impulses':value.get('impulses')},window,seen)
         if 'calculated_data' in value:return payload(value['calculated_data'],window,seen)
     def pairs(values):return [[float(complex(v).real),float(complex(v).imag)] for v in values]
     if isinstance(value,Transfer):

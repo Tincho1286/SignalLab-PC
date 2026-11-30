@@ -179,14 +179,18 @@ class Project:
     def describe(self,key):
         record=self._records[key];data=record['data']
         if record['kind']=='signal':
-            from .signal_semantics import signal_kind
+            from .signal_semantics import comparison_traits, signal_kind
             metadata=data.get('metadata',{})
             details={k:deepcopy(data[k]) for k in ('domain','origin','step','units','name')}
-            return dict(details,kind='signal',count=len(data['values']),
-                        data_kind=signal_kind(data['domain'],data['units'],metadata),
+            data_kind=signal_kind(data['domain'],data['units'],metadata)
+            return dict(details,kind='signal',count=len(data['values']),data_kind=data_kind,
+                        comparison_traits=comparison_traits(data['domain'],data_kind,metadata),
                         centered_dft=(data['domain']=='frequency' and data['units']=='rad/muestra'
                                       and metadata.get('dft_order')=='centered'))
-        if record['kind']=='system':return {'kind':'system','domain':data['domain'],'name':data['name'],'advance':data.get('advance',0)}
+        if record['kind']=='system':
+            period=data['sample_period_s'] if 'sample_period_s' in data else self.sample_period(key)
+            return {'kind':'system','domain':data['domain'],'name':data['name'],
+                    'advance':data.get('advance',0),'sample_period_s':period}
         if record['kind']=='state_space':return {'kind':'state_space','domain':'continuous' if data.get('dt') is None else 'discrete'}
         from .rf_storage import is_rf_data
         if is_rf_data(data):

@@ -1,5 +1,6 @@
 """Convención común de muestras, curvas y discontinuidades de fase."""
 import numpy as np
+from .signal_semantics import is_discrete_plot
 
 def vertical_axis_name(axis):
     text = axis.get_ylabel()
@@ -149,11 +150,6 @@ def configure_signal_axis(axis, source):
                    index_symbol='k' if units in ('k','bin k') or 'correlation' in operation else 'n')
     if source.metadata.get('dft_order')=='centered' and units=='rad/muestra':
         axis.set_xlim(-np.pi,np.pi)
-
-
-def is_discrete_plot(source):
-    return (source.domain=='discrete' or bool(source.metadata.get('discrete_spectrum'))
-            or source.metadata.get('operation') in {'DFT','discrete_fourier_series','continuous_fourier_series','stft'})
 
 
 def validate_overlay(signals):

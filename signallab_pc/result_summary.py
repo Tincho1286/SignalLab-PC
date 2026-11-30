@@ -164,7 +164,7 @@ def signal_summary(value,operation=None):
 
 def calculation_summary(value):
     if isinstance(value,dict) and value.get('operation')=='result_comparison':
-        from .result_comparison import summary
+        from .comparison_core import summary
         return summary(value)
     if isinstance(value,dict) and value.get('request',{}).get('operation')=='ode':
         from .equation_checks import ode_summary

@@ -1,0 +1,162 @@
+"""Compare saved objects on explicit common coordinates, independent of Qt."""
+import math
+import numpy as np
+from .model import Signal
+from .filters import Transfer
+from .signal_semantics import comparison_traits,is_discrete_plot
+
+
+def compatible_descriptions(a,b):
+    if a['kind']!=b['kind'] or a.get('domain')!=b.get('domain'):
+        return False
+    if a['kind']=='signal':
+        if (a['units'],a['data_kind'])!=(b['units'],b['data_kind']):
+            return False
+        traits=a['comparison_traits']
+        return traits[2]!='invalid' and traits==b['comparison_traits']
+    if a['kind']=='system':
+        first,second=a['sample_period_s'],b['sample_period_s']
+        if first is None or second is None:
+            return first is second
+        return math.isclose(first,second,rel_tol=1e-12,abs_tol=0)
+    return False
+
+
+def compatible(a,b):
+    def describe(value):
+        if isinstance(value,Signal):
+            kind=value.data_kind
+            return dict(kind='signal',domain=value.domain,units=value.units,data_kind=kind,
+                        comparison_traits=comparison_traits(value.domain,kind,value.metadata))
+        if isinstance(value,Transfer):
+            return dict(kind='system',domain=value.domain,sample_period_s=value.sample_period_s)
+        return None
+    left,right=describe(a),describe(b)
+    return left is not None and right is not None and compatible_descriptions(left,right)
+
+
+def _project(value,top=(),bottom=()):
+    import math
+    if value==0:return 0.
+    mantissa,exponent=math.frexp(value)
+    for factor in top:
+        part,shift=math.frexp(float(factor));mantissa*=part;exponent+=shift
+    for factor in bottom:
+        part,shift=math.frexp(float(factor));mantissa/=part;exponent-=shift
+    try:result=math.ldexp(mantissa,exponent)
+    except OverflowError:return None
+    return result if np.isfinite(result) and result!=0 else None
+
+
+def _divide(values,scale):
+    # Divide real components separately: complex division by subnormal reals
+    # can overflow its reciprocal even when the normalized values are finite.
+    result=np.empty_like(values,dtype=complex)
+    result.real=values.real/scale;result.imag=values.imag/scale
+    return result
+
+
+def errors(a,b):
+    a=np.asarray(a,dtype=complex);b=np.asarray(b,dtype=complex)
+    finite=np.isfinite(a)&np.isfinite(b);a=a[finite];b=b[finite]
+    if not a.size:return {'count':0,'relative_max':None,'absolute_max':None,'rms':None}
+    scale=float(max(np.max(abs(a.real)),np.max(abs(a.imag)),np.max(abs(b.real)),np.max(abs(b.imag))))
+    if scale==0:return {'count':int(a.size),'relative_max':0.,'absolute_max':0.,'rms':0.}
+    with np.errstate(over='ignore',invalid='ignore',under='ignore'):delta=b-a
+    if np.isfinite(delta).all():
+        delta_scale=float(max(np.max(abs(delta.real)),np.max(abs(delta.imag))))
+        if delta_scale==0:return {'count':int(a.size),'relative_max':0.,'absolute_max':0.,'rms':0.}
+        delta=_divide(delta,delta_scale)
+    else:
+        delta_scale=scale;delta=_divide(b,scale)-_divide(a,scale)
+    size=abs(delta);maximum=float(size.max());rms=float(np.sqrt(np.mean(size**2)))
+    reference=float(max(abs(_divide(a,scale)).max(),abs(_divide(b,scale)).max()))
+    return {'count':int(a.size),'relative_max':_project(maximum,(delta_scale,),(scale,reference)),
+            'absolute_max':_project(maximum,(delta_scale,)),'rms':_project(rms,(delta_scale,))}
+
+
+def physical_axis(source):
+    from .system_clock import validate_clock_resolution
+    from .sampling import positive_finite
+    rate=source.metadata.get('sample_rate_hz');start=source.metadata.get('time_start_s')
+    if rate is None or start is None:raise ValueError('Para comparar en segundos, ambas entradas deben registrar Fs y el instante de la primera muestra.')
+    rate=positive_finite(rate,'Fs registrada')
+    validate_clock_resolution(start,rate,source.values.size)
+    return float(start)+np.arange(source.values.size,dtype=float)/rate
+
+
+def compare(a,b,start=0.,stop=np.pi,count=2001,*,alignment='index'):
+    if not compatible(a,b):
+        raise ValueError('La comparación requiere la misma clase, dominio, unidades, convención y normalización. Los sistemas digitales deben registrar relojes compatibles.')
+    from .resources import ensure_working_set
+    if isinstance(a,Signal):
+        ensure_working_set(a.values.size+b.values.size,live_arrays=12)
+        a,b=a.copy_with(),b.copy_with()
+        clock_note=None
+        if alignment not in ('index','physical') or alignment=='physical' and a.domain!='discrete':
+            raise ValueError('La comparación por reloj físico requiere dos secuencias discretas.')
+        if a.domain=='discrete' and alignment=='index':
+            from .system_clock import validate_discrete_clocks
+            try:validate_discrete_clocks(a,b)
+            except ValueError as exc:clock_note=str(exc)+' Las diferencias calculadas aquí corresponden sólo a los índices n.'
+            low=max(a.origin,b.origin);high=min(a.origin+a.values.size-1,b.origin+b.values.size-1)
+            n=max(0,int(high-low+1));coordinates=np.arange(n,dtype=np.int64)+low;one=a.values[low-a.origin:low-a.origin+n];two=b.values[low-b.origin:low-b.origin+n]
+        else:
+            axes=(physical_axis(a),physical_axis(b)) if alignment=='physical' else (a.axis,b.axis)
+            coordinates,i,j=np.intersect1d(*axes,assume_unique=False,return_indices=True);one=a.values[i];two=b.values[j]
+        metrics=errors(one,two)
+        from .comparison_trace import capture
+        unit='s' if alignment=='physical' else a.units
+        label='Tiempo físico (s)' if alignment=='physical' else 'Índice k' if a.units in ('k','bin k') else 'Índice n' if a.domain=='discrete' else 'Coordenada ('+a.units+')'
+        trace=capture(coordinates,one,two,units=unit,label=label,discrete=is_discrete_plot(a),index=a.domain=='discrete' and alignment=='index')
+        from .distributions import dirac_terms
+        impulses=None;impulse_trace=None
+        if a.domain in ('continuous','frequency'):
+            left=dict(dirac_terms(a));right=dict(dirac_terms(b))
+            positions=sorted(left.keys() | right.keys())
+            if positions:
+                from itertools import islice
+                weights_a=np.array([left.get(position,0j) for position in positions])
+                weights_b=np.array([right.get(position,0j) for position in positions])
+                impulse_trace=capture(positions,weights_a,weights_b,units=a.units,label='Posición del impulso ('+a.units+')',discrete=True)
+                impulses={'metrics':errors(weights_a,weights_b),'terms_a':len(left),'terms_b':len(right),
+                          'different_positions':sum(left.get(t,0j)!=right.get(t,0j) for t in positions),
+                          'first_differences':[[t,[float(u.real),float(u.imag)],[float(v.real),float(v.imag)]]
+                                               for t,u,v in islice((item for item in zip(positions,weights_a,weights_b)
+                                                                    if item[1]!=item[2]),12)]}
+        return {'trace':trace,'impulse_trace':impulse_trace,'metrics':metrics,'signals':(a,b),'alignment':alignment,'clock_note':clock_note,'impulses':impulses,'scope':'Se comparan sólo coordenadas almacenadas exactamente coincidentes. Se conservan origen, amplitud y fase; no se interpola, desplaza ni rellena con ceros. Una ausencia de puntos comunes no significa igualdad.','units':a.units,'domain':a.domain}
+    from .frequency_analysis import frequency_grid
+    from .system_conditions import record
+    w=frequency_grid(start,stop,count);one=a.response(w);two=b.response(w)
+    from .comparison_trace import capture
+    unit='rad/muestra' if a.domain=='digital' else 'rad/s'
+    trace=capture(w,one,two,units=unit,label='Frecuencia angular ('+unit+')')
+    return {'trace':trace,'metrics':errors(one,two),'omega':w,'frequency_interval':[float(start),float(stop)],'frequency_count':int(count),'responses':(one,two),'systems':(a,b),'conditions':(record(a),record(b)),'units':'rad/muestra' if a.domain=='digital' else 'rad/s','domain':'frequency','scope':'Ambas fórmulas se evalúan en las mismas frecuencias. La interpretación como respuesta de Fourier depende de la ROC de cada sistema. Las métricas excluyen puntos no finitos y no prueban máximos entre frecuencias.'}
+
+
+def summary(data):
+    from .result_summary import Summary,Section,Formula,number
+    m=data['metrics']
+    physical=data.get('alignment')=='physical'
+    rows=[('Coordenadas comunes finitas',str(m['count']))]
+    if data.get('domain')=='discrete':rows.insert(0,('Alineación','Instantes físicos (s)' if physical else 'Índices n'))
+    for key,label in [('absolute_max','Máximo |B−A|'),('rms','RMS de B−A'),('relative_max','Máximo relativo a la mayor amplitud de A/B')]:rows.append((label,number(m[key]) if m[key] is not None else 'Fuera de rango float64' if m['count'] else 'No disponible'))
+    sections=[Section('Diferencias sobre coordenadas comunes',rows=rows,formulas=[Formula('e = B-A','e = B − A')],paragraphs=[data['scope']])]
+    if data.get('clock_note'):sections.append(Section('Reloj físico',paragraphs=[data['clock_note']]))
+    impulses=data.get('impulses')
+    if impulses:
+        maximum=impulses['metrics']['absolute_max']
+        differences=impulses['first_differences']
+        details=[(number(t)+' '+data['units'],'A = '+number(complex(*a))+' · B = '+number(complex(*b))) for t,a,b in differences]
+        sections.append(Section('Impulsos de Dirac',rows=[
+            ('Impulsos en A',str(impulses['terms_a'])),('Impulsos en B',str(impulses['terms_b'])),
+            ('Posiciones con pesos distintos',str(impulses['different_positions'])),
+            ('Máxima diferencia de peso',number(maximum) if maximum is not None else 'Fuera de rango'),*details],
+            paragraphs=['Las diferencias de pesos se miden por separado. La lista muestra hasta doce posiciones.']))
+    trace=data.get('trace')
+    if trace is not None:
+        sections.append(Section('Puntos de la diferencia',rows=[('Coordenadas comunes',len(trace['coordinates'])),('Pares no definidos',trace['undefined_count']),('Restas fuera de rango numérico',trace['overflow_count'])]))
+    for index,condition in enumerate(data.get('conditions',())):sections.append(Section('Sistema '+('A' if index==0 else 'B'),rows=[('ROC',condition['roc']),('Causalidad',condition['causality']),('BIBO',condition['bibo_stability'])],paragraphs=[condition['frequency_interpretation']]))
+    return Summary('Comparación de resultados',sections)
+
+

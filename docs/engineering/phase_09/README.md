@@ -1,0 +1,10 @@
+# Fase 09 · Plataforma integrada
+
+La Fase 09 integra las herramientas científicas a través de proyectos, resultados, flujos y experimentos reutilizables. Su entrega prevista es **SignalLab PC 2.7.0 Preview**.
+
+- [Auditoría y línea base](AUDIT_AND_BASELINE.md)
+- [Requisitos, criterios y trazabilidad](PLAN_AND_VALIDATION.md)
+- [Decisiones de arquitectura](DECISIONS.md)
+- [Inspección del proyecto y comparación reproducible](PROJECT_COMPARISON.md)
+
+El trabajo se realiza en `develop`. La fase concluye con la publicación verificada y queda sujeta a la aceptación funcional del propietario. [Política de entregas](../RELEASE_POLICY.md)
