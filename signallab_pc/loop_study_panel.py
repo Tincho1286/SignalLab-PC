@@ -160,8 +160,9 @@ class LoopStudyPanel(QWidget):
             sections.append(Section('Variación con respecto a K',
                 ['La cuarta curva grafica el módulo de ∂T/∂K. PS designa el canal P·S.'],
                 formulas=[Formula(expression,'∂T/∂K = '+expression)]))
-            sections.append(Section('Diagnóstico',output.report.split('\n\n')[1:]))
-            self.report.set_readable(Summary('Sensibilidad del lazo',sections))
+            title,*diagnostic=output.report.split('\n\n')
+            sections.append(Section('Diagnóstico',diagnostic))
+            self.report.set_readable(Summary(title,sections))
         else:
             self.report.setPlainText(output.report)
         self.set_transfers(output.transfers,identifiers)

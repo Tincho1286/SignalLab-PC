@@ -2,7 +2,8 @@
 from pathlib import Path
 import argparse,hashlib,json,os,sys,time,unittest
 ROOT=Path(__file__).resolve().parents[1]
-DESKTOP_FIRST=('test_expression_measures','test_workflow_contracts','test_workbench_results','test_time_frequency_library',
+DESKTOP_FIRST=('test_loop_studies','test_numerical_interpolation',
+               'test_expression_measures','test_workflow_contracts','test_workbench_results','test_time_frequency_library',
                'test_frontend_workspace','test_update_channels_tools')
 
 

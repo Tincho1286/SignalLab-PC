@@ -80,7 +80,11 @@ class LoopStudyTests(unittest.TestCase):
             page=panel.loop_study
             page.mode.setCurrentIndex(page.mode.findData('sensitivity'))
             page.calculate()
-            self.assertIn('Sensibilidad del lazo nominal',page.report.toPlainText())
+            text=page.report.toPlainText()
+            self.assertIn('Sensibilidad del lazo nominal',text)
+            self.assertIn('S(s) =',text)
+            self.assertIn('T(s) =',text)
+            self.assertIn('∂T/∂K = PS(s)*S(s)',text)
             self.assertEqual(page.canvas.figure.axes[0].get_ylabel(),'Módulo')
             self.assertEqual(page.result_system.count(),3)
             report=host.project.headers('calculation')[-1]
