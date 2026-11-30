@@ -19,9 +19,9 @@ SignalLab amplía sus dominios científicos y moderniza las herramientas de señ
 | 10 | SDR & Experimental Engineering | 2.8.x |
 | 11 | Final Engineering Consolidation & Qualification | Por determinar |
 
-La Fase 02A corresponde al piloto DFT que el expediente histórico identifica como Fase 02. Las fases 03 a 07 están cerradas e integradas. Stable/LTS 2.0.x conserva su línea de mantenimiento desde `v2.0.0`. [Piloto DFT](PHASE_02_DFT_PILOT.md) · [Cierre de Fase 02C](phase_02c/validation/QUALITY_GATE_REPORT.md) · [Cierre de Fase 03](phase_03/PHASE_03_CLOSEOUT.md) · [Cierre de Fase 04](phase_04/PHASE_04_CLOSEOUT.md) · [Cierre de Fase 05](phase_05/PHASE_05_INTEGRATION.md) · [Cierre de Fase 06](phase_06/PHASE_06_INTEGRATION.md) · [Cierre de Fase 07](phase_07/PHASE_07_INTEGRATION.md)
+La Fase 02A corresponde al piloto DFT que el expediente histórico identifica como Fase 02. Las fases 03 a 08 están cerradas e integradas. Stable/LTS 2.0.x conserva su línea de mantenimiento desde `v2.0.0`. [Piloto DFT](PHASE_02_DFT_PILOT.md) · [Cierre de Fase 02C](phase_02c/validation/QUALITY_GATE_REPORT.md) · [Cierre de Fase 03](phase_03/PHASE_03_CLOSEOUT.md) · [Cierre de Fase 04](phase_04/PHASE_04_CLOSEOUT.md) · [Cierre de Fase 05](phase_05/PHASE_05_INTEGRATION.md) · [Cierre de Fase 06](phase_06/PHASE_06_INTEGRATION.md) · [Cierre de Fase 07](phase_07/PHASE_07_INTEGRATION.md) · [Cierre de Fase 08](phase_08/PHASE_08_INTEGRATION.md)
 
-La Fase 07 cerró con 2.5.1 Preview aceptada y su integración en `main` verificada. Las fases 08 a 11 mantienen su alcance estratégico. Los requisitos, la implementación y la calificación de cada fase comienzan con su autorización específica. Las fases cerradas conservan su evidencia. Una regresión concreta se trata en el ciclo de corrección que corresponda. [Aceptación de Fase 07](phase_07/ACCEPTANCE_DECISION.md) · [Calificación de 2.5.1](phase_07/PREVIEW_2_5_1.md)
+La Fase 08 cerró con 2.6.3 Preview aceptada y su integración en `main` verificada. Las fases 09 a 11 mantienen su alcance estratégico. Los requisitos, la implementación y la calificación de cada fase comienzan con su autorización específica. Las fases cerradas conservan su evidencia. Una regresión concreta se trata en el ciclo de corrección que corresponda. [Aceptación de Fase 08](phase_08/ACCEPTANCE_DECISION.md) · [Calificación de 2.6.3](phase_08/QUALIFICATION_2.6.3.md)
 
 ## Dependencias científicas entre fases
 
@@ -98,7 +98,7 @@ La fase está cerrada. Estos objetivos guiaron el desarrollo de la base probabil
 
 ## Fase 08 · Simulación de sistemas e ingeniería numérica
 
-**Estado.** 2.6.0 Preview está disponible desde `develop` tras la calificación acumulativa. La fase queda pendiente de aceptación funcional. [Calificación y entrega](phase_08/QUALIFICATION.md)
+**Estado.** Fase cerrada e integrada en `main` tras la aceptación de 2.6.3 Preview. [Cierre de Fase 08](phase_08/PHASE_08_INTEGRATION.md) · [Calificación de 2.6.3](phase_08/QUALIFICATION_2.6.3.md)
 
 - **Simulación.** Evolucionar los diagramas hacia grafos con puertos tipados, relojes, unidades, estado inicial y detección de ciclos algebraicos. Evaluar sistemas continuos, discretos, lineales, no lineales, variantes en el tiempo y multitasa.
 - **Sistemas LTI.** Revisar Nyquist, Nichols, lugar de raíces, estabilidad relativa, sensibilidad y robustez. Ampliar tiempo de subida, establecimiento, sobreimpulso, error estacionario y comparación de sistemas. Reutilizar espacio de estados, controlabilidad y observabilidad al evaluar realizaciones mínimas, formas canónicas, reducción de orden, asignación de polos, observadores, LQR y MIMO por valores singulares.

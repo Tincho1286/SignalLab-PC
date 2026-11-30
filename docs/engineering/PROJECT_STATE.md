@@ -2,7 +2,9 @@
 
 ## Estado vigente
 
-**Fase 08** cuenta con 2.6.3 Preview calificada y aceptada. El propietario aprobó el cierre funcional y autorizó integrar `develop` en `main`. Stable/LTS conserva 2.0.0. [Aceptación](phase_08/ACCEPTANCE_DECISION.md) · [Calificación de 2.6.3](phase_08/QUALIFICATION_2.6.3.md)
+**Fase 08** quedó cerrada e integrada en `main`. El merge `d347e89` incorpora 2.6.3 Preview y aprobó los controles posteriores en Windows y Linux. Stable/LTS conserva 2.0.0. [Cierre](phase_08/PHASE_08_INTEGRATION.md) · [Calificación de 2.6.3](phase_08/QUALIFICATION_2.6.3.md)
+
+La siguiente fase prevista es la Fase 09, Plataforma integrada. Su inicio requiere autorización propia. [Roadmap](ROADMAP.md#fase-09--plataforma-integrada)
 
 ## Expedientes anteriores
 
