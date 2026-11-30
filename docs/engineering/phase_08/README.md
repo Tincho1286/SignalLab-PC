@@ -28,4 +28,4 @@ La base de desarrollo es `d87ac10`, que registra el cierre de Fase 07 y desciend
 - [Fórmulas de reconstrucción y Fourier en 2.6.3 Preview](../../releases/v2.6.3.md)
 - [Calificación de la 2.6.3 Preview](QUALIFICATION_2.6.3.md)
 
-El cierre técnico requiere un SHA limpio con un Quality Gate acumulativo aprobado en Windows y Linux. La publicación de la Preview está autorizada al cumplir el Gate. La aceptación funcional y el merge corresponden a decisiones posteriores del propietario. La línea Stable/LTS conserva 2.0.0.
+El propietario aceptó 2.6.3 Preview y autorizó integrar la Fase 08 en `main`. El candidato cuenta con un Quality Gate aprobado en Windows y Linux. La línea Stable/LTS conserva 2.0.0. [Aceptación funcional y autorización de integración](ACCEPTANCE_DECISION.md)
