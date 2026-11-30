@@ -1,5 +1,5 @@
 """Short editorial titles and subject groups; identifiers and search aliases stay stable."""
-TOPICS=('Primeros pasos','Señales','Convolución y correlación','Sistemas','Filtros','Fourier y espectros','Laplace y Z','Muestreo','Señales aleatorias','Matemática y CAS','Comunicaciones','Estadística y estimación','RF y microondas')
+TOPICS=('Primeros pasos','Señales','Convolución y correlación','Sistemas','Filtros','Fourier y espectros','Laplace y Z','Muestreo','Señales aleatorias','Métodos numéricos y CAS','Comunicaciones','Estadística y estimación','RF y microondas')
 CONCEPT_CATEGORIES={
  'Interfaz de trabajo':0,
  'Gráficos y cursores':0,

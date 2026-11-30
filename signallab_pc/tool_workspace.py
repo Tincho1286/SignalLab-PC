@@ -243,6 +243,7 @@ def configure_surfaces(page,panel,workspace):
     install_action_dock(workspace.results)
     from .result_state import ResultState
     for state in workspace.findChildren(ResultState):
+        if state.property('inlineResultState'):continue
         visible=not state.isHidden();previous=state.parentWidget().layout()
         if isinstance(previous,QFormLayout) and previous.indexOf(state)>=0:previous.takeRow(state)
         elif previous is not None:previous.removeWidget(state)

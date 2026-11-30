@@ -86,6 +86,7 @@ class LoopStudyPanel(QWidget):
         layout.addWidget(self.calculate_button)
         self.state=ResultState([self.mode,self.gain,self.low,self.high,self.count,self.parameter,self.coefficient,
                                 self.parameter_low,self.parameter_high,self.scenarios,self.seed],self.calculate_button)
+        self.state.setProperty('inlineResultState',True)
         layout.addWidget(self.state)
         self.tabs=ActiveTabs()
         layout.addWidget(self.tabs,1)
@@ -127,7 +128,9 @@ class LoopStudyPanel(QWidget):
             field.setProperty('calculationInput',active)
         enabled=self.system is not None and (locus or self.grid is not None)
         self.calculate_button.setEnabled(enabled)
-        self.inputs.setMaximumHeight(self.form.minimumSize().height()+8)
+        height=self.form.minimumSize().height()+8
+        self.inputs.setMaximumHeight(height)
+        self.inputs.setMinimumHeight(min(height,200))
         self.state.refresh()
 
     def show_study(self,*_):
