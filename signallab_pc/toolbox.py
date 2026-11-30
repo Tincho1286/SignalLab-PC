@@ -1560,8 +1560,9 @@ class ToolboxWindow(SignalLabWindow):
         from .cas_transfer import can_send
         from .rf_storage import is_rf_data
         transferable=can_send(value)
+        workflow=isinstance(value,dict) and value.get('operation')=='project_workflow' and hasattr(self,'_run_view_operation')
         if hasattr(self,'cas_selection'):self.cas_selection.setEnabled(transferable)
-        self.reuse_selection.setEnabled(transferable or is_rf_data(value) or isinstance(value,(Signal,Transfer,StateModel)) or self.result_browser.record_info[record['id']].get('expression',False))
+        self.reuse_selection.setEnabled(workflow or transferable or is_rf_data(value) or isinstance(value,(Signal,Transfer,StateModel)) or self.result_browser.record_info[record['id']].get('expression',False))
         if cached is not None:return
         if is_rf_data(value):
             from .result_summary import Summary,Section
@@ -1631,6 +1632,10 @@ class ToolboxWindow(SignalLabWindow):
         row=self.project_list.currentRow()
         if not 0<=row<len(self.visible_records):return
         key=self.visible_records[row]['id'];value=self.project.get(key)
+        if isinstance(value,dict) and value.get('operation')=='project_workflow' and hasattr(self,'_run_view_operation'):
+            from .workflow_desktop import open_workflow
+            self.reuse_actions.append(self.reuse_menu.addAction('Repetir flujo…',lambda:open_workflow(self,key)))
+            return
         from .rf_storage import is_rf_data
         if is_rf_data(value):
             from .rf_panel import MODES

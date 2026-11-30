@@ -11,6 +11,47 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class WorkbenchResultContracts(DesktopSessionFixture):
+    def test_project_workflow_opens_receipt_and_replays_from_result_actions(self):
+        import json
+        from PySide6.QtWidgets import QComboBox, QDialog, QFileDialog
+        from test_project_workflows import roundtrip
+
+        window=self.window()
+        source=window.project.add(Signal([2,-3,4],-1,metadata={'sample_rate_hz':8,'time_start_s':.25}))
+        system=window.project.add(Transfer([1],[1]))
+        file=self.path/'workflow.json'
+        file.write_text(json.dumps(roundtrip()),encoding='utf-8')
+        previous=[]
+
+        def choose(dialog):
+            select,=dialog.findChildren(QComboBox)
+            self.assertEqual(select.findData(system),-1)
+            previous.append(select.currentData())
+            select.setCurrentIndex(select.findData(source))
+            return QDialog.DialogCode.Accepted
+
+        def immediate(_label,work,accept):
+            accept(work())
+
+        results=next(menu.menu() for menu in window.menuBar().actions() if menu.text()=='Resultados')
+        run=next(action for action in results.actions() if action.text()=='Ejecutar flujo…')
+        with (patch.object(QFileDialog,'getOpenFileName',return_value=(str(file),'')),
+              patch.object(QDialog,'exec',choose),patch.object(window,'_run_view_operation',side_effect=immediate)):
+            run.trigger()
+            first=window.result_browser.active_record['id']
+            self.assertIn('Etapas ejecutadas',window.project_details.toPlainText())
+            self.assertTrue(window.reuse_selection.isEnabled())
+            window.prepare_selected_reuse()
+            repeat,=window.reuse_actions
+            self.assertEqual(repeat.text(),'Repetir flujo…')
+            repeat.trigger()
+        second=window.result_browser.active_record['id']
+        self.assertNotEqual(first,second)
+        self.assertEqual(previous,[None,source])
+        data=window.project.get(second)
+        comparison=data['calculated_data']['records']['error']['result_id']
+        self.assertLess(window.project.get(comparison)['metrics']['absolute_max'],1e-12)
+
     def test_transform_documents_offer_their_own_numeric_inverse_and_context_help(self):
         from signallab_pc.tool_catalog import locate
 

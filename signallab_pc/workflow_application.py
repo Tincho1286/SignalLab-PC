@@ -1,0 +1,257 @@
+"""Versioned scientific workflows over existing Project and execution services."""
+
+from contextlib import ExitStack
+from dataclasses import dataclass, replace
+import re
+from types import MappingProxyType
+
+from . import __version__, operations
+from .comparison_application import ComparisonRequest, run_comparison, store_comparison
+from .dft_application import DFTRequest, calculate_dft, store_dft
+from .execution import ExecutionContext
+from .fourier_phase import DFT_REFERENCES
+from .operation_provenance import content_digest, encoded_digest, settings_digest
+from .project import Project
+
+
+MAX_STEPS = 24
+MAX_DOCUMENT_BYTES = 128 * 1024
+_LABEL = re.compile(r'[a-zA-Z][a-zA-Z0-9_]{0,47}')
+_ARITY = {'dft':1,'idft':1,'compare':2}
+_NAMES = {'dft':'DFT','idft':'DFT inversa','compare':'Comparar resultados'}
+
+
+def _labels(values):
+    return (isinstance(values,list) and 1<=len(values)<=MAX_STEPS
+            and all(isinstance(value,str) and _LABEL.fullmatch(value) for value in values)
+            and len(set(values))==len(values))
+
+
+def _parameters(operation, sources, options):
+    if not isinstance(options,dict):
+        raise ValueError('Los parámetros de la etapa deben ser un objeto JSON.')
+    if operation=='compare':
+        if not options.keys()<={'alignment','start','stop','count'}:
+            raise ValueError('La etapa de comparación contiene parámetros desconocidos.')
+        return ComparisonRequest(*sources,**options).settings()
+    if operation=='idft':
+        restore=options.get('restore_origin',True)
+        if not options.keys()<={'restore_origin'} or type(restore) is not bool:
+            raise ValueError('La DFT inversa sólo admite restore_origin como booleano.')
+        return {'restore_origin':restore}
+    length=options.get('length')
+    centered=options.get('centered',True)
+    phase=options.get('phase_reference','sample_indices')
+    if (not options.keys()<={'length','centered','phase_reference'} or type(centered) is not bool
+            or not isinstance(phase,str) or phase not in DFT_REFERENCES
+            or length is not None and (type(length) is not int or length<1)):
+        raise ValueError('La DFT requiere una longitud positiva, un orden y una referencia de fase válidos.')
+    return {'length':length,'centered':centered,'phase_reference':phase}
+
+
+@dataclass(frozen=True, slots=True)
+class _Step:
+    label: str
+    operation: str
+    sources: tuple[str,...]
+    options: MappingProxyType
+
+    def document(self):
+        return {'id':self.label,'operation':self.operation,'inputs':list(self.sources),
+                'parameters':dict(self.options)}
+
+
+@dataclass(frozen=True, slots=True, init=False)
+class WorkflowDefinition:
+    title: str
+    inputs: tuple[str,...]
+    steps: tuple[_Step,...]
+    outputs: tuple[str,...]
+
+    def __init__(self, document):
+        if (not isinstance(document,dict) or set(document)!={'schema','title','inputs','steps','outputs'}
+                or type(document['schema']) is not int or document['schema']!=1
+                or not isinstance(document['title'],str) or not 1<=len(document['title'].strip())<=100
+                or not _labels(document['inputs']) or not _labels(document['outputs'])
+                or not isinstance(document['steps'],list) or not 1<=len(document['steps'])<=MAX_STEPS):
+            raise ValueError('El flujo requiere esquema 1, título, entradas, etapas y salidas nombradas.')
+        available=set(document['inputs'])
+        used=set()
+        steps=[]
+        for row in document['steps']:
+            if (not isinstance(row,dict) or set(row)!={'id','operation','inputs','parameters'}
+                    or not isinstance(row['operation'],str) or row['operation'] not in _ARITY
+                    or not isinstance(row['id'],str) or not _LABEL.fullmatch(row['id']) or row['id'] in available
+                    or not _labels(row['inputs']) or len(row['inputs'])!=_ARITY[row['operation']]):
+                raise ValueError('La etapa requiere un nombre único, una operación admitida y sus entradas.')
+            label,operation,sources=row['id'],row['operation'],tuple(row['inputs'])
+            if not set(sources)<=available:
+                raise ValueError(f'Etapa {label}. Referencia inexistente, adelantada o circular.')
+            options=_parameters(operation,sources,row['parameters'])
+            steps.append(_Step(label,operation,sources,MappingProxyType(options)))
+            available.add(label)
+            used.update(sources)
+        if not set(document['outputs'])<={step.label for step in steps} or not set(document['inputs'])<=used:
+            raise ValueError('Las salidas deben ser etapas existentes y cada entrada debe utilizarse.')
+        object.__setattr__(self,'title',document['title'].strip())
+        object.__setattr__(self,'inputs',tuple(document['inputs']))
+        object.__setattr__(self,'steps',tuple(steps))
+        object.__setattr__(self,'outputs',tuple(document['outputs']))
+
+    def document(self):
+        return {'schema':1,'title':self.title,'inputs':list(self.inputs),
+                'steps':[step.document() for step in self.steps],'outputs':list(self.outputs)}
+
+    def accepts_input(self, label, info):
+        return info['kind'] in ('signal','system') and all(
+            _accepts_source(step.operation,info) for step in self.steps if label in step.sources)
+
+
+def _accepts_source(operation, info):
+    if operation=='dft':
+        return (info['kind'],info.get('domain'),info.get('data_kind'))==('signal','discrete','temporal')
+    if operation=='idft':
+        return bool(info.get('centered_dft')) or info.get('data_kind')=='dft_bins'
+    return True
+
+
+def _check_step(step, descriptions):
+    from .comparison_core import compatible_descriptions
+    sources=[descriptions[name] for name in step.sources]
+    first=sources[0]
+    if step.operation=='compare':
+        if not compatible_descriptions(*sources) or (step.options['alignment']=='physical' and first['domain']!='discrete'):
+            raise ValueError('La comparación requiere registros y ejes compatibles con el modo elegido.')
+        return {'kind':'calculation'},0
+    if step.operation=='idft':
+        if not _accepts_source(step.operation,first):
+            raise ValueError('La DFT inversa requiere un registro de bins DFT.')
+        traits=(first['comparison_traits'][0],None,None,None,None)
+        return dict(kind='signal',domain='discrete',data_kind='temporal',count=first['count'],units='n',
+                    comparison_traits=traits),first['count']
+    if not _accepts_source(step.operation,first):
+        raise ValueError('La DFT requiere una secuencia temporal de índices enteros.')
+    count=step.options['length'] or first['count']
+    centered=step.options['centered']
+    traits=(first['comparison_traits'][0],None,step.options['phase_reference'],None,None)
+    return dict(kind='signal',domain='frequency' if centered else 'discrete',count=count,
+                data_kind='spectrum' if centered else 'dft_bins',units='rad/muestra' if centered else 'bin k',
+                centered_dft=centered,comparison_traits=traits),count
+
+
+def _plan(project, definition, bindings):
+    if (bindings.keys()!=set(definition.inputs)
+            or any(not isinstance(key,str) or not key for key in bindings.values())):
+        raise ValueError('Asigná un identificador del proyecto a cada entrada del flujo.')
+    descriptions={}
+    for label,key in bindings.items():
+        try:
+            descriptions[label]=project.describe(key)
+        except KeyError as exc:
+            raise ValueError(f'La entrada {label} no está en el proyecto.') from exc
+    plan=[]
+    for step in definition.steps:
+        try:
+            info,count=_check_step(step,descriptions)
+        except ValueError as exc:
+            raise ValueError(f'Etapa {step.label}. {exc}') from exc
+        decoded=0 if step.operation=='compare' else 4096+16*descriptions[step.sources[0]]['count']
+        plan.append((step,4096+64*count,decoded))
+        descriptions[step.label]=info
+    return plan
+
+
+def _run_step(project, step, keys, context):
+    if step.operation=='compare':
+        request=ComparisonRequest(*keys,**step.options)
+        return store_comparison(project,run_comparison(project,request,context=context),context=context)
+    source_id=keys[0]
+    source=project.get(source_id)
+    if step.operation=='dft':
+        result=calculate_dft(DFTRequest(source,**step.options),context)
+        return store_dft(project,result,source_id=source_id,execution=context)[1]
+    source_digest=content_digest(source,context.checkpoint)
+    result=context.run(lambda:operations.idft(source,**step.options),
+                       work_bytes=operations.DFT_WORK_BYTES_PER_BIN*len(source.values))
+    proof=content_digest(result,context.checkpoint),(source_digest,),context.checkpoint
+    return project.add(result,operation='IDFT',parents=[source_id],verification=proof)
+
+
+@dataclass(frozen=True, slots=True)
+class WorkflowRun:
+    result_id: str
+    outputs: MappingProxyType
+
+
+@dataclass(frozen=True, slots=True)
+class _PreparedWorkflow:
+    _baseline: Project
+    _staged: Project
+    _context: ExecutionContext
+    _receipt: WorkflowRun
+
+    def publish(self, project):
+        self._context.checkpoint(100)
+        project.publish_prepared(self._staged,based_on=self._baseline,before_commit=self._context.checkpoint)
+        return self._receipt
+
+
+def prepare_workflow(project: Project, definition: WorkflowDefinition, bindings, *, context=None):
+    """Compute privately so a desktop worker can defer the commit until accepted."""
+    ctx=context if context is not None else ExecutionContext()
+    ctx.checkpoint()
+    baseline=project.snapshot()
+    staged=baseline.snapshot()
+    if not isinstance(bindings,dict):
+        raise ValueError('Asigná un identificador del proyecto a cada entrada del flujo.')
+    records=dict(bindings)
+    plan=_plan(baseline,definition,records)
+    retained=4096
+    with ctx.aggregate_progress() as progress, ExitStack() as memory:
+        progress.checkpoint(0)
+        memory.enter_context(ctx.reserve(retained))
+        for index,(step,output_bytes,input_bytes) in enumerate(plan):
+            retained+=output_bytes
+            ctx.require(retained+input_bytes)
+            memory.enter_context(ctx.reserve(output_bytes))
+            limit=None if ctx.max_work_bytes is None else max(1,ctx.max_work_bytes-retained-input_bytes)
+            def emit(value, position=index):
+                progress.checkpoint(min(99,(position*100+value)//len(plan)))
+            child=replace(ctx,max_work_bytes=limit,progress=emit)
+            with ctx.reserve(input_bytes):
+                try:
+                    records[step.label]=_run_step(staged,step,[records[name] for name in step.sources],child)
+                except ValueError as exc:
+                    raise ValueError(f'Etapa {step.label}. {exc}') from exc
+            emit(100)
+        payload=definition.document()
+        data={'schema':1,'operation':'project_workflow','definition':payload,'application_version':__version__,
+              'request_sha256':settings_digest(payload),'calculated_data':{'records':{
+                  label:{'result_id':key} for label,key in records.items()}},
+              'report':'\n\n'.join([definition.title,'Etapas ejecutadas',*[
+                  f'{step.label} · {_NAMES[step.operation]} ({", ".join(step.sources)})' for step in definition.steps
+              ],'Salidas · '+', '.join(definition.outputs)])}
+        checkpoint=ctx.checkpoint
+        parents=list(dict.fromkeys(records.values()))
+        parent_digests=tuple(staged.record_digest(key,checkpoint) for key in parents)
+        proof=encoded_digest('calculation',data,checkpoint),parent_digests,checkpoint
+        key=staged.add(data,title=definition.title,operation='Flujo de proyecto',parents=parents,verification=proof)
+        progress.checkpoint(99)
+    receipt=WorkflowRun(key,MappingProxyType({label:records[label] for label in definition.outputs}))
+    return _PreparedWorkflow(baseline,staged,ctx,receipt)
+
+
+def run_workflow(project: Project, definition: WorkflowDefinition, bindings, *, context=None):
+    """Compute against a snapshot and publish the entire run together."""
+    return prepare_workflow(project,definition,bindings,context=context).publish(project)
+
+
+def workflow_definition(project, key):
+    data=project.get(key)
+    if not isinstance(data,dict) or data.get('operation')!='project_workflow' or data.get('schema')!=1:
+        raise ValueError('El registro no contiene una definición de flujo reproducible.')
+    definition=WorkflowDefinition(data['definition'])
+    if settings_digest(definition.document())!=data.get('request_sha256'):
+        raise ValueError('La definición del flujo no coincide con su huella.')
+    records=data['calculated_data']['records']
+    return definition,{label:records[label]['result_id'] for label in definition.inputs}

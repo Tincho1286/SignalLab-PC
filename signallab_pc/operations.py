@@ -262,6 +262,8 @@ def dft(x: Signal, length: int | None = None, *, centered: bool = False,
                 "dft_phase_reference": phase_reference,
                 "convention": ("sum x[n] exp(-2*pi*i*k*n/N), n starts at input_origin; no forward normalization"
                                if use_indices else "sum x[m] exp(-2*pi*i*k*m/N), m is stored offset from 0; no forward normalization")}
+    if isinstance(units := x.metadata.get('amplitude_units'),str):
+        metadata['amplitude_units']=units
     if centered:
         metadata["dft_order"] = "centered"
         origin = bin_frequency(-(n//2), n)
@@ -309,6 +311,8 @@ def idft(X: Signal, *, restore_origin=False) -> Signal:
               "convention":("(1/N) sum X[k] exp(+2*pi*i*k*(input_origin+m)/N)"
                             if reference == 'sample_indices' else "(1/N) sum X[k] exp(+2*pi*i*k*m/N), m is stored output offset from 0")}
     origin=0
+    if isinstance(units := source_meta.get('amplitude_units'),str):
+        metadata['amplitude_units']=units
     if X.metadata.get('operation')=='DFT':
         if initial is not None:
             metadata['original_origin']=initial

@@ -59,8 +59,6 @@ def calculate_dft(request: DFTRequest, execution: DFTExecution | None = None) ->
                                spectrum.metadata['input_length'], clock.get('sample_rate_hz'),
                                clock.get('time_start_s'))
     spectrum.metadata['dft_provenance'] = scientific_metadata('dft', provenance)
-    if isinstance(units := request.signal.metadata.get('amplitude_units'), str):
-        spectrum.metadata['amplitude_units'] = units
     spectrum_digest = content_digest(spectrum, execution.checkpoint)
     execution.checkpoint(100)
     verify_inputs((request.signal,), (source_digest,), execution.checkpoint)

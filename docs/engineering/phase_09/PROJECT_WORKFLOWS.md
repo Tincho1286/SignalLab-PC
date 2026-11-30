@@ -1,0 +1,51 @@
+# Ejecutar un flujo en un proyecto
+
+La definición contiene entradas con nombre, etapas en orden de ejecución y salidas para consultar. Una etapa puede usar una entrada del proyecto o el resultado de una etapa anterior. Guardar la sesión conserva la definición, las asignaciones, los resultados intermedios y sus relaciones de procedencia. [Ejemplo DFT → DFT inversa → comparación](examples/dft-roundtrip.json)
+
+## En el escritorio
+
+1. Cargá o generá una secuencia discreta y abrí **Resultados → Ejecutar flujo…**.
+2. Elegí la definición JSON del ejemplo y asigná la secuencia del proyecto a `original`.
+3. Ejecutá el flujo y abrí **Recorrido** para consultar su entrada, el espectro, la secuencia reconstruida y el error. En **Usar resultado en… → Repetir flujo…** podés conservar las entradas o elegir otras.
+
+## Desde Python o CLI
+
+```python
+import json
+from pathlib import Path
+
+from signallab_pc import session
+from signallab_pc.model import Signal
+from signallab_pc.project import Project
+from signallab_pc.workflow_application import WorkflowDefinition, run_workflow
+
+project = Project()
+source = project.add(Signal([2+1j, -3j, 4, -1, 2j], origin=-3,
+                            metadata={"amplitude_units": "V"}))
+document = Path("docs/engineering/phase_09/examples/dft-roundtrip.json")
+definition = WorkflowDefinition(json.loads(document.read_text(encoding="utf-8")))
+bindings = {"original": source}
+session.save("entrada.slproj", project, session.empty_workspace())
+Path("entradas.json").write_text(json.dumps(bindings), encoding="utf-8")
+receipt = run_workflow(project, definition, bindings)
+print(project.get(receipt.outputs["error"])["metrics"])
+```
+
+```shell
+python -m signallab_pc project workflow --session entrada.slproj --definition docs/engineering/phase_09/examples/dft-roundtrip.json --bindings entradas.json --output corrida.slproj
+python -m signallab_pc project workflow --session corrida.slproj --record ID_DEL_INFORME --output repeticion.slproj
+```
+
+El primer comando devuelve `result_id` con el identificador del informe y `outputs` con los identificadores de las salidas. El error del ejemplo debe quedar cerca de cero por el redondeo numérico. La fase de la DFT está referida a los índices originales `n`.
+
+## Contrato del esquema 1
+
+| Operación | Entradas | Parámetros opcionales | Salida |
+| --- | --- | --- | --- |
+| `dft` | Una secuencia temporal | `length`, `centered`, `phase_reference` | Espectro en rad/muestra o bins k |
+| `idft` | Un registro de bins DFT | `restore_origin` | Secuencia en n |
+| `compare` | Dos registros compatibles | `alignment`, `start`, `stop`, `count` | Informe de comparación |
+
+Se permiten hasta 24 etapas, con nombres únicos y referencias explícitas a entradas o etapas anteriores. Cada JSON de definición o asignación admite hasta 128 KiB. La comparación en segundos requiere que ambas secuencias declaren frecuencia de muestreo y tiempo inicial. Los parámetros de intervalo y cantidad de puntos de comparación se aplican a los sistemas. [Convenciones de comparación](PROJECT_COMPARISON.md)
+
+El cálculo se prepara en un catálogo privado. La publicación verifica que los registros de origen sigan disponibles y conserva las escrituras independientes que hayan entrado mientras se calculaba. Un error, una cancelación o un presupuesto insuficiente dejan el catálogo previo intacto. Los límites de memoria son estimaciones de trabajo y la cancelación es cooperativa. En CLI, `--max-work-bytes` y `--timeout` fijan esos límites. El guardado de la sesión conserva la escritura atómica del formato de destino.

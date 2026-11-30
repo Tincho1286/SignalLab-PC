@@ -134,6 +134,9 @@ class Project:
                 return content_digest(self.get(record['id']), checkpoint)
         return encoded_digest(record['kind'], data, checkpoint)
 
+    def record_digest(self, key, checkpoint):
+        return self._record_digest(self._records[key], checkpoint)
+
     def _verify_record(self, record, checkpoint, cache):
         proof = record['verified_provenance']
         if (not isinstance(proof, dict) or type(proof.get('schema')) is not int
@@ -165,12 +168,25 @@ class Project:
             snapshot._records = self._records.copy()
         return snapshot
 
-    def publish_prepared(self, source, *, before_commit):
-        """Publish an already validated batch without rekeying or copying its values."""
-        prepared = {record['id']: record for record in source._stable_records()}
+    def publish_prepared(self, source, *, before_commit, based_on=None):
+        """Publish validated additions without rekeying or copying their values."""
+        original = {} if based_on is None else {record['id']:record for record in based_on._stable_records()}
+        prepared = {}
+        dependencies = set()
+        for record in source._stable_records():
+            key = record['id']
+            if key in original:
+                if original[key] is not record:
+                    raise ValueError('La preparación reemplazó una entrada del proyecto.')
+                continue
+            dependencies.update(parent for parent in record['parents'] if parent not in prepared)
+            prepared[key] = record
         with self._records_lock:
             if self._records.keys() & prepared.keys():
                 raise ValueError('El proyecto ya contiene uno o más resultados preparados.')
+            if any(parent not in original or self._records.get(parent) is not original[parent]
+                   for parent in dependencies):
+                raise ValueError('Una entrada del cálculo cambió o ya no está en el proyecto.')
             before_commit()
             self._records.update(prepared)
             self.dirty = self.dirty or bool(prepared)

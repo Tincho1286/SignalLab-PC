@@ -42,8 +42,10 @@ def regular_binary_file(path, description):
 
 
 @contextmanager
-def _bounded_text(path, live_arrays, check):
+def _bounded_text(path, live_arrays, check, max_bytes=None):
     with regular_binary_file(path, 'La entrada debe ser un archivo regular.') as (stream, info):
+        if max_bytes is not None and info.st_size > max_bytes:
+            raise ValueError(f'El documento supera el límite de {max_bytes:,} bytes.')
         budget = ensure_working_set(info.st_size, bytes_per_sample=1, live_arrays=live_arrays)
         with ExecutionContext().reserve(budget):
             text = _read_utf8(stream, info.st_size, check)
@@ -79,9 +81,9 @@ def _unique_object(pairs):
     return content
 
 
-def read_json(path, *, live_arrays=8, checkpoint=None):
+def read_json(path, *, live_arrays=8, checkpoint=None, max_bytes=None):
     check = checkpoint or check_job
-    with _bounded_text(path, live_arrays, check) as text:
+    with _bounded_text(path, live_arrays, check, max_bytes) as text:
         document = decode_json(text)
         check()
         return document

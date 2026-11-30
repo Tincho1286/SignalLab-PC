@@ -6,5 +6,6 @@ La Fase 09 integra las herramientas científicas a través de proyectos, resulta
 - [Requisitos, criterios y trazabilidad](PLAN_AND_VALIDATION.md)
 - [Decisiones de arquitectura](DECISIONS.md)
 - [Inspección del proyecto y comparación reproducible](PROJECT_COMPARISON.md)
+- [Flujos de proyecto en escritorio, Python y CLI](PROJECT_WORKFLOWS.md)
 
 El trabajo se realiza en `develop`. La fase concluye con la publicación verificada y queda sujeta a la aceptación funcional del propietario. [Política de entregas](../RELEASE_POLICY.md)
