@@ -92,6 +92,8 @@ Pasaron 30 casos dirigidos de flujos de proyecto, punto fijo y exportación en W
 
 La prueba de Workbench verifica que el selector acepte los registros correspondientes, que se abra el informe y que coincidan las huellas de modelos y salidas, la topología y las métricas con Python y la CLI sin Qt. Aprobaron 78 casos dirigidos en Windows con CPython 3.14.10 y Qt `offscreen`, incluida la regresión de flujos de RF, DSP embebido y recuperación de campañas. `tools/check_static.py` aprobó en 545 archivos. [Recorrido E y paridad I](DEMONSTRATORS.md#e--control-simulación-y-sensibilidad) · [Guía reproducible](STATE_FEEDBACK_WORKFLOW.md)
 
+La validación previa MIMO y el motor aplican la misma comprobación de ejes. Las pruebas rechazan antes de iniciar una simulación con diferente tasa, primer índice, tiempo físico, dominio o cantidad de muestras. En continuo también comprueban unidades, inicio y paso. La prueba del encadenamiento FIR en modo `valid` verifica que se use el eje efectivo posterior al filtrado, con su desplazamiento de tiempo. Pasaron 51 pruebas dirigidas en Windows. El adaptador de estados cubrió 168/180 líneas (93,33 %) y 70/82 ramas (85,37 %). [Contrato de los ejes](STATE_FEEDBACK_WORKFLOW.md)
+
 ## Proyecto reproducible de RF, comunicaciones y Fourier
 
 `test_project_multidisciplinary` comprueba la reutilización del mismo registro I/Q, el recuento de 1097 muestras, la DFT contra sumatoria independiente, la reconstrucción, las unidades de amplitud y el reloj. Reabre el SLPROJ y verifica los grupos de catálogo, las dependencias y la repetición con la misma huella del espectro. El informe regenerado contiene la red de origen, el presupuesto y la tasa de símbolos. La prueba de escritorio utiliza el selector real y abre la comparación.

@@ -57,6 +57,8 @@ TEST_REQUIREMENTS = {
     'E · Control': (
         'test_project_state_workflow.ProjectStateWorkflowTests.test_continuous_control_and_actuator_sensitivity_match_independent_functions',
         'test_project_state_workflow.ProjectStateWorkflowTests.test_lqr_and_discrete_period_use_the_same_feedback_path',
+        'test_project_state_workflow.ProjectStateWorkflowTests.test_simulation_rejects_implicit_resampling_and_exports_typed_mimo_input',
+        'test_project_state_workflow.ProjectStateWorkflowTests.test_simulation_validates_continuous_units_and_uses_derived_fir_axis',
     ),
     'F · CAS y cálculo numérico': (
         'test_cas_numerical_handoff.CasNumericalHandoffTests.test_symbolic_domain_is_enforced_and_integral_returns_approximate',

@@ -12,6 +12,7 @@ from .operation_provenance import content_digest, settings_digest
 from .realization import realize_system
 from .resources import ResourceLimitError
 from .state_application import StateRequest, run_state, store_state
+from .state_grid import validate_input_axes
 from .state_modes import MAX_PBH_STATES
 from .state_simulation import SimulationRequest, run_state_simulation, store_state_simulation
 from .state_space import StateModel
@@ -111,6 +112,10 @@ def _simulation_descriptions(model, sources, options):
     domain=model['domain']
     base={'kind':'signal','data_kind':'temporal','domain':domain,'count':count,
           'units':'s' if domain=='continuous' else 'n','comparison_traits':(None,)*5}
+    if all({'origin','step'}<=row.keys() for row in sources):
+        step,origin,start=validate_input_axes(model['sample_period_s'],sources)
+        base.update(origin=origin,step=1 if domain=='discrete' else step,
+                    sample_rate_hz=1/step,time_start_s=start)
     inputs=[{**base,'comparison_traits':(row['comparison_traits'][0],None,None,None,None)} for row in sources]
     components=3 if request.separate else 1
     groups={'outputs':[base]*model['outputs'],'states':[base]*model['states'],'inputs':inputs}

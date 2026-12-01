@@ -84,7 +84,8 @@ def plan_step(operation, options, inputs):
     else:
         # Exact cancellation in the bilinear mapping can reduce this provisional order.
         trace = min(MAX_TRACE_CODES, 2*(_coefficients(filter_)-1)*count) if request.trace_states else 0
-    description = {**source, 'count': count}
+    description = {field:source[field] for field in ('kind','domain','data_kind','units','comparison_traits')}
+    description['count'] = count
     return {'kind': 'calculation', 'data_kind': 'fixed_filter', 'verified': True,
             'signals': {role: description for role in _SIGNAL_ROLES}}, 32768+256*count+128*trace, (
                 16*source['count']+512*_coefficients(filter_)

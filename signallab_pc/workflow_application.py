@@ -193,7 +193,8 @@ def _check_step(step, descriptions):
         if mode=='valid' and first['count']<taps:
             raise ValueError('El modo valid requiere al menos tantas muestras como coeficientes FIR.')
         count=first['count']+({'same':0,'full':taps-1,'valid':1-taps}[mode])
-        return {**first,'count':count},4096+64*count+160*taps
+        output={field:first[field] for field in ('kind','domain','data_kind','units','comparison_traits')}
+        return {**output,'count':count},4096+64*count+160*taps
     if step.operation=='idft':
         if not _accepts_source(step.operation,first,0):
             raise ValueError('La DFT inversa requiere un registro de bins DFT.')

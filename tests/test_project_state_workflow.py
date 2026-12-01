@@ -11,8 +11,9 @@ from signallab_pc.filters import Transfer
 from signallab_pc.jobs import OperationCancelled
 from signallab_pc.model import Signal
 from signallab_pc.project import Project
+from signallab_pc.resources import ResourceLimitError
 from signallab_pc.state_space import StateModel
-from signallab_pc.workflow_application import WorkflowDefinition, run_workflow
+from signallab_pc.workflow_application import WorkflowDefinition, run_workflow, validate_workflow
 
 
 EXAMPLE = Path(__file__).resolve().parents[1]/'docs/engineering/phase_09/examples/state-feedback.json'
@@ -127,7 +128,8 @@ class ProjectStateWorkflowTests(unittest.TestCase):
         project=Project()
         plant=StateModel([[0]],[[1,2]],[[1]],[[0,0]],.25)
         stored=project.add(plant)
-        inputs=[Signal([1,1,1],-1,metadata={'sample_rate_hz':rate,'amplitude_units':'V'}) for rate in (4,8)]
+        inputs=[Signal([1,1,1],-1,metadata={'sample_rate_hz':rate,'time_start_s':.5,'amplitude_units':'V'})
+                for rate in (4,8)]
         bindings=dict(zip(('model','u1','u2'),(stored,*(project.add(signal) for signal in inputs)),strict=True))
         document={'schema':1,'title':'Simulación MIMO','inputs':list(bindings),'steps':[
             {'id':'run','operation':'state_simulate','inputs':list(bindings),'parameters':{
@@ -138,12 +140,74 @@ class ProjectStateWorkflowTests(unittest.TestCase):
              'parameters':{'family':'outputs','channel':1,'component':0}},
             ],'outputs':['source','output']}
         definition=WorkflowDefinition(document)
+        wrong_time=project.add(inputs[0].copy_with(metadata={**inputs[0].metadata,'time_start_s':.75}))
+        wrong_index=project.add(inputs[0].copy_with(origin=0))
+        wrong_size=project.add(inputs[0].copy_with(values=[1,1]))
+        wrong_domain=project.add(Signal([1,1,1],0,.25,'s',domain='continuous'))
         before=project.headers()
-        with self.assertRaisesRegex(ValueError,'Etapa run.*tasa'):
-            run_workflow(project,definition,bindings)
+        for key,message in ((bindings['u2'],'tasa'),(wrong_time,'tiempos físicos'),(wrong_index,'primer índice'),
+                            (wrong_size,'cantidad de muestras'),(wrong_domain,'mismo dominio')):
+            progress=[]
+            with self.subTest(message=message),self.assertRaisesRegex(ValueError,'Etapa run.*'+message):
+                run_workflow(project,definition,{**bindings,'u2':key},context=ExecutionContext(progress=progress.append))
+            self.assertEqual(progress,[])
         self.assertEqual(project.headers(),before)
         outputs=run_workflow(project,definition,{**bindings,'u2':bindings['u1']}).outputs
         observed=project.get(outputs['source'])
         np.testing.assert_array_equal(observed.values,[1,1,1])
         self.assertEqual(observed.metadata['amplitude_units'],'V')
         np.testing.assert_array_equal(project.get(outputs['output']).values,[0,3,3])
+
+    def test_simulation_validates_continuous_units_and_uses_derived_fir_axis(self):
+        project=Project()
+        discrete=project.add(StateModel([[0]],[[1,2]],[[1]],[[0,0]],.25))
+        continuous=project.add(StateModel([[0]],[[1,2]],[[1]],[[0,0]]))
+        signal=project.add(Signal([1,2,3],-2,metadata={'sample_rate_hz':4,'time_start_s':.25}))
+        aligned=project.add(Signal([2,2],-1,metadata={'sample_rate_hz':4,'time_start_s':.5}))
+        filter_id=project.add(Transfer([1,1],[1],sample_period_s=.25))
+        seconds=project.add(Signal([1,1],.25,.25,'s',domain='continuous'))
+        milliseconds=project.add(Signal([1,1],.25,.25,'ms',domain='continuous'))
+        shifted=project.add(Signal([1,1],.5,.25,'s',domain='continuous'))
+        sim={'id':'run','operation':'state_simulate','inputs':['model','filtered','aligned'],
+             'parameters':{'schema':1,'operation':'simulate','initial':[],'interpolation':'hold','separate':False}}
+        extraction={'id':'output','operation':'state_trajectory','inputs':['run'],
+                    'parameters':{'family':'outputs','channel':1,'component':0}}
+        direct={'schema':1,'title':'Integración de dos entradas','inputs':sim['inputs'],'steps':[sim,extraction],
+                'outputs':['output']}
+        direct=WorkflowDefinition(direct)
+        for other,message in ((milliseconds,'eje temporal en segundos'),(shifted,'mismo inicio y paso')):
+            with self.subTest(message=message),self.assertRaisesRegex(ValueError,message):
+                validate_workflow(project,direct,{'model':continuous,'filtered':seconds,'aligned':other})
+        calculated={'id':'filtered','operation':'apply_fir','inputs':['signal','filter'],'parameters':{'mode':'valid'}}
+        chained={'schema':1,'title':'Filtrado y simulación','inputs':['model','signal','filter','aligned'],
+                 'steps':[calculated,sim,extraction],'outputs':['output']}
+        definition=WorkflowDefinition(chained)
+        bindings={'model':discrete,'signal':signal,'filter':filter_id,'aligned':aligned}
+        self.assertEqual(validate_workflow(project,definition,bindings)['outputs'],['output'])
+        result=run_workflow(project,definition,bindings).outputs['output']
+        output=project.get(result)
+        np.testing.assert_array_equal(output.values,[0,7])
+        self.assertEqual((output.origin,output.metadata['time_start_s']),(-1,.5))
+
+    def test_realization_preflight_checks_clock_and_dimension_contracts(self):
+        project=Project()
+        continuous,discrete,oversized=(project.add(system) for system in (
+            Transfer([1],[1,1],domain='analog'),Transfer([0,1],[1,-.5]),
+            Transfer([1],[1,*([1]*129)],domain='analog')))
+        step={'id':'model','operation':'state_from_transfer','inputs':['plant'],'parameters':{}}
+        document={'schema':1,'title':'Realización de transferencia','inputs':['plant'],'steps':[step],'outputs':['model']}
+        before=project.headers()
+        for key,options,error,message in (
+            (continuous,{'period_s':.25},ValueError,r'H\(s\) continua'),
+            (discrete,{},ValueError,'requiere un período'),
+            (oversized,{},ResourceLimitError,'128 estados'),
+        ):
+            step['parameters']=options
+            with self.subTest(options=options),self.assertRaisesRegex(error,message):
+                validate_workflow(project,WorkflowDefinition(document),{'plant':key})
+        self.assertEqual(project.headers(),before)
+        step['parameters']={'period_s':.25}
+        result=run_workflow(project,WorkflowDefinition(document),{'plant':discrete}).outputs['model']
+        model=project.get(result)
+        self.assertEqual(model.dt,.25)
+        np.testing.assert_array_equal(model.A,[[.5]])

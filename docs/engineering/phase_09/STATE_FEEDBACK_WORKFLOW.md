@@ -10,6 +10,8 @@ El flujo conserva la planta, su realización, el diseño del controlador, las si
 
 La simulación de ejemplo parte de estados nulos y usa retención de orden cero. La entrada de lazo cerrado es el comando al actuador v en u = v − Kx. Para una planta discreta, trabajá con las muestras del mismo reloj que H(z). Si la transferencia carece de período físico, indicá T en segundos al construir su realización.
 
+En MIMO, cada entrada ocupa un canal y todas deben compartir eje. En continuo, usá el mismo inicio y paso en segundos. En discreto, usá el mismo primer índice y, si declarás el reloj, una tasa compatible con T y el mismo tiempo físico inicial. La validación previa comprueba esos datos para las señales guardadas. Si una etapa anterior genera la señal y su eje depende del cálculo, el motor comprueba el eje al simular.
+
 ## Interpretar el estudio
 
 El lazo abierto visto desde el actuador es L(q) = K(qI − A)⁻¹B, con q = s en continuo o q = z en discreto. Esta ruta admite un actuador. Los modelos con varias entradas conservan la simulación MIMO y el diseño compatible con su motor.

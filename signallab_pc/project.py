@@ -278,6 +278,9 @@ class Project:
             from .signal_semantics import comparison_traits, signal_kind
             metadata=data.get('metadata',{})
             details={k:deepcopy(data[k]) for k in ('domain','origin','step','units','name')}
+            for field in ('sample_rate_hz','time_start_s'):
+                if field in metadata:
+                    details[field]=deepcopy(metadata[field])
             dft_provenance=metadata.get('dft_provenance')
             if isinstance(dft_provenance,dict) and isinstance(units:=dft_provenance.get('input_units'),str) and units:
                 details['dft_input_units']=units
