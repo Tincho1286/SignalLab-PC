@@ -1,10 +1,10 @@
 # Del proceso aleatorio a la incertidumbre
 
-[El flujo de ejemplo](examples/statistical-filter-study.json) genera 512 observaciones gaussianas independientes, estima la distribución de entrada, aplica un FIR y calcula la densidad espectral de potencia. Después simula la distribución marginal a la salida del filtro y remuestrea el registro filtrado por bloques. Las semillas, el reloj, las unidades y las relaciones entre etapas quedan en el proyecto.
+[El flujo de ejemplo](../../../signallab_pc/assets/library/workflows/statistical-filter-study.json) genera 512 observaciones gaussianas independientes, estima la distribución de entrada, aplica un FIR y calcula la densidad espectral de potencia. Después simula la distribución marginal a la salida del filtro y remuestrea el registro filtrado por bloques. Las semillas, el reloj, las unidades y las relaciones entre etapas quedan en el proyecto.
 
 ## Ejecutar el estudio
 
-1. En **Resultados → Ejecutar flujo…**, elegí `statistical-filter-study.json`. La definición genera sus propias entradas.
+1. En **Resultados → Guía y ejemplos de flujos**, abrí **Filtrado e incertidumbre** y ejecutá el ejemplo. La definición genera sus propias entradas.
 2. En **Recorrido**, consultá el ajuste normal, la señal filtrada y la PSD en V²/Hz. La primera muestra del tramo que utiliza únicamente datos observados queda en n = −1 y t = 0,0625 s.
 3. Abrí los informes de Monte Carlo y bootstrap. El primero presenta el intervalo condicional al modelo. El segundo guarda el intervalo percentil y las réplicas de la trayectoria que observaste.
 
@@ -25,7 +25,7 @@ Las campañas integradas guardan las réplicas completas dentro del proyecto. La
 ## Python y CLI
 
 ```shell
-python -m signallab_pc project workflow --definition docs/engineering/phase_09/examples/statistical-filter-study.json --output estudio.slproj
+python -m signallab_pc project workflow --definition signallab_pc/assets/library/workflows/statistical-filter-study.json --output estudio.slproj
 python -m signallab_pc project workflow --session estudio.slproj --record ID_DEL_INFORME --output repeticion.slproj
 ```
 
@@ -36,7 +36,7 @@ from pathlib import Path
 from signallab_pc.project import Project
 from signallab_pc.workflow_application import WorkflowDefinition, run_workflow
 
-path = Path("docs/engineering/phase_09/examples/statistical-filter-study.json")
+path = Path("signallab_pc/assets/library/workflows/statistical-filter-study.json")
 definition = WorkflowDefinition(json.loads(path.read_text(encoding="utf-8")))
 project = Project()
 receipt = run_workflow(project, definition, {})

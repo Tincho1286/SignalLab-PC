@@ -19,9 +19,10 @@ from signallab_pc.monte_carlo import campaign_spec, run_campaign, run_inline_cam
 from signallab_pc.project import Project
 from signallab_pc.project_catalog import can_resume_campaign
 from signallab_pc.workflow_application import WorkflowDefinition, run_workflow, workflow_definition
+from signallab_pc.workflow_examples import ROOT
 
 
-EXAMPLE=Path(__file__).resolve().parents[1]/'docs/engineering/phase_09/examples/statistical-filter-study.json'
+EXAMPLE=ROOT/'statistical-filter-study.json'
 
 
 def example():

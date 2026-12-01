@@ -60,6 +60,7 @@ TEST_REQUIREMENTS = {
         'test_project_multidisciplinary.MultidisciplinaryProjectTests.test_link_spectrum_roundtrip_preserves_clock_and_projects_keep_the_workflow',
         'test_project_reporting.ProjectReportingTests.test_notebook_runs_as_plain_python_and_preserves_both_disciplines',
         'test_workbench_results.WorkbenchResultContracts.test_fourier_workflow_reuses_named_iq_record_from_a_saved_experiment',
+        'test_workbench_help_catalog.HelpCatalogContracts.test_library_runs_rf_and_fourier_with_one_verified_source_and_reuses_the_experiment',
     ),
     'I · Paridad de interfaces': (
         'test_workbench_results.WorkbenchResultContracts.test_state_feedback_workflow_matches_python_and_headless_cli',
@@ -162,7 +163,8 @@ def qualified_portable(smoke, bundle, platform, version):
         and isinstance(checksum, str) and re.fullmatch(r'[0-9a-f]{64}', checksum) is not None
         and checksum == binary.get('sha256')
         and executable.get('ok') is True and executable.get('frozen') is True
-        and all(executable.get('checks', {}).get(key) is True for key in ('packaged_project_workflows', 'packaged_signal_exchange'))
+        and all(executable.get('checks', {}).get(key) is True for key in (
+            'packaged_project_workflows', 'packaged_signal_exchange', 'packaged_workflow_library'))
     )
 
 

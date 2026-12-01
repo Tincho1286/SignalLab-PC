@@ -6,6 +6,7 @@ LIMITS_HEADING='Indeterminaciones y valores por continuidad'
 
 
 def sections():
+    from .workflow_examples import HELP_ARTICLE, sections as studies
     return [
         dict(title='Interfaz de trabajo',article_id=ARTICLE_ID,route=None,category_label='Primeros pasos',blocks=[
             ('Encontrá la herramienta','Elegí un área en la barra lateral y filtrá su catálogo. Ctrl+K abre Acceso rápido desde cualquier página. Podés buscar una variante, como DTFT inversa algebraica, volver a un documento abierto o ingresar el nombre de un resultado de la sesión.'),
@@ -17,7 +18,13 @@ def sections():
             ('Reutilizá o guardá','Junto al resultado están Abrir gráfico, Usar… en, Enviar a CAS y Exportar. En Resultados, Abrir herramienta vuelve a la operación. Recorrido muestra los datos de origen y los resultados que los usaron.'),
             ('Ajustá el espacio de lectura','En una ventana angosta, elegí Datos de entrada o Resultado. Los botones de las vistas se acomodan en varias filas cuando hace falta espacio. Alt+1 abre los datos, Alt+2 lleva al resultado y Ctrl+Mayús+R lo amplía.'),
             ('Consultá la ayuda','F1 abre la guía de la herramienta. En este artículo lleva a sus apartados y Volver al cálculo recupera la herramienta con los datos que ya cargaste.'),
-        ],related=[(FIGURES_ID,'Gráficos y cursores')]),
+        ],related=[(FIGURES_ID,'Gráficos y cursores'),(HELP_ARTICLE,'Flujos de proyecto')]),
+        dict(title='Flujos de proyecto',article_id=HELP_ARTICLE,route=None,reference=True,blocks=[
+            ('Cuándo usar un flujo','Usá un flujo cuando necesites repetir el mismo conjunto de cálculos con entradas declaradas. El informe vincula cada etapa con los objetos guardados y permite volver a calcular después de reabrir el proyecto.'),
+            ('Cómo empezar','Elegí un ejemplo de la Biblioteca o abrí una definición JSON desde Resultados → Ejecutar flujo. Si requiere entradas, seleccioná resultados compatibles del proyecto. Un resultado archivado se ofrece al repetir la corrida que ya lo utilizó.'),
+            ('Dónde queda la salida','Al completar el flujo, Resultados muestra el informe y sus etapas. Recorrido abre sus entradas, cálculos y salidas. Guardá la sesión completa para conservar las relaciones y usá Repetir flujo para recuperar la definición y sus entradas.'),
+            ('Si hay un problema','El diagnóstico identifica la etapa que no pudo calcularse. Si cancelás antes de confirmar el flujo, el catálogo conserva el estado anterior. Las campañas con bloques guardados se reanudan desde Incorporar campaña.'),
+        ],related=[(item['article_id'],item['title']) for item in studies()]),
         dict(title='Gráficos y cursores',article_id=FIGURES_ID,route=None,category_label='Primeros pasos',blocks=[
             ('Elegí la figura','Abrir gráfico muestra la figura en una ventana independiente. La flecha del botón ofrece las figuras disponibles y, cuando el gráfico se obtiene de una fórmula, permite ajustar el intervalo. Solo figura o F11 alterna entre la vista amplia y los controles.'),
             ('Leé el eje antes de comparar','Los tallos representan muestras independientes. En una DFT, k identifica un coeficiente. En una DTFT, ω recorre un eje continuo en rad/muestra. Un panel de fase principal puede presentar saltos de 2π.'),

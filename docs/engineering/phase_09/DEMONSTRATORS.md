@@ -16,7 +16,7 @@ La verificación dirigida comprobó la DFT compleja, los coeficientes del filtro
 
 La referencia usa BPSK con símbolos +1 y −1, cuatro muestras por símbolo y un pulso rectangular de energía unitaria. Cada símbolo transmitido se representa con cuatro muestras de amplitud ±1/2. El filtro adaptado recupera el símbolo original. Sin ruido ni rotación, la referencia analítica da BER = SER = EVM = 0. Aplicar una fase de π rad cambia el signo de todos los símbolos. Las decisiones invierten cada bit, por lo que BER = SER = 1, y la diferencia compleja por símbolo tiene módulo 2, lo que da EVM = 200 %.
 
-La verificación compara los bits de ambas recepciones, los pulsos, los símbolos observados, el reloj de 8000 muestras/s y el informe del flujo. La tolerancia absoluta para las muestras es 2×10⁻¹⁴ y para la EVM, 5×10⁻¹² puntos porcentuales. El flujo detecta una comparación despareada y conserva el registro de origen cuando se proporcionan los bits. [Definición](examples/communications-comparison.json)
+La verificación compara los bits de ambas recepciones, los pulsos, los símbolos observados, el reloj de 8000 muestras/s y el informe del flujo. La tolerancia absoluta para las muestras es 2×10⁻¹⁴ y para la EVM, 5×10⁻¹² puntos porcentuales. El flujo detecta una comparación despareada y conserva el registro de origen cuando se proporcionan los bits. [Definición](../../../signallab_pc/assets/library/workflows/communications-comparison.json)
 
 ## C · Adaptación RF y simulación de banda base
 
@@ -24,7 +24,7 @@ El atenuador tiene S₁₁ = S₂₂ = 0 y S₂₁ = S₁₂ = 1/2, con referenc
 
 Con −108 dBm transmitidos y −20 dB de propagación, se espera Pr = −128 + 10 log₁₀(1/4) dBm. El receptor ideal de 290 K da N₀ = k·290 en W/Hz. Con 2000 bit/s en BPSK, el Eb/N₀ se obtiene de Pr/(N₀ · 2000), en unidades lineales. Para el pulso normalizado, el N₀ simulado vale 10^(−Eb/N₀[dB]/10). Se exigen errores absolutos ≤2×10⁻¹² en dB y ≤2×10⁻¹⁴ en la reflexión compleja.
 
-El recorrido guarda las redes, los presupuestos, la conversión, la realización con semilla y sus métricas. Se comprueba la cancelación antes de publicar, la incompatibilidad de un pulso más ancho y el rechazo de redes activas, dispersivas o con datos insuficientes. La repetición desde CLI debe conservar el informe y las muestras al reabrir el proyecto. [Definición](examples/rf-digital-link.json) · [Hipótesis y uso](RF_COMMUNICATIONS.md)
+El recorrido guarda las redes, los presupuestos, la conversión, la realización con semilla y sus métricas. Se comprueba la cancelación antes de publicar, la incompatibilidad de un pulso más ancho y el rechazo de redes activas, dispersivas o con datos insuficientes. La repetición desde CLI debe conservar el informe y las muestras al reabrir el proyecto. [Definición](../../../signallab_pc/assets/library/workflows/rf-digital-link.json) · [Hipótesis y uso](RF_COMMUNICATIONS.md)
 
 ## D · Diseño, discretización, realización y vectores
 
@@ -54,13 +54,13 @@ La entrada gaussiana IID tiene μ = 2 V, σ = 0,5 V, 512 observaciones a 32 Hz y
 
 Para la marginal de salida, se calculan de forma independiente μₓ·Σb[k] y σₓ²·Σb[k]² usando el ajuste de entrada. La campaña estima la varianza con 64 réplicas de 64 muestras de esa marginal. Se acepta una diferencia estadística de hasta seis desvíos del estimador medio, con desvío σ²ᵧ√(2/(64·63)). La incertidumbre sobre la trayectoria se verifica con un oráculo por bloques móviles de 12 muestras que calcula varianzas con divisor N−1 y sus percentiles. El error numérico permitido en el ajuste, la convolución, la integral de PSD, la referencia de la marginal y los percentiles es ≤2×10⁻¹⁴.
 
-El flujo comprueba que ajuste, filtro, salida y PSD pertenezcan al mismo recorrido y descarta los resultados si falla la referencia o se cancela una etapa. La ejecución en memoria reproduce las mismas réplicas e informe que la campaña nativa. [Definición](examples/statistical-filter-study.json) · [Hipótesis y reproducción](STATISTICAL_WORKFLOW.md)
+El flujo comprueba que ajuste, filtro, salida y PSD pertenezcan al mismo recorrido y descarta los resultados si falla la referencia o se cancela una etapa. La ejecución en memoria reproduce las mismas réplicas e informe que la campaña nativa. [Definición](../../../signallab_pc/assets/library/workflows/statistical-filter-study.json) · [Hipótesis y reproducción](STATISTICAL_WORKFLOW.md)
 
 ## H · Reapertura de un proyecto multidisciplinario
 
 El estudio toma el experimento calibrado del recorrido C y selecciona su salida AWGN. Hay 128 símbolos BPSK, ocho muestras por símbolo y un pulso RRC de 81 coeficientes. Tras insertar ceros y aplicar el pulso completo deben quedar (128 − 1)·8 + 81 = 1097 muestras a 16 000 muestras/s. La selección conserva el mismo registro I/Q y sus dependencias.
 
-Los bins centrados se contrastan con la suma directa Σ x[n] exp(−j·2πkn/N) en cuatro frecuencias. Se exige error absoluto ≤4×10⁻¹² en esos bins y ≤2×10⁻¹⁴ en las muestras reconstruidas. La comparación física debe cubrir las 1097 muestras. El informe incluye la red, el presupuesto, el espectro y la tasa de símbolos. El archivo SLPROJ conserva las dependencias, las asignaciones, los grupos de catálogo y el reloj I/Q. Al reabrir y repetir el flujo, se exige la misma huella del espectro y las mismas muestras reconstruidas en la plataforma probada. [Definición](examples/link-fourier.json) · [Recorrido reproducible](MULTIDISCIPLINARY_PROJECT.md)
+Los bins centrados se contrastan con la suma directa Σ x[n] exp(−j·2πkn/N) en cuatro frecuencias. Se exige error absoluto ≤4×10⁻¹² en esos bins y ≤2×10⁻¹⁴ en las muestras reconstruidas. La comparación física debe cubrir las 1097 muestras. El informe incluye la red, el presupuesto, el espectro y la tasa de símbolos. El archivo SLPROJ conserva las dependencias, las asignaciones, los grupos de catálogo y el reloj I/Q. Al reabrir y repetir el flujo, se exige la misma huella del espectro y las mismas muestras reconstruidas en la plataforma probada. [Definición](../../../signallab_pc/assets/library/workflows/link-fourier.json) · [Recorrido reproducible](MULTIDISCIPLINARY_PROJECT.md)
 
 ## I · Equivalencia entre escritorio, Python y CLI
 

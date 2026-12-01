@@ -8,7 +8,10 @@ from .input_files import read_json
 from .workflow_application import MAX_DOCUMENT_BYTES, WorkflowDefinition, prepare_workflow, workflow_definition
 
 
-def _choose_inputs(window, definition, previous):
+_REFERENCE_NETWORK = 'library:rf-attenuator'
+
+
+def _choose_inputs(window, definition, previous, *, example_network=False):
     if not definition.inputs:
         return {}
     dialog=QDialog(window)
@@ -18,7 +21,10 @@ def _choose_inputs(window, definition, previous):
     title.setTextFormat(Qt.TextFormat.PlainText)
     title.setWordWrap(True)
     root.addWidget(title)
-    root.addWidget(QLabel('Elegí un resultado del proyecto para cada entrada.'))
+    instruction=QLabel('Elegí un resultado del proyecto para cada entrada.' if not example_network else
+                       'Usá el atenuador de la guía o elegí una red compatible del proyecto.')
+    instruction.setWordWrap(True)
+    root.addWidget(instruction)
     scroll=QScrollArea()
     scroll.setWidgetResizable(True)
     content=QWidget()
@@ -35,13 +41,17 @@ def _choose_inputs(window, definition, previous):
         select.setMinimumContentsLength(18)
         select.setAccessibleName('Entrada '+label)
         select.addItem('Elegir un resultado…')
+        default = previous.get(label)
+        if example_network and label == 'network':
+            select.addItem('Atenuador de la guía · Touchstone', _REFERENCE_NETWORK)
+            default = _REFERENCE_NETWORK
         for record,info in catalog:
             if definition.accepts_input(label,info):
                 archived=' · Archivado' if record.get('organization',{}).get('archived') else ''
                 select.addItem(record['title']+' · '+record['operation']+archived,record['id'])
         if select.count()==1:
             select.setItemText(0,'No hay resultados compatibles')
-        select.setCurrentIndex(max(0,select.findData(previous.get(label))))
+        select.setCurrentIndex(max(0,select.findData(default)))
         form.addRow(label,select)
         choices[label]=select
     buttons=QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
@@ -78,14 +88,54 @@ def open_workflow(window, key=None):
     except (OSError,ValueError,TypeError,MemoryError,KeyError) as exc:
         QMessageBox.warning(window,'No se pudo abrir el flujo',str(exc))
         return
-    bindings=_choose_inputs(window,definition,previous)
+    _run(window, project, definition, previous)
+
+
+def open_example_workflow(window, key):
+    from .workflow_examples import RF_STUDY, definition as example_definition
+
+    try:
+        definition = example_definition(key)
+    except (OSError,ValueError,TypeError,MemoryError,KeyError) as error:
+        QMessageBox.warning(window, 'No se pudo abrir el ejemplo', str(error))
+        return
+    _run(window, window.project, definition, {}, example_network=key == RF_STUDY)
+
+
+def _run(window, project, definition, previous, *, example_network=False):
+    bindings=_choose_inputs(window,definition,previous,example_network=example_network)
     if bindings is None:
         return
 
-    def complete(prepared):
+    def prepare():
+        if example_network and bindings.get('network') == _REFERENCE_NETWORK:
+            return _prepare_reference_study(project, definition)
+        return prepare_workflow(project, definition, bindings).publish
+
+    def complete(publish):
         if window.project is project:
-            receipt=prepared.publish(project)
+            receipt=publish(project)
             window.refresh_project()
             window.focus_result(receipt.result_id)
 
-    window._run_view_operation('Ejecutando flujo…',lambda:prepare_workflow(project,definition,bindings),complete)
+    window._run_view_operation('Ejecutando flujo…',prepare,complete)
+
+
+def _prepare_reference_study(project, definition):
+    from .execution import ExecutionContext
+    from .rf_storage import store_network
+    from .touchstone import read_touchstone
+    from .workflow_examples import ROOT
+
+    ctx = ExecutionContext()
+    baseline = project.snapshot()
+    staged = baseline.snapshot()
+    network = read_touchstone(ROOT / 'rf-attenuator.s2p', context=ctx)
+    source = store_network(staged, network, context=ctx)
+    receipt = prepare_workflow(staged, definition, {'network': source}, context=ctx).publish(staged)
+
+    def publish(destination):
+        destination.publish_prepared(staged, based_on=baseline, before_commit=ctx.checkpoint)
+        return receipt
+
+    return publish

@@ -5,6 +5,7 @@ import os
 import sys
 import traceback
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 
 def _check_project_workflow(directory):
@@ -81,8 +82,14 @@ def check_update_transport(destination):
 
 
 def run(destination):
+    with TemporaryDirectory(prefix='signallab-self-check-') as directory:
+        return _run(destination, Path(directory))
+
+
+def _run(destination, profile):
     report = {"frozen": bool(getattr(sys, "frozen", False)),
               "migration_complete": False, "checks": {}}
+    settings_format = None
     try:
         os.environ["QT_QPA_PLATFORM"] = "offscreen"
         import platform
@@ -95,7 +102,7 @@ def run(destination):
         import sympy
         import matplotlib
         from PIL import features
-        from PySide6.QtCore import qVersion
+        from PySide6.QtCore import QSettings, qVersion
         from PySide6.QtWidgets import QApplication
         from .workbench import WorkbenchWindow as ToolboxWindow
         from .workspaces import ROUTES
@@ -123,7 +130,11 @@ def run(destination):
         update_key.public_key().verify(update_key.sign(b'packaged-update-check'), b'packaged-update-check')
         report['checks']['packaged_update_verification'] = True
         app = QApplication.instance() or QApplication([])
-        window = ToolboxWindow()
+        settings_format = QSettings.defaultFormat()
+        QSettings.setDefaultFormat(QSettings.Format.IniFormat)
+        QSettings.setPath(QSettings.Format.IniFormat, QSettings.Scope.UserScope, str(profile))
+        window = ToolboxWindow(recovery_directory=profile / 'recovery')
+        window.sessions.timer.stop()
         assert window.category == 'Inicio'
         item=ROUTES['state_space','simulation']
         window.open_tool(item)
@@ -153,7 +164,6 @@ def run(destination):
         report['checks']['state_space_simulation_and_project'] = True
         report['checks']['digital_delay_transfer_roundtrip'] = True
         report['checks']['toolbox_menu_and_matplotlib'] = True
-        from tempfile import TemporaryDirectory
         from scipy.io import savemat
         from .matlab_import import MatlabFile
         from .project import Project
@@ -292,6 +302,16 @@ def run(destination):
         window.show_tool_help(numeric_item)
         assert window.pages['menu','Biblioteca'].guide_context.operation.key=='transform-invert'
         report['checks']['packaged_numerical_help']=True
+        from .workflow_examples import HELP_ARTICLE, ROOT as study_data, definition as study_definition, sections as studies
+        window.show_workflow_help()
+        library = window.pages['menu','Biblioteca']
+        assert library.selected_article_id == HELP_ARTICLE
+        for study in studies():
+            assert bool(study_definition(study['study']).inputs) == study['study_bindings']
+            library.select_article(study['article_id'])
+            assert library.selected_study == study['study']
+        assert read_touchstone(study_data / 'rf-attenuator.s2p').nports == 2
+        report['checks']['packaged_workflow_library']=True
         probability_item = ROUTES['random', 'generate']
         window.open_tool(probability_item)
         app.processEvents()
@@ -341,5 +361,8 @@ def run(destination):
     except Exception:
         report["ok"] = False
         report["error"] = traceback.format_exc()
+    finally:
+        if settings_format is not None:
+            QSettings.setDefaultFormat(settings_format)
     Path(destination).write_text(json.dumps(report, indent=2), encoding="utf-8")
     return 0 if report["ok"] else 1

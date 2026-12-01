@@ -214,6 +214,7 @@ class WorkbenchWindow(ToolboxWindow):
         results=self.menuBar().addMenu('Resultados');results.addAction('Comparar resultados…',lambda:open_comparison(self))
         from .workflow_desktop import open_workflow
         results.addAction('Ejecutar flujo…',lambda:open_workflow(self))
+        results.addAction('Guía y ejemplos de flujos',self.show_workflow_help)
         from .campaign_desktop import open_campaign
         results.addAction('Incorporar campaña…',lambda:open_campaign(self))
         tools=self.menuBar().addMenu('Herramientas');tools.addAction('Calculadora CAS',self.open_cas,'Ctrl+Shift+C');tools.addSeparator()
@@ -508,7 +509,9 @@ class WorkbenchWindow(ToolboxWindow):
             if category=='Proyecto':
                 page=self.build_project_page();self._add_auxiliary_view(key,page)
             else:
-                page=TheoryPanel(self.open_tool,self.open_library_example);self._add_auxiliary_view(key,page,scroll=False)
+                from .workflow_desktop import open_example_workflow
+                page=TheoryPanel(self.open_tool,self.open_library_example,lambda study:open_example_workflow(self,study))
+                self._add_auxiliary_view(key,page,scroll=False)
             self.pages[key]=page;self._configure_readable_layouts(page, self.views[key])
         if category=='Biblioteca' and browse is not None:self.pages[key].set_return_route(None)
         self.variant_strip.hide();self.current_calculate=None;self.operation_menu.hide();self.calculate_action.hide()
@@ -541,8 +544,13 @@ class WorkbenchWindow(ToolboxWindow):
     def show_interface_help(self):
         from .desktop_help import ARTICLE_ID
         self.show_menu('Biblioteca', browse=False);self.pages['menu','Biblioteca'].select_article(ARTICLE_ID)
+    def show_workflow_help(self):
+        from .workflow_examples import HELP_ARTICLE
+        self.show_menu('Biblioteca', browse=False)
+        self.pages['menu','Biblioteca'].select_article(HELP_ARTICLE)
     def open_help(self):
-        if self.current_operation and self.category not in ('Inicio','Proyecto','Biblioteca'):self.show_tool_help(self.current_operation)
+        if self.category == 'Proyecto':self.show_workflow_help()
+        elif self.current_operation and self.category not in ('Inicio','Biblioteca'):self.show_tool_help(self.current_operation)
         else:self.show_menu('Biblioteca')
     def show_tool_help(self,item):
         from .guide_context import configured_guide, field_in_focus

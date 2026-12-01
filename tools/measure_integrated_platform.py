@@ -35,9 +35,7 @@ from signallab_pc.resources import ResourceLimitError
 from signallab_pc.rf_storage import store_network
 from signallab_pc.touchstone import read_touchstone
 from signallab_pc.workflow_application import WorkflowDefinition, prepare_workflow, run_workflow, workflow_definition
-
-
-EXAMPLES = ROOT / 'docs/engineering/phase_09/examples'
+from signallab_pc.workflow_examples import ROOT as EXAMPLES
 
 
 class ObservedPool(ResourcePool):

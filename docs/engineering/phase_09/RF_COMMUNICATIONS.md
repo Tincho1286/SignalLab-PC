@@ -4,14 +4,14 @@ Un flujo puede conectar una red, calcular cómo entrega potencia a la carga, for
 
 ## Comparar un enlace con su referencia
 
-[La comparación BPSK](examples/communications-comparison.json) ejecuta dos enlaces con la misma carga útil de 32 bits. El primero usa un canal ideal. El segundo aplica una rotación de π rad sin cambiar el reloj. El informe compara BER, SER y EVM y conserva ambos experimentos. Elegí **Repetir flujo…** para recuperar la definición y las entradas desde el propio proyecto.
+[La comparación BPSK](../../../signallab_pc/assets/library/workflows/communications-comparison.json) ejecuta dos enlaces con la misma carga útil de 32 bits. El primero usa un canal ideal. El segundo aplica una rotación de π rad sin cambiar el reloj. El informe compara BER, SER y EVM y conserva ambos experimentos. Elegí **Repetir flujo…** para recuperar la definición y las entradas desde el propio proyecto.
 
 Una etapa `communications_link` recibe una especificación de enlace y, opcionalmente, un registro de bits del proyecto. Si usás tus propios bits, la cantidad del registro debe coincidir con `bit_count`. Con una entrada vacía, la semilla reproduce los bits. La comparación requiere las mismas palabras transmitidas, constelación, pulso, reloj, configuración del receptor y ventana evaluada. Si el sincronismo se estima con pilotos, ambas corridas usan los mismos pilotos.
 
 ## Simular desde una red RF
 
-1. Importá [la red de dos puertos de ejemplo](examples/rf-attenuator.s2p) en el laboratorio de RF y guardala en el proyecto.
-2. En **Resultados → Ejecutar flujo…**, elegí [la definición RF → BPSK](examples/rf-digital-link.json) y asigná la red a `network`.
+1. Importá [la red de dos puertos de ejemplo](../../../signallab_pc/assets/library/workflows/rf-attenuator.s2p) en el laboratorio de RF y guardala en el proyecto.
+2. En **Resultados → Ejecutar flujo…**, elegí [la definición RF → BPSK](../../../signallab_pc/assets/library/workflows/rf-digital-link.json) y asigná la red a `network`.
 3. Abrí el recorrido. El primer presupuesto conecta la carga al atenuador. Después se incorpora un adaptador de cuarto de onda y se vuelve a calcular el presupuesto con la red combinada. La simulación usa el presupuesto adaptado.
 
 | Campo | Qué representa |
@@ -33,8 +33,8 @@ La conversión usa `Eb/N0 (dB) = Pr (dBm) − N0 (dBm/Hz) − 10 log10(Rb)`. `Pr
 Desde la raíz del repositorio, importá la red y guardá un proyecto. El comando RF devuelve `product_id`. Escribí ese valor en `entradas.json` como `{"network": "ID_DE_LA_RED"}`.
 
 ```shell
-python -m signallab_pc rf --request docs/engineering/phase_09/examples/rf-network-analysis.json --network docs/engineering/phase_09/examples/rf-attenuator.s2p --output rf.slproj
-python -m signallab_pc project workflow --session rf.slproj --definition docs/engineering/phase_09/examples/rf-digital-link.json --bindings entradas.json --output enlace.slproj
+python -m signallab_pc rf --request docs/engineering/phase_09/examples/rf-network-analysis.json --network signallab_pc/assets/library/workflows/rf-attenuator.s2p --output rf.slproj
+python -m signallab_pc project workflow --session rf.slproj --definition signallab_pc/assets/library/workflows/rf-digital-link.json --bindings entradas.json --output enlace.slproj
 ```
 
 Para la comparación BPSK, usá la otra definición con un archivo de asignaciones que contenga `{}`. Ambos recorridos se pueden repetir con `project workflow --record ID_DEL_INFORME` a partir de la sesión de salida.
@@ -48,7 +48,7 @@ from signallab_pc.communications_storage import load_experiment
 from signallab_pc.workflow_application import WorkflowDefinition, run_workflow
 
 project, workspace = session.load("rf.slproj")
-path = Path("docs/engineering/phase_09/examples/rf-digital-link.json")
+path = Path("signallab_pc/assets/library/workflows/rf-digital-link.json")
 definition = WorkflowDefinition(json.loads(path.read_text(encoding="utf-8")))
 bindings = json.loads(Path("entradas.json").read_text(encoding="utf-8"))
 receipt = run_workflow(project, definition, bindings)

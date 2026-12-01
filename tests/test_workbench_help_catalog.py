@@ -1,6 +1,9 @@
 """Check the illustrations and links shown to students by the help catalog."""
+from unittest.mock import patch
+
 from PySide6.QtCore import QUrl
 from PySide6.QtGui import QTextDocument
+from PySide6.QtWidgets import QComboBox, QDialog, QFileDialog
 
 from signallab_pc.library_catalog import sections
 from signallab_pc.visual_help import diagrams_for
@@ -9,6 +12,60 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class HelpCatalogContracts(DesktopSessionFixture):
+    def test_library_runs_rf_and_fourier_with_one_verified_source_and_reuses_the_experiment(self):
+        from signallab_pc.communications_storage import load_experiment
+        from signallab_pc.workflow_examples import HELP_ARTICLE
+
+        window = self.window()
+        window.show_menu('Proyecto')
+        menu = next(action.menu() for action in window.menuBar().actions() if action.text() == 'Ayuda')
+        help_action = next(action for action in menu.actions() if action.shortcut().toString() == 'F1')
+        help_action.trigger()
+        library = window.pages['menu','Biblioteca']
+        self.assertEqual(library.selected_article_id, HELP_ARTICLE)
+        library.follow_reference(QUrl('library:article/study:rf-digital-link'))
+        self.assertIn('Atenuador', library.text.toPlainText().title())
+        self.assertEqual(library.open_button.text(), 'Elegir entradas y ejecutar…')
+        with patch.object(QDialog, 'exec', return_value=QDialog.DialogCode.Rejected):
+            library.open_button.click()
+        self.assertFalse(window.project.headers())
+
+        def accept_network(dialog):
+            picker, = dialog.findChildren(QComboBox)
+            self.assertIn('Touchstone', picker.currentText())
+            self.assertFalse(window.project.headers())
+            return QDialog.DialogCode.Accepted
+
+        with (patch.object(QDialog, 'exec', accept_network),
+              patch.object(QFileDialog, 'getOpenFileName', side_effect=AssertionError('Unexpected file dialog'))):
+            library.open_button.click()
+            self.wait_for_calculation(window)
+        rf_root = window.result_browser.active_record['id']
+        rf_records = window.project.get(rf_root)['calculated_data']['records']
+        experiment = rf_records['digital']['result_id']
+        source = rf_records['network']['result_id']
+        self.assertIn(source, window.project.dependencies()[rf_root])
+        iq = load_experiment(window.project, experiment, verify_sources=True).records['awgn']
+
+        window.show_workflow_help()
+        library.follow_reference(QUrl('library:article/study:link-fourier'))
+
+        def select_experiment(dialog):
+            picker, = dialog.findChildren(QComboBox)
+            self.assertEqual(picker.findData(source), -1)
+            picker.setCurrentIndex(picker.findData(experiment))
+            return QDialog.DialogCode.Accepted
+
+        with patch.object(QDialog, 'exec', select_experiment):
+            library.open_button.click()
+            self.wait_for_calculation(window)
+        fourier_root = window.result_browser.active_record['id']
+        rows = window.project.get(fourier_root)['calculated_data']['records']
+        self.assertEqual(rows['iq']['result_id'], iq)
+        comparison = window.project.get(rows['check']['result_id'])
+        self.assertEqual(comparison['metrics']['count'], 1097)
+        self.assertLess(comparison['metrics']['absolute_max'], 2e-14)
+
     def test_every_tool_guide_has_a_rendered_diagram_and_a_caption(self):
         guides = [guide for guide in sections() if guide['content_kind']=='tool']
         route_titles = {

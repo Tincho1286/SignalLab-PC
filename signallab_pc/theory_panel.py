@@ -16,8 +16,10 @@ KIND_LABELS = {'concept': 'Concepto', 'tool': 'Guía', 'reference': 'Referencia'
 
 
 class TheoryPanel(QWidget):
-    def __init__(self,on_open=None,on_example=None):
-        super().__init__();self.on_example=on_example;self.sections=library_sections();self.filtered=[];self.on_open=on_open;self.selected_route=None;self.return_route=None
+    def __init__(self,on_open=None,on_example=None,on_study=None):
+        super().__init__();self.on_example=on_example;self.on_study=on_study;self.sections=library_sections();self.filtered=[];self.on_open=on_open;self.selected_route=None;self.return_route=None
+        self.selected_study=None
+        self.study_bindings=False
         self.guide_context = None
         self.operation_selection = None
         self.guide_anchors = {}
@@ -185,9 +187,13 @@ class TheoryPanel(QWidget):
         self.export_button.setVisible(reading and bool(self.filtered))
         self.return_button.setVisible(self.on_open is not None and self.return_route is not None)
         example = getattr(self, 'selected_example', None)
-        self.open_button.setText('Cargar datos del ejemplo' if example else 'Abrir herramienta')
-        self.open_button.setVisible(reading and self.on_open is not None and self.selected_route is not None
-                                    and (example is not None or self.selected_route != self.return_route))
+        if self.selected_study is not None:
+            self.open_button.setText('Elegir entradas y ejecutar…' if self.study_bindings else 'Ejecutar ejemplo')
+            visible = self.on_study is not None
+        else:
+            self.open_button.setText('Cargar datos del ejemplo' if example else 'Abrir herramienta')
+            visible = self.on_open is not None and self.selected_route is not None and (example is not None or self.selected_route != self.return_route)
+        self.open_button.setVisible(reading and bool(self.filtered) and visible)
 
     def filter(self, query):
         query = ' '.join(normalize(query).split())
@@ -289,6 +295,8 @@ class TheoryPanel(QWidget):
         section = self.filtered[row]
         self.selected_article_id = section['article_id']
         self.selected_example = section.get('example')
+        self.selected_study = section.get('study')
+        self.study_bindings = section.get('study_bindings',False)
         self.selected_route = section['route']
         operations = section.get('operations', ())
         context = self.guide_context if self.selected_route == self.return_route else None
@@ -449,7 +457,8 @@ class TheoryPanel(QWidget):
             self.kind.setCurrentIndex(1);self.search.setText('Glosario');self.filter('Glosario')
     def open_selected(self):
         example=getattr(self,'selected_example',None)
-        if example is not None and self.on_example:self.on_example(example)
+        if self.selected_study is not None and self.on_study:self.on_study(self.selected_study)
+        elif example is not None and self.on_example:self.on_example(example)
         elif self.on_open and self.selected_route:self.on_open(self.selected_route)
     def return_to_tool(self):
         if self.on_open and self.return_route:self.on_open(self.return_route)
