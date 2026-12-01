@@ -14,6 +14,12 @@ El candidato `a8b72d0` completó las 1839 pruebas integrales en cada plataforma 
 
 En Windows, el perfil de escritorio agotó la espera de 45 s de una campaña de 512 réplicas con 8192 muestras por réplica. El sondeo frecuente con `QTest.qWait` interfería con el trabajador de Python. En la comprobación local, la campaña con escritura en disco tardó 0,34 s fuera de Qt y 23,65 s bajo ese sondeo. La medición con el bucle normal de Qt completó la campaña en 0,47 s y registró un intervalo máximo entre pulsos de 0,115 s. El mismo mecanismo se usa en comunicaciones. Si vence la espera se solicita la cancelación cooperativa antes de limpiar el perfil. El tamaño de trabajo, la espera de 45 s y el límite del intervalo entre pulsos se aplican a la nueva medición. [Fallo de medición en Windows](https://github.com/Tincho1286/SignalLab-PC/actions/runs/46704094497/job/142845436799)
 
+## Verificación de los casos históricos de intercambio DSP
+
+El candidato `42b48cb` aprobó las 1839 pruebas integrales y los 150 casos preventivos en cada sistema, los demostradores, el empaquetado y las actualizaciones. El perfil de Monte Carlo en escritorio tardó 0,622 s en Windows y 0,248 s en Linux. El control acumulativo de ramas de Fase 07 quedó pendiente en `embedded_exchange.py`, con 123 de 146 ramas cubiertas frente al mínimo de 125. [Matriz de 42b48cb](https://github.com/Tincho1286/SignalLab-PC/actions/runs/46723937372)
+
+La prueba dirigida guarda una cuantización en formato histórico, la reabre y coteja sus palabras exactas, el origen y el reloj. También comprueba el rechazo al seleccionar una señal o un identificador que no existe. Otra prueba verifica el rechazo de dos encabezados binarios inválidos. Sobre el mismo código de aplicación, los 11 casos de intercambio DSP pasaron y ejercitaron dos arcos ausentes en los informes de ambos runners. La unión documentada con cada informe previo alcanza 125/146 ramas, el 85,62 %. La calificación se determina con la matriz completa del nuevo SHA. [Pruebas de formatos](../../../tests/test_embedded_exchange.py)
+
 | Paquete | Criterio observable de salida | Avance |
 | --- | --- | --- |
 | WP-00 · Auditoría | Aceptación, merge y base remota cotejados. Inventario de capacidades y brechas por área, contratos y riesgos previos a la implementación. | Auditoría inicial y línea base registradas. |
