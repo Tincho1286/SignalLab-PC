@@ -7,6 +7,35 @@ import traceback
 from pathlib import Path
 
 
+def _check_project_workflow(directory):
+    import numpy as np
+    from . import session
+    from .model import Signal
+    from .project import Project
+    from .project_reporting import build_report
+    from .workflow_application import WorkflowDefinition, run_workflow, workflow_definition
+
+    project = Project()
+    clock = {'sample_rate_hz': 32.0, 'time_start_s': .125, 'amplitude_units': 'V'}
+    signal = project.add(Signal([1, 0, 0, 0], -1, metadata=clock))
+    flow = WorkflowDefinition({'schema': 1, 'title': 'Reconstrucción de un impulso', 'inputs': ['source'],
+        'steps': [{'id': 'spectrum', 'operation': 'dft', 'inputs': ['source'], 'parameters': {}},
+                  {'id': 'restored', 'operation': 'idft', 'inputs': ['spectrum'], 'parameters': {}}],
+        'outputs': ['spectrum', 'restored']})
+    receipt = run_workflow(project, flow, {'source': signal})
+    archive = directory / 'packaged-workflow.slproj'
+    session.save(archive, project, session.empty_workspace())
+    reopened, _ = session.load(archive)
+    definition, bindings = workflow_definition(reopened, receipt.result_id)
+    replay = run_workflow(reopened, definition, bindings)
+    np.testing.assert_allclose(reopened.get(replay.outputs['spectrum']).values, [-1, -1j, 1, 1j], atol=1e-14)
+    restored = reopened.get(replay.outputs['restored'])
+    np.testing.assert_allclose(restored.values, [1, 0, 0, 0], atol=1e-14)
+    assert restored.origin == -1 and all(restored.metadata[key] == value for key, value in clock.items())
+    report = build_report(reopened, replay.result_id, figures=False)
+    assert report['root'] == replay.result_id and report['omitted_records'] == 0
+
+
 def check_update_transport(destination):
     """Exercise the packaged updater against the public signed channels."""
     from . import __version__
@@ -209,6 +238,8 @@ def run(destination):
             linear=run_matrix(MatrixRequest('solve',[[2,0],[0,3]],[2,6]))
             np.testing.assert_allclose(linear.study.arrays['solution'].ravel(),[1,2],atol=1e-12)
             report['checks']['packaged_numerical_engineering']=True
+            _check_project_workflow(Path(directory))
+            report['checks']['packaged_project_workflows']=True
         rf_item=ROUTES['rf','network']
         window.open_tool(rf_item)
         assert window.pages[rf_item].panel.mode.findData('renormalize')>=0

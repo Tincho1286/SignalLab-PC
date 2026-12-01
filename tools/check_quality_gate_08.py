@@ -69,8 +69,8 @@ def resource_checks(report,candidate,platform):
                 and set(cold)==DESKTOP and all(_bounded(value,3) for value in cold.values())}
 
 
-def evaluate(folder,candidate,version):
-    previous=evaluate_embedded(folder,candidate,version,from_previous=upgrade_fixture(version))
+def evaluate(folder,candidate,version,*,from_previous=None):
+    previous=evaluate_embedded(folder,candidate,version,from_previous=from_previous or upgrade_fixture(version))
     platforms={}
     for platform in PLATFORMS:
         folders=sorted(path for path in folder.glob('engineering-*') if path.is_dir() and f'-{platform}-' in path.name)
