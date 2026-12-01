@@ -8,11 +8,15 @@ Un flujo puede conectar una red, calcular cómo entrega potencia a la carga, for
 
 Una etapa `communications_link` recibe una especificación de enlace y, opcionalmente, un registro de bits del proyecto. Si usás tus propios bits, la cantidad del registro debe coincidir con `bit_count`. Con una entrada vacía, la semilla reproduce los bits. La comparación requiere las mismas palabras transmitidas, constelación, pulso, reloj, configuración del receptor y ventana evaluada. Si el sincronismo se estima con pilotos, ambas corridas usan los mismos pilotos.
 
+Los experimentos guardados sin recepción válida conservan su diagnóstico y las formas de onda disponibles. Podés recuperar la señal transmitida mediante `communications_signal` con el rol `tx`. Para comparar BER, SER y EVM, elegí dos experimentos con recepción válida.
+
 ## Simular desde una red RF
 
 1. Importá [la red de dos puertos de ejemplo](../../../signallab_pc/assets/library/workflows/rf-attenuator.s2p) en el laboratorio de RF y guardala en el proyecto.
 2. En **Resultados → Ejecutar flujo…**, elegí [la definición RF → BPSK](../../../signallab_pc/assets/library/workflows/rf-digital-link.json) y asigná la red a `network`.
 3. Abrí el recorrido. El primer presupuesto conecta la carga al atenuador. Después se incorpora un adaptador de cuarto de onda y se vuelve a calcular el presupuesto con la red combinada. La simulación usa el presupuesto adaptado.
+
+La cascada exige la misma frecuencia en Hz en cada posición de ambas redes. Si las rejillas difieren, interpolá explícitamente dentro de la banda común antes de volver a asignarlas al flujo.
 
 | Campo | Qué representa |
 | --- | --- |

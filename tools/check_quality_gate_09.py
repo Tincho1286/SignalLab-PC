@@ -39,9 +39,12 @@ TEST_REQUIREMENTS = {
     ),
     'B · Comunicaciones': (
         'test_project_link_workflow.ProjectLinkWorkflowTests.test_bpsk_errors_and_evm_match_a_constant_phase_inversion',
+        'test_project_link_workflow.ProjectLinkWorkflowTests.test_incomplete_receivers_are_selectable_only_for_available_waveforms',
+        'test_project_link_workflow.ProjectLinkWorkflowTests.test_quality_rejects_different_receiver_clocks_and_estimated_pilots',
     ),
     'C · RF y comunicaciones': (
         'test_project_link_workflow.ProjectLinkWorkflowTests.test_rf_loading_noise_conversion_saved_lineage_and_headless_replay',
+        'test_project_link_workflow.ProjectLinkWorkflowTests.test_rf_cascade_preflight_compares_the_full_grid_and_keeps_zero_hz',
         'test_workbench_results.WorkbenchResultContracts.test_rf_workflow_binds_a_verified_network_and_shows_the_calibration',
     ),
     'D · DSP embebido': (

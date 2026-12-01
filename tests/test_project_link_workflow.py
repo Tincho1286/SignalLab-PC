@@ -13,12 +13,13 @@ from signallab_pc import session
 from signallab_pc.communications_storage import decode_bits, load_experiment
 from signallab_pc.execution import ExecutionContext
 from signallab_pc.jobs import OperationCancelled
+from signallab_pc.link_workflow import compare_communications
 from signallab_pc.project import Project
 from signallab_pc.project_reporting import build_report
 from signallab_pc.rf_network import RFNetwork
-from signallab_pc.rf_storage import store_network
+from signallab_pc.rf_storage import load_network, store_network
 from signallab_pc.touchstone import read_touchstone
-from signallab_pc.workflow_application import WorkflowDefinition, run_workflow, workflow_definition
+from signallab_pc.workflow_application import WorkflowDefinition, run_workflow, validate_workflow, workflow_definition
 from signallab_pc.workflow_examples import ROOT as EXAMPLES
 
 
@@ -31,6 +32,96 @@ def example(name):
 
 
 class ProjectLinkWorkflowTests(unittest.TestCase):
+    def test_rf_cascade_preflight_compares_the_full_grid_and_keeps_zero_hz(self):
+        project=Project()
+        definition=WorkflowDefinition({'schema':1,'title':'Tres atenuadores','inputs':['first','second','third'],
+            'steps': [
+                {'id':'pair','operation':'rf_cascade','inputs':['first','second'],'parameters':{}},
+                {'id':'series','operation':'rf_cascade','inputs':['pair','third'],'parameters':{}},
+            ],'outputs':['series']})
+        values=np.array([[[0,.5],[.5,0]],[[0,.5],[.5,0]]])
+        first=store_network(project,RFNetwork([0.,2e6],values))
+        second=store_network(project,RFNetwork([-0.,2e6],values))
+        shifted=store_network(project,RFNetwork([0.,3e6],values))
+        one_point=store_network(project,RFNetwork([2e6],values[1:]))
+        bindings={'first':first,'second':second,'third':first}
+        before=project.headers()
+        self.assertEqual(validate_workflow(project,definition,bindings)['outputs'],['series'])
+        for other in (shifted,one_point):
+            wrong={**bindings,'third':other}
+            with self.subTest(record=other), self.assertRaisesRegex(ValueError,'Etapa series.*rejillas en Hz'):
+                validate_workflow(project,definition,wrong)
+            self.assertEqual(project.headers(),before)
+        output=run_workflow(project,definition,bindings).outputs['series']
+        network=load_network(project,output)
+        np.testing.assert_array_equal(network.frequencies_hz,[0.,2e6])
+        np.testing.assert_array_equal(network.values,np.array([[[0,.125],[.125,0]]]*2))
+
+    def test_matching_preflight_rejects_invalid_and_incompatible_grids(self):
+        project=Project()
+        identifier=rf_input(project)
+        original=example('rf-digital-link.json')
+        definition={'schema':1,'title':'Adaptar red guardada','inputs':['network'],
+                    'steps':original['steps'][1:3],'outputs':['combined']}
+        before=project.headers()
+        for grid,message in ((None,'requiere la rejilla'),([2e6,1e6],'crecientes'),
+                             ([99_998_100,99_999_100,100_000_100,100_001_100,100_002_100],'Etapa combined.*rejillas')):
+            definition['steps'][0]['parameters']['design']['frequencies_hz']=grid
+            with self.subTest(grid=grid),self.assertRaisesRegex(ValueError,message):
+                validate_workflow(project,WorkflowDefinition(definition),{'network':identifier})
+        self.assertEqual(project.headers(),before)
+
+    def test_incomplete_receivers_are_selectable_only_for_available_waveforms(self):
+        project=Project()
+        config=example('communications-comparison.json')['steps'][0]['parameters']['specification']
+        config['synchronization']={'mode':'assisted','sample_offset':1000}
+        step={'id':'failed','operation':'communications_link','inputs':[],'parameters':{'specification':config}}
+        definition={'schema':1,'title':'Ventana de recepción fuera de rango','inputs':[],
+                    'steps':[step],'outputs':['failed']}
+        left=run_workflow(project,WorkflowDefinition(definition),{}).outputs['failed']
+        right=run_workflow(project,WorkflowDefinition(definition),{}).outputs['failed']
+        self.assertEqual(project.describe(left)['status'],'incomplete')
+        before=project.headers()
+        comparison={'schema':1,'title':'Comparar dos recepciones','inputs':['left','right'],
+                    'steps':[{'id':'quality','operation':'communications_compare','inputs':['left','right'],
+                              'parameters':{}}], 'outputs':['quality']}
+        comparison=WorkflowDefinition(comparison)
+        self.assertFalse(comparison.accepts_input('left',project.describe(left)))
+        with self.assertRaisesRegex(ValueError,'Etapa quality.*recepción válida'):
+            validate_workflow(project,comparison,{'left':left,'right':right})
+        with self.assertRaisesRegex(ValueError,'recepción válida'):
+            compare_communications(project,left,right)
+        extractor={'id':'copy','operation':'communications_signal','inputs':['failed'],'parameters':{'role':'observed'}}
+        incomplete={**definition,'steps':[step,extractor],'outputs':['copy']}
+        with self.assertRaisesRegex(ValueError,'Etapa copy.*no produjo'):
+            run_workflow(project,WorkflowDefinition(incomplete),{})
+        self.assertEqual(project.headers(),before)
+
+        extractor['parameters']['role']='tx'
+        captured=run_workflow(project,WorkflowDefinition(incomplete),{}).outputs['copy']
+        self.assertEqual(project.describe(captured)['count'],128)
+        self.assertEqual(project.get(captured).metadata['sample_rate_hz'],8000)
+
+    def test_quality_rejects_different_receiver_clocks_and_estimated_pilots(self):
+        project=Project()
+        config=example('communications-comparison.json')['steps'][0]['parameters']['specification']
+        config['synchronization']={'mode':'estimated','search_first':3,'search_last':3,'minimum_margin':0}
+        config['pilot_symbols']=24
+        document={'schema':1,'title':'Receptor con piloto','inputs':[],
+            'steps':[{'id':'digital','operation':'communications_link','inputs':[],
+                      'parameters':{'specification':config}}],'outputs':['digital']}
+        reference=run_workflow(project,WorkflowDefinition(document),{}).outputs['digital']
+        config['pilot_symbols']+=1
+        other_pilot=run_workflow(project,WorkflowDefinition(document),{}).outputs['digital']
+        config['symbol_rate_hz']*=2
+        other_clock=run_workflow(project,WorkflowDefinition(document),{}).outputs['digital']
+        before=project.headers()
+        self.assertEqual(project.describe(reference)['status'],'measured')
+        for other,message in ((reference,'distintos'),(other_pilot,'mismos pilotos'),(other_clock,'pulso, reloj')):
+            with self.subTest(other=other),self.assertRaisesRegex(ValueError,message):
+                compare_communications(project,reference,other)
+        self.assertEqual(project.headers(),before)
+
     def test_bpsk_errors_and_evm_match_a_constant_phase_inversion(self):
         project = Project()
         document = example('communications-comparison.json')
@@ -165,3 +256,8 @@ class ProjectLinkWorkflowTests(unittest.TestCase):
         paired = run_workflow(project, WorkflowDefinition(document), {'bits': bits})
         for name in ('reference', 'inverted'):
             self.assertEqual(load_experiment(project, paired.outputs[name]).records['input_bits'], bits)
+        document['steps'][1]['parameters']['specification']['bit_count']+=1
+        before=project.headers()
+        with self.assertRaisesRegex(ValueError,'Etapa inverted.*cantidad de bits'):
+            validate_workflow(project,WorkflowDefinition(document),{'bits':bits})
+        self.assertEqual(project.headers(),before)

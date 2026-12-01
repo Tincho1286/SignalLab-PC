@@ -70,6 +70,10 @@ El resumen compartido de Monte Carlo conserva la presentación y el manejo de ca
 
 `test_project_link_workflow` verifica por separado el oráculo BPSK y el balance de potencia de la red con y sin adaptador. Verifica también la relación entre la densidad de ruido RF y la varianza simulada, el reloj, las unidades del informe, la procedencia, la reapertura SLPROJ y la repetición vía CLI sin Qt. Las pruebas de fallo ejercitan la cancelación tras producir etapas intermedias, una red incompatible y la comparación con bits distintos. La prueba de escritorio confirma el selector tipado y el informe de calibración.
 
+La validación de cascadas coteja todas las frecuencias en Hz. La lectura usa el eje ya guardado en el registro RF y conserva el formato histórico. La prueba encadena tres atenuadores, comprueba que la transmisión sea `0,5³` y rechaza una rejilla desplazada de igual longitud. También verifica que un enlace sin recepción permita recuperar la señal transmitida y que se excluya del selector de comparaciones de calidad. La comparación comprueba los mismos pilotos y reloj antes de cotejar las mediciones.
+
+Pasaron 29 pruebas dirigidas en Windows, incluida la selección del flujo desde el escritorio con Qt `offscreen`. El adaptador de RF y comunicaciones cubrió 148/157 líneas (94,27 %) y 70/80 ramas (87,50 %). [Recorrido y condiciones de compatibilidad](RF_COMMUNICATIONS.md)
+
 Aprobaron 60 casos dirigidos en Windows con CPython 3.14.10 y Qt `offscreen`. El lote incluyó flujos de proyecto, informes, almacenamiento y motores de RF y comunicaciones. `tools/check_static.py` aprobó en 542 archivos. Se ejecutó la receta de terminal completa desde un Touchstone y se guardaron los dos ejemplos como proyectos SLPROJ temporales. Falta la matriz acumulativa y la verificación de escritorio real. [Guía reproducible](RF_COMMUNICATIONS.md) · [Oráculos B y C](DEMONSTRATORS.md#b--enlace-digital-y-calidad)
 
 ## DSP embebido, reloj y exportación

@@ -216,10 +216,12 @@ def _plan(project, definition, bindings, context):
             or any(not isinstance(key,str) or not key for key in bindings.values())):
         raise ValueError('Asigná un identificador del proyecto a cada entrada del flujo.')
     descriptions={}
+    cascade_sources={label for step in definition.steps if step.operation=='rf_cascade' for label in step.sources}
     for label,key in bindings.items():
         context.checkpoint()
         try:
-            descriptions[label]=project.describe(key)
+            descriptions[label]=(link_workflow.cascade_source_description(project,key,context)
+                                 if label in cascade_sources else project.describe(key))
         except KeyError as exc:
             raise ValueError(f'La entrada {label} no está en el proyecto.') from exc
     plan=[]

@@ -8,7 +8,9 @@ from .execution import ExecutionContext
 from .operation_provenance import encoded_digest
 from .rf_application import RFRequest, run_rf, store_rf
 from .rf_communications import RF_FLAT_LINK, RFFlatLinkRequest, calibrate_experiment, project_rf_flat_link
-from .rf_storage import MAX_RF_FREQUENCIES, load_network
+from .rf_line import _grid
+from .rf_storage import (MAX_RF_FREQUENCIES, frequency_grid_fingerprint, load_network,
+                         stored_frequency_grid_fingerprint)
 
 
 NAMES = {
@@ -60,7 +62,8 @@ def accepts_source(operation, info, position, options=None):
     if operation in (RF_FLAT_LINK, 'rf_cascade'):
         return kind == 'rf_network' and info.get('ports') == 2 and info.get('verified') is True
     if operation == 'communications_compare':
-        return kind == 'communications_experiment' and info.get('verified') is True
+        return (kind == 'communications_experiment' and info.get('verified') is True
+                and info.get('status','measured') == 'measured')
     if operation == 'communications_signal':
         return kind=='communications_experiment' and info.get('verified') is True and options['role'] in info['signals']
     if operation == 'communications_from_rf' and position == 0:
@@ -68,8 +71,17 @@ def accepts_source(operation, info, position, options=None):
     return kind == 'communications_bits'
 
 
+def cascade_source_description(project, key, context):
+    info=project.describe(key)
+    if accepts_source('rf_cascade',info,0):
+        info['frequency_grid_sha256']=stored_frequency_grid_fingerprint(project._records[key]['data'],context)
+    return info
+
+
 def plan_step(operation, options, descriptions):
     if not all(accepts_source(operation, info, index, options) for index, info in enumerate(descriptions)):
+        if operation == 'communications_compare':
+            raise ValueError('Elegí dos experimentos verificados con recepción válida para comparar BER, SER y EVM.')
         raise ValueError('Los registros del proyecto no corresponden al tipo de entrada del enlace.')
     calculated = {'kind': 'calculation', 'verified': True}
     if operation in ('rf_match', 'rf_cascade'):
@@ -78,15 +90,18 @@ def plan_step(operation, options, descriptions):
             if not isinstance(frequencies, list):
                 raise ValueError('La adaptación requiere la rejilla de frecuencias en Hz.')
             count = integer(len(frequencies), 'La cantidad de frecuencias RF', maximum=MAX_RF_FREQUENCIES)
+            grid=frequency_grid_fingerprint(_grid(frequencies,positive=True))
         else:
             first, second = (integer(info['count'], 'La cantidad de frecuencias RF', maximum=MAX_RF_FREQUENCIES)
                              for info in descriptions)
-            if first != second:
-                raise ValueError('Las redes en cascada requieren una misma rejilla en Hz.')
+            grid,other_grid=(info['frequency_grid_sha256'] for info in descriptions)
+            if first != second or grid != other_grid:
+                raise ValueError('Las rejillas en Hz deben coincidir. Podés interpolar en la banda común.')
             count = first
         # Include the RF record, its report and possible alternate solutions of the matching problem.
         decoded = 320*count if operation == 'rf_cascade' else 0
-        return {**calculated, 'data_kind': 'rf_network', 'ports': 2, 'count': count}, 65_536 + 640*count, decoded
+        return {**calculated, 'data_kind': 'rf_network', 'ports': 2, 'count': count,
+                'frequency_grid_sha256':grid}, 65_536 + 640*count, decoded
     if operation == RF_FLAT_LINK:
         integer(descriptions[0]['count'], 'La cantidad de frecuencias RF', maximum=MAX_RF_FREQUENCIES)
         return {**calculated, 'data_kind': RF_FLAT_LINK}, 16_384, 0
