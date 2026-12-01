@@ -132,3 +132,11 @@ La medición dirigida de 52 pruebas en Windows usó `tools/engineering.coverager
 | Comparación reproducible | 69/70 (98,57 %) | 15/16 (93,75 %) |
 | Catálogo y estados científicos | 86/92 (93,48 %) | 51/58 (87,93 %) |
 | Registro y reanudación de campañas | 99/104 (95,19 %) | 33/38 (86,84 %) |
+
+## Conservación del período de Fourier y del dominio del CAS
+
+Al pasar de DTFT inversa algebraica a numérica se copiaban la fórmula y los índices de salida, pero la cuadrícula conservaba su inicio anterior. La copia ahora lleva el inicio del período declarado y mantiene la cantidad de frecuencias de la cuadrícula de destino. La prueba usa `X(ω) = ω` en `[0, 2π]`. La integral de síntesis en `n = 0` da `π`, frente a `0` si se integra la misma fórmula en `[-π, π]`.
+
+El destino numérico del CAS admite condiciones formadas por bandas disjuntas. La conversión conserva los extremos abiertos y cada integración queda dentro de un solo intervalo válido. Las regresiones contrastan integrales y derivadas con resultados analíticos, comprueban la lectura de condiciones históricas y verifican el rechazo de dominios y coeficientes matriciales que quedan fuera de la precisión admitida. [Alcance de la conversión](CAS_NUMERICAL.md)
+
+En Windows, la medición dirigida combinó los casos de `test_cas_numerical_handoff`, `test_workbench_fourier_variants`, `test_workbench_cas_controls` y tres ejecuciones de seguimiento. El traspaso CAS cubrió 220/236 líneas (93,22 %) y 92/106 ramas (86,79 %). La copia de entradas de Fourier cubrió 97/99 líneas (97,98 %) y 43/50 ramas (86,00 %). La medición incluye subprocesos simbólicos y CLI, además del escritorio con Qt `offscreen`. La matriz integral del candidato sigue pendiente.

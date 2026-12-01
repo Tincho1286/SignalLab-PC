@@ -33,6 +33,10 @@ TEST_REQUIREMENTS = {
         'test_project_workflows.ProjectWorkflowTests.test_fir_selector_and_preflight_conserve_filter_semantics',
         'test_project_reporting.ProjectReportingTests.test_fir_report_is_regenerable_and_preserves_measurements_and_equations',
     ),
+    'Fourier · Intercambio entre métodos': (
+        'test_workbench_fourier_variants.FourierVariantContracts.test_inverse_dtft_roundtrip_keeps_the_shifted_period_of_the_spectrum',
+        'test_workbench_fourier_variants.FourierVariantContracts.test_partial_drafts_and_spectral_dirac_keep_the_algebraic_input',
+    ),
     'B · Comunicaciones': (
         'test_project_link_workflow.ProjectLinkWorkflowTests.test_bpsk_errors_and_evm_match_a_constant_phase_inversion',
     ),
@@ -50,6 +54,8 @@ TEST_REQUIREMENTS = {
     ),
     'F · CAS y cálculo numérico': (
         'test_cas_numerical_handoff.CasNumericalHandoffTests.test_symbolic_domain_is_enforced_and_integral_returns_approximate',
+        'test_cas_numerical_handoff.CasNumericalHandoffTests.test_exported_spectrum_preserves_disjoint_bands_and_open_exact_endpoints',
+        'test_cas_numerical_handoff.CasNumericalHandoffTests.test_derivative_uses_the_cas_coordinate_and_rejects_incomplete_points',
         'test_cas_numerical_handoff.CasNumericalHandoffTests.test_headless_cli_reuses_saved_equation',
         'test_workbench_cas_controls.WorksheetControlContracts.test_matrix_from_cas_reaches_the_solver_and_roundtrips_as_approximate',
     ),

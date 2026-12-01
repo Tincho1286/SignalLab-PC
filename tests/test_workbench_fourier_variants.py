@@ -149,6 +149,8 @@ class FourierVariantContracts(DesktopSessionFixture):
         self.assertEqual(field.expression.text(),'cos(w)')
 
     def test_inverse_ctft_preserves_conditions_only_on_the_copied_frequency_interval(self):
+        from signallab_pc.session_fields import restore as restore_field, snapshot
+
         numerical = ('fourier',3)
         algebraic = ('fourier_symbolic',1)
         window = self.window()
@@ -167,12 +169,67 @@ class FourierVariantContracts(DesktopSessionFixture):
         field.origin.setText('-1')
         field.count.setText('5')
         field.step.setText('1/2')
+        historical = snapshot(field,{origin})
+        historical['expression']['conditions'] = []
+        restore_field(field,historical,window.project)
         window.variant_strip.select(algebraic)
         window.variant_strip.copy_button.click()
         validity = parse(target._frequency_condition)
         self.assertIs(sp.simplify(validity.subs(W,0)),sp.false)
         self.assertIs(sp.simplify(validity.subs(W,2)),sp.true)
         self.assertEqual(target._expression_origin[1],origin)
+        self.assertIn('Ne(w,0)',target._input_conditions)
         finite = parse(target.expression.text())
         self.assertEqual(sp.simplify(finite.subs(W,2)),0)
         self.assertEqual(sp.simplify(finite.subs(W,sp.S.Half)),sp.Rational(4,5))
+
+    def test_inverse_dtft_roundtrip_keeps_the_shifted_period_of_the_spectrum(self):
+        numerical=('inverse_dtft',0)
+        algebraic=('dtft_symbolic',1)
+        window=self.window()
+        window.open_tool(ROUTES[numerical])
+        panel=window.pages[ROUTES[numerical]].panel
+        field=panel.source
+        field.expression.setText('w')
+        field.origin.setText('0')
+        field.count.setText('33')
+        panel.start.setText('0')
+        panel.count.setText('3')
+        window.variant_strip.select(algebraic)
+        self.assertEqual(window.pages[ROUTES[algebraic]].panel._frequency_origin,'0')
+
+        field.origin.setText('-pi')
+        field.count.setText('65')
+        window.variant_strip.select(numerical)
+        window.variant_strip.copy_button.click()
+        self.assertEqual((field.origin.text(),field.count.text()),('0','65'))
+        window.calculate_active()
+        self.wait_for_calculation(window,timeout_ms=12000)
+        self.assertEqual(panel.result.origin,0)
+        # (1/2π) integral from 0 to 2π of ω dω. Using [-π,π] instead would give zero.
+        self.assertAlmostEqual(panel.result.values[0].real,math.pi,places=12)
+
+    def test_partial_drafts_and_spectral_dirac_keep_the_algebraic_input(self):
+        window=self.window()
+        numerical,algebraic=('basic','dft'),('dtft_symbolic',0)
+        window.open_tool(ROUTES[algebraic])
+        panel=window.pages[ROUTES[algebraic]].panel
+        panel.expression.setText('n^2')
+        window.open_tool(ROUTES[numerical])
+        field=window.pages[ROUTES[numerical]].first
+        field.expression.setText('n+1')
+        field.count.setText('0')
+        window.variant_strip.select(algebraic)
+        self.assertIn('cantidad de muestras debe ser positiva', window.statusBar().currentMessage())
+        self.assertEqual(panel.expression.text(),'n^2')
+
+        numerical,algebraic=('fourier',3),('fourier_symbolic',1)
+        window.open_tool(ROUTES[algebraic])
+        panel=window.pages[ROUTES[algebraic]].panel
+        panel.expression.setText('cos(w)')
+        window.open_tool(ROUTES[numerical])
+        field=window.pages[ROUTES[numerical]].context.source
+        field.expression.setText('DiracDelta(w)')
+        window.variant_strip.select(algebraic)
+        self.assertIn('espectro ordinario', window.statusBar().currentMessage())
+        self.assertEqual(panel.expression.text(),'cos(w)')

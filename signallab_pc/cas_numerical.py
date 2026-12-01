@@ -13,7 +13,7 @@ from .expression_dialects import to_numeric
 from .matrix_application import MatrixRequest,run_matrix
 from .matrix_document import decode_pairs,encode_pairs
 from .numeric_formula import MAX_FORMULA_LENGTH, compile_numeric_formula
-from .numerical_application import NumericalRequest,run_numerical
+from .numerical_application import NumericalRequest,_bound,run_numerical
 from .numerical_linear import MAX_DIMENSION
 from .operation_provenance import encoded_digest
 
@@ -34,7 +34,8 @@ def cas_answer(project,key):
 
 def _read(answer,*,limit):
     source=answer.get('encoded_value')
-    if answer.get('result_status') in _PENDING or not isinstance(source,str) or not source or len(source)>limit:
+    status=answer.get('result_status','unknown')
+    if not isinstance(status,str) or status in _PENDING or not isinstance(source,str) or not source or len(source)>limit:
         raise ValueError('El destino requiere un resultado definido y dentro del tamaño admitido.')
     value=restore(source)
     condition=answer.get('domain_condition')
@@ -88,18 +89,23 @@ def _bounds(domain):
 
 
 def _domain(condition, symbol):
-    allowed=sp.S.Reals
-    for term in sp.And.make_args(condition):
+    def permitted(term):
         if term is sp.true:
-            continue
+            return sp.S.Reals
+        if term is sp.false:
+            return sp.S.EmptySet
+        if term.func is sp.And:
+            return sp.Intersection(*(permitted(part) for part in term.args))
+        if term.func is sp.Or:
+            return sp.Union(*(permitted(part) for part in term.args))
         if isinstance(term,sp.Contains) and term.args[0]==symbol:
-            allowed=allowed.intersect(term.args[1])
-        elif isinstance(term,sp.core.relational.Relational) and (
+            return term.args[1]
+        if isinstance(term,sp.core.relational.Relational) and (
                 term.lhs==symbol and not term.rhs.free_symbols or term.rhs==symbol and not term.lhs.free_symbols):
-            allowed=allowed.intersect(term.as_set())
-        else:
-            raise ValueError('La condición del CAS debe reducirse a intervalos reales de la variable antes de enviarla.')
-    return _bounds(allowed)
+            return term.as_set()
+        raise ValueError('La condición del CAS debe reducirse a intervalos reales de la variable antes de enviarla.')
+
+    return _bounds(sp.S.Reals.intersect(permitted(condition)))
 
 
 def _metadata(answer):
@@ -177,7 +183,10 @@ def _matrix_input(answer, *, context=None):
                 raise ValueError('Cada entrada de matriz debe ser un número finito.')
             parts=[]
             for part in item.as_real_imag():
-                numeric=float(part)
+                try:
+                    numeric=float(part)
+                except (OverflowError,TypeError) as error:
+                    raise ValueError('Un coeficiente de la matriz está fuera del rango numérico.') from error
                 if not math.isfinite(numeric) or numeric==0 and part.is_zero is False:
                     raise ValueError('Un coeficiente de la matriz está fuera del rango numérico.')
                 parts.append(numeric)
@@ -269,15 +278,19 @@ def run_cas_scalar(project, key, request, *, context=None):
     settings=dict(request.settings)
     if request.operation=='integrate':
         bounds=settings.get('bounds',())
-        coordinates=tuple(map(float,bounds[0])) if len(bounds)==1 else ()
+        if not isinstance(bounds,tuple) or len(bounds)!=1 or not isinstance(bounds[0],tuple) or len(bounds[0])!=2:
+            raise ValueError('La integración desde el CAS requiere un par de límites para su coordenada.')
+        coordinates=tuple(map(_bound,bounds[0]))
     elif request.operation=='differentiate':
         coordinates=settings.get('point',())
-        if len(coordinates)!=1:
-            coordinates=()
+        if not isinstance(coordinates,tuple) or len(coordinates)!=1:
+            raise ValueError('La derivación desde el CAS requiere un punto para su única coordenada.')
     else:
         coordinates=settings.get('interval') or settings.get('initial',())
         if type(coordinates) in (int,float):
             coordinates=(coordinates,)
+    if not isinstance(coordinates,tuple) or not all(type(value) in (int,float) for value in coordinates):
+        raise ValueError('Ingresá coordenadas reales para evaluar la expresión CAS.')
     span=next(((low,high) for low,high in source.intervals
                if coordinates and all(low<=value<=high for value in coordinates)),None)
     if span is None:

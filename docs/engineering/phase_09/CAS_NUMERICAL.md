@@ -8,6 +8,8 @@ Elegí una expresión o matriz en la hoja CAS y abrí **Usar expresión en…** 
 
 Los límites o puntos iniciales deben quedar en un mismo intervalo admitido por el CAS. El motor comprueba además cada evaluación, incluidos los puntos auxiliares de la derivada y las iteraciones de la búsqueda. Si el CAS conserva términos sin evaluar, parámetros libres o restricciones que el método no puede comprobar, SignalLab pide resolverlos primero. Las coordenadas discretas y las transferencias complejas conservan sus herramientas específicas.
 
+Las condiciones pueden describir varias bandas separadas. Por ejemplo, una fórmula con `w < 1/10 o w > 1` se puede integrar entre −1 y 0, o entre 2 y 3. Para cruzar el hueco hace falta definir también la fórmula en esa región. En los extremos abiertos, la conversión usa el número representable que queda dentro del intervalo. Esto preserva condiciones exactas como `w < 1/10` al pasar a doble precisión.
+
 Al editar una fórmula o una matriz importada se desvincula el campo de ese resultado CAS. Si se guarda la sesión antes de editar, la referencia sigue disponible al reabrirla. Al enviar el cálculo numérico de vuelta al CAS, se conserva su origen aproximado aunque se simplifique la presentación.
 
 ## Ejecución sin escritorio
