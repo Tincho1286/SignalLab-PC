@@ -63,6 +63,18 @@ def can_resume_campaign(value):
         'settings_sha256','replicate_sha256','replicate_summaries','replicas'}<=value.keys()
 
 
+def replay_action(value, *, verified):
+    """Offer only actions that the corresponding saved-record reader can start."""
+    if not isinstance(value, dict):
+        return None
+    operation = value.get('operation')
+    if operation == 'project_workflow':
+        return 'workflow' if verified and type(value.get('schema')) is int and value['schema'] == 1 else None
+    if can_resume_campaign(value) and (operation != 'project_campaign' or verified):
+        return 'campaign'
+    return None
+
+
 def result_status(data):
     """Classify known producer contracts and leave unknown historic records unclassified."""
     if isinstance(cas:=data.get('cas_answer'),dict):

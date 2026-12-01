@@ -115,3 +115,20 @@ El gate identifica los casos de ida y vuelta de Touchstone, MATLAB confiable, CS
 **Resultados → Guía y ejemplos de flujos** y **F1** desde Resultados abren la misma ayuda. Está enlazada a cuatro ejemplos ejecutables de BPSK, RF, Fourier e incertidumbre. Las guías distinguen el procedimiento en el escritorio, las ecuaciones, sus unidades y las condiciones de interpretación. Los archivos del ejemplo se incluyen en el paquete y se reutilizan desde Python y CLI.
 
 En la regresión funcional, el atenuador de la guía se ofrece junto a redes compatibles. Cancelar el selector deja el proyecto intacto. La corrida de RF admite el atenuador y sus resultados en el mismo lote. El flujo de Fourier vuelve a usar el mismo registro I/Q del experimento y reconstruye sus 1097 muestras dentro de la tolerancia del demostrador H. [Cómo reproducir el proyecto](MULTIDISCIPLINARY_PROJECT.md)
+
+## Entradas válidas y repetición verificable
+
+El menú de reutilización ofrece repetir un flujo cuando su registro conserva procedencia verificada. La apertura coteja la huella de la definición y comprueba que las entradas pertenezcan a los vínculos directos del cálculo. Al repetir una comparación también se comprueba el orden de sus dos entradas. Los informes copiados pueden seguir consultándose como datos del proyecto.
+
+El selector y la planificación FIR comparten la comprobación de realimentación del denominador. Una lista de coeficientes con ceros finales sigue representando el mismo FIR. Un denominador con realimentación o un filtro organizado en secciones queda fuera de esa operación. La prueba contrasta la convolución válida con `[3, 5]` y comprueba el desplazamiento del reloj en una muestra. Los flujos que producen sistemas durante la ejecución vuelven a validar sus coeficientes al llegar a la operación.
+
+La ruta de reanudación acepta los registros nativos de Monte Carlo de fases anteriores. El control compara semilla, definición y prefijo y guarda solo las réplicas nuevas. Una campaña que ya está completa comprueba que su resultado siga en el proyecto antes de devolver el mismo identificador. El gate incorpora estas regresiones junto a las de ejecución, archivos históricos y cancelación.
+
+La medición dirigida de 52 pruebas en Windows usó `tools/engineering.coveragerc` y reunió los informes de los subprocesos, incluida la CLI. Los cuatro componentes del lote superaron el 90 % de líneas y el 85 % de ramas exigidos a los componentes críticos. La medición corresponde a este subconjunto y queda pendiente la calificación acumulativa Windows/Linux.
+
+| Componente | Líneas cubiertas | Ramas cubiertas |
+| --- | --- | --- |
+| Solicitudes y flujos de proyecto | 260/270 (96,30 %) | 95/106 (89,62 %) |
+| Comparación reproducible | 69/70 (98,57 %) | 15/16 (93,75 %) |
+| Catálogo y estados científicos | 86/92 (93,48 %) | 51/58 (87,93 %) |
+| Registro y reanudación de campañas | 99/104 (95,19 %) | 33/38 (86,84 %) |

@@ -24,10 +24,13 @@ _TITLES={'monte_carlo':'Campaña de Monte Carlo','communications_sweep':'Barrido
 
 
 def _previous(project, key, context):
-    value=project.get(key)
-    if not can_resume_campaign(value):
+    record=project._records[key]
+    value=record['data']
+    if record['kind']!='calculation' or not can_resume_campaign(value):
         raise ValueError('El registro seleccionado no contiene una campaña reanudable.')
     if value['operation']=='project_campaign':
+        if 'verified_provenance' not in record:
+            raise ValueError('La campaña del proyecto requiere procedencia verificada.')
         checkpoint=value.get('checkpoint')
         if not isinstance(checkpoint,dict) or checkpoint.keys()!={'definition_sha256','completed','prefix_sha256'}:
             raise ValueError('Falta el punto de control de la campaña en el proyecto.')
@@ -105,6 +108,8 @@ class PreparedCampaign:
         self._context.checkpoint()
         if self._changed:
             project.publish_prepared(self._staged,based_on=self._baseline,before_commit=self._context.checkpoint)
+        elif not project._same_dependency(self.key,self._baseline._records[self.key]):
+            raise ValueError('La campaña guardada cambió o ya no está en el proyecto.')
         return self.key
 
     def export_csv(self, path):

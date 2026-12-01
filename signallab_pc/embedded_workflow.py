@@ -66,7 +66,8 @@ def plan_step(operation, options, inputs):
         if count > MAX_DIRECT_ORDER+1:
             raise ResourceLimitError('El filtro excede el orden de la realización directa.')
         return {**source, 'domain': 'digital', 'sample_period_s': options['period_s'], 'sos_count': 0,
-                'advance': 0, 'numerator_count': count, 'denominator_count': count}, 8192+512*count, 512*count
+                'advance': 0, 'numerator_count': count, 'denominator_count': count,
+                'denominator_has_feedback': None}, 8192+512*count, 512*count
     if operation == 'fixed_signal':
         return inputs[0]['signals'][options['role']], 0, 0
     source, filter_ = inputs

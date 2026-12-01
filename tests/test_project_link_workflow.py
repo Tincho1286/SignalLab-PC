@@ -56,6 +56,7 @@ class ProjectLinkWorkflowTests(unittest.TestCase):
         self.assertEqual((quality['variant']['ber'], quality['variant']['ser']), (1, 1))
         self.assertAlmostEqual(quality['difference']['evm'], 200, delta=5e-12)
         self.assertEqual(project.dependencies()[comparison], (baseline, inverted))
+        self.assertEqual(project.describe(comparison)['status'], 'measured')
 
     def test_rf_loading_noise_conversion_saved_lineage_and_headless_replay(self):
         project = Project()

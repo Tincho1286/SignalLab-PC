@@ -1555,11 +1555,10 @@ class ToolboxWindow(SignalLabWindow):
         value=cached if cached is not None else self.project.get(record['id'])
         self.result_browser.set_value(value)
         from .cas_transfer import can_send
-        from .project_catalog import can_resume_campaign
+        from .project_catalog import replay_action
         from .rf_storage import is_rf_data
         transferable=can_send(value)
-        workflow=hasattr(self,'_run_view_operation') and (
-            isinstance(value,dict) and value.get('operation')=='project_workflow' or can_resume_campaign(value))
+        workflow=hasattr(self,'_run_view_operation') and replay_action(value,verified='verified_provenance' in record) is not None
         if hasattr(self,'cas_selection'):self.cas_selection.setEnabled(transferable)
         self.reuse_selection.setEnabled(workflow or transferable or is_rf_data(value) or isinstance(value,(Signal,Transfer,StateModel)) or self.result_browser.record_info[record['id']].get('expression',False))
         if cached is not None:return
@@ -1630,13 +1629,14 @@ class ToolboxWindow(SignalLabWindow):
         self.reuse_menu.clear();self.reuse_groups=[];self.reuse_actions=[]
         row=self.project_list.currentRow()
         if not 0<=row<len(self.visible_records):return
-        key=self.visible_records[row]['id'];value=self.project.get(key)
-        if isinstance(value,dict) and value.get('operation')=='project_workflow' and hasattr(self,'_run_view_operation'):
+        record=self.visible_records[row];key=record['id'];value=self.project.get(key)
+        from .project_catalog import replay_action
+        action=replay_action(value,verified='verified_provenance' in record) if hasattr(self,'_run_view_operation') else None
+        if action=='workflow':
             from .workflow_desktop import open_workflow
             self.reuse_actions.append(self.reuse_menu.addAction('Repetir flujo…',lambda:open_workflow(self,key)))
             return
-        from .project_catalog import can_resume_campaign
-        if hasattr(self,'_run_view_operation') and can_resume_campaign(value):
+        if action=='campaign':
             from .campaign_desktop import open_campaign
             self.reuse_actions.append(self.reuse_menu.addAction('Reanudar campaña…',lambda:open_campaign(self,key)))
             return

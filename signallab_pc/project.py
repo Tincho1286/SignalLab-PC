@@ -291,6 +291,7 @@ class Project:
             return {'kind':'system','domain':data['domain'],'name':data['name'],
                     'advance':data.get('advance',0),'sample_period_s':period,
                     'numerator_count':len(data['b']),'denominator_count':len(data['a']),
+                    'denominator_has_feedback':any(real or imag for real,imag in data['a'][1:]),
                     'sos_count':len(data['sos']) if data.get('sos') is not None else 0}
         if record['kind']=='state_space':
             return {'kind':'state_space','domain':'continuous' if data.get('dt') is None else 'discrete',
@@ -414,6 +415,18 @@ class Project:
         record=self._records[key];value=decode(record['kind'],record['data'])
         if isinstance(value,Transfer) and value.domain=='digital' and 'sample_period_s' not in record['data']:value.sample_period_s=self.sample_period(key)
         return value
+
+    def calculation_for_replay(self, key, operation):
+        """Return a verified calculation and its direct parent IDs from one record."""
+        with self._records_lock:
+            record = self._records[key]
+            data = record['data']
+            if (record['kind'] != 'calculation' or data.get('operation') != operation
+                    or type(data.get('schema')) is not int or data['schema'] != 1
+                    or 'verified_provenance' not in record):
+                raise ValueError('El resultado requiere una ejecución guardada con procedencia verificada.')
+            return decode('calculation', data), tuple(record['parents'])
+
     def sample_period(self,key):
         """Recover a legacy clock only when explicit ancestor clocks agree."""
         import math

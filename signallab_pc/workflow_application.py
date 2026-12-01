@@ -11,7 +11,7 @@ from types import MappingProxyType
 from . import __version__, embedded_workflow, link_workflow, state_workflow, statistics_workflow
 from .comparison_application import ComparisonRequest, run_comparison, store_comparison
 from .dft_application import DFTRequest, calculate_dft, store_dft
-from .dsp_application import (FIRDesignRequest, FIRRequest, IDFTRequest, apply_fir, calculate_idft,
+from .dsp_application import (FIRDesignRequest, FIRRequest, IDFTRequest, accepts_causal_fir, apply_fir, calculate_idft,
                               design_fir, stage_signal, store_fir_design)
 from .execution import ExecutionContext
 from .fourier_phase import DFT_REFERENCES
@@ -160,7 +160,7 @@ def _accepts_source(operation, info, position, options=None):
     if operation in _ADAPTERS:
         return _ADAPTERS[operation].accepts_source(operation,info,position,options)
     if operation=='apply_fir' and position==1:
-        return info['kind']=='system' and info.get('domain')=='digital' and not info.get('advance')
+        return accepts_causal_fir(info)
     if operation in ('dft','apply_fir','measure'):
         domains=('discrete','continuous') if operation=='measure' else ('discrete',)
         return info['kind']=='signal' and info.get('domain') in domains and info.get('data_kind')=='temporal'
@@ -183,7 +183,7 @@ def _check_step(step, descriptions):
         return {'kind':'calculation'},4096
     if step.operation in ('apply_fir','measure'):
         if not all(_accepts_source(step.operation,info,index) for index,info in enumerate(sources)):
-            raise ValueError('La operación requiere una señal temporal y un filtro digital causal cuando corresponda.')
+            raise ValueError('La operación requiere una señal temporal y un filtro FIR causal en coeficientes cuando corresponda.')
         if step.operation=='measure':
             return {'kind':'calculation'},4096
         taps=sources[1]['numerator_count']
@@ -350,11 +350,17 @@ def run_workflow(project: Project, definition: WorkflowDefinition, bindings, *, 
 
 
 def workflow_definition(project, key):
-    data=project.get(key)
-    if not isinstance(data,dict) or data.get('operation')!='project_workflow' or data.get('schema')!=1:
-        raise ValueError('El registro no contiene una definición de flujo reproducible.')
-    definition=WorkflowDefinition(data['definition'])
+    data, parents = project.calculation_for_replay(key, 'project_workflow')
+    definition=WorkflowDefinition(data.get('definition'))
     if settings_digest(definition.document())!=data.get('request_sha256'):
         raise ValueError('La definición del flujo no coincide con su huella.')
-    records=data['calculated_data']['records']
-    return definition,{label:records[label]['result_id'] for label in definition.inputs}
+    outputs = data.get('calculated_data')
+    records = outputs.get('records') if isinstance(outputs, dict) else None
+    bindings = {}
+    for label in definition.inputs:
+        entry = records.get(label) if isinstance(records, dict) else None
+        key = entry.get('result_id') if isinstance(entry, dict) else None
+        if not isinstance(key, str) or key not in parents:
+            raise ValueError(f'La entrada {label} no coincide con las referencias guardadas del flujo.')
+        bindings[label] = key
+    return definition, bindings

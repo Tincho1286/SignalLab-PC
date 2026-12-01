@@ -20,6 +20,50 @@ from signallab_pc.project import Project
 
 
 class ProjectComparisonTests(unittest.TestCase):
+    def test_transfer_comparison_uses_the_same_frequencies_and_verified_order(self):
+        project = Project()
+        left = project.add(Transfer([1], [1, 1], 'analog'))
+        right = project.add(Transfer([1], [1, 2], 'analog'))
+        request = ComparisonRequest.from_document({'schema': 1, 'left': left, 'right': right, 'start': 0, 'stop': 2, 'count': 3})
+        result = run_comparison(project, request)
+        omega = np.array([0, 1, 2])
+        delta = 1 / (2 + 1j * omega) - 1 / (1 + 1j * omega)
+        np.testing.assert_allclose(result.data['trace']['error'], delta, rtol=0, atol=2e-16)
+        self.assertAlmostEqual(result.document['metrics']['rms'], np.sqrt(np.mean(abs(delta) ** 2)))
+        key = store_comparison(project, result)
+        self.assertEqual(comparison_request(project, key), request)
+        self.assertEqual(result.document['units'], 'rad/s')
+        with self.assertRaisesRegex(ValueError, 'dos secuencias discretas'):
+            run_comparison(project, ComparisonRequest(left, right, alignment='physical'))
+
+        visible_report = project.get(key)
+        copy = project.add(visible_report, title='Informe sin su comprobante', parents=(left, right))
+        with self.assertRaisesRegex(ValueError, 'procedencia verificada'):
+            comparison_request(project, copy)
+        swapped = project.add(visible_report, title='Informe con asociaciones distintas', parents=(right, left),
+                              verification=(result.digest, result.input_digests[::-1], lambda: None))
+        with self.assertRaisesRegex(ValueError, 'referencias de la comparación'):
+            comparison_request(project, swapped)
+
+    def test_dirac_overlap_is_scientific_evidence_even_without_common_regular_samples(self):
+        project = Project()
+        left = project.add(Signal([0,0],0,.5,'s',domain='continuous', metadata={'dirac_at_zero':[1,0]}))
+        right = project.add(Signal([0,0],1,.5,'s',domain='continuous', metadata={'dirac_at_zero':[4,0]}))
+        result = run_comparison(project, ComparisonRequest(left,right))
+        self.assertEqual(result.document['metrics']['count'],0)
+        self.assertEqual(result.document['impulses']['metrics']['absolute_max'],3)
+        key = store_comparison(project,result)
+        self.assertEqual(project.describe(key)['status'],'approximate')
+
+    def test_invalid_comparison_parameters_are_reported_before_execution(self):
+        request = {'schema': 1, 'left': 'a', 'right': 'b'}
+        for change, error in (({'schema': True}, 'esquema'), ({'right': 'a'}, 'distintos'),
+                              ({'alignment': 'nearest'}, 'alineación'), ({'count': True}, 'intervalo'),
+                              ({'count': 1}, 'intervalo'), ({'stop': float('inf')}, 'intervalo'),
+                              ({'start': 2, 'stop': 1}, 'intervalo')):
+            with self.subTest(change=change), self.assertRaisesRegex(ValueError, error):
+                ComparisonRequest.from_document(request | change)
+
     def test_physical_comparison_keeps_common_decimal_times_at_different_sample_rates(self):
         project = Project()
         metadata = {'amplitude_units': 'V', 'sample_rate_hz': 10, 'time_start_s': 0.0}

@@ -35,6 +35,29 @@ class ProjectWorkflowTests(unittest.TestCase):
         self.source=self.project.add(Signal(self.samples,-3,units='muestra',metadata=self.metadata))
         self.bindings={'original':self.source}
 
+    def test_invalid_flow_document_rejects_bad_references_and_scientific_parameters(self):
+        cases = (
+            ({'schema': True}, 'esquema'),
+            ({'outputs': ['uncomputed']}, 'salidas'),
+            ({'inputs': ['original','unused']}, 'entrada debe utilizarse'),
+        )
+        for change, message in cases:
+            with self.subTest(change=change), self.assertRaisesRegex(ValueError, message):
+                WorkflowDefinition(roundtrip() | change)
+
+        for index, parameters, message in (
+            (0, [], 'objeto JSON'), (0, {'length': 0}, 'longitud positiva'),
+            (1, {'restore_origin': 'false'}, 'booleano'), (2, {'method': 'nearest'}, 'parámetros desconocidos'),
+        ):
+            data = roundtrip()
+            data['steps'][index]['parameters'] = parameters
+            with self.subTest(index=index, parameters=parameters), self.assertRaisesRegex(ValueError, message):
+                WorkflowDefinition(data)
+        definition = WorkflowDefinition(roundtrip())
+        with self.assertRaisesRegex(ValueError, 'cada entrada del flujo'):
+            run_workflow(self.project,definition,{})
+        self.assertEqual(len(self.project.headers()),1)
+
     def test_independent_dft_oracle_and_replay_after_import(self):
         definition=WorkflowDefinition(roundtrip())
         receipt=run_workflow(self.project,definition,self.bindings)
@@ -106,6 +129,31 @@ class ProjectWorkflowTests(unittest.TestCase):
             other=self.project.add(signal.copy_with(metadata={**signal.metadata,'sample_rate_hz':64.}))
             run_workflow(self.project,definition,{'original':other})
 
+    def test_fir_selector_and_preflight_conserve_filter_semantics(self):
+        from signallab_pc.filters import Transfer
+
+        definition = WorkflowDefinition({'schema': 1, 'title': 'Convolución válida', 'inputs': ['original','filter'],
+            'steps': [{'id': 'filtered', 'operation': 'apply_fir', 'inputs': ['original','filter'],
+                       'parameters': {'mode':'valid'}}], 'outputs': ['filtered']})
+        source = self.project.add(Signal([1,2,3], origin=-4, metadata=self.metadata))
+        short = self.project.add(Signal([1], origin=-4, metadata=self.metadata))
+        fir = self.project.add(Transfer([1,1],[1,0,0]))
+        iir = self.project.add(Transfer([1,1],[1,-.5]))
+        sections = self.project.add(Transfer([1],[1],sos=[[1,1,0,1,0,0]]))
+        before = self.project.headers()
+        self.assertTrue(definition.accepts_input('filter',self.project.describe(fir)))
+        for other in (iir, sections):
+            self.assertFalse(definition.accepts_input('filter',self.project.describe(other)))
+            with self.assertRaisesRegex(ValueError,'Etapa filtered.*filtro FIR causal'):
+                run_workflow(self.project,definition,{'original':source,'filter':other})
+        with self.assertRaisesRegex(ValueError,'al menos tantas muestras'):
+            run_workflow(self.project,definition,{'original':short,'filter':fir})
+        self.assertEqual(self.project.headers(),before)
+        receipt = run_workflow(self.project,definition,{'original':source,'filter':fir})
+        output = self.project.get(receipt.outputs['filtered'])
+        np.testing.assert_array_equal(output.values,[3,5])
+        self.assertEqual((output.origin,output.metadata['time_start_s']),(-3,.25+1/32))
+
     def test_cancel_after_prepare_and_memory_pressure_preserve_catalog(self):
         definition=WorkflowDefinition(roundtrip())
         before=self.project.headers()
@@ -134,6 +182,20 @@ class ProjectWorkflowTests(unittest.TestCase):
         self.assertEqual([record['id'] for record in self.project.headers()[:2]],expected)
         self.assertEqual(self.project.headers()[-1]['id'],key)
         self.assertEqual(len(other.headers()),1)
+
+    def test_replay_refuses_a_workflow_report_without_verified_inputs(self):
+        definition = WorkflowDefinition(roundtrip())
+        result = run_workflow(self.project, definition, self.bindings)
+        report = self.project.get(result.result_id)
+        report['calculated_data']['records']['original'] = {'result_id': self.project.add(Signal([2, 1]))}
+        copied = self.project.add(report, title='Informe copiado', parents=(self.source,))
+        before = self.project.headers()
+        with self.assertRaisesRegex(ValueError, 'procedencia verificada'):
+            workflow_definition(self.project, copied)
+        restored, bound = workflow_definition(self.project, result.result_id)
+        self.assertEqual(restored.document(), definition.document())
+        self.assertEqual(bound, self.bindings)
+        self.assertEqual(self.project.headers(), before)
 
     def test_early_and_late_failures_are_transactional(self):
         document=roundtrip()

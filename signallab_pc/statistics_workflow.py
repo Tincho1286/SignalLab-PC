@@ -5,7 +5,7 @@ import math
 
 from .communications_data import MAX_SEED, integer, real
 from .descriptive_statistics import PROJECTIONS
-from .dsp_application import PSDRequest, estimate_psd, is_causal_fir, stage_signal
+from .dsp_application import PSDRequest, accepts_causal_fir, estimate_psd, is_causal_fir, stage_signal
 from .monte_carlo import CampaignSpec, Scenario, run_inline_campaign, store_campaign
 from .monte_carlo_bootstrap import bootstrap_record
 from .probability import Distribution, generate_realizations, store_realizations
@@ -136,8 +136,7 @@ def accepts_source(operation, info, position, _options=None):
             return (info.get('data_kind')=='distribution_fit' and info.get('family')=='normal'
                     and info.get('verified') is True)
         if position==1:
-            return (info['kind']=='system' and info.get('domain')=='digital' and not info.get('advance')
-                    and info.get('denominator_count')==1 and not info.get('sos_count'))
+            return accepts_causal_fir(info)
         if position==3:
             return info['kind']=='signal' and info.get('data_kind')=='density' and info.get('units')=='Hz'
     temporal=info['kind']=='signal' and info.get('data_kind')=='temporal'

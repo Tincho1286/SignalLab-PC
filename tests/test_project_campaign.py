@@ -1,4 +1,5 @@
 import csv
+from dataclasses import replace
 import json
 from pathlib import Path
 import subprocess
@@ -15,7 +16,7 @@ from signallab_pc.communications_storage import save_experiment
 from signallab_pc.communications_sweep import SWEEP_MANIFEST, SweepAxis, SweepSpec, run_sweep
 from signallab_pc.execution import ExecutionContext
 from signallab_pc.jobs import OperationCancelled
-from signallab_pc.monte_carlo import CAMPAIGN_MANIFEST, CampaignSpec, Scenario, _draw_row, load_campaign, run_campaign
+from signallab_pc.monte_carlo import CAMPAIGN_MANIFEST, CampaignSpec, Scenario, _draw_row, load_campaign, run_campaign, store_campaign
 from signallab_pc.operation_provenance import settings_digest
 from signallab_pc.probability import Distribution
 from signallab_pc.project import Project
@@ -34,6 +35,50 @@ def interrupt_campaign(test,spec,path,stop_at=50):
 
 
 class ProjectCampaignTests(unittest.TestCase):
+    def test_resume_from_legacy_monte_carlo_and_keep_the_native_files_intact(self):
+        spec = event_spec()
+        with TemporaryDirectory() as directory:
+            base = Path(directory)
+            folder = base / 'historical'
+            interrupt_campaign(self, spec, folder)
+            project = Project()
+            with self.assertRaisesRegex(ValueError, 'manifiesto regular'):
+                prepare_campaign(project, base / CAMPAIGN_MANIFEST)
+            original = store_campaign(project, load_campaign(folder))
+            self.assertEqual(project.describe(original)['status'], 'incomplete')
+            manifest = folder / CAMPAIGN_MANIFEST
+            prefix = folder / 'batch-0000000000.json'
+            first_batch = prefix.read_bytes()
+
+            alternate = base / 'other-seed'
+            interrupt_campaign(self, replace(spec, seed=spec.seed + 1), alternate)
+            with self.assertRaisesRegex(ValueError, 'otra configuración'):
+                prepare_campaign(project, alternate / CAMPAIGN_MANIFEST, prior=original)
+
+            prepared = prepare_campaign(project, manifest, prior=original)
+            with self.assertRaisesRegex(ValueError, 'fuera de la carpeta'):
+                prepared.export_csv(folder / 'measurements.csv')
+            prepared.export_csv(base / 'measurements.csv')
+            self.assertTrue((base / 'measurements.csv').is_file())
+            completed = prepared.publish(project)
+            self.assertEqual(project.dependencies()[completed], (original,))
+            self.assertEqual(prefix.read_bytes(), first_batch)
+            self.assertEqual(prepared.receipt()['executed'], 4)
+            self.assertEqual(project.get(completed)['report']['summaries'][0]['successes'], 0)
+
+            copy = project.add(project.get(completed), title='Informe copiado')
+            with self.assertRaisesRegex(ValueError, 'procedencia verificada'):
+                prepare_campaign(project, manifest, prior=copy)
+            other = project.add({'report':'Medición sin campaña'})
+            with self.assertRaisesRegex(ValueError, 'no contiene una campaña'):
+                prepare_campaign(project, manifest, prior=other)
+            repeated = prepare_campaign(project, manifest, prior=completed)
+            self.assertEqual(repeated.receipt()['executed'], 0)
+            project.remove_unreferenced(completed, workspace=session.empty_workspace())
+            with self.assertRaisesRegex(ValueError, 'ya no está en el proyecto'):
+                repeated.publish(project)
+            self.assertEqual(len(load_campaign(folder).replicas), 8)
+
     def test_registered_monte_carlo_resumes_only_missing_replicas_and_reopens(self):
         spec=event_spec()
         with TemporaryDirectory() as base:

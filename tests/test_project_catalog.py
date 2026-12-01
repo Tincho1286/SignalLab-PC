@@ -77,6 +77,11 @@ class ProjectCatalogTests(unittest.TestCase):
         invalid['records'][0]['organization']['group']='a'*81
         with self.assertRaisesRegex(ValueError,'grupo'):
             Project.from_document(invalid)
+        unknown=self.project.document()
+        unknown['records'][0]['organization']['status']='measured'
+        with self.assertRaisesRegex(ValueError,'campos desconocidos'):
+            Project.from_document(unknown)
+        self.assertEqual(self.project.document(),before)
 
     def test_result_status_uses_engine_evidence(self):
         from signallab_pc.monte_carlo_bootstrap import bootstrap_record
@@ -122,3 +127,14 @@ class ProjectCatalogTests(unittest.TestCase):
             restored,_=session.load(clean)
             self.assertEqual([record['id'] for record in restored.headers()],[self.source,self.spectrum])
             self.assertEqual(original.read_bytes(),before)
+
+    def test_catalog_distinguishes_nonconvergent_root_and_valid_zero_integral(self):
+        from signallab_pc.numerical_application import NumericalRequest, run_numerical, store_numerical
+
+        root = run_numerical(NumericalRequest('root','brent',('x^2+1',),(('interval',(-1,1)),)))
+        self.assertFalse(root.result.converged)
+        self.assertEqual(root.result.reason,'no-sign-change')
+        integral = run_numerical(NumericalRequest('integrate','gauss',('x',),(('bounds',((-1,1),)),('size',8))))
+        self.assertAlmostEqual(abs(integral.result.value),0,delta=2e-16)
+        self.assertEqual(self.project.describe(store_numerical(self.project,root))['status'],'incomplete')
+        self.assertEqual(self.project.describe(store_numerical(self.project,integral))['status'],'approximate')

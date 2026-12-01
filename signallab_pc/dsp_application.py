@@ -155,6 +155,12 @@ def is_causal_fir(transfer):
             and transfer.sos is None and not np.any(transfer.a[1:]))
 
 
+def accepts_causal_fir(info):
+    """Screen declared transfer characteristics while planning a workflow."""
+    return (info['kind'] == 'system' and info.get('domain') == 'digital' and not info.get('advance')
+            and not info.get('sos_count') and info.get('denominator_has_feedback') is not True)
+
+
 @dataclass(frozen=True, slots=True)
 class MedianRequest:
     signal: Signal

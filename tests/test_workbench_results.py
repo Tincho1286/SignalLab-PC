@@ -123,6 +123,11 @@ class WorkbenchResultContracts(DesktopSessionFixture):
         data=window.project.get(second)
         comparison=data['calculated_data']['records']['error']['result_id']
         self.assertLess(window.project.get(comparison)['metrics']['absolute_max'],1e-12)
+        copied=window.project.add(data,title='Informe de flujo copiado')
+        window.refresh_project()
+        window.result_browser.focus_record(copied)
+        window.prepare_selected_reuse()
+        self.assertNotIn('Repetir flujo…',[action.text() for action in window.reuse_actions])
 
     def test_rf_workflow_binds_a_verified_network_and_shows_the_calibration(self):
         from PySide6.QtWidgets import QComboBox, QDialog, QFileDialog

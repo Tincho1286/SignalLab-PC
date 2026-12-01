@@ -10,6 +10,9 @@ from .execution import ExecutionContext
 from .operation_provenance import content_digest, encoded_digest, settings_digest
 
 
+_SETTINGS = {'alignment', 'start', 'stop', 'count'}
+
+
 @dataclass(frozen=True, slots=True)
 class ComparisonRequest:
     left: str
@@ -41,7 +44,7 @@ class ComparisonRequest:
     def from_document(cls, document):
         if (not isinstance(document,dict) or type(document.get('schema')) is not int or document['schema']!=1
                 or not {'left','right'}<=document.keys()
-                or not document.keys()<={'schema','left','right','alignment','start','stop','count'}):
+                or not document.keys()<=_SETTINGS | {'schema','left','right'}):
             raise ValueError('La solicitud de comparación requiere el esquema 1 y dos identificadores, left y right.')
         return cls(**{key:value for key,value in document.items() if key!='schema'})
 
@@ -92,11 +95,13 @@ def store_comparison(project, execution, *, context=None, tool=None):
 
 def comparison_request(project, key):
     """Restore a request with project-local references, including after import."""
-    stored=project.get(key)
-    if not isinstance(stored,dict) or stored.get('operation')!='result_comparison' or stored.get('schema')!=1:
-        raise ValueError('El registro no contiene una solicitud reproducible de comparación.')
-    settings=stored['settings']
-    if settings_digest(settings)!=stored.get('request_sha256'):
+    stored, parents = project.calculation_for_replay(key, 'result_comparison')
+    settings = stored.get('settings')
+    if not isinstance(settings, dict) or settings.keys() != _SETTINGS or settings_digest(settings) != stored.get('request_sha256'):
         raise ValueError('La configuración de la comparación no coincide con su huella.')
-    left,right=(source['result_id'] for source in stored['calculated_data']['source_ids'])
-    return ComparisonRequest.from_document({'schema':1,'left':left,'right':right,**settings})
+    outputs = stored.get('calculated_data')
+    sources = outputs.get('source_ids') if isinstance(outputs, dict) else None
+    expected = [{'result_id': parent} for parent in parents]
+    if len(parents) != 2 or sources != expected:
+        raise ValueError('Las referencias de la comparación no coinciden con sus entradas registradas.')
+    return ComparisonRequest(*parents, **settings)

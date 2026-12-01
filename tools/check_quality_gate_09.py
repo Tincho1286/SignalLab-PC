@@ -30,6 +30,7 @@ CRITICAL = (
 TEST_REQUIREMENTS = {
     'A · FIR': (
         'test_project_workflows.ProjectWorkflowTests.test_filter_demonstrator_against_closed_form_impulse_response',
+        'test_project_workflows.ProjectWorkflowTests.test_fir_selector_and_preflight_conserve_filter_semantics',
         'test_project_reporting.ProjectReportingTests.test_fir_report_is_regenerable_and_preserves_measurements_and_equations',
     ),
     'B · Comunicaciones': (
@@ -70,6 +71,7 @@ TEST_REQUIREMENTS = {
     'J · Recuperación': (
         'test_project_campaign.ProjectCampaignTests.test_registered_monte_carlo_resumes_only_missing_replicas_and_reopens',
         'test_project_campaign.ProjectCampaignTests.test_communications_resume_adopts_existing_archive_and_matches_uninterrupted',
+        'test_project_campaign.ProjectCampaignTests.test_resume_from_legacy_monte_carlo_and_keep_the_native_files_intact',
         'test_workbench_results.WorkbenchResultContracts.test_result_catalog_incorporates_and_resumes_a_verified_campaign',
     ),
     'Interoperabilidad de archivos': (
@@ -85,6 +87,8 @@ TEST_REQUIREMENTS = {
         'test_project_catalog.ProjectCatalogTests.test_organization_survives_both_formats_and_keeps_verified_results',
         'test_project_workflows.ProjectWorkflowTests.test_cancel_after_prepare_and_memory_pressure_preserve_catalog',
         'test_project_workflows.ProjectWorkflowTests.test_prepared_batch_keeps_unrelated_writes_and_checks_parent_identity',
+        'test_project_workflows.ProjectWorkflowTests.test_replay_refuses_a_workflow_report_without_verified_inputs',
+        'test_project_comparison.ProjectComparisonTests.test_transfer_comparison_uses_the_same_frequencies_and_verified_order',
         'test_project_reporting.ProjectReportingTests.test_cancelled_report_keeps_previous_export',
         'test_math_numpy_exchange.NumpyExchangeTests.test_cancellation_preserves_previous_exports_for_all_signal_formats',
         'test_math_project_archive.ProjectArchiveTests.test_disk_and_permission_failures_leave_valid_checkpoint_and_allow_retry',
