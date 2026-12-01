@@ -18,6 +18,7 @@ from .fourier_phase import DFT_REFERENCES
 from .operation_provenance import encoded_digest, settings_digest
 from .operations import finite_measures
 from .project import Project
+from .resources import ResourceLimitError
 
 
 MAX_STEPS = 24
@@ -235,6 +236,8 @@ def _plan(project, definition, bindings):
                             4096+160*(entry['numerator_count']+entry['denominator_count']))
         except ValueError as exc:
             raise ValueError(f'Etapa {step.label}. {exc}') from exc
+        except ResourceLimitError as exc:
+            raise ResourceLimitError(f'Etapa {step.label}. {exc}') from exc
         plan.append((step,storage,decoded))
         descriptions[step.label]=info
     return plan
@@ -326,6 +329,8 @@ def prepare_workflow(project: Project, definition: WorkflowDefinition, bindings,
                         details[step.label]=[{'result_id':key} for key in auxiliary]
                 except ValueError as exc:
                     raise ValueError(f'Etapa {step.label}. {exc}') from exc
+                except ResourceLimitError as exc:
+                    raise ResourceLimitError(f'Etapa {step.label}. {exc}') from exc
             emit(100)
         payload=definition.document()
         data={'schema':1,'operation':'project_workflow','definition':payload,'application_version':__version__,

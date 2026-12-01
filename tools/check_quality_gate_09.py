@@ -46,6 +46,9 @@ TEST_REQUIREMENTS = {
     ),
     'D · DSP embebido': (
         'test_project_embedded_workflow.ProjectEmbeddedWorkflowTests.test_rc_discretization_quantization_temporal_comparison_and_exact_codes',
+        'test_project_embedded_workflow.ProjectEmbeddedWorkflowTests.test_fixed_workflow_checks_exact_resource_shape_before_running',
+        'test_project_embedded_workflow.ProjectEmbeddedWorkflowTests.test_highpass_mapping_and_improper_source_are_distinguished',
+        'test_project_embedded_workflow.ProjectEmbeddedWorkflowTests.test_unavailable_float_reference_and_overflow_remain_atomic',
         'test_workbench_results.WorkbenchResultContracts.test_embedded_workflow_exports_from_the_saved_result_actions',
     ),
     'E · Control': (

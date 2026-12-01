@@ -282,6 +282,21 @@ class FixedFilterResult:
 _REFERENCE_TITLES = ('Referencia en coma flotante', 'Referencia con entradas y coeficientes cuantizados')
 
 
+def validate_realization_size(numerator_count, denominator_count, section_count, count, request):
+    """Apply the same shape and work limits before planning and running a fixed filter."""
+    sections = section_count if request.keep_sections else 0
+    if sections > MAX_SECTIONS or not sections and max(numerator_count, denominator_count)-1 > MAX_DIRECT_ORDER:
+        raise ResourceLimitError(f'La ejecución admite {MAX_SECTIONS} secciones o un orden directo de hasta {MAX_DIRECT_ORDER}.')
+    n_b, n_a = (3, 3) if sections else (numerator_count, denominator_count)
+    states_per_section = n_b+n_a-2 if request.structure == 'direct_i' else max(n_b, n_a)-1
+    term_count = (sections or 1)*(n_b+n_a)
+    state_count = (sections or 1)*states_per_section
+    if (count > MAX_SAMPLES or count*term_count > MAX_TERM_UPDATES
+            or request.trace_states and count*state_count > MAX_TRACE_CODES):
+        raise ResourceLimitError('La cantidad de muestras, operaciones o estados almacenados supera el presupuesto de la realización.')
+    return state_count
+
+
 def _reference_signals(output, reference, storage_reference):
     for title, operation, values in zip(_REFERENCE_TITLES, ('fixed_float_reference', 'fixed_storage_reference'),
                                          (reference, storage_reference), strict=True):
@@ -299,16 +314,12 @@ def execute_filter(system: Transfer, source: Signal, request: FixedFilterRequest
         raise ValueError('La entrada debe ser una señal discreta real.')
     require_temporal(source)
     require_causal_roc(system)
+    count=len(source.values)+request.tail
+    section_count=0 if system.sos is None else len(system.sos)
+    state_count=validate_realization_size(len(system.b),len(system.a),section_count,count,request)
     groups=([(row[:3],row[3:]) for row in system.sos] if request.keep_sections and system.sos is not None
             else [(system.b,system.a)])
-    if len(groups)>MAX_SECTIONS or any(max(len(b),len(a))-1>MAX_DIRECT_ORDER for b,a in groups):
-        raise ResourceLimitError(f'La ejecución admite {MAX_SECTIONS} secciones o un orden directo de hasta {MAX_DIRECT_ORDER}.')
-    count=len(source.values)+request.tail
     sections=[_make_section(b,a,request.structure) for b,a in groups]
-    state_count=sum(len(section.states) for section in sections)
-    if (count>MAX_SAMPLES or count*sum(len(b)+len(a) for b,a in groups)>MAX_TERM_UPDATES
-            or request.trace_states and count*state_count>MAX_TRACE_CODES):
-        raise ResourceLimitError('La cantidad de muestras, operaciones o estados almacenados supera el presupuesto de la realización.')
     estimate=192*count+4096*state_count+128*count*state_count*int(request.trace_states)+4096**2
     with ctx.reserve(estimate):
         if np.any(source.values.imag) or any(np.any(np.asarray(b).imag) or np.any(np.asarray(a).imag) for b,a in groups):

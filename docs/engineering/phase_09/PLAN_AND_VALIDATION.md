@@ -78,6 +78,10 @@ Aprobaron 60 casos dirigidos en Windows con CPython 3.14.10 y Qt `offscreen`. El
 
 Aprobaron 42 casos dirigidos en Windows con CPython 3.14.10 y Qt `offscreen`. Se incluyeron los motores de punto fijo y cuantización, los formatos embebidos, los flujos de proyecto y los informes. `tools/check_static.py` aprobó en 544 archivos. La matriz acumulativa de ambas plataformas queda pendiente. [Recorrido y API](EMBEDDED_WORKFLOW.md) · [Oráculo D](DEMONSTRATORS.md#d--diseño-discretización-realización-y-vectores)
 
+El planificador y el motor verifican los mismos límites de la realización cuando se conoce la forma del filtro. Los límites consideran la cola, el orden directo o las secciones, el número de operaciones y la traza de estados en la estructura elegida. El orden posterior a una bilineal se confirma al ejecutar, porque la cancelación algebraica puede reducirlo. Los diagnósticos indican la etapa que excedió el límite.
+
+Pasaron 30 casos dirigidos de flujos de proyecto, punto fijo y exportación en Windows. La cascada de dos secciones reprodujo los códigos del producto de sus respuestas al impulso. El prototipo pasa altos coincidió con la sustitución analítica en continua, la frecuencia de referencia y Nyquist. Se verificó que un desborde o una referencia en coma flotante no disponible dejan intacto el catálogo. El adaptador de DSP embebido alcanzó 95/101 líneas (94,06 %) y 38/44 ramas (86,36 %) con subprocesos incluidos. La matriz integral queda pendiente.
+
 ## Control de estados, sensibilidad y paridad de interfaces
 
 `test_project_state_workflow` compara las trayectorias de primer orden continuas y discretas con las respuestas cerradas, comprueba el diseño por polos y LQR y contrasta S y T con sus formas analíticas. La prueba MIMO conserva los canales y sus unidades y rechaza un reloj incompatible. El caso de cancelación detectó que el porcentaje de una etapa volvía al observador de fracciones del motor. La corrección separa ambos canales de progreso y mantiene los puntos de cancelación. La prueba de regresión verifica la entrega del porcentaje agregado.

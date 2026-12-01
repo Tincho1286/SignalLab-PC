@@ -5,7 +5,8 @@ import numpy as np
 from . import __version__
 from .communications_data import integer, real
 from .filters import rc
-from .fixed_filter import MAX_DIRECT_ORDER, MAX_SAMPLES, MAX_TRACE_CODES, FixedFilterRequest, execute_filter, store_fixed_filter
+from .fixed_filter import (MAX_DIRECT_ORDER, MAX_SAMPLES, MAX_TRACE_CODES, FixedFilterRequest,
+                           execute_filter, store_fixed_filter, validate_realization_size)
 from .operation_provenance import content_digest, encoded_digest, settings_digest
 from .resources import ResourceLimitError
 from .system_conditions import require_causal_roc
@@ -58,7 +59,8 @@ def plan_step(operation, options, inputs):
         raise ValueError('Elegí una entrada compatible. La realización necesita una secuencia temporal y un H(z) causal.')
     if operation == 'design_rc':
         count = options['stages']+1
-        return {'kind': 'system', 'domain': 'analog', 'numerator_count': count, 'denominator_count': count,
+        return {'kind': 'system', 'domain': 'analog', 'numerator_count': count if options['kind']=='highpass' else 1,
+                'denominator_count': count,
                 'sample_period_s': None}, 4096+512*count, 0
     if operation == 'discretize_bilinear':
         source, = inputs
@@ -67,7 +69,7 @@ def plan_step(operation, options, inputs):
             raise ResourceLimitError('El filtro excede el orden de la realización directa.')
         return {**source, 'domain': 'digital', 'sample_period_s': options['period_s'], 'sos_count': 0,
                 'advance': 0, 'numerator_count': count, 'denominator_count': count,
-                'denominator_has_feedback': None}, 8192+512*count, 512*count
+                'coefficient_counts_exact': False, 'denominator_has_feedback': None}, 8192+512*count, 512*count
     if operation == 'fixed_signal':
         return inputs[0]['signals'][options['role']], 0, 0
     source, filter_ = inputs
@@ -75,11 +77,13 @@ def plan_step(operation, options, inputs):
     count = source['count']+request.tail
     if count > MAX_SAMPLES:
         raise ResourceLimitError(f'La realización admite hasta {MAX_SAMPLES} muestras con la cola incluida.')
-    trace = 0
-    if request.trace_states:
-        sections = filter_.get('sos_count', 0) if request.keep_sections else 0
-        max_states = 4*sections if sections else 2*(_coefficients(filter_)-1)
-        trace = min(MAX_TRACE_CODES, max_states*count)
+    if filter_.get('coefficient_counts_exact', True):
+        states = validate_realization_size(filter_['numerator_count'], filter_['denominator_count'],
+                                          filter_.get('sos_count', 0), count, request)
+        trace = states*count if request.trace_states else 0
+    else:
+        # Exact cancellation in the bilinear mapping can reduce this provisional order.
+        trace = min(MAX_TRACE_CODES, 2*(_coefficients(filter_)-1)*count) if request.trace_states else 0
     description = {**source, 'count': count}
     return {'kind': 'calculation', 'data_kind': 'fixed_filter', 'verified': True,
             'signals': {role: description for role in _SIGNAL_ROLES}}, 32768+256*count+128*trace, (

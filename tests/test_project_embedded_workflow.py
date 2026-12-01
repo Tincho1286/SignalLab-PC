@@ -19,6 +19,7 @@ from signallab_pc.jobs import OperationCancelled
 from signallab_pc.model import Signal
 from signallab_pc.precision import Encoding
 from signallab_pc.project import Project
+from signallab_pc.resources import ResourceLimitError
 from signallab_pc.workflow_application import WorkflowDefinition, run_workflow, workflow_definition
 
 
@@ -34,6 +35,13 @@ def embedded_definition():
     return WorkflowDefinition(json.loads(DEFINITION.read_text(encoding='utf-8')))
 
 
+def fixed_definition(**options):
+    request = embedded_definition().steps[2].options | options
+    return {'schema': 1, 'title': 'Realización de un filtro guardado', 'inputs': ['source', 'filter'],
+            'steps': [{'id': 'codes', 'operation': 'fixed_realize', 'inputs': ['source', 'filter'],
+                       'parameters': request}], 'outputs': ['codes']}
+
+
 def reference_samples(b, pole, *, quantize):
     """Independent first-order recurrence over rational coefficients and samples."""
     x = (Fraction(0), Fraction(1), -Fraction(1, 2), Fraction(1, 4), Fraction(0), Fraction(0), Fraction(0))
@@ -45,6 +53,82 @@ def reference_samples(b, pole, *, quantize):
 
 
 class ProjectEmbeddedWorkflowTests(unittest.TestCase):
+    def test_fixed_workflow_checks_exact_resource_shape_before_running(self):
+        project = Project()
+        short = project.add(Signal([1]))
+        long = project.add(Signal(np.zeros(9000)))
+        max_input = project.add(Signal(np.zeros(65536)))
+        gain = project.add(Transfer([1], [1]))
+        direct = project.add(Transfer([1]*66, [1]))
+        term_limit = project.add(Transfer([1]*65, [1, *([.125]*64)]))
+        trace_limit = project.add(Transfer([1]*16, [1, *([.125]*15)]))
+        sections = project.add(Transfer([1], [1], sos=[[1,0,0,1,0,0]]*33))
+        before = project.headers()
+        for source, system, options, message in (
+            (max_input, gain, {}, 'hasta 65536 muestras'),
+            (short, direct, {}, 'orden directo'),
+            (short, sections, {'keep_sections': True}, 'secciones'),
+            (long, term_limit, {'trace_states': False}, 'operaciones'),
+            (long, trace_limit, {}, 'estados almacenados'),
+        ):
+            progress = []
+            definition = WorkflowDefinition(fixed_definition(**options))
+            with self.subTest(message=message), self.assertRaisesRegex(ResourceLimitError, 'Etapa codes.*'+message):
+                run_workflow(project, definition, {'source': source, 'filter': system},
+                             context=ExecutionContext(progress=progress.append))
+            self.assertEqual(progress, [])
+            self.assertEqual(project.headers(), before)
+
+        definition = WorkflowDefinition(fixed_definition(tail=0, keep_sections=True, structure='direct_ii'))
+        cascade = project.add(Transfer([1], [1], sos=[[.5,.25,0,1,0,0],[1,.5,0,1,0,0]]))
+        source = project.add(Signal([1,0,0,0]))
+        receipt = run_workflow(project, definition, {'source': source, 'filter': cascade})
+        report = project.get(receipt.outputs['codes'])
+        self.assertEqual(report['output_codes'], [4,4,1,0])
+        self.assertIn(source,project.dependencies()[report['calculated_data']['output']['result_id']])
+
+    def test_highpass_mapping_and_improper_source_are_distinguished(self):
+        project = Project()
+        specification = {'schema': 1, 'title': 'Prototipo RC pasa altos', 'inputs': [],
+            'steps': [
+                {'id': 'prototype', 'operation': 'design_rc', 'inputs': [],
+                 'parameters': {'kind': 'highpass', 'resistance_ohm': 1, 'capacitance_f': 1, 'stages': 2}},
+                {'id': 'bilinear', 'operation': 'discretize_bilinear', 'inputs': ['prototype'],
+                 'parameters': {'period_s': .5}},
+            ], 'outputs': ['prototype','bilinear']}
+        receipt = run_workflow(project, WorkflowDefinition(specification), {})
+        prototype = project.get(receipt.outputs['prototype'])
+        digital = project.get(receipt.outputs['bilinear'])
+        np.testing.assert_allclose(prototype.b, [1,0,0], rtol=0, atol=1e-15)
+        np.testing.assert_allclose(digital.response([0, 2*math.atan(.25), math.pi]),
+                                   [0, .5j, 1], rtol=0, atol=2e-15)
+        specification['inputs'] = ['prototype']
+        specification['steps'] = specification['steps'][1:]
+        specification['outputs'] = ['bilinear']
+        definition = WorkflowDefinition(specification)
+        improper = project.add(Transfer([1,0],[1],domain='analog'))
+        before = project.headers()
+        with self.assertRaisesRegex(ValueError, 'Etapa bilinear.*propia'):
+            run_workflow(project, definition, {'prototype': improper})
+        self.assertEqual(project.headers(), before)
+
+    def test_unavailable_float_reference_and_overflow_remain_atomic(self):
+        project = Project()
+        source = project.add(Signal([8,8,8]))
+        system = project.add(Transfer([1e308],[1]))
+        document = fixed_definition()
+        document['steps'].append({'id': 'reference', 'operation': 'fixed_signal', 'inputs': ['codes'],
+                                  'parameters': {'role': 'reference'}})
+        document['outputs'] = ['reference']
+        bindings = {'source': source, 'filter': system}
+        before = project.headers()
+        with np.errstate(over='ignore'), self.assertRaisesRegex(ValueError, 'Etapa reference.*no está disponible'):
+            run_workflow(project, WorkflowDefinition(document), bindings)
+        self.assertEqual(project.headers(), before)
+        with self.assertRaisesRegex(ValueError, 'Etapa codes.*Sección 1'):
+            run_workflow(project, WorkflowDefinition(fixed_definition(overflow='error')), bindings)
+        self.assertEqual(project.headers(), before)
+
     def test_rc_discretization_quantization_temporal_comparison_and_exact_codes(self):
         project = Project()
         key = embedded_input(project)
