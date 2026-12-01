@@ -2,6 +2,12 @@
 
 Los umbrales y universos de Fase 08 se conservan. Antes de la matriz final se añadirán los módulos críticos de las fronteras nuevas, con pruebas de comportamiento por requisito. Es necesario acreditar ≥85 % de líneas globales, ≥75 % de ramas globales y ≥90 % de líneas y ≥85 % de ramas en los componentes críticos en ambos sistemas. Las decisiones y los comprobantes se añaden a este expediente a medida que se verifica cada alcance. [Criterios vigentes](../VALIDATION_MATRIX.md#criterios-vigentes)
 
+## Corrección de la espera en el ejemplo de Biblioteca
+
+En el candidato `d9d3a57`, la suite de Linux agotó la espera de cinco segundos del caso que ejecuta RF y Fourier desde la Biblioteca. El caso se reprodujo de forma aislada en Windows con cobertura de ramas. La captura de los hilos mostró al trabajador ejecutando el flujo mientras Coverage.py leía y analizaba código fuente para resolver las ramas del cálculo. Con instrumentación, la espera observada fue de 4,327 s para RF y de 3,200 s para Fourier en una corrida que completó ambos tramos. En la corrida que falló, el trabajador seguía activo al vencer la espera.
+
+El caso usa ahora la espera de 12 s que ya emplean otras pruebas de escritorio con cálculos compuestos. Conserva el trabajador real, las verificaciones de procedencia y el oráculo para las 1097 muestras. El trabajo breve de escritorio en Linux incorpora ese caso con la misma configuración de cobertura, para comprobarlo antes de relanzar la matriz. Los límites de ejecución de los perfiles científicos y los criterios de calificación siguen vigentes. [Suite Linux original](https://github.com/Tincho1286/SignalLab-PC/actions/runs/46693903218/job/142808616081)
+
 | Paquete | Criterio observable de salida | Avance |
 | --- | --- | --- |
 | WP-00 · Auditoría | Aceptación, merge y base remota cotejados. Inventario de capacidades y brechas por área, contratos y riesgos previos a la implementación. | Auditoría inicial y línea base registradas. |

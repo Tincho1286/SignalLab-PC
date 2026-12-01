@@ -289,10 +289,11 @@ jobs:
         if: runner.os == 'Windows'
         run: |
           python -B -X utf8 -m unittest -v test_workbench_appearance test_workbench_system_surfaces.SystemSurfaceContracts.test_figure_launcher_keeps_calculated_views_after_switching_workspace_layout
-      - name: Check communications desktop with coverage instrumentation
+      - name: Check communications and library workflows with coverage instrumentation
         if: runner.os == 'Linux'
         run: |
           python -u -B -X utf8 -m coverage run --rcfile=tools/engineering.coveragerc -m unittest -v test_communications_desktop
+          python -u -B -X utf8 -m coverage run --rcfile=tools/engineering.coveragerc -m unittest -v test_workbench_help_catalog.HelpCatalogContracts.test_library_runs_rf_and_fourier_with_one_verified_source_and_reuses_the_experiment
 
   phase-05-source:
     if: ${{ github.event_name == 'workflow_dispatch' && (inputs.phase_05 || inputs.phase_06 || inputs.phase_07 || inputs.phase_08 || inputs.phase_09) }}

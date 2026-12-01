@@ -39,7 +39,8 @@ class HelpCatalogContracts(DesktopSessionFixture):
         with (patch.object(QDialog, 'exec', accept_network),
               patch.object(QFileDialog, 'getOpenFileName', side_effect=AssertionError('Unexpected file dialog'))):
             library.open_button.click()
-            self.wait_for_calculation(window)
+            # The cold RF workflow runs in a coverage-instrumented Qt worker.
+            self.wait_for_calculation(window, timeout_ms=12_000)
         rf_root = window.result_browser.active_record['id']
         rf_records = window.project.get(rf_root)['calculated_data']['records']
         experiment = rf_records['digital']['result_id']
@@ -58,7 +59,7 @@ class HelpCatalogContracts(DesktopSessionFixture):
 
         with patch.object(QDialog, 'exec', select_experiment):
             library.open_button.click()
-            self.wait_for_calculation(window)
+            self.wait_for_calculation(window, timeout_ms=12_000)
         fourier_root = window.result_browser.active_record['id']
         rows = window.project.get(fourier_root)['calculated_data']['records']
         self.assertEqual(rows['iq']['result_id'], iq)
