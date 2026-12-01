@@ -1,12 +1,54 @@
 """Shutdown for disposable Workbench profiles used by the qualification tools."""
 
 from unittest.mock import patch
+from time import perf_counter
+
+
+def measure_calculation(window):
+    """Observe a real Qt event loop while the calculation runs in its worker."""
+    from PySide6.QtCore import QEventLoop, QTimer, Qt
+
+    loop = QEventLoop()
+    heartbeat, watchdog = QTimer(), QTimer()
+    heartbeat.setTimerType(Qt.TimerType.PreciseTimer)
+    heartbeat.setInterval(10)
+    watchdog.setSingleShot(True)
+    watchdog.setTimerType(Qt.TimerType.PreciseTimer)
+    watchdog.timeout.connect(loop.quit)
+    ticks = []
+
+    def sample():
+        ticks.append(perf_counter())
+        if not window._workers:
+            loop.quit()
+
+    heartbeat.timeout.connect(sample)
+    start = perf_counter()
+    heartbeat.start()
+    watchdog.start(45_000)
+    try:
+        window.calculate_active()
+        if window._workers:
+            loop.exec()
+        end = perf_counter()
+        if end - start >= 45 or window._workers:
+            raise TimeoutError('El perfil de escritorio excedió los 45 segundos del cálculo.')
+        return start, end, ticks
+    finally:
+        if window._workers:
+            window._cancel_operations()
+            watchdog.start(10_000)
+            loop.exec()
+        watchdog.stop()
+        heartbeat.stop()
 
 
 def close_profile(window):
     from PySide6.QtCore import QDeadlineTimer
     from PySide6.QtTest import QTest
 
+    if window._workers:
+        raise RuntimeError('El trabajador todavía usa los archivos del perfil de escritorio.')
     with patch.object(window, 'session_has_changes', return_value=False):
         if not window.close():
             deadline = QDeadlineTimer(10_000)

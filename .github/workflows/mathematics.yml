@@ -289,6 +289,16 @@ jobs:
         if: runner.os == 'Windows'
         run: |
           python -B -X utf8 -m unittest -v test_workbench_appearance test_workbench_system_surfaces.SystemSurfaceContracts.test_figure_launcher_keeps_calculated_views_after_switching_workspace_layout
+      - name: Check the DSP archive and desktop calculation measurements
+        if: runner.os == 'Windows'
+        env:
+          PYTHONPATH: .
+        run: |
+          python -B -X utf8 tools/fixed_dsp_demonstrators.py --output work/fixed-dsp-preflight
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -B -X utf8 tools/measure_statistics.py --trial desktop --output work/statistical-desktop-preflight.json
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -B -X utf8 tools/measure_communications.py --trial desktop --output work/communications-desktop-preflight.json
       - name: Check communications and library workflows with coverage instrumentation
         if: runner.os == 'Linux'
         run: |
@@ -370,6 +380,11 @@ jobs:
         run: |
           python -m pip install --disable-pip-version-check --only-binary=:all: -r requirements-lock.txt -r requirements-quality.txt -r requirements-engineering.txt
           python -m pip check
+      - name: Check the DSP project archive before the integral suite
+        if: ${{ inputs.phase_09 }}
+        env:
+          PYTHONPATH: .
+        run: python -B -X utf8 tools/fixed_dsp_demonstrators.py --output work/fixed-dsp-preflight
       - name: Verify the clean revision and measure coverage
         run: python -B -X utf8 tools/check_engineering_baseline.py --output work/engineering-baseline
       - name: Verify Phase 05 independent examples and interface parity
