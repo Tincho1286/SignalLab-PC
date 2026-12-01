@@ -71,11 +71,24 @@ TEST_REQUIREMENTS = {
         'test_project_campaign.ProjectCampaignTests.test_communications_resume_adopts_existing_archive_and_matches_uninterrupted',
         'test_workbench_results.WorkbenchResultContracts.test_result_catalog_incorporates_and_resumes_a_verified_campaign',
     ),
+    'Interoperabilidad de archivos': (
+        'test_math_numpy_exchange.NumpyExchangeTests.test_numpy_v2_big_endian_vector_and_explicit_axis',
+        'test_math_numpy_exchange.NumpyExchangeTests.test_npy_input_and_export_cross_the_cli_boundary_without_qt',
+        'test_workbench_signal_import.SignalImportContracts.test_numpy_picker_requires_an_axis_and_exports_both_interchange_formats',
+        'test_health_exchange.HealthExchangeContracts.test_own_csv_preserves_descending_axis_and_complex_values',
+        'test_math_input_integrity.InputIntegrityTests.test_mat_classic_compressed_and_hdf_numeric_selection',
+        'test_touchstone_rf_storage.TouchstoneTests.test_export_preserves_nonreciprocal_matrices_and_port_references',
+        'test_math_scientific_storage.ScientificStorageTests.test_complex_values_large_integer_origin_clock_and_metadata_roundtrip',
+    ),
     'Persistencia y atomicidad': (
         'test_project_catalog.ProjectCatalogTests.test_organization_survives_both_formats_and_keeps_verified_results',
         'test_project_workflows.ProjectWorkflowTests.test_cancel_after_prepare_and_memory_pressure_preserve_catalog',
         'test_project_workflows.ProjectWorkflowTests.test_prepared_batch_keeps_unrelated_writes_and_checks_parent_identity',
         'test_project_reporting.ProjectReportingTests.test_cancelled_report_keeps_previous_export',
+        'test_math_numpy_exchange.NumpyExchangeTests.test_cancellation_preserves_previous_exports_for_all_signal_formats',
+        'test_math_project_archive.ProjectArchiveTests.test_disk_and_permission_failures_leave_valid_checkpoint_and_allow_retry',
+        'test_math_cas_session.CasSessionContractTests.test_headless_archive_reads_cas_contract_without_qt_or_symbolic_evaluation',
+        'test_math_historical_project.HistoricalProjects.test_project_versions_reopen_with_clock_and_transitive_provenance',
     ),
 }
 
@@ -149,7 +162,7 @@ def qualified_portable(smoke, bundle, platform, version):
         and isinstance(checksum, str) and re.fullmatch(r'[0-9a-f]{64}', checksum) is not None
         and checksum == binary.get('sha256')
         and executable.get('ok') is True and executable.get('frozen') is True
-        and executable.get('checks', {}).get('packaged_project_workflows') is True
+        and all(executable.get('checks', {}).get(key) is True for key in ('packaged_project_workflows', 'packaged_signal_exchange'))
     )
 
 
@@ -224,7 +237,7 @@ def evaluate(folder, candidate, version):
         desktop = compare_desktop(inherited['resources'].get('desktop', {}), baseline['platforms'][platform])
         checks = {
             'cumulative_phase_08': all(inherited['checks'].values()),
-            'packaged_project_workflows': qualified_portable(package, bundle, platform, version),
+            'packaged_workflows_and_exchange': qualified_portable(package, bundle, platform, version),
             'phase_09_desktop_comparison': len(desktop) == 11,
             **science.pop('checks'),
             **coverage.pop('checks'),

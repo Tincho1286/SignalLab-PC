@@ -53,3 +53,9 @@ La selección de una señal I/Q conserva su identificador de origen. Se verifica
 La simulación de la marginal usa el ajuste gaussiano IID de la entrada y la ganancia y energía del FIR real. Sólo se vincula una PSD que provenga de esa salida en el tramo válido. Al remuestrear la trayectoria filtrada, se seleccionan bloques contiguos para conservar parte de la dependencia temporal. El informe hace explícito cuál de estas incertidumbres se está midiendo.
 
 El modo en memoria usa el mismo motor de lotes y semillas que la campaña reanudable. La publicación del flujo conserva la definición y las réplicas completas junto a sus antecedentes. Al cancelar el cálculo en memoria, se descarta el lote del proyecto. La ruta de campañas nativas mantiene los bloques confirmados y el procedimiento previo de recuperación. [Recorrido estadístico](STATISTICAL_WORKFLOW.md)
+
+## D-09-13 · Intercambiar vectores NumPy y preservar datos científicos en los formatos nativos
+
+NPY es el formato de intercambio de un vector homogéneo. En el escritorio se declara el eje al importar. La CLI lo toma como secuencia desde n=0 y la API acepta un eje explícito. La importación comprueba la cabecera, dimensión, tamaño exacto, precisión y presupuesto antes de construir la señal. La lectura de la carga útil admite cancelación por bloques y opera exclusivamente sobre tipos numéricos simples. Los objetos serializados y los contenedores NPZ quedan fuera de este alcance. La escritura usa el reemplazo atómico compartido con las demás exportaciones.
+
+SLBIN se incorpora al selector de archivos y a las exportaciones de señales. Sus datos y metadatos quedan en un objeto científico verificable. Para guardar el grafo de procedencia, borradores, hoja CAS y resultados dependientes se utiliza el proyecto SLPROJ o la sesión JSON. Las huellas comprueban integridad y las firmas del canal de distribución autentican su manifiesto. [Metadatos, alcances y ejemplos](../../file-formats.md)

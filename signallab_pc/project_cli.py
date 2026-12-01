@@ -95,6 +95,21 @@ def _report(args, context):
     return {'result_id':args.result_id,'records':len(document['records']),'output':str(args.output)}
 
 
+def _export_signal(args, context):
+    from .storage import save_signal_file
+
+    if args.session.resolve() == args.output.resolve():
+        raise ValueError('La señal exportada requiere una ruta distinta del proyecto.')
+    project, _ = session.load(args.session, checkpoint=context.checkpoint)
+    description = project.describe(args.result_id)
+    if description['kind'] != 'signal':
+        raise ValueError('Elegí el identificador de una señal del proyecto.')
+    count = description['count']
+    with context.reserve(32 * count):
+        save_signal_file(project.get(args.result_id), args.output, execution=context)
+    return {'result_id': args.result_id, 'samples': count, 'output': str(args.output)}
+
+
 def _campaign(args, context):
     from .project_campaign import prepare_campaign
     if args.prior is not None and args.session is None:
@@ -192,6 +207,11 @@ def main(argv):
     report.add_argument('--no-figures',action='store_true',help='Generar solo tablas, fórmulas y procedencia.')
     add_output_arguments(report)
     report.set_defaults(execute=_report)
+    export = commands.add_parser('export-signal', help='Exportar una señal en JSON, CSV, SLBIN o NPY.')
+    export.add_argument('--session', type=Path, required=True)
+    export.add_argument('--record', dest='result_id', required=True)
+    add_output_arguments(export)
+    export.set_defaults(execute=_export_signal)
     campaign=commands.add_parser('campaign',help='Incorporar o reanudar una campaña guardada.')
     campaign.add_argument('--manifest',type=Path,required=True,help='Manifiesto monte-carlo.json o campaign.json.')
     campaign.add_argument('--session',type=Path,help='Proyecto anterior.')

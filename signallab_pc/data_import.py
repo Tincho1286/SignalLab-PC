@@ -4,21 +4,38 @@ from PySide6.QtWidgets import QFileDialog,QInputDialog
 from .resources import ensure_working_set
 
 
-SIGNAL_FILES='Señales y resultados (*.json *.csv *.tsv *.mat *.m)'
+SIGNAL_FILES='Señales y resultados (*.json *.csv *.tsv *.mat *.m *.slbin *.npy)'
+_SIGNAL_EXPORTS = {'Señal SignalLab (*.json)': '.json', 'Tabla CSV (*.csv)': '.csv',
+                   'Señal binaria SignalLab (*.slbin)': '.slbin', 'Muestras NumPy sin eje (*.npy)': '.npy'}
+SIGNAL_EXPORTS = ';;'.join(_SIGNAL_EXPORTS)
+
+
+def signal_export_path(path, selected):
+    path = Path(path)
+    return path if path.suffix else path.with_suffix(_SIGNAL_EXPORTS.get(selected, '.json'))
 
 
 def load_signal(parent,kind='discrete',path=None):
     if path is None:path,_=QFileDialog.getOpenFileName(parent,'Importar datos de entrada','',SIGNAL_FILES)
     if not path:return None
-    path=Path(path);ensure_working_set(path.stat().st_size,bytes_per_sample=1,live_arrays=8)
-    if path.suffix.lower() in ('.csv','.tsv'):
+    path=Path(path)
+    suffix=path.suffix.lower()
+    if suffix=='.slbin':
+        from .scientific_storage import load_binary_signal
+        return load_binary_signal(path)
+    if suffix=='.npy':
+        from .numpy_import_dialog import NumpyImportDialog
+        dialog=NumpyImportDialog(path,kind,parent)
+        return dialog.result_signal if dialog.exec() else None
+    ensure_working_set(path.stat().st_size,bytes_per_sample=1,live_arrays=8)
+    if suffix in ('.csv','.tsv'):
         from .storage import load_csv
         with path.open(encoding='utf-8-sig') as stream:own=stream.readline(100).startswith('# SignalLab CSV v1')
         if own:return load_csv(path)
         from .csv_import_dialog import CsvImportDialog
         dialog=CsvImportDialog(str(path),kind,parent)
         return dialog.result_signal if dialog.exec() else None
-    if path.suffix.lower() in ('.mat','.m'):
+    if suffix in ('.mat','.m'):
         from .matlab_import_dialog import MatlabImportDialog
         dialog=MatlabImportDialog(str(path),kind,parent)
         return dialog.result_signal if dialog.exec() else None

@@ -123,15 +123,26 @@ class WorkbenchWindow(ToolboxWindow):
         if hasattr(self, '_primary_timer'):
             self._refresh_primary_action()
     def import_matlab(self):
-        from PySide6.QtWidgets import QFileDialog,QMessageBox
-        from .matlab_import_dialog import MatlabImportDialog
-        path,_=QFileDialog.getOpenFileName(self,'Importar señal MATLAB','','MATLAB (*.mat *.m)')
-        if not path:return
+        self.import_signal_file(matlab_only=True)
+
+    def import_signal_file(self, *, matlab_only=False):
+        from PySide6.QtWidgets import QFileDialog, QMessageBox
+        from .data_import import SIGNAL_FILES, load_signal
+
+        formats = 'MATLAB (*.mat *.m)' if matlab_only else SIGNAL_FILES
+        path, _ = QFileDialog.getOpenFileName(self, 'Importar señal', '', formats)
+        if not path:
+            return
         try:
-            dialog=MatlabImportDialog(path,parent=self)
-            if dialog.exec():
-                value=dialog.result_signal;self.publish(value,operation='Importación MATLAB');self.workspace_dock.show();self.statusBar().showMessage('Señal importada: '+value.name+' · disponible para reutilizar en las herramientas.')
-        except Exception as exc:QMessageBox.warning(self,'No se pudo importar',str(exc))
+            value = load_signal(self, 'import', path)
+            if value is not None:
+                suffix = Path(path).suffix.lower()
+                operation = 'Importación MATLAB' if suffix in ('.mat', '.m') else 'Importación de ' + Path(path).name
+                self.publish(value, operation=operation)
+                self.workspace_dock.show()
+                self.statusBar().showMessage('Señal importada: ' + value.name + ' · disponible para reutilizar en las herramientas.')
+        except Exception as error:
+            QMessageBox.warning(self, 'No se pudo importar', str(error))
     def build_explorer(self):
         from .tool_catalog import AREAS
         self.explorer_dock=QDockWidget('Herramientas',self);self.explorer_dock.setObjectName('toolsDock');self.explorer_dock.setAllowedAreas(Qt.DockWidgetArea.LeftDockWidgetArea|Qt.DockWidgetArea.RightDockWidgetArea)
@@ -197,7 +208,7 @@ class WorkbenchWindow(ToolboxWindow):
     def build_menus(self):
         from .tool_catalog import AREAS,ENTRIES
         file = self.menuBar().addMenu('Archivo')
-        file.addAction('Importar señal MATLAB…', self.import_matlab)
+        file.addAction('Importar señal…', self.import_signal_file)
         self.populate_session_menu(file.addMenu('Sesiones'))
         from .result_comparison import open_comparison
         results=self.menuBar().addMenu('Resultados');results.addAction('Comparar resultados…',lambda:open_comparison(self))

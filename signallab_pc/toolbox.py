@@ -16,7 +16,7 @@ from .ui import SignalLabWindow
 from .design import configure_theme,STYLE,icon,action_title
 from .engine import sequence_from_expression,sequence_from_values,evaluate_expression
 from .model import Signal
-from .storage import load_json,save_json,save_csv
+from .storage import load_json,save_signal_file
 from .atomic_file import write_json
 from . import operations as ops
 from . import continuous
@@ -581,19 +581,16 @@ class ResultView(QWidget):
             self.send_action_refs.extend(root.actions())
         self.send_action_refs.extend(self.send_menu.actions())
     def export(self):
-        path,selected_filter=QFileDialog.getSaveFileName(self,'Exportar este resultado','resultado','SignalLab JSON (*.json);;Tabla CSV (*.csv)' if isinstance(self.result,(Signal,tuple)) else 'JSON (*.json)')
+        from .data_import import SIGNAL_EXPORTS, signal_export_path
+        path,selected_filter=QFileDialog.getSaveFileName(self,'Exportar este resultado','resultado',SIGNAL_EXPORTS if isinstance(self.result,(Signal,tuple)) else 'JSON (*.json)')
         if not path:return
         try:
-            from pathlib import Path
-            if not Path(path).suffix:path+=('.csv' if 'CSV' in selected_filter else '.json')
-            save=save_csv if Path(path).suffix.lower()=='.csv' else save_json
-            if isinstance(self.result,Signal):save(self.result,path)
+            path=signal_export_path(path,selected_filter)
+            if isinstance(self.result,Signal):save_signal_file(self.result,path)
             else:
-                from pathlib import Path
                 if isinstance(self.result,tuple):
-                    base=Path(path)
                     labels=['par','impar'] if getattr(self,'operation',None)=='parity' and len(self.result)==2 else [str(i+1) for i in range(len(self.result))]
-                    for label,source in zip(labels,self.result):save(source,base.with_name(base.stem+'_'+label+base.suffix))
+                    for label,source in zip(labels,self.result):save_signal_file(source,path.with_name(path.stem+'_'+label+path.suffix))
                 else:
                     from dataclasses import is_dataclass
                     write_json(path,asdict(self.result) if is_dataclass(self.result) else self.result)
@@ -1709,6 +1706,7 @@ class ToolboxWindow(SignalLabWindow):
 
     def export_selected(self):
         from pathlib import Path
+        from .data_import import SIGNAL_EXPORTS, signal_export_path
         from .embedded_desktop import FORMATS,export_from_desktop
         records=self.visible_records;index=self.project_list.currentRow()
         if not 0<=index<len(records):return
@@ -1716,7 +1714,7 @@ class ToolboxWindow(SignalLabWindow):
         bundle = 'Resultado con dependencias (*.json)'
         report = 'Informe científico (*.html)'
         if record['kind']=='signal':
-            formats = 'Señal SignalLab (*.json);;Tabla CSV (*.csv);;' + bundle + ';;' + report
+            formats = SIGNAL_EXPORTS + ';;' + bundle + ';;' + report
         elif record['kind']=='system':
             formats = 'Sistema SignalLab (*.json);;' + bundle + ';;' + report
         else:
@@ -1738,12 +1736,12 @@ class ToolboxWindow(SignalLabWindow):
             return runner('Preparando informe científico…',
                           lambda:export_report(snapshot,record['id'],path),
                           lambda _:self.statusBar().showMessage('Informe exportado a '+path))
-        if not Path(path).suffix:path+=('.csv' if 'CSV' in selected else '.json')
+        path=str(signal_export_path(path,selected))
         try:
             if selected == bundle:
                 self.project.export_record(record['id'],path)
             elif record['kind']=='signal':
-                (save_csv if Path(path).suffix.lower()=='.csv' else save_json)(self.project.get(record['id']),path)
+                save_signal_file(self.project.get(record['id']),path)
             elif record['kind']=='system':
                 write_json(path,self.project.get(record['id']).to_document())
             else:

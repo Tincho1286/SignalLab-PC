@@ -36,6 +36,27 @@ def _check_project_workflow(directory):
     assert report['root'] == replay.result_id and report['omitted_records'] == 0
 
 
+def _check_signal_exchange(directory):
+    import numpy as np
+    from .model import Signal
+    from .numpy_exchange import load_numpy_signal, save_numpy_signal
+    from .scientific_storage import load_binary_signal, save_binary_signal
+
+    signal = Signal([1 - 2j, -.25, 3j], -2, metadata={'sample_rate_hz': 8.0, 'time_start_s': .25})
+    numpy_path = directory / 'samples.npy'
+    binary_path = directory / 'samples.slbin'
+    save_numpy_signal(signal, numpy_path)
+    np.testing.assert_array_equal(np.load(numpy_path, allow_pickle=False), signal.values)
+    external = load_numpy_signal(numpy_path, domain='continuous', origin=.25, step=.125)
+    np.testing.assert_array_equal(external.values, signal.values)
+    np.testing.assert_array_equal(external.axis, [.25, .375, .5])
+    save_binary_signal(signal, binary_path)
+    restored = load_binary_signal(binary_path)
+    np.testing.assert_array_equal(restored.axis, [-2, -1, 0])
+    np.testing.assert_array_equal(restored.values, signal.values)
+    assert restored.metadata == signal.metadata
+
+
 def check_update_transport(destination):
     """Exercise the packaged updater against the public signed channels."""
     from . import __version__
@@ -240,6 +261,8 @@ def run(destination):
             report['checks']['packaged_numerical_engineering']=True
             _check_project_workflow(Path(directory))
             report['checks']['packaged_project_workflows']=True
+            _check_signal_exchange(Path(directory))
+            report['checks']['packaged_signal_exchange']=True
         rf_item=ROUTES['rf','network']
         window.open_tool(rf_item)
         assert window.pages[rf_item].panel.mode.findData('renormalize')>=0
