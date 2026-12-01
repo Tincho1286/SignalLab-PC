@@ -226,6 +226,7 @@ def _plan(project, definition, bindings, context):
         except KeyError as exc:
             raise ValueError(f'La entrada {label} no está en el proyecto.') from exc
     plan=[]
+    planned={}
     retained=_WORKFLOW_BASE_BYTES
     for step in definition.steps:
         context.checkpoint()
@@ -233,6 +234,8 @@ def _plan(project, definition, bindings, context):
             if step.operation in _ADAPTERS:
                 info,storage,decoded=_ADAPTERS[step.operation].plan_step(
                     step.operation,step.options,[descriptions[name] for name in step.sources])
+                if step.operation=='monte_carlo_fir':
+                    statistics_workflow.validate_marginal_workflow(project,step.sources,bindings,planned)
             else:
                 info,storage=_check_step(step,descriptions)
                 decoded=0
@@ -249,6 +252,7 @@ def _plan(project, definition, bindings, context):
         except ResourceLimitError as exc:
             raise ResourceLimitError(f'Etapa {step.label}. {exc}') from exc
         plan.append((step,storage,decoded,estimate))
+        planned[step.label]=step
         descriptions[step.label]=info
     return plan
 

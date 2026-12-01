@@ -179,14 +179,43 @@ def _verify(project, identifier, context, cache):
     return row
 
 
+def _check_marginal_lineage(fit, filtered, density_parents, system_id, filtered_id):
+    fit_parents, component=fit
+    filtered_parents, mode=filtered
+    if (len(fit_parents)!=1 or component!='real' or filtered_parents!=(fit_parents[0],system_id)
+            or density_parents!=(filtered_id,) or mode!='valid'):
+        raise ValueError('Vinculá el ajuste de la entrada real, su filtro FIR en modo valid y la PSD de esa misma salida.')
+
+
+def _saved_inputs(row, field):
+    data=row['data']
+    settings=data.get('metadata',{}).get('core_provenance',{}) if field=='mode' else data
+    return tuple(row['parents']), settings.get(field)
+
+
+def validate_marginal_workflow(project, sources, bindings, planned):
+    """Check known links for both existing project records and earlier workflow steps."""
+    def identifier(label):
+        return ('record',bindings[label]) if label in bindings else ('step',label)
+
+    def inputs(label, field=None):
+        if label in planned:
+            step=planned[label]
+            return tuple(map(identifier,step.sources)), step.options.get(field)
+        parents, value=_saved_inputs(project._records[bindings[label]],field)
+        return tuple(('record',key) for key in parents), value
+
+    fit,system,filtered,density=sources
+    _check_marginal_lineage(inputs(fit,'component'),inputs(filtered,'mode'),inputs(density)[0],
+                            identifier(system),identifier(filtered))
+
+
 def _marginal_campaign(project, keys, options, context):
     fit_id,system_id,filtered_id,density_id=keys
     cache={}
     fit,record,density=(_verify(project,key,context,cache) for key in (fit_id,filtered_id,density_id))
-    if (len(fit['parents'])!=1 or fit['data'].get('component')!='real'
-            or record['parents']!=[fit['parents'][0],system_id] or density['parents']!=[filtered_id]
-            or record['data'].get('metadata',{}).get('core_provenance',{}).get('mode')!='valid'):
-        raise ValueError('Vinculá el ajuste de la entrada real, su filtro FIR en modo valid y la PSD de esa misma salida.')
+    _check_marginal_lineage(_saved_inputs(fit,'component'),_saved_inputs(record,'mode'),tuple(density['parents']),
+                            system_id,filtered_id)
     source=_verify(project,fit['parents'][0],context,cache)
     law=source['data']['metadata'].get('distribution',{})
     fitted=fit['data']['estimated_distribution']['parameters']
@@ -212,7 +241,11 @@ def _marginal_campaign(project, keys, options, context):
              'scope':('Cada observación simulada es una salida a régimen tomada de una realización independiente. '
                       'El intervalo de Monte Carlo es condicional al ajuste y al FIR, y no mide la incertidumbre '
                       'de la trayectoria correlacionada. La integral de la PSD conserva la ventana y la remoción de media elegidas.')}
-    model=Distribution('normal',{'mean':mean,'std':deviation})
+    if not any(system.b.real):
+        details['output_model']='Masa puntual en cero por filtro de ganancia nula.'
+        model=Distribution('bernoulli',{'p':0.})
+    else:
+        model=Distribution('normal',{'mean':mean,'std':deviation})
     spec=CampaignSpec((Scenario('Marginal gaussiana del FIR',model),),**options,
                       scientific_context=json.dumps(details,allow_nan=False))
     return store_campaign(project,run_inline_campaign(spec,context),parents=keys,execution=context)

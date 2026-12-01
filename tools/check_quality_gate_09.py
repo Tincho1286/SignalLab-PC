@@ -69,6 +69,9 @@ TEST_REQUIREMENTS = {
     ),
     'G · Incertidumbre': (
         'test_project_statistics_workflow.ProjectStatisticsWorkflowTests.test_stationary_filter_psd_and_conditional_uncertainties_against_independent_oracles',
+        'test_project_statistics_workflow.ProjectStatisticsWorkflowTests.test_marginal_preflight_matches_reopened_records_by_identity',
+        'test_project_statistics_workflow.ProjectStatisticsWorkflowTests.test_zero_filter_marginal_is_an_exact_point_mass',
+        'test_project_statistics_workflow.ProjectStatisticsWorkflowTests.test_bootstrap_event_and_one_sided_density_retain_their_units',
         'test_workbench_results.WorkbenchResultContracts.test_statistical_workflow_reports_model_and_observed_uncertainty_in_results',
     ),
     'H · Proyecto multidisciplinario': (

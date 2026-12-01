@@ -104,6 +104,8 @@ Aprobaron 49 casos dirigidos en Windows con CPython 3.14.10 y Qt `offscreen`, in
 
 `test_project_statistics_workflow` verifica el ajuste normal, la convolución válida, el desplazamiento del reloj y la integración del periodograma. Contrasta la referencia de Monte Carlo con los momentos derivados de la ganancia y energía del FIR. Valida las 48 remuestras por bloques contra un cálculo independiente y verifica que una PSD con otro antecedente o una cancelación tardía no publique registros parciales.
 
+El planificador de Monte Carlo coteja los antecedentes de las etapas nuevas y de los registros guardados. La repetición en un SLPROJ reabierto conserva la huella de la campaña y rechaza sustituir el ajuste, el filtro, la señal o la PSD por un objeto de otra corrida. Se verificaron la masa puntual de un FIR nulo, la integral de una PSD unilateral de Bartlett y las réplicas de probabilidad de un evento con un oráculo independiente. Pasaron 28 casos dirigidos en Windows, incluida la revisión desde Qt `offscreen`. El adaptador estadístico cubrió 194/205 líneas (94,63 %) y 74/86 ramas (86,05 %). [Contrato estadístico](STATISTICAL_WORKFLOW.md)
+
 La campaña integrada y la nativa producen las mismas réplicas y el mismo informe para la misma definición. La CLI crea y reabre el SLPROJ sin Qt y el escritorio muestra por separado los dos intervalos. Aprobaron 75 casos dirigidos en Windows con CPython 3.14.10 y Qt `offscreen`, incluidas las regresiones de estadísticas, campañas y flujos de proyecto. `tools/check_static.py` aprobó en 546 archivos. [Demostrador G](DEMONSTRATORS.md#g--proceso-aleatorio-filtrado-y-dos-medidas-de-incertidumbre) · [Contratos transversales](SCIENTIFIC_CONTRACTS.md)
 
 ## Preparación de la calificación acumulativa

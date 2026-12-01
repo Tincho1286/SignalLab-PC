@@ -18,7 +18,7 @@ from signallab_pc.model import Signal
 from signallab_pc.monte_carlo import campaign_spec, run_campaign, run_inline_campaign
 from signallab_pc.project import Project
 from signallab_pc.project_catalog import can_resume_campaign
-from signallab_pc.workflow_application import WorkflowDefinition, run_workflow, workflow_definition
+from signallab_pc.workflow_application import WorkflowDefinition, run_workflow, validate_workflow, workflow_definition
 from signallab_pc.workflow_examples import ROOT
 
 
@@ -104,8 +104,10 @@ class ProjectStatisticsWorkflowTests(unittest.TestCase):
         before=project.headers()
         document=example()
         document['steps'][4]['inputs']=['observations']
+        progress=[]
         with self.assertRaisesRegex(ValueError,'Etapa simulated.*esa misma salida'):
-            run_workflow(project,WorkflowDefinition(document),{})
+            run_workflow(project,WorkflowDefinition(document),{},context=ExecutionContext(progress=progress.append))
+        self.assertEqual(progress,[])
         self.assertEqual(project.headers(),before)
         stop=Event()
 
@@ -117,6 +119,103 @@ class ProjectStatisticsWorkflowTests(unittest.TestCase):
             run_workflow(project,WorkflowDefinition(example()),{},context=ExecutionContext(cancel=stop,progress=cancel))
         self.assertEqual(project.headers(),before)
         self.assertEqual(project.get(retained).values[0],3)
+
+    def test_marginal_preflight_matches_reopened_records_by_identity(self):
+        project=Project()
+        first=run_workflow(project,WorkflowDefinition(example()),{}).outputs
+        second=run_workflow(project,WorkflowDefinition(example()),{}).outputs
+        keys=('fit','filter','filtered','density')
+        step=example()['steps'][5]
+        document={'schema':1,'title':'Nueva campaña para la evidencia anterior','inputs':list(keys),
+                  'steps':[step],'outputs':['simulated']}
+        definition=WorkflowDefinition(document)
+        with TemporaryDirectory() as folder:
+            path=Path(folder)/'study.slproj'
+            session.save(path,project,session.empty_workspace())
+            restored,_=session.load(path)
+        bindings={name:first[name] for name in keys}
+        before=restored.headers()
+        self.assertEqual(validate_workflow(restored,definition,bindings)['outputs'],['simulated'])
+        for name in ('fit','filter','filtered','density'):
+            with self.subTest(name=name),self.assertRaisesRegex(ValueError,'Etapa simulated.*esa misma salida'):
+                validate_workflow(restored,definition,{**bindings,name:second[name]})
+        self.assertEqual(restored.headers(),before)
+        campaign=run_workflow(restored,definition,bindings).outputs['simulated']
+        self.assertEqual(restored.record_digest(campaign,lambda:None),
+                         restored.record_digest(first['simulated'],lambda:None))
+
+    def test_zero_filter_marginal_is_an_exact_point_mass(self):
+        project=Project()
+        zero=project.add(Transfer([0],[1],sample_period_s=1/32))
+        document=example()
+        document['inputs']=['filter']
+        document['steps'].pop(2)
+        document['outputs'].remove('filter')
+        density=next(step for step in document['steps'] if step['id']=='density')
+        density['parameters']['sidedness']='one-sided'
+        results=run_workflow(project,WorkflowDefinition(document),{'filter':zero}).outputs
+        stored=project.get(results['simulated'])
+        context=json.loads(stored['specification']['scientific_context'])
+        self.assertEqual(context['output_std'],0)
+        self.assertEqual(context['empirical_psd_power'],0)
+        self.assertIn('Masa puntual',context['output_model'])
+        self.assertEqual(stored['summaries'][0]['value'],0)
+        self.assertEqual(stored['summaries'][0]['theory']['value'],0)
+        np.testing.assert_array_equal(project.get(results['filtered']).values,np.zeros(512))
+
+    def test_bootstrap_event_and_one_sided_density_retain_their_units(self):
+        project=Project()
+        samples=[1.,2.,3.,4.]
+        source=project.add(Signal(samples,metadata={'sample_rate_hz':8,'amplitude_units':'V'}))
+        steps=[
+            {'id':'density','operation':'psd','inputs':['source'],
+             'parameters':{'method':'bartlett','segment':2,'sidedness':'one-sided'}},
+            {'id':'interval','operation':'bootstrap_uncertainty','inputs':['source'],
+             'parameters':{'seed':7,'block_length':1,'iid':True,'metric':'probability','low':2,'high':3,'replicas':12}},
+        ]
+        document={'schema':1,'title':'Potencia y probabilidad de evento','inputs':['source'],
+                  'steps':steps,'outputs':['density','interval']}
+        definition=WorkflowDefinition(document)
+        results=run_workflow(project,definition,{'source':source}).outputs
+        spectrum=project.get(results['density'])
+        self.assertEqual(spectrum.metadata['density_units'],'V²/Hz')
+        np.testing.assert_allclose(spectrum.axis,[0,4],rtol=0,atol=0)
+        self.assertAlmostEqual(float(spectrum.values.real.sum()*spectrum.step),7.5,delta=1e-14)
+        report=project.get(results['interval'])
+        self.assertEqual(report['metric_units'],'1')
+        self.assertEqual(report['estimate'],.5)
+        expected=[]
+        for index in range(12):
+            rng=np.random.Generator(np.random.PCG64(np.random.SeedSequence(7,spawn_key=(index,))))
+            values=np.array(samples)[rng.integers(0,4,4)]
+            expected.append(np.mean((2<=values)&(values<=3)))
+        np.testing.assert_array_equal(report['replicate_estimates'],expected)
+
+    def test_statistics_preflight_declines_incompatible_requests(self):
+        project=Project()
+        short=project.add(Signal([1,2],metadata={'sample_rate_hz':8}))
+        continuous=project.add(Signal([1,2],0,.125,'s',domain='continuous'))
+        before=project.headers()
+        document={'schema':1,'title':'Configuración estadística','inputs':['source'],'steps':[],'outputs':['result']}
+        for name,settings,source,message in (
+            ('psd',{'method':'welch','segment':4},short,'debe caber'),
+            ('psd',{'method':'bartlett','segment':2,'overlap':1},short,'Bartlett usa ventana'),
+            ('psd',{'method':'periodogram','window':'otro'},short,'estimador PSD'),
+            ('psd',{'method':'periodogram','extra':1},short,'parámetros desconocidos'),
+            ('psd',{'method':'periodogram'},continuous,'tipo científico'),
+            ('stat_fit',{'family':'normal','estimator':'otro'},short,'estimador'),
+            ('stat_fit',{'family':'normal','confidence':.95},short,'independientes'),
+            ('stat_fit',{'family':'normal','trials':3},short,'binomial'),
+            ('bootstrap_uncertainty',{'seed':4,'block_length':1},short,'independencia'),
+            ('bootstrap_uncertainty',{'seed':4,'block_length':2},short,'más corto'),
+            ('bootstrap_uncertainty',{'seed':4,'block_length':2,'confidence':1},short,'menor que uno'),
+            ('bootstrap_uncertainty',{'seed':4,'block_length':2,'metric':'probability','low':2,'high':1},short,'extremos'),
+            ('bootstrap_uncertainty',{'seed':4,'block_length':2,'low':2},short,'corresponden'),
+        ):
+            document['steps']=[{'id':'result','operation':name,'parameters':settings,'inputs':['source']}]
+            with self.subTest(name=name,settings=settings),self.assertRaisesRegex(ValueError,message):
+                validate_workflow(project,WorkflowDefinition(document),{'source':source})
+        self.assertEqual(project.headers(),before)
 
     def test_valid_support_drops_only_unobserved_convolution_and_adjusts_available_clocks(self):
         source=Signal([1,2,3],-2,metadata={'time_start_s':.5})

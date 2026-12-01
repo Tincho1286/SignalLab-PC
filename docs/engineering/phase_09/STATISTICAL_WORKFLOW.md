@@ -20,6 +20,8 @@ Si x es ruido gaussiano IID con media μ y varianza σ², la salida del FIR en r
 
 Cada muestra de Monte Carlo equivale a tomar la salida en régimen de una realización independiente del proceso ajustado. Su intervalo cuantifica el error de simulación condicional. El bootstrap usa bloques móviles para conservar parte de la dependencia temporal. Requiere un proceso estacionario de dependencia débil y suficientes observaciones para estimar la variación entre bloques. El ejemplo usa bloques de 12 muestras para un FIR de tres coeficientes.
 
+Para repetir Monte Carlo con resultados guardados, elegí el ajuste de la entrada real, el FIR que se aplicó en modo `valid`, su señal de salida y la PSD calculada sobre esa salida. La validación previa comprueba esas relaciones incluso si dos corridas generaron muestras iguales. Un FIR de coeficientes nulos tiene una masa puntual en cero. En ese caso los momentos de salida y la potencia medida son cero.
+
 Las campañas integradas guardan las réplicas completas dentro del proyecto. La ejecución se confirma junto con el resto del flujo. Para continuar campañas largas que usan archivos de control, se conserva el recorrido de incorporación y reanudación. [Campañas persistentes](PROJECT_CAMPAIGNS.md)
 
 ## Python y CLI
