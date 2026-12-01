@@ -20,6 +20,12 @@ El candidato `42b48cb` aprobó las 1839 pruebas integrales y los 150 casos preve
 
 La prueba dirigida guarda una cuantización en formato histórico, la reabre y coteja sus palabras exactas, el origen y el reloj. También comprueba el rechazo al seleccionar una señal o un identificador que no existe. Otra prueba verifica el rechazo de dos encabezados binarios inválidos. Sobre el mismo código de aplicación, los 11 casos de intercambio DSP pasaron y ejercitaron dos arcos ausentes en los informes de ambos runners. La unión documentada con cada informe previo alcanza 125/146 ramas, el 85,62 %. La calificación se determina con la matriz completa del nuevo SHA. [Pruebas de formatos](../../../tests/test_embedded_exchange.py)
 
+## Espera del trabajador de Qt en las pruebas funcionales
+
+En `675f1e4`, Linux volvió a agotar la espera de la prueba RF de la Biblioteca al final de la suite. El incremento de 5 a 12 s había permitido completar una validación anterior, pero el sondeo con `QTest.qWait` seguía compitiendo con el trabajador de Python. La espera compartida de las pruebas usa ahora un bucle de eventos de Qt, comprueba la finalización con un temporizador y captura el estado de los hilos si se alcanza el plazo. [Matriz de 675f1e4](https://github.com/Tincho1286/SignalLab-PC/actions/runs/46769032179)
+
+En Windows con la configuración de cobertura de ramas, la espera de RF bajó de 4,327 a 0,153 s y la de Fourier de 3,200 a 0,053 s en corridas dirigidas. Las mismas comprobaciones verifican el resultado de RF, los vínculos y la reconstrucción de 1097 muestras. El caso de Biblioteca se ejecuta al comienzo de la suite acumulativa para detectar un fallo antes de los trabajos largos de cobertura. [Prueba de Biblioteca](../../../tests/test_workbench_help_catalog.py)
+
 | Paquete | Criterio observable de salida | Avance |
 | --- | --- | --- |
 | WP-00 · Auditoría | Aceptación, merge y base remota cotejados. Inventario de capacidades y brechas por área, contratos y riesgos previos a la implementación. | Auditoría inicial y línea base registradas. |

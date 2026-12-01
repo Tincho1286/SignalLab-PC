@@ -39,7 +39,6 @@ class HelpCatalogContracts(DesktopSessionFixture):
         with (patch.object(QDialog, 'exec', accept_network),
               patch.object(QFileDialog, 'getOpenFileName', side_effect=AssertionError('Unexpected file dialog'))):
             library.open_button.click()
-            # The cold RF workflow runs in a coverage-instrumented Qt worker.
             self.wait_for_calculation(window, timeout_ms=12_000)
         rf_root = window.result_browser.active_record['id']
         rf_records = window.project.get(rf_root)['calculated_data']['records']

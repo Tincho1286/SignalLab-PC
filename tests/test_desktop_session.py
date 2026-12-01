@@ -109,13 +109,33 @@ class DesktopSessionFixture(unittest.TestCase):
         self.app.processEvents()
 
     def wait_for_calculation(self, window, timeout_ms=5000):
-        from PySide6.QtCore import QDeadlineTimer
-        from PySide6.QtTest import QTest
+        from PySide6.QtCore import QEventLoop, QTimer, Qt
 
-        timeout = QDeadlineTimer(timeout_ms)
-        while window._workers and not timeout.hasExpired():
-            QTest.qWait(15)
-        self.assertFalse(window._workers)
+        if not window._workers:
+            return
+        loop = QEventLoop()
+        watchdog, observe = QTimer(), QTimer()
+        watchdog.setSingleShot(True)
+        watchdog.setTimerType(Qt.TimerType.PreciseTimer)
+        watchdog.timeout.connect(loop.quit)
+
+        def finish_when_idle():
+            if not window._workers:
+                loop.quit()
+
+        observe.timeout.connect(finish_when_idle)
+        watchdog.start(timeout_ms)
+        observe.start(15)
+        try:
+            loop.exec()
+        finally:
+            observe.stop()
+            watchdog.stop()
+        if window._workers:
+            import faulthandler
+
+            faulthandler.dump_traceback()
+        self.assertFalse(window._workers, f'El trabajador sigue activo después de {timeout_ms} ms.')
 
     def wait_for_recovery(self, window):
         from PySide6.QtCore import QDeadlineTimer
