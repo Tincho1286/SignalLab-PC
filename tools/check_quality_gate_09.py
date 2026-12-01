@@ -37,6 +37,11 @@ TEST_REQUIREMENTS = {
         'test_workbench_fourier_variants.FourierVariantContracts.test_inverse_dtft_roundtrip_keeps_the_shifted_period_of_the_spectrum',
         'test_workbench_fourier_variants.FourierVariantContracts.test_partial_drafts_and_spectral_dirac_keep_the_algebraic_input',
     ),
+    'Workbench · Copia entre herramientas': (
+        'test_workbench_variant_inputs.VariantInputContracts.test_frequency_or_diagram_definition_leaves_temporal_draft_intact',
+        'test_workbench_variant_inputs.VariantInputContracts.test_copy_rejects_incompatible_samples_before_replacing_the_draft',
+        'test_workbench_variant_inputs.VariantInputContracts.test_state_copy_preserves_a_continuous_draft_and_rejects_discrete_discretization',
+    ),
     'B · Comunicaciones': (
         'test_project_link_workflow.ProjectLinkWorkflowTests.test_bpsk_errors_and_evm_match_a_constant_phase_inversion',
         'test_project_link_workflow.ProjectLinkWorkflowTests.test_incomplete_receivers_are_selectable_only_for_available_waveforms',

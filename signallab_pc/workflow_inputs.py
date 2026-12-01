@@ -11,8 +11,14 @@ class InputCopy:
         except (ValueError,MemoryError,OverflowError) as exc:return 'La copia no se completó. Revisá los datos de esta vista antes de calcular. '+str(exc)
         return self.note
 
+def _check_loaded_input(src,dst):
+    if src.mode.currentIndex()==2 and src.loaded is not None:
+        dst.validate_source(src.loaded)
+
+
 def copy_local_input(src,dst):
     from copy import deepcopy
+    _check_loaded_input(src,dst)
     loaded=deepcopy(src.loaded) if src.mode.currentIndex()==2 and src.loaded is not None else None
     for name in ('expression','samples','origin','count','step'):getattr(dst,name).setText(getattr(src,name).text())
     if hasattr(src,'frequency_units') and hasattr(dst,'frequency_units'):dst.frequency_units.setCurrentIndex(src.frequency_units.currentIndex())
@@ -25,6 +31,16 @@ def copy_local_input(src,dst):
     dst._expression_conditions=getattr(src,'_expression_conditions',()) if dst._expression_origin else ();dst.fingerprint=None
     dst._expression_frequency_condition=getattr(src,'_expression_frequency_condition','True') if dst._expression_origin else 'True'
 
+
+def _input_mismatch(pairs):
+    try:
+        for src,dst in pairs:
+            _check_loaded_input(src,dst)
+    except ValueError as error:
+        return InputCopy(note=f'La entrada cargada no es compatible con el destino. {error}')
+    return None
+
+
 def prepare_inputs(source,target):
     from .toolbox import LocalInput
     a=getattr(source,'panel',None);b=getattr(target,'panel',None);actions=[]
@@ -36,9 +52,13 @@ def prepare_inputs(source,target):
     if a is not None and b is not None:
         if a.__class__.__name__==b.__class__.__name__=='SignalProductPanel':
             domain=a.domain.currentIndex()
+            pairs=list(zip(a.inputs[domain],b.inputs[domain],strict=True))
+            mismatch=_input_mismatch(pairs)
+            if mismatch is not None:
+                return mismatch
             def arithmetic():
                 b.domain.setCurrentIndex(domain)
-                for src,dst in zip(a.inputs[domain],b.inputs[domain]):copy_local_input(src,dst)
+                for src,dst in pairs:copy_local_input(src,dst)
                 b.input_tabs[domain].setCurrentIndex(a.input_tabs[domain].currentIndex())
             return InputCopy([arithmetic],'Se copiaron las dos entradas y su dominio. Las opciones y el último resultado de esta operación se conservan; calculá para actualizarlo.')
     from .tool_catalog import locate
@@ -66,13 +86,18 @@ def prepare_inputs(source,target):
             b.parent_id=origin[1] if intact else None;b._input_conditions=a._input_conditions if intact else ();b.refresh_origin()
         actions.append(measure_origin)
     if all(hasattr(panel,name) for panel in (a,b) for name in ('b','a','domain')):
+        mode=getattr(a,'definition_mode',None)
+        definition=getattr(a,'fields',{}).get('definition')
+        if (mode is not None and mode.currentIndex() not in (0,1)
+                or definition is not None and definition.currentData()=='response'):
+            return InputCopy(note='Esta entrada se definió mediante una respuesta en frecuencia o un diagrama. Calculá el sistema y reutilizalo desde Resultados si es compatible con esta vista.')
         if any(getattr(panel,'action',None)=='phase' and panel.fields['phase_mode'].currentData()=='reconstruct' for panel in (a,b)):
             return InputCopy(note='Reconstruir usa datos de módulo o fase independientes de H(z). Se conserva la entrada de cada estudio.')
         if getattr(b,'action',None)=='phase' and a.domain.currentIndex()==0:return InputCopy(note='Fase y compensación necesita H(z). Se conserva su entrada digital; H(s) no se convierte automáticamente.')
         from .system_clock import editor_period,remember_period,UNSET
         try:source_period=editor_period(a)
         except ValueError:return InputCopy(note='El período T está incompleto o no es válido. Revisalo antes de copiar la definición a esta vista.')
-        preserved=None;mode=getattr(a,'definition_mode',None)
+        preserved=None
         if mode is not None and mode.currentIndex()==1:
             if getattr(a,'_preserved_formula',None)==(a.transfer_formula.text(),a.domain.currentIndex()):preserved=a._preserved_system
         elif getattr(a,'_preserved_definition',None)==(a.b.text(),a.a.text(),a.domain.currentIndex()):preserved=a._preserved_system
@@ -106,13 +131,17 @@ def prepare_inputs(source,target):
 
     if role(source)==role(target):
         sources=active_inputs(source)
-        targets=active_inputs(target);used=set()
+        targets=active_inputs(target);used=set();pairs=[]
         for dst in targets:
             src=next((x for i,x in enumerate(sources) if i not in used and x.kind==dst.kind),None)
             if src is None:continue
             used.add(sources.index(src))
+            pairs.append((src,dst))
             def local(src=src,dst=dst):copy_local_input(src,dst)
             actions.append(local)
+        mismatch=_input_mismatch(pairs)
+        if mismatch is not None:
+            return mismatch
     return InputCopy(actions,'Se copió la entrada. Las opciones propias de esta vista y su último resultado se conservan; calculá aquí para actualizarlo.') if actions else InputCopy()
 
 def copy_inputs(source,target):return prepare_inputs(source,target).apply()

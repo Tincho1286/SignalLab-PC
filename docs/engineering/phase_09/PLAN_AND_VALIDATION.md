@@ -156,3 +156,9 @@ Al pasar de DTFT inversa algebraica a numérica se copiaban la fórmula y los í
 El destino numérico del CAS admite condiciones formadas por bandas disjuntas. La conversión conserva los extremos abiertos y cada integración queda dentro de un solo intervalo válido. Las regresiones contrastan integrales y derivadas con resultados analíticos, comprueban la lectura de condiciones históricas y verifican el rechazo de dominios y coeficientes matriciales que quedan fuera de la precisión admitida. [Alcance de la conversión](CAS_NUMERICAL.md)
 
 En Windows, la medición dirigida combinó los casos de `test_cas_numerical_handoff`, `test_workbench_fourier_variants`, `test_workbench_cas_controls` y tres ejecuciones de seguimiento. El traspaso CAS cubrió 220/236 líneas (93,22 %) y 92/106 ramas (86,79 %). La copia de entradas de Fourier cubrió 97/99 líneas (97,98 %) y 43/50 ramas (86,00 %). La medición incluye subprocesos simbólicos y CLI, además del escritorio con Qt `offscreen`. La matriz integral del candidato sigue pendiente.
+
+## Copia entre herramientas
+
+El cambio de vista conserva el borrador de respuesta temporal si el origen es un diagrama o una definición directa de H(ω). Cuando el análisis produce una transferencia compatible, se puede reutilizar desde Resultados. La copia de entradas cargadas comprueba todos los destinos antes de cambiar sus campos. Una DFT guardada en bins queda excluida de una entrada que requiere muestras temporales.
+
+Pasaron 55 pruebas dirigidas con Qt `offscreen` en Windows. Se verificaron la copia de modelos continuos, el rechazo de un modelo discreto en Discretizar, y la conservación de los campos cuando falla la compatibilidad de la segunda entrada. La frontera de copia alcanzó 128/134 líneas (95,52 %) y 55/62 ramas (88,71 %).

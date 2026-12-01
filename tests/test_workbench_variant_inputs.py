@@ -2,16 +2,98 @@
 from unittest.mock import patch
 
 import numpy as np
-from PySide6.QtWidgets import QInputDialog
+from PySide6.QtWidgets import QInputDialog, QVBoxLayout, QWidget
 
 from signallab_pc.filters import Transfer
 from signallab_pc.model import Signal
+from signallab_pc.realization_graph import RealizationGraph
 from signallab_pc.result_expressions import ExpressionResult
+from signallab_pc.state_space import StateModel
+from signallab_pc.toolbox import LocalInput
+from signallab_pc.workflow_inputs import copy_inputs, copy_local_input, prepare_inputs
 from signallab_pc.workspaces import ROUTES
 from test_desktop_session import DesktopSessionFixture
 
 
 class VariantInputContracts(DesktopSessionFixture):
+    def test_frequency_or_diagram_definition_leaves_temporal_draft_intact(self):
+        window=self.window()
+        analysis_key=('system_analysis',0)
+        temporal_key=('systems',9)
+        window.open_tool(ROUTES[temporal_key])
+        destination=window.pages[ROUTES[temporal_key]].panel
+        saved=Transfer([2],[1,-.5],sample_period_s=.125)
+        origin=window.publish(saved,operation='Sistema guardado')
+        destination.set_system(saved,origin)
+        before=(destination.b.text(),destination.a.text(),destination.domain.currentIndex(),
+                destination.definition_mode.currentIndex(),destination.sample_period.text(),destination.parent_id)
+        for mode in ('frequency','diagram'):
+            with self.subTest(mode=mode):
+                window.open_tool(ROUTES[analysis_key])
+                source=window.pages[ROUTES[analysis_key]].panel
+                if mode=='frequency':
+                    source.load_expression(ExpressionResult('abs(w)','w',units='rad/muestra'))
+                else:
+                    source.load_diagram(RealizationGraph.empty('digital'))
+                window.variant_strip.select(temporal_key)
+                self.assertIn('respuesta en frecuencia o un diagrama',window.statusBar().currentMessage())
+                self.assertTrue(window.variant_strip.copy_button.isHidden())
+                after=(destination.b.text(),destination.a.text(),destination.domain.currentIndex(),
+                       destination.definition_mode.currentIndex(),destination.sample_period.text(),destination.parent_id)
+                self.assertEqual(after,before)
+
+    def test_copy_rejects_incompatible_samples_before_replacing_the_draft(self):
+        window=self.window()
+        sources,targets=QWidget(window),QWidget(window)
+        fields={}
+        for surface in (sources,targets):
+            surface.tool_item=('Test','basic','generate')
+            layout=QVBoxLayout(surface)
+            pair=(LocalInput('Primera señal'),LocalInput('Segunda señal'))
+            for field in pair:
+                layout.addWidget(field)
+            fields[surface]=pair
+        first,second=fields[sources]
+        current,other=fields[targets]
+        current.expression.setText('n+2')
+        other.expression.setText('3*n')
+        other.count.setText('7')
+        first.apply_pasted_signal(Signal([5,6],-3))
+        second.dft_input=True
+        second.set_source(Signal([1,2,3],0,units='bin k'),reference_id='dft')
+        with self.assertRaises(ValueError):
+            copy_local_input(second,other)
+        note=copy_inputs(sources,targets)
+        self.assertIn('no es compatible',note)
+        self.assertEqual((current.expression.text(),other.expression.text(),other.count.text()),('n+2','3*n','7'))
+        ordinary=Signal([2,3],-1)
+        key=window.publish(ordinary,operation='Secuencia para copiar')
+        second.set_source(ordinary,key)
+        self.assertIn('Se copió la entrada',copy_inputs(sources,targets))
+        np.testing.assert_array_equal(current.read(register=False).values,[5,6])
+        self.assertEqual(other.loaded_reference_id,key)
+        self.assertEqual(other.read(register=False).origin,-1)
+
+    def test_state_copy_preserves_a_continuous_draft_and_rejects_discrete_discretization(self):
+        window=self.window()
+        simulation_key=('state_space','simulation')
+        conversion_key=('state_space','discretize')
+        window.open_tool(ROUTES[simulation_key])
+        source=window.pages[ROUTES[simulation_key]]
+        window.open_tool(ROUTES[conversion_key])
+        target=window.pages[ROUTES[conversion_key]]
+        original=StateModel([[-1]],[[2]],[[3]],[[0]],name='Modelo continuo')
+        key=window.project.add(original)
+        source.panel.set_model(original,key)
+        self.assertIn('Se copió la entrada',copy_inputs(source,target))
+        np.testing.assert_array_equal(target.panel.read_model().A,[[-1]])
+        self.assertEqual(target.panel.model_parent,key)
+        source.panel.set_model(StateModel([[.5]],[[1]],[[1]],[[0]],.25),None)
+        plan=prepare_inputs(source,target)
+        self.assertFalse(plan.actions)
+        self.assertIn('modelo continuo',plan.note)
+        np.testing.assert_array_equal(target.panel.read_model().A,[[-1]])
+
     def test_discrete_series_reuses_full_period_definition_instead_of_just_the_plot(self):
         route = ROUTES['basic','generate']
         window = self.window()

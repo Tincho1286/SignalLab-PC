@@ -265,11 +265,14 @@ class LocalInput(QGroupBox):
             if allowed=={'temporal'}:require_temporal(source)
             raise ValueError('Los datos cargados no corresponden a esta operación.')
 
-    def set_source(self,source,reference_id=None,*,view=None):
+    def validate_source(self,source):
         self.validate_data_kind(source)
         accepts_centered = (getattr(self, 'dft_input', False) and ops.is_centered_dft(source)) or source.data_kind in getattr(self,'cross_domain_kinds',())
         if self.kind in ('continuous','discrete','frequency') and source.domain!=self.kind and not accepts_centered:
             raise ValueError('Esta entrada requiere '+('un espectro.' if self.kind=='frequency' else 'una señal continua.' if self.kind=='continuous' else 'una secuencia discreta.'))
+
+    def set_source(self,source,reference_id=None,*,view=None):
+        self.validate_source(source)
         self.entry_modes.select(view if view is not None else 3 if reference_id is not None else 2);self.mode.setCurrentIndex(2)
         self.reference_id=reference_id;self.loaded_reference_id=reference_id;self.fingerprint=None;self.loaded=source;self.remember_external_source();self.refresh_source_note();self.refresh_recent()
         self.source_revision=getattr(self,'source_revision',0)+1
