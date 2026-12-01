@@ -119,6 +119,8 @@ class RejectQt(importlib.abc.MetaPathFinder):
     def find_spec(self, fullname, path=None, target=None):
         if fullname.startswith(('PySide6', 'PyQt', 'matplotlib.backends.backend_qt')):
             raise AssertionError(fullname)
+        if '--no-figures' in sys.argv and fullname.startswith('matplotlib'):
+            raise AssertionError(fullname)
 sys.meta_path.insert(0, RejectQt())
 from signallab_pc.__main__ import main
 raise SystemExit(main(sys.argv[1:]))
@@ -136,6 +138,13 @@ raise SystemExit(main(sys.argv[1:]))
             self.assertEqual(result.returncode,0,result.stderr)
             self.assertEqual(json.loads(result.stdout)['result_id'],key)
             self.assertTrue(ReportMarkup(target.read_text(encoding='utf-8')).images)
+            data_path=Path(folder)/'report.json'
+            plain=subprocess.run([*command,str(data_path),'--no-figures'],capture_output=True,text=True,
+                                 encoding='utf-8',timeout=30)
+            self.assertEqual(plain.returncode,0,plain.stderr)
+            entry,=json.loads(data_path.read_bytes())['records']
+            self.assertIsNone(entry['figure'])
+            self.assertEqual(entry['table']['values'],[[0,1.,0.],[1,0.,2.]])
             result=subprocess.run([*command,str(source)],capture_output=True,text=True,encoding='utf-8',timeout=30)
             self.assertEqual(result.returncode,1,result.stderr)
             self.assertEqual(source.read_bytes(),content)

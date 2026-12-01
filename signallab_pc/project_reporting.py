@@ -87,8 +87,6 @@ def _sections(summary):
 
 
 def _signal_data(value, *, graph):
-    from .signal_plot import plot_indices
-
     def samples(indices):
         axis=value.origin+value.step*indices if value.domain!='discrete' else int(value.origin)+indices
         return [[coordinate.item(),float(sample.real),float(sample.imag)]
@@ -101,6 +99,7 @@ def _signal_data(value, *, graph):
            'values':samples(np.arange(min(count,_TABLE_SAMPLES))),'count':count}
     if not graph:
         return table,None
+    from .signal_plot import plot_indices
     metadata={field:value.metadata[field] for field in
               ('operation','dft_order','discrete_spectrum','method','input_interpolation','distribution')
               if field in value.metadata}

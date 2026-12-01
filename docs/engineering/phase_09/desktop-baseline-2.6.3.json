@@ -1,0 +1,41 @@
+{
+  "version": "2.6.3",
+  "commit": "6d66f88a9bfb5bf3235155a462752da9e500e4d2",
+  "gate_sha256": "701999c0b1c2aac602ff7d98f89eb807b32eb5a7a5319d473174055bf928d6ae",
+  "platforms": {
+    "windows-2022": {
+      "verified": true,
+      "platform_plugin": "offscreen",
+      "seconds_startup": 0.3254719000001387,
+      "cold_open_seconds": {
+        "ode": 0.2686321000001044,
+        "pde": 0.17499899999984336,
+        "cascade": 0.1370219000000361,
+        "matrix": 0.09502290000000357,
+        "optimization": 0.12339430000020002,
+        "transform": 0.13936250000006112
+      },
+      "warm_navigation_median_seconds": 0.02552190000005794,
+      "warm_navigation_max_seconds": 0.03224899999986519,
+      "seconds_render": 0.07474950000005265,
+      "peak_rss_bytes": 313729024
+    },
+    "ubuntu-22.04": {
+      "verified": true,
+      "platform_plugin": "offscreen",
+      "seconds_startup": 0.3279767120000088,
+      "cold_open_seconds": {
+        "ode": 0.23324017499999172,
+        "pde": 0.1447919939998883,
+        "cascade": 0.10649631199999021,
+        "matrix": 0.06311067299998285,
+        "optimization": 0.08857971599991288,
+        "transform": 0.10632367900007011
+      },
+      "warm_navigation_median_seconds": 0.007585936999930709,
+      "warm_navigation_max_seconds": 0.013572814000099243,
+      "seconds_render": 0.07818736900003387,
+      "peak_rss_bytes": 340332544
+    }
+  }
+}

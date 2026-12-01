@@ -6,10 +6,21 @@ from pathlib import Path
 import re
 
 from check_quality_gate_02c import PLATFORMS, read, within_threshold
+from check_quality_gate_06 import _bounded
 from check_quality_gate_08 import evaluate as evaluate_phase_eight
 
 
 BASELINE = {'windows-2022': (90.62, 78.66), 'ubuntu-22.04': (90.58, 78.65)}
+DESKTOP_BASELINE = Path(__file__).resolve().parents[1] / 'docs/engineering/phase_09/desktop-baseline-2.6.3.json'
+PROJECT_BITS = (512, 4096)
+CAMPAIGN_SAMPLES = (1024, 4096)
+CAMPAIGN_REPLICAS = (32, 128)
+POOL_BYTES = 256 * 1024**2
+PROCESS_BYTES = 1024**3
+PROFILE_SECONDS = 30
+PROJECT_STAGES = {'rf_link', 'typed_transfer', 'fourier_workflow', 'report', 'json_save', 'json_reopen',
+                  'slproj_save', 'slproj_reopen', 'replay'}
+CAMPAIGN_STAGES = {'write_prefix', 'register_prefix', 'reopen_catalog', 'resume', 'uninterrupted'}
 CRITICAL = (
     'workflow_application.py', 'workflow_inputs.py', 'comparison_application.py',
     'project_catalog.py', 'project_campaign.py', 'cas_numerical.py',
@@ -142,24 +153,86 @@ def qualified_portable(smoke, bundle, platform, version):
     )
 
 
+def _qualified_trial(trial, scale):
+    return (trial.get('scale') == scale and trial.get('verified') is True and trial.get('headless') is True
+            and _bounded(trial.get('elapsed_seconds'), PROFILE_SECONDS)
+            and _bounded(trial.get('peak_rss_bytes'), PROCESS_BYTES)
+            and _bounded(trial.get('peak_reserved_bytes'), POOL_BYTES))
+
+
+def _qualified_stages(trial, stages):
+    times = trial.get('seconds', {})
+    return set(times) == stages and all(_bounded(seconds, PROFILE_SECONDS) for seconds in times.values())
+
+
+def assess_resources(report, candidate, platform):
+    matches_run = (report.get('schema') == 1 and report.get('phase') == '09' and report.get('commit') == candidate
+                   and report.get('clean_checkout') is True and report.get('threads') == 1
+                   and str(report.get('platform', '')).startswith(PLATFORMS[platform]))
+    profiles = report.get('profiles', {})
+    projects, campaigns = profiles.get('project', []), profiles.get('campaign', [])
+    cancellation = report.get('cancellation', {})
+    return {
+        'phase_09_resource_candidate': matches_run,
+        'phase_09_integrated_project_profile': matches_run and len(projects) == 2 and all(
+            _qualified_trial(row, scale) and _qualified_stages(row, PROJECT_STAGES)
+            and row.get('bits') == bits and row.get('waveform_samples') == bits * 8 + 73
+            and type(row.get('project_records')) is int and row['project_records'] > 1
+            and _bounded(row.get('report_bytes'), PROCESS_BYTES)
+            and set(archives := row.get('archive_bytes', {})) == {'json', 'slproj'}
+            and all(_bounded(size, PROCESS_BYTES) for size in archives.values())
+            for scale, (row, bits) in enumerate(zip(projects, PROJECT_BITS, strict=True), 1)
+        ),
+        'phase_09_campaign_recovery_profile': matches_run and len(campaigns) == 2 and all(
+            _qualified_trial(row, scale) and _qualified_stages(row, CAMPAIGN_STAGES)
+            and row.get('replicas') == replicas and row.get('samples_per_replica') == samples
+            and row.get('prefix_replicas') == row.get('executed_replicas') == replicas // 2
+            and _bounded(row.get('archive_bytes'), PROCESS_BYTES)
+            for scale, (row, replicas, samples) in enumerate(zip(campaigns, CAMPAIGN_REPLICAS, CAMPAIGN_SAMPLES, strict=True), 1)
+        ),
+        'phase_09_atomic_cancellation_profile': matches_run and _qualified_trial(cancellation, 1)
+        and _bounded(cancellation.get('workflow_seconds_after_request'), 1.5, empty=True)
+        and all(cancellation.get(key) is True for key in ('discarded', 'archive_preserved', 'retry', 'budget_rejected')),
+    }
+
+
+def compare_desktop(current, reference):
+    def named_measurements(row):
+        unchanged = ('seconds_startup', 'warm_navigation_median_seconds', 'warm_navigation_max_seconds',
+                     'seconds_render', 'peak_rss_bytes')
+        return {**{name: row.get(name) for name in unchanged},
+                **{f'cold_open_{name}_seconds': value for name, value in row.get('cold_open_seconds', {}).items()}}
+
+    actual, baseline = named_measurements(current), named_measurements(reference)
+    return {metric: {'baseline_2_6_3': before, 'candidate': after, 'ratio': round(after / before, 4)}
+            for metric, before in baseline.items() if _bounded(before, PROCESS_BYTES)
+            and _bounded(after := actual.get(metric), PROCESS_BYTES)}
+
+
 def evaluate(folder, candidate, version):
     previous = evaluate_phase_eight(folder, candidate, version, from_previous=upgrade_fixture(version))
+    baseline = json.loads(DESKTOP_BASELINE.read_bytes())
     platforms = {}
     for platform in PLATFORMS:
         folders = sorted(path for path in folder.glob('engineering-*') if path.is_dir() and f'-{platform}-' in path.name)
         science = assess_suite(read(folders, 'integral-checks.json') or {})
         coverage = assess_coverage(read(folders, 'coverage.json') or {}, platform)
         package = read(folders, 'packaged-smoke.json') or {}
+        resources = read(folders, 'integrated-platform-performance.json') or {}
         inherited = previous['platforms'][platform]
         bundle = inherited['candidate_bundle'] or {}
+        desktop = compare_desktop(inherited['resources'].get('desktop', {}), baseline['platforms'][platform])
         checks = {
             'cumulative_phase_08': all(inherited['checks'].values()),
             'packaged_project_workflows': qualified_portable(package, bundle, platform, version),
+            'phase_09_desktop_comparison': len(desktop) == 11,
             **science.pop('checks'),
             **coverage.pop('checks'),
+            **assess_resources(resources, candidate, platform),
         }
         platforms[platform] = {
             'checks': checks, **science, **coverage,
+            'resources': resources, 'desktop_comparison_2_6_3': desktop,
             'candidate_bundle': inherited['candidate_bundle'], 'phase_08': inherited,
         }
     windows, linux = platforms.values()
@@ -172,6 +245,7 @@ def evaluate(folder, candidate, version):
     return {
         'schema': 1, 'phase': '09', 'commit': candidate, 'version': version,
         'automated_passed': passed, 'same_suite_on_both_platforms': same_suite,
+        'desktop_reference': {key: baseline[key] for key in ('version', 'commit', 'gate_sha256')},
         'platforms': platforms, 'combined_native_coverage': previous['combined_native_coverage'],
     }
 
@@ -197,6 +271,11 @@ def main():
             lines.append(f"| {platform} | {check} | {'Aprobado' if passed else 'Pendiente'} |")
         for metric, difference in evidence['global_difference_from_2_6_3_points'].items():
             lines.append(f'| {platform} | Diferencia global en {metric} frente a 2.6.3 (puntos) | {difference} |')
+    lines.extend(['', '### Rendimiento de escritorio comparado con 2.6.3', '',
+                  '| Plataforma | Medición | 2.6.3 | Candidato | Razón |', '| --- | --- | --- | --- | --- |'])
+    for platform, evidence in report['platforms'].items():
+        for metric, values in evidence['desktop_comparison_2_6_3'].items():
+            lines.append(f"| {platform} | {metric} | {values['baseline_2_6_3']:.5g} | {values['candidate']:.5g} | {values['ratio']:.4g} |")
     (args.output / 'quality-gate-09.md').write_text('\n'.join(lines) + '\n', encoding='utf-8')
     return 0 if report['automated_passed'] else 1
 
