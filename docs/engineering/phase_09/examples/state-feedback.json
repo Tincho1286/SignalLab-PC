@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "title": "Realimentación de estados, sensibilidad y comparación temporal",
+  "inputs": ["plant", "command"],
+  "steps": [
+    {"id": "model", "operation": "state_from_transfer", "inputs": ["plant"], "parameters": {}},
+    {"id": "design", "operation": "state_feedback", "inputs": ["model"],
+     "parameters": {"schema": 1, "operation": "place", "poles": [[-2, 0]]}},
+    {"id": "controlled", "operation": "state_feedback_model", "inputs": ["design"], "parameters": {}},
+    {"id": "open_run", "operation": "state_simulate", "inputs": ["model", "command"],
+     "parameters": {"schema": 1, "operation": "simulate", "initial": [], "interpolation": "hold", "separate": false}},
+    {"id": "closed_run", "operation": "state_simulate", "inputs": ["controlled", "command"],
+     "parameters": {"schema": 1, "operation": "simulate", "initial": [], "interpolation": "hold", "separate": false}},
+    {"id": "sensitivity", "operation": "state_actuator_sensitivity", "inputs": ["design"],
+     "parameters": {"omega_rad": [0, 0.25, 1, 2, 8]}},
+    {"id": "open_output", "operation": "state_trajectory", "inputs": ["open_run"],
+     "parameters": {"component": 0, "family": "outputs", "channel": 1}},
+    {"id": "closed_output", "operation": "state_trajectory", "inputs": ["closed_run"],
+     "parameters": {"component": 0, "family": "outputs", "channel": 1}},
+    {"id": "difference", "operation": "compare", "inputs": ["open_output", "closed_output"], "parameters": {}}
+  ],
+  "outputs": ["model", "design", "controlled", "sensitivity", "open_output", "closed_output", "difference"]
+}

@@ -34,11 +34,23 @@ La secuencia [1, −1/2, 1/4, 0] comienza en n = −2, con Fs = 2 Hz e instante 
 
 La verificación compara el recorrido de Python con el resultado guardado, comprueba el selector y la exportación CSV del escritorio y reimporta el binario generado por CLI sin Qt. Las referencias pueden reutilizarse después de incorporar el flujo en otro proyecto. [Definición](examples/embedded-filter.json) · [Uso y formatos](EMBEDDED_WORKFLOW.md)
 
+## E · Control, simulación y sensibilidad
+
+Para H(s) = 1/(s + 1), se realiza A = −1, B = C = 1 y D = 0. La asignación a s = −2 da K = 1. Con escalón unitario, estado inicial cero y τ medido desde el primer instante, las salidas independientes son yₐ = 1 − exp(−τ) e y꜀ = (1 − exp(−2τ))/2. El retorno abierto en el actuador es L = 1/(s + 1). Por sustitución, S = (s + 1)/(s + 2) y T = 1/(s + 2).
+
+En discreto se usa H(z) = 1/(z − 1/2) y T = 1/8 s. Con Q = 7/8 y R = 1, P = 1 satisface la ecuación escalar de Riccati. La ganancia resultante es K = 1/4 y el polo de lazo cerrado es 1/4. El escalón da y[n] = (1 − (1/4)ᵐ)/(1 − 1/4), con m medido desde la primera muestra. Para el mismo diseño, S = (z − 1/2)/(z − 1/4).
+
+Las referencias se evalúan con tolerancia absoluta de 2×10⁻¹⁴ en muestras, métricas y sensibilidad sobre la rejilla declarada. Se comprueban el reloj, la referencia a la ganancia, la cancelación durante el flujo y el rechazo de una tasa incompatible en la simulación MIMO. [Definición](examples/state-feedback.json) · [Uso y topología](STATE_FEEDBACK_WORKFLOW.md)
+
 ## F · CAS, cálculo numérico y retorno al CAS
 
 Se simplifica `sqrt(x^2)` con el supuesto `x > 0` en el CAS. La expresión resultante se integra numéricamente sobre [1, 2]. La primitiva independiente es `x²/2` y el resultado esperado es 1.5, con error absoluto ≤2×10⁻¹⁴. Una solicitud que incluya valores negativos debe rechazarse antes de calcular. El resultado vuelve al CAS con su origen aproximado y el proyecto conserva los vínculos a la expresión y su condición.
 
 El caso matricial usa `A = [[2, 1], [1, 2]]` y `B = [[5], [4]]`, preparados en CAS. La solución de referencia es `[[2], [1]]`, comprobable por sustitución, con error absoluto ≤2×10⁻¹⁴. Una matriz con parámetros libres queda en CAS hasta que todos sus valores estén definidos.
+
+## I · Equivalencia entre escritorio, Python y CLI
+
+Las tres interfaces ejecutan la definición del recorrido E a partir del mismo proyecto con una planta y un comando identificados. Se comparan las huellas de los modelos y sus salidas, el espectro de sensibilidad, la topología y las métricas de comparación. Las huellas de las señales incluyen el reloj, la unidad del eje y el instante inicial. El flujo guarda las asignaciones de entrada y conserva el mismo criterio de medición en las tres rutas. La CLI se ejecuta en un proceso que comprueba que Qt quedó fuera de las importaciones. El oráculo analítico de E se evalúa por separado.
 
 ## J · Recuperar una campaña y continuar
 

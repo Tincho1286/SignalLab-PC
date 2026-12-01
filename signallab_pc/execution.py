@@ -64,9 +64,13 @@ class ExecutionContext:
 
     def checkpoint(self, percentage=None):
         self._check()
-        jobs.checkpoint(None if percentage is None else percentage / 100)
-        if percentage is not None and self.progress is not None:
-            self.progress(percentage)
+        # Forward cancellation to active observers without feeding a translated
+        # percentage back into the observer that produced it.
+        jobs.checkpoint()
+        if percentage is not None:
+            jobs.publish_progress(percentage)
+            if self.progress is not None:
+                self.progress(percentage)
         self._check()
 
     def require(self, estimate):

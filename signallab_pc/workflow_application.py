@@ -8,7 +8,7 @@ import re
 from sys import float_info
 from types import MappingProxyType
 
-from . import __version__, embedded_workflow, link_workflow
+from . import __version__, embedded_workflow, link_workflow, state_workflow
 from .comparison_application import ComparisonRequest, run_comparison, store_comparison
 from .dft_application import DFTRequest, calculate_dft, store_dft
 from .dsp_application import (FIRDesignRequest, FIRRequest, IDFTRequest, apply_fir, calculate_idft,
@@ -23,12 +23,12 @@ from .project import Project
 MAX_STEPS = 24
 MAX_DOCUMENT_BYTES = 128 * 1024
 _LABEL = re.compile(r'[a-zA-Z][a-zA-Z0-9_]{0,47}')
-_ADAPTERS = {operation:adapter for adapter in (link_workflow,embedded_workflow) for operation in adapter.ARITIES}
+_ADAPTERS = {operation:adapter for adapter in (link_workflow,embedded_workflow,state_workflow) for operation in adapter.ARITIES}
 _ARITY = {'dft':(1,), 'idft':(1,), 'compare':(2,), 'design_fir':(0,), 'apply_fir':(2,), 'measure':(1,),
-          **link_workflow.ARITIES, **embedded_workflow.ARITIES}
+          **link_workflow.ARITIES, **embedded_workflow.ARITIES, **state_workflow.ARITIES}
 _NAMES = {'dft':'DFT','idft':'DFT inversa','compare':'Comparar resultados',
           'design_fir':'Diseño FIR','apply_fir':'Filtrado FIR','measure':'Energía, potencia y RMS',
-          **link_workflow.NAMES, **embedded_workflow.NAMES}
+          **link_workflow.NAMES, **embedded_workflow.NAMES, **state_workflow.NAMES}
 
 
 def _labels(values, *, minimum=1):
@@ -300,6 +300,7 @@ def prepare_workflow(project: Project, definition: WorkflowDefinition, bindings,
     retained=4096
     with ctx.aggregate_progress() as progress, ExitStack() as memory:
         progress.checkpoint(0)
+        last_reported=0
         memory.enter_context(ctx.reserve(retained))
         for index,(step,output_bytes,input_bytes) in enumerate(plan):
             retained+=output_bytes
@@ -307,7 +308,11 @@ def prepare_workflow(project: Project, definition: WorkflowDefinition, bindings,
             memory.enter_context(ctx.reserve(output_bytes))
             limit=None if ctx.max_work_bytes is None else max(1,ctx.max_work_bytes-retained-input_bytes)
             def emit(value, position=index):
-                progress.checkpoint(min(99,(position*100+value)//len(plan)))
+                nonlocal last_reported
+                translated=min(99,(position*100+value)//len(plan))
+                if translated>last_reported:
+                    last_reported=translated
+                    progress.checkpoint(translated)
             child=replace(ctx,max_work_bytes=limit,progress=emit)
             with ctx.reserve(input_bytes):
                 try:
@@ -330,7 +335,7 @@ def prepare_workflow(project: Project, definition: WorkflowDefinition, bindings,
         parent_digests=tuple(staged.record_digest(key,checkpoint) for key in parents)
         proof=encoded_digest('calculation',data,checkpoint),parent_digests,checkpoint
         key=staged.add(data,title=definition.title,operation='Flujo de proyecto',parents=parents,verification=proof)
-        progress.checkpoint(99)
+        progress.checkpoint(99 if last_reported<99 else None)
     receipt=WorkflowRun(key,MappingProxyType({label:records[label] for label in definition.outputs}))
     return _PreparedWorkflow(baseline,staged,ctx,receipt)
 

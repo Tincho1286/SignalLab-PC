@@ -292,7 +292,10 @@ class Project:
                     'advance':data.get('advance',0),'sample_period_s':period,
                     'numerator_count':len(data['b']),'denominator_count':len(data['a']),
                     'sos_count':len(data['sos']) if data.get('sos') is not None else 0}
-        if record['kind']=='state_space':return {'kind':'state_space','domain':'continuous' if data.get('dt') is None else 'discrete'}
+        if record['kind']=='state_space':
+            return {'kind':'state_space','domain':'continuous' if data.get('dt') is None else 'discrete',
+                    'sample_period_s':data.get('dt'),'states':data['A']['shape'][0],
+                    'inputs':data['B']['shape'][1],'outputs':data['C']['shape'][0]}
         from .rf_storage import is_rf_data
         if is_rf_data(data):
             return {'kind':'calculation','data_kind':'rf_network','parameters':data.get('representation'),
@@ -317,14 +320,25 @@ class Project:
                 if isinstance(roles,dict):
                     for role in ('output','reference','storage_reference'):
                         entry=roles.get(role)
-                        identifier=entry.get('result_id') if isinstance(entry,dict) else None
-                        if (isinstance(identifier,str) and identifier in record['parents']
-                                and self._records[identifier]['kind']=='signal'):
-                            signals[role]=self.describe(identifier)
+                        info=self._typed_parent_description(record,entry,'signal')
+                        if info is not None:
+                            signals[role]=info
                 return {'kind':'calculation','data_kind':'fixed_filter','verified':verified,
                         'status':'approximate','signals':signals,'embedded_codes':True}
             if data.get('kind') in ('fixed-point','quantized-record'):
                 return {'kind':'calculation','embedded_codes':True,'status':'approximate'}
+            if data.get('kind')=='state-calculation' and isinstance(request:=data.get('request'),dict):
+                if request.get('operation') in ('place','lqr') and record['parents']:
+                    model=self._typed_parent_description(record,{'result_id':record['parents'][0]},'state_space')
+                    if model is not None:
+                        return {'kind':'calculation','data_kind':'state_feedback_design','verified':verified,
+                                'status':'approximate','model':model}
+        if record['kind']=='calculation' and 'verified_provenance' in record:
+            if isinstance(references:=data.get('calculated_data'),dict) and 'trajectories' in references:
+                signals=self._describe_trajectories(record,references)
+                if signals is not None:
+                    return {'kind':'calculation','data_kind':'state_trajectories','signals':signals,
+                            'status':'approximate','verified':True}
         expression=self.expression(key)
         info={'kind':record['kind'],'expression':expression is not None,'variable':expression.variable if expression else None,'units':expression.units if expression else ''}
         from .project_catalog import result_status
@@ -333,6 +347,38 @@ class Project:
         if isinstance(result,dict) and result.get('operation')=='signal_measures_expression' and request.get('expression'):
             info.update(input_expression=request['expression'],input_variable='n' if result['domain']=='discrete' else 't',input_conditions=tuple(request.get('input_conditions',())))
         return info
+
+    def _typed_parent(self,record,entry,kind):
+        identifier=entry.get('result_id') if isinstance(entry,dict) else None
+        if (isinstance(identifier,str) and identifier in record['parents']
+                and self._records[identifier]['kind']==kind):
+            return self._records[identifier]
+        return None
+
+    def _typed_parent_description(self,record,entry,kind):
+        parent=self._typed_parent(record,entry,kind)
+        return self.describe(parent['id']) if parent is not None else None
+
+    def _describe_trajectories(self,record,references):
+        simulation=self._typed_parent(record,references.get('simulation'),'calculation')
+        groups=references['trajectories']
+        if simulation is None or simulation['data'].get('kind')!='state-simulation' or not isinstance(groups,dict):
+            return None
+        source=simulation['data'].get('calculated_data')
+        if not isinstance(source,dict):
+            return None
+        model=self._typed_parent_description(simulation,source.get('model'),'state_space')
+        if model is None:
+            return None
+        signals={}
+        for index in range(3):
+            for family in ('outputs','states','inputs'):
+                role=f'{index}:{family}'
+                entries=groups.get(role)
+                if isinstance(entries,list) and len(entries)==model[family]:
+                    signals[role]=[self._typed_parent_description(record,value,'signal') for value in entries]
+        return signals
+
     def expression(self,key):
         from .result_expressions import expression_result
         record=self._records[key]

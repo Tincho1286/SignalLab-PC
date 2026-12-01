@@ -1,3 +1,4 @@
+from dataclasses import replace
 from threading import Event
 from time import monotonic
 from unittest.mock import patch
@@ -10,6 +11,18 @@ from signallab_pc.resources import ResourceLimitError
 
 
 class ExecutionContractTests(unittest.TestCase):
+    def test_composite_runs_translate_legacy_progress_without_reentering_the_observer(self):
+        worker, observer = [], []
+        jobs.bind(Event(), worker.append)
+        self.addCleanup(jobs.clear)
+        ctx=ExecutionContext(progress=observer.append)
+        with ctx.aggregate_progress() as outer:
+            child=replace(ctx,progress=lambda value:outer.checkpoint(60+value//5))
+            child.run(lambda:jobs.checkpoint(.5))
+            child.checkpoint(100)
+        self.assertEqual(worker,[70,80])
+        self.assertEqual(observer,[70,80])
+
     def test_existing_dft_context_alias_and_nested_worker_progress(self):
         self.assertIs(DFTExecution, ExecutionContext)
         outer, inner = [], []

@@ -58,6 +58,12 @@ El primer comando devuelve `result_id` con el identificador del informe y `outpu
 | `discretize_bilinear` | Transferencia analógica propia | `period_s` | Transferencia digital y registro de la sustitución |
 | `fixed_realize` | Secuencia temporal y transferencia digital causal | Formatos, estructura, redondeo, desborde y estados iniciales | Códigos exactos y registros vinculados |
 | `fixed_signal` | Códigos y estados de la realización | `role` con `output`, `reference` o `storage_reference` | Una señal guardada de la realización |
+| `state_from_transfer` | Transferencia con realización causal | `period_s` si H(z) carece de período | Modelo de estados |
+| `state_feedback` | Modelo de estados | Solicitud `place` o `lqr` de esquema 1 | Diseño de control con su modelo de lazo cerrado |
+| `state_feedback_model` | Diseño de realimentación | Usa la ganancia y las matrices guardadas | Modelo de lazo cerrado |
+| `state_simulate` | Modelo y una señal por entrada | Solicitud `simulate` de esquema 1 | Informe y trayectorias de estados, entradas y salidas |
+| `state_trajectory` | Informe de trayectorias | `component` desde 0, `family` y `channel` desde 1 | Señal de la simulación |
+| `state_actuator_sensitivity` | Diseño de realimentación de un actuador | `omega_rad` en rad/s o rad/muestra, según el modelo | Informe y transferencias con el lazo abierto en el actuador |
 
 Se permiten hasta 24 etapas, con nombres únicos y referencias explícitas a entradas o etapas anteriores. Cada JSON de definición o asignación admite hasta 128 KiB. La comparación en segundos requiere que ambas secuencias declaren frecuencia de muestreo y tiempo inicial. Los parámetros de intervalo y cantidad de puntos de comparación se aplican a los sistemas. [Convenciones de comparación](PROJECT_COMPARISON.md)
 

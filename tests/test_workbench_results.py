@@ -196,6 +196,61 @@ class WorkbenchResultContracts(DesktopSessionFixture):
         self.assertEqual(data.select('output').vectors[0].codes,(2,2,1,1,1,1))
         self.assertEqual(data.metadata['clock']['time_start_s'],.25)
 
+    def test_state_feedback_workflow_matches_python_and_headless_cli(self):
+        import json
+        import subprocess
+        import sys
+        from PySide6.QtWidgets import QComboBox, QDialog, QFileDialog
+        from signallab_pc import session
+        from signallab_pc.workflow_application import WorkflowDefinition, run_workflow, workflow_definition
+        from test_project_state_workflow import EXAMPLE, example, science_receipt, state_inputs
+
+        window=self.window()
+        bindings=state_inputs(window.project)
+        source,assigned,output=(self.path/name for name in ('base.slproj','inputs.json','cli.slproj'))
+        session.save(source,window.project,session.empty_workspace())
+        assigned.write_text(json.dumps(bindings),encoding='utf-8')
+
+        def choose(dialog):
+            selects={combo.accessibleName().removeprefix('Entrada '):combo for combo in dialog.findChildren(QComboBox)}
+            self.assertEqual(set(selects),set(bindings))
+            for label,select in selects.items():
+                self.assertGreaterEqual(select.findData(bindings[label]),1)
+                other=next(key for name,key in bindings.items() if name!=label)
+                self.assertEqual(select.findData(other),-1)
+                select.setCurrentIndex(select.findData(bindings[label]))
+            return QDialog.DialogCode.Accepted
+
+        menu=next(item.menu() for item in window.menuBar().actions() if item.text()=='Resultados')
+        run=next(action for action in menu.actions() if action.text()=='Ejecutar flujo…')
+        with (patch.object(QFileDialog,'getOpenFileName',return_value=(str(EXAMPLE),'')),
+              patch.object(QDialog,'exec',choose),
+              patch.object(window,'_run_view_operation',side_effect=lambda _label,work,accept:accept(work()))):
+            run.trigger()
+        root=window.result_browser.active_record['id']
+        desktop_definition,actual_bindings=workflow_definition(window.project,root)
+        self.assertEqual(actual_bindings,bindings)
+        self.assertEqual(desktop_definition.document(),WorkflowDefinition(example()).document())
+        records=window.project.get(root)['calculated_data']['records']
+        desktop={label:records[label]['result_id'] for label in desktop_definition.outputs}
+        window.focus_result(desktop['sensitivity'])
+        self.assertIn('Sensibilidad en el actuador',window.project_details.toPlainText())
+        python_project,_=session.load(source)
+        python=run_workflow(python_project,desktop_definition,bindings)
+        prefix=("import sys; from signallab_pc.__main__ import main; status=main(sys.argv[1:]); "
+                "assert not any(m.startswith(('PySide6','PyQt')) for m in sys.modules); raise SystemExit(status)")
+        process=subprocess.run([sys.executable,'-X','utf8','-c',prefix,'project','workflow',
+                                '--session',str(source),'--definition',str(EXAMPLE),'--bindings',str(assigned),
+                                '--output',str(output)],capture_output=True,text=True,encoding='utf-8',timeout=35)
+        self.assertEqual(process.returncode,0,process.stderr)
+        cli_project,_=session.load(output)
+        cli=json.loads(process.stdout)
+        _,cli_bindings=workflow_definition(cli_project,cli['result_id'])
+        self.assertEqual(cli_bindings,bindings)
+        comparable=lambda project,outputs:json.dumps(science_receipt(project,outputs),sort_keys=True)
+        self.assertEqual(comparable(window.project,desktop),comparable(python_project,python.outputs))
+        self.assertEqual(comparable(window.project,desktop),comparable(cli_project,cli['outputs']))
+
     def test_transform_documents_offer_their_own_numeric_inverse_and_context_help(self):
         from signallab_pc.tool_catalog import locate
 

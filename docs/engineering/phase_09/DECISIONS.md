@@ -35,3 +35,9 @@ La síntesis y cascada usan la frontera RF existente. La conexión a la carga us
 ## D-09-09 · Preservar la realización y sus referencias como registros distintos
 
 La discretización entrega el mismo H(z) que obtiene el motor bilineal y conserva la sustitución aplicada. La realización existente entrega las palabras exactas y las dos referencias temporales. Las referencias finitas se guardan en el mismo eje de la salida con las huellas de las entradas y del cálculo. Así se pueden reutilizar desde el flujo y el catálogo sin reconstruir la simulación. La exportación toma las palabras verificadas del registro de la realización y conserva la referencia al reloj efectivo de la ejecución. [Recorrido de DSP embebido](EMBEDDED_WORKFLOW.md)
+
+## D-09-10 · Llevar al estudio de sensibilidad el retorno efectivo del actuador
+
+El flujo toma K del diseño almacenado y construye L(q) = K(qI − A)⁻¹B con la realización de la transferencia de estados existente. Este retorno permite reutilizar el análisis SISO de sensibilidad para un actuador. El proyecto vincula el informe a la planta, al diseño y al punto de apertura. Las trayectorias proceden del motor MIMO existente y la comparación usa sus muestras coincidentes.
+
+Los motores que emiten fracciones locales conservan sus observadores de cancelación. Los porcentajes ya traducidos por un flujo se entregan directamente al trabajador. Se evita que vuelvan a entrar en el observador que los produjo y se conserva la cancelación cooperativa. [Topología y ejemplo](STATE_FEEDBACK_WORKFLOW.md)
