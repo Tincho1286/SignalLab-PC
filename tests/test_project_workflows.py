@@ -16,7 +16,8 @@ from signallab_pc.jobs import OperationCancelled
 from signallab_pc.model import Signal
 from signallab_pc.project import Project
 from signallab_pc.resources import ResourceLimitError
-from signallab_pc.workflow_application import WorkflowDefinition, prepare_workflow, run_workflow, workflow_definition
+from signallab_pc.workflow_application import (WorkflowDefinition, prepare_workflow, run_workflow,
+                                                validate_workflow, workflow_definition)
 
 
 def roundtrip():
@@ -34,6 +35,60 @@ class ProjectWorkflowTests(unittest.TestCase):
         self.metadata={'amplitude_units':'V','sample_rate_hz':32.,'time_start_s':.25}
         self.source=self.project.add(Signal(self.samples,-3,units='muestra',metadata=self.metadata))
         self.bindings={'original':self.source}
+
+    def test_preflight_is_identical_in_python_and_headless_cli(self):
+        document=roundtrip()
+        definition=WorkflowDefinition(document)
+        before=self.project.document()
+        receipt=validate_workflow(self.project,definition,self.bindings)
+        self.assertEqual(receipt['status'],'preflight_validated')
+        self.assertEqual(receipt['outputs'],['restored','error'])
+        self.assertEqual(receipt['steps'][0],{
+            'id':'spectrum','operation':'dft','inputs':['original'],
+            'estimated_retained_and_decoded_bytes':3*4096+80+320,
+        })
+        with TemporaryDirectory() as directory:
+            folder=Path(directory)
+            source,request,bindings=(folder/name for name in ('sample.slproj','flow.json','inputs.json'))
+            session.save(source,self.project,session.empty_workspace())
+            request.write_text(json.dumps(document),encoding='utf-8')
+            bindings.write_text(json.dumps(self.bindings),encoding='utf-8')
+            original=source.read_bytes()
+            prefix=("import sys; from signallab_pc.__main__ import main; code=main(sys.argv[1:]); "
+                    "assert not any(name.startswith(('PySide6','PyQt')) for name in sys.modules); "
+                    "raise SystemExit(code)")
+            args=[sys.executable,'-B','-X','utf8','-c',prefix,'project','workflow','--session',str(source),
+                  '--definition',str(request),'--bindings',str(bindings),'--validate-only']
+            success=subprocess.run(args,capture_output=True,text=True,encoding='utf-8',timeout=35)
+            self.assertEqual(success.returncode,0,success.stderr)
+            self.assertEqual(json.loads(success.stdout),receipt)
+
+            rejected=subprocess.run([*args,'--max-work-bytes','10000'],capture_output=True,
+                                    text=True,encoding='utf-8',timeout=35)
+            self.assertEqual(rejected.returncode,1,rejected.stderr)
+            self.assertIn('Etapa spectrum',rejected.stderr)
+            self.assertEqual(rejected.stdout,'')
+            self.assertEqual(source.read_bytes(),original)
+            self.assertEqual({path.name for path in folder.iterdir()},{source.name,request.name,bindings.name})
+        self.assertEqual(self.project.document(),before)
+        ran=run_workflow(self.project,definition,self.bindings)
+        self.assertEqual(self.project.get(ran.result_id)['request_sha256'],receipt['request_sha256'])
+        self.assertLess(self.project.get(ran.outputs['error'])['metrics']['absolute_max'],2e-14)
+
+    def test_preflight_declines_missing_incompatible_and_cancelled_inputs(self):
+        definition=WorkflowDefinition(roundtrip())
+        other=self.project.add(Signal([1,2],0,.1,'s',domain='continuous'))
+        before=self.project.headers()
+        for bindings,message in (({'original':'missing'},'no está en el proyecto'),
+                                 ({'original':other},'Etapa spectrum.*secuencia temporal'),
+                                 (None,'identificador del proyecto')):
+            with self.subTest(message=message),self.assertRaisesRegex(ValueError,message):
+                validate_workflow(self.project,definition,bindings)
+        cancelled=Event()
+        cancelled.set()
+        with self.assertRaises(OperationCancelled):
+            validate_workflow(self.project,definition,self.bindings,context=ExecutionContext(cancel=cancelled))
+        self.assertEqual(self.project.headers(),before)
 
     def test_invalid_flow_document_rejects_bad_references_and_scientific_parameters(self):
         cases = (

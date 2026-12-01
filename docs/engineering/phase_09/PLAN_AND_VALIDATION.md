@@ -15,8 +15,8 @@ Los umbrales y universos de Fase 08 se conservan. Antes de la matriz final se a�
 | WP-08 · Ejecución | Presupuesto, avance, cancelación y publicación consistentes. Cancelar o fallar dentro de un flujo y comprobar que no se publican resultados parciales ni se pierden registros anteriores. | Progreso compuesto y cancelación durante las etapas de estados verificados. Falta ampliar la validación a las demás operaciones. |
 | WP-09 · Experimentos | Identidad, métricas, semillas y huellas persistidas. Reanudar una corrida y contrastar resultados y número de réplicas ejecutadas. | Recuperación comprobada para Monte Carlo y comunicaciones. La campaña condicional de un flujo conserva la misma definición y las mismas réplicas que la ejecución nativa. Falta la calificación acumulativa. |
 | WP-10 · Comparación | Mismo comparador en escritorio, Python y CLI para pares compatibles. Intersección de muestras sin interpolación implícita. Comparar diferencias con referencias independientes y preservar las condiciones de los modelos. | Señales y transferencias integradas. Falta comparación de otras representaciones y variantes. |
-| WP-11 · API | API documentada e invocable sin Qt para proyecto, operaciones, flujos, experimentos y exportación. Mantener las firmas existentes. | Pendiente. |
-| WP-12 · CLI | Solicitudes y recibos JSON, códigos de salida, inspección, validación, ejecución, exportación y reanudación aplicables. Paridad verificable y compatibilidad con comandos previos. | Pendiente. |
+| WP-11 · API | API documentada e invocable sin Qt para proyecto, operaciones, flujos, experimentos y exportación. Mantener las firmas existentes. | Validación previa y ejecución de flujos con recibos y ejemplos. Queda el inventario completo de operaciones y alcance público. [Flujos en Python](PROJECT_WORKFLOWS.md) |
+| WP-12 · CLI | Solicitudes y recibos JSON, códigos de salida, inspección, validación, ejecución, exportación y reanudación aplicables. Paridad verificable y compatibilidad con comandos previos. | Validación de flujos con `--validate-only` y el mismo planificador de Python. Queda la calificación acumulativa de los comandos. [Flujos en CLI](PROJECT_WORKFLOWS.md) |
 | WP-13 · Notebooks | Ejemplo externo reproducible que calcula, grafica, compara, guarda y reproduce sin iniciar Qt. | Notebook FIR y Monte Carlo elaborado y ejecutado como Python headless. |
 | WP-14 · Informes | Informe regenerable a partir de entradas y registros con versiones, ecuaciones, datos, gráficos, métricas y procedencia según la operación. | HTML y JSON con procedencia, tablas y gráficos del catálogo. Falta contrastar las fichas de los demás demostradores. |
 | WP-15 · Formatos | Verificar intercambio CSV, JSON, NumPy, MAT confiable, Touchstone y formatos nativos. Documentar pérdida de metadatos y restricciones con casos de ida y vuelta. | NPY y SLBIN integrados al escritorio, Python y CLI. Los ensayos de formatos y los metadatos que conserva cada uno se documentan para la matriz. [Formatos y ejemplos](../../file-formats.md) |
@@ -136,6 +136,10 @@ La medición dirigida de 52 pruebas en Windows usó `tools/engineering.coverager
 | Comparación reproducible | 69/70 (98,57 %) | 15/16 (93,75 %) |
 | Catálogo y estados científicos | 86/92 (93,48 %) | 51/58 (87,93 %) |
 | Registro y reanudación de campañas | 99/104 (95,19 %) | 33/38 (86,84 %) |
+
+La validación previa se comparte entre el plan usado por el Workbench, la API Python y el comando `project workflow --validate-only`. Lee las asignaciones, comprueba los tipos y calcula los recursos estimados para los resultados retenidos y la decodificación de entradas. Los controles que precisan evaluar el contenido y los motores conservan su validación durante la ejecución. La CLI entrega el mismo recibo JSON que Python sin agregar registros ni modificar el archivo de entrada.
+
+En Windows pasaron 40 pruebas dirigidas de flujos. El caso de paridad comprobó la huella de la solicitud, la ejecución CLI con las importaciones de Qt descartadas, el rechazo por presupuesto y la reconstrucción DFT posterior. La cobertura de la frontera de flujos en ese lote fue 272/284 líneas (95,77 %) y 94/106 ramas (88,68 %). [Ejemplos y contrato de validación](PROJECT_WORKFLOWS.md)
 
 ## Conservación del período de Fourier y del dominio del CAS
 

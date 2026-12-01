@@ -3,12 +3,12 @@ from argparse import ArgumentParser
 from pathlib import Path
 
 from . import session
-from .cli_session import add_output_arguments, run_command, timeout_seconds
+from .cli_session import add_execution_arguments, add_output_arguments, run_command, timeout_seconds
 from .comparison_application import ComparisonRequest, comparison_request, run_comparison, store_comparison
 from .input_files import read_json
 from .project_catalog import metadata_text, search_text
 from .project import Project
-from .workflow_application import MAX_DOCUMENT_BYTES, WorkflowDefinition, run_workflow, workflow_definition
+from .workflow_application import MAX_DOCUMENT_BYTES, WorkflowDefinition, run_workflow, validate_workflow, workflow_definition
 
 
 def _inspect(args, context):
@@ -41,7 +41,8 @@ def _compare(args, context):
 
 
 def _workflow(args, context):
-    if any(path is not None and path.resolve()==args.output.resolve() for path in (args.definition,args.bindings)):
+    if args.output is not None and any(
+            path is not None and path.resolve()==args.output.resolve() for path in (args.definition,args.bindings)):
         raise ValueError('El flujo y sus asignaciones requieren rutas distintas del proyecto de salida.')
     if args.session is None:
         if args.workflow_record is not None:
@@ -60,6 +61,8 @@ def _workflow(args, context):
         raise ValueError('Al usar --definition indicá también --bindings.')
     if bindings is None:
         bindings={}
+    if args.validate_only:
+        return validate_workflow(project,definition,bindings,context=context)
     receipt=run_workflow(project,definition,bindings,context=context)
     session.save(args.output,project,workspace,checkpoint=context.checkpoint)
     return {'result_id':receipt.result_id,'outputs':dict(receipt.outputs)}
@@ -182,13 +185,16 @@ def main(argv):
     source.add_argument('--record',dest='comparison_record',help='Identificador de una comparación reproducible que ya está guardada.')
     add_output_arguments(compare)
     compare.set_defaults(execute=_compare)
-    workflow=commands.add_parser('workflow',help='Ejecutar o repetir un flujo guardado.')
+    workflow=commands.add_parser('workflow',help='Validar, ejecutar o repetir un flujo de proyecto.')
     workflow.add_argument('--session',type=Path,help='Proyecto con las entradas o la corrida anterior.')
     source=workflow.add_mutually_exclusive_group(required=True)
     source.add_argument('--definition',type=Path,help='Definición JSON del flujo.')
     source.add_argument('--record',dest='workflow_record',help='Identificador de una ejecución guardada.')
     workflow.add_argument('--bindings',type=Path,help='Objeto JSON que asigna entradas a registros del proyecto.')
-    add_output_arguments(workflow)
+    action=workflow.add_mutually_exclusive_group(required=True)
+    action.add_argument('--output',type=Path,help='Ruta de la sesión resultante.')
+    action.add_argument('--validate-only',action='store_true',help='Comprobar entradas y recursos estimados sin calcular.')
+    add_execution_arguments(workflow)
     workflow.set_defaults(execute=_workflow)
     organize=commands.add_parser('organize',help='Editar los datos de catálogo de un resultado.')
     organize.add_argument('--session',type=Path,required=True)

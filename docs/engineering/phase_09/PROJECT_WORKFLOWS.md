@@ -17,7 +17,7 @@ from pathlib import Path
 from signallab_pc import session
 from signallab_pc.model import Signal
 from signallab_pc.project import Project
-from signallab_pc.workflow_application import WorkflowDefinition, run_workflow
+from signallab_pc.workflow_application import WorkflowDefinition, run_workflow, validate_workflow
 
 project = Project()
 source = project.add(Signal([2+1j, -3j, 4, -1, 2j], origin=-3,
@@ -25,6 +25,8 @@ source = project.add(Signal([2+1j, -3j, 4, -1, 2j], origin=-3,
 document = Path("docs/engineering/phase_09/examples/dft-roundtrip.json")
 definition = WorkflowDefinition(json.loads(document.read_text(encoding="utf-8")))
 bindings = {"original": source}
+preflight = validate_workflow(project, definition, bindings)
+print(preflight["steps"])
 session.save("entrada.slproj", project, session.empty_workspace())
 Path("entradas.json").write_text(json.dumps(bindings), encoding="utf-8")
 receipt = run_workflow(project, definition, bindings)
@@ -32,11 +34,16 @@ print(project.get(receipt.outputs["error"])["metrics"])
 ```
 
 ```shell
+python -m signallab_pc project workflow --session entrada.slproj --definition docs/engineering/phase_09/examples/dft-roundtrip.json --bindings entradas.json --validate-only
 python -m signallab_pc project workflow --session entrada.slproj --definition docs/engineering/phase_09/examples/dft-roundtrip.json --bindings entradas.json --output corrida.slproj
 python -m signallab_pc project workflow --session corrida.slproj --record ID_DEL_INFORME --output repeticion.slproj
 ```
 
-El primer comando devuelve `result_id` con el identificador del informe y `outputs` con los identificadores de las salidas. El error del ejemplo debe quedar cerca de cero por el redondeo numérico. La fase de la DFT está referida a los índices originales `n`.
+La validación previa comprueba las referencias, los tipos y los límites que se pueden decidir con los metadatos del proyecto. Devuelve un JSON con `status` igual a `preflight_validated`, la misma huella `request_sha256` del informe de ejecución, los nombres de las salidas y las etapas. Por etapa estima los bytes de resultados retenidos y entradas decodificadas. El cálculo comprueba además el contenido, los relojes y la memoria de trabajo de los motores según cada operación. Usá `--validate-only` para recibir la validación sin escribir una sesión.
+
+Los comandos con `--output` ejecutan el flujo y devuelven `result_id` con el identificador del informe y `outputs` con los identificadores de las salidas. El error del ejemplo debe quedar cerca de cero por el redondeo numérico. La fase de la DFT está referida a los índices originales `n`.
+
+La CLI emite los recibos en la salida estándar y los diagnósticos en la salida de errores. Devuelve código 0 en caso de éxito, 1 ante un error de validación o ejecución, 2 si los argumentos son inválidos y 130 si la ejecución se cancela.
 
 ## Contrato del esquema 1
 

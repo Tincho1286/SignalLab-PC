@@ -67,6 +67,10 @@ def add_session_arguments(parser):
 
 def add_output_arguments(parser):
     parser.add_argument('--output', type=Path, required=True, help='Ruta de la sesión resultante.')
+    add_execution_arguments(parser)
+
+
+def add_execution_arguments(parser):
     parser.add_argument('--max-work-bytes', type=int, help='Presupuesto estimado de memoria en bytes.')
     parser.add_argument('--timeout', type=timeout_seconds, help='Plazo cooperativo en segundos.')
 

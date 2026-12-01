@@ -23,6 +23,7 @@ from .resources import ResourceLimitError
 
 MAX_STEPS = 24
 MAX_DOCUMENT_BYTES = 128 * 1024
+_WORKFLOW_BASE_BYTES = 4096
 _LABEL = re.compile(r'[a-zA-Z][a-zA-Z0-9_]{0,47}')
 _ADAPTER_MODULES = (link_workflow,embedded_workflow,state_workflow,statistics_workflow)
 _ADAPTERS = {operation:adapter for adapter in _ADAPTER_MODULES for operation in adapter.ARITIES}
@@ -210,18 +211,21 @@ def _check_step(step, descriptions):
                 dft_input_units=first['units'],centered_dft=centered,comparison_traits=traits),4096+64*count
 
 
-def _plan(project, definition, bindings):
-    if (bindings.keys()!=set(definition.inputs)
+def _plan(project, definition, bindings, context):
+    if (not isinstance(bindings,dict) or bindings.keys()!=set(definition.inputs)
             or any(not isinstance(key,str) or not key for key in bindings.values())):
         raise ValueError('Asigná un identificador del proyecto a cada entrada del flujo.')
     descriptions={}
     for label,key in bindings.items():
+        context.checkpoint()
         try:
             descriptions[label]=project.describe(key)
         except KeyError as exc:
             raise ValueError(f'La entrada {label} no está en el proyecto.') from exc
     plan=[]
+    retained=_WORKFLOW_BASE_BYTES
     for step in definition.steps:
+        context.checkpoint()
         try:
             if step.operation in _ADAPTERS:
                 info,storage,decoded=_ADAPTERS[step.operation].plan_step(
@@ -234,13 +238,32 @@ def _plan(project, definition, bindings):
                         entry=descriptions[source]
                         decoded+=4096+16*entry['count'] if entry['kind']=='signal' else (
                             4096+160*(entry['numerator_count']+entry['denominator_count']))
+            retained+=storage
+            estimate=retained+decoded
+            context.require(estimate)
         except ValueError as exc:
             raise ValueError(f'Etapa {step.label}. {exc}') from exc
         except ResourceLimitError as exc:
             raise ResourceLimitError(f'Etapa {step.label}. {exc}') from exc
-        plan.append((step,storage,decoded))
+        plan.append((step,storage,decoded,estimate))
         descriptions[step.label]=info
     return plan
+
+
+def validate_workflow(project: Project, definition: WorkflowDefinition, bindings, *, context=None):
+    """Return a JSON-ready preflight receipt without running engines or storing results."""
+    ctx=context if context is not None else ExecutionContext()
+    ctx.checkpoint()
+    plan=_plan(project.snapshot(),definition,bindings,ctx)
+    return {
+        'schema':1,
+        'status':'preflight_validated',
+        'request_sha256':settings_digest(definition.document()),
+        'outputs':list(definition.outputs),
+        'steps':[{'id':step.label,'operation':step.operation,'inputs':list(step.sources),
+                  'estimated_retained_and_decoded_bytes':estimate}
+                 for step,_,_,estimate in plan],
+    }
 
 
 def _run_step(project, step, keys, context):
@@ -298,22 +321,19 @@ def prepare_workflow(project: Project, definition: WorkflowDefinition, bindings,
     ctx=context if context is not None else ExecutionContext()
     ctx.checkpoint()
     baseline=project.snapshot()
-    staged=baseline.snapshot()
     if not isinstance(bindings,dict):
         raise ValueError('Asigná un identificador del proyecto a cada entrada del flujo.')
     records=dict(bindings)
-    plan=_plan(baseline,definition,records)
+    plan=_plan(baseline,definition,records,ctx)
+    staged=baseline.snapshot()
     details={}
-    retained=4096
     with ctx.aggregate_progress() as progress, ExitStack() as memory:
         progress.checkpoint(0)
         last_reported=0
-        memory.enter_context(ctx.reserve(retained))
-        for index,(step,output_bytes,input_bytes) in enumerate(plan):
-            retained+=output_bytes
-            ctx.require(retained+input_bytes)
+        memory.enter_context(ctx.reserve(_WORKFLOW_BASE_BYTES))
+        for index,(step,output_bytes,input_bytes,estimate) in enumerate(plan):
             memory.enter_context(ctx.reserve(output_bytes))
-            limit=None if ctx.max_work_bytes is None else max(1,ctx.max_work_bytes-retained-input_bytes)
+            limit=None if ctx.max_work_bytes is None else max(1,ctx.max_work_bytes-estimate)
             def emit(value, position=index):
                 nonlocal last_reported
                 translated=min(99,(position*100+value)//len(plan))
