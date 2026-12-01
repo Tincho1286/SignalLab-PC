@@ -310,8 +310,15 @@ class Project:
                 if data.get('kind')=='experiment':
                     from .project_catalog import result_status
                     status,qualifiers=result_status(data)
+                    signals={}
+                    roles=data.get('roles')
+                    if verified and isinstance(roles,list) and len(roles)==len(record['parents']):
+                        for role,parent in zip(roles,record['parents'],strict=True):
+                            if role in ('symbols','pilot','upsampled','tx','matched','observed','channel_output','awgn'):
+                                if (description:=self._typed_parent_description(record,{'result_id':parent},'signal')) is not None:
+                                    signals[role]=description
                     return {'kind':'calculation','data_kind':'communications_experiment','verified':verified,
-                            'status':status,'qualifiers':qualifiers}
+                            'status':status,'qualifiers':qualifiers,'signals':signals}
             if data.get('operation')=='rf_flat_link':
                 return {'kind':'calculation','data_kind':'rf_flat_link','verified':verified,'status':'conditioned'}
             if data.get('kind')=='fixed-filter':

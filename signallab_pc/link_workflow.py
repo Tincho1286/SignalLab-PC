@@ -2,7 +2,7 @@
 
 from . import __version__
 from .communications_data import integer
-from .communications_experiment import experiment_working_set, run_experiment
+from .communications_experiment import experiment_signal_sizes, experiment_working_set, run_experiment
 from .communications_storage import decode_bits, decode_experiment_spec, load_experiment, store_experiment
 from .execution import ExecutionContext
 from .operation_provenance import encoded_digest
@@ -18,10 +18,12 @@ NAMES = {
     'communications_link': 'Simular enlace digital',
     'communications_from_rf': 'Simular enlace digital con presupuesto RF',
     'communications_compare': 'Comparar BER, SER y EVM',
+    'communications_signal': 'Seleccionar una señal I/Q del enlace',
 }
 ARITIES = {'rf_match': (0,), 'rf_cascade': (2,), RF_FLAT_LINK: (1,),
            'communications_link': (0, 1), 'communications_from_rf': (1, 2),
-           'communications_compare': (2,)}
+           'communications_compare': (2,), 'communications_signal': (1,)}
+_SIGNAL_ROLES=('symbols','pilot','upsampled','tx','matched','observed','channel_output','awgn')
 
 
 def parameters(operation, options):
@@ -41,6 +43,10 @@ def parameters(operation, options):
         if options:
             raise ValueError('La comparación usa las mediciones guardadas en ambos experimentos.')
         return {}
+    if operation == 'communications_signal':
+        if options.keys()!={'role'} or options['role'] not in _SIGNAL_ROLES:
+            raise ValueError('Elegí una señal I/Q guardada del experimento.')
+        return options
     if options.keys() != {'specification'}:
         raise ValueError('La simulación digital requiere la especificación del experimento.')
     spec = decode_experiment_spec(options['specification'])
@@ -49,19 +55,21 @@ def parameters(operation, options):
     return {'specification': spec.document()}
 
 
-def accepts_source(operation, info, position, _options=None):
+def accepts_source(operation, info, position, options=None):
     kind = info.get('data_kind')
     if operation in (RF_FLAT_LINK, 'rf_cascade'):
         return kind == 'rf_network' and info.get('ports') == 2 and info.get('verified') is True
     if operation == 'communications_compare':
         return kind == 'communications_experiment' and info.get('verified') is True
+    if operation == 'communications_signal':
+        return kind=='communications_experiment' and info.get('verified') is True and options['role'] in info['signals']
     if operation == 'communications_from_rf' and position == 0:
         return kind == RF_FLAT_LINK and info.get('verified') is True
     return kind == 'communications_bits'
 
 
 def plan_step(operation, options, descriptions):
-    if not all(accepts_source(operation, info, index) for index, info in enumerate(descriptions)):
+    if not all(accepts_source(operation, info, index, options) for index, info in enumerate(descriptions)):
         raise ValueError('Los registros del proyecto no corresponden al tipo de entrada del enlace.')
     calculated = {'kind': 'calculation', 'verified': True}
     if operation in ('rf_match', 'rf_cascade'):
@@ -84,13 +92,18 @@ def plan_step(operation, options, descriptions):
         return {**calculated, 'data_kind': RF_FLAT_LINK}, 16_384, 0
     if operation == 'communications_compare':
         return {**calculated, 'data_kind': 'communications_comparison'}, 16_384, 0
+    if operation == 'communications_signal':
+        return descriptions[0]['signals'][options['role']],0,0
     spec = decode_experiment_spec(options['specification'])
     bit_source = descriptions[-1] if descriptions and descriptions[-1].get('data_kind') == 'communications_bits' else None
     if bit_source is not None and (type(bit_source['count']) is not int or bit_source['count'] != spec.bit_count):
         raise ValueError('La cantidad de bits del registro debe coincidir con la especificación.')
     stages = 0 if spec.channel_pipeline is None else len(spec.channel_pipeline.stages)
+    sizes=experiment_signal_sizes(spec,calibrated=operation=='communications_from_rf')
+    signals={role:{'kind':'signal','domain':'discrete','count':count,'units':'n','data_kind':'temporal',
+                   'comparison_traits':('1',None,None,None,None)} for role,count in sizes.items()}
     # The estimate holds the staged payload through publication, separately from each engine's scratch budget.
-    return {**calculated, 'data_kind': 'communications_experiment'}, 16_384 + (
+    return {**calculated, 'data_kind': 'communications_experiment','signals':signals}, 16_384 + (
         2 + stages
     ) * experiment_working_set(spec), 3 * spec.bit_count if bit_source is not None else 0
 
@@ -167,6 +180,12 @@ def run_step(project, operation, options, keys, context):
         return (project_rf_flat_link(project, keys[0], RFFlatLinkRequest.from_parameters(options), context=context),)
     if operation == 'communications_compare':
         return (compare_communications(project, *keys, context=context),)
+    if operation == 'communications_signal':
+        experiment=load_experiment(project,keys[0],context,verify_sources=True)
+        identifier=experiment.records.get(options['role'])
+        if identifier is None or project.describe(identifier)['kind']!='signal':
+            raise ValueError('La corrida no produjo la señal I/Q indicada. Revisá la recepción y el modelo del canal.')
+        return (identifier,)
     spec = decode_experiment_spec(options['specification'])
     rf_link = None
     if operation == 'communications_from_rf':

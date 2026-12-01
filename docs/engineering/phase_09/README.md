@@ -15,5 +15,6 @@ La Fase 09 integra las herramientas científicas a través de proyectos, resulta
 - [Flujos de RF y comunicaciones digitales](RF_COMMUNICATIONS.md)
 - [Flujo de DSP embebido y exportación de códigos](EMBEDDED_WORKFLOW.md)
 - [Realimentación de estados, simulación y sensibilidad](STATE_FEEDBACK_WORKFLOW.md)
+- [Proyecto reproducible de RF, comunicaciones y Fourier](MULTIDISCIPLINARY_PROJECT.md)
 
 El trabajo se realiza en `develop`. La fase concluye con la publicación verificada y queda sujeta a la aceptación funcional del propietario. [Política de entregas](../RELEASE_POLICY.md)

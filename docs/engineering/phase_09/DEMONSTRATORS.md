@@ -48,6 +48,12 @@ Se simplifica `sqrt(x^2)` con el supuesto `x > 0` en el CAS. La expresión resul
 
 El caso matricial usa `A = [[2, 1], [1, 2]]` y `B = [[5], [4]]`, preparados en CAS. La solución de referencia es `[[2], [1]]`, comprobable por sustitución, con error absoluto ≤2×10⁻¹⁴. Una matriz con parámetros libres queda en CAS hasta que todos sus valores estén definidos.
 
+## H · Reapertura de un proyecto multidisciplinario
+
+El estudio toma el experimento calibrado del recorrido C y selecciona su salida AWGN. Hay 128 símbolos BPSK, ocho muestras por símbolo y un pulso RRC de 81 coeficientes. Tras insertar ceros y aplicar el pulso completo deben quedar (128 − 1)·8 + 81 = 1097 muestras a 16 000 muestras/s. La selección conserva el mismo registro I/Q y sus dependencias.
+
+Los bins centrados se contrastan con la suma directa Σ x[n] exp(−j·2πkn/N) en cuatro frecuencias. Se exige error absoluto ≤4×10⁻¹² en esos bins y ≤2×10⁻¹⁴ en las muestras reconstruidas. La comparación física debe cubrir las 1097 muestras. El informe incluye la red, el presupuesto, el espectro y la tasa de símbolos. El archivo SLPROJ conserva las dependencias, las asignaciones, los grupos de catálogo y el reloj I/Q. Al reabrir y repetir el flujo, se exige la misma huella del espectro y las mismas muestras reconstruidas en la plataforma probada. [Definición](examples/link-fourier.json) · [Recorrido reproducible](MULTIDISCIPLINARY_PROJECT.md)
+
 ## I · Equivalencia entre escritorio, Python y CLI
 
 Las tres interfaces ejecutan la definición del recorrido E a partir del mismo proyecto con una planta y un comando identificados. Se comparan las huellas de los modelos y sus salidas, el espectro de sensibilidad, la topología y las métricas de comparación. Las huellas de las señales incluyen el reloj, la unidad del eje y el instante inicial. El flujo guarda las asignaciones de entrada y conserva el mismo criterio de medición en las tres rutas. La CLI se ejecuta en un proceso que comprueba que Qt quedó fuera de las importaciones. El oráculo analítico de E se evalúa por separado.

@@ -148,7 +148,7 @@ def _stream_seeds(seed):
                  for child in children)
 
 
-def _working_set(spec, pilot_count):
+def _record_sizes(spec, pilot_count):
     width = spec.constellation.bits_per_symbol
     symbols = (spec.bit_count+width-1)//width + pilot_count
     stride = spec.pulse.samples_per_symbol
@@ -163,6 +163,26 @@ def _working_set(spec, pilot_count):
     matched = arrivals + taps - 1
     if matched > sys.maxsize//16:
         raise ValueError('El experimento excede el espacio de direcciones.')
+    return symbols,train,tx,arrivals,matched
+
+
+def experiment_signal_sizes(spec: ExperimentSpec, *, calibrated=False):
+    """Finite frame sizes for reusable waveforms, conditional on successful reception."""
+    pilot=spec.pilot_symbols if spec.synchronization.mode=='estimated' else 0
+    symbols,train,tx,arrivals,matched=_record_sizes(spec,pilot)
+    sizes={'symbols':symbols,'upsampled':train,'tx':tx,'matched':matched,'observed':symbols}
+    if pilot:
+        sizes['pilot']=pilot
+    if spec.channel_pipeline is not None:
+        sizes['channel_output']=arrivals
+    if spec.eb_n0_db is not None or calibrated:
+        sizes['awgn']=arrivals
+    return sizes
+
+
+def _working_set(spec, pilot_count):
+    symbols,train,tx,arrivals,matched=_record_sizes(spec,pilot_count)
+    taps=spec.pulse.tap_count
     retained = (2*spec.bit_count + 40*symbols + 16*(train+tx+arrivals+matched) + 32*pilot_count + 256*taps)
     receiver_scratch = 64 * min(pilot_count*(2*taps-1), max(65_536, pilot_count))
     workspace = max(144*matched+384*taps, 48*arrivals+96*min(arrivals, 65_536), receiver_scratch+128*symbols)

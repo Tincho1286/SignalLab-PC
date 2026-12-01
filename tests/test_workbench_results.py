@@ -251,6 +251,37 @@ class WorkbenchResultContracts(DesktopSessionFixture):
         self.assertEqual(comparable(window.project,desktop),comparable(python_project,python.outputs))
         self.assertEqual(comparable(window.project,desktop),comparable(cli_project,cli['outputs']))
 
+    def test_fourier_workflow_reuses_named_iq_record_from_a_saved_experiment(self):
+        from PySide6.QtWidgets import QComboBox, QDialog, QFileDialog
+        from signallab_pc.communications_storage import load_experiment
+        from signallab_pc.workflow_application import WorkflowDefinition, run_workflow
+        from test_project_link_workflow import EXAMPLES, example, rf_input
+
+        window=self.window()
+        network=rf_input(window.project)
+        linked=run_workflow(window.project,WorkflowDefinition(example('rf-digital-link.json')),{'network':network})
+        experiment=linked.outputs['digital']
+
+        def choose(dialog):
+            select,=dialog.findChildren(QComboBox)
+            self.assertEqual(select.findData(network),-1)
+            self.assertGreaterEqual(select.findData(experiment),1)
+            select.setCurrentIndex(select.findData(experiment))
+            return QDialog.DialogCode.Accepted
+
+        menu=next(item.menu() for item in window.menuBar().actions() if item.text()=='Resultados')
+        run=next(action for action in menu.actions() if action.text()=='Ejecutar flujo…')
+        with (patch.object(QFileDialog,'getOpenFileName',return_value=(str(EXAMPLES/'link-fourier.json'),'')),
+              patch.object(QDialog,'exec',choose),
+              patch.object(window,'_run_view_operation',side_effect=lambda _label,work,accept:accept(work()))):
+            run.trigger()
+        root=window.result_browser.active_record['id']
+        records=window.project.get(root)['calculated_data']['records']
+        self.assertEqual(records['iq']['result_id'],load_experiment(window.project,experiment).records['awgn'])
+        comparison=window.project.get(records['check']['result_id'])
+        self.assertEqual(comparison['metrics']['count'],1097)
+        self.assertLess(comparison['metrics']['absolute_max'],2e-14)
+
     def test_transform_documents_offer_their_own_numeric_inverse_and_context_help(self):
         from signallab_pc.tool_catalog import locate
 

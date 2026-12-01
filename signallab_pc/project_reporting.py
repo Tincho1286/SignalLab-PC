@@ -144,7 +144,10 @@ def _record(project, header, parents, context, *, graph):
             summary=signal_summary(value,header['operation'])
             table,figure=_signal_data(value,graph=graph)
             fields={label:_preview(value.metadata[field]) for field,label in (
-                ('amplitude_units','Unidad de amplitud'),('dft_provenance','Parámetros DFT'),
+                ('amplitude_units','Unidad de amplitud'),('input_clock','Reloj de la señal de origen'),
+                ('dft_provenance','Parámetros DFT'),('sample_rate_hz','Frecuencia de muestreo (Hz)'),
+                ('time_start_s','Primer instante (s)'),('symbol_rate_hz','Tasa de símbolos (símbolos/s)'),
+                ('samples_per_symbol','Muestras por símbolo'),('center_frequency_hz','Frecuencia central (Hz)'),
                 ('core_provenance','Parámetros de cálculo'),('convention','Convención')) if field in value.metadata}
         elif isinstance(value,Transfer):
             summary=transfer_summary(value)

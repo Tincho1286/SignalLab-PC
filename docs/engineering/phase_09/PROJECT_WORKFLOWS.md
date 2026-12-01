@@ -54,6 +54,7 @@ El primer comando devuelve `result_id` con el identificador del informe y `outpu
 | `communications_link` | Opcionalmente, un registro de bits | `specification` del experimento | Experimento con señales y métricas |
 | `communications_from_rf` | Presupuesto de banda plana y registro opcional de bits | `specification` del experimento | Experimento calibrado con la potencia y el ruido del presupuesto |
 | `communications_compare` | Dos experimentos compatibles | Usa sus mediciones guardadas | Comparación pareada de BER, SER y EVM |
+| `communications_signal` | Experimento de comunicaciones guardado | `role` de la forma de onda | Señal I/Q existente, con sus muestras y reloj |
 | `design_rc` | Parámetros de diseño | `kind`, `resistance_ohm`, `capacitance_f` y, opcionalmente, `stages` | Transferencia analógica RC |
 | `discretize_bilinear` | Transferencia analógica propia | `period_s` | Transferencia digital y registro de la sustitución |
 | `fixed_realize` | Secuencia temporal y transferencia digital causal | Formatos, estructura, redondeo, desborde y estados iniciales | Códigos exactos y registros vinculados |

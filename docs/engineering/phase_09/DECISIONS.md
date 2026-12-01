@@ -41,3 +41,7 @@ La discretización entrega el mismo H(z) que obtiene el motor bilineal y conserv
 El flujo toma K del diseño almacenado y construye L(q) = K(qI − A)⁻¹B con la realización de la transferencia de estados existente. Este retorno permite reutilizar el análisis SISO de sensibilidad para un actuador. El proyecto vincula el informe a la planta, al diseño y al punto de apertura. Las trayectorias proceden del motor MIMO existente y la comparación usa sus muestras coincidentes.
 
 Los motores que emiten fracciones locales conservan sus observadores de cancelación. Los porcentajes ya traducidos por un flujo se entregan directamente al trabajador. Se evita que vuelvan a entrar en el observador que los produjo y se conserva la cancelación cooperativa. [Topología y ejemplo](STATE_FEEDBACK_WORKFLOW.md)
+
+## D-09-11 · Reutilizar la forma de onda verificada de un experimento
+
+La selección de una señal I/Q conserva su identificador de origen. Se verifica el informe y se consulta su relación por función para reutilizar la salida. La DFT conserva en la procedencia el reloj de banda base declarado. La inversa reconstruye las coordenadas y la escala con esos datos. Las propiedades de la constelación y del canal siguen en el experimento, que queda vinculado al informe espectral dentro del mismo proyecto. [Proyecto reproducible](MULTIDISCIPLINARY_PROJECT.md)
