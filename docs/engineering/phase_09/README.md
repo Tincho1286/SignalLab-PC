@@ -5,6 +5,7 @@ La Fase 09 integra las herramientas científicas a través de proyectos, resulta
 - [Auditoría y línea base](AUDIT_AND_BASELINE.md)
 - [Requisitos, criterios y trazabilidad](PLAN_AND_VALIDATION.md)
 - [Decisiones de arquitectura](DECISIONS.md)
+- [Contratos de intercambio por dominio](SCIENTIFIC_CONTRACTS.md)
 - [Inspección del proyecto y comparación reproducible](PROJECT_COMPARISON.md)
 - [Flujos de proyecto en escritorio, Python y CLI](PROJECT_WORKFLOWS.md)
 - [Organización, estados y archivo de resultados](PROJECT_CATALOG.md)
@@ -16,5 +17,6 @@ La Fase 09 integra las herramientas científicas a través de proyectos, resulta
 - [Flujo de DSP embebido y exportación de códigos](EMBEDDED_WORKFLOW.md)
 - [Realimentación de estados, simulación y sensibilidad](STATE_FEEDBACK_WORKFLOW.md)
 - [Proyecto reproducible de RF, comunicaciones y Fourier](MULTIDISCIPLINARY_PROJECT.md)
+- [Proceso aleatorio, filtrado e incertidumbre](STATISTICAL_WORKFLOW.md)
 
 El trabajo se realiza en `develop`. La fase concluye con la publicación verificada y queda sujeta a la aceptación funcional del propietario. [Política de entregas](../RELEASE_POLICY.md)

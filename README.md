@@ -69,6 +69,8 @@ El laboratorio de DSP embebido enlaza formatos IQ, realizaciones de filtros, cad
 
 La Fase 08 incorpora simulaciones con estados y relojes explícitos, estudios de control y un área de cálculo numérico. Los demostradores enlazan las herramientas con referencias matemáticas y proyectos que podés abrir. [Simulación y métodos numéricos](docs/engineering/phase_08/README.md) · [Demostradores](docs/engineering/phase_08/DEMONSTRATORS.md)
 
+En `develop`, la Fase 09 conecta herramientas mediante flujos de proyecto que se pueden ejecutar desde Resultados, Python y la terminal. Los ejemplos muestran cómo pasar de RF a comunicaciones y Fourier, reutilizar expresiones del CAS, reproducir diseños de control y analizar la incertidumbre de una señal filtrada. [Expediente de Fase 09](docs/engineering/phase_09/README.md) · [Ejemplos reproducibles](docs/engineering/phase_09/DEMONSTRATORS.md)
+
 Si encontrás un problema, incluí la versión de SignalLab, los datos de entrada y el resultado esperado. [Informar un problema](https://github.com/Tincho1286/SignalLab-PC/issues/new/choose) · [Cómo contribuir](CONTRIBUTING.md)
 
 SignalLab PC es software libre bajo **GPL-3.0-or-later**. [Licencia](LICENSE) · [Avisos de terceros](THIRD_PARTY_NOTICES.md) · [Privacidad](docs/privacy.md)

@@ -321,6 +321,9 @@ class Project:
                             'status':status,'qualifiers':qualifiers,'signals':signals}
             if data.get('operation')=='rf_flat_link':
                 return {'kind':'calculation','data_kind':'rf_flat_link','verified':verified,'status':'conditioned'}
+            if data.get('operation')=='distribution_fit' and isinstance(law:=data.get('estimated_distribution'),dict):
+                return {'kind':'calculation','data_kind':'distribution_fit','family':law.get('family'),
+                        'verified':verified,'status':'estimated'}
             if data.get('kind')=='fixed-filter':
                 roles=data.get('calculated_data')
                 signals={}

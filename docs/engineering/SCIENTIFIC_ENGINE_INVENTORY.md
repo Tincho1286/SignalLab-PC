@@ -6,6 +6,8 @@ Línea base `10fe3f218de2cdf183a4cc282ebd54aed403a981`. El producto de 2.3.1 se 
 
 El candidato `16a92bd` reutiliza `Signal`, `Transfer`, `StateModel`, `Project` y `ExecutionContext`. Las fronteras de aplicación entregan resultados reutilizables al Workbench y a la CLI en las operaciones compartidas. La suite verifica esas fronteras con el motor importado sin Qt. [Trazabilidad](phase_08/TRACEABILITY.md) · [Calificación](phase_08/QUALIFICATION.md)
 
+En Fase 09, `workflow_application` orquesta las fronteras existentes y `project_reporting` regenera informes desde el catálogo. Los adaptadores `link_workflow`, `embedded_workflow`, `state_workflow` y `statistics_workflow` conectan sus respectivos dominios. `cas_numerical` aplica condiciones al pasar de CAS a métodos numéricos. `project_campaign` vincula definiciones y puntos de control con el proyecto. [Inventario de contratos en desarrollo](phase_09/SCIENTIFIC_CONTRACTS.md)
+
 | Dominio nuevo o modernizado | Motor | Frontera compartida |
 | --- | --- | --- |
 | Simulación y relojes | `state_simulation`, `realization_state`, `multirate_simulation` | CLI `state` y `realization`, modelos y cascadas persistidos. |

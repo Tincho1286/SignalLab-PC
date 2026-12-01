@@ -59,7 +59,7 @@ def can_resume_campaign(value):
     if value.get('operation')=='project_campaign':
         return type(value.get('schema')) is int and value['schema']==1 and value.get('kind') in (
             'monte_carlo','communications_sweep')
-    return value.get('operation')=='monte_carlo' and {
+    return value.get('operation')=='monte_carlo' and value.get('campaign_mode')!='inline' and {
         'settings_sha256','replicate_sha256','replicate_summaries','replicas'}<=value.keys()
 
 

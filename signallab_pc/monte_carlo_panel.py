@@ -20,7 +20,7 @@ from .probability import Distribution, FAMILIES
 from .random_panel import _PARAMETERS
 from .report_view import ReportView, report_panel
 from .result_state import ResultState
-from .result_summary import Section, Summary, campaign_summary, interval_text, number
+from .result_summary import bootstrap_summary, campaign_summary, number
 from .scalar_expression import integer_value, real_value
 from .statistics_results import store_statistics
 from .validation import invalid, show_input_error
@@ -297,12 +297,7 @@ class MonteCarloPanel(QWidget):
         keys,record = store_statistics(project,result,[source],'Incertidumbre por bootstrap',tool=self._journal(result))
         self.window.register_publication(keys[0],source[0])
         self.window.register_publication(record,result)
-        self.report.set_readable(Summary('Incertidumbre por bootstrap',[Section('Remuestreo',rows=[
-            ('Estimación',number(result['estimate'])),('Intervalo percentil',interval_text(result['interval'])),
-            ('Error estándar bootstrap',number(result['standard_error'])),
-            ('Sesgo observado en réplicas',number(result['replicate_bias'])),
-            ('Longitud de bloque',str(result['block_length'])),('Semilla',str(result['seed'])),
-        ],paragraphs=[result['scope']])]))
+        self.report.set_readable(bootstrap_summary(result))
         self.figure.clear()
         axes = self.figure.add_subplot()
         axes.hist(np.asarray(result['replicate_estimates']),bins='auto')

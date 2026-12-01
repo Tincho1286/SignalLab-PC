@@ -48,6 +48,14 @@ Se simplifica `sqrt(x^2)` con el supuesto `x > 0` en el CAS. La expresión resul
 
 El caso matricial usa `A = [[2, 1], [1, 2]]` y `B = [[5], [4]]`, preparados en CAS. La solución de referencia es `[[2], [1]]`, comprobable por sustitución, con error absoluto ≤2×10⁻¹⁴. Una matriz con parámetros libres queda en CAS hasta que todos sus valores estén definidos.
 
+## G · Proceso aleatorio, filtrado y dos medidas de incertidumbre
+
+La entrada gaussiana IID tiene μ = 2 V, σ = 0,5 V, 512 observaciones a 32 Hz y una semilla declarada. El ajuste por máxima verosimilitud debe coincidir con la media muestral y la desviación con divisor N. El filtro de tres coeficientes es el del recorrido A. Se usa el tramo de convolución válido, con 510 muestras desde n = −1 y t = 2/32 s. Su periodograma rectangular, con remoción de media, debe integrar a Σ(y[n] − ȳ)²/N en V².
+
+Para la marginal de salida, se calculan de forma independiente μₓ·Σb[k] y σₓ²·Σb[k]² usando el ajuste de entrada. La campaña estima la varianza con 64 réplicas de 64 muestras de esa marginal. Se acepta una diferencia estadística de hasta seis desvíos del estimador medio, con desvío σ²ᵧ√(2/(64·63)). La incertidumbre sobre la trayectoria se verifica con un oráculo por bloques móviles de 12 muestras que calcula varianzas con divisor N−1 y sus percentiles. El error numérico permitido en el ajuste, la convolución, la integral de PSD, la referencia de la marginal y los percentiles es ≤2×10⁻¹⁴.
+
+El flujo comprueba que ajuste, filtro, salida y PSD pertenezcan al mismo recorrido y descarta los resultados si falla la referencia o se cancela una etapa. La ejecución en memoria reproduce las mismas réplicas e informe que la campaña nativa. [Definición](examples/statistical-filter-study.json) · [Hipótesis y reproducción](STATISTICAL_WORKFLOW.md)
+
 ## H · Reapertura de un proyecto multidisciplinario
 
 El estudio toma el experimento calibrado del recorrido C y selecciona su salida AWGN. Hay 128 símbolos BPSK, ocho muestras por símbolo y un pulso RRC de 81 coeficientes. Tras insertar ceros y aplicar el pulso completo deben quedar (128 − 1)·8 + 81 = 1097 muestras a 16 000 muestras/s. La selección conserva el mismo registro I/Q y sus dependencias.

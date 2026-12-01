@@ -116,6 +116,8 @@ La fase está cerrada. Estos objetivos guiaron el desarrollo de la base probabil
 
 **Salida estratégica.** Guardar, reproducir, automatizar, comparar y documentar un proyecto multidisciplinario con sus datos y metadatos científicos intactos. [Plan de Fase 09](TOOL_MODERNIZATION_PLAN.md#fase-09--plataforma-integrada)
 
+**Estado.** Fase en desarrollo. Los recorridos de integración y sus resultados verificables se registran en el expediente de 2.7.0 Preview. [Ejecución y requisitos](phase_09/PLAN_AND_VALIDATION.md) · [Demostradores](phase_09/DEMONSTRATORS.md)
+
 ## Fase 10 · SDR e ingeniería experimental
 
 Es la última fase de expansión funcional. Reutiliza comunicaciones, canales, estadística, RF, punto fijo y simulación para comparar modelos y mediciones.

@@ -8,7 +8,7 @@ import re
 from sys import float_info
 from types import MappingProxyType
 
-from . import __version__, embedded_workflow, link_workflow, state_workflow
+from . import __version__, embedded_workflow, link_workflow, state_workflow, statistics_workflow
 from .comparison_application import ComparisonRequest, run_comparison, store_comparison
 from .dft_application import DFTRequest, calculate_dft, store_dft
 from .dsp_application import (FIRDesignRequest, FIRRequest, IDFTRequest, apply_fir, calculate_idft,
@@ -23,12 +23,13 @@ from .project import Project
 MAX_STEPS = 24
 MAX_DOCUMENT_BYTES = 128 * 1024
 _LABEL = re.compile(r'[a-zA-Z][a-zA-Z0-9_]{0,47}')
-_ADAPTERS = {operation:adapter for adapter in (link_workflow,embedded_workflow,state_workflow) for operation in adapter.ARITIES}
+_ADAPTER_MODULES = (link_workflow,embedded_workflow,state_workflow,statistics_workflow)
+_ADAPTERS = {operation:adapter for adapter in _ADAPTER_MODULES for operation in adapter.ARITIES}
 _ARITY = {'dft':(1,), 'idft':(1,), 'compare':(2,), 'design_fir':(0,), 'apply_fir':(2,), 'measure':(1,),
-          **link_workflow.ARITIES, **embedded_workflow.ARITIES, **state_workflow.ARITIES}
+          **{operation:adapter.ARITIES[operation] for operation,adapter in _ADAPTERS.items()}}
 _NAMES = {'dft':'DFT','idft':'DFT inversa','compare':'Comparar resultados',
           'design_fir':'Diseño FIR','apply_fir':'Filtrado FIR','measure':'Energía, potencia y RMS',
-          **link_workflow.NAMES, **embedded_workflow.NAMES, **state_workflow.NAMES}
+          **{operation:adapter.NAMES[operation] for operation,adapter in _ADAPTERS.items()}}
 
 
 def _labels(values, *, minimum=1):
@@ -50,8 +51,8 @@ def _parameters(operation, sources, options):
         return _design_parameters(options)
     if operation=='apply_fir':
         mode=options.get('mode','same')
-        if options.keys()-{'mode'} or mode not in ('same','full'):
-            raise ValueError('El filtrado FIR admite el modo same o full.')
+        if options.keys()-{'mode'} or mode not in ('same','full','valid'):
+            raise ValueError('El filtrado FIR admite same, full o valid.')
         return {'mode':mode}
     if operation=='measure':
         if options:
@@ -186,7 +187,10 @@ def _check_step(step, descriptions):
         if step.operation=='measure':
             return {'kind':'calculation'},4096
         taps=sources[1]['numerator_count']
-        count=first['count']+(taps-1 if step.options['mode']=='full' else 0)
+        mode=step.options['mode']
+        if mode=='valid' and first['count']<taps:
+            raise ValueError('El modo valid requiere al menos tantas muestras como coeficientes FIR.')
+        count=first['count']+({'same':0,'full':taps-1,'valid':1-taps}[mode])
         return {**first,'count':count},4096+64*count+160*taps
     if step.operation=='idft':
         if not _accepts_source(step.operation,first,0):

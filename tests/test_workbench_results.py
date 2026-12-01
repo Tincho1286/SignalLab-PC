@@ -282,6 +282,30 @@ class WorkbenchResultContracts(DesktopSessionFixture):
         self.assertEqual(comparison['metrics']['count'],1097)
         self.assertLess(comparison['metrics']['absolute_max'],2e-14)
 
+    def test_statistical_workflow_reports_model_and_observed_uncertainty_in_results(self):
+        from PySide6.QtWidgets import QFileDialog
+        from test_project_statistics_workflow import EXAMPLE
+
+        window=self.window()
+        menu=next(item.menu() for item in window.menuBar().actions() if item.text()=='Resultados')
+        run=next(action for action in menu.actions() if action.text()=='Ejecutar flujo…')
+        with (patch.object(QFileDialog,'getOpenFileName',return_value=(str(EXAMPLE),'')),
+              patch.object(window,'_run_view_operation',side_effect=lambda _label,work,accept:accept(work()))):
+            run.trigger()
+        result=window.project.get(window.result_browser.active_record['id'])
+        records=result['calculated_data']['records']
+        simulated=records['simulated']['result_id']
+        window.focus_result(simulated)
+        report=window.project_details.toPlainText()
+        self.assertIn('Marginal del proceso filtrado',report)
+        self.assertIn('condicional al ajuste',report)
+        window.prepare_selected_reuse()
+        self.assertNotIn('Reanudar campaña…',[action.text() for action in window.reuse_actions])
+        window.focus_result(records['uncertainty']['result_id'])
+        report=window.project_details.toPlainText()
+        self.assertIn('Longitud de bloque',report)
+        self.assertIn('V²',report)
+
     def test_transform_documents_offer_their_own_numeric_inverse_and_context_help(self):
         from signallab_pc.tool_catalog import locate
 

@@ -43,7 +43,12 @@ def _compare(args, context):
 def _workflow(args, context):
     if any(path is not None and path.resolve()==args.output.resolve() for path in (args.definition,args.bindings)):
         raise ValueError('El flujo y sus asignaciones requieren rutas distintas del proyecto de salida.')
-    project,workspace=session.load(args.session,checkpoint=context.checkpoint)
+    if args.session is None:
+        if args.workflow_record is not None:
+            raise ValueError('Para repetir un flujo guardado indicá el proyecto con --session.')
+        project,workspace=Project(),session.empty_workspace()
+    else:
+        project,workspace=session.load(args.session,checkpoint=context.checkpoint)
     bindings=None
     if args.workflow_record is not None:
         definition,bindings=workflow_definition(project,args.workflow_record)
@@ -51,8 +56,10 @@ def _workflow(args, context):
         definition=WorkflowDefinition(read_json(args.definition,checkpoint=context.checkpoint,max_bytes=MAX_DOCUMENT_BYTES))
     if args.bindings is not None:
         bindings=read_json(args.bindings,checkpoint=context.checkpoint,max_bytes=MAX_DOCUMENT_BYTES)
-    if bindings is None:
+    if bindings is None and definition.inputs:
         raise ValueError('Al usar --definition indicá también --bindings.')
+    if bindings is None:
+        bindings={}
     receipt=run_workflow(project,definition,bindings,context=context)
     session.save(args.output,project,workspace,checkpoint=context.checkpoint)
     return {'result_id':receipt.result_id,'outputs':dict(receipt.outputs)}
@@ -161,7 +168,7 @@ def main(argv):
     add_output_arguments(compare)
     compare.set_defaults(execute=_compare)
     workflow=commands.add_parser('workflow',help='Ejecutar o repetir un flujo guardado.')
-    workflow.add_argument('--session',type=Path,required=True)
+    workflow.add_argument('--session',type=Path,help='Proyecto con las entradas o la corrida anterior.')
     source=workflow.add_mutually_exclusive_group(required=True)
     source.add_argument('--definition',type=Path,help='Definición JSON del flujo.')
     source.add_argument('--record',dest='workflow_record',help='Identificador de una ejecución guardada.')

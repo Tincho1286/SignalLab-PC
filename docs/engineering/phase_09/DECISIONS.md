@@ -45,3 +45,9 @@ Los motores que emiten fracciones locales conservan sus observadores de cancelac
 ## D-09-11 · Reutilizar la forma de onda verificada de un experimento
 
 La selección de una señal I/Q conserva su identificador de origen. Se verifica el informe y se consulta su relación por función para reutilizar la salida. La DFT conserva en la procedencia el reloj de banda base declarado. La inversa reconstruye las coordenadas y la escala con esos datos. Las propiedades de la constelación y del canal siguen en el experimento, que queda vinculado al informe espectral dentro del mismo proyecto. [Proyecto reproducible](MULTIDISCIPLINARY_PROJECT.md)
+
+## D-09-12 · Diferenciar la simulación condicional del remuestreo de la trayectoria
+
+La simulación de la marginal usa el ajuste gaussiano IID de la entrada y la ganancia y energía del FIR real. Sólo se vincula una PSD que provenga de esa salida en el tramo válido. Al remuestrear la trayectoria filtrada, se seleccionan bloques contiguos para conservar parte de la dependencia temporal. El informe hace explícito cuál de estas incertidumbres se está midiendo.
+
+El modo en memoria usa el mismo motor de lotes y semillas que la campaña reanudable. La publicación del flujo conserva la definición y las réplicas completas junto a sus antecedentes. Al cancelar el cálculo en memoria, se descarta el lote del proyecto. La ruta de campañas nativas mantiene los bloques confirmados y el procedimiento previo de recuperación. [Recorrido estadístico](STATISTICAL_WORKFLOW.md)

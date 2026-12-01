@@ -49,6 +49,22 @@ def campaign_summary(report, *, directory=None):
     if directory is not None:
         rows.append(('Carpeta',str(directory)))
     sections=[Section('Campaña',rows=rows,paragraphs=[report['scope']])]
+    context=report['specification'].get('scientific_context')
+    if isinstance(context,str) and len(context)<=65536:
+        import json
+        try:
+            model=json.loads(context)
+        except ValueError:
+            model=None
+        if isinstance(model,dict) and model.get('operation')=='fir_gaussian_marginal':
+            keys=('output_mean','output_std','empirical_psd_power')
+            if all(type(model.get(key)) in (int,float) for key in keys) and isinstance(model.get('scope'),str):
+                sections.append(Section('Marginal del proceso filtrado',rows=[
+                    ('Media del modelo',number(model['output_mean'])),
+                    ('Desviación del modelo',number(model['output_std'])),
+                    ('Integral de la PSD observada',number(model['empirical_psd_power'])),
+                    *([('Unidad de amplitud',model['amplitude_units'])] if model.get('amplitude_units') else []),
+                ],paragraphs=[model['scope']]))
     for row in report['summaries']:
         entries=[('Estimación',number(row['value'])),('Intervalo',interval_text(row['interval']))]
         if row['theory']['value'] is not None:
@@ -62,6 +78,40 @@ def campaign_summary(report, *, directory=None):
             ('Intervalo para la diferencia',interval_text(row['interval'])),
         ],paragraphs=[row['pairing']]))
     return Summary('Simulación de Monte Carlo',sections)
+
+
+def bootstrap_summary(result):
+    return Summary('Incertidumbre por bootstrap',[Section('Remuestreo',rows=[
+        ('Estimación',number(result['estimate'])),('Intervalo percentil',interval_text(result['interval'])),
+        ('Error estándar bootstrap',number(result['standard_error'])),
+        ('Sesgo observado en réplicas',number(result['replicate_bias'])),
+        ('Longitud de bloque',str(result['block_length'])),('Semilla',str(result['seed'])),
+        *([('Unidad del estadístico',result['metric_units'])] if 'metric_units' in result else []),
+    ],paragraphs=[result['scope']])])
+
+
+def distribution_fit_summary(result):
+    from .probability import FAMILIES
+    model=result['estimated_distribution']
+    chart=FAMILIES[model['family']]
+    labels={'mean':'Media','std':'Desviación estándar','p':'Probabilidad de éxito','rate':'Tasa de recuentos',
+            'trials':'Cantidad de ensayos','scale':'Escala','shape':'Forma','low':'Límite inferior',
+            'high':'Límite superior','alpha':'Forma α','beta':'Forma β','location':'Ubicación',
+            'log_mean':'Media del logaritmo','log_std':'Desviación del logaritmo'}
+    component={'real':'Parte real','imag':'Parte imaginaria','magnitude':'Módulo','phase':'Fase (rad)'}
+    rows=[('Estimador',{'ml':'Máxima verosimilitud','moments':'Método de los momentos'}[result['estimator']]),
+          ('Observaciones',result['sample_counts'][0]),('Componente',component[result['component']])]
+    if result.get('amplitude_units'):
+        rows.append(('Unidad de entrada',result['amplitude_units']))
+    rows.extend((labels.get(key,key),number(value)) for key,value in model['parameters'].items())
+    sections=[Section(chart.label,rows=rows,paragraphs=[result['scope']])]
+    if 'confidence_intervals' in result:
+        intervals=result['confidence_intervals']
+        rows=[(labels.get(key,key),interval_text([bound['value'] for bound in values]))
+              for key,values in intervals['parameters'].items()]
+        sections.append(Section(f"Intervalos bilaterales ({100*intervals['level']:g} %)",rows=rows,
+                                paragraphs=[intervals['method']]))
+    return Summary('Ajuste de distribución',sections)
 
 
 def project_campaign_summary(value):
@@ -330,6 +380,12 @@ def calculation_summary(value):
     if isinstance(value,dict) and value.get('operation')=='monte_carlo' and {
             'specification','status','replicas','scope','summaries','differences'}<=value.keys():
         return campaign_summary(value)
+    if isinstance(value,dict) and value.get('operation') in ('bootstrap','distribution_fit'):
+        formatter=bootstrap_summary if value['operation']=='bootstrap' else distribution_fit_summary
+        try:
+            return formatter(value)
+        except (KeyError,TypeError,ValueError):
+            pass
     if isinstance(value,dict) and value.get('operation')=='project_campaign' and {
             'kind','checkpoint','planned','complete','report'}<=value.keys():
         return project_campaign_summary(value)
