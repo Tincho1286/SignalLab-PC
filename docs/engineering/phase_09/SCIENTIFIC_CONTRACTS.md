@@ -16,7 +16,19 @@ Las operaciones usan los objetos y formatos que ya guarda `Project`. Una transfe
 
 ## Frontera por interfaz
 
-Workbench ejecuta archivos de definición desde **Resultados** y publica el catálogo preparado al terminar. Python expone `WorkflowDefinition`, `prepare_workflow` y `run_workflow`. La terminal ejecuta las mismas definiciones mediante `project workflow`. Las publicaciones se realizan de una vez. Las rutas científicas de este catálogo se verifican sin importar Qt en los ejemplos de CLI.
+Workbench ejecuta archivos de definición desde **Resultados** y publica el catálogo preparado al terminar. Los siguientes puntos de entrada permiten automatizar los mismos recorridos desde Python y la terminal. Las publicaciones se realizan de una vez y los ejemplos de terminal se verifican sin importar Qt.
+
+| Tarea | Python | Terminal |
+| --- | --- | --- |
+| Abrir e inspeccionar | `session.load`, `Project.headers`, `Project.describe`, `Project.dependencies` | `project inspect --session` |
+| Validar, ejecutar o repetir | `workflow_application.WorkflowDefinition`, `validate_workflow`, `prepare_workflow`, `run_workflow` y `workflow_definition` | `project workflow --definition` o `--record`, con `--validate-only` o `--output` |
+| Comparar señales o funciones de transferencia | `comparison_application.ComparisonRequest`, `run_comparison` y `store_comparison` | `project compare --request` o `--record` |
+| Reusar expresiones y matrices CAS | `cas_numerical.run_cas_scalar` y `run_cas_matrix`, con los servicios de cálculo y publicación numéricos | `project from-cas` |
+| Reanudar una campaña | `project_campaign.prepare_campaign`, con sus métodos de publicación y recibo | `project campaign --manifest` y, para continuar desde un registro, `--resume-record` |
+| Organizar y guardar | `Project.organize`, `Project.remove_unreferenced` y `session.save` | `project organize` y `project remove` con una sesión de salida |
+| Exportar resultados | `project_reporting.build_report` y `export_report`, o los servicios del formato de señal | `project report` y `project export-signal` |
+
+Las funciones de la tabla pertenecen al paquete `signallab_pc`. Sus ejemplos, solicitudes y recibos se documentan por recorrido. Para limitar memoria o tiempo en Python, pasá un `ExecutionContext` donde la firma lo admite. [Flujos](PROJECT_WORKFLOWS.md) · [Comparación](PROJECT_COMPARISON.md) · [Campañas](PROJECT_CAMPAIGNS.md) · [CAS](CAS_NUMERICAL.md) · [Formatos](../../file-formats.md)
 
 El flujo acepta un conjunto declarado de etapas y referencias a registros. Los editores de diagramas, la hoja CAS interactiva y los controles de los gráficos corresponden al escritorio. Los motores reutilizables tienen sus propias fronteras. Su inclusión como etapa adicional requiere una solicitud reproducible y un resultado que conserve su contrato científico. [Etapas y parámetros](PROJECT_WORKFLOWS.md)
 
