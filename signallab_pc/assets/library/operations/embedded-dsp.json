@@ -24,10 +24,11 @@
       "blocks": [
         ["Estado inicial", "Usá una constante para todos los estados o una lista siguiendo el orden que indica el informe. En directa I van primero las entradas pasadas, después las salidas pasadas."],
         ["Acumulador", "Activá convertir sumas y asigná sus bits. Una lista de longitudes permite medir si las mismas operaciones desbordan con menos bits."],
-        ["Comparación", "La referencia usa los mismos estados y estructura en doble precisión. Un ciclo se confirma mediante el estado completo bajo entrada nula."]
+        ["Comparación", "La referencia original usa la entrada y los coeficientes en coma flotante. La segunda referencia usa los valores cuantizados y deja de redondear durante la ejecución. Comparalas con la salida fija para distinguir el efecto de almacenar los valores del efecto de redondear cada operación."],
+        ["Reutilización", "En Resultados quedan el filtro cuantizado, la salida y las referencias finitas. «Exportar resultado…» sobre Códigos y estados guarda las palabras exactas. La tabla CSV contiene los códigos con signo y sus patrones, y el archivo hexadecimal guarda el vector que elijas."]
       ],
       "references": [["Realización de biquads de Arm", "https://arm-software.github.io/CMSIS-DSP/latest/group__BiquadCascadeDF1.html"]],
-      "fields": {"initial": "Cada valor representa una memoria antes de la primera muestra.", "filter_sweep": "Separá hasta ocho longitudes totales por coma. Los bits fraccionarios del acumulador se mantienen."}
+      "fields": {"initial": "Cada valor representa una memoria antes de la primera muestra.", "tail": "Cantidad de ceros que se agregan al registro con el mismo reloj para observar el decaimiento o un ciclo de los estados.", "filter_sweep": "Separá hasta ocho longitudes totales por coma. Los bits fraccionarios del acumulador se mantienen."}
     },
     {
       "route": ["sampling", 5],

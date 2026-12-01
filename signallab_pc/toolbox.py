@@ -1709,6 +1709,7 @@ class ToolboxWindow(SignalLabWindow):
 
     def export_selected(self):
         from pathlib import Path
+        from .embedded_desktop import FORMATS,export_from_desktop
         records=self.visible_records;index=self.project_list.currentRow()
         if not 0<=index<len(records):return
         record=records[index]
@@ -1720,8 +1721,15 @@ class ToolboxWindow(SignalLabWindow):
             formats = 'Sistema SignalLab (*.json);;' + bundle + ';;' + report
         else:
             formats = bundle + ';;' + report
+        if self.project.describe(record['id']).get('embedded_codes'):
+            formats+=';;'+';;'.join(FORMATS)
         path,selected=QFileDialog.getSaveFileName(self,'Exportar resultado seleccionado','resultado',formats)
         if not path:return
+        if selected in FORMATS:
+            from .embedded_exchange import bundle_from_project
+            snapshot=self.project.snapshot()
+            return export_from_desktop(self,lambda context:bundle_from_project(snapshot,record['id'],context=context),
+                                       path=path,chosen=selected)
         if selected==report:
             from .project_reporting import export_report
             if Path(path).suffix.lower()!='.html':path+='.html'

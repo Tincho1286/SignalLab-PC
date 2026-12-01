@@ -290,7 +290,8 @@ class Project:
             period=data['sample_period_s'] if 'sample_period_s' in data else self.sample_period(key)
             return {'kind':'system','domain':data['domain'],'name':data['name'],
                     'advance':data.get('advance',0),'sample_period_s':period,
-                    'numerator_count':len(data['b']),'denominator_count':len(data['a'])}
+                    'numerator_count':len(data['b']),'denominator_count':len(data['a']),
+                    'sos_count':len(data['sos']) if data.get('sos') is not None else 0}
         if record['kind']=='state_space':return {'kind':'state_space','domain':'continuous' if data.get('dt') is None else 'discrete'}
         from .rf_storage import is_rf_data
         if is_rf_data(data):
@@ -310,6 +311,20 @@ class Project:
                             'status':status,'qualifiers':qualifiers}
             if data.get('operation')=='rf_flat_link':
                 return {'kind':'calculation','data_kind':'rf_flat_link','verified':verified,'status':'conditioned'}
+            if data.get('kind')=='fixed-filter':
+                roles=data.get('calculated_data')
+                signals={}
+                if isinstance(roles,dict):
+                    for role in ('output','reference','storage_reference'):
+                        entry=roles.get(role)
+                        identifier=entry.get('result_id') if isinstance(entry,dict) else None
+                        if (isinstance(identifier,str) and identifier in record['parents']
+                                and self._records[identifier]['kind']=='signal'):
+                            signals[role]=self.describe(identifier)
+                return {'kind':'calculation','data_kind':'fixed_filter','verified':verified,
+                        'status':'approximate','signals':signals,'embedded_codes':True}
+            if data.get('kind') in ('fixed-point','quantized-record'):
+                return {'kind':'calculation','embedded_codes':True,'status':'approximate'}
         expression=self.expression(key)
         info={'kind':record['kind'],'expression':expression is not None,'variable':expression.variable if expression else None,'units':expression.units if expression else ''}
         from .project_catalog import result_status

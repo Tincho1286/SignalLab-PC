@@ -5,8 +5,7 @@ from pathlib import Path
 
 from . import session
 from .cli_session import add_output_arguments,run_command
-from .embedded_exchange import EmbeddedBundle,bundle_from_calculation,bundle_from_transfer,export_embedded,import_embedded
-from .filters import Transfer
+from .embedded_exchange import EmbeddedBundle,bundle_from_project,bundle_from_transfer,export_embedded,import_embedded
 from .fixed_application import read_format
 from .input_files import read_json
 
@@ -24,19 +23,18 @@ def _execute(args,context):
             bundle=EmbeddedBundle(bundle.vectors,bundle.metadata,byte_order=args.byte_order)
     else:
         project,_=session.load(args.session,checkpoint=context.checkpoint)
-        value=project.get(args.record)
-        if isinstance(value,Transfer):
+        if project.describe(args.record)['kind']=='system':
             if args.word_format is None:
                 raise ValueError('Para cuantizar los coeficientes, indicá --word-format.')
             encoding=read_format(read_json(args.word_format,checkpoint=context.checkpoint))
             try:
-                bundle=bundle_from_transfer(value,encoding,overflow=args.overflow,byte_order=args.byte_order or 'little',
+                bundle=bundle_from_transfer(project.get(args.record),encoding,overflow=args.overflow,byte_order=args.byte_order or 'little',
                                             context=context)
             except OverflowError as exc:
                 raise ValueError(str(exc)) from exc
         else:
             if args.word_format is not None:raise ValueError('El registro ya contiene su formato exacto.')
-            bundle=bundle_from_calculation(value,byte_order=args.byte_order or 'little')
+            bundle=bundle_from_project(project,args.record,byte_order=args.byte_order or 'little',context=context)
     if args.vector:bundle=bundle.select(args.vector)
     export_embedded(args.output,bundle,context=context)
     return {'byte_order':bundle.byte_order,'vectors':[vector.header() for vector in bundle.vectors]}

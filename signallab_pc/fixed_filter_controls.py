@@ -3,19 +3,12 @@
 from PySide6.QtWidgets import QCheckBox, QComboBox, QFormLayout, QLineEdit, QWidget
 
 from .fixed_application import parse_rational
-from .fixed_filter import FilterFormats, FixedFilterRequest, MAX_WORD_BITS
+from .fixed_filter import FilterFormats, FixedFilterRequest, MAX_WORD_BITS, STRUCTURE_LABELS
 from .form_options import AdvancedOptions
 from .figure_controls import WrappedControls
 from .numeric_input import integer_field
 from .precision import Encoding
 from .validation import invalid
-
-
-STRUCTURE_LABELS = {
-    'direct_i':'Forma directa I',
-    'direct_ii':'Forma directa II',
-    'transposed_ii':'Forma directa II transpuesta',
-}
 
 
 class FixedFilterControls(QWidget):

@@ -17,12 +17,14 @@ from .operation_provenance import content_digest, encoded_digest, verify_inputs
 from .precision import Encoding, ratio_text
 from .resources import ResourceLimitError
 from .signal_semantics import require_temporal
-from .system_clock import input_metadata
+from .system_clock import input_metadata, reindex_clock
 from .system_conditions import require_causal_roc
 from .zero_state_cycle import ZeroInputCycle
 
 
-STRUCTURES = ('direct_i', 'direct_ii', 'transposed_ii')
+STRUCTURE_LABELS = {'direct_i':'Forma directa I', 'direct_ii':'Forma directa II',
+                    'transposed_ii':'Forma directa II transpuesta'}
+STRUCTURES = tuple(STRUCTURE_LABELS)
 MAX_SAMPLES = 65536
 MAX_WORD_BITS = 256
 MAX_SECTIONS = 32
@@ -270,10 +272,23 @@ class FixedFilterResult:
     storage_reference: np.ndarray
     source_hashes: tuple[str,str]
     output_hashes: tuple[str,str]
+    reference_hashes: tuple[str | None, str | None]
     _document_json: str
 
     def document(self):
         return decode_finite_json(self._document_json)
+
+
+_REFERENCE_TITLES = ('Referencia en coma flotante', 'Referencia con entradas y coeficientes cuantizados')
+
+
+def _reference_signals(output, reference, storage_reference):
+    for title, operation, values in zip(_REFERENCE_TITLES, ('fixed_float_reference', 'fixed_storage_reference'),
+                                         (reference, storage_reference), strict=True):
+        if np.isfinite(values).all():
+            yield output.copy_with(values=values, name=title, metadata={**output.metadata,'operation':operation})
+        else:
+            yield None
 
 
 def execute_filter(system: Transfer, source: Signal, request: FixedFilterRequest, *, context=None):
@@ -299,10 +314,11 @@ def execute_filter(system: Transfer, source: Signal, request: FixedFilterRequest
         if np.any(source.values.imag) or any(np.any(np.asarray(b).imag) or np.any(np.asarray(a).imag) for b,a in groups):
             raise ValueError('Esta realización exacta utiliza muestras y coeficientes reales.')
         hashes=(content_digest(system,ctx.checkpoint),content_digest(source,ctx.checkpoint))
-        clock=input_metadata(system,source)
+        metadata=input_metadata(system,source)
+        clock=reindex_clock(metadata,0,count)
         if source.origin+count-1>np.iinfo(np.int64).max:
             raise ValueError('Los ceros finales exceden el rango de índices de la señal.')
-        result=_execute(groups,system,source,sections,request,clock,ctx,hashes)
+        result=_execute(groups,system,source,sections,request,{**metadata,**clock},clock,ctx,hashes)
         verify_inputs((system,source),hashes,ctx.checkpoint)
     return result
 
@@ -328,7 +344,7 @@ def sweep_accumulator(system,source,request,widths,*,context=None):
     return tuple(results)
 
 
-def _execute(groups,system,source,sections,request,clock,context,hashes):
+def _execute(groups,system,source,sections,request,metadata,clock,context,hashes):
     machine=_Cuts(request)
     original=[]
     fixed=[]
@@ -381,13 +397,18 @@ def _execute(groups,system,source,sections,request,clock,context,hashes):
     context.checkpoint()
     reference=_reference(original,initial,signal,request,context)
     storage_reference=_reference(numeric_sections,stored_initial,input_values,request,context)
+    metadata.pop('core_provenance',None)
+    metadata.pop('calculated_formula',None)
     output=source.copy_with(values=output_values,expression='',name='Salida de punto fijo',metadata={
-        **clock,'operation':'fixed_filter','structure':request.structure,
+        **metadata,'operation':'fixed_filter','structure':request.structure,
         'amplitude_units':source.metadata.get('amplitude_units',''),
     })
     output_hashes=(content_digest(quantized_system,context.checkpoint),content_digest(output,context.checkpoint))
+    reference_hashes=tuple(content_digest(item,context.checkpoint) if item is not None else None
+                           for item in _reference_signals(output,reference,storage_reference))
     document={
         'schema':1,'kind':'fixed-filter','request':request.document(),'origin':source.origin,'clock':clock,
+        'amplitude_units':output.metadata['amplitude_units'],
         'input_codes':input_codes,'output_codes':output_codes,'coefficients':fixed_coefficients,
         'state_names':[f'S{i+1} · {name}' for i,group in enumerate(fixed) for name in group.states],
         'initial_state_codes':[int(value*state_scale) for value in stored_initial],
@@ -399,7 +420,7 @@ def _execute(groups,system,source,sections,request,clock,context,hashes):
         'system_sha256':hashes[0],'source_sha256':hashes[1],
         'quantized_system_sha256':output_hashes[0],'output_sha256':output_hashes[1],
     }
-    return FixedFilterResult(request,output,quantized_system,reference,storage_reference,hashes,output_hashes,
+    return FixedFilterResult(request,output,quantized_system,reference,storage_reference,hashes,output_hashes,reference_hashes,
                              json.dumps(document,allow_nan=False))
 
 
@@ -425,11 +446,31 @@ def store_fixed_filter(project, system, source, result, *, system_id=None, sourc
                               verification=(result.output_hashes[0],result.source_hashes[:1],ctx.checkpoint))
         output_key=staged.add(result.output,operation='Realización en punto fijo',parents=[*identifiers,system_key],tool=tool,
                               verification=(result.output_hashes[1],(*result.source_hashes,result.output_hashes[0]),ctx.checkpoint))
+        references={}
+        reference_parents=[]
+        reference_hashes=[]
+        signals=_reference_signals(result.output,result.reference,result.storage_reference)
+        for role,signal,digest in zip(('reference','storage_reference'),signals,result.reference_hashes,strict=True):
+            if (signal is None)!=(digest is None):
+                raise ValueError('La referencia temporal cambió después del cálculo.')
+            if signal is None:
+                continue
+            parents=identifiers if role=='reference' else [*identifiers,system_key]
+            hashes=result.source_hashes if role=='reference' else (*result.source_hashes,result.output_hashes[0])
+            reference_key=staged.add(signal,operation=signal.name,parents=parents,tool=tool,
+                                     verification=(digest,hashes,ctx.checkpoint))
+            references[role]=reference_key
+            reference_parents.append(reference_key)
+            reference_hashes.append(digest)
         document=result.document()
+        records={'system':system_key,'output':output_key,**references}
+        document['calculated_data']={role:{'result_id':key} for role,key in records.items()}
         report_key=staged.add(document,title='Códigos y estados de la realización',operation='Realización en punto fijo',
-                              parents=[system_key,output_key],tool=tool,
-                              verification=(encoded_digest('calculation',document,ctx.checkpoint),result.output_hashes,ctx.checkpoint))
-    return {'system_id':system_key,'signal_id':output_key,'result_id':report_key,'source_ids':identifiers}
+                              parents=[system_key,output_key,*reference_parents],tool=tool,
+                              verification=(encoded_digest('calculation',document,ctx.checkpoint),
+                                            (*result.output_hashes,*reference_hashes),ctx.checkpoint))
+    return {'system_id':system_key,'signal_id':output_key,'result_id':report_key,'source_ids':identifiers,
+            'references':references}
 
 
 def store_fixed_filter_sweep(project,system,source,results,*,system_id=None,source_id=None,context=None,tool=None,

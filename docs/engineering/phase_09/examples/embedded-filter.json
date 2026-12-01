@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "title": "Filtro RC en punto fijo y comparación con coma flotante",
+  "inputs": ["original"],
+  "steps": [
+    {"id": "analog", "operation": "design_rc", "inputs": [],
+     "parameters": {"kind": "lowpass", "resistance_ohm": 1000, "capacitance_f": 0.001}},
+    {"id": "digital", "operation": "discretize_bilinear", "inputs": ["analog"], "parameters": {"period_s": 0.5}},
+    {
+      "id": "codes",
+      "operation": "fixed_realize",
+      "inputs": ["original", "digital"],
+      "parameters": {
+        "structure": "direct_i",
+        "overflow": "saturate",
+        "initial": [],
+        "tail": 2,
+        "keep_sections": false,
+        "trace_states": true,
+        "formats": {
+          "input": {"integer_bits": 3, "fractional_bits": 3, "rounding": "nearest_even", "signed": true},
+          "coefficient": {"integer_bits": 3, "fractional_bits": 3, "rounding": "nearest_even", "signed": true},
+          "state": {"integer_bits": 3, "fractional_bits": 3, "rounding": "nearest_even", "signed": true},
+          "output": {"integer_bits": 3, "fractional_bits": 3, "rounding": "nearest_even", "signed": true},
+          "product": null,
+          "accumulator": null
+        }
+      }
+    },
+    {"id": "reference", "operation": "fixed_signal", "inputs": ["codes"], "parameters": {"role": "reference"}},
+    {"id": "output", "operation": "fixed_signal", "inputs": ["codes"], "parameters": {"role": "output"}},
+    {"id": "error", "operation": "compare", "inputs": ["reference", "output"],
+     "parameters": {"alignment": "physical"}}
+  ],
+  "outputs": ["digital", "codes", "reference", "output", "error"]
+}

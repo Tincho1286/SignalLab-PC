@@ -277,7 +277,47 @@ def link_summary(value):
     return None
 
 
+def fixed_filter_summary(document):
+    from .fixed_filter import STRUCTURE_LABELS
+    request=document['request']
+    cycle=document['cycle']
+    if cycle and cycle['nonzero_state']:
+        cycle_text=f"Ciclo confirmado de {cycle['period']} muestras con entrada nula desde n={cycle['zero_input_since']}."
+    elif cycle:
+        cycle_text='Los estados llegaron a cero con entrada nula.'
+    else:
+        cycle_text='El registro calculado no contiene una repetición de estado con entrada nula.'
+    rows=[('Estructura',STRUCTURE_LABELS[request['structure']]),('Muestras',len(document['output_codes'])),
+          ('Estados',len(document['state_names']))]
+    for name,title in (('total_error','Error total respecto del original'),
+                       ('arithmetic_error','Error de la aritmética en punto fijo')):
+        metric=document[name]
+        if metric['compared']:
+            rms=number(metric['rms_error_over_scale'])
+            rows.append((title,f"RMS/S {rms} · S = {number(metric['scale'])} · {metric['compared']} muestras"))
+        else:
+            rows.append((title,'Sin referencias finitas'))
+    sections=[Section('Realización',rows=rows,paragraphs=[cycle_text]),
+              Section('Conversión de coeficientes',paragraphs=[
+                  'La estabilidad corresponde a los polos de cada sección lineal. El ciclo se mide con los cuantizadores activos.'],
+                  rows=[(f"Sección {row['section']}",row['original_stability']+' → '+row['quantized_stability'])
+                        for row in document['linearized']['sections']])]
+    translated={'input':'Entrada','coefficient':'Coeficiente','product':'Producto','accumulator':'Acumulador',
+                'state':'Estado','output':'Salida'}
+    affected=[row for row in document['conversions'] if row['overflows']]
+    sections.append(Section('Desbordes',rows=[
+        (f"S{row['section']} · {translated[row['boundary']]} {row['label']}".rstrip(),
+         f"{row['overflows']}"+(f" · primero en n={row['first_overflow']}" if row['first_overflow'] is not None else ' · al inicializar'))
+        for row in affected],paragraphs=[] if affected else ['Ningún desborde en el registro calculado.']))
+    return Summary('Realización en punto fijo',sections)
+
+
 def calculation_summary(value):
+    if isinstance(value,dict) and value.get('kind')=='fixed-filter':
+        try:
+            return fixed_filter_summary(value)
+        except (KeyError,TypeError,ValueError):
+            pass
     if isinstance(value,dict):
         try:
             link=link_summary(value)

@@ -26,6 +26,14 @@ Con −108 dBm transmitidos y −20 dB de propagación, se espera Pr = −128 + 
 
 El recorrido guarda las redes, los presupuestos, la conversión, la realización con semilla y sus métricas. Se comprueba la cancelación antes de publicar, la incompatibilidad de un pulso más ancho y el rechazo de redes activas, dispersivas o con datos insuficientes. La repetición desde CLI debe conservar el informe y las muestras al reabrir el proyecto. [Definición](examples/rf-digital-link.json) · [Hipótesis y uso](RF_COMMUNICATIONS.md)
 
+## D · Diseño, discretización, realización y vectores
+
+El RC pasa bajos tiene R = 1000 Ω y C = 10⁻³ F, por lo que H(s) = 1/(s + 1). Para T = 0,5 s, sustituir s por 4(1 − q)/(1 + q) da H(q) = (1 + q)/(5 − 3q), con q = z⁻¹. I3Q3 y redondeo al par almacenan los coeficientes b₀ = b₁ = 1/4 y a₁ = −5/8, junto con el a₀ implícito de valor 1.
+
+La secuencia [1, −1/2, 1/4, 0] comienza en n = −2, con Fs = 2 Hz e instante inicial de 0,25 s. Se agregan dos ceros. La recurrencia calculada con fracciones da la salida exacta [1/4, 1/4, 1/8, 1/8, 1/8, 1/8] y los códigos [2, 2, 1, 1, 1, 1]. La referencia original se obtiene con la recurrencia y[n] = (x[n] + x[n−1])/5 + 3y[n−1]/5. Se exige coincidencia exacta para los códigos y un error absoluto ≤2×10⁻¹⁶ para los coeficientes, la salida de referencia, el máximo de las diferencias y su RMS. Un reloj distinto y una cola que supere la resolución temporal deben rechazarse.
+
+La verificación compara el recorrido de Python con el resultado guardado, comprueba el selector y la exportación CSV del escritorio y reimporta el binario generado por CLI sin Qt. Las referencias pueden reutilizarse después de incorporar el flujo en otro proyecto. [Definición](examples/embedded-filter.json) · [Uso y formatos](EMBEDDED_WORKFLOW.md)
+
 ## F · CAS, cálculo numérico y retorno al CAS
 
 Se simplifica `sqrt(x^2)` con el supuesto `x > 0` en el CAS. La expresión resultante se integra numéricamente sobre [1, 2]. La primitiva independiente es `x²/2` y el resultado esperado es 1.5, con error absoluto ≤2×10⁻¹⁴. Una solicitud que incluya valores negativos debe rechazarse antes de calcular. El resultado vuelve al CAS con su origen aproximado y el proyecto conserva los vínculos a la expresión y su condición.

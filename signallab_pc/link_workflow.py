@@ -49,7 +49,7 @@ def parameters(operation, options):
     return {'specification': spec.document()}
 
 
-def accepts_source(operation, info, position):
+def accepts_source(operation, info, position, _options=None):
     kind = info.get('data_kind')
     if operation in (RF_FLAT_LINK, 'rf_cascade'):
         return kind == 'rf_network' and info.get('ports') == 2 and info.get('verified') is True

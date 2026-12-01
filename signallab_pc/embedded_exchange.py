@@ -168,9 +168,26 @@ def bundle_from_calculation(document,*,byte_order='little'):
         codes=tuple(document[name])
         if codes:vectors.append(CodeVector(name,formats['state'],codes,'section order, then state_names'))
     return EmbeddedBundle(tuple(vectors),{'operation':kind,'origin':document['origin'],'clock':document['clock'],
+                          **({'amplitude_units':document['amplitude_units']} if document.get('amplitude_units') else {}),
                           'request':request,'a0_implicit':1,'state_names':document['state_names'],
                           'system_sha256':document['system_sha256'],'source_sha256':document['source_sha256']},
                           byte_order=byte_order)
+
+
+def bundle_from_project(project,identifier,*,byte_order='little',context=None):
+    """Export exact words from a snapshot, checking provenance when present."""
+    ctx=context if context is not None else ExecutionContext()
+    snapshot=project.snapshot()
+    record=snapshot._records.get(identifier)
+    if (record is None or record['kind']!='calculation'
+            or record['data'].get('kind') not in ('fixed-filter','fixed-point','quantized-record')):
+        raise ValueError('Elegí un resultado guardado con palabras de punto fijo.')
+    if 'verified_provenance' in record:
+        snapshot._verify_record(record,ctx.checkpoint,{})
+    # Read the internally owned payload without copying the state trace.
+    bundle=bundle_from_calculation(record['data'],byte_order=byte_order)
+    ctx.checkpoint()
+    return bundle
 
 
 def bundle_from_transfer(system,encoding,*,overflow='saturate',byte_order='little',context=None):

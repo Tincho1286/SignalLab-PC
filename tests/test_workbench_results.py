@@ -157,6 +157,45 @@ class WorkbenchResultContracts(DesktopSessionFixture):
         self.assertEqual(window.project.dependencies()[outputs['unmatched']['result_id']],(network,))
         self.assertEqual(window.project.dependencies()[outputs['budget']['result_id']],(outputs['combined']['result_id'],))
 
+    def test_embedded_workflow_exports_from_the_saved_result_actions(self):
+        from PySide6.QtWidgets import QComboBox, QDialog, QFileDialog
+        from signallab_pc.embedded_exchange import import_embedded
+        from test_project_embedded_workflow import DEFINITION, embedded_input
+
+        window=self.window()
+        source=embedded_input(window.project)
+        wrong=window.project.add(Signal([1,2],domain='frequency'))
+
+        def choose(dialog):
+            select,=dialog.findChildren(QComboBox)
+            self.assertEqual(select.findData(wrong),-1)
+            select.setCurrentIndex(select.findData(source))
+            return QDialog.DialogCode.Accepted
+
+        menu=next(item.menu() for item in window.menuBar().actions() if item.text()=='Resultados')
+        run=next(action for action in menu.actions() if action.text()=='Ejecutar flujo…')
+        immediate=lambda _label,work,accept:accept(work())
+        with (patch.object(QFileDialog,'getOpenFileName',return_value=(str(DEFINITION),'')),
+              patch.object(QDialog,'exec',choose),patch.object(window,'_run_view_operation',side_effect=immediate)):
+            run.trigger()
+        stored=window.project.get(window.result_browser.active_record['id'])
+        key=stored['calculated_data']['records']['codes']['result_id']
+        window.focus_result(key)
+        self.assertIn('Error total respecto del original',window.project_details.toPlainText())
+        formats=[]
+
+        def save_dialog(_owner,_title,_name,choices):
+            formats.extend(choices.split(';;'))
+            return str(self.path/'vectors'),'Tabla de palabras (*.csv)'
+
+        with (patch.object(QFileDialog,'getSaveFileName',side_effect=save_dialog),
+              patch.object(window,'_run_view_operation',side_effect=immediate)):
+            window.export_selection_button.click()
+        self.assertIn('Binario SignalLab (*.bin)',formats)
+        data=import_embedded(self.path/'vectors.csv')
+        self.assertEqual(data.select('output').vectors[0].codes,(2,2,1,1,1,1))
+        self.assertEqual(data.metadata['clock']['time_start_s'],.25)
+
     def test_transform_documents_offer_their_own_numeric_inverse_and_context_help(self):
         from signallab_pc.tool_catalog import locate
 

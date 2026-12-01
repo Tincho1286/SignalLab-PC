@@ -8,14 +8,13 @@ import re
 from sys import float_info
 from types import MappingProxyType
 
-from . import __version__
+from . import __version__, embedded_workflow, link_workflow
 from .comparison_application import ComparisonRequest, run_comparison, store_comparison
 from .dft_application import DFTRequest, calculate_dft, store_dft
 from .dsp_application import (FIRDesignRequest, FIRRequest, IDFTRequest, apply_fir, calculate_idft,
                               design_fir, stage_signal, store_fir_design)
 from .execution import ExecutionContext
 from .fourier_phase import DFT_REFERENCES
-from . import link_workflow
 from .operation_provenance import encoded_digest, settings_digest
 from .operations import finite_measures
 from .project import Project
@@ -24,11 +23,12 @@ from .project import Project
 MAX_STEPS = 24
 MAX_DOCUMENT_BYTES = 128 * 1024
 _LABEL = re.compile(r'[a-zA-Z][a-zA-Z0-9_]{0,47}')
+_ADAPTERS = {operation:adapter for adapter in (link_workflow,embedded_workflow) for operation in adapter.ARITIES}
 _ARITY = {'dft':(1,), 'idft':(1,), 'compare':(2,), 'design_fir':(0,), 'apply_fir':(2,), 'measure':(1,),
-          **link_workflow.ARITIES}
+          **link_workflow.ARITIES, **embedded_workflow.ARITIES}
 _NAMES = {'dft':'DFT','idft':'DFT inversa','compare':'Comparar resultados',
           'design_fir':'Diseño FIR','apply_fir':'Filtrado FIR','measure':'Energía, potencia y RMS',
-          **link_workflow.NAMES}
+          **link_workflow.NAMES, **embedded_workflow.NAMES}
 
 
 def _labels(values, *, minimum=1):
@@ -40,8 +40,8 @@ def _labels(values, *, minimum=1):
 def _parameters(operation, sources, options):
     if not isinstance(options,dict):
         raise ValueError('Los parámetros de la etapa deben ser un objeto JSON.')
-    if operation in link_workflow.ARITIES:
-        return link_workflow.parameters(operation,options)
+    if operation in _ADAPTERS:
+        return _ADAPTERS[operation].parameters(operation,options)
     if operation=='compare':
         if not options.keys()<={'alignment','start','stop','count'}:
             raise ValueError('La etapa de comparación contiene parámetros desconocidos.')
@@ -151,12 +151,13 @@ class WorkflowDefinition:
 
     def accepts_input(self, label, info):
         return label in self.inputs and all(
-            _accepts_source(step.operation,info,step.sources.index(label)) for step in self.steps if label in step.sources)
+            _accepts_source(step.operation,info,step.sources.index(label),step.options)
+            for step in self.steps if label in step.sources)
 
 
-def _accepts_source(operation, info, position):
-    if operation in link_workflow.ARITIES:
-        return link_workflow.accepts_source(operation,info,position)
+def _accepts_source(operation, info, position, options=None):
+    if operation in _ADAPTERS:
+        return _ADAPTERS[operation].accepts_source(operation,info,position,options)
     if operation=='apply_fir' and position==1:
         return info['kind']=='system' and info.get('domain')=='digital' and not info.get('advance')
     if operation in ('dft','apply_fir','measure'):
@@ -217,8 +218,8 @@ def _plan(project, definition, bindings):
     plan=[]
     for step in definition.steps:
         try:
-            if step.operation in link_workflow.ARITIES:
-                info,storage,decoded=link_workflow.plan_step(
+            if step.operation in _ADAPTERS:
+                info,storage,decoded=_ADAPTERS[step.operation].plan_step(
                     step.operation,step.options,[descriptions[name] for name in step.sources])
             else:
                 info,storage=_check_step(step,descriptions)
@@ -236,8 +237,8 @@ def _plan(project, definition, bindings):
 
 
 def _run_step(project, step, keys, context):
-    if step.operation in link_workflow.ARITIES:
-        return link_workflow.run_step(project,step.operation,step.options,keys,context)
+    if step.operation in _ADAPTERS:
+        return _ADAPTERS[step.operation].run_step(project,step.operation,step.options,keys,context)
     if step.operation=='compare':
         request=ComparisonRequest(*keys,**step.options)
         return (store_comparison(project,run_comparison(project,request,context=context),context=context),)

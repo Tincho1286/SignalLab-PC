@@ -1,0 +1,163 @@
+from fractions import Fraction
+import json
+import math
+from pathlib import Path
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+from threading import Event
+import unittest
+
+import numpy as np
+
+from signallab_pc import session
+from signallab_pc.embedded_exchange import bundle_from_project, import_embedded
+from signallab_pc.execution import ExecutionContext
+from signallab_pc.filters import Transfer
+from signallab_pc.fixed_filter import FilterFormats, FixedFilterRequest, execute_filter, store_fixed_filter
+from signallab_pc.jobs import OperationCancelled
+from signallab_pc.model import Signal
+from signallab_pc.precision import Encoding
+from signallab_pc.project import Project
+from signallab_pc.workflow_application import WorkflowDefinition, run_workflow, workflow_definition
+
+
+DEFINITION = Path(__file__).resolve().parents[1] / 'docs/engineering/phase_09/examples/embedded-filter.json'
+
+
+def embedded_input(project, *, rate=2):
+    return project.add(Signal([1, -.5, .25, 0], origin=-2, units='n', name='Entrada de referencia',
+                              metadata={'sample_rate_hz': rate, 'time_start_s': .25, 'amplitude_units': 'V'}))
+
+
+def embedded_definition():
+    return WorkflowDefinition(json.loads(DEFINITION.read_text(encoding='utf-8')))
+
+
+def reference_samples(b, pole, *, quantize):
+    """Independent first-order recurrence over rational coefficients and samples."""
+    x = (Fraction(0), Fraction(1), -Fraction(1, 2), Fraction(1, 4), Fraction(0), Fraction(0), Fraction(0))
+    y = [Fraction(0)]
+    for previous, current in zip(x[:-1], x[1:], strict=True):
+        value = b * (current + previous) + pole * y[-1]
+        y.append(Fraction(round(8 * value), 8) if quantize else value)
+    return y[1:]
+
+
+class ProjectEmbeddedWorkflowTests(unittest.TestCase):
+    def test_rc_discretization_quantization_temporal_comparison_and_exact_codes(self):
+        project = Project()
+        key = embedded_input(project)
+        result = run_workflow(project, embedded_definition(), {'original': key})
+        digital, fixed, reference, output, comparison = (result.outputs[label] for label in (
+            'digital', 'codes', 'reference', 'output', 'error'))
+        coefficients = project.get(digital)
+        np.testing.assert_allclose(coefficients.b, [1/5, 1/5], rtol=0, atol=2e-16)
+        np.testing.assert_allclose(coefficients.a, [1, -3/5], rtol=0, atol=2e-16)
+        self.assertEqual(coefficients.sample_period_s, .5)
+        y_fixed = reference_samples(Fraction(1, 4), Fraction(5, 8), quantize=True)
+        y_float = reference_samples(Fraction(1, 5), Fraction(3, 5), quantize=False)
+        np.testing.assert_array_equal(project.get(output).values, list(map(float, y_fixed)))
+        np.testing.assert_allclose(project.get(reference).values, list(map(float, y_float)), rtol=0, atol=2e-16)
+        differences = [x-y for x, y in zip(y_fixed, y_float, strict=True)]
+        metrics = project.get(comparison)['metrics']
+        self.assertEqual(metrics['count'], 6)
+        self.assertAlmostEqual(metrics['absolute_max'], float(max(map(abs, differences))), delta=2e-16)
+        self.assertAlmostEqual(metrics['rms'], math.sqrt(float(sum(x*x for x in differences)/6)), delta=2e-16)
+        report = project.get(fixed)
+        self.assertEqual(report['coefficients'], [{'b_codes': [2, 2], 'a_codes': [-5], 'a0_implicit': 1}])
+        self.assertEqual(report['output_codes'], [int(x*8) for x in y_fixed])
+        self.assertEqual(report['cycle']['period'], 1)
+        self.assertEqual(report['origin'], -2)
+        self.assertEqual(report['clock']['time_start_s'], .25)
+        self.assertEqual(report['clock']['sample_rate_hz'], 2)
+        self.assertEqual(report['amplitude_units'], 'V')
+        self.assertEqual(project.get(reference).metadata['amplitude_units'], 'V')
+        self.assertEqual(project.dependencies()[comparison], (reference, output))
+        self.assertIn(digital, project.dependencies()[output])
+
+    def test_reopen_and_incorporate_preserve_exportable_words_and_role_selection(self):
+        project = Project()
+        key = embedded_input(project)
+        result = run_workflow(project, embedded_definition(), {'original': key})
+        expected = bundle_from_project(project, result.outputs['codes'], byte_order='big')
+        with TemporaryDirectory() as folder:
+            source, destination = (Path(folder) / name for name in ('embedded.slproj', 'vectors.bin'))
+            session.save(source, project, session.empty_workspace())
+            command = ("import sys; from signallab_pc.__main__ import main; result=main(sys.argv[1:]); "
+                       "assert not any(name.startswith(('PySide6','PyQt')) for name in sys.modules); "
+                       "raise SystemExit(result)")
+            run = subprocess.run([sys.executable, '-X', 'utf8', '-c', command, 'embedded', '--session', str(source),
+                                  '--record', result.outputs['codes'], '--byte-order', 'big', '--output', str(destination)],
+                                 capture_output=True, text=True, encoding='utf-8', timeout=35)
+            self.assertEqual(run.returncode, 0, run.stderr)
+            imported = import_embedded(destination)
+            reopened, _ = session.load(source)
+        self.assertEqual(imported.document(), expected.document())
+        self.assertEqual(imported.select('input').vectors[0].codes, (8, -4, 2, 0, 0, 0))
+        self.assertEqual(imported.metadata['amplitude_units'], 'V')
+        adopted = Project()
+        mapping = adopted.incorporate(reopened, root=result.result_id)
+        adopted = Project.from_document(adopted.document())
+        definition, bindings = workflow_definition(adopted, mapping[result.result_id])
+        again = run_workflow(adopted, definition, bindings)
+        self.assertEqual(bundle_from_project(adopted, again.outputs['codes'], byte_order='big').document(),
+                         expected.document())
+        isolated = {'schema': 1, 'title': 'Reutilizar una referencia', 'inputs': ['run'], 'steps': [
+            {'id': 'reference', 'operation': 'fixed_signal', 'inputs': ['run'],
+             'parameters': {'role': 'storage_reference'}}], 'outputs': ['reference']}
+        isolated = WorkflowDefinition(isolated)
+        links = {'run': mapping[result.outputs['codes']]}
+        self.assertTrue(isolated.accepts_input('run', adopted.describe(links['run'])))
+        reference = run_workflow(adopted, isolated, links).outputs['reference']
+        expected_float = reference_samples(Fraction(1, 4), Fraction(5, 8), quantize=False)
+        np.testing.assert_allclose(adopted.get(reference).values, list(map(float, expected_float)), atol=2e-16)
+
+    def test_wrong_clock_and_cancellation_after_realization_keep_previous_catalog(self):
+        project = Project()
+        wrong = embedded_input(project, rate=4)
+        correct = embedded_input(project)
+        definition = embedded_definition()
+        before = project.headers()
+        with self.assertRaisesRegex(ValueError, 'Etapa codes.*período T'):
+            run_workflow(project, definition, {'original': wrong})
+        self.assertEqual(project.headers(), before)
+        stop = Event()
+
+        def cancel_at_first_extraction(progress):
+            if progress >= 64:
+                stop.set()
+
+        with self.assertRaises(OperationCancelled):
+            run_workflow(project, definition, {'original': correct},
+                         context=ExecutionContext(cancel=stop, progress=cancel_at_first_extraction))
+        self.assertEqual(project.headers(), before)
+
+    def test_changed_reference_is_rejected_and_nonfinite_reference_remains_a_diagnostic(self):
+        project = Project()
+        profile = Encoding('fixed', 3, 3)
+        request = FixedFilterRequest(FilterFormats(profile,profile,profile,profile))
+        system, source = Transfer([.25, .25],[1, -.5]), Signal([1,0,0])
+        result = execute_filter(system, source, request)
+        result.reference[0] = 3
+        with self.assertRaisesRegex(ValueError, 'cambió'):
+            store_fixed_filter(project,system,source,result)
+        self.assertEqual(project.headers(), [])
+        system, source = Transfer([1e308],[1]), Signal([8,8,8])
+        result = execute_filter(system, source, request)
+        stored = store_fixed_filter(project, system, source, result)
+        self.assertNotIn('reference', stored['references'])
+        self.assertIn('storage_reference', stored['references'])
+        self.assertEqual(project.get(stored['result_id'])['total_error']['compared'], 0)
+        self.assertTrue(bundle_from_project(project, stored['result_id']).select('output').vectors[0].codes)
+
+    def test_tail_must_fit_the_physical_clock_even_when_the_input_is_one_sample(self):
+        from dataclasses import replace
+
+        profile = Encoding('fixed', 3, 3)
+        request = FixedFilterRequest(FilterFormats(profile,profile,profile,profile))
+        system = Transfer([1],[1],sample_period_s=1)
+        source = Signal([1],metadata={'time_start_s': float(2**53), 'sample_rate_hz': 1})
+        self.assertEqual(execute_filter(system,source,request).output.values.size, 1)
+        with self.assertRaisesRegex(ValueError, 'resolución'):
+            execute_filter(system,source,replace(request,tail=1))

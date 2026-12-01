@@ -31,3 +31,7 @@ La conversión valida la expresión o matriz en el proceso simbólico aislado. L
 ## D-09-08 · Vincular RF a banda base mediante potencia y densidad de ruido
 
 La síntesis y cascada usan la frontera RF existente. La conexión a la carga usa la misma aritmética de adaptación del laboratorio. El flujo conserva el plano de potencia de entrada al receptor, las impedancias, la banda y la desviación compleja observada. A partir de ese plano, convierte potencia y densidad de ruido a Eb/N₀ mediante la tasa bruta declarada. El canal digital normalizado recibe ese cociente y la procedencia del presupuesto. La comparación de calidad exige igualdad científica de la carga útil y la medición. El proyecto registra la adaptación, el presupuesto, la calibración, el canal y los experimentos en la misma transacción. [Condiciones y ejemplo](RF_COMMUNICATIONS.md)
+
+## D-09-09 · Preservar la realización y sus referencias como registros distintos
+
+La discretización entrega el mismo H(z) que obtiene el motor bilineal y conserva la sustitución aplicada. La realización existente entrega las palabras exactas y las dos referencias temporales. Las referencias finitas se guardan en el mismo eje de la salida con las huellas de las entradas y del cálculo. Así se pueden reutilizar desde el flujo y el catálogo sin reconstruir la simulación. La exportación toma las palabras verificadas del registro de la realización y conserva la referencia al reloj efectivo de la ejecución. [Recorrido de DSP embebido](EMBEDDED_WORKFLOW.md)
