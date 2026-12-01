@@ -12,6 +12,7 @@ from check_quality_gate_08 import evaluate as evaluate_phase_eight
 
 BASELINE = {'windows-2022': (90.62, 78.66), 'ubuntu-22.04': (90.58, 78.65)}
 DESKTOP_BASELINE = Path(__file__).resolve().parents[1] / 'docs/engineering/phase_09/desktop-baseline-2.6.3.json'
+DEPENDENCY_LOCK = Path(__file__).resolve().parents[1] / 'requirements-lock.txt'
 PROJECT_BITS = (512, 4096)
 CAMPAIGN_SAMPLES = (1024, 4096)
 CAMPAIGN_REPLICAS = (32, 128)
@@ -195,6 +196,31 @@ def qualified_portable(smoke, bundle, platform, version):
     )
 
 
+def qualified_qt_wheels(inventory, platform):
+    """Bind the packaged QtCore and Shiboken bytes to the official locked wheels."""
+    windows = platform == 'windows-2022'
+    suffix = 'win_amd64.whl' if windows else 'manylinux_2_34_x86_64.whl'
+    binaries = {'PySide6_Essentials': 'qt6core.dll' if windows else 'libqt6core.so.6',
+                'shiboken6': 'shiboken.pyd' if windows else 'shiboken.abi3.so'}
+    expected = {}
+    for line in DEPENDENCY_LOCK.read_text(encoding='utf-8').splitlines():
+        name, _, reference = line.partition(' @ ')
+        url, _, sha = reference.partition('#sha256=')
+        checksum = sha.partition(' ; ')[0]
+        if name in binaries and url.startswith('https://files.pythonhosted.org/packages/') and url.endswith(suffix):
+            if re.fullmatch(r'[0-9a-f]{64}', checksum):
+                expected[name] = (url, checksum)
+    if set(expected) != set(binaries):
+        return False
+    entries = inventory.get('native_files', [])
+    for package, binary in binaries.items():
+        matches = [origin for row in entries if row['path'].replace('\\', '/').rsplit('/', 1)[-1].lower() == binary
+                   for origin in row['sources'] if origin.get('package') == package and origin.get('source') == 'PyPI']
+        if len(matches) != 1 or (matches[0].get('wheel_url'), matches[0].get('wheel_sha256')) != expected[package]:
+            return False
+    return True
+
+
 def _qualified_trial(trial, scale):
     return (trial.get('scale') == scale and trial.get('verified') is True and trial.get('headless') is True
             and _bounded(trial.get('elapsed_seconds'), PROFILE_SECONDS)
@@ -260,6 +286,7 @@ def evaluate(folder, candidate, version):
         science = assess_suite(read(folders, 'integral-checks.json') or {})
         coverage = assess_coverage(read(folders, 'coverage.json') or {}, platform)
         package = read(folders, 'packaged-smoke.json') or {}
+        native = read(folders, 'native-inventory.json') or {}
         resources = read(folders, 'integrated-platform-performance.json') or {}
         inherited = previous['platforms'][platform]
         bundle = inherited['candidate_bundle'] or {}
@@ -267,6 +294,7 @@ def evaluate(folder, candidate, version):
         checks = {
             'cumulative_phase_08': all(inherited['checks'].values()),
             'packaged_workflows_and_exchange': qualified_portable(package, bundle, platform, version),
+            'phase_09_official_qt_wheel_origins': qualified_qt_wheels(native, platform),
             'phase_09_desktop_comparison': len(desktop) == 11,
             **science.pop('checks'),
             **coverage.pop('checks'),

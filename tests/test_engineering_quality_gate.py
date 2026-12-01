@@ -11,6 +11,28 @@ from tools.check_workflows import supervise
 
 
 class QualityGateTests(unittest.TestCase):
+    def test_qt_gate_requires_both_pinned_wheels_for_the_same_platform(self):
+        from tools.check_quality_gate_09 import DEPENDENCY_LOCK, qualified_qt_wheels
+
+        lock = DEPENDENCY_LOCK.read_text(encoding='utf-8')
+        for platform, suffix, binaries in (
+            ('windows-2022', 'win_amd64.whl', ('PySide6\\Qt6Core.dll', 'shiboken6\\Shiboken.pyd')),
+            ('ubuntu-22.04', 'manylinux_2_34_x86_64.whl',
+             ('PySide6/Qt/lib/libQt6Core.so.6', 'shiboken6/Shiboken.abi3.so')),
+        ):
+            with self.subTest(platform=platform):
+                rows = []
+                for name, binary in zip(('PySide6_Essentials', 'shiboken6'), binaries, strict=True):
+                    line = next(row for row in lock.splitlines() if row.startswith(name+' @ ') and suffix in row)
+                    reference = line.split(' @ ', 1)[1].split(' ; ', 1)[0]
+                    url, checksum = reference.split('#sha256=')
+                    rows.append({'path': binary, 'sources': [{'source': 'PyPI', 'package': name,
+                                                             'wheel_url': url, 'wheel_sha256': checksum}]})
+                self.assertTrue(qualified_qt_wheels({'native_files': rows}, platform))
+                self.assertFalse(qualified_qt_wheels({'native_files': rows[:1]}, platform))
+                rows[-1]['sources'][0]['wheel_sha256'] = '0'*64
+                self.assertFalse(qualified_qt_wheels({'native_files': rows}, platform))
+
     def test_missing_platform_artifacts_and_inconsistent_candidate_are_distinct(self):
         with tempfile.TemporaryDirectory() as directory:
             folder = Path(directory)
