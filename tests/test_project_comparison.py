@@ -20,6 +20,26 @@ from signallab_pc.project import Project
 
 
 class ProjectComparisonTests(unittest.TestCase):
+    def test_physical_comparison_keeps_common_decimal_times_at_different_sample_rates(self):
+        project = Project()
+        metadata = {'amplitude_units': 'V', 'sample_rate_hz': 10, 'time_start_s': 0.0}
+        first = project.add(Signal(np.arange(14), -6, metadata=metadata))
+        slower_clock = dict(metadata, sample_rate_hz=5, time_start_s=.1)
+        samples = [1, 6, 5, 7, 9, 11, 13]
+        second = project.add(Signal(samples, 50, metadata=slower_clock))
+        different = project.add(Signal(samples, 50, metadata=dict(slower_clock, time_start_s=.1001)))
+
+        for left, right, error in ((first, second, 3), (second, first, -3)):
+            result = run_comparison(project, ComparisonRequest(left, right, alignment='physical'))
+            np.testing.assert_allclose(result.data['trace']['coordinates'], [.1, .3, .5, .7, .9, 1.1, 1.3],
+                                       rtol=0, atol=3e-16)
+            np.testing.assert_array_equal(result.data['trace']['error'], [0, error, 0, 0, 0, 0, 0])
+            self.assertAlmostEqual(result.document['metrics']['rms'], 3 / np.sqrt(7))
+
+        shifted = run_comparison(project, ComparisonRequest(first, different, alignment='physical'))
+        self.assertEqual(shifted.document['metrics']['count'], 0)
+        self.assertIsNone(shifted.document['metrics']['rms'])
+
     def test_saved_comparison_replays_after_binary_roundtrip_and_import(self):
         project=Project()
         left=project.add(Signal([0,1+2j,3],-2,metadata={'amplitude_units':'V'}))

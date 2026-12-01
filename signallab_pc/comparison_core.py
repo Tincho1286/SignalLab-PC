@@ -82,7 +82,25 @@ def physical_axis(source):
     if rate is None or start is None:raise ValueError('Para comparar en segundos, ambas entradas deben registrar Fs y el instante de la primera muestra.')
     rate=positive_finite(rate,'Fs registrada')
     validate_clock_resolution(start,rate,source.values.size)
-    return float(start)+np.arange(source.values.size,dtype=float)/rate
+    return float(start)+(1/rate)*np.arange(source.values.size,dtype=float)
+
+
+def _common_physical_samples(first, second):
+    """Match independently rounded clock coordinates without resampling either record."""
+    left, right = physical_axis(first), physical_axis(second)
+    upper = np.searchsorted(right, left).clip(0, right.size - 1)
+    lower = np.maximum(upper - 1, 0)
+    with np.errstate(over='ignore'):
+        nearest = np.where(abs(left - right[lower]) <= abs(left - right[upper]), lower, upper)
+        difference = abs(left - right[nearest])
+    start_scale = max(abs(left[0]), abs(right[0]))
+    scale = np.maximum(np.maximum(abs(left), abs(right[nearest])), start_scale)
+    # Include roundoff in the start and accumulated time. The cap keeps
+    # the acceptance windows smaller than the spacing of the faster grid.
+    quantum = np.maximum(scale - np.nextafter(scale, 0.), math.ulp(0.))
+    limit = .25 / max(float(first.metadata['sample_rate_hz']), float(second.metadata['sample_rate_hz']))
+    indices = np.flatnonzero(difference <= np.minimum(2 * quantum, limit))
+    return left[indices], indices, nearest[indices]
 
 
 def compare(a,b,start=0.,stop=np.pi,count=2001,*,alignment='index'):
@@ -102,8 +120,11 @@ def compare(a,b,start=0.,stop=np.pi,count=2001,*,alignment='index'):
             low=max(a.origin,b.origin);high=min(a.origin+a.values.size-1,b.origin+b.values.size-1)
             n=max(0,int(high-low+1));coordinates=np.arange(n,dtype=np.int64)+low;one=a.values[low-a.origin:low-a.origin+n];two=b.values[low-b.origin:low-b.origin+n]
         else:
-            axes=(physical_axis(a),physical_axis(b)) if alignment=='physical' else (a.axis,b.axis)
-            coordinates,i,j=np.intersect1d(*axes,assume_unique=False,return_indices=True);one=a.values[i];two=b.values[j]
+            if alignment == 'physical':
+                coordinates, i, j = _common_physical_samples(a, b)
+            else:
+                coordinates, i, j = np.intersect1d(a.axis, b.axis, return_indices=True)
+            one, two = a.values[i], b.values[j]
         metrics=errors(one,two)
         from .comparison_trace import capture
         unit='s' if alignment=='physical' else a.units
@@ -124,7 +145,10 @@ def compare(a,b,start=0.,stop=np.pi,count=2001,*,alignment='index'):
                           'first_differences':[[t,[float(u.real),float(u.imag)],[float(v.real),float(v.imag)]]
                                                for t,u,v in islice((item for item in zip(positions,weights_a,weights_b)
                                                                     if item[1]!=item[2]),12)]}
-        return {'trace':trace,'impulse_trace':impulse_trace,'metrics':metrics,'signals':(a,b),'alignment':alignment,'clock_note':clock_note,'impulses':impulses,'scope':'Se comparan sólo coordenadas almacenadas exactamente coincidentes. Se conservan origen, amplitud y fase; no se interpola, desplaza ni rellena con ceros. Una ausencia de puntos comunes no significa igualdad.','units':a.units,'domain':a.domain}
+        match_rule = ('Los instantes físicos comunes se emparejan con una tolerancia de redondeo acotada.'
+                      if alignment == 'physical' else 'Se comparan sólo coordenadas almacenadas exactamente coincidentes.')
+        scope = match_rule + ' Se conservan las muestras originales, su amplitud y fase. Una ausencia de puntos comunes no significa igualdad.'
+        return {'trace':trace,'impulse_trace':impulse_trace,'metrics':metrics,'signals':(a,b),'alignment':alignment,'clock_note':clock_note,'impulses':impulses,'scope':scope,'units':a.units,'domain':a.domain}
     from .frequency_analysis import frequency_grid
     from .system_conditions import record
     w=frequency_grid(start,stop,count);one=a.response(w);two=b.response(w)

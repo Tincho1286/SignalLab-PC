@@ -53,6 +53,7 @@ TEST_REQUIREMENTS = {
     'I · Paridad de interfaces': (
         'test_workbench_results.WorkbenchResultContracts.test_state_feedback_workflow_matches_python_and_headless_cli',
         'test_project_comparison.ProjectComparisonTests.test_project_cli_replays_the_python_calculation_without_qt',
+        'test_project_comparison.ProjectComparisonTests.test_physical_comparison_keeps_common_decimal_times_at_different_sample_rates',
     ),
     'J · Recuperación': (
         'test_project_campaign.ProjectCampaignTests.test_registered_monte_carlo_resumes_only_missing_replicas_and_reopens',

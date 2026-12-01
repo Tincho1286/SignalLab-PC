@@ -8,6 +8,8 @@
 
 El primer recorrido conserva el comparador de señales y transferencias y separa su presentación. Las coincidencias se leen sobre coordenadas explícitas, con el modo por índices y el modo por reloj físico disponibles en el caso discreto. La compatibilidad se comprueba en el catálogo y nuevamente al calcular. La fase, las unidades de amplitud, el significado de una densidad y la normalización intervienen en esa decisión. Los parámetros del informe quedan asociados a las entradas, de forma que Python, CLI y escritorio puedan reconstruir el mismo cálculo.
 
+El cotejo por reloj físico admite el error de representación de la rejilla en doble precisión. La tolerancia tiene un tope de un cuarto del período de muestreo más corto y cada par utiliza las muestras originales. Los relojes pueden tener tasas distintas y compartir sólo algunos instantes. La regresión contrasta dos rejillas decimales de 5 y 10 Hz y comprueba que un desfase de 100 µs deje ambas rejillas sin pares comunes.
+
 ## D-09-03 · Incorporar etapas de flujo como una sola transacción
 
 La definición secuencial depende de nombres y almacena por separado la asignación a registros del proyecto. Un catálogo privado comparte las entradas anteriores y acumula las nuevas etapas. El commit verifica las referencias externas al lote y conserva las altas concurrentes. El escritorio prepara en segundo plano y confirma en el hilo de la interfaz para que cancelar antes de la entrega descarte el lote completo. Se reutilizan la DFT, la inversa y el comparador científico. [Esquema y reproducción](PROJECT_WORKFLOWS.md)
