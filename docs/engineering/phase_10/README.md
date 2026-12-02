@@ -4,6 +4,7 @@ Objetivo: **SignalLab Engineering 2.8.0 Preview**. La fase conecta los modelos c
 
 - [Auditoría y línea base](AUDIT_AND_BASELINE.md)
 - [Arquitectura, contratos y recursos](EXPERIMENTAL_CONTRACTS.md)
+- [Generación, edición, mediciones y CLI](GENERATION_AND_MEASUREMENTS.md)
 - [Requisitos y plan de calificación](PLAN_AND_VALIDATION.md)
 
 La publicación se realizará desde `develop` cuando apruebe la calificación acumulativa. `main` y la LTS 2.0.0 se conservan sin cambios. Las pruebas físicas se registrarán separadamente, sin extrapolar las simulaciones a equipos reales. El cierre y la incorporación a `main` requieren la revisión posterior del propietario.
