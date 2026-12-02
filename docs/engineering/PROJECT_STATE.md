@@ -2,19 +2,11 @@
 
 ## Estado vigente
 
-**Fase 08** quedó cerrada e integrada en `main`. El merge `d347e89` incorpora 2.6.3 Preview y aprobó los controles posteriores en Windows y Linux. Stable/LTS conserva 2.0.0. [Cierre](phase_08/PHASE_08_INTEGRATION.md) · [Calificación de 2.6.3](phase_08/QUALIFICATION_2.6.3.md)
-
-**Fase 09** publicó 2.7.0 Preview desde `develop` tras aprobar la matriz acumulativa de Windows y Linux. La entrega espera la aceptación funcional del propietario. [Calificación](phase_09/QUALIFICATION.md) · [Descargas](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.7.0)
-
-**Fase 09B** publicó 2.7.1 Preview desde `develop` con el candidato `cfa0b03`. La entrega incorpora el constructor de flujos, búsqueda por campos, esquemas de ayuda y cursores científicos. Windows y Linux aprobaron la matriz acumulativa. Sigue la aceptación funcional del propietario. [Calificación y verificación pública](phase_09/QUALIFICATION_2.7.1.md) · [Guía de aceptación](phase_09/ACCEPTANCE_09B.md)
-
-**Fase 09B** publicó 2.7.2 Preview desde `develop` con el candidato `e795446`. La entrega incorpora los recorridos por herramienta y abre el Constructor de flujos desde la navegación principal. Windows y Linux aprobaron la calificación. Sigue la aceptación funcional del propietario. [Calificación y verificación pública](phase_09/QUALIFICATION_2.7.2.md) · [Guía de aceptación](phase_09/ACCEPTANCE_2.7.2.md)
-
-**Fase 09B** publicó 2.7.3 Preview desde `develop` con el candidato `b5c2f48`. Los selectores y formularios se simplificaron y Windows y Linux aprobaron la calificación. [Calificación](phase_09/QUALIFICATION_2.7.3.md)
-
-**Fase 09B** publicó 2.7.4 Preview desde `develop` con el candidato `588c7ca`. La revisión mejora el enganche y la lectura de gráficos. Windows y Linux aprobaron la calificación. [Calificación](phase_09/QUALIFICATION_2.7.4.md)
+**Fase 09, incluida 09B.** El propietario aprobó el cierre funcional y autorizó integrar `develop` en `main` el 2 de diciembre de 2026. La entrega acumulativa 2.7.4 Preview corresponde al candidato `588c7ca`, calificado con 1.876 pruebas por plataforma en Windows y Linux. Consolida proyectos, experimentos y flujos reproducibles, revisa los recorridos de las herramientas y mejora el enganche y la lectura de los cursores. Está pendiente la verificación posterior a la integración. Stable/LTS conserva 2.0.0. [Expediente](phase_09/README.md) · [Calificación](phase_09/QUALIFICATION_2.7.4.md) · [Aceptación](phase_09/ACCEPTANCE_DECISION.md)
 
 ## Expedientes anteriores
+
+**Fase 08** quedó cerrada e integrada en `main`. El merge `d347e89` incorpora 2.6.3 Preview y aprobó los controles posteriores en Windows y Linux. Stable/LTS conserva 2.0.0. [Cierre](phase_08/PHASE_08_INTEGRATION.md) · [Calificación de 2.6.3](phase_08/QUALIFICATION_2.6.3.md)
 
 **Fase 07** quedó cerrada e integrada en `main`. El merge `ee64d97` incorpora 2.5.1 Preview y pasó los controles posteriores en Windows y Ubuntu. [Cierre de Fase 07](phase_07/PHASE_07_INTEGRATION.md)
 
