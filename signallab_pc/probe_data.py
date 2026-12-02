@@ -2,7 +2,7 @@
 from bisect import bisect_left
 from dataclasses import dataclass
 import numpy as np
-from matplotlib.container import StemContainer
+from matplotlib.container import BarContainer, StemContainer
 from matplotlib.collections import PathCollection
 from .signal_plot import vertical_axis_name
 from .uniform_axis import sample_coordinate, sample_index
@@ -24,7 +24,11 @@ class Trace:
 
     def __post_init__(self):
         self._spatial_view=None
+        self._magnetic_index = None
         self.valid=np.flatnonzero(np.isfinite(self.x))
+        if self.spatial:
+            self.sorted_x = np.empty(0)
+            return
         self.sorted_x=self.x[self.valid]
         difference=np.diff(self.sorted_x)
         if difference.size and np.all(difference<=0):self.valid=self.valid[::-1];self.sorted_x=self.sorted_x[::-1]
@@ -126,48 +130,109 @@ class Trace:
         distance=np.sum(offsets*offsets,axis=1)
         return self._ids[indices[np.argmin(distance)]]
 
+    def nearby_index(self, x, y):
+        """Latch a drawn point inside a small logical-pixel radius."""
+        if y is None:
+            return None
+        transform = self.axis.transData
+        target = transform.transform((x, y))
+        if not np.isfinite(target).all():
+            self.reset_hover()
+            return None
+        ratio = self.axis.figure.canvas.device_pixel_ratio
+
+        def within(index, distance):
+            if index is None:
+                return False
+            point = transform.transform((self.x[index], self.y[index]))
+            return self.axis.bbox.contains(*point) and np.hypot(*(point - target)) <= distance * ratio
+
+        if within(self._magnetic_index, 14):
+            return self._magnetic_index
+        nearest = self.spatial_index(x, y)
+        self._magnetic_index = nearest if within(nearest, 9) else None
+        return self._magnetic_index
+
+    def reset_hover(self):
+        self._magnetic_index = None
+
+    def magnetic_point(self, x, y):
+        if not self.spatial:
+            return self.point(x, y)
+        index = self.nearby_index(x, y)
+        if index is None:
+            return None
+        return float(self.x[index]), float(self.y[index]), int(index)
+
+    def describe(self, point):
+        if not self.spatial or len(point) < 3:
+            return ''
+        eye = getattr(self.artist, '_signallab_probe_eye', None)
+        if eye is not None:
+            segments, anchors, origin, sps = eye
+            row, column = divmod(point[2], segments.shape[1])
+            decision = origin + int(anchors[row])
+            return f'Traza {row + 1} · Decisión n = {decision} · Muestra n = {decision + column - sps}'
+        source = getattr(self.artist, '_signallab_spatial_source', None)
+        if source is None:
+            return 'Punto calculado'
+        label, indices = source
+        return f'{label} {indices[point[2]]}'
+
 
 class PlanePointer:
-    def __init__(self,axis):
+    spatial = True
+
+    def __init__(self,axis, *, fallback=False):
         self.axis=axis;self.artist=axis.patch;self.label=getattr(axis,'_signallab_plane_label','Posición en el plano')
+        self.fallback = fallback
     @property
     def key(self):return id(self.axis.patch)
     def point(self,x,y=None):
         return (float(x),float(y)) if y is not None and np.isfinite([x,y]).all() else None
 
+    def describe(self, point):
+        return 'Posición libre'
 
-class LocusPointer(PlanePointer):
-    """Locate a computed pole on the full gain grid in screen coordinates."""
 
-    def __init__(self, axis, study):
+class SampledPlane(PlanePointer):
+    """Use the same pixel-space capture for scientific points in any plane."""
+
+    def __init__(self, axis, label, x, y, revision):
         super().__init__(axis)
-        self.study = study
-        self.label = 'Lugar de raíces'
+        self.label = label
+        self.coordinates = x, y
+        self.revision = revision
         self.samples = None
-        self.snapped = False
-
-    @property
-    def revision(self):
-        return id(self.study)
 
     def point(self, x, y=None):
         free = super().point(x, y)
         if free is None:
-            self.snapped = False
+            self.reset_hover()
             return None
         if self.samples is None:
-            poles = self.study.poles.ravel()
-            self.samples = Trace(self.axis, self.artist, self.label, poles.real, poles.imag, spatial=True)
-        index = self.samples.spatial_index(x, y)
-        if index is not None:
-            px, py = self.samples.x[index], self.samples.y[index]
-            screen = self.axis.transData.transform(((x, y), (px, py)))
-            if np.linalg.norm(screen[0] - screen[1]) <= (14 if self.snapped else 9):
-                self.snapped = True
-                gain, branch = divmod(int(index), self.study.poles.shape[1])
-                return float(px), float(py), gain, branch
-        self.snapped = False
-        return free
+            self.samples = Trace(self.axis, self.artist, self.label, *self.coordinates, spatial=True)
+        return self.samples.magnetic_point(x, y) or free
+
+    def reset_hover(self):
+        if self.samples is not None:
+            self.samples.reset_hover()
+
+
+class LocusPointer(SampledPlane):
+    """Locate a computed pole on the full gain grid in screen coordinates."""
+
+    def __init__(self, axis, study):
+        roots = study.poles.ravel()
+        super().__init__(axis, 'Lugar de raíces', roots.real, roots.imag, id(study))
+        self.study = study
+
+    def point(self, x, y=None):
+        point = super().point(x, y)
+        if point is not None and len(point) == 3:
+            gain, branch = divmod(point[2], self.study.poles.shape[1])
+            return (*point[:2], gain, branch)
+        return point
 
     def describe(self, point):
         if len(point) == 2:
@@ -182,25 +247,97 @@ class LocusPointer(PlanePointer):
         return text
 
 
+class RootsPointer(SampledPlane):
+    def __init__(self, axis, roots):
+        from .pole_zero_marks import root_offsets
+
+        zeros, poles = roots
+        values = np.concatenate(roots)
+        x, y = root_offsets(values, axis.name == 'polar').T
+        super().__init__(axis, 'Polos y ceros', x, y, id(roots))
+        self.values = values
+        self.zeros, self.poles = zeros, poles
+
+    def describe(self, point):
+        if len(point) == 2:
+            return super().describe(point)
+        value = self.values[point[2]]
+        zeros = np.count_nonzero(self.zeros == value)
+        poles = np.count_nonzero(self.poles == value)
+        labels = []
+        if poles:
+            labels.append(f'{poles} polos' if poles > 1 else 'Polo')
+        if zeros:
+            labels.append(f'{zeros} ceros' if zeros > 1 else 'Cero')
+        return ' y '.join(labels) + f' · Raíz = {value:.8g}'
+
+
+class SmithPointer(SampledPlane):
+    def __init__(self, axis, network):
+        frequency, reflection, references, constant = network
+        super().__init__(axis, 'Reflexión de entrada', reflection.real, reflection.imag, id(network))
+        self.frequency, self.reflection, self.references = frequency, reflection, references
+        self.constant = constant
+
+    def describe(self, point):
+        if len(point) == 2:
+            return super().describe(point)
+
+        from .rf_line import smith_values
+
+        index = point[2]
+        frequency = self.frequency[index]
+        impedance, admittance = smith_values(self.reflection[index])
+        impedance, admittance = complex(impedance), complex(admittance)
+        reference = self.references[index]
+        def display(value, scale=1):
+            if np.isinf(abs(value)):
+                return '∞'
+            if not np.isfinite(value):
+                return 'No definido'
+            return f'{value * scale:.7g}'
+
+        note = f'{frequency:.10g} Hz'
+        if self.constant and len(self.frequency) > 1:
+            note += f' · Γ constante en {self.frequency[0]:.8g}–{self.frequency[-1]:.8g} Hz'
+        return (f'{note} · Z = {display(impedance, reference)} Ω'
+                f' · z = {display(impedance)} · y = {display(admittance)}')
+
+
 def collect(figure):
     traces=[]
+    from .interval_probe import bar_trace
     for axis in figure.axes:
         if getattr(axis, '_signallab_custom_cursor', False):
             continue
         if axis.name=='3d' or not axis.axison or getattr(axis,'_colorbar',None) is not None:continue
         if getattr(axis,'_signallab_plane',False):
             study = getattr(axis, '_signallab_locus', None)
-            traces.append(PlanePointer(axis) if study is None else LocusPointer(axis, study))
+            roots = getattr(axis, '_signallab_roots', None)
+            smith = getattr(axis, '_signallab_smith', None)
+            if study is not None:
+                traces.append(LocusPointer(axis, study))
+            elif smith is not None:
+                traces.append(SmithPointer(axis, smith))
+            elif roots is not None and any(values.size for values in roots):
+                traces.append(RootsPointer(axis, roots))
+            else:
+                traces.append(PlanePointer(axis))
             continue
         stems={id(c.markerline):c for c in axis.containers if isinstance(c,StemContainer)}
         baselines={id(c.baseline) for c in axis.containers if isinstance(c,StemContainer)}
+        has_spatial = False
         for artist in [*axis.lines,*axis.collections,*axis.images]:
             if getattr(artist,'_signallab_probe',False) or getattr(artist,'_signallab_reference',False) or not artist.get_visible() or artist.get_alpha()==0 or id(artist) in baselines:continue
             try:
                 from .grid_probe import grid_trace
                 grid=grid_trace(axis,artist)
                 if grid is not None:traces.append(grid);continue
-                if artist in axis.lines:
+                eye=getattr(artist,'_signallab_probe_eye',None)
+                if eye is not None:
+                    coordinates=eye[0].reshape(-1,2)
+                    x,y=coordinates[:,0],coordinates[:,1];spatial=True
+                elif artist in axis.lines:
                     if artist.get_transform()!=axis.transData:continue
                     x=np.ma.filled(np.ma.asarray(artist.get_xdata(orig=False),dtype=float),np.nan)
                     y=np.ma.filled(np.ma.asarray(artist.get_ydata(orig=False),dtype=float),np.nan);spatial=False
@@ -210,9 +347,31 @@ def collect(figure):
                 if np.ndim(x)!=1 or len(x)!=len(y) or not len(x):continue
                 label=(stems[id(artist)].get_label() if id(artist) in stems else artist.get_label()) or ''
                 if label.startswith('_'):label=vertical_axis_name(axis) or 'Traza '+str(len(traces)+1)
-                traces.append(Trace(axis,artist,label,x,y,spatial))
+                trace = Trace(axis,artist,label,x,y,spatial)
+                traces.append(trace)
+                has_spatial |= trace.spatial
             except (ValueError,TypeError,IndexError):continue
+        for container in axis.containers:
+            if isinstance(container, BarContainer):
+                trace = bar_trace(axis, container)
+                if trace is not None:
+                    traces.append(trace)
+        if has_spatial:
+            traces.append(PlanePointer(axis, fallback=True))
     return traces
+
+
+def linked_eye_readings(traces, reference, point):
+    eye = getattr(reference.artist, '_signallab_probe_eye', None)
+    if eye is None or len(point) != 3:
+        return {}
+    index = point[2]
+    related = {}
+    for trace in traces:
+        other = getattr(trace.artist, '_signallab_probe_eye', None)
+        if trace is not reference and other is not None and other[1] is eye[1]:
+            related[trace.key] = (float(trace.x[index]), float(trace.y[index]), index)
+    return related
 
 
 def compatible(axis,other):
@@ -223,15 +382,28 @@ def compatible(axis,other):
     return tag is not None and tag==getattr(other,'_signallab_coordinate',None)
 
 
-def readings(traces,axis,x,y):
+def readings(traces,axis,x,y, *, magnetic=False):
     result={}
     base=getattr(axis,'_signallab_index_origin',0)
+    local = False
+    fallback = None
     for trace in traces:
+        if getattr(trace, 'fallback', False):
+            if magnetic and trace.axis is axis:
+                fallback = trace
+            continue
         linked=trace.axis is axis if getattr(trace,'cell_values',False) else compatible(axis,trace.axis)
         if linked:
             origin=getattr(trace.axis,'_signallab_index_origin',0)
-            point=trace.point(x+(base-origin),y if trace.axis is axis else None)
-            if point is not None:result[trace.key]=point
+            locate = trace.magnetic_point if magnetic and isinstance(trace, Trace) else trace.point
+            point=locate(x+(base-origin),y if trace.axis is axis else None)
+            if point is not None:
+                result[trace.key]=point
+                local |= trace.axis is axis
+    if not local and fallback is not None:
+        point = fallback.point(x, y)
+        if point is not None:
+            result[fallback.key] = point
     return result
 
 

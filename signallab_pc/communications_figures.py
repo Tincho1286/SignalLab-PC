@@ -18,16 +18,25 @@ def _selection(values, limit=4096):
     return values if len(values) <= limit else values[np.linspace(0, len(values)-1, limit, dtype=np.int64)]
 
 
-def constellation_figure(figure, points, observations=(), units='1'):
+def _display_indices(size, limit):
+    return (np.arange(size, dtype=np.int64) if size <= limit else
+            np.linspace(0, size - 1, limit, dtype=np.int64))
+
+
+def constellation_figure(figure, points, observations=(), units='1', *, paired_indices=None):
     axis = figure.add_subplot(111)
-    if len(points):
-        points = _selection(points, 1024)
-        axis.scatter(points.real, points.imag, s=26, facecolors='none', edgecolors=COLORS['blue'],
-                     label='Constelación de referencia')
-    if len(observations):
-        observations = _selection(observations)
-        axis.scatter(observations.real, observations.imag, s=10, alpha=.6, color=COLORS['green'],
-                     label='Símbolos observados')
+    for values, limit, label, source_label, style in (
+        (points, 1024, 'Constelación de referencia', 'Punto de referencia',
+         dict(s=26, facecolors='none', edgecolors=COLORS['blue'])),
+        (observations, 4096, 'Símbolos observados', 'Posición del símbolo observado',
+         dict(s=10, alpha=.6, color=COLORS['green'])),
+    ):
+        if not len(values):
+            continue
+        indices = _display_indices(len(values), limit)
+        selected = np.asarray(values)[indices]
+        graphic = axis.scatter(selected.real, selected.imag, label=label, **style)
+        graphic._signallab_spatial_source = (source_label, indices if paired_indices is None else paired_indices[indices])
     axis.axhline(0, color=COLORS['grid'], lw=.8)
     axis.axvline(0, color=COLORS['grid'], lw=.8)
     axis.set(xlabel=f'I ({units})', ylabel=f'Q ({units})')
@@ -37,8 +46,9 @@ def constellation_figure(figure, points, observations=(), units='1'):
 
 def evm_vectors_figure(figure, reference, observed, units='1'):
     total = reference.size
-    reference, observed = _selection(reference, 256), _selection(observed, 256)
-    constellation_figure(figure, reference, observed, units)
+    indices = _display_indices(total, 256)
+    reference, observed = reference[indices], observed[indices]
+    constellation_figure(figure, reference, observed, units, paired_indices=indices)
     axis = figure.axes[0]
     segments = np.stack((np.column_stack((reference.real, reference.imag)),
                          np.column_stack((observed.real, observed.imag))), axis=1)
@@ -96,9 +106,16 @@ def eye_figure(figure, signal, sps, sample_offset, count):
     horizontal = indices/sps
     axes = figure.subplots(2, 1, sharex=True)
     units = signal.metadata.get('amplitude_units', '1')
+    offsets = anchors[:, None] + indices
     for axis, part, color in ((axes[0], 'real', COLORS['blue']), (axes[1], 'imag', COLORS['green'])):
-        for anchor in anchors:
-            axis.plot(horizontal, getattr(signal.values[anchor+indices], part), color=color, alpha=.28, lw=.8)
+        amplitudes = getattr(signal.values, part)[offsets]
+        segments = np.empty((*offsets.shape, 2))
+        segments[..., 0] = horizontal
+        segments[..., 1] = amplitudes
+        graphic = LineCollection(segments, colors=color, alpha=.28, linewidths=.8, label='Trazas del ojo')
+        graphic._signallab_probe_eye = (segments, anchors, int(signal.origin), sps)
+        axis.add_collection(graphic)
+        axis.autoscale_view()
         axis.axvline(0, color=COLORS['amber'], ls='--', lw=1)
         axis.set_ylabel(f'{"I" if part == "real" else "Q"} ({units})')
         axis.grid(alpha=.22)

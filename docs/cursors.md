@@ -56,6 +56,12 @@ La expresión de fase corresponde al ángulo principal. Si la figura muestra fas
 
 - Se leen puntos de los datos, sin interpolar ni suponer una fórmula entre ellos. En una superposición con rejillas distintas, cada fila indica su propia frecuencia: no se presenta una igualdad de coordenadas que no exista.
 - Las vistas principales de señales mantienen acceso a sus muestras originales aunque reduzcan puntos al dibujar. Una marca puede mostrar una muestra original que no pertenecía a la selección reducida.
+
+- En polos y ceros, lugar de raíces, Smith y constelaciones, las dos guías siguen el puntero. Al acercarlo a un punto calculado, muestran sus coordenadas exactas. Al alejarlo, vuelve la lectura libre. Smith muestra la frecuencia del punto reflejado y la impedancia referida al puerto elegido.
+
+- En un diagrama de ojo, la lectura identifica la trayectoria, el índice de decisión y la muestra. Los paneles I y Q consultan la misma trayectoria cuando se fija un punto.
+
+- En un histograma, la lectura indica los bordes del intervalo y la densidad dibujada. Los resultados generados con este cálculo conservan también el recuento de cada intervalo.
 - Fase y retardo no definidos se indican como tales. Δy usa la representación dibujada: una fase principal puede saltar 2π; esa diferencia no es una derivada ni un retardo de grupo.
 - Desde la 1.8.2, los mapas rectangulares 2D permiten fijar celdas A/B. La tabla usa filas para x, y y el valor, con columnas A, B y B−A. Se leen los datos originales y el centro de la celda seleccionada, respetando ejes invertidos y celdas de distinto tamaño. Los datos enmascarados se indican como no definidos. No se adivinan valores de imágenes RGB ni de mallas curvas; las vistas 3D mantienen su navegación habitual. Los mapas se consultan sólo sobre su propio eje vertical.
 - Mientras están activos desplazamiento o zoom, se conserva esa herramienta. Los clics de edición de polos y ceros siguen destinados al diseño; allí pueden fijarse lecturas con los botones. Al agregar raíces, una cruz representa un polo y un círculo representa un cero, con su centro sobre el punto de inserción.

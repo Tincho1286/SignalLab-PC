@@ -9,7 +9,8 @@ from matplotlib.lines import Line2D
 from matplotlib.artist import Artist
 from matplotlib.backend_bases import MouseButton
 from matplotlib.transforms import Bbox
-from .probe_data import LocusPointer, collect, compatible, nearest_reading, readings, trace_name
+from .probe_data import (LocusPointer, Trace, collect, compatible, linked_eye_readings, nearest_reading,
+                         readings, trace_name)
 from .signal_plot import vertical_axis_name
 from .theme_tokens import COLORS as C
 from .uniform_axis import sample_index
@@ -119,7 +120,7 @@ class PlotProbe:
     def refresh_curve_choices(self):
         self.curve_menu.clear()
         self.curve_actions.clear()
-        ordinary = [trace for trace in self.traces if not getattr(trace, 'spatial', True)]
+        ordinary = [trace for trace in self.traces if isinstance(trace, Trace)]
         counts = Counter(trace.axis for trace in ordinary)
         choices = [trace for trace in ordinary if counts[trace.axis] > 1]
         self.curve_button.setVisible(bool(choices))
@@ -225,12 +226,14 @@ class PlotProbe:
         axis = trace.axis
         point = points[key]
         label = axis.get_xlabel() or next((sibling.get_xlabel() for sibling in axis.get_shared_x_axes().get_siblings(axis) if sibling.get_xlabel()), 'x')
-        reference = f'  ·  {trace.label}' if key in self.curve_actions else ''
+        reference = f'  ·  {trace.label}' if key in self.curve_actions or isinstance(trace, Trace) and trace.spatial else ''
         reading = f'{status}{reference}  ·  {label} = {number(point[0])}  ·  {vertical_axis_name(axis) or "y"} = {number(point[1])}'
         if getattr(trace,'cell_values',False):
             reading += '  ·  Valor = '+number(point[2])
-        if isinstance(trace, LocusPointer):
-            reading += '  ·  ' + trace.describe(point)
+        describe = getattr(trace, 'describe', None)
+        context = describe(point) if describe is not None else ''
+        if context:
+            reading += '  ·  ' + context
         self.set_readout(reading)
 
     def dock_readings(self, inspector):
@@ -446,7 +449,7 @@ class PlotProbe:
                 if not points or key not in points or not any(trace.axis is event.inaxes and trace.key in points for trace in self.traces):continue
                 coordinate,y=points[key][:2]
                 base=getattr(event.inaxes,'_signallab_index_origin',0)
-                if isinstance(self.trace_by_key.get(key), LocusPointer):
+                if getattr(self.trace_by_key.get(key), 'spatial', False):
                     px, py = event.inaxes.transData.transform((coordinate-base,y))
                     distance = np.hypot(px-event.x,py-event.y)
                     if distance <= 7:
@@ -460,7 +463,11 @@ class PlotProbe:
                     hits.append((distance+vertical/1000,target))
         if hits:
             self.discard_motion()
-            self._dragging=min(hits)[1];self.canvas.setCursor(Qt.CursorShape.SizeHorCursor);return
+            self._dragging=min(hits)[1]
+            key = self.a_key if self._dragging == 'a' else self.b_key
+            spatial = getattr(self.trace_by_key.get(key), 'spatial', False)
+            self.canvas.setCursor(Qt.CursorShape.SizeAllCursor if spatial else Qt.CursorShape.SizeHorCursor)
+            return
         self.motion(event,force=True)
         if self.a is None:self.pin('a')
         elif self.b is None or event.key=='shift':self.pin('b')
@@ -478,15 +485,20 @@ class PlotProbe:
     def read_position(self, axis, x, y):
         self.active_axis = axis
         self.last_position = axis, x, y
-        points = readings(self.traces, axis, x, y)
+        points = readings(self.traces, axis, x, y, magnetic=True)
         reference = self.a_key if self._dragging == 'a' else self.b_key if self._dragging == 'b' else self.preferred_trace
         self.unavailable_key = None
         requested = self.trace_by_key.get(reference)
-        if requested is not None and compatible(axis, requested.axis):
+        automatic_drag = self._dragging is not None and getattr(requested, 'spatial', False)
+        if requested is not None and compatible(axis, requested.axis) and not automatic_drag:
             if reference not in points:
                 self.live, self.live_key = {}, None
                 self.unavailable_key = reference
                 return
+        elif (not automatic_drag and self.live_key in points
+              and isinstance(previous := self.trace_by_key.get(self.live_key), Trace)
+              and previous.spatial and previous.axis is axis):
+            reference = self.live_key
         else:
             reference = nearest_reading(self.traces, points, axis, x, y)
         trace = self.trace_by_key.get(reference)
@@ -495,8 +507,10 @@ class PlotProbe:
             centered = point[0] - getattr(axis, '_signallab_index_origin', 0)
             if centered != x:
                 # Other grids are read at the reference coordinate and keep their own sample positions.
-                points = readings(self.traces, axis, centered, y)
+                points = readings(self.traces, axis, centered, y, magnetic=True)
                 points[reference] = point
+        if trace is not None and reference in points:
+            points.update(linked_eye_readings(self.traces, trace, points[reference]))
         self.live, self.live_key = points, reference
 
     def motion(self,event,force=False):
@@ -520,9 +534,10 @@ class PlotProbe:
 
     def leave_axis(self,event):
         self.discard_motion()
-        trace = self.trace_by_key.get(self.live_key)
-        if isinstance(trace, LocusPointer):
-            trace.snapped = False
+        for trace in self.traces:
+            reset = getattr(trace, 'reset_hover', None)
+            if trace.axis is event.inaxes and reset is not None:
+                reset()
         self.live={}
         self.live_key=None
         self.last_position=None
@@ -558,7 +573,9 @@ class PlotProbe:
         if self.exporting:return
         traces=collect(self.canvas.figure)
         def revision(trace):
-            if getattr(trace,'cell_values',False) or isinstance(trace,LocusPointer):return trace.revision
+            if hasattr(trace, 'revision'):return trace.revision
+            eye=getattr(trace.artist,'_signallab_probe_eye',None)
+            if eye is not None:return id(eye)
             curve=getattr(trace.artist,'_signallab_probe_curve',None)
             if curve is not None:return tuple(id(v) for v in curve)
             return (id(trace.artist.get_xdata()) if hasattr(trace.artist,'get_xdata') else id(trace.artist.get_offsets()) if hasattr(trace.artist,'get_offsets') else id(trace.axis),id(trace.artist.get_ydata()) if hasattr(trace.artist,'get_ydata') else 0)
@@ -584,10 +601,12 @@ class PlotProbe:
                 if trace.axis not in self.guides:
                     self.guides[trace.axis]=[self.artist(trace.axis,[0,0],[0,1],color,transform=trace.axis.get_xaxis_transform(),linestyle='--',linewidth=.85) for color,_ in styles]
                 self.markers[trace.key]=[self.artist(trace.axis,[],[],color,linestyle='none',marker=shape,markersize=6,markerfacecolor=C['panel'],markeredgewidth=1.5) for color,shape in styles]
-                if isinstance(trace, LocusPointer):
+                if getattr(trace, 'spatial', False) and trace.axis not in self.horizontal_guides:
                     axis = trace.axis
                     self.horizontal_guides[axis] = [self.artist(axis,[0,1],[0,0],color,
                         transform=axis.get_yaxis_transform(),linestyle='--',linewidth=.85) for color,_ in styles]
+                if isinstance(trace, LocusPointer):
+                    axis = trace.axis
                     self.related_poles[axis] = [self.artist(axis,[],[],color,linestyle='none',
                         marker='D',markersize=5,markerfacecolor='none') for color,_ in styles]
             self.refresh_sample()
@@ -687,9 +706,10 @@ class PlotProbe:
                     marker=self.markers[trace.key][slot];marker.set_data([x],[y]);is_live=(self.a is None if slot==0 else self.b is None) if slot<2 else False
                     marker.line.set_markersize(8 if trace.key==key else 6)
                     marker.set_visible(bool(np.isfinite(y)) and not (is_live and getattr(self.canvas,'_signallab_editable',False)))
-                    if isinstance(trace, LocusPointer):
+                    if trace.key == key and trace.axis in self.horizontal_guides and np.isfinite(y):
                         horizontal = self.horizontal_guides[trace.axis][slot]
                         horizontal.set_data([0,1],[y,y]);horizontal.set_visible(True)
+                    if isinstance(trace, LocusPointer):
                         if len(point) > 2:
                             gain, branch = point[2:]
                             poles = trace.study.poles[gain]

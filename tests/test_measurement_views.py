@@ -195,6 +195,75 @@ class MeasurementUi(unittest.TestCase):
                 expected=samples[np.argmin(np.sum((points-target)**2,axis=1))]
                 self.assertEqual(trace.point(*pos),tuple(expected))
 
+    def test_constellation_cursor_releases_and_reacquires_original_sample_with_guides(self):
+        from signallab_pc.communications_figures import constellation_figure
+
+        figure=Figure()
+        constellation_figure(figure,np.array([-1-1j,1+1j]),np.array([.4+.3j,-.5+.2j]))
+        axis=figure.axes[0]
+        probe=self.probe(figure)
+        exact=(.4,.3)
+        def move(dx,dy):
+            px,py=axis.transData.transform(exact)
+            ratio=figure.canvas.device_pixel_ratio
+            x,y=axis.transData.inverted().transform((px+ratio*dx,py+ratio*dy))
+            probe.motion(SimpleNamespace(inaxes=axis,xdata=x,ydata=y),force=True)
+            return x,y
+
+        move(0,0)
+        trace=probe.trace_by_key[probe.live_key]
+        self.assertEqual(probe.live[trace.key],(*exact,0))
+        self.assertIn('Posición del símbolo observado 0',probe.hint.text())
+        self.assertTrue(probe.horizontal_guides[axis][0].get_visible())
+        move(11,0)
+        self.assertEqual(probe.live[trace.key],(*exact,0))
+        free=move(32,-18)
+        self.assertEqual(probe.live[probe.live_key],free)
+        self.assertIn('Posición libre',probe.hint.text())
+        probe.pin('a')
+        before=probe.a.copy()
+        axis.set_ylim(-.95,1.1)
+        probe.canvas.draw()
+        self.assertEqual(probe.a,before)
+        move(1,1)
+        self.assertEqual(probe.live[trace.key],(*exact,0))
+
+    def test_histogram_cursor_reports_exact_interval_density_and_count(self):
+        from signallab_pc.random_panel import _statistical_plot
+        from signallab_pc.random_signals import statistics
+
+        source = Signal([0,1,2,3,4,4])
+        result = statistics(source,'real',2)
+        self.assertEqual(result['histogram_edges'],[0.,2.,4.])
+        self.assertEqual(result['histogram_counts'],[2,4])
+        figure=Figure()
+        axis=figure.add_subplot()
+        _statistical_plot(axis,'histogram',{**result,'descriptive':{'component':'real'}})
+        probe=self.probe(figure)
+        for x,expected,legend in ((1,(1,1/6),'Intervalo [0, 2) · Recuento = 2'),
+                                  (2,(3,1/3),'Intervalo [2, 4] · Recuento = 4'),
+                                  (4,(3,1/3),'Intervalo [2, 4] · Recuento = 4')):
+            with self.subTest(x=x):
+                probe.motion(SimpleNamespace(inaxes=axis,xdata=x,ydata=.1),force=True)
+                self.assertEqual(probe.live[probe.live_key][:2],expected)
+                self.assertIn(legend,probe.hint.text())
+
+    def test_eye_cursor_keeps_the_same_trajectory_in_i_and_q(self):
+        from signallab_pc.communications_figures import eye_figure
+
+        figure=Figure()
+        indices=np.arange(21)
+        source=Signal(indices-2j*indices,-2)
+        eye_figure(figure,source,3,4,4)
+        i_panel,q_panel=figure.axes
+        probe=self.probe(figure)
+        probe.motion(SimpleNamespace(inaxes=i_panel,xdata=0,ydata=10),force=True)
+        self.assertIn('Traza 3 · Decisión n = 8 · Muestra n = 8',probe.hint.text())
+        q_trace=next(trace for trace in probe.traces
+                     if trace.axis is q_panel and trace.key in probe.live)
+        self.assertEqual(probe.live[q_trace.key][:2],(0,-20))
+        self.assertEqual(len(probe.traces),4)
+
     def test_new_map_data_resets_pins_and_cells_do_not_link_to_another_y_axis(self):
         figure=Figure();a,b=figure.subplots(2,1,sharex=True)
         image=a.imshow([[1,2],[3,4]],extent=(0,2,0,2),origin='lower');b.plot([0,1],[100,200])

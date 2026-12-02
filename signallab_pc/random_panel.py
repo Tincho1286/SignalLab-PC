@@ -906,7 +906,8 @@ def _statistical_plot(axis,choice,data):
     label=_PROJECTION_LABELS[result['component']]
     if choice=='histogram':
         edges=np.asarray(data['histogram_edges'])
-        axis.bar(edges[:-1],data['histogram_density'],width=np.diff(edges),align='edge',alpha=.8)
+        bars=axis.bar(edges[:-1],data['histogram_density'],width=np.diff(edges),align='edge',alpha=.8)
+        bars._signallab_histogram=(edges,data.get('histogram_counts'))
         axis.set_xlabel(label);axis.set_ylabel('Densidad empírica')
         if data.get('histogram_notice'):
             axis.set_axis_off()
