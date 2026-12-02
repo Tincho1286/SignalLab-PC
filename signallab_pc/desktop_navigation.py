@@ -1,6 +1,6 @@
 """Navigation available beside every document."""
 from PySide6.QtCore import QSize, Qt
-from PySide6.QtWidgets import QFrame, QScrollArea, QSizePolicy, QToolButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QFrame, QScrollArea, QSizePolicy, QStyle, QToolButton, QVBoxLayout, QWidget
 
 from .design import icon
 from .theme_tokens import AREA_COLORS, COLORS
@@ -62,10 +62,14 @@ class DesktopNavigation(QScrollArea):
                 button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextOnly if compact and key == 'workflows' else style)
                 button.setFixedHeight(button_height)
 
-        # Leave room for the full button row even if the vertical scrollbar appears.
+        # Qt accounts for styled borders and viewport margins in the maximum viewport.
+        self.ensurePolished()
+        viewport_insets = self.width() - self.maximumViewportSize().width()
         content_width = self.widget().minimumSizeHint().width()
         scrollbar_width = self.verticalScrollBar().sizeHint().width()
-        rail_width = max(55 if compact else 94, content_width + scrollbar_width + 2 * self.frameWidth())
+        scrollbar_spacing = self.style().pixelMetric(QStyle.PixelMetric.PM_ScrollView_ScrollBarSpacing, None, self)
+        required = content_width + viewport_insets + scrollbar_width + max(0, scrollbar_spacing)
+        rail_width = max(55 if compact else 94, required)
         if self.minimumWidth() != rail_width:
             self.setFixedWidth(rail_width)
 

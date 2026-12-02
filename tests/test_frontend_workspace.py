@@ -28,6 +28,7 @@ class Frontend(unittest.TestCase):
                                                 open_flow_builder=lambda: selected.append('workflows')))
         self.widgets.append(rail)
         rail.setStyleSheet(desktop_style())
+        rail.setViewportMargins(4, 0, 8, 0)
         rail.adapt(1200, 800)
         rail.resize(rail.width(), 700)
         rail.show()
@@ -43,6 +44,7 @@ class Frontend(unittest.TestCase):
         rail.resize(rail.width(), 280)
         self.settle()
         self.assertGreater(rail.verticalScrollBar().maximum(), 0)
+        self.assertEqual(rail.horizontalScrollBar().maximum(), 0)
         flows, _ = rail.buttons['workflows']
         self.assertEqual(flows.text(), 'Flujos')
         self.assertFalse(flows.visibleRegion().isEmpty())
