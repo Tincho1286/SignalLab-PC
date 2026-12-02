@@ -48,6 +48,14 @@ class RocPicker(QDialog):
         if index<0:self.status.setText('El borde no pertenece a una ROC abierta. Elegí un punto dentro de una región.');return
         self.choice.setCurrentIndex(index)
 
+    def position_label(self,x,y):
+        polar=self.data['kind']=='z'
+        value=math.hypot(x,y) if polar else x
+        index=region_at(self.data,value)
+        region=self.data['regions'][index]['label'] if index>=0 else 'Fuera de la región abierta'
+        label='|z|' if polar else 'σ'
+        return f'Re = {x:.12g} · Im = {y:.12g} · {label} = {value:.12g} · {region}'
+
     def draw(self,*_):
         selected=self.choice.currentIndex();self.apply_button.setEnabled(selected>=0);self.calculate_button.setEnabled(selected>=0)
         self.figure.clear();axis=self.figure.subplots();data=self.data
@@ -77,6 +85,7 @@ class RocPicker(QDialog):
             for boundary in map(float,data['boundaries']):axis.axvline(boundary,linestyle='--',color='#e8b56b')
         if poles:axis.scatter([p.real for p in poles],[p.imag for p in poles],marker='x',s=65,linewidths=1.8,color='#ef986c',label='Polos')
         axis.set_xlabel('Parte real');axis.set_ylabel('Parte imaginaria');axis.set_title('Polos y regiones abiertas · plano '+('z' if data['kind']=='z' else 's'));axis.grid(alpha=.2)
+        axis.format_coord=self.position_label
         if selected>=0 or poles or data['kind']=='z':axis.legend(loc='upper left',fontsize=8)
         self.canvas.draw_idle()
 

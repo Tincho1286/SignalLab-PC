@@ -1,6 +1,7 @@
 """Edición directa del plano de polos y ceros sobre el lienzo existente."""
 import numpy as np
 from .pole_zero_marks import draw_root_markers, root_offsets
+from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QWidget,QHBoxLayout,QVBoxLayout,QComboBox,QCheckBox,QLabel,QPushButton
 from .systems_panel import parse_list,list_text
 
@@ -8,6 +9,9 @@ class PoleZeroEditor(QWidget):
     def __init__(self,panel,context):
         super().__init__();self.panel=panel;self.context=context;self.drag=None;self._cursor_cache={};self._inside=False;self._saved_view=None
         panel.canvas._signallab_editable=True;panel.canvas._signallab_root_editor=self
+        self._drag_preview=QTimer(self)
+        self._drag_preview.setSingleShot(True)
+        self._drag_preview.timeout.connect(lambda:panel.canvas.draw_idle())
         from matplotlib.backend_tools import Cursors
         original_cursor=panel.canvas.set_cursor
         def backend_cursor(shape):
@@ -122,10 +126,17 @@ class PoleZeroEditor(QWidget):
         return value
     def nearest(self,event,data):
         choices=[]
+        cursor=np.array([event.x,event.y])
+        tolerance=14*self.panel.canvas.device_pixel_ratio
+        axis=event.inaxes
         for kind,values in enumerate(data):
-            for index,value in enumerate(values):
-                pixel=event.inaxes.transData.transform((np.angle(value)%(2*np.pi),abs(value)) if self.coordinates.currentIndex()==1 else (value.real,value.imag));distance=np.hypot(pixel[0]-event.x,pixel[1]-event.y)
-                if distance<14:choices.append((distance,kind,index))
+            if not values:continue
+            pixels=axis.transData.transform(root_offsets(values,axis.name=='polar'))
+            shown=axis.patch.contains_points(pixels,radius=1e-6)
+            offset=pixels-cursor
+            distance=np.where(shown,np.hypot(offset[:,0],offset[:,1]),np.inf)
+            index=int(np.argmin(distance))
+            if distance[index]<tolerance:choices.append((distance[index],kind,index))
         return min(choices)[1:] if choices else None
     def partner(self,values,index):
         value=values[index]
@@ -161,9 +172,11 @@ class PoleZeroEditor(QWidget):
         marker.set_offsets(root_offsets(values,event.inaxes.name=='polar'))
         at_zero,size=(100,76) if kind else (144,96)
         marker.set_sizes(np.where(values==0,at_zero,size))
-        self.panel.canvas.draw_idle()
+        if not self._drag_preview.isActive():self._drag_preview.start(24)
     def release(self,event):
         if self.drag is None:return
+        if event is not None and self.active(event):self.move(event)
+        self._drag_preview.stop()
         data=self.drag[0]
         self.drag=None
         self.write(data);self.redraw(preserve=True);self.submit()

@@ -1,9 +1,11 @@
 """Read plotted points without interpolation or changes to scientific data."""
 from bisect import bisect_left
+from collections import Counter
 from dataclasses import dataclass
+from math import hypot, isfinite
 import numpy as np
 from matplotlib.container import BarContainer, StemContainer
-from matplotlib.collections import PathCollection
+from matplotlib.collections import PathCollection, QuadMesh
 from .signal_plot import vertical_axis_name
 from .uniform_axis import sample_coordinate, sample_index
 
@@ -27,17 +29,30 @@ class Trace:
         self._magnetic_index = None
         self._step_style = getattr(self.artist,'get_drawstyle',lambda:'default')()
         self._descending = False
+        self._repeated_x = False
         self.valid=np.flatnonzero(np.isfinite(self.x))
         if self.spatial:
             self.sorted_x = np.empty(0)
             return
         self.sorted_x=self.x[self.valid]
         difference=np.diff(self.sorted_x)
+        self._repeated_x = bool(np.any(difference==0))
         if difference.size and np.all(difference<=0):
             self._descending = np.any(difference<0)
             if self._descending:
                 self.valid=self.valid[::-1];self.sorted_x=self.sorted_x[::-1]
         elif difference.size and not np.all(difference>=0):self.spatial=True
+
+    def nearest_x(self, ordered, after, coordinate, x):
+        first = max(0, after-1)
+        second = min(after, len(ordered)-1)
+        left, right = coordinate(ordered[first]), coordinate(ordered[second])
+        if self.axis.get_xscale() == 'linear':
+            return first if x-left <= right-x or after == len(ordered) else second
+        # A log/symlog scale changes which stored point is closest on screen.
+        transform = self.axis.xaxis.get_transform()
+        a, b, current = transform.transform(np.array([left, right, x]))
+        return first if abs(current-a) <= abs(b-current) else second
 
     @property
     def key(self):return id(self.artist)
@@ -74,13 +89,10 @@ class Trace:
             native=int if ordered.dtype.kind in 'iu' else float
             def position(value):return native(value)-base
             if len(ordered)==1:
-                display=self.axis.get_xaxis_transform().transform(((position(ordered[0]),0),(x,0)))
-                distance=abs(display[0,0]-display[1,0])
-                if not np.isfinite(distance) or distance>9*self.axis.figure.canvas.device_pixel_ratio:return None
+                if not self.single_x_hit(position(ordered[0]),x):return None
             elif x<position(ordered[0]) or x>position(ordered[-1]):return None
             where=bisect_left(ordered,x,key=position) if base else int(np.searchsorted(ordered,x))
-            ids=[i for i in (where-1,where) if 0<=i<len(ordered)]
-            index=min(ids,key=lambda i:abs(position(ordered[i])-x));index=len(coordinates)-1-index if descending else index
+            index=self.nearest_x(ordered,where,position,x);index=len(coordinates)-1-index if descending else index
             coordinate=int(coordinates[index]) if coordinates.dtype.kind in 'iu' else float(coordinates[index])
             point=coordinate,float(values[index])
             original=getattr(self.artist,'_signallab_scientific_y',None)
@@ -88,13 +100,23 @@ class Trace:
         if self.sample_source is not None:
             source, _ = self.sample_source
             base = getattr(self.axis,'_signallab_index_origin',0)
-            index = sample_index(source, x, base=base)
+            if source.values.size == 1:
+                index = 0 if self.single_x_hit(sample_coordinate(source,0)-base,x) else None
+            else:
+                index = sample_index(source, x, base=base)
+                if index is not None and self.axis.get_xscale()!='linear':
+                    neighbors=range(max(0,index-1),min(source.values.size,index+2))
+                    coordinates=[sample_coordinate(source,row)-base for row in neighbors]
+                    pixels=self.axis.xaxis.get_transform().transform(np.array([*coordinates,x]))
+                    index=neighbors.start+int(np.argmin(abs(pixels[:-1]-pixels[-1])))
             return self.sample_point(index) if index is not None else None
         complete=getattr(self.artist,'_signallab_probe_values',None)
         if complete is not None:
             origin,step,values=complete
             end=origin+step*(len(values)-1)
-            if len(values)>1 and not min(origin,end)<=x<=max(origin,end):return None
+            if len(values)==1:
+                return (float(origin),float(values[0])) if self.single_x_hit(origin,x) else None
+            if not min(origin,end)<=x<=max(origin,end):return None
             index=min(max(int(np.floor((x-origin)/step+.5)),0),len(values)-1)
             return float(origin+index*step),float(values[index])
         if not self.valid.size:return None
@@ -104,6 +126,7 @@ class Trace:
             index=self.spatial_index(x,y)
             if index is None:return None
         else:
+            if self.valid.size==1 and not self.single_x_hit(self.sorted_x[0],x):return None
             if self.valid.size>1 and not self.sorted_x[0]<=x<=self.sorted_x[-1]:return None
             if self._step_style=='steps-post':
                 if not self.sorted_x[0]<=x<=self.sorted_x[-1]:return None
@@ -111,65 +134,88 @@ class Trace:
                        int(np.searchsorted(self.sorted_x,x,side='right'))-1)
                 index=self.valid[max(0,where)]
                 return x,float(self.y[index]),int(index)
-            where=int(np.searchsorted(self.sorted_x,x));candidates=[i for i in (where-1,where) if 0<=i<len(self.valid)]
-            index=self.valid[min(candidates,key=lambda i:abs(self.sorted_x[i]-x))]
+            where=int(np.searchsorted(self.sorted_x,x))
+            nearest=self.nearest_x(self.sorted_x,where,float,x)
+            index=self.valid[nearest]
+            if y is not None and self._repeated_x:
+                coordinate=self.sorted_x[nearest]
+                start,stop=np.searchsorted(self.sorted_x,coordinate,side='left'),np.searchsorted(self.sorted_x,coordinate,side='right')
+                if stop-start>1:
+                    options=self.valid[start:stop]
+                    values=self.y[options]
+                    valid=np.isfinite(values)
+                    if valid.any():
+                        projected=self.axis.yaxis.get_transform().transform(np.r_[values[valid],y])
+                        index=options[valid][np.argmin(abs(projected[:-1]-projected[-1]))]
         base=getattr(self.axis,'_signallab_index_origin',None)
         coordinate=float(self.x[index]) if base is None else base+int(round(self.x[index]))
         return coordinate,float(self.y[index])
 
-    def spatial_index(self,x,y):
+    def single_x_hit(self, coordinate, x):
+        transform = self.axis.get_xaxis_transform()
+        points = transform.transform(((coordinate, 0), (x, 0)))
+        distance = abs(points[0,0]-points[1,0])
+        return isfinite(distance) and distance <= 9*self.axis.figure.canvas.device_pixel_ratio
+
+    def spatial_view(self):
         axis=self.axis
-        target=axis.transData.transform((x,y))
-        if not np.isfinite(target).all():return None
         # The index lives in pixel space so zoom, resize, or a different scale
         # must rebuild it. A fresh Trace is created when the source data changes.
-        view=(axis.get_xlim(),axis.get_ylim(),axis.bbox.bounds,axis.get_xscale(),axis.get_yscale(),
-              tuple(axis.transData.get_affine().get_matrix().flat))
+        view=(axis.get_xlim(),axis.get_ylim(),axis.bbox.bounds,axis.get_xscale(),axis.get_yscale())
+        if axis.name=='polar':view+=axis.get_theta_offset(),axis.get_theta_direction(),axis.get_rorigin()
         if self._spatial_view!=view:
             ids=self.valid[np.isfinite(self.y[self.valid])]
             points=axis.transData.transform(np.column_stack((self.x[ids],self.y[ids])))
-            finite=np.isfinite(points).all(axis=1)
-            self._ids,self._points=ids[finite],points[finite]
+            lowx,lowy,highx,highy=axis.bbox.extents
+            shown=((points[:,0]>=lowx)&(points[:,0]<=highx)&(points[:,1]>=lowy)&(points[:,1]<=highy))
+            if axis.name=='polar':
+                shown[shown]=axis.patch.contains_points(points[shown],radius=1e-6)
+            self._ids,self._points=ids[shown],points[shown]
             self._tree=None
             if len(self._ids)>=512:
                 from scipy.spatial import cKDTree
-                self._tree=cKDTree(self._points)
+                self._tree=cKDTree(self._points,leafsize=24,compact_nodes=False,balanced_tree=False)
             self._spatial_view=view
+            self.reset_hover()
+
+    def nearest_screen(self, target, radius):
         if not len(self._ids):return None
-        if self._tree is None:
-            indices=np.arange(len(self._ids))
-        else:
-            distance,index=self._tree.query(target,k=2)
-            if not np.isfinite(distance[0]):return None
-            if distance[0]!=distance[1]:return self._ids[index[0]]
+        if self._tree is not None:
+            distance,index=self._tree.query(target,k=2,distance_upper_bound=np.nextafter(radius,np.inf))
+            if not isfinite(distance[0]):return None
+            if distance[0]!=distance[1]:return int(index[0]),distance[0]
             # Preserve the original sample order for exact distance ties.
-            indices=np.sort(self._tree.query_ball_point(target,np.nextafter(distance[0],np.inf)))
-        offsets=self._points[indices]-target
-        distance=np.sum(offsets*offsets,axis=1)
-        return self._ids[indices[np.argmin(distance)]]
+            tied=self._tree.query_ball_point(target,np.nextafter(distance[0],np.inf))
+            return min(tied,default=int(index[0])),distance[0]
+        offsets=self._points-target
+        distances=np.hypot(offsets[:,0],offsets[:,1])
+        index=int(np.argmin(distances))
+        return (index,distances[index]) if distances[index]<=radius else None
+
+    def spatial_index(self,x,y):
+        self.spatial_view()
+        target=self.axis.transData.transform((x,y))
+        result=self.nearest_screen(target,float('inf')) if all(map(isfinite,target)) else None
+        return self._ids[result[0]] if result is not None else None
 
     def nearby_index(self, x, y):
         """Latch a drawn point inside a small logical-pixel radius."""
         if y is None:
             return None
-        transform = self.axis.transData
-        target = transform.transform((x, y))
-        if not np.isfinite(target).all():
+        target = self.axis.transData.transform((x, y))
+        if not all(map(isfinite,target)):
             self.reset_hover()
             return None
         ratio = self.axis.figure.canvas.device_pixel_ratio
 
-        def within(index, distance):
-            if index is None:
-                return False
-            point = transform.transform((self.x[index], self.y[index]))
-            return self.axis.bbox.contains(*point) and np.hypot(*(point - target)) <= distance * ratio
-
-        if within(self._magnetic_index, 14):
-            return self._magnetic_index
-        nearest = self.spatial_index(x, y)
-        self._magnetic_index = nearest if within(nearest, 9) else None
-        return self._magnetic_index
+        self.spatial_view()
+        nearest = self.nearest_screen(target, 9*ratio)
+        if self._magnetic_index is not None:
+            distance = hypot(*(self._points[self._magnetic_index]-target))
+            if distance <= 14*ratio and (nearest is None or distance <= nearest[1]+1.5*ratio):
+                return self._ids[self._magnetic_index]
+        self._magnetic_index = nearest[0] if nearest is not None else None
+        return self._ids[self._magnetic_index] if nearest is not None else None
 
     def reset_hover(self):
         self._magnetic_index = None
@@ -279,14 +325,13 @@ class RootsPointer(SampledPlane):
         x, y = root_offsets(values, axis.name == 'polar').T
         super().__init__(axis, 'Polos y ceros', x, y, id(roots))
         self.values = values
-        self.zeros, self.poles = zeros, poles
+        self.zeros,self.poles=Counter(zeros),Counter(poles)
 
     def describe(self, point):
         if len(point) == 2:
             return super().describe(point)
         value = self.values[point[2]]
-        zeros = np.count_nonzero(self.zeros == value)
-        poles = np.count_nonzero(self.poles == value)
+        zeros,poles=self.zeros[value],self.poles[value]
         labels = []
         if poles:
             labels.append(f'{poles} polos' if poles > 1 else 'Polo')
@@ -327,13 +372,108 @@ class SmithPointer(SampledPlane):
                 f' · z = {display(impedance)} · y = {display(admittance)}')
 
 
+class WireframePointer(PlanePointer):
+    """Find rendered mesh vertices in screen space and report their 3D data."""
+    cell_values = True
+    projected = True
+
+    def __init__(self, axis, vertices):
+        super().__init__(axis)
+        self.label=axis.get_zlabel() or 'Altura de la malla'
+        self.vertices=vertices
+        self.projection=None
+        self.samples=None
+
+    def sync_projection(self):
+        matrix=self.axis.M
+        if matrix is None:return
+        signature=matrix.tobytes()
+        if signature!=self.projection:
+            from mpl_toolkits.mplot3d.proj3d import proj_transform
+            x,y,_=proj_transform(*self.vertices.T,matrix)
+            self.samples=Trace(self.axis,self.artist,self.label,x,y,spatial=True)
+            self.projection=signature
+
+    def point(self, x, y=None):
+        self.sync_projection()
+        return self.samples.magnetic_point(x,y) if self.samples is not None else None
+
+    def reproject(self, point):
+        self.sync_projection()
+        index=point[2]
+        return float(self.samples.x[index]),float(self.samples.y[index]),index
+
+    def measurement(self, point):
+        return tuple(map(float,self.vertices[point[2]]))
+
+    def reset_hover(self):
+        if self.samples is not None:self.samples.reset_hover()
+
+
+def attach_wireframe(axis, x, y, z, stride):
+    nrows,ncols=z.shape
+    shown=np.zeros(z.shape,dtype=bool)
+    shown[::stride,:]=True;shown[-1,:]=True
+    shown[:,::stride]=True;shown[:,-1]=True
+    shows_value=shown&np.isfinite(z)
+    axis._signallab_wireframe=np.column_stack((x[shows_value],y[shows_value],z[shows_value]))
+
+
+def readable_axes(figure):
+    return (axis for axis in figure.axes if axis.get_visible() and getattr(axis,'_colorbar',None) is None
+            and not getattr(axis,'_signallab_custom_cursor',False) and
+            (hasattr(axis,'_signallab_wireframe') if axis.name=='3d' else axis.axison))
+
+
+def trace_artists(axis):
+    baselines={id(c.baseline) for c in axis.containers if isinstance(c,StemContainer)}
+    return (artist for artist in [*axis.lines,*axis.collections,*axis.images]
+            if not getattr(artist,'_signallab_probe',False) and not getattr(artist,'_signallab_reference',False)
+            and artist.get_visible() and artist.get_alpha()!=0 and id(artist) not in baselines)
+
+
+def figure_revision(figure):
+    """Check stored data identities before reconstructing traces after a redraw."""
+    from matplotlib.lines import Line2D
+    from matplotlib.image import AxesImage
+
+    def artist_revision(artist):
+        data=getattr(artist,'_signallab_probe_curve',None)
+        if data is not None:return tuple(map(id,data)),id(getattr(artist,'_signallab_scientific_y',None))
+        data=getattr(artist,'_signallab_probe_values',None)
+        if data is not None:return id(data),
+        data=getattr(artist,'_signallab_probe_eye',None)
+        if data is not None:return id(data),
+        source=getattr(artist,'_signallab_table_source',None) or getattr(artist,'_signallab_probe_source',None)
+        if isinstance(artist,Line2D):
+            return id(artist.get_xdata()),id(artist.get_ydata()),id(source),artist.get_drawstyle()
+        if isinstance(artist,AxesImage):return id(artist.get_array()),tuple(artist.get_extent()),artist.origin,id(getattr(artist,'_signallab_cell_centers',None))
+        if isinstance(artist,QuadMesh):return id(artist.get_array()),id(artist.get_coordinates()),id(getattr(artist,'_signallab_cell_centers',None))
+        if isinstance(artist,PathCollection):return id(artist.get_offsets()),
+        return ()
+
+    result=[]
+    for axis in readable_axes(figure):
+        tags=tuple(id(getattr(axis,'_signallab_'+name,None)) for name in ('locus','roots','smith','wireframe'))
+        charts=()
+        if not getattr(axis,'_signallab_plane',False) and axis.name!='3d':
+            bars=tuple((id(container),container.get_label(),tuple(
+                (patch.get_x(),patch.get_y(),patch.get_width(),patch.get_height(),patch.get_visible())
+                for patch in container.patches)) for container in axis.containers if isinstance(container,BarContainer))
+            charts=tuple((id(artist),artist.get_label(),artist_revision(artist)) for artist in trace_artists(axis)),bars
+        result.append((id(axis),getattr(axis,'_signallab_coordinate',None),
+                       getattr(axis,'_signallab_index_origin',None),tags,charts))
+    return tuple(result)
+
+
 def collect(figure):
     traces=[]
     from .interval_probe import bar_trace
-    for axis in figure.axes:
-        if getattr(axis, '_signallab_custom_cursor', False):
+    for axis in readable_axes(figure):
+        if axis.name=='3d':
+            vertices=axis._signallab_wireframe
+            if vertices.size:traces.append(WireframePointer(axis,vertices))
             continue
-        if axis.name=='3d' or not axis.axison or getattr(axis,'_colorbar',None) is not None:continue
         if getattr(axis,'_signallab_plane',False):
             study = getattr(axis, '_signallab_locus', None)
             roots = getattr(axis, '_signallab_roots', None)
@@ -348,10 +488,8 @@ def collect(figure):
                 traces.append(PlanePointer(axis))
             continue
         stems={id(c.markerline):c for c in axis.containers if isinstance(c,StemContainer)}
-        baselines={id(c.baseline) for c in axis.containers if isinstance(c,StemContainer)}
         has_spatial = False
-        for artist in [*axis.lines,*axis.collections,*axis.images]:
-            if getattr(artist,'_signallab_probe',False) or getattr(artist,'_signallab_reference',False) or not artist.get_visible() or artist.get_alpha()==0 or id(artist) in baselines:continue
+        for artist in trace_artists(axis):
             try:
                 from .grid_probe import grid_trace
                 grid=grid_trace(axis,artist)
@@ -433,15 +571,15 @@ def readings(traces,axis,x,y, *, magnetic=False):
 def nearest_reading(traces, points, axis, x, y):
     """Pick the nearest readable point in screen space on the hovered panel."""
     local = [trace.key for trace in traces if trace.axis is axis and trace.key in points]
-    if len(local) < 2:
-        return next(iter(local), next(iter(points), None))
+    if not local:return next(iter(points),None)
+    if len(local)==1:return local[0] if isfinite(points[local[0]][1]) else None
     base = getattr(axis, '_signallab_index_origin', 0)
     target = axis.transData.transform((x, y))
     coordinates = np.array([(points[key][0] - base, points[key][1]) for key in local])
     offsets = axis.transData.transform(coordinates) - target
     distances = np.hypot(offsets[:, 0], offsets[:, 1])
     finite = np.flatnonzero(np.isfinite(distances))
-    return local[finite[distances[finite].argmin()]] if finite.size else local[0]
+    return local[finite[distances[finite].argmin()]] if finite.size else None
 
 
 def trace_name(trace):

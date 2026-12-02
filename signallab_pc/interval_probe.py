@@ -16,6 +16,7 @@ class BarTrace:
         self.right = right
         self.x = left / 2 + right / 2
         self.y = values
+        self.visible=tuple(patch.get_visible() for patch in container.patches)
         label = container.get_label()
         self.label = label if label and not label.startswith('_') else (vertical_axis_name(axis) or 'Barras')
         self.histogram = getattr(container, '_signallab_histogram', None)
@@ -30,7 +31,7 @@ class BarTrace:
         if not np.isfinite(x) or not self.left[0] <= x <= self.right[-1]:
             return None
         index = int(np.searchsorted(self.left, x, side='right')) - 1
-        if x > self.right[index] or x == self.right[index] and index < len(self.x) - 1:
+        if not self.visible[index] or x > self.right[index] or x == self.right[index] and index < len(self.x) - 1:
             return None
         return float(self.x[index]), float(self.y[index]), index
 

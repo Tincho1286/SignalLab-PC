@@ -10,17 +10,19 @@ En los gráficos 2D, **Cursores** muestra la lectura debajo de la figura. **Tabl
 
 Usá la barra de iconos para ampliar, desplazar o guardar la figura. **Vista** reúne el historial del zoom y los ajustes de los paneles. En **Escala vertical**, **Detalle vertical** muestra variaciones pequeñas y **Ajustar rango** permite elegir los límites de un panel.
 
-1. Mové el mouse sobre una traza: A sigue el punto más cercano en su eje horizontal. En n se eligen muestras enteras. Los planos de polos y ceros utilizan coordenadas libres del mouse; las otras nubes de puntos seleccionan el punto más cercano en pantalla.
+1. Mové el mouse sobre una traza. En los ejes horizontales se usan puntos calculados, con muestras enteras en n y distancias medidas en la escala visible. En polos y ceros, Smith, lugar de raíces y nubes I/Q, el cursor se engancha sólo al acercarse a un punto visible y vuelve a la posición libre al alejarse. En el modo de inserción del editor, el clic conserva la posición del puntero.
 2. Hacé clic para fijar A. Al mover el mouse, B sigue la nueva posición.
 3. Otro clic fija B. La tabla muestra x e y de cada cursor y las diferencias **B−A**.
 4. **Seguir** o **Esc** libera ambos. Un clic después de fijar los dos empieza otro intervalo. También podés usar los botones Fijar A/B.
-5. **Copiar** lleva la tabla al portapapeles con la precisión almacenada; la vista usa diez cifras significativas y las descripciones de las celdas muestran hasta diecisiete.
+5. **Copiar** lleva la tabla al portapapeles con la precisión almacenada. La vista usa hasta doce cifras significativas y las descripciones de las celdas muestran hasta diecisiete.
 
 Los paneles con un eje compartido o explícitamente compatible se consultan juntos. En módulo, fase y retardo se ve el valor de cada traza. No se enlazan índices n con frecuencias ω ni rad/s con rad/muestra.
 
-Si un panel superpone varias curvas, **Curva · Automática** toma como referencia el punto más cercano al puntero. El menú permite fijar una curva, por ejemplo DFT, para recorrer sus bins aunque también esté dibujada la DTFT. El marcador más grande identifica la referencia y la guía vertical pasa por su coordenada. Las otras curvas se leen cerca de esa coordenada y la tabla indica dónde está cada punto. Fuera del soporte de la curva elegida, la lectura indica que no hay un punto disponible.
+Si un panel superpone varias curvas, **Curva · Automática** toma como referencia el punto más cercano al puntero. El menú permite fijar una curva, por ejemplo DFT, para recorrer sus bins aunque también esté dibujada la DTFT. La guía vertical pasa por la coordenada de referencia y se muestra un marcador por panel para cada cursor. En la tabla se conservan las lecturas de las otras curvas y la coordenada real de cada una. Fuera del soporte de la curva elegida, la lectura indica que no hay un punto disponible.
 
 Podés **arrastrar A o B** sin mover el otro cursor. En secuencias se siguen eligiendo índices enteros. Con el foco en la figura, las flechas izquierda y derecha recorren puntos de la traza activa. En el editor de polos y ceros, usá los botones o cargá una coordenada para medir sin editar raíces.
+
+En el espectrograma, el clic elige una ventana y **Mayús+clic** o **Fijar A/B** guardan una medición. En la malla 3D de H(s) o H(z), acercá el cursor a un vértice para leer las dos coordenadas complejas y la altura. Usá **Fijar A/B** para conservar el vértice al rotar la vista.
 
 En las herramientas con tabla **Valores**, seleccioná una celda y elegí **Ver en gráfico**. El rombo marca la muestra de esa serie, incluso si el dibujo se redujo para mostrar un registro largo. La marca se puede quitar por separado de los cursores A/B. En la figura, **Ver en Valores** te lleva a la fila de la lectura. Si hay varias series o varios cursores, elegí la lectura en el menú.
 

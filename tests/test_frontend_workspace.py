@@ -18,6 +18,35 @@ class Frontend(unittest.TestCase):
         self.app.processEvents()
     def settle(self):self.app.processEvents();QTest.qWait(20);self.app.processEvents()
 
+    def test_origin_notice_keeps_its_actions_and_close_inside_a_narrow_cas_form(self):
+        from PySide6.QtWidgets import QLabel,QToolButton
+        from signallab_pc.input_handoff import InputHandoff
+        from signallab_pc.desktop_theme import desktop_style
+
+        actions=[]
+        form=QWidget();self.widgets.append(form)
+        form.setStyleSheet(desktop_style())
+        box=QVBoxLayout(form)
+        card=InputHandoff('Interpolación y ajuste está disponible en CAS como r1',
+                          'Interpolación',lambda:actions.append('back'),lambda:actions.append('results'))
+        box.addWidget(card)
+        following=QPushButton('Comandos…');box.addWidget(following);box.addStretch()
+        form.show()
+        label=card.findChild(QLabel,'inputHandoffMessage')
+        close=card.findChild(QToolButton,'inputHandoffDismiss')
+        buttons=card.findChildren(QPushButton)
+        for width in (270,375,500):
+            with self.subTest(width=width):
+                form.resize(width,400);self.settle()
+                self.assertFalse(label.geometry().intersects(close.geometry()))
+                occupied=[child.rect().translated(child.mapTo(card,child.rect().topLeft())) for child in buttons]
+                self.assertTrue(all(card.rect().contains(rect) for rect in occupied))
+                self.assertFalse(occupied[0].intersects(occupied[1]))
+                self.assertLess(card.geometry().bottom(),following.geometry().top())
+        for button in buttons:button.click()
+        self.assertEqual(actions,['back','results'])
+        close.click();self.assertTrue(card.isHidden())
+
     def test_navigation_fits_every_label_and_reaches_rf_on_a_short_window(self):
         from types import SimpleNamespace
         from signallab_pc.desktop_navigation import DesktopNavigation

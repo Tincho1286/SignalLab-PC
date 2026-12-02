@@ -195,6 +195,59 @@ class MeasurementUi(unittest.TestCase):
                 expected=samples[np.argmin(np.sum((points-target)**2,axis=1))]
                 self.assertEqual(trace.point(*pos),tuple(expected))
 
+    def test_auto_aim_switches_to_a_closer_point_and_never_captures_outside_the_view(self):
+        figure=Figure()
+        axis=figure.add_subplot()
+        axis.set(xlim=(0,1),ylim=(0,1))
+        points=axis.scatter([.4,.41,-.001,.016],[.5,.5,.5,.5],label='Muestras')
+        another=axis.scatter([.42],[.5],label='Referencia')
+        probe=self.probe(figure)
+        def hover(x):
+            probe.motion(SimpleNamespace(inaxes=axis,xdata=x,ydata=.5),force=True)
+            return probe.live_key,probe.live[probe.live_key]
+
+        self.assertEqual(hover(.4),(id(points),(.4,.5,0)))
+        self.assertEqual(hover(.41),(id(points),(.41,.5,1)))
+        self.assertEqual(hover(.42),(id(another),(.42,.5,0)))
+        self.assertEqual(hover(.0001),(id(points),(.016,.5,3)))
+
+    def test_automatic_log_axis_and_warped_cell_centers_report_the_original_coordinates(self):
+        figure=Figure()
+        line_panel,grid_panel=figure.subplots(1,2)
+        line_panel.set_xscale('log')
+        line,=line_panel.plot([1,10],[1,2])
+        xs=np.array([0.,1.,10.]);ys=np.array([0.,2.,5.]);values=np.arange(9).reshape(3,3)
+        grid=grid_panel.pcolormesh(xs,ys,values,shading='auto')
+        grid._signallab_cell_centers=(xs,ys)
+        probe=self.probe(figure)
+        probe.motion(SimpleNamespace(inaxes=line_panel,xdata=4.,ydata=1.5),force=True)
+        self.assertEqual(probe.live[id(line)],(10.,2.))
+        probe.motion(SimpleNamespace(inaxes=grid_panel,xdata=2.,ydata=2.5),force=True)
+        self.assertEqual(probe.live[id(grid)],(1.,2.,4.))
+
+    def test_wireframe_cursor_retains_its_scientific_point_after_rotation(self):
+        from signallab_pc.probe_data import attach_wireframe
+        from mpl_toolkits.mplot3d.proj3d import proj_transform
+
+        figure=Figure();axis=figure.add_subplot(projection='3d')
+        x,y=np.meshgrid([0.,1.,2.],[0.,3.,4.]);z=2*x+y
+        axis.plot_wireframe(x,y,z,rstride=1,cstride=1)
+        attach_wireframe(axis,x,y,z,1)
+        axis.set(xlabel='Re(s)',ylabel='Im(s)',zlabel='Altura')
+        probe=self.probe(figure)
+        trace,=probe.traces
+        def project():
+            a,b,_=proj_transform(1.,3.,5.,axis.M)
+            return a,b
+        a,b=project()
+        probe.motion(SimpleNamespace(inaxes=axis,xdata=a,ydata=b),force=True)
+        probe.pin('a')
+        self.assertEqual(trace.measurement(probe.a[trace.key]),(1.,3.,5.))
+        self.assertIn('Altura = 5',probe.hint.text())
+        axis.view_init(elev=54,azim=24);probe.canvas.draw()
+        self.assertEqual(trace.measurement(probe.a[trace.key]),(1.,3.,5.))
+        assert_allclose(probe.a[trace.key][:2],project(),rtol=0,atol=1e-15)
+
     def test_constellation_cursor_releases_and_reacquires_original_sample_with_guides(self):
         from signallab_pc.communications_figures import constellation_figure
 

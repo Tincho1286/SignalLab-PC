@@ -33,6 +33,16 @@ def spectrum(figure):
     return axis
 
 
+def overlays(figure):
+    axes=figure.subplots(3,1,sharex=True)
+    omega=np.linspace(.01,np.pi,8193)
+    for panel,axis in enumerate(axes):
+        for curve in range(6):
+            values=np.sin(omega*(curve+2))+.45*curve
+            VisibleCurve(axis,omega,values,label=f'Comparación {panel+1}.{curve+1}')
+    return axes[0]
+
+
 def constellation(figure):
     rng = np.random.default_rng(271)
     reference = np.array([1+1j, 1-1j, -1+1j, -1-1j])
@@ -121,7 +131,7 @@ def main():
         parser.error('Use at least 80 measured events.')
     app = QApplication([])
     metrics = {profile.__name__: measure(app, profile, args.events)
-               for profile in (spectrum, constellation, eye, locus, scalarmap)}
+               for profile in (spectrum, overlays, constellation, eye, locus, scalarmap)}
     print(json.dumps({'version': __version__, 'platform': platform.system(), 'python': platform.python_version(),
                       'qt': qVersion(), 'matplotlib': matplotlib.__version__, 'events': args.events,
                       'profiles': metrics}, indent=2))

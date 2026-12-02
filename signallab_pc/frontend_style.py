@@ -179,6 +179,8 @@ QToolButton#fieldSectionToggle:hover,QToolButton#fieldSectionToggle:checked {bac
 QWidget#fieldSectionBody {background:@panel@;border-radius:7px;}
 QFrame#inputHandoff {background:@panel@;border:1px solid @border@;border-left:2px solid @green@;border-radius:8px;}
 QFrame#inputHandoff QPushButton,QFrame#inputHandoff QToolButton {padding:3px 7px;border-radius:5px;}
+QFrame#inputHandoff QToolButton#inputHandoffDismiss {padding:0;background:transparent;border:1px solid transparent;color:@muted@;font-size:13pt;}
+QFrame#inputHandoff QToolButton#inputHandoffDismiss:hover,QFrame#inputHandoff QToolButton#inputHandoffDismiss:focus {background:@hover@;border-color:@border@;color:@text@;}
 QToolButton#resultHistoryMenu {background:@panel@;border-color:@border@;border-radius:8px;padding:7px 22px 7px 9px;}
 QToolButton#resultHistoryMenu::menu-indicator {subcontrol-position:right center;right:6px;width:8px;}
 QDialog#scientificFigure {background:@window@;}

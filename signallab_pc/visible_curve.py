@@ -53,10 +53,10 @@ class VisibleCurve:
 
 class VisibleStem(VisibleCurve):
     """Adaptive unconnected frequency samples, with full data retained for probes."""
-    def __init__(self,axis,x,y,*,bottom=0.,label=None):
+    def __init__(self,axis,x,y,*,bottom=0.,label=None,scientific_y=None):
         from matplotlib.collections import LineCollection
         self.bottom=bottom;self.stems=LineCollection([]);self.stems._signallab_reference=True;axis.add_collection(self.stems)
-        super().__init__(axis,x,y,label=label)
+        super().__init__(axis,x,y,label=label,scientific_y=scientific_y)
         axis.update_datalim([(self.x[0], bottom)], updatex=False)
         axis.autoscale_view(scalex=False)
         self.line.set_linestyle('none');self.line.set_marker('.');self.stems.set_color(self.line.get_color());self.update()
