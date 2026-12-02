@@ -102,14 +102,12 @@ class WorkbenchResultContracts(DesktopSessionFixture):
             select.setCurrentIndex(select.findData(source))
             return QDialog.DialogCode.Accepted
 
-        def immediate(_label,work,accept):
-            accept(work())
-
         results=next(menu.menu() for menu in window.menuBar().actions() if menu.text()=='Resultados')
         run=next(action for action in results.actions() if action.text()=='Ejecutar flujo…')
         with (patch.object(QFileDialog,'getOpenFileName',return_value=(str(file),'')),
-              patch.object(QDialog,'exec',choose),patch.object(window,'_run_view_operation',side_effect=immediate)):
+              patch.object(QDialog,'exec',choose)):
             run.trigger()
+            self.wait_for_calculation(window)
             first=window.result_browser.active_record['id']
             self.assertIn('Etapas ejecutadas',window.project_details.toPlainText())
             self.assertTrue(window.reuse_selection.isEnabled())
@@ -117,6 +115,7 @@ class WorkbenchResultContracts(DesktopSessionFixture):
             repeat,=window.reuse_actions
             self.assertEqual(repeat.text(),'Repetir flujo…')
             repeat.trigger()
+            self.wait_for_calculation(window)
         second=window.result_browser.active_record['id']
         self.assertNotEqual(first,second)
         self.assertEqual(previous,[None,source])
@@ -149,9 +148,9 @@ class WorkbenchResultContracts(DesktopSessionFixture):
         action=next(item for item in menu.actions() if item.text()=='Ejecutar flujo…')
         path=EXAMPLES/'rf-digital-link.json'
         with (patch.object(QFileDialog,'getOpenFileName',return_value=(str(path),'')),
-              patch.object(QDialog,'exec',choose),
-              patch.object(window,'_run_view_operation',side_effect=lambda _label,work,accept:accept(work()))):
+              patch.object(QDialog,'exec',choose)):
             action.trigger()
+            self.wait_for_calculation(window)
         root=window.result_browser.active_record['id']
         outputs=window.project.get(root)['calculated_data']['records']
         link=load_experiment(window.project,outputs['digital']['result_id'])
@@ -179,10 +178,10 @@ class WorkbenchResultContracts(DesktopSessionFixture):
 
         menu=next(item.menu() for item in window.menuBar().actions() if item.text()=='Resultados')
         run=next(action for action in menu.actions() if action.text()=='Ejecutar flujo…')
-        immediate=lambda _label,work,accept:accept(work())
         with (patch.object(QFileDialog,'getOpenFileName',return_value=(str(DEFINITION),'')),
-              patch.object(QDialog,'exec',choose),patch.object(window,'_run_view_operation',side_effect=immediate)):
+              patch.object(QDialog,'exec',choose)):
             run.trigger()
+            self.wait_for_calculation(window)
         stored=window.project.get(window.result_browser.active_record['id'])
         key=stored['calculated_data']['records']['codes']['result_id']
         window.focus_result(key)
@@ -193,9 +192,9 @@ class WorkbenchResultContracts(DesktopSessionFixture):
             formats.extend(choices.split(';;'))
             return str(self.path/'vectors'),'Tabla de palabras (*.csv)'
 
-        with (patch.object(QFileDialog,'getSaveFileName',side_effect=save_dialog),
-              patch.object(window,'_run_view_operation',side_effect=immediate)):
+        with patch.object(QFileDialog,'getSaveFileName',side_effect=save_dialog):
             window.export_selection_button.click()
+            self.wait_for_calculation(window)
         self.assertIn('Binario SignalLab (*.bin)',formats)
         data=import_embedded(self.path/'vectors.csv')
         self.assertEqual(data.select('output').vectors[0].codes,(2,2,1,1,1,1))
@@ -229,9 +228,9 @@ class WorkbenchResultContracts(DesktopSessionFixture):
         menu=next(item.menu() for item in window.menuBar().actions() if item.text()=='Resultados')
         run=next(action for action in menu.actions() if action.text()=='Ejecutar flujo…')
         with (patch.object(QFileDialog,'getOpenFileName',return_value=(str(EXAMPLE),'')),
-              patch.object(QDialog,'exec',choose),
-              patch.object(window,'_run_view_operation',side_effect=lambda _label,work,accept:accept(work()))):
+              patch.object(QDialog,'exec',choose)):
             run.trigger()
+            self.wait_for_calculation(window)
         root=window.result_browser.active_record['id']
         desktop_definition,actual_bindings=workflow_definition(window.project,root)
         self.assertEqual(actual_bindings,bindings)
@@ -277,9 +276,9 @@ class WorkbenchResultContracts(DesktopSessionFixture):
         menu=next(item.menu() for item in window.menuBar().actions() if item.text()=='Resultados')
         run=next(action for action in menu.actions() if action.text()=='Ejecutar flujo…')
         with (patch.object(QFileDialog,'getOpenFileName',return_value=(str(EXAMPLES/'link-fourier.json'),'')),
-              patch.object(QDialog,'exec',choose),
-              patch.object(window,'_run_view_operation',side_effect=lambda _label,work,accept:accept(work()))):
+              patch.object(QDialog,'exec',choose)):
             run.trigger()
+            self.wait_for_calculation(window)
         root=window.result_browser.active_record['id']
         records=window.project.get(root)['calculated_data']['records']
         self.assertEqual(records['iq']['result_id'],load_experiment(window.project,experiment).records['awgn'])
@@ -294,9 +293,9 @@ class WorkbenchResultContracts(DesktopSessionFixture):
         window=self.window()
         menu=next(item.menu() for item in window.menuBar().actions() if item.text()=='Resultados')
         run=next(action for action in menu.actions() if action.text()=='Ejecutar flujo…')
-        with (patch.object(QFileDialog,'getOpenFileName',return_value=(str(EXAMPLE),'')),
-              patch.object(window,'_run_view_operation',side_effect=lambda _label,work,accept:accept(work()))):
+        with patch.object(QFileDialog,'getOpenFileName',return_value=(str(EXAMPLE),'')):
             run.trigger()
+            self.wait_for_calculation(window)
         result=window.project.get(window.result_browser.active_record['id'])
         records=result['calculated_data']['records']
         simulated=records['simulated']['result_id']
