@@ -137,7 +137,10 @@ class WorkflowDefinition:
             label,operation,sources=row['id'],row['operation'],tuple(row['inputs'])
             if not set(sources)<=available:
                 raise ValueError(f'Etapa {label}. Referencia inexistente, adelantada o circular.')
-            options=_parameters(operation,sources,row['parameters'])
+            try:
+                options=_parameters(operation,sources,row['parameters'])
+            except ValueError as exc:
+                raise ValueError(f'Etapa {label}. {exc}') from exc
             steps.append(_Step(label,operation,sources,json.dumps(options,allow_nan=False)))
             available.add(label)
             used.update(sources)
@@ -347,6 +350,7 @@ def prepare_workflow(project: Project, definition: WorkflowDefinition, bindings,
                 if translated>last_reported:
                     last_reported=translated
                     progress.checkpoint(translated)
+            emit(0)
             child=replace(ctx,max_work_bytes=limit,progress=emit)
             with ctx.reserve(input_bytes):
                 try:

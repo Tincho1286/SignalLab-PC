@@ -4,9 +4,12 @@ La definición contiene entradas con nombre, etapas en orden de ejecución y sal
 
 ## En el escritorio
 
-1. Cargá o generá una secuencia discreta y abrí **Resultados → Ejecutar flujo…**.
-2. Elegí la definición JSON del ejemplo y asigná la secuencia del proyecto a `original`.
-3. Ejecutá el flujo y abrí **Recorrido** para consultar su entrada, el espectro, la secuencia reconstruida y el error. En **Usar resultado en… → Repetir flujo…** podés conservar las entradas o elegir otras.
+1. Generá una secuencia discreta y abrí **Resultados → Constructor de flujos…**. Escribí un nombre y abrí el ejemplo con **Abrir JSON…** o agregá las tres operaciones desde **Añadir operación…**.
+2. En **Entradas del proyecto**, creá una entrada y asignale la secuencia. En **Etapas**, conectala a la DFT. Usá el espectro en la DFT inversa y compará la señal restaurada con la entrada original.
+3. Marcá los resultados principales en **Salidas** y pulsá **Validar**. El plan revisa las conexiones y los datos disponibles antes del cálculo.
+4. Pulsá **Ejecutar flujo**. En la barra de estado aparece la etapa activa. Cuando termine, abrí **Recorrido** en Resultados para consultar el espectro, la señal reconstruida y el error. **Usar resultado en…** permite repetir la corrida o editar su definición y sus asignaciones.
+
+**Guardar JSON…** exporta la definición del esquema 1 que aceptan Python y la terminal. Guardá el proyecto para conservar también los registros asignados, los resultados y su procedencia. Los ejemplos de la Biblioteca y las corridas anteriores pueden volver a abrirse en el constructor.
 
 ## Desde Python o CLI
 

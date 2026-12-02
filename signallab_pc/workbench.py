@@ -212,7 +212,8 @@ class WorkbenchWindow(ToolboxWindow):
         self.populate_session_menu(file.addMenu('Sesiones'))
         from .result_comparison import open_comparison
         results=self.menuBar().addMenu('Resultados');results.addAction('Comparar resultados…',lambda:open_comparison(self))
-        from .workflow_desktop import open_workflow
+        from .workflow_desktop import open_workflow, open_workflow_builder
+        results.addAction('Constructor de flujos…',lambda:open_workflow_builder(self))
         results.addAction('Ejecutar flujo…',lambda:open_workflow(self))
         results.addAction('Guía y ejemplos de flujos',self.show_workflow_help)
         from .campaign_desktop import open_campaign
@@ -687,11 +688,11 @@ class WorkbenchWindow(ToolboxWindow):
             self.statusBar().showMessage('Revisá los datos del cálculo.')
         return True
 
-    def _run_view_operation(self,message,function,on_success):
+    def _run_view_operation(self,message,function,on_success,*,progress_label=None):
         """Build a view cache from already registered data, without duplicating it."""
         def accept(result):
             self._last_calculation_notes=[];on_success(result)
-        return super()._run_operation(message,function,accept)
+        return super()._run_operation(message,function,accept,progress_label=progress_label)
     def send_system(self,value,key,item):
         origin=self.capture_handoff()
         target=self._load_system(value,key,item)

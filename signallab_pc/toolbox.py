@@ -1650,8 +1650,9 @@ class ToolboxWindow(SignalLabWindow):
         from .project_catalog import replay_action
         action=replay_action(value,verified='verified_provenance' in record) if hasattr(self,'_run_view_operation') else None
         if action=='workflow':
-            from .workflow_desktop import open_workflow
+            from .workflow_desktop import open_workflow, open_workflow_builder
             self.reuse_actions.append(self.reuse_menu.addAction('Repetir flujo…',lambda:open_workflow(self,key)))
+            self.reuse_actions.append(self.reuse_menu.addAction('Editar flujo…',lambda:open_workflow_builder(self,key)))
             return
         if action=='campaign':
             from .campaign_desktop import open_campaign

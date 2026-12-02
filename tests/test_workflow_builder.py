@@ -1,0 +1,252 @@
+import cmath
+import math
+import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from threading import Event
+import time
+import unittest
+from unittest.mock import patch
+
+import numpy as np
+
+os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
+
+from PySide6.QtWidgets import QApplication, QComboBox, QLineEdit, QPushButton, QWidget
+
+from signallab_pc import session
+from signallab_pc.input_files import read_json
+from signallab_pc.model import Signal
+from signallab_pc.project import Project
+from signallab_pc.workflow_application import WorkflowDefinition, _ARITY, _parameters, workflow_definition
+from signallab_pc.workflow_builder import WorkflowBuilder, _OperationPicker
+from signallab_pc.workflow_examples import RF_STUDY, definition as example_definition, sections
+from signallab_pc.workflow_fields import FIELDS, initial
+from signallab_pc.workflow_operation_catalog import CATALOG
+from signallab_pc.workflow_parameter_editor import parameter_editor
+
+
+class WorkflowBuilderTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.app = QApplication.instance() or QApplication([])
+
+    def inputs(self):
+        def record(values, name, domain='discrete'):
+            return self.project.add(Signal(values, -3, name=name, domain=domain, metadata=self.metadata))
+
+        self.metadata = {'sample_rate_hz': 32., 'amplitude_units': 'V', 'time_start_s': .25}
+        self.signal = [2 + 1j, -3j, 4, -1, 2j]
+        self.record = record(self.signal, 'Muestras')
+        self.continuous = record([1, 2], 'Continuo', 'continuous')
+
+    def setUp(self):
+        self.project = Project()
+        self.host = QWidget()
+        self.host.project = self.project
+        self.host._workers = []
+        self.editor = None
+
+    def tearDown(self):
+        if self.editor is not None:
+            self.editor.discard()
+        self.host.deleteLater()
+        self.app.processEvents()
+
+    def test_catalog_controls_cover_every_operation_and_preserve_existing_documents(self):
+        self.assertEqual(CATALOG.keys(), _ARITY.keys())
+        self.assertEqual(FIELDS.keys(), _ARITY.keys())
+        for operation, spec in FIELDS.items():
+            sources = tuple(f'in_{index}' for index in range(min(_ARITY[operation])))
+            with self.subTest(operation=operation):
+                expected = _parameters(operation, sources, initial(spec))
+                widget, read = parameter_editor(spec, expected)
+                self.assertEqual(_parameters(operation, sources, read()), expected)
+                widget.deleteLater()
+        left = Path(__file__).resolve().parents[1] / 'docs' / 'engineering' / 'phase_09' / 'examples'
+        studies = [example_definition(example['study']) for example in sections()]
+        studies.extend(WorkflowDefinition(read_json(left / (name + '.json')))
+                       for name in ('dft-roundtrip', 'filter-analysis', 'embedded-filter', 'state-feedback'))
+        for study in studies:
+            for step in study.steps:
+                with self.subTest(study=study.title, stage=step.label):
+                    widget, read = parameter_editor(FIELDS[step.operation], step.options)
+                    self.assertEqual(read(), step.options)
+                    widget.deleteLater()
+
+    def click(self, title):
+        button = next(button for button in self.editor.findChildren(QPushButton)
+                      if button.text() == title and button.isVisibleTo(self.editor))
+        button.click()
+
+    def add_step(self, operation):
+        def select(picker):
+            for index in range(picker.tree.topLevelItemCount()):
+                group = picker.tree.topLevelItem(index)
+                for row in range(group.childCount()):
+                    node = group.child(row)
+                    picker.tree.setCurrentItem(node)
+                    if picker.operation == operation:
+                        picker.add.click()
+                        return picker.result()
+            self.fail(f'Falta {operation} en el selector')
+
+        with patch.object(_OperationPicker, 'exec', select):
+            self.click('Añadir operación…')
+
+    def choose(self, label, value, *, container=None):
+        widget = container or self.editor.stage_detail
+        field = next(item for item in widget.findChildren(QComboBox)
+                     if item.accessibleName() == label)
+        index = field.findData(value)
+        self.assertGreaterEqual(index, 0)
+        field.setCurrentIndex(index)
+        return field
+
+    def build_roundtrip(self):
+        self.editor.title.setText('DFT y reconstrucción')
+        self.add_step('dft')
+        self.editor.tabs.setCurrentWidget(self.editor.inputs_page)
+        self.click('Añadir entrada externa')
+        self.editor.tabs.setCurrentWidget(self.editor.stage_page)
+        self.choose('Secuencia temporal discreta', 'entrada_1')
+        self.editor.tabs.setCurrentWidget(self.editor.inputs_page)
+        combo = self.choose('Registro para entrada_1', self.record, container=self.editor.inputs_scroll)
+        self.assertEqual(combo.findData(self.continuous), -1)
+        self.editor.tabs.setCurrentWidget(self.editor.stage_page)
+        self.add_step('idft')
+        self.choose('Espectro DFT con bins registrados', 'dft_1')
+        self.add_step('compare')
+        self.choose('Primer resultado', 'entrada_1')
+        self.choose('Segundo resultado', 'idft_1')
+        self.choose('Alinear registros', 'physical')
+
+    def test_visual_editor_validation_reordering_and_json_roundtrip(self):
+        self.inputs()
+        self.editor = WorkflowBuilder(self.host)
+        self.build_roundtrip()
+        before = self.project.document()
+        definition, bindings = self.editor.validate()
+        self.assertEqual(bindings, {'entrada_1': self.record})
+        self.assertEqual(self.project.document(), before)
+        self.click('Subir')
+        self.assertIn('quedaría antes', self.editor.status.text())
+        self.assertEqual(self.editor.draft.steps[2]['id'], 'compare_1')
+        self.click('Duplicar')
+        self.assertEqual(self.editor.draft.steps[3]['id'], 'compare_2')
+        self.click('Quitar')
+        with patch('signallab_pc.workflow_builder.QInputDialog.getText', return_value=('diferencia', True)):
+            self.click('Renombrar…')
+        self.assertEqual(self.editor.draft.outputs, ['dft_1', 'idft_1', 'diferencia'])
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / 'flujo.json'
+            with patch('signallab_pc.workflow_builder.QFileDialog.getSaveFileName', return_value=(str(path), '')):
+                self.click('Guardar JSON…')
+            exported = WorkflowDefinition(read_json(path))
+            self.assertEqual(exported.document(), self.editor.draft.definition().document())
+            self.assertEqual(exported.steps[-1].options, definition.steps[-1].options)
+            with patch('signallab_pc.workflow_builder.QFileDialog.getOpenFileName', return_value=(str(path), '')):
+                self.click('Abrir JSON…')
+            self.assertEqual(self.editor.draft.definition().document(), exported.document())
+            self.assertIsNone(self.editor.validate())
+            self.assertIn('Asigná un registro', self.editor.status.text())
+
+    def test_reference_preflight_validates_without_publishing_the_bundled_network(self):
+        self.editor = WorkflowBuilder(self.host)
+        self.editor.open_example(RF_STUDY)
+        before = self.project.document()
+        definition, bindings = self.editor.validate()
+        self.assertEqual(len(definition.steps), 5)
+        self.assertEqual(bindings.keys(), {'network'})
+        self.assertEqual(self.project.document(), before)
+
+    def test_real_workbench_commits_one_atomic_run_with_clock_and_replay(self):
+        from signallab_pc.workbench import WorkbenchWindow
+        from signallab_pc.workflow_desktop import open_workflow_builder
+
+        self.inputs()
+        window = WorkbenchWindow()
+        window.project = self.project
+        self.addCleanup(window.deleteLater)
+        open_workflow_builder(window)
+        self.editor = window._workflow_builder
+        self.build_roundtrip()
+        self.click('Ejecutar flujo')
+        self.wait_for_workbench(window)
+        record = self.project.headers()[-1]
+        definition, bindings = workflow_definition(self.project, record['id'])
+        self.assertEqual(bindings, {'entrada_1': self.record})
+        receipt = self.project.get(record['id'])
+        provenance = receipt['calculated_data']['records']
+        spectrum = self.project.get(provenance['dft_1']['result_id'])
+        expected = [sum(value * cmath.exp(-2j * math.pi * k * n / 5) for n, value in enumerate(self.signal, -3))
+                    for k in range(-2, 3)]
+        np.testing.assert_allclose(spectrum.values, expected, atol=2e-14)
+        restored = self.project.get(provenance['idft_1']['result_id'])
+        np.testing.assert_allclose(restored.values, self.signal, atol=2e-14)
+        self.assertEqual(restored.origin, -3)
+        self.assertEqual({key: restored.metadata[key] for key in self.metadata}, self.metadata)
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / 'proyecto.slproj'
+            session.save(path, self.project, session.empty_workspace())
+            reopened, _ = session.load(path)
+        self.assertEqual(workflow_definition(reopened, record['id'])[0].document(), definition.document())
+        open_workflow_builder(window)
+        self.assertIs(window._workflow_builder, self.editor)
+
+    def wait_for_workbench(self, window):
+        end = time.monotonic() + 12
+        while window._workers and time.monotonic() < end:
+            self.app.processEvents()
+            time.sleep(.006)
+        self.assertFalse(window._workers)
+
+    def test_real_cancel_discards_staged_dft_and_leaves_the_draft_editable(self):
+        from signallab_pc.workbench import WorkbenchWindow
+        from signallab_pc.workflow_application import _run_step
+        from signallab_pc.workflow_desktop import open_workflow_builder
+
+        self.inputs()
+        before = self.project.document()
+        window = WorkbenchWindow()
+        window.project = self.project
+        self.addCleanup(window.deleteLater)
+        open_workflow_builder(window)
+        self.editor = window._workflow_builder
+        self.build_roundtrip()
+        started = Event()
+        continue_step = Event()
+
+        def pause_after_first_step(project, step, keys, context):
+            if step.operation == 'idft':
+                started.set()
+                if not continue_step.wait(8):
+                    raise TimeoutError('La prueba no liberó el cálculo.')
+            return _run_step(project, step, keys, context)
+
+        with patch('signallab_pc.workflow_application._run_step', side_effect=pause_after_first_step):
+            self.click('Ejecutar flujo')
+            try:
+                self.assertTrue(started.wait(6))
+                window.cancel_button.click()
+            finally:
+                continue_step.set()
+            self.wait_for_workbench(window)
+        self.assertEqual(self.project.document(), before)
+        open_workflow_builder(window)
+        self.assertIs(window._workflow_builder, self.editor)
+        self.assertIsNotNone(self.editor.validate())
+
+    def test_invalid_field_preserves_editor_and_names_stage(self):
+        self.editor = WorkflowBuilder(self.host)
+        self.editor.title.setText('FIR')
+        self.add_step('design_fir')
+        field = next(item for item in self.editor.stage_detail.findChildren(QLineEdit)
+                     if item.accessibleName() == 'Longitud FIR (coeficientes)')
+        field.setText('pi')
+        self.assertIsNone(self.editor.validate())
+        self.assertIn('Etapa design_fir_1', self.editor.status.text())
+        self.assertEqual(field.text(), 'pi')
+        field.setText('2^6+1')
+        definition, _ = self.editor.validate()
+        self.assertEqual(definition.steps[0].options['taps'], 65)

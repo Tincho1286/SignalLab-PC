@@ -5,10 +5,18 @@ from PySide6.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QFileDialog
                                QLabel, QMessageBox, QScrollArea, QVBoxLayout, QWidget)
 
 from .input_files import read_json
-from .workflow_application import MAX_DOCUMENT_BYTES, WorkflowDefinition, prepare_workflow, workflow_definition
+from .execution import ExecutionContext
+from .resources import available_physical_memory
+from .workflow_application import (MAX_DOCUMENT_BYTES, WorkflowDefinition, prepare_workflow, validate_workflow,
+                                   workflow_definition)
+from .workflow_operation_catalog import CATALOG
 
 
 _REFERENCE_NETWORK = 'library:rf-attenuator'
+
+
+def _context():
+    return ExecutionContext(max_work_bytes=max(1, int(.35 * available_physical_memory())))
 
 
 def _choose_inputs(window, definition, previous, *, example_network=False):
@@ -104,13 +112,16 @@ def open_example_workflow(window, key):
 
 def _run(window, project, definition, previous, *, example_network=False):
     bindings=_choose_inputs(window,definition,previous,example_network=example_network)
-    if bindings is None:
-        return
+    if bindings is not None:
+        run_bound_workflow(window, project, definition, bindings)
 
+
+def run_bound_workflow(window, project, definition, bindings):
     def prepare():
-        if example_network and bindings.get('network') == _REFERENCE_NETWORK:
-            return _prepare_reference_study(project, definition)
-        return prepare_workflow(project, definition, bindings).publish
+        ctx = _context()
+        if _REFERENCE_NETWORK in bindings.values():
+            return _prepare_reference_study(project, definition, bindings, ctx)
+        return prepare_workflow(project, definition, bindings, context=ctx).publish
 
     def complete(publish):
         if window.project is project:
@@ -118,24 +129,64 @@ def _run(window, project, definition, previous, *, example_network=False):
             window.refresh_project()
             window.focus_result(receipt.result_id)
 
-    window._run_view_operation('Ejecutando flujo…',prepare,complete)
+    def progress(percentage):
+        size = len(definition.steps)
+        index = min(size - 1, ((percentage + 1) * size - 1) // 100)
+        step = definition.steps[index]
+        return f'Etapa {index + 1}/{size} · {step.label} · {CATALOG[step.operation].name}'
+
+    window._run_view_operation(progress(0), prepare, complete, progress_label=progress)
 
 
-def _prepare_reference_study(project, definition):
-    from .execution import ExecutionContext
+def preflight_bound_workflow(project, definition, bindings):
+    ctx = _context()
+    if _REFERENCE_NETWORK in bindings.values():
+        project = project.snapshot()
+        bindings = _attach_reference(project, bindings, ctx)
+    return validate_workflow(project, definition, bindings, context=ctx)
+
+
+def _attach_reference(staged, bindings, ctx):
     from .rf_storage import store_network
     from .touchstone import read_touchstone
     from .workflow_examples import ROOT
 
-    ctx = ExecutionContext()
-    baseline = project.snapshot()
-    staged = baseline.snapshot()
     network = read_touchstone(ROOT / 'rf-attenuator.s2p', context=ctx)
     source = store_network(staged, network, context=ctx)
-    receipt = prepare_workflow(staged, definition, {'network': source}, context=ctx).publish(staged)
+    return {label: source if record == _REFERENCE_NETWORK else record for label, record in bindings.items()}
+
+
+def _prepare_reference_study(project, definition, bindings, ctx):
+    baseline = project.snapshot()
+    staged = baseline.snapshot()
+    bindings = _attach_reference(staged, bindings, ctx)
+    receipt = prepare_workflow(staged, definition, bindings, context=ctx).publish(staged)
 
     def publish(destination):
         destination.publish_prepared(staged, based_on=baseline, before_commit=ctx.checkpoint)
         return receipt
 
     return publish
+
+
+def open_workflow_builder(window, key=None):
+    from .workflow_builder import WorkflowBuilder
+
+    previous = getattr(window, '_workflow_builder', None)
+    if previous is not None:
+        if key is None and previous.project is window.project:
+            previous.show()
+            previous.raise_()
+            previous.activateWindow()
+            return
+        if not previous.confirm_replace():
+            return
+        previous.discard()
+    try:
+        definition, bindings = (None, {}) if key is None else workflow_definition(window.project, key)
+    except (ValueError, OSError, MemoryError, KeyError) as exc:
+        QMessageBox.warning(window, 'No se pudo editar el flujo', str(exc))
+        return
+    editor = WorkflowBuilder(window, definition, bindings)
+    window._workflow_builder = editor
+    editor.show()
