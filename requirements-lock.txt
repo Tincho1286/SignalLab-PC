@@ -18,6 +18,9 @@ PySide6_Essentials @ https://files.pythonhosted.org/packages/6f/f0/8db372b4730d9
 PySide6_Essentials @ https://files.pythonhosted.org/packages/84/58/7ecca315073e1ef37bacc1d5afcf005cb91a9ca1c98224d17cfd7bb252f4/pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl#sha256=a00502f8690532b30eb5a40fc2b9268cb43448c668030812f29b542c09f5cec2 ; sys_platform == "linux" and platform_machine == "x86_64"
 python-dateutil==2.9.0.post0
 pywin32-ctypes==0.2.3; sys_platform == "win32"
+# Wavelet engine. Official CPython 3.14 wheels for the two distribution targets.
+PyWavelets @ https://files.pythonhosted.org/packages/bd/66/be5f2ff3db2646637dbd698600d58cbd7af3597f342a7344e1895a4b6fed/pywavelets-1.10.0-cp314-cp314-win_amd64.whl#sha256=cc2567834ca971b1655eb3220b1343d71ff3318f9405ab5d83ee621b2342192d ; sys_platform == "win32" and platform_machine == "AMD64"
+PyWavelets @ https://files.pythonhosted.org/packages/8f/8a/be55f96a0dffae67d5300726b12deff545c2ce1fe41395527ab8a3b6f207/pywavelets-1.10.0-cp314-cp314-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl#sha256=9f687e77f8b6affbd760e56322624c6c26023e33cb2aca14ac6ee7659c3798c6 ; sys_platform == "linux" and platform_machine == "x86_64"
 scipy==1.18.1
 setuptools==84.2.1
 shiboken6 @ https://files.pythonhosted.org/packages/d7/6e/afda9ab9c5a148af65ac154815b1a857407e35c3b9a629bf08bceb308ff2/shiboken6-6.12.1-cp310-abi3-win_amd64.whl#sha256=2f1946526681a6b18c5cb9bc3dd40c30d1eb1e074d5ae092ab05ecdd9b50b8ff ; sys_platform == "win32" and platform_machine == "AMD64"

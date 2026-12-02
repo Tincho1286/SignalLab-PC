@@ -169,6 +169,16 @@
       ]
     },
     {
+      "name": "pywavelets",
+      "version": "1.10.0",
+      "license_expression": "MIT AND BSD-3-Clause",
+      "notices": [
+        "LICENSES/pywavelets/pywavelets-1.10.0.dist-info/licenses/LICENSE",
+        "LICENSES/pywavelets/pywavelets-1.10.0.dist-info/licenses/licenses_bundled/LICENSE_numpy.txt",
+        "LICENSES/pywavelets/pywavelets-1.10.0.dist-info/licenses/licenses_bundled/LICENSE_scipy.txt"
+      ]
+    },
+    {
       "name": "pywin32-ctypes",
       "version": "0.2.3",
       "license_expression": null,

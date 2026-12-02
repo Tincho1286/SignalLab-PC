@@ -29,9 +29,25 @@ def _operate(args, execution):
     if args.operation == 'measure':
         result = measure_record(source, maximum_peaks=args.peaks, zero_component=args.zero_component, execution=execution)
         label = 'Medidas de registro experimental'
-    else:
+    elif args.operation == 'normalize':
         result = normalize_record(source, args.mode, target=args.target, execution=execution)
         label = 'Normalizar registro experimental'
+    elif args.operation == 'stft-reconstruct':
+        from .experimental_time_frequency import reconstruct_stft, spectrogram
+        surface = spectrogram(source, length=args.length, overlap=args.overlap, nfft=args.nfft,
+                              window=args.window, boundary=args.boundary, frequency_unit='rad',
+                              scale='amplitude', execution=execution)
+        result = reconstruct_stft(surface, execution=execution)
+        label = 'Reconstrucción por STFT'
+    else:
+        from .experimental_wavelets import decompose_wavelet, denoise_wavelet, reconstruct_wavelet
+        decomposition = decompose_wavelet(source, wavelet=args.wavelet, level=args.level, extension=args.extension, execution=execution)
+        if args.operation == 'wavelet-denoise':
+            result = denoise_wavelet(decomposition, mode=args.mode, threshold=args.threshold, execution=execution)
+            label = 'Reducción de ruido por wavelets'
+        else:
+            result = reconstruct_wavelet(decomposition, execution=execution)
+            label = 'Reconstrucción por wavelets'
     parent = args.record or project.add(source, operation='Registro de entrada')
     key = project.add(result, title=label, operation=label, parents=(parent,))
     session.save(args.output, project, workspace, checkpoint=execution.checkpoint)
@@ -56,4 +72,23 @@ def main(argv=None):
     normalize.add_argument('--target', type=float, default=1.0)
     add_session_arguments(normalize)
     normalize.set_defaults(execute=_operate)
+    stft = commands.add_parser('stft-reconstruct', help='Comprobá síntesis por STFT y solapamiento de ventanas.')
+    stft.add_argument('--length', type=int, required=True)
+    stft.add_argument('--overlap', type=int, required=True)
+    stft.add_argument('--nfft', type=int, required=True)
+    stft.add_argument('--window', choices=('boxcar', 'hann', 'hamming', 'blackman', 'bartlett', 'kaiser'), default='hann')
+    stft.add_argument('--boundary', choices=('tail', 'centered'), default='centered')
+    add_session_arguments(stft)
+    stft.set_defaults(execute=_operate)
+    for command, help_text in (('wavelet-reconstruct', 'Reconstruí una descomposición wavelet.'),
+                               ('wavelet-denoise', 'Reducí ruido mediante umbralización wavelet.')):
+        wavelet = commands.add_parser(command, help=help_text)
+        wavelet.add_argument('--wavelet', choices=('haar', 'db2', 'db4', 'sym4', 'coif1'), default='db4')
+        wavelet.add_argument('--level', type=int)
+        wavelet.add_argument('--extension', choices=('symmetric', 'periodization', 'zero', 'reflect'), default='symmetric')
+        if command == 'wavelet-denoise':
+            wavelet.add_argument('--mode', choices=('hard', 'soft'), default='soft')
+            wavelet.add_argument('--threshold', type=float)
+        add_session_arguments(wavelet)
+        wavelet.set_defaults(execute=_operate)
     return run_command(parser, argv, lambda args, context: args.execute(args, context), 'No se pudo completar el experimento')
