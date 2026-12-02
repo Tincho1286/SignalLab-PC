@@ -10,6 +10,8 @@
 
 **Fase 09B** publicó 2.7.2 Preview desde `develop` con el candidato `e795446`. La entrega incorpora los recorridos por herramienta y abre el Constructor de flujos desde la navegación principal. Windows y Linux aprobaron la calificación. Sigue la aceptación funcional del propietario. [Calificación y verificación pública](phase_09/QUALIFICATION_2.7.2.md) · [Guía de aceptación](phase_09/ACCEPTANCE_2.7.2.md)
 
+**Fase 09B** publicó 2.7.3 Preview desde `develop` con el candidato `b5c2f48`. Los selectores y formularios se simplificaron y Windows y Linux aprobaron la calificación. [Calificación](phase_09/QUALIFICATION_2.7.3.md)
+
 ## Expedientes anteriores
 
 **Fase 07** quedó cerrada e integrada en `main`. El merge `ee64d97` incorpora 2.5.1 Preview y pasó los controles posteriores en Windows y Ubuntu. [Cierre de Fase 07](phase_07/PHASE_07_INTEGRATION.md)

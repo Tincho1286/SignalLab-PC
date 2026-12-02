@@ -1,6 +1,6 @@
 # Fase 09 · Plataforma integrada
 
-La Fase 09 integra las herramientas científicas a través de proyectos, resultados, flujos y experimentos reutilizables. La subfase 09B incorpora el constructor visual y consolida la experiencia de escritorio en **SignalLab Engineering 2.7.2 Preview**. [Descargas de 2.7.2](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.7.2) · [Primera entrega 2.7.0](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.7.0)
+La Fase 09 integra las herramientas científicas a través de proyectos, resultados, flujos y experimentos reutilizables. La subfase 09B incorpora el constructor visual y consolida la experiencia de escritorio en **SignalLab Engineering 2.7.3 Preview**. [Descargas de 2.7.3](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.7.3) · [Primera entrega 2.7.0](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.7.0)
 
 - [Auditoría y línea base](AUDIT_AND_BASELINE.md)
 - [Requisitos, criterios y trazabilidad](PLAN_AND_VALIDATION.md)
@@ -27,5 +27,6 @@ La Fase 09 integra las herramientas científicas a través de proyectos, resulta
 - [Fase 09B · Guía de aceptación de 2.7.1](ACCEPTANCE_09B.md)
 - [Fase 09B · Calificación y distribución de 2.7.2](QUALIFICATION_2.7.2.md)
 - [Fase 09B · Guía de aceptación de 2.7.2](ACCEPTANCE_2.7.2.md)
+- [Fase 09B · Calificación de 2.7.3](QUALIFICATION_2.7.3.md)
 
 La calificación y publicación se realizaron desde `develop`. La aceptación funcional y la autorización de integración corresponden al propietario. [Política de entregas](../RELEASE_POLICY.md)

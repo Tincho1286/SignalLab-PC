@@ -16,3 +16,5 @@ La publicación corresponde al canal Preview. Se verificaron los tamaños y SHA-
 GitHub devolvía la 2.7.2 por su etiqueta y omitía la entrada en la página Releases y en el catálogo REST que usa el actualizador de 2.7.1. Con autorización del propietario, se sustituyó el registro `466678830` por `466690340`. La etiqueta apunta al mismo commit y los 19 archivos conservan sus tamaños y SHA-256. El manifiesto firmado conserva ambos instaladores y el canal estable sigue ofreciendo la 2.0.0. [Registro de la Preview](https://api.github.com/repos/Tincho1286/SignalLab-PC/releases/466690340)
 
 La primera verificación tras republicar mostró la misma omisión en el catálogo. GitHub reportaba demoras relacionadas con una incidencia de base de datos durante la operación. El informe de la incidencia no identifica el catálogo de releases entre los servicios afectados. [Incidencia de GitHub](https://stspg.io/1vhl5mtky7g3)
+
+La comprobación posterior del 2 de diciembre confirmó que GitHub volvió a incluir 2.7.2 en Releases y en el catálogo REST. El cliente de 2.7.1 seleccionó el manifiesto firmado para ambos instaladores mediante la consulta pública. Stable verificó 2.0.0.
