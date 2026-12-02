@@ -48,6 +48,11 @@ def _field_rows(route):
     key=tuple(route[1:3])
     if key==('course_tools','fft'):
         return PARAMETERS[key]
+    if key==('estimation','adaptive'):
+        return [
+            *GUIDES[key]['parameters'],
+            ('Muestras reservadas al final','Elegí las últimas muestras que se usan para validar el ajuste. El filtro conserva sus coeficientes finales durante la validación. Cero usa todo el registro para ajustar.'),
+        ]
     if key==('transform_numeric','z'):
         return [
             ('Fórmula racional','Ingresá una X(z) en potencias enteras, con coeficientes numéricos finitos.'),

@@ -242,7 +242,10 @@ def find_tools(text, *, area=None):
         options = option_settings(key, query)
         score = rank(query, names, keywords)
         field = _field_match(key, query, fields)
-        if score is None and field:
+        if field and tokens(field) == query:
+            field_rank = (3, -1, 0)
+            score = field_rank if score is None else min(score, field_rank)
+        elif score is None and field:
             score = (5, 0, 0)
         best = ToolHit(key, detail['title'], detail['summary'], entry['area'], score, options) if score is not None else None
         for preset in PRESETS.get(key, ()):

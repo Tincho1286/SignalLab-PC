@@ -129,6 +129,17 @@ class WorkbenchNavigationContracts(DesktopSessionFixture):
         self.app.processEvents()
         page = window.pages[ROUTES[hit.key]]
         self.assertIs(page.focusWidget(), page.panel.radius)
+        hit = find_tools('Muestras reservadas al final')[0]
+        self.assertEqual(hit.key, ('estimation', 'adaptive'))
+        window.open_tool_search(hit.key, hit.settings)
+        panel = window.pages[ROUTES[hit.key]].panel
+        self.assertFalse(panel.advanced_options.button.isChecked())
+        panel.reserve.setText('12')
+        window.open_tool_search(hit.key, hit.settings, hit.field)
+        self.app.processEvents()
+        self.assertTrue(panel.advanced_options.button.isChecked())
+        self.assertIs(panel.focusWidget(), panel.reserve)
+        self.assertEqual(panel.reserve.text(), '12')
 
     def test_help_changes_with_input_convention_after_switching_tool_modes(self):
         window = self.window()

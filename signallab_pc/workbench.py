@@ -321,22 +321,30 @@ class WorkbenchWindow(ToolboxWindow):
         from PySide6.QtWidgets import QDoubleSpinBox, QPlainTextEdit, QSpinBox
         from .guide_context import field_in_focus
         from .tool_search import match_words, tokens
+        from .validation import reveal_field
 
         workspace = getattr(page, 'workspace', None)
         if workspace is not None:
             workspace.show_inputs()
         search = tokens(field)
+        def openable(widget):
+            while widget is not None and widget is not page:
+                if widget.isHidden() and not hasattr(widget, '_open_advanced_options'):
+                    return False
+                widget = widget.parentWidget()
+            return widget is page
+
         candidates = []
         for kind in (QLineEdit, QComboBox, QPlainTextEdit, QSpinBox, QDoubleSpinBox):
             for widget in page.findChildren(kind):
-                if not widget.isEnabled() or not widget.isVisibleTo(page):
+                if not widget.isEnabled() or not openable(widget):
                     continue
                 label = tokens(field_in_focus(page, widget))
                 if label and match_words(search, label):
                     candidates.append((label != search, len(label), widget))
         if candidates:
             chosen = min(candidates, key=lambda item: item[:2])[2]
-            self.desktop_keys.reveal(chosen)
+            reveal_field(chosen)
             self.statusBar().showMessage(field)
     def operation_changed(self,item):
         from .tool_catalog import locate,AREA_BY_ID,ENTRIES,normalized_key

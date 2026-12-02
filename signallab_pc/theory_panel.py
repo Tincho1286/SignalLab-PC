@@ -172,15 +172,15 @@ class TheoryPanel(QWidget):
         node=self.items.currentItem()
         return node.data(0,Qt.ItemDataRole.UserRole) if node is not None else None
 
-    def refresh_theme(self):
+    def refresh_theme(self, anchor=None):
         self._theme_dirty = True
         if self.isVisible():
-            self._refresh_visible_theme()
+            self._refresh_visible_theme(anchor)
 
-    def _refresh_visible_theme(self):
+    def _refresh_visible_theme(self, anchor=None):
         row = self.selected_index()
         if row is not None:
-            anchor = self.text.reading_anchor()
+            anchor = self.text.reading_anchor() if anchor is None else anchor
             self.show_section(row)
             self.text.restore_reading_anchor(anchor)
 

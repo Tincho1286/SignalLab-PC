@@ -53,6 +53,33 @@ def reference_samples(b, pole, *, quantize):
 
 
 class ProjectEmbeddedWorkflowTests(unittest.TestCase):
+    def test_generated_real_signal_keeps_its_clock_through_an_exact_fixed_gain(self):
+        from signallab_pc.workflow_application import validate_workflow
+
+        project = Project()
+        identifier = project.add(Transfer([.5], [1], sample_period_s=.125))
+        document = fixed_definition(tail=0)
+        document['inputs'] = ['filter']
+        document['steps'].insert(0, {
+            'id': 'source', 'operation': 'random_iid', 'inputs': [],
+            'parameters': {'family': 'bernoulli', 'parameters': {'p': 1.}, 'count': 8,
+                           'seed': 1941, 'origin': -4, 'rate_hz': 8.},
+        })
+        document['steps'].append({'id':'out', 'operation':'fixed_signal', 'inputs':['codes'],
+                                  'parameters':{'role':'output'}})
+        document['outputs'].append('out')
+        definition = WorkflowDefinition(document)
+        prior = project.document()
+        bindings = {'filter': identifier}
+        self.assertEqual(validate_workflow(project, definition, bindings)['status'], 'preflight_validated')
+        self.assertEqual(project.document(), prior)
+        receipt = run_workflow(project, definition, bindings)
+        output = project.get(receipt.outputs['out'])
+        np.testing.assert_array_equal(output.values, np.full(8,.5))
+        self.assertEqual(output.origin, -4)
+        self.assertEqual(output.metadata['sample_rate_hz'], 8.)
+        self.assertEqual(output.metadata['time_start_s'], 0.)
+
     def test_fixed_workflow_checks_exact_resource_shape_before_running(self):
         project = Project()
         short = project.add(Signal([1]))
