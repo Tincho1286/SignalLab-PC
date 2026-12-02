@@ -17,6 +17,12 @@ def integer(value,label,minimum=0):
     return int(value)
 
 
+def window_transform(chunk, weights, nfft):
+    """Return the centered window FFT and a separate binary amplitude exponent."""
+    scaled, exponent = bounded(chunk)
+    return fftshift(fft(scaled * weights, nfft)), exponent
+
+
 def analyze(source,length,overlap,nfft,window,beta=5,*,boundary='tail'):
     from .distributions import regular_only
     from .signal_semantics import require_temporal
@@ -42,8 +48,8 @@ def analyze(source,length,overlap,nfft,window,beta=5,*,boundary='tail'):
         checkpoint(column/frames);offset=column*hop-left;chunk=np.zeros(length,complex)
         lo=max(0,offset);hi=min(n,offset+length)
         if hi>lo:chunk[lo-offset:hi-offset]=source.values[lo:hi]
-        scaled,exponent=bounded(chunk)
-        values[:,column]=restore_scale(fftshift(fft(scaled*weights,nfft))/gain,exponent)
+        transformed, exponent = window_transform(chunk, weights, nfft)
+        values[:,column] = restore_scale(transformed / gain, exponent)
         if not np.all(np.isfinite(values[:,column])):raise ValueError('El espectro de una ventana supera el rango numérico disponible.')
     dt=source.step if source.domain=='continuous' else 1.
     frequency=fftshift(fftfreq(nfft,d=dt))*math.tau

@@ -39,6 +39,15 @@ def _operate(args, execution):
                               scale='amplitude', execution=execution)
         result = reconstruct_stft(surface, execution=execution)
         label = 'Reconstrucción por STFT'
+    elif args.operation == 'convert':
+        from .experimental_dsp import ConversionPlan, convert_record
+        from .multirate_stream import PolyphasePlan
+        rate_plan = (PolyphasePlan(args.up, args.down, args.taps, args.rate_phase) if args.taps
+                     else PolyphasePlan.antialias(args.up, args.down, phase=args.rate_phase))
+        plan = ConversionPlan(args.mode, args.offset_hz, rate_plan, phase_rad=args.phase_rad,
+                              output_origin=args.output_origin)
+        result = convert_record(source, plan, flush=args.flush, execution=execution)
+        label = f'Conversión digital de frecuencia · {args.mode.upper()}'
     else:
         from .experimental_wavelets import decompose_wavelet, denoise_wavelet, reconstruct_wavelet
         decomposition = decompose_wavelet(source, wavelet=args.wavelet, level=args.level, extension=args.extension, execution=execution)
@@ -80,6 +89,18 @@ def main(argv=None):
     stft.add_argument('--boundary', choices=('tail', 'centered'), default='centered')
     add_session_arguments(stft)
     stft.set_defaults(execute=_operate)
+    conversion = commands.add_parser('convert', help='Mezclá y cambiá la tasa mediante DDC o DUC.')
+    conversion.add_argument('--mode', choices=('ddc', 'duc'), required=True)
+    conversion.add_argument('--offset-hz', type=float, required=True)
+    conversion.add_argument('--up', type=int, default=1)
+    conversion.add_argument('--down', type=int, default=1)
+    conversion.add_argument('--rate-phase', type=int, default=0)
+    conversion.add_argument('--phase-rad', type=float, default=0.0)
+    conversion.add_argument('--output-origin', type=int, default=0)
+    conversion.add_argument('--taps', type=float, nargs='+')
+    conversion.add_argument('--flush', action='store_true')
+    add_session_arguments(conversion)
+    conversion.set_defaults(execute=_operate)
     for command, help_text in (('wavelet-reconstruct', 'Reconstruí una descomposición wavelet.'),
                                ('wavelet-denoise', 'Reducí ruido mediante umbralización wavelet.')):
         wavelet = commands.add_parser(command, help=help_text)
