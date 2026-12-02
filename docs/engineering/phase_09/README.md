@@ -23,5 +23,6 @@ La Fase 09 integra las herramientas científicas a través de proyectos, resulta
 - [Calificación y evidencia de la publicación](QUALIFICATION.md)
 - [Guía de aceptación funcional](FUNCTIONAL_ACCEPTANCE.md)
 - [Fase 09B · Auditoría y experiencia de uso](UX_09B.md)
+- [Fase 09B · Guía de aceptación de 2.7.1](ACCEPTANCE_09B.md)
 
 La calificación y publicación se realizaron desde `develop`. La aceptación funcional y la autorización de integración corresponden al propietario. [Política de entregas](../RELEASE_POLICY.md)

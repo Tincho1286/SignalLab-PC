@@ -15,12 +15,12 @@ El arranque es una observación prioritaria para 2.7.1. La medición histórica 
 
 | Paquete | Evidencia inicial y observación | Estado |
 | --- | --- | --- |
-| WP-00 · Inventario | 64 herramientas agrupadas, 121 entradas de detalle, 147 rutas y 10 áreas. El catálogo y las rutas son las fuentes de inventario. [Herramientas](../../../signallab_pc/tool_catalog.py) · [Rutas](../../../signallab_pc/workspaces.py) · [Inventario histórico](../TOOL_INVENTORY.md) | Base registrada. Sigue la revisión por herramienta. |
-| WP-01 · Descubribilidad | «Transformada» no permitía elegir `N` aunque `DFTRequest` ya admite recorte y relleno. El campo está ahora antes de la señal y distingue `N` de las muestras de entrada `L`. [Contrato DFT](../DFT_PILOT_API.md) | Caso DFT verificado. Sigue el inventario de casos equivalentes. |
+| WP-00 · Inventario | 64 herramientas agrupadas, 121 entradas de detalle, 147 rutas y 10 áreas. Se abrieron 132 rutas de cálculo en dos tamaños y se inventariaron 15 accesos de agrupación o despacho. [Formularios en Windows](evidence/ux_09b/form-audit-windows.csv) · [Inventario histórico](../TOOL_INVENTORY.md) | Geometría inicial verificada en Windows offscreen. Continúa la revisión de variantes y resultados. |
+| WP-01 · Descubribilidad | «Transformada» ahora muestra `N` antes de la señal y lo distingue de las muestras de entrada `L`. La búsqueda consulta los nombres de los campos y enfoca una coincidencia visible al abrir la herramienta. [Contrato DFT](../DFT_PILOT_API.md) | Caso DFT y acceso por búsqueda verificados. Sigue el repaso de formularios. |
 | WP-02 · Constructor | Resultados incorpora un editor secuencial para las 28 operaciones y sus parámetros anidados. Usa el esquema 1, el planificador existente y publicación transaccional. [Definiciones](PROJECT_WORKFLOWS.md) · [Motor](../../../signallab_pc/workflow_application.py) | Implementado y verificado en Windows offscreen. Sigue la aceptación por tareas y plataformas. |
 | WP-03 · Biblioteca | Las 193 entradas cargan en el escritorio. La auditoría de recursos y enlaces identificó 308 esquemas, regenerados en los diez temas. Se puede ampliar cada dibujo y el constructor enlaza la ayuda de sus 28 operaciones. [Inventario](evidence/ux_09b/library-inventory.csv) · [Renderizado](../../../signallab_pc/theory_panel.py) | Verificación estructural y temática local completada. Continúa el contraste científico y editorial por artículo. |
 | WP-04 · Cursores | El controlador común cubre lugar de raíces, polos y ceros, Smith, constelaciones, histogramas, diagramas de ojo y mapas escalares. [Controlador](../../../signallab_pc/plot_probe.py) · [Lugar de raíces](../../../signallab_pc/loop_study_panel.py) · [Cursores actuales](../../cursors.md) | 85 pruebas dirigidas aprobadas en Windows offscreen. Continúa la comparación de rendimiento y la revisión de las otras representaciones. |
-| WP-05 a WP-08 | Integración, escenarios, calificación y publicación con manifiesto firmado. | Pendientes. |
+| WP-05 a WP-08 | Integración, escenarios, calificación y publicación con manifiesto firmado. [Recorridos para la aceptación](ACCEPTANCE_09B.md) | Pruebas de tareas preparadas. Siguen calificación, distribución y aceptación. |
 
 La estructura editorial de referencia separa el problema, los argumentos, los resultados, los ejemplos y el algoritmo. Cada artículo de SignalLab debe comprobarse contra su formulario y motor. [Documentación oficial de FFT de MATLAB](https://www.mathworks.com/help/matlab/ref/fft.html)
 
@@ -28,12 +28,39 @@ La estructura editorial de referencia separa el problema, los argumentos, los re
 
 En `Fourier → Transformada de Fourier → DFT / FFT · Transformada directa`, `N` se ajusta sin cambiar de estudio. El caso de escritorio contrasta recorte y relleno con suma directa, verifica la separación `2π/N`, comprueba la invalidación del resultado y reabre el valor de `N` desde SLPROJ. La búsqueda de la Biblioteca devuelve la guía pertinente por los cinco términos probados. La comparación visual se tomó a 1366×768 con Qt offscreen en Windows. [Vista de 2.7.0](evidence/ux_09b/dft-2.7.0.png) · [Vista de 09B](evidence/ux_09b/dft-09b.png)
 
+Buscar «Longitud DFT», «Cantidad de muestras DFT» o «NFFT» desde el escritorio abre el cálculo directo y enfoca **Longitud de la DFT N (puntos)**. La prueba abre el mismo formulario en una ventana angosta y confirma que la búsqueda conserva el valor escrito. El acceso rápido también encuentra el constructor por su nombre.
+
+El recorrido geométrico abrió los formularios a 1366×768 y 920×580 en Windows offscreen. Entre los editores y botones visibles en el modo inicial, ninguno excedió horizontalmente su área de entrada. El inventario distingue las rutas de despacho, que reutilizan otros formularios. Las variantes activadas por otras selecciones y el escalado real se evalúan mediante los recorridos de aceptación.
+
 El cursor del lugar de raíces conserva puntos libres, entra al ajuste dentro de 9 píxeles y lo libera fuera de 14. `K` proviene del índice del polo en la rejilla de cálculo. En continuo se muestran ζ y ωₙ para polos distintos del origen. En discreto se muestra el módulo de `z`. La verificación cubre guías, polos asociados, liberación al alejarse, fijación y selección en ambos dominios.
 
 La proximidad en planos complejos e I/Q se mide en píxeles lógicos. Smith reutiliza A/B y consulta la frecuencia y la impedancia con la referencia del puerto. El diagrama de ojo comparte la trayectoria de lectura entre I y Q y permite identificar el índice de decisión y el de la muestra. El histograma lee el intervalo real, incluyendo su borde derecho en el último bin, y obtiene el recuento de las observaciones guardadas. Las pruebas verificaron la liberación del ajuste, la conservación de una lectura durante zoom, los límites de los bins y el índice original de la muestra. [Pruebas](../../../tests/test_measurement_views.py)
 
 El constructor abre una definición JSON, un ejemplo de la Biblioteca o el informe de una corrida. Sus controles distinguen parámetros escalares, opciones, vectores, matrices complejas y cadenas de canal. La validación deja el proyecto intacto, incluso al usar el atenuador incluido. El recorrido DFT, inversa y comparación se construyó desde el formulario en Windows offscreen y comparó los bins con la suma matemática directa. La señal restaurada conservó origen, reloj y unidades. [Constructor de flujos](evidence/ux_09b/workflow-builder.png) · [Pruebas del editor](../../../tests/test_workflow_builder.py)
 
+La verificación de la realización embebida detectó que la validación previa aceptaba una comparación en segundos aunque faltaba el instante de la primera muestra. El planificador ahora propaga los datos de reloj conocidos a través de DFT, inversa, filtrado y realización en punto fijo. Reutiliza las validaciones de tiempo de la comparación y del filtro. La falta de reloj y la discrepancia entre Fs y T se informan antes de ejecutar, con la etapa que requiere la corrección. Los datos que se obtienen durante el cálculo se siguen verificando en ejecución.
+
+## Convenciones compartidas
+
+- En entradas, el nombre del campo y sus unidades acompañan al editor. La búsqueda usa la terminología del formulario y la ayuda se abre en el contexto que está activo.
+- En resultados, **Abrir gráfico**, reutilización, CAS y exportación conservan su orden. Un cambio en los datos requiere recalcular para actualizar el resultado.
+- Un flujo visual guarda la misma definición que aceptan Python y CLI. La navegación y los formularios viven en Qt. Los motores, la validación y la publicación siguen compartidos en la frontera de aplicación.
+- Cada figura conserva las coordenadas de sus datos almacenados. Los cursores muestran el tipo de lectura y las unidades que admite la representación. El movimiento usa datos ya calculados.
+
 Se renderizaron en el visor Qt las 122 guías, los 34 ejemplos, las 19 referencias y los 18 conceptos. Los vínculos relacionados resolvieron dentro del catálogo y los 308 recursos de imagen se pudieron abrir. La hoja CAS usa una guía de escritura y una referencia aparte para argumentos. Se conservaron los colores semánticos de las bandas y se comprobó que el cambio de tema mantiene la posición de lectura y el enlace para volver a la herramienta abierta por F1. En DFT y ventanas, el primer esquema distingue recorte, longitud observada y relleno. La guía FIR pone primero el esquema de amplitudes y tolerancias. [Inventario Qt](evidence/ux_09b/library-inventory.csv) · [Azul noche](evidence/ux_09b/library-navy.png) · [Blanco](evidence/ux_09b/library-white.png)
 
 La matriz remota se reservará para un candidato completo verificado localmente. El registro indicará el SHA y la ejecución para reanudar después de la pausa experimental de 09B.
+
+## Medición local de cursores
+
+Se ejecutaron 240 movimientos por figura en Windows con las dos revisiones sobre el mismo equipo, Python 3.14.10, Qt 6.12.0 y Matplotlib 3.11.2. El perfil usa figuras de 1100×680 y omite 28 movimientos de calentamiento. Mide el manejo de cada movimiento con renderizado Qt offscreen. [Programa](../../../tools/benchmark_cursor_motion.py) · [Mediciones](evidence/ux_09b/cursor-profile-windows.json)
+
+| Figura | P95 en `f7e0780` | P95 en `ebb86ed` |
+| --- | ---: | ---: |
+| Dos espectros en eje logarítmico, 250 001 valores por curva | 3,00 ms | 2,17 ms |
+| Constelación con 4096 observaciones | 2,65 ms | 2,25 ms |
+| Ojo con 96 trayectorias en cada componente | 69,63 ms | 2,63 ms |
+| Lugar de raíces con 98 304 posiciones calculadas | 0,45 ms | 2,87 ms |
+| Mapa escalar de 1024×512 | 0,88 ms | 4,12 ms |
+
+La agrupación de trayectorias reduce de 192 a 4 las trazas examinadas por el controlador en el perfil del ojo. El lugar de raíces incorpora búsqueda magnética y guías. El mapa incorpora la segunda guía y mantiene la lectura del valor almacenado. La copia del fondo ocupa aproximadamente 2,4 MB por figura. Queda pendiente medir el costo del primer movimiento y repetir el perfil en el candidato final.

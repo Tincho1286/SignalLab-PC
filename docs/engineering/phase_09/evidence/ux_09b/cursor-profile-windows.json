@@ -1,0 +1,94 @@
+{
+  "baseline_sha": "f7e0780122b6ad7b0a85b6d314bd4e20737111b1",
+  "candidate_sha": "ebb86edc3861789e73212cd44c439034c5bad983",
+  "baseline": {
+    "version": "2.7.0",
+    "platform": "Windows",
+    "python": "3.14.10",
+    "qt": "6.12.0",
+    "matplotlib": "3.11.2",
+    "events": 240,
+    "profiles": {
+      "spectrum": {
+        "traces": 2,
+        "figure_render_ms": 47.837,
+        "motion_median_ms": 2.231,
+        "motion_p95_ms": 2.996,
+        "cursor_background_bytes": 2406096
+      },
+      "constellation": {
+        "traces": 2,
+        "figure_render_ms": 114.72,
+        "motion_median_ms": 2.191,
+        "motion_p95_ms": 2.646,
+        "cursor_background_bytes": 2419032
+      },
+      "eye": {
+        "traces": 192,
+        "figure_render_ms": 181.463,
+        "motion_median_ms": 64.261,
+        "motion_p95_ms": 69.631,
+        "cursor_background_bytes": 2406096
+      },
+      "locus": {
+        "traces": 1,
+        "figure_render_ms": 58.22,
+        "motion_median_ms": 0.423,
+        "motion_p95_ms": 0.452,
+        "cursor_background_bytes": 2419032
+      },
+      "scalarmap": {
+        "traces": 1,
+        "figure_render_ms": 83.004,
+        "motion_median_ms": 0.81,
+        "motion_p95_ms": 0.881,
+        "cursor_background_bytes": 2419032
+      }
+    }
+  },
+  "candidate": {
+    "version": "2.7.0",
+    "platform": "Windows",
+    "python": "3.14.10",
+    "qt": "6.12.0",
+    "matplotlib": "3.11.2",
+    "events": 240,
+    "profiles": {
+      "spectrum": {
+        "traces": 2,
+        "figure_render_ms": 37.33,
+        "motion_median_ms": 1.661,
+        "motion_p95_ms": 2.17,
+        "cursor_background_bytes": 2406096
+      },
+      "constellation": {
+        "traces": 3,
+        "figure_render_ms": 84.683,
+        "motion_median_ms": 1.686,
+        "motion_p95_ms": 2.247,
+        "cursor_background_bytes": 2406096
+      },
+      "eye": {
+        "traces": 4,
+        "figure_render_ms": 95.375,
+        "motion_median_ms": 1.982,
+        "motion_p95_ms": 2.627,
+        "cursor_background_bytes": 2419032
+      },
+      "locus": {
+        "traces": 1,
+        "figure_render_ms": 62.86,
+        "motion_median_ms": 1.813,
+        "motion_p95_ms": 2.873,
+        "cursor_background_bytes": 2419032
+      },
+      "scalarmap": {
+        "traces": 1,
+        "figure_render_ms": 97.525,
+        "motion_median_ms": 1.545,
+        "motion_p95_ms": 4.121,
+        "cursor_background_bytes": 2419032
+      }
+    }
+  }
+}

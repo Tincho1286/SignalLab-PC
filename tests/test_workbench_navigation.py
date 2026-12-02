@@ -104,6 +104,32 @@ class WorkbenchNavigationContracts(DesktopSessionFixture):
         QTest.keyClick(dialog.query, Qt.Key.Key_Return)
         self.assertIsNone(dialog.selection)
 
+    def test_find_dft_length_from_search_and_reveal_existing_field(self):
+        from signallab_pc.tool_search import find_tools
+
+        window = self.window()
+        window.resize(970, 660)
+        window.show()
+        window.activateWindow()
+        self.app.processEvents()
+        for query in ('Longitud DFT', 'Cantidad de muestras DFT', 'NFFT'):
+            hit = find_tools(query)[0]
+            self.assertEqual(hit.key, ('basic', 'dft'))
+            self.assertEqual(hit.field, 'Longitud de la DFT N (puntos)')
+            window.open_tool_search(hit.key, hit.settings, hit.field)
+            self.app.processEvents()
+            page = window.pages[ROUTES[hit.key]]
+            self.assertIs(page.focusWidget(), page.dft_length)
+            self.assertTrue(page.dft_length.isVisible())
+            page.dft_length.setText('64')
+        self.assertEqual(page.dft_length.text(), '64')
+        hit = find_tools('radio de contorno')[0]
+        self.assertEqual(hit.key, ('transform_numeric', 'z'))
+        window.open_tool_search(hit.key, hit.settings, hit.field)
+        self.app.processEvents()
+        page = window.pages[ROUTES[hit.key]]
+        self.assertIs(page.focusWidget(), page.panel.radius)
+
     def test_help_changes_with_input_convention_after_switching_tool_modes(self):
         window = self.window()
         window.show()

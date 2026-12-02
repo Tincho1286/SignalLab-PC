@@ -3,6 +3,7 @@
 import re
 from dataclasses import dataclass
 
+from .library_fields import field_rows
 from .tool_catalog import DETAILS_BY_KEY, ENTRIES, normalize
 from .workflow_choices import variant_title
 
@@ -18,6 +19,7 @@ _TERMS = {
     'polos': 'polo', 'ceros': 'cero', 'ventanas': 'ventana', 'senales': 'senal',
     'espectros': 'espectro', 'coeficientes': 'coeficiente', 'muestras': 'muestra',
     'bandas': 'banda', 'tolerancias': 'tolerancia', 'filtros': 'filtro', 'sistemas': 'sistema',
+    'frecuencias': 'frecuencia', 'β': 'beta',
     'transformadas': 'transformada', 'funciones': 'funcion', 'respuestas': 'respuesta',
     'exportacion': 'exportar', 'versus': 'vs', 'solucionar': 'resolver',
 }
@@ -93,7 +95,8 @@ ALIASES = {
     ('course_tools', 'phase'): ('fase mínima', 'fase lineal', 'paso todo', 'all pass', 'ajustar fase'),
     ('course_tools', 'convert'): ('bilineal', 'invarianza al impulso', 'de H(s) a H(z)',
                                   'pasar analógico a digital', 'discretizar filtro por ventana'),
-    ('basic', 'dft'): ('FFT', 'transformada discreta de Fourier', 'DFT centrada', 'coeficientes FFT'),
+    ('basic', 'dft'): ('FFT', 'transformada discreta de Fourier', 'DFT centrada', 'coeficientes FFT',
+                       'longitud DFT', 'longitud FFT', 'cantidad de muestras DFT', 'puntos DFT', 'NFFT'),
     ('basic', 'idft'): ('IFFT', 'IDFT', 'antitransformada DFT', 'FFT inversa'),
     ('course_tools', 'fft'): ('FFT', 'resolución espectral', 'zero padding', 'relleno con ceros', 'FFT enventanada'),
     ('rf', 'spectral'): ('Chirp-Z', 'CZT', 'Zoom FFT'),
@@ -189,6 +192,7 @@ class ToolHit:
     area: str
     score: tuple
     settings: tuple = ()
+    field: str = ''
 
 
 _INDEX = []
@@ -207,7 +211,24 @@ for _entry in ENTRIES:
         )))
         if _key in _SYSTEM_KEYS:
             _terms += _DOMAIN_TERMS
-        _INDEX.append((_entry, _key, _detail, _search_names, _terms))
+        _fields = tuple((name, tokens(name)) for name, _ in field_rows(_detail['route']))
+        _INDEX.append((_entry, _key, _detail, _search_names, _terms, _fields))
+
+
+def _field_match(key, query, fields):
+    if key == ('basic', 'dft') and (
+        ('dft' in query or 'fft' in query) and any(word in query for word in ('longitud', 'muestra', 'puntos'))
+        or query == ('nfft',)
+    ):
+        return 'Longitud de la DFT N (puntos)'
+    if len(query) < 2:
+        return ''
+    matches = [
+        (set(words) != set(query), abs(len(set(words)) - len(set(query))), label)
+        for label, words in fields if len(set(words)) >= 2
+        and (match_words(query, words) or match_words(words, query))
+    ]
+    return min(matches)[2] if matches else ''
 
 
 def find_tools(text, *, area=None):
@@ -215,11 +236,14 @@ def find_tools(text, *, area=None):
     if not query:
         return []
     hits = []
-    for entry, key, detail, names, keywords in _INDEX:
+    for entry, key, detail, names, keywords, fields in _INDEX:
         if area is not None and entry['area'] != area:
             continue
         options = option_settings(key, query)
         score = rank(query, names, keywords)
+        field = _field_match(key, query, fields)
+        if score is None and field:
+            score = (5, 0, 0)
         best = ToolHit(key, detail['title'], detail['summary'], entry['area'], score, options) if score is not None else None
         for preset in PRESETS.get(key, ()):
             if not any(match_words((word,), preset.trigger) for word in query):
@@ -241,5 +265,6 @@ def find_tools(text, *, area=None):
             elif options and options[0][0] == 'domain':
                 digital = options[0][1] == (0 if key == ('frequency_filter', 0) else 1)
                 suffix = ' · H(z)' if digital else ' · H(s)'
-            hits.append(ToolHit(best.key, best.title + suffix, best.summary, best.area, best.score, best.settings))
+            summary = f'{best.summary} · Campo {field}' if field else best.summary
+            hits.append(ToolHit(best.key, best.title + suffix, summary, best.area, best.score, best.settings, field))
     return sorted(hits, key=lambda hit: hit.score)

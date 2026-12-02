@@ -178,7 +178,7 @@ class WorkbenchWindow(ToolboxWindow):
             node=QTreeWidgetItem([text]);node.setData(0,Qt.ItemDataRole.UserRole,target);node.setToolTip(0,entry['summary']);self.tree.addTopLevelItem(node);self.tool_nodes.append((node,entry['title']));self.operation_nodes[entry['key']]=node
         for hit in hits:
             node=QTreeWidgetItem([hit.title+'\n'+AREA_BY_ID[hit.area][1]])
-            node.setData(0,Qt.ItemDataRole.UserRole+2,(hit.key,hit.settings))
+            node.setData(0,Qt.ItemDataRole.UserRole+2,(hit.key,hit.settings,hit.field))
             node.setToolTip(0,hit.summary);self.tree.addTopLevelItem(node);self.tool_nodes.append((node,hit.title))
             self.operation_nodes.setdefault(BY_KEY[hit.key]['key'],node)
         cas_match=rank(tokens(query),(tokens('Calculadora CAS'),),tokens(CAS_SEARCH)) is not None
@@ -307,13 +307,37 @@ class WorkbenchWindow(ToolboxWindow):
         key=self.variant_strip.memory.get(entry['key'],entry['key'])
         self.open_tool(ROUTES[key])
 
-    def open_tool_search(self,key,settings=()):
+    def open_tool_search(self,key,settings=(),field=''):
         route=ROUTES[tuple(key)]
         self.open_tool(route)
         if settings:
             panel=self.pages[route].panel
-            for field,index in settings:
-                getattr(panel,field).setCurrentIndex(index)
+            for name,index in settings:
+                getattr(panel,name).setCurrentIndex(index)
+        if field:
+            self.reveal_search_field(self.pages[route], field)
+
+    def reveal_search_field(self, page, field):
+        from PySide6.QtWidgets import QDoubleSpinBox, QPlainTextEdit, QSpinBox
+        from .guide_context import field_in_focus
+        from .tool_search import match_words, tokens
+
+        workspace = getattr(page, 'workspace', None)
+        if workspace is not None:
+            workspace.show_inputs()
+        search = tokens(field)
+        candidates = []
+        for kind in (QLineEdit, QComboBox, QPlainTextEdit, QSpinBox, QDoubleSpinBox):
+            for widget in page.findChildren(kind):
+                if not widget.isEnabled() or not widget.isVisibleTo(page):
+                    continue
+                label = tokens(field_in_focus(page, widget))
+                if label and match_words(search, label):
+                    candidates.append((label != search, len(label), widget))
+        if candidates:
+            chosen = min(candidates, key=lambda item: item[:2])[2]
+            self.desktop_keys.reveal(chosen)
+            self.statusBar().showMessage(field)
     def operation_changed(self,item):
         from .tool_catalog import locate,AREA_BY_ID,ENTRIES,normalized_key
         entry=locate(item)

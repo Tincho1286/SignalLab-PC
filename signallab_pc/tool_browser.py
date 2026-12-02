@@ -315,7 +315,7 @@ class ToolBrowser(QScrollArea):
             for hit in hits:
                 symbol = AREA_BY_ID[hit.area][3]
                 card = CatalogCard(hit.title, hit.summary, symbol, hit.area,
-                                   lambda checked=False, match=hit: self.window.open_tool_search(match.key, match.settings))
+                                   lambda checked=False, match=hit: self.window.open_tool_search(match.key, match.settings, match.field))
                 cards.append(card)
             self.search_results.shown_cards = cards
         self.search_results.setVisible(bool(hits))
@@ -345,7 +345,7 @@ class ToolBrowser(QScrollArea):
     def open_search_match(self):
         if self.hits:
             first = self.hits[0]
-            self.window.open_tool_search(first.key, first.settings)
+            self.window.open_tool_search(first.key, first.settings, first.field)
 
     def refresh_theme(self):
         self.search_icon.setIcon(icon('search'))
