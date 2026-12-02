@@ -1,6 +1,6 @@
 """Direct navigation to the active controls of each calculation."""
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QEvent, QTimer, Qt
 from PySide6.QtWidgets import QAbstractItemView, QCheckBox, QComboBox, QMenu, QTabWidget, QToolButton, QWidget
 
 from .choice_buttons import ChoiceButtons
@@ -18,6 +18,7 @@ class ToolFlow(WrappingRow):
         self.setAccessibleName('Secciones de los datos de entrada')
         self.result_title, *steps = specification
         self.compact = False
+        self._refresh_pending = False
         self.menu_button = QToolButton()
         self.menu_button.setObjectName('workflowSectionMenu')
         self.menu_button.setText('Ir a una sección…')
@@ -65,7 +66,17 @@ class ToolFlow(WrappingRow):
             choice.currentIndexChanged.connect(self.refresh)
         for check in self.space.inputs.findChildren(QCheckBox):
             check.toggled.connect(self.refresh)
+        for _, paths, _ in self.steps:
+            for path in paths:
+                if (field := self.resolve(path)) is not None:
+                    field.installEventFilter(self)
         self.refresh()
+
+    def eventFilter(self, watched, event):
+        if event.type() == QEvent.Type.EnabledChange and not self._refresh_pending:
+            self._refresh_pending = True
+            QTimer.singleShot(0, self, self.refresh)
+        return super().eventFilter(watched, event)
 
     def target(self, paths):
         surface = self.space.inputs
@@ -94,6 +105,7 @@ class ToolFlow(WrappingRow):
         return None, []
 
     def refresh(self, *_):
+        self._refresh_pending = False
         has_choices = False
         for button, paths, shortcut in self.steps:
             field, _ = self.target(paths)
