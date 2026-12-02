@@ -9,6 +9,18 @@ from .result_expressions import expression_result
 from .resources import ensure_working_set
 
 
+_SAVED_ANSWER_FIELDS=(
+    'text','presentation','notices','expression','symbols','assumptions','calculation_notes','provenance',
+    'frequency_units','frequency_condition','coordinate_variable','origin_conditions','context_rewrite','system_context',
+    'domain_condition','domain_symbols','domain_condition_implicit','domain_condition_analysis','result_status','result_qualifiers',
+)
+
+
+def saved_answer(answer,state,cell):
+    return {**{name:answer[name] for name in _SAVED_ANSWER_FIELDS if name in answer},
+            'encoded_value':state['results'][str(cell)]}
+
+
 def _result_reference(value):
     if len(value)==1:
         key=value.get('result_id',value.get('record'))
@@ -64,11 +76,20 @@ def payload(value,window=None,seen=None):
             result=value.get('result',{})
             return {'kind':'expression','source':expression.source,'variable':expression.variable,'conditions':list(expression.conditions),'system_roc':result_roc(value),'period':result_period(value),'system_origin':origin(value),
                     'domain_condition':result.get('cas_domain_condition'),
-                    'encoded':result.get('cas_encoded'),'numeric_source':expression.numerical_source,'frequency_units':expression.units,'frequency_condition':frequency_validity(value),'provenance':{name:result[name] for name in ('input_definition','calculation_notes','calculation_status','periodic_fourier_source') if name in result}}
+                    'encoded':result.get('cas_encoded'),'numeric_source':expression.numerical_source,'frequency_units':expression.units,'frequency_condition':frequency_validity(value),'numeric_origin':value.get('kind')=='numerical-method','provenance':{name:result[name] for name in ('input_definition','calculation_notes','calculation_status','periodic_fourier_source') if name in result}}
         if _unavailable_formula(value):return None
         if isinstance(value.get('result'),dict) and value['result'].get('operation')=='signal_measures_expression':
             data={name:{'expression':value['result'][name]['exact']} for name in ('energy','mean_square','rms')}
             return {'kind':'measures','items':data,'conditions':[value['result']['scope'],value['result']['classification']]}
+        if value.get('operation')=='result_comparison' and value.get('schema')==1:
+            return payload({'metrics':value['metrics'],'impulses':value.get('impulses')},window,seen)
+        if value.get('kind') in ('numerical-method','numerical-matrix'):
+            role='study' if value['kind']=='numerical-matrix' else 'result'
+            converted=payload({role:value.get(role)},window,seen)
+            if converted is not None:
+                converted.update(numeric_origin=True,conditions=['Resultado numérico en doble precisión.'],
+                                 provenance={name:value[name] for name in ('request_sha256','cas_inputs') if name in value})
+            return converted
         if 'calculated_data' in value:return payload(value['calculated_data'],window,seen)
     def pairs(values):return [[float(complex(v).real),float(complex(v).imag)] for v in values]
     if isinstance(value,Transfer):

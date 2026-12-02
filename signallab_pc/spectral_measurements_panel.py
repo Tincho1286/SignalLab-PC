@@ -117,9 +117,11 @@ class SpectralMeasurePanel(QWidget):
         self.pick.setChecked(False);self.pick.setEnabled(True);data=self.result;self.figure.clear();axis=self.figure.add_subplot(111);logs=calc.logarithmic_magnitude(self._source.values)
         if data['interpretation'] not in ('energy_density','power_density','density_per_unit'):logs=2*logs
         finite=logs[np.isfinite(logs)];peak=float(np.max(finite)) if finite.size else 0.
-        y=np.maximum(10/np.log(10)*(logs-peak),-160)
+        scientific=10/np.log(10)*(logs-peak)
+        y=np.maximum(scientific,-160)
         from .visible_curve import VisibleCurve,VisibleStem
-        self.curve=(VisibleStem(axis,self._source.axis,y,bottom=-160) if data['bins'] else VisibleCurve(axis,self._source.axis,y))
+        self.curve=(VisibleStem(axis,self._source.axis,y,bottom=-160,scientific_y=scientific) if data['bins']
+                    else VisibleCurve(axis,self._source.axis,y,scientific_y=scientific))
         for row in self.result['bands']:
             patch=axis.axvspan(row['low'],row['high'],alpha=.15);patch._signallab_reference=True
         from .signal_plot import configure_axis

@@ -90,6 +90,32 @@ def _calculated_references(value):
             pending.extend(item for item in node if isinstance(item,(dict,list)))
 
 
+def _dependencies(record):
+    yield from record['parents']
+    if record['kind']=='calculation':
+        yield from (key for _,_,key in _calculated_references(record['data'].get('calculated_data')))
+
+
+def _contains_id(value, key, checkpoint):
+    pending=[iter((value,))]
+    seen=set()
+    while pending:
+        checkpoint()
+        try:
+            node=next(pending[-1])
+        except StopIteration:
+            pending.pop()
+            continue
+        if isinstance(node,str) and node==key:
+            return True
+        if isinstance(node,(dict,list,tuple)) and id(node) not in seen:
+            seen.add(id(node))
+            if isinstance(node,dict) and key in node:
+                return True
+            pending.append(iter(node.values() if isinstance(node,dict) else node))
+    return False
+
+
 class Project:
     def __init__(self):
         self._records={};self.dirty=False
@@ -134,6 +160,9 @@ class Project:
                 return content_digest(self.get(record['id']), checkpoint)
         return encoded_digest(record['kind'], data, checkpoint)
 
+    def record_digest(self, key, checkpoint):
+        return self._record_digest(self._records[key], checkpoint)
+
     def _verify_record(self, record, checkpoint, cache):
         proof = record['verified_provenance']
         if (not isinstance(proof, dict) or type(proof.get('schema')) is not int
@@ -150,13 +179,22 @@ class Project:
                 cache[parent] = self._record_digest(self._records[parent], checkpoint)
             if cache[parent] != expected:
                 raise ValueError('El origen registrado no coincide con los datos utilizados en el cálculo.')
-    def records(self,kind=None):
-        return [_export_record(r) for r in self._records.values() if kind is None or r['kind']==kind or kind=='expression' and self.expression(r['id']) is not None]
-
     def _stable_records(self):
         """Take a shallow snapshot of the internally owned, immutable records."""
         with self._records_lock:
             return tuple(self._records.values())
+
+    def _select_records(self,kind,include_archived=True):
+        from .result_expressions import expression_result
+        for record in self._stable_records():
+            if not include_archived and record.get('organization',{}).get('archived'):
+                continue
+            if (kind is None or record['kind']==kind or kind=='expression' and record['kind']=='calculation'
+                    and expression_result(record['data']) is not None):
+                yield record
+
+    def records(self,kind=None):
+        return [_export_record(record) for record in self._select_records(kind)]
 
     def snapshot(self):
         """Capture the catalog under its lock and share immutable record samples."""
@@ -165,39 +203,201 @@ class Project:
             snapshot._records = self._records.copy()
         return snapshot
 
-    def publish_prepared(self, source, *, before_commit):
-        """Publish an already validated batch without rekeying or copying its values."""
-        prepared = {record['id']: record for record in source._stable_records()}
+    def publish_prepared(self, source, *, before_commit, based_on=None):
+        """Publish validated additions without rekeying or copying their values."""
+        original = {} if based_on is None else {record['id']:record for record in based_on._stable_records()}
+        prepared = {}
+        dependencies = set()
+        for record in source._stable_records():
+            key = record['id']
+            if key in original:
+                if original[key] is not record:
+                    raise ValueError('La preparación reemplazó una entrada del proyecto.')
+                continue
+            dependencies.update(parent for parent in record['parents'] if parent not in prepared)
+            prepared[key] = record
         with self._records_lock:
             if self._records.keys() & prepared.keys():
                 raise ValueError('El proyecto ya contiene uno o más resultados preparados.')
+            if any(parent not in original or not self._same_dependency(parent,original[parent])
+                   for parent in dependencies):
+                raise ValueError('Una entrada del cálculo cambió o ya no está en el proyecto.')
             before_commit()
             self._records.update(prepared)
             self.dirty = self.dirty or bool(prepared)
-    def headers(self,kind=None):
-        return [deepcopy({k:v for k,v in r.items() if k!="data"}) for r in self._records.values() if kind is None or r["kind"]==kind or kind=='expression' and self.expression(r['id']) is not None]
+    def _same_dependency(self,key,original):
+        current=self._records.get(key)
+        return current is not None and current['data'] is original['data'] and current['parents']==original['parents']
+
+    def headers(self,kind=None,*,include_archived=True):
+        return [deepcopy({key:value for key,value in record.items() if key!='data'})
+                for record in self._select_records(kind,include_archived)]
+
+    def organize(self,key,*,title=None,group=None,description=None,tags=None,archived=None):
+        """Edit catalog metadata without changing scientific values or provenance."""
+        from .project_catalog import organization, title_text
+        updates={name:value for name,value in (('group',group),('description',description),
+                                                ('tags',tags),('archived',archived)) if value is not None}
+        with self._records_lock:
+            current=self._records[key]
+            changed={**current}
+            if title is not None:
+                changed['title']=title_text(title)
+            if updates:
+                changed['organization']=organization({**current.get('organization',{}),**updates})
+            if changed['title']!=current['title'] or changed.get('organization')!=current.get('organization'):
+                self._records[key]=changed
+                self.dirty=True
+
+    def dependencies(self):
+        """Return the direct project links, including historical result references."""
+        records=self._stable_records()
+        known={record['id'] for record in records}
+        return {record['id']:tuple(dict.fromkeys(key for key in _dependencies(record) if key in known))
+                for record in records}
+
+    def remove_unreferenced(self,key,*,workspace,checkpoint=lambda:None):
+        """Remove a leaf only when no project record or saved workspace uses it."""
+        with self._records_lock:
+            checkpoint()
+            if key not in self._records:
+                raise KeyError(key)
+            if _contains_id(workspace,key,checkpoint):
+                raise ValueError('Un borrador o una hoja del escritorio conserva este resultado.')
+            for record in self._records.values():
+                checkpoint()
+                if record['id']!=key and key in _dependencies(record):
+                    raise ValueError('Otro resultado depende de este registro: '+record['title'])
+            checkpoint()
+            del self._records[key]
+            self.dirty=True
+
     def describe(self,key):
         record=self._records[key];data=record['data']
         if record['kind']=='signal':
-            from .signal_semantics import signal_kind
+            from .signal_semantics import comparison_traits, signal_kind
             metadata=data.get('metadata',{})
             details={k:deepcopy(data[k]) for k in ('domain','origin','step','units','name')}
-            return dict(details,kind='signal',count=len(data['values']),
-                        data_kind=signal_kind(data['domain'],data['units'],metadata),
+            for field in ('sample_rate_hz','time_start_s'):
+                if field in metadata:
+                    details[field]=deepcopy(metadata[field])
+            details['physical_clock']={key:details[key] for key in ('sample_rate_hz','time_start_s') if key in details}
+            input_clock=metadata.get('input_clock',{}) if metadata.get('operation')=='DFT' else {}
+            if isinstance(input_clock,dict):
+                details['inverse_clock']={key:deepcopy(input_clock[key]) for key in ('sample_rate_hz','time_start_s')
+                                          if key in input_clock}
+            dft_provenance=metadata.get('dft_provenance')
+            if isinstance(dft_provenance,dict) and isinstance(units:=dft_provenance.get('input_units'),str) and units:
+                details['dft_input_units']=units
+            data_kind=signal_kind(data['domain'],data['units'],metadata)
+            return dict(details,kind='signal',count=len(data['values']),data_kind=data_kind,
+                        comparison_traits=comparison_traits(data['domain'],data_kind,metadata),
                         centered_dft=(data['domain']=='frequency' and data['units']=='rad/muestra'
                                       and metadata.get('dft_order')=='centered'))
-        if record['kind']=='system':return {'kind':'system','domain':data['domain'],'name':data['name'],'advance':data.get('advance',0)}
-        if record['kind']=='state_space':return {'kind':'state_space','domain':'continuous' if data.get('dt') is None else 'discrete'}
+        if record['kind']=='system':
+            period=data['sample_period_s'] if 'sample_period_s' in data else self.sample_period(key)
+            return {'kind':'system','domain':data['domain'],'name':data['name'],
+                    'advance':data.get('advance',0),'sample_period_s':period,
+                    'numerator_count':len(data['b']),'denominator_count':len(data['a']),
+                    'denominator_has_feedback':any(real or imag for real,imag in data['a'][1:]),
+                    'sos_count':len(data['sos']) if data.get('sos') is not None else 0}
+        if record['kind']=='state_space':
+            return {'kind':'state_space','domain':'continuous' if data.get('dt') is None else 'discrete',
+                    'sample_period_s':data.get('dt'),'states':data['A']['shape'][0],
+                    'inputs':data['B']['shape'][1],'outputs':data['C']['shape'][0]}
         from .rf_storage import is_rf_data
         if is_rf_data(data):
             return {'kind':'calculation','data_kind':'rf_network','parameters':data.get('representation'),
-                    'ports':data.get('ports'),'count':data.get('frequencies')}
+                    'ports':data.get('ports'),'count':data.get('frequencies'),
+                    'verified':'verified_provenance' in record}
+        if record['kind']=='calculation' and type(data.get('schema')) is int and data['schema']==1:
+            verified='verified_provenance' in record
+            if data.get('format')=='signallab-communications':
+                if data.get('kind')=='bits':
+                    return {'kind':'calculation','data_kind':'communications_bits','count':data.get('length'),
+                            'verified':verified}
+                if data.get('kind')=='experiment':
+                    from .project_catalog import result_status
+                    status,qualifiers=result_status(data)
+                    signals={}
+                    roles=data.get('roles')
+                    if verified and isinstance(roles,list) and len(roles)==len(record['parents']):
+                        for role,parent in zip(roles,record['parents'],strict=True):
+                            if role in ('symbols','pilot','upsampled','tx','matched','observed','channel_output','awgn'):
+                                if (description:=self._typed_parent_description(record,{'result_id':parent},'signal')) is not None:
+                                    signals[role]=description
+                    return {'kind':'calculation','data_kind':'communications_experiment','verified':verified,
+                            'status':status,'qualifiers':qualifiers,'signals':signals}
+            if data.get('operation')=='rf_flat_link':
+                return {'kind':'calculation','data_kind':'rf_flat_link','verified':verified,'status':'conditioned'}
+            if data.get('operation')=='distribution_fit' and isinstance(law:=data.get('estimated_distribution'),dict):
+                return {'kind':'calculation','data_kind':'distribution_fit','family':law.get('family'),
+                        'verified':verified,'status':'estimated'}
+            if data.get('kind')=='fixed-filter':
+                roles=data.get('calculated_data')
+                signals={}
+                if isinstance(roles,dict):
+                    for role in ('output','reference','storage_reference'):
+                        entry=roles.get(role)
+                        info=self._typed_parent_description(record,entry,'signal')
+                        if info is not None:
+                            signals[role]=info
+                return {'kind':'calculation','data_kind':'fixed_filter','verified':verified,
+                        'status':'approximate','signals':signals,'embedded_codes':True}
+            if data.get('kind') in ('fixed-point','quantized-record'):
+                return {'kind':'calculation','embedded_codes':True,'status':'approximate'}
+            if data.get('kind')=='state-calculation' and isinstance(request:=data.get('request'),dict):
+                if request.get('operation') in ('place','lqr') and record['parents']:
+                    model=self._typed_parent_description(record,{'result_id':record['parents'][0]},'state_space')
+                    if model is not None:
+                        return {'kind':'calculation','data_kind':'state_feedback_design','verified':verified,
+                                'status':'approximate','model':model}
+        if record['kind']=='calculation' and 'verified_provenance' in record:
+            if isinstance(references:=data.get('calculated_data'),dict) and 'trajectories' in references:
+                signals=self._describe_trajectories(record,references)
+                if signals is not None:
+                    return {'kind':'calculation','data_kind':'state_trajectories','signals':signals,
+                            'status':'approximate','verified':True}
         expression=self.expression(key)
         info={'kind':record['kind'],'expression':expression is not None,'variable':expression.variable if expression else None,'units':expression.units if expression else ''}
+        from .project_catalog import result_status
+        info['status'],info['qualifiers']=result_status(data)
         result=data.get('result',{});request=data.get('request',{})
         if isinstance(result,dict) and result.get('operation')=='signal_measures_expression' and request.get('expression'):
             info.update(input_expression=request['expression'],input_variable='n' if result['domain']=='discrete' else 't',input_conditions=tuple(request.get('input_conditions',())))
         return info
+
+    def _typed_parent(self,record,entry,kind):
+        identifier=entry.get('result_id') if isinstance(entry,dict) else None
+        if (isinstance(identifier,str) and identifier in record['parents']
+                and self._records[identifier]['kind']==kind):
+            return self._records[identifier]
+        return None
+
+    def _typed_parent_description(self,record,entry,kind):
+        parent=self._typed_parent(record,entry,kind)
+        return self.describe(parent['id']) if parent is not None else None
+
+    def _describe_trajectories(self,record,references):
+        simulation=self._typed_parent(record,references.get('simulation'),'calculation')
+        groups=references['trajectories']
+        if simulation is None or simulation['data'].get('kind')!='state-simulation' or not isinstance(groups,dict):
+            return None
+        source=simulation['data'].get('calculated_data')
+        if not isinstance(source,dict):
+            return None
+        model=self._typed_parent_description(simulation,source.get('model'),'state_space')
+        if model is None:
+            return None
+        signals={}
+        for index in range(3):
+            for family in ('outputs','states','inputs'):
+                role=f'{index}:{family}'
+                entries=groups.get(role)
+                if isinstance(entries,list) and len(entries)==model[family]:
+                    signals[role]=[self._typed_parent_description(record,value,'signal') for value in entries]
+        return signals
+
     def expression(self,key):
         from .result_expressions import expression_result
         record=self._records[key]
@@ -211,10 +411,7 @@ class Project:
             if current not in selected:
                 selected.add(current)
                 record = records[current]
-                pending.extend(record['parents'])
-                if record['kind'] == 'calculation':
-                    pending.extend(ref for _, _, ref in _calculated_references(record['data'].get('calculated_data'))
-                                   if ref in records)
+                pending.extend(ref for ref in _dependencies(record) if ref in records)
         return selected
 
     def export_record(self,key,path):
@@ -226,6 +423,18 @@ class Project:
         record=self._records[key];value=decode(record['kind'],record['data'])
         if isinstance(value,Transfer) and value.domain=='digital' and 'sample_period_s' not in record['data']:value.sample_period_s=self.sample_period(key)
         return value
+
+    def calculation_for_replay(self, key, operation):
+        """Return a verified calculation and its direct parent IDs from one record."""
+        with self._records_lock:
+            record = self._records[key]
+            data = record['data']
+            if (record['kind'] != 'calculation' or data.get('operation') != operation
+                    or type(data.get('schema')) is not int or data['schema'] != 1
+                    or 'verified_provenance' not in record):
+                raise ValueError('El resultado requiere una ejecución guardada con procedencia verificada.')
+            return decode('calculation', data), tuple(record['parents'])
+
     def sample_period(self,key):
         """Recover a legacy clock only when explicit ancestor clocks agree."""
         import math
@@ -284,6 +493,9 @@ class Project:
             if any(parent not in staging for parent in record['parents']):raise ValueError('Procedencia faltante o circular.')
             stored = deepcopy(_record_without_samples(record))
             stored.setdefault('operation','')
+            if 'organization' in stored:
+                from .project_catalog import organization
+                stored['organization']=organization(stored['organization'])
             if isinstance(value, Signal):
                 value.values.setflags(write=False)
                 stored['data']['values'] = value.values

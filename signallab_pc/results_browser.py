@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (
 from .active_stack import ActiveTabs
 from .catalog_delegate import DETAIL, TARGET, DetailListDelegate
 from .design import icon
+from .project_catalog import STATUS_LABELS, metadata_text, search_text
 from .report_view import ReportView
 from .result_summary import number, operation_label
 from .result_table import ResultTable
@@ -95,7 +96,7 @@ class ResultList(QListWidget):
         entry.setData(DETAIL, detail)
         entry.setData(RECORD_KIND, kind)
         entry.setData(Qt.ItemDataRole.AccessibleDescriptionRole, detail)
-        entry.setToolTip(tooltip)
+        entry.setToolTip('<qt>'+html.escape(tooltip).replace('\n','<br>')+'</qt>')
         self.addItem(entry)
 
     def kind_icon(self, kind):
@@ -137,7 +138,7 @@ class ResultsBrowser(QWidget):
         window.result_search = QLineEdit()
         window.result_search.setObjectName('resultHistorySearch')
         window.result_search.setAccessibleName('Buscar resultados')
-        window.result_search.setPlaceholderText('Buscar nombre, operación o dominio…')
+        window.result_search.setPlaceholderText('Buscar por nombre, operación o etiqueta…')
         window.result_search.addAction(icon('search'), QLineEdit.ActionPosition.LeadingPosition)
         window.result_search.setClearButtonEnabled(True)
         left.addWidget(window.result_search)
@@ -149,8 +150,17 @@ class ResultsBrowser(QWidget):
                             ('Cálculos e informes', 'calculation')]:
             window.result_kind.addItem(label, kind)
         left.addWidget(window.result_kind)
+        self.group_filter=QComboBox()
+        self.group_filter.setAccessibleName('Grupo de resultados')
+        self.group_filter.setSizePolicy(QSizePolicy.Policy.Ignored,QSizePolicy.Policy.Fixed)
+        self.group_filter.addItem('Todos los grupos',None)
+        self.group_filter.hide()
+        left.addWidget(self.group_filter)
         window.include_inputs = QCheckBox('Mostrar también las entradas')
         left.addWidget(window.include_inputs)
+        self.include_archived=QCheckBox('Mostrar archivados')
+        self.include_archived.hide()
+        left.addWidget(self.include_archived)
 
         commands = WrappingRow()
         from .result_comparison import open_comparison
@@ -173,6 +183,15 @@ class ResultsBrowser(QWidget):
             populate(self.session_menu)
         sessions.setMenu(self.session_menu)
         commands.flow.addWidget(sessions)
+        organize=QToolButton()
+        organize.setText('Organizar')
+        organize.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        self.organize_menu=QMenu(organize)
+        self.edit_action=self.organize_menu.addAction('Editar datos del resultado…',self.edit_current_record)
+        self.archive_action=self.organize_menu.addAction('Archivar resultado',self.archive_current_record)
+        self.organize_menu.aboutToShow.connect(self.update_organization_actions)
+        organize.setMenu(self.organize_menu)
+        commands.flow.addWidget(organize)
         left.addWidget(commands)
         window.result_count = QLabel()
         window.result_count.setObjectName('muted')
@@ -209,6 +228,12 @@ class ResultsBrowser(QWidget):
         self.selected_title.setTextFormat(Qt.TextFormat.PlainText)
         self.selected_title.setWordWrap(True)
         right.addWidget(self.selected_title)
+        self.catalog_info=QLabel()
+        self.catalog_info.setObjectName('muted')
+        self.catalog_info.setTextFormat(Qt.TextFormat.PlainText)
+        self.catalog_info.setWordWrap(True)
+        self.catalog_info.hide()
+        right.addWidget(self.catalog_info)
         self.provenance = WrappingRow()
         self.origin_tool = QPushButton(icon('blocks'), 'Abrir herramienta')
         self.origin_tool.clicked.connect(self.open_tool)
@@ -243,6 +268,8 @@ class ResultsBrowser(QWidget):
         window.result_search.textChanged.connect(self.apply_filters)
         window.result_kind.currentIndexChanged.connect(self.apply_filters)
         window.include_inputs.toggled.connect(self.apply_filters)
+        self.group_filter.currentIndexChanged.connect(self.apply_filters)
+        self.include_archived.toggled.connect(self.apply_filters)
         window.result_search.returnPressed.connect(self.show_current_detail)
         window.project_list.currentRowChanged.connect(window.show_record)
         window.project_list.itemActivated.connect(lambda *_:self.show_current_detail())
@@ -260,29 +287,72 @@ class ResultsBrowser(QWidget):
         self.by_id = {record['id']: record for record in headers}
         self.record_info = {record['id']: window.project.describe(record['id']) for record in headers}
         references = defaultdict(list)
-        for record in headers:
-            for parent in record['parents']:
-                references[parent].append(record['id'])
+        self.parents=window.project.dependencies()
+        for key, parents in self.parents.items():
+            for parent in parents:
+                references[parent].append(key)
         self.dependents = references
         self.trail = [(key, tab) for key, tab in self.trail if key in self.by_id]
         if self.revealed_id not in self.by_id:
             self.revealed_id = None
+        self.refresh_groups(headers)
         self.filter_records()
+
+    def refresh_groups(self, headers):
+        groups={record.get('organization',{}).get('group','') for record in headers}
+        named=sorted(groups-{''},key=search_text)
+        previous=self.group_filter.currentData()
+        with QSignalBlocker(self.group_filter), QSignalBlocker(self.include_archived):
+            self.group_filter.clear()
+            self.group_filter.addItem('Todos los grupos',None)
+            if '' in groups:
+                self.group_filter.addItem('Sin grupo','')
+            for group in named:
+                self.group_filter.addItem(group,group)
+            self.group_filter.setCurrentIndex(max(0,self.group_filter.findData(previous)) if named else 0)
+            self.group_filter.setVisible(bool(named))
+            has_archived=any(record.get('organization',{}).get('archived') for record in headers)
+            self.include_archived.setVisible(has_archived)
+            if not has_archived:
+                self.include_archived.setChecked(False)
+
+    def update_organization_actions(self):
+        record=self.active_record
+        self.edit_action.setEnabled(record is not None)
+        self.archive_action.setEnabled(record is not None)
+        archived=record is not None and record.get('organization',{}).get('archived')
+        self.archive_action.setText('Restaurar al catálogo' if archived else 'Archivar resultado')
+
+    def edit_current_record(self):
+        from .project_catalog_desktop import edit_record
+        if self.active_record is not None and edit_record(self,self.project,self.active_record):
+            self.window_owner.refresh_project()
+
+    def archive_current_record(self):
+        record=self.active_record
+        if record is not None:
+            archived=not record.get('organization',{}).get('archived',False)
+            self.project.organize(record['id'],archived=archived)
+            self.revealed_id=None
+            self.window_owner.refresh_project()
+            message='Resultado archivado. Podés restaurarlo desde «Mostrar archivados».' if archived else 'Resultado restaurado al catálogo.'
+            self.window_owner.statusBar().showMessage(message)
 
     def apply_filters(self, *_):
         self.revealed_id = None
         self.filter_records()
 
     def filter_records(self, *, selected=None):
-        from .tool_catalog import normalize
         window = self.window_owner
         row = window.project_list.currentRow()
         previous = getattr(window, 'visible_records', ())
         if selected is None and 0 <= row < len(previous):
             selected = previous[row]['id']
-        query = normalize(window.result_search.text()).split()
+        query = search_text(window.result_search.text()).split()
         kind = window.result_kind.currentData()
+        group=self.group_filter.currentData()
         include_inputs = window.include_inputs.isChecked()
+        include_archived=self.include_archived.isChecked()
         visible = []
         matches = 0
         with QSignalBlocker(window.project_list):
@@ -294,18 +364,29 @@ class ResultsBrowser(QWidget):
                 label, axis = record_description(record, info)
                 operation = operation_label(record['operation'])
                 tool = (record.get('tool') or {}).get('title') or ''
-                text = normalize(' '.join((record['title'], operation, tool, label, axis)))
+                meta=record.get('organization',{})
+                status=info.get('status','unknown')
+                status_label=STATUS_LABELS[status] if status!='unknown' else ''
+                text = search_text(' '.join((record['title'], operation, tool, label, axis,status_label,metadata_text(record))))
                 compatible = kind is None or kind == actual or kind == 'spectral' and info.get('data_kind') in SPECTRAL_KINDS
                 input_record = record['operation'].startswith(('Entrada:', 'Modelo de entrada:', 'Entrada de simulación'))
-                matches_filters = compatible and (include_inputs or not input_record) and all(word in text for word in query)
+                archived=meta.get('archived',False)
+                matches_filters = (compatible and (include_inputs or not input_record) and (include_archived or not archived)
+                                   and (group is None or group==meta.get('group','')) and all(word in text for word in query))
                 if not matches_filters and key != self.revealed_id:
                     continue
                 matches += int(matches_filters)
                 visible.append(record)
                 _, short_axis = record_description(record, info, compact=True)
-                summary = ' · '.join(part for part in (label, short_axis or operation) if part)
+                summary = ' · '.join(part for part in (label,short_axis or status_label or operation,meta.get('group','')) if part)
                 stamp = record_timestamp(record)
                 tooltip = '\n'.join(part for part in (record['title'], label, axis, operation, tool if tool != operation else '', stamp) if part)
+                if status_label:
+                    tooltip += '\n'+status_label
+                if metadata_text(record).strip():
+                    tooltip += '\n'+metadata_text(record).strip()
+                if archived:
+                    summary='Archivado · '+summary
                 if not matches_filters:
                     summary = 'Vinculado · ' + summary
                     tooltip += '\nEl vínculo permite consultar este resultado desde el filtro actual.'
@@ -363,6 +444,7 @@ class ResultsBrowser(QWidget):
         self.provenance.setVisible(record is not None)
         self.window_owner.result_origin.setVisible(record is not None)
         self.selected_title.setVisible(record is not None)
+        self.catalog_info.hide()
         if not same:
             self.detail_tabs.setTabVisible(self.values_index, False)
         if record is None:
@@ -387,7 +469,24 @@ class ResultsBrowser(QWidget):
         self.selected_title.setText(record['title'])
         self.window_owner.result_origin.setText(header)
 
-        parents = record['parents']
+        parents = self.parents.get(record['id'],())
+        meta=record.get('organization',{})
+        info=self.record_info[record['id']]
+        labels=[STATUS_LABELS[status] for status in (info.get('status','unknown'),*info.get('qualifiers',()))
+                if status!='unknown']
+        if record.get('verified_provenance'):
+            labels.append('Huellas de procedencia registradas')
+        if meta.get('archived'):
+            labels.append('Archivado')
+        if meta.get('group'):
+            labels.append(meta['group'])
+        tags=', '.join(meta.get('tags',()))
+        if tags:
+            labels.append(tags)
+        self.catalog_info.setText(' · '.join(labels))
+        description=meta.get('description','')
+        self.catalog_info.setToolTip('<qt>'+html.escape(description).replace('\n','<br>')+'</qt>' if description else '')
+        self.catalog_info.setVisible(bool(labels))
         self.back_link.setVisible(bool(self.trail))
         self.provenance.setVisible(not self.origin_tool.isHidden() or bool(self.trail))
         outputs = self.dependents.get(record['id'], ())

@@ -59,8 +59,6 @@ def calculate_dft(request: DFTRequest, execution: DFTExecution | None = None) ->
                                spectrum.metadata['input_length'], clock.get('sample_rate_hz'),
                                clock.get('time_start_s'))
     spectrum.metadata['dft_provenance'] = scientific_metadata('dft', provenance)
-    if isinstance(units := request.signal.metadata.get('amplitude_units'), str):
-        spectrum.metadata['amplitude_units'] = units
     spectrum_digest = content_digest(spectrum, execution.checkpoint)
     execution.checkpoint(100)
     verify_inputs((request.signal,), (source_digest,), execution.checkpoint)
@@ -75,6 +73,14 @@ def verify_dft_result(result):
     return proof[:2]
 
 
+def stage_dft(batch, result, source_id, *, operation, tool, checkpoint):
+    source_digest, spectrum_digest = verify_dft_result(result)
+    parents = () if source_id is None else (source_id,)
+    expected = () if source_id is None else (source_digest,)
+    return batch.add(result.spectrum, operation=operation, parents=parents, tool=tool,
+                     verification=(spectrum_digest, expected, checkpoint))
+
+
 def store_dft(project: Project, result: DFTResult, *, source_id=None, source=None,
               source_parents=(), source_operation='Entrada DFT', operation='DFT',
               tool=None, execution: DFTExecution | None = None) -> tuple[str | None, str]:
@@ -83,12 +89,9 @@ def store_dft(project: Project, result: DFTResult, *, source_id=None, source=Non
     execution.checkpoint()
     if source is not None and (source_id is not None or not isinstance(source, Signal)):
         raise ValueError('Indicá una señal nueva o el identificador de su registro existente.')
-    source_digest, spectrum_digest = verify_dft_result(result)
     with project.stage_records(before_commit=execution.checkpoint) as staged:
         if source is not None:
             source_id = staged.add(source, operation=source_operation, parents=source_parents, tool=tool)
-        parents = () if source_id is None else (source_id,)
-        expected = () if source_id is None else (source_digest,)
-        result_id = staged.add(result.spectrum, operation=operation, parents=parents, tool=tool,
-                               verification=(spectrum_digest, expected, execution.checkpoint))
+        result_id = stage_dft(staged, result, source_id, operation=operation, tool=tool,
+                              checkpoint=execution.checkpoint)
     return source_id, result_id

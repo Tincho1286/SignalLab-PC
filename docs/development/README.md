@@ -65,6 +65,8 @@ Una sesión completa usa `signallab-session`. El esquema 2 incorporó la
 procedencia y las condiciones activas de las expresiones reutilizadas, las
 matrices y las entradas por canal. El esquema 3 guarda las filas editadas y
 sus valores originales para saber si la fórmula sigue representando la señal.
+El esquema 4 incorpora la hoja CAS, sus condiciones, variables, resultados y borrador.
+SLPROJ conserva el mismo escritorio y guarda las muestras en bloques binarios.
 Al abrir un borrador pendiente de los esquemas 1 o 2 se conservan las muestras.
 Si ese borrador carece del registro de ediciones, la fórmula queda disponible
 como referencia de origen. Para compartir resultados con una versión anterior
@@ -79,16 +81,14 @@ texto y se interpretan recién cuando el usuario calcula. Un lector que solo
 entiende proyectos necesitará una exportación de resultados por separado.
 
 La recuperación automática es local. Revisa los cambios cada 30 segundos y
-guarda cuando la sesión cambió y no hay un cálculo en curso. Solo reemplaza el archivo
-anterior tras escribir y sincronizar el nuevo archivo por completo. Al inicio,
-SignalLab ofrece recuperarlo y comunica qué se restauró. Cerrar normalmente
-después de guardar o descartar elimina ese punto. La recuperación no incluye
-cálculos en curso, ventanas de gráficos, historial del CAS ni preferencias de
-la aplicación. Los resultados previos se consultan en la biblioteca. El esquema
-admite los formularios, señales de entrada, transferencias cargadas, tablas de
-muestras y diagramas aplicados. Los selectores asociados a resultados se
-habilitan cuando volvés a calcular. El historial de deshacer y los cambios de
-un editor de diagramas que sigue abierto sin aplicar quedan fuera del esquema.
+guarda cuando la sesión cambió y está inactiva. El archivo SLPROJ se escribe en
+segundo plano y reemplaza el punto anterior después de sincronizarlo por completo.
+Al inicio, SignalLab ofrece recuperarlo y admite puntos de recuperación JSON
+anteriores. Cerrar normalmente después de guardar o descartar elimina ese punto.
+El esquema conserva los resultados, la hoja CAS y su borrador, los formularios,
+las señales de entrada, las transferencias, las tablas de muestras y los diagramas
+aplicados. Los gráficos pueden regenerarse desde sus herramientas. Aplicá los
+cambios de un editor de diagramas antes de guardar para incluirlos en la sesión.
 
 ## Distribución y cálculos reproducibles
 

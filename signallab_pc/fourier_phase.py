@@ -14,12 +14,15 @@ DFT_REFERENCES = {
 
 
 def dft_reference(signal):
-    metadata = signal.metadata
+    return dft_reference_for(signal.domain, signal.metadata)
+
+
+def dft_reference_for(domain, metadata):
     if 'dft_phase_reference' in metadata:
         reference = metadata['dft_phase_reference']
         return reference if isinstance(reference, str) and reference in DFT_REFERENCES else None
     # Old window studies stored the phase-adjusted spectrum separately.
-    if signal.domain == 'frequency' and 'window_length' in metadata:
+    if domain == 'frequency' and 'window_length' in metadata:
         return 'sample_indices'
     return 'record_offset'
 

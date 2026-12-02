@@ -1,0 +1,63 @@
+{
+  "schema": 1,
+  "title": "De una red RF a un enlace BPSK",
+  "inputs": ["network"],
+  "steps": [
+    {
+      "id": "unmatched",
+      "operation": "rf_flat_link",
+      "inputs": ["network"],
+      "parameters": {
+        "link": {"transmitted_dbm": -108, "carrier_hz": 100000000,
+                 "bandwidth_hz": 4000, "propagation": {"gain_db": -20}},
+        "source_ohm": 50,
+        "load_ohm": [100, 0],
+        "flat_bandwidth_hz": 4000,
+        "max_relative_variation": 0.01
+      }
+    },
+    {
+      "id": "matching",
+      "operation": "rf_match",
+      "inputs": [],
+      "parameters": {
+        "design": {"method": "quarter_wave", "frequency_hz": 100000000, "source_ohm": 50,
+                   "load_ohm_pairs": [100, 0],
+                   "frequencies_hz": [99998000, 99999000, 100000000, 100001000, 100002000]},
+        "solution": 0
+      }
+    },
+    {"id": "combined", "operation": "rf_cascade", "inputs": ["network", "matching"], "parameters": {}},
+    {
+      "id": "budget",
+      "operation": "rf_flat_link",
+      "inputs": ["combined"],
+      "parameters": {
+        "link": {"transmitted_dbm": -108, "carrier_hz": 100000000,
+                 "bandwidth_hz": 4000, "propagation": {"gain_db": -20}},
+        "source_ohm": 50,
+        "load_ohm": [100, 0],
+        "flat_bandwidth_hz": 4000,
+        "max_relative_variation": 0.01
+      }
+    },
+    {
+      "id": "digital",
+      "operation": "communications_from_rf",
+      "inputs": ["budget"],
+      "parameters": {
+        "specification": {
+          "bit_count": 128,
+          "seed": 512,
+          "symbol_rate_hz": 2000,
+          "constellation": {"family": "psk", "order": 2},
+          "pulse": {"family": "rrc", "samples_per_symbol": 8, "span_symbols": 10, "rolloff": 0.25},
+          "synchronization": {"mode": "ideal"},
+          "eb_n0_db": null,
+          "allow_padding": false
+        }
+      }
+    }
+  ],
+  "outputs": ["unmatched", "matching", "combined", "budget", "digital"]
+}

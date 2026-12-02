@@ -7,7 +7,7 @@ from .active_stack import ActiveStack,ActiveTabs
 class Surface(QFrame):
     def __init__(self,title,caption,content,scroll=False):
         super().__init__();self.setObjectName('workspaceSurface');self.setMinimumWidth(0);root=QVBoxLayout(self);root.setContentsMargins(16,12,16,12);root.setSpacing(9)
-        header=QHBoxLayout();self.title=QLabel(title);self.title.setObjectName('surfaceTitle');header.addWidget(self.title,1);root.addLayout(header);self.caption=QLabel(caption);self.caption.setObjectName('surfaceCaption');self.caption.setWordWrap(True);root.addWidget(self.caption)
+        self.header=QHBoxLayout();self.title=QLabel(title);self.title.setObjectName('surfaceTitle');self.header.addWidget(self.title,1);root.addLayout(self.header);self.caption=QLabel(caption);self.caption.setObjectName('surfaceCaption');self.caption.setWordWrap(True);root.addWidget(self.caption)
         if scroll and not isinstance(content,QScrollArea):
             inner=content.layout()
             if inner is not None:
@@ -46,12 +46,23 @@ class ToolWorkspace(QWidget):
         self._height_pending = False
         self.handoff = None
         self.input_issue = None
+        self.has_result = False
         root=QVBoxLayout(self);root.setContentsMargins(16,0,16,12);self.modes=ActiveStack();root.addWidget(self.modes)
         self.split=QSplitter(Qt.Orientation.Horizontal);self.split.setObjectName('toolSplit');self.split.setChildrenCollapsible(False);self.split.setHandleWidth(12);self.modes.addWidget(self.split)
         self.split.splitterMoved.connect(self.remember_input_width)
         self.tabs=ActiveTabs();self.tabs.setObjectName('workspaceModes');self.modes.addWidget(self.tabs)
         self.tabs.currentChanged.connect(self.schedule_height)
         self.inputs=Surface(titles[0],captions[0],inputs,True);self.results=Surface(titles[1],captions[1],results)
+        self.input_transition = QLabel()
+        self.input_transition.setObjectName('muted')
+        self.input_transition.setWordWrap(True)
+        self.input_transition.hide()
+        self.inputs.layout().insertWidget(2, self.input_transition)
+        self.edit_inputs = QPushButton('Editar entradas')
+        self.edit_inputs.setToolTip('Volver a los datos de este cálculo para ajustarlos y recalcular.')
+        self.edit_inputs.clicked.connect(self.edit_current_inputs)
+        self.edit_inputs.hide()
+        self.results.header.addWidget(self.edit_inputs)
         self.inputs.content.widget().installEventFilter(self)
         self.results.installEventFilter(self)
         self.inputs.setObjectName('inputSurface');self.results.setObjectName('resultSurface');self.switch_mode(False)
@@ -115,6 +126,7 @@ class ToolWorkspace(QWidget):
             sizes=self.split.sizes()
             if all(size>0 for size in sizes):self.wide_sizes=sizes
         self.compact=compact
+        self.edit_inputs.setVisible(self.has_result and not compact)
         self._width_basis=None
         for surface in (self.inputs,self.results):
             surface.title.setVisible(not compact)
@@ -162,6 +174,16 @@ class ToolWorkspace(QWidget):
         if self.compact:
             self.tabs.setCurrentIndex(0)
 
+    def edit_current_inputs(self):
+        self.show_inputs()
+        self.inputs.content.verticalScrollBar().setValue(0)
+        self.inputs.content.setFocus()
+
+    def show_input_transition(self, note):
+        self.show_inputs()
+        self.input_transition.setText(note)
+        self.input_transition.setVisible(bool(note))
+
     def show_input_issue(self, message, field=None, *, reveal=True):
         if self.input_issue is None:
             from .input_issue import InputIssue
@@ -174,16 +196,20 @@ class ToolWorkspace(QWidget):
             self.input_issue.clear()
 
     def show_handoff(self, card):
+        form = self.inputs.content.widget().layout()
         if self.handoff is not None:
-            self.layout().removeWidget(self.handoff)
+            form.removeWidget(self.handoff)
             self.handoff.hide()
             self.handoff.deleteLater()
         self.handoff=card
-        self.layout().insertWidget(0,card)
+        form.insertWidget(0,card)
         card.show()
 
     def show_results(self):
+        self.has_result=True
         self.result_preferred=True
+        self.input_transition.hide()
+        self.edit_inputs.setVisible(not self.compact)
         if self.compact:self.tabs.setCurrentIndex(1)
 
 
@@ -221,11 +247,16 @@ def install(page):
     layout.setContentsMargins(0,0,0,0);workspace=ToolWorkspace(inputs,results,panel)
     if isinstance(layout,QBoxLayout):layout.setDirection(QBoxLayout.Direction.TopToBottom)
     layout.addWidget(workspace)
-    return configure_surfaces(page,panel,workspace)
+    configure_surfaces(page,panel,workspace)
+    # Register the calculation command during navigation, before Qt processes a layout event.
+    workspace.show()
+    return workspace
 
 
 def configure_surfaces(page,panel,workspace):
     page.workspace=workspace;panel.setMinimumWidth(0)
+    from .tool_flow import install as install_input_sections
+    install_input_sections(page)
     context=getattr(page,'context',None)
     if context is not None:
         kind=page.tool_item[1]

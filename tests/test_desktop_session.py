@@ -109,13 +109,33 @@ class DesktopSessionFixture(unittest.TestCase):
         self.app.processEvents()
 
     def wait_for_calculation(self, window, timeout_ms=5000):
-        from PySide6.QtCore import QDeadlineTimer
-        from PySide6.QtTest import QTest
+        from PySide6.QtCore import QEventLoop, QTimer, Qt
 
-        timeout = QDeadlineTimer(timeout_ms)
-        while window._workers and not timeout.hasExpired():
-            QTest.qWait(15)
-        self.assertFalse(window._workers)
+        if not window._workers:
+            return
+        loop = QEventLoop()
+        watchdog, observe = QTimer(), QTimer()
+        watchdog.setSingleShot(True)
+        watchdog.setTimerType(Qt.TimerType.PreciseTimer)
+        watchdog.timeout.connect(loop.quit)
+
+        def finish_when_idle():
+            if not window._workers:
+                loop.quit()
+
+        observe.timeout.connect(finish_when_idle)
+        watchdog.start(timeout_ms)
+        observe.start(15)
+        try:
+            loop.exec()
+        finally:
+            observe.stop()
+            watchdog.stop()
+        if window._workers:
+            import faulthandler
+
+            faulthandler.dump_traceback()
+        self.assertFalse(window._workers, f'El trabajador sigue activo después de {timeout_ms} ms.')
 
     def wait_for_recovery(self, window):
         from PySide6.QtCore import QDeadlineTimer
@@ -268,6 +288,35 @@ class DesktopSessionTests(DesktopSessionFixture):
                 np.testing.assert_allclose(recovered.values, signal.values, atol=1e-13)
                 self.assertEqual(recovered.origin, -2)
         self.assertEqual(len(window.project.headers()), 3)
+
+    def test_dft_length_is_visible_recalculates_and_reopens(self):
+        from test_math_dft_pilot import direct_sum
+
+        window = self.window()
+        route = ROUTES['basic', 'dft']
+        window.open_tool(route)
+        page = window.pages[route]
+        source = Signal([1+1j, 2j, -3], -2, metadata={'sample_rate_hz': 8})
+        page.first.set_source(source)
+        self.assertTrue(page.dft_length.isVisibleTo(page))
+        self.assertEqual(page.dft_length.text(), '')
+        for length, action in ((2, 'truncated at N'), (8, 'zero padded')):
+            page.dft_length.setText(str(length))
+            if length == 8:
+                self.assertEqual(page.result_state.button.text(), 'Recalcular')
+            page.result_state.button.click()
+            self.wait_for_calculation(window)
+            output = page.basic_result.result
+            self.assertEqual(output.metadata['input_length'], 3)
+            self.assertEqual(output.metadata['N'], length)
+            self.assertEqual(output.metadata['input_action'], action)
+            np.testing.assert_allclose(output.values, direct_sum(source, length, True, 'sample_indices'), atol=1e-13)
+            self.assertAlmostEqual(output.step, 2*np.pi/length)
+        path = self.path / 'dft-length.slproj'
+        session.save(path, window.project, capture(window))
+        reopened = self.window()
+        self.assertTrue(reopened.sessions.open_path(path))
+        self.assertEqual(reopened.pages[route].dft_length.text(), '8')
 
     def test_cancelling_dft_before_handoff_keeps_the_project_free_of_partial_records(self):
         from threading import Event

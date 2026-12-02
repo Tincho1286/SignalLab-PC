@@ -16,7 +16,7 @@ from .ui import SignalLabWindow
 from .design import configure_theme,STYLE,icon,action_title
 from .engine import sequence_from_expression,sequence_from_values,evaluate_expression
 from .model import Signal
-from .storage import load_json,save_json,save_csv
+from .storage import load_json,save_signal_file
 from .atomic_file import write_json
 from . import operations as ops
 from . import continuous
@@ -68,16 +68,14 @@ def signal_destinations(value,items):
     return converters+[item for item in items if (item[1:3]==('basic','idft') and ops.is_centered_dft(value)) or (item[1:3]==('transform_lab','z') and value.domain=='discrete') or (item[1]=='basic' and item[2] in ('generate','measures') and value.domain in {'continuous','discrete'}) or (item[1]=='dsp_extensions' and item[2] in ('hilbert','stft') and value.domain in {'continuous','discrete'}) or (item[1]=='frequency_filter' and value.domain in {'discrete','continuous','frequency'} and (value.domain!='frequency' or value.units in {'rad/s','rad/muestra'})) or item[3] in ({'discrete','pair'} if value.domain=='discrete' else {'continuous','continuous_pair'} if value.domain=='continuous' else set()) or (item[1]=='systems' and item[2]==9 and value.domain in {'discrete','continuous'}) or (item[1]=='course_tools' and item[2]=='band' and value.domain=='frequency' and value.units in {'rad/s','rad/muestra','Hz'}) or (item[1]=='correlation' and value.domain==('continuous' if item[2] else 'discrete')) or (item[1]=='signal_editor' and value.domain in {'discrete','continuous'}) or (item[1]=='rational_resampling' and value.domain=='discrete') or (item[1:3]==('sampling',5) and value.domain=='discrete') or (item[1:3]==('fourier',6) and value.domain in {'discrete','continuous','frequency'}) or (item[1]=='fourier' and item[2] in (3,6) and value.domain=='frequency' and (item[2]!=3 or value.units=='rad/s')) or (item[1]=='inverse_dtft' and value.domain=='frequency' and value.units=='rad/muestra') or ((item[1]=='signal_product' or item[1:3]==('basic','sum')) and value.domain in {'discrete','continuous'}) or (item[1:3]==('state_space','simulation') and value.domain in {'discrete','continuous'})]
 
 def populate_signal_menu(menu,window,value,key):
-    from .tool_catalog import compact_destinations,AREA_BY_ID,destination_label
-    groups={}
+    from .result_reuse import populate_destinations
     candidates=signal_destinations(value,[item for items in MENUS.values() for item in items])
-    for entry,item in compact_destinations(candidates):
-        area=entry['area']
-        if area not in groups:groups[area]=menu.addMenu(AREA_BY_ID[area][1])
-        groups[area].addAction(destination_label(entry,item),lambda checked=False,target=item:window.send_signal(value,key,target))
+    preferred = (('basic','idft'),) if ops.is_centered_dft(value) else ()
+    groups, _ = populate_destinations(menu, candidates, lambda target: window.send_signal(value,key,target),
+                                      preferred=preferred)
     if key is not None and hasattr(window,'focus_result'):
         menu.addAction('Ver en Resultados',lambda:window.focus_result(key))
-    return list(groups.values())
+    return groups
 
 
 def system_destinations(value,items):
@@ -121,7 +119,7 @@ class LocalInput(QGroupBox):
         clear=QPushButton('Quitar');clear.setToolTip('Quitar la entrada de este formulario.');clear.clicked.connect(lambda:self.clear_source())
         for button in (inspect,clear):self.external_actions.flow.addWidget(button)
         form.addRow(self.external_actions)
-        load=QPushButton('Elegir archivo…');load.clicked.connect(self.open_file);form.addRow(load)
+        load=QPushButton('Elegir archivo…');load.clicked.connect(self.open_file);form.addRow(load);self.file_button=load
         def update(index):
             self.change_source_view(self.entry_modes.view)
             form.setRowVisible(self.expression,index==0);form.setRowVisible(self.samples,index==1);form.setRowVisible(self.paste_button,index==1)
@@ -265,11 +263,14 @@ class LocalInput(QGroupBox):
             if allowed=={'temporal'}:require_temporal(source)
             raise ValueError('Los datos cargados no corresponden a esta operación.')
 
-    def set_source(self,source,reference_id=None,*,view=None):
+    def validate_source(self,source):
         self.validate_data_kind(source)
         accepts_centered = (getattr(self, 'dft_input', False) and ops.is_centered_dft(source)) or source.data_kind in getattr(self,'cross_domain_kinds',())
         if self.kind in ('continuous','discrete','frequency') and source.domain!=self.kind and not accepts_centered:
             raise ValueError('Esta entrada requiere '+('un espectro.' if self.kind=='frequency' else 'una señal continua.' if self.kind=='continuous' else 'una secuencia discreta.'))
+
+    def set_source(self,source,reference_id=None,*,view=None):
+        self.validate_source(source)
         self.entry_modes.select(view if view is not None else 3 if reference_id is not None else 2);self.mode.setCurrentIndex(2)
         self.reference_id=reference_id;self.loaded_reference_id=reference_id;self.fingerprint=None;self.loaded=source;self.remember_external_source();self.refresh_source_note();self.refresh_recent()
         self.source_revision=getattr(self,'source_revision',0)+1
@@ -285,7 +286,7 @@ class LocalInput(QGroupBox):
         from .reuse_sources import compatible
         constraints=self.source_constraints()
         self.recent.blockSignals(True);self.recent.clear();self.recent.addItem('Elegir una señal reciente…',None)
-        records=reversed(self.project_window.project.headers('signal'))
+        records=reversed(self.project_window.project.headers('signal',include_archived=False))
         for record in records:
             info=self.project_window.project.describe(record['id'])
             if not compatible(info,**constraints):continue
@@ -547,6 +548,17 @@ class ResultView(QWidget):
         from .signal_figure import draw_signal_figure, polar_label
         signals=self.displayed_signals()
         self.plot_mode.setItemText(0,polar_label(signals))
+        labels = getattr(self, 'plot_labels', {})
+        if labels:
+            from copy import copy
+            plotted = []
+            original = self.result if isinstance(self.result, tuple) else (self.result,)
+            for signal, owner in zip(signals, original, strict=True):
+                if id(owner) in labels:
+                    signal = copy(signal)
+                    signal.name = labels[id(owner)]
+                plotted.append(signal)
+            signals = plotted
         draw_signal_figure(self.figure,signals,polar=self.plot_mode.currentIndex()==0,
                            select_indices=SignalLabWindow._plot_indices)
         if self.figure.get_layout_engine() is None:self.figure.tight_layout()
@@ -581,19 +593,16 @@ class ResultView(QWidget):
             self.send_action_refs.extend(root.actions())
         self.send_action_refs.extend(self.send_menu.actions())
     def export(self):
-        path,selected_filter=QFileDialog.getSaveFileName(self,'Exportar este resultado','resultado','SignalLab JSON (*.json);;Tabla CSV (*.csv)' if isinstance(self.result,(Signal,tuple)) else 'JSON (*.json)')
+        from .data_import import SIGNAL_EXPORTS, signal_export_path
+        path,selected_filter=QFileDialog.getSaveFileName(self,'Exportar este resultado','resultado',SIGNAL_EXPORTS if isinstance(self.result,(Signal,tuple)) else 'JSON (*.json)')
         if not path:return
         try:
-            from pathlib import Path
-            if not Path(path).suffix:path+=('.csv' if 'CSV' in selected_filter else '.json')
-            save=save_csv if Path(path).suffix.lower()=='.csv' else save_json
-            if isinstance(self.result,Signal):save(self.result,path)
+            path=signal_export_path(path,selected_filter)
+            if isinstance(self.result,Signal):save_signal_file(self.result,path)
             else:
-                from pathlib import Path
                 if isinstance(self.result,tuple):
-                    base=Path(path)
                     labels=['par','impar'] if getattr(self,'operation',None)=='parity' and len(self.result)==2 else [str(i+1) for i in range(len(self.result))]
-                    for label,source in zip(labels,self.result):save(source,base.with_name(base.stem+'_'+label+base.suffix))
+                    for label,source in zip(labels,self.result):save_signal_file(source,path.with_name(path.stem+'_'+label+path.suffix))
                 else:
                     from dataclasses import is_dataclass
                     write_json(path,asdict(self.result) if is_dataclass(self.result) else self.result)
@@ -1132,17 +1141,12 @@ class ToolPage(QWidget):
         if input_kind in ('pair','continuous_pair'):
             self.second=LocalInput('Entrada h(t)' if continuous_input else 'Entrada h[n]','continuous' if continuous_input else 'discrete');self.second.mode.setCurrentIndex(1);box.addWidget(self.second)
         if operation == 'dft':
-            from .fourier_phase import DFT_REFERENCES
+            from .dft_study_panel import DFTStudyPanel
 
-            self.dft_phase_reference = QComboBox()
-            for key, title in DFT_REFERENCES.items():
-                self.dft_phase_reference.addItem(title, key)
-            label = QLabel('Referencia de fase')
-            label.setBuddy(self.dft_phase_reference)
-            self.dft_phase_reference.setAccessibleName(label.text())
-            self.dft_phase_reference.setToolTip('Índices de la señal coincide con los bins de la DTFT. Primera muestra calcula la fase con el registro desplazado a m=0.')
-            box.addWidget(label)
-            box.addWidget(self.dft_phase_reference)
+            self.first.coordinate_labels[self.first.count].setText('Muestras de la señal')
+            self.first.count.setAccessibleName('Muestras de la señal')
+            self.dft_study = DFTStudyPanel(self, self.first)
+            box.addWidget(self.dft_study)
         if operation=='idft':
             self.first.dft_input=True
             self.first.setTitle('Coeficientes del espectro X[k]')
@@ -1169,6 +1173,7 @@ class ToolPage(QWidget):
         button=QPushButton('Calcular');button.setObjectName('primary');box.insertWidget(0,button);box.addStretch()
         result=ResultView();layout.addWidget(result,2)
         self.basic_result=result
+        if operation=='dft':self.dft_study.attach_result(result)
         if operation=='convolve':
             from .convolution_inspector import ConvolutionInspector
             self.convolution_inspector=ConvolutionInspector();self.convolution_step_index=result.views.addTab(self.convolution_inspector,'Paso a paso');result.views.setTabVisible(self.convolution_step_index,False)
@@ -1178,13 +1183,13 @@ class ToolPage(QWidget):
         if operation=='generate':
             for field in sources:tracked.extend(field.enable_periodic_definition())
         if hasattr(self,'source_domain'):tracked.append(self.source_domain)
-        if operation=='dft':tracked.append(self.dft_phase_reference)
+        if operation=='dft':tracked.extend(self.dft_study.fields)
         if operation=='idft':tracked.append(self.restore_dft_origin)
         self.result_state=ResultState(tracked,button,sources);box.insertWidget(1,self.result_state)
         def calculate():
             try:
                 if operation == 'dft':
-                    self.calculate_dft(window, result)
+                    self.dft_study.calculate(window)
                     return
                 x, register_x = self.first.capture_input()
                 h, register_h = self.second.capture_input() if self.second else (None, None)
@@ -1231,37 +1236,6 @@ class ToolPage(QWidget):
         button.clicked.connect(calculate)
         scroll=QScrollArea();scroll.setWidgetResizable(True);scroll.setWidget(controls);scroll.setMinimumWidth(300)
         split=QSplitter(Qt.Orientation.Horizontal);split.setChildrenCollapsible(False);split.addWidget(scroll);split.addWidget(result);split.setSizes([350,740]);split.setStretchFactor(1,1);root.addWidget(split,1)
-
-    def calculate_dft(self, window, view):
-        from .dft_application import DFTRequest, calculate_dft, store_dft
-
-        source = self.first.read(register=False)
-        source_id, signature, parents = self.first.input_registration(source)
-        inputs = self.result_state.snapshot()
-        project = window.project
-        request = DFTRequest(source, phase_reference=self.dft_phase_reference.currentData())
-
-        def accept(result):
-            journal = getattr(window, '_result_journal', None)
-            if journal:
-                # This route owns publication. The journal must not retry a rejected commit.
-                journal.reported(result, outputs_registered=True)
-            if window.project is not project:
-                return
-            tool = journal.origin if journal else {'title':self.tool_item[0], 'route':list(self.tool_item)}
-            input_key, result_key = store_dft(
-                project, result, source_id=source_id, source=source if source_id is None else None,
-                source_parents=parents, source_operation='Entrada: '+self.first.title(),
-                operation=operation_label('dft'), tool=tool)
-            if source_id is None:
-                window.register_publication(input_key, source)
-            if self.result_state.snapshot() == inputs:
-                self.first.remember_registration(input_key, signature)
-            window.register_publication(result_key, result.spectrum)
-            view.show_result(result.spectrum, source=source, operation='dft')
-            self.result_state.accept(inputs)
-
-        window._run_operation('Calculando…', lambda: calculate_dft(request), accept)
 
 class ToolboxWindow(SignalLabWindow):
     def __init__(self):
@@ -1558,10 +1532,12 @@ class ToolboxWindow(SignalLabWindow):
         value=cached if cached is not None else self.project.get(record['id'])
         self.result_browser.set_value(value)
         from .cas_transfer import can_send
+        from .project_catalog import replay_action
         from .rf_storage import is_rf_data
         transferable=can_send(value)
+        workflow=hasattr(self,'_run_view_operation') and replay_action(value,verified='verified_provenance' in record) is not None
         if hasattr(self,'cas_selection'):self.cas_selection.setEnabled(transferable)
-        self.reuse_selection.setEnabled(transferable or is_rf_data(value) or isinstance(value,(Signal,Transfer,StateModel)) or self.result_browser.record_info[record['id']].get('expression',False))
+        self.reuse_selection.setEnabled(workflow or transferable or is_rf_data(value) or isinstance(value,(Signal,Transfer,StateModel)) or self.result_browser.record_info[record['id']].get('expression',False))
         if cached is not None:return
         if is_rf_data(value):
             from .result_summary import Summary,Section
@@ -1630,7 +1606,18 @@ class ToolboxWindow(SignalLabWindow):
         self.reuse_menu.clear();self.reuse_groups=[];self.reuse_actions=[]
         row=self.project_list.currentRow()
         if not 0<=row<len(self.visible_records):return
-        key=self.visible_records[row]['id'];value=self.project.get(key)
+        record=self.visible_records[row];key=record['id'];value=self.project.get(key)
+        from .project_catalog import replay_action
+        action=replay_action(value,verified='verified_provenance' in record) if hasattr(self,'_run_view_operation') else None
+        if action=='workflow':
+            from .workflow_desktop import open_workflow, open_workflow_builder
+            self.reuse_actions.append(self.reuse_menu.addAction('Repetir flujo…',lambda:open_workflow(self,key)))
+            self.reuse_actions.append(self.reuse_menu.addAction('Editar flujo…',lambda:open_workflow_builder(self,key)))
+            return
+        if action=='campaign':
+            from .campaign_desktop import open_campaign
+            self.reuse_actions.append(self.reuse_menu.addAction('Reanudar campaña…',lambda:open_campaign(self,key)))
+            return
         from .rf_storage import is_rf_data
         if is_rf_data(value):
             from .rf_panel import MODES
@@ -1640,8 +1627,14 @@ class ToolboxWindow(SignalLabWindow):
                 self.reuse_actions.append(submenu.addAction(label,
                     lambda checked=False,operation=operation:self.send_rf_network(key,operation)))
             return
-        from .tool_catalog import compact_destinations,AREA_BY_ID,destination_label
         items=[item for entries in MENUS.values() for item in entries]
+        from .result_expressions import numerical_cas_destinations
+        targets=numerical_cas_destinations(value.get('cas_answer')) if isinstance(value,dict) else ()
+        if targets and hasattr(self,'_run_view_operation'):
+            from .cas_numerical_desktop import open_numeric_source
+            for label,destination in targets:
+                self.reuse_actions.append(self.reuse_menu.addAction(label,
+                    lambda checked=False,target=destination:open_numeric_source(self,key,target)))
         expression=self.project.expression(key)
         if expression is not None:
             from .result_expressions import expression_destinations,send_expression
@@ -1661,22 +1654,16 @@ class ToolboxWindow(SignalLabWindow):
             candidates=[item for item in items if item[1]=='state_space' and (item[2]!='discretize' or value.dt is None)
                         or item[1:3]==('estimation','kalman') and value.dt is not None]
         else:candidates=[]
-        groups={}
-        for entry,item in compact_destinations(candidates):
-            area=entry['area']
-            if area not in groups:groups[area]=self.reuse_menu.addMenu(AREA_BY_ID[area][1]);self.reuse_groups.append(groups[area])
-            def send(checked=False,destination=item):
-                if isinstance(value,Signal):self.send_signal(value,key,destination)
-                elif isinstance(value,Transfer):self.send_system(value,key,destination)
-                else:
-                    self.send_model(value,key,destination)
-            available={tuple(route[1:3]):route for route in candidates}
-            variants=[(available[candidate],labels) for candidate,labels in entry['variants'] if candidate in available]
-            if len(variants)>1:
-                submenu=groups[area].addMenu(entry['title']);self.reuse_groups.append(submenu)
-                for destination,labels in variants:
-                    self.reuse_actions.append(submenu.addAction(' · '.join(labels),lambda checked=False,destination=destination,send=send:send(destination=destination)))
-            else:self.reuse_actions.append(groups[area].addAction(destination_label(entry,item),send))
+        if not candidates:
+            return
+        from .result_reuse import populate_destinations
+        sender = self.send_signal if isinstance(value, Signal) else (
+            self.send_system if isinstance(value, Transfer) else self.send_model)
+        preferred = (('basic','idft'),) if isinstance(value, Signal) and ops.is_centered_dft(value) else ()
+        groups, actions = populate_destinations(self.reuse_menu, candidates,
+                                               lambda route: sender(value, key, route), preferred=preferred)
+        self.reuse_groups.extend(groups)
+        self.reuse_actions.extend(actions)
 
     def send_rf_network(self,key,operation='analyze'):
         from .workspaces import ROUTES
@@ -1690,25 +1677,44 @@ class ToolboxWindow(SignalLabWindow):
 
     def export_selected(self):
         from pathlib import Path
+        from .data_import import SIGNAL_EXPORTS, signal_export_path
+        from .embedded_desktop import FORMATS,export_from_desktop
         records=self.visible_records;index=self.project_list.currentRow()
         if not 0<=index<len(records):return
-        record=records[index];value=self.project.get(record['id'])
+        record=records[index]
         bundle = 'Resultado con dependencias (*.json)'
-        if isinstance(value,Signal):
-            formats = 'Señal SignalLab (*.json);;Tabla CSV (*.csv);;' + bundle
-        elif isinstance(value,Transfer):
-            formats = 'Sistema SignalLab (*.json);;' + bundle
+        report = 'Informe científico (*.html)'
+        if record['kind']=='signal':
+            formats = SIGNAL_EXPORTS + ';;' + bundle + ';;' + report
+        elif record['kind']=='system':
+            formats = 'Sistema SignalLab (*.json);;' + bundle + ';;' + report
         else:
-            formats = bundle
+            formats = bundle + ';;' + report
+        if self.project.describe(record['id']).get('embedded_codes'):
+            formats+=';;'+';;'.join(FORMATS)
         path,selected=QFileDialog.getSaveFileName(self,'Exportar resultado seleccionado','resultado',formats)
         if not path:return
-        if not Path(path).suffix:path+=('.csv' if 'CSV' in selected else '.json')
+        if selected in FORMATS:
+            from .embedded_exchange import bundle_from_project
+            snapshot=self.project.snapshot()
+            return export_from_desktop(self,lambda context:bundle_from_project(snapshot,record['id'],context=context),
+                                       path=path,chosen=selected)
+        if selected==report:
+            from .project_reporting import export_report
+            if Path(path).suffix.lower()!='.html':path+='.html'
+            snapshot=self.project.snapshot()
+            runner=getattr(self,'_run_view_operation',self._run_operation)
+            return runner('Preparando informe científico…',
+                          lambda:export_report(snapshot,record['id'],path),
+                          lambda _:self.statusBar().showMessage('Informe exportado a '+path))
+        path=str(signal_export_path(path,selected))
         try:
             if selected == bundle:
                 self.project.export_record(record['id'],path)
-            elif isinstance(value,Signal):(save_csv if Path(path).suffix.lower()=='.csv' else save_json)(value,path)
-            elif isinstance(value,Transfer):
-                write_json(path,value.to_document())
+            elif record['kind']=='signal':
+                save_signal_file(self.project.get(record['id']),path)
+            elif record['kind']=='system':
+                write_json(path,self.project.get(record['id']).to_document())
             else:
                 self.project.export_record(record['id'],path)
             self.statusBar().showMessage('Resultado exportado: '+path)

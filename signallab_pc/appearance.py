@@ -1,24 +1,52 @@
 """Apply a palette to existing views without recalculating or replacing data."""
-from PySide6.QtWidgets import QApplication,QWidget
+from PySide6.QtWidgets import QApplication,QWidget,QComboBox,QAbstractItemView
 from .theme_tokens import COLORS
 from . import theme_presets
 
 
 def apply(window,key,*,persist=True):
-    previous=dict(COLORS);key=theme_presets.select(key)
     from .desktop_theme import configure_desktop,desktop_style
-    configure_desktop();app=QApplication.instance();style=desktop_style();app.setStyleSheet(style)
     from .report_view import ReportView
+    from .responsive_help import ResponsiveHelpView
+    from .theory_panel import TheoryPanel
+
+    previous = dict(COLORS)
+    previous_style = desktop_style()
+    app = QApplication.instance()
+    widgets = app.allWidgets()
+    anchors = {widget: widget.reading_anchor() for widget in widgets
+               if isinstance(widget, ReportView) and widget.isVisible()}
+    key = theme_presets.select(key)
+    style = desktop_style()
+    # Older windows can still carry an entire local copy of the desktop QSS.
+    # Keep one application stylesheet so a change does not repolish them again.
+    for widget in widgets:
+        if widget.isWindow() and widget.styleSheet() == previous_style:
+            widget.setStyleSheet('')
+    configure_desktop()
+    if app.styleSheet() != style:
+        app.setStyleSheet(style)
     from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
     from matplotlib.colors import to_hex,to_rgba
     figures=set();canvases=[]
-    for widget in app.allWidgets():
+    for widget in widgets:
         stylesheet=widget.styleSheet()
-        if stylesheet:widget.setStyleSheet(theme_presets.recolor(stylesheet,previous))
-        if isinstance(widget,ReportView):widget.refresh_theme(previous)
+        if stylesheet:
+            updated = theme_presets.recolor(stylesheet,previous)
+            if updated != stylesheet:
+                widget.setStyleSheet(updated)
+        if isinstance(widget,TheoryPanel):widget.refresh_theme(anchors.get(widget.text))
+        if isinstance(widget,ReportView) and not isinstance(widget,ResponsiveHelpView):
+            widget.refresh_theme(previous, anchor=anchors.get(widget))
+        if isinstance(widget,QComboBox):
+            view=widget.findChild(QAbstractItemView)
+            if view is not None:
+                # Native popups can keep metrics from their previous stylesheet.
+                view.doItemsLayout()
+                view.updateGeometry()
+            widget.updateGeometry()
         if isinstance(widget,FigureCanvasQTAgg) and id(widget.figure) not in figures:
             figures.add(id(widget.figure));canvases.append(widget)
-    window.setStyleSheet(style)
     def remap(value):
         try:
             rgba=to_rgba(value);return to_rgba(theme_presets.color(to_hex(rgba),previous),rgba[3])

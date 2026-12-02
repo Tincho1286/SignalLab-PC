@@ -9,18 +9,55 @@ from tempfile import TemporaryDirectory
 from threading import Event
 import unittest
 
-from signallab_pc.embedded_exchange import (CodeVector,EmbeddedBundle,bundle_from_calculation,bundle_from_transfer,
-                                           export_embedded,import_embedded)
+from signallab_pc import session
+from signallab_pc.embedded_exchange import (CodeVector,EmbeddedBundle,bundle_from_calculation,bundle_from_project,
+                                           bundle_from_transfer,export_embedded,import_embedded)
 from signallab_pc.execution import ExecutionContext
 from signallab_pc.filters import Transfer
 from signallab_pc.fixed_filter import FilterFormats, FixedFilterRequest, execute_filter
 from signallab_pc.jobs import OperationCancelled
 from signallab_pc.model import Signal
 from signallab_pc.precision import Encoding
+from signallab_pc.project import Project
 from signallab_pc.resources import ResourceLimitError
 
 
 class EmbeddedExchangeTests(unittest.TestCase):
+    def test_legacy_project_exports_exact_words_and_rejects_non_word_records(self):
+        from signallab_pc.fixed_quantization import QuantizationSpec, quantify
+
+        encoding = Encoding('fixed', 3, 3, rounding='nearest_even')
+        source = Signal([.125, .3125, -.25], origin=-3, metadata={'sample_rate_hz': 12000})
+        quantized, = quantify(source, [QuantizationSpec(encoding)])
+        project = Project()
+        source_key = project.add(source)
+        legacy = project.add(quantized.document(), operation='Cuantización guardada', parents=[source_key])
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / 'legacy.json'
+            session.save(path, project, session.empty_workspace())
+            reopened, _ = session.load(path)
+            bundle = bundle_from_project(reopened, legacy, byte_order='big')
+            output = Path(folder) / 'words.bin'
+            export_embedded(output, bundle)
+            self.assertEqual(import_embedded(output).vectors[0].codes, (1, 2, -2))
+            self.assertEqual(bundle.metadata['origin'], -3)
+            self.assertEqual(bundle.metadata['clock']['sample_rate_hz'], 12000)
+            for key in (source_key, 'missing'):
+                with self.subTest(record=key), self.assertRaisesRegex(ValueError, 'palabras de punto fijo'):
+                    bundle_from_project(reopened, key)
+
+    def test_binary_rejects_invalid_magic_and_out_of_file_header(self):
+        header = b'{"schema":1}'
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / 'words.bin'
+            for magic, length, error in ((b'SLQ2', len(header), 'encabezado binario'),
+                                         (b'SLQ1', len(header) + 1, 'tamaño de encabezado')):
+                data = magic + struct.pack('<I', length) + header
+                path.write_bytes(data)
+                with self.subTest(magic=magic), self.assertRaisesRegex(ValueError, error):
+                    import_embedded(path)
+                self.assertEqual(path.read_bytes(), data)
+
     def test_binary_endianness_padding_and_header_are_independently_readable(self):
         vector=CodeVector('x',Encoding('fixed',6,5),(-1024,-1,0,257,1023),'ascending n')
         codes=[0x400,0x7ff,0,0x101,0x3ff]

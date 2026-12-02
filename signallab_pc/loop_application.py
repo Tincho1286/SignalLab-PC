@@ -25,9 +25,12 @@ def locus_report(result):
     return '\n\n'.join(values)
 
 
-def sensitivity_report(result):
-    lines=['Sensibilidad del lazo nominal con realimentación negativa',result.stability,
-           'S mide la transmisión de perturbaciones sumadas a la salida. T mide el seguimiento de la referencia e indica el módulo de la transmisión del ruido de medición. P·S corresponde a perturbaciones a la entrada de la planta.',
+def sensitivity_report(result,*,title='Sensibilidad del lazo nominal con realimentación negativa',interpretation=None):
+    if interpretation is None:
+        interpretation=('S mide la transmisión de perturbaciones sumadas a la salida. T mide el seguimiento de la '
+                        'referencia e indica el módulo de la transmisión del ruido de medición. P·S corresponde '
+                        'a perturbaciones a la entrada de la planta.')
+    lines=[title,result.stability,interpretation,
            'Las curvas evalúan las expresiones racionales sobre la frontera de Fourier. En un canal causal inestable son valores algebraicos. Los máximos corresponden a la malla evaluada.']
     for key,(frequency,peak) in result.peaks.items():
         lines.append(f'Máximo observado de |{key}| · {number(peak)} en {number(frequency)} {result.units}')

@@ -1,6 +1,9 @@
 """Check the illustrations and links shown to students by the help catalog."""
+from unittest.mock import patch
+
 from PySide6.QtCore import QUrl
-from PySide6.QtGui import QTextDocument
+from PySide6.QtGui import QColor, QTextDocument
+from PySide6.QtWidgets import QComboBox, QDialog, QFileDialog
 
 from signallab_pc.library_catalog import sections
 from signallab_pc.visual_help import diagrams_for
@@ -9,10 +12,123 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class HelpCatalogContracts(DesktopSessionFixture):
+    def test_catalog_refreshes_drawn_diagrams_in_every_theme_and_keeps_context(self):
+        from signallab_pc import theme_presets
+        from signallab_pc.appearance import apply
+        from signallab_pc.custom_appearance import contrast
+        from signallab_pc.theme_tokens import COLORS
+
+        window = self.window()
+        window.resize(1170, 700)
+        window.show()
+        self.app.processEvents()
+        saved = theme_presets.CURRENT
+        self.addCleanup(lambda: apply(window, saved, persist=False))
+        apply(window, 'navy', persist=False)
+        route = ROUTES['systems',6]
+        window.open_tool(route)
+        window.open_help()
+        library = window.pages['menu', 'Biblioteca']
+        self.app.processEvents()
+        article = library.selected_article_id
+        location = QUrl('help-diagram-0')
+
+        def image():
+            return library.text.document().resource(QTextDocument.ResourceType.ImageResource, location)
+
+        scrollbar = library.text.verticalScrollBar()
+        scrollbar.setValue(scrollbar.maximum())
+        for name in theme_presets.PRESETS:
+            with self.subTest(theme=name):
+                apply(window, name, persist=False)
+                self.assertEqual(library.selected_article_id, article)
+                self.assertEqual(library.return_route, route)
+                self.assertEqual(image().pixelColor(0, 0), QColor(COLORS['report']))
+                self.assertEqual(scrollbar.value(), scrollbar.maximum())
+                self.assertGreaterEqual(contrast(COLORS['text'], COLORS['report']), 4.5)
+        window.show_home()
+        apply(window, 'white', persist=False)
+        self.assertTrue(library._theme_dirty)
+        window.show_menu('Biblioteca', browse=False)
+        self.assertFalse(library._theme_dirty)
+        self.assertEqual(image().pixelColor(0, 0), QColor(COLORS['report']))
+
+    def test_find_dft_length_and_zero_padding_in_the_library(self):
+        window = self.window()
+        window.show_menu('Biblioteca')
+        library = window.pages['menu', 'Biblioteca']
+        queries = {
+            'Cantidad de muestras DFT': 'tool:basic:dft',
+            'Longitud DFT': 'tool:basic:dft',
+            'Longitud FFT': 'tool:basic:dft',
+            'Zero-padding': 'tool:course_tools:fft',
+            'Resolución frecuencial': 'tool:course_tools:fft',
+        }
+        for query, article in queries.items():
+            with self.subTest(query=query):
+                library.search.setText(query)
+                self.assertEqual(library.filtered[0]['article_id'], article)
+
+    def test_library_runs_rf_and_fourier_with_one_verified_source_and_reuses_the_experiment(self):
+        from signallab_pc.communications_storage import load_experiment
+        from signallab_pc.workflow_examples import HELP_ARTICLE
+
+        window = self.window()
+        window.show_menu('Proyecto')
+        menu = next(action.menu() for action in window.menuBar().actions() if action.text() == 'Ayuda')
+        help_action = next(action for action in menu.actions() if action.shortcut().toString() == 'F1')
+        help_action.trigger()
+        library = window.pages['menu','Biblioteca']
+        self.assertEqual(library.selected_article_id, HELP_ARTICLE)
+        library.follow_reference(QUrl('library:article/study:rf-digital-link'))
+        self.assertIn('Atenuador', library.text.toPlainText().title())
+        self.assertEqual(library.open_button.text(), 'Elegir entradas y ejecutar…')
+        with patch.object(QDialog, 'exec', return_value=QDialog.DialogCode.Rejected):
+            library.open_button.click()
+        self.assertFalse(window.project.headers())
+
+        def accept_network(dialog):
+            picker, = dialog.findChildren(QComboBox)
+            self.assertIn('Touchstone', picker.currentText())
+            self.assertFalse(window.project.headers())
+            return QDialog.DialogCode.Accepted
+
+        with (patch.object(QDialog, 'exec', accept_network),
+              patch.object(QFileDialog, 'getOpenFileName', side_effect=AssertionError('Unexpected file dialog'))):
+            library.open_button.click()
+            self.wait_for_calculation(window, timeout_ms=12_000)
+        rf_root = window.result_browser.active_record['id']
+        rf_records = window.project.get(rf_root)['calculated_data']['records']
+        experiment = rf_records['digital']['result_id']
+        source = rf_records['network']['result_id']
+        self.assertIn(source, window.project.dependencies()[rf_root])
+        iq = load_experiment(window.project, experiment, verify_sources=True).records['awgn']
+
+        window.show_workflow_help()
+        library.follow_reference(QUrl('library:article/study:link-fourier'))
+
+        def select_experiment(dialog):
+            picker, = dialog.findChildren(QComboBox)
+            self.assertEqual(picker.findData(source), -1)
+            picker.setCurrentIndex(picker.findData(experiment))
+            return QDialog.DialogCode.Accepted
+
+        with patch.object(QDialog, 'exec', select_experiment):
+            library.open_button.click()
+            self.wait_for_calculation(window, timeout_ms=12_000)
+        fourier_root = window.result_browser.active_record['id']
+        rows = window.project.get(fourier_root)['calculated_data']['records']
+        self.assertEqual(rows['iq']['result_id'], iq)
+        comparison = window.project.get(rows['check']['result_id'])
+        self.assertEqual(comparison['metrics']['count'], 1097)
+        self.assertLess(comparison['metrics']['absolute_max'], 2e-14)
+
     def test_every_tool_guide_has_a_rendered_diagram_and_a_caption(self):
         guides = [guide for guide in sections() if guide['content_kind']=='tool']
         route_titles = {
             ('sampling',3): 'Núcleos, reloj y aportes',
+            ('basic','dft'): 'Muestras de entrada y puntos de la DFT',
+            ('course_tools','fft'): 'Muestras de entrada y puntos de la DFT',
             ('basic','measures'): 'Intervalo, distribución y componentes',
             ('systems',6): 'Cargar una raíz exacta',
             ('course_tools','convert'): 'Mapeo y corte efectivo',
@@ -67,6 +183,11 @@ class HelpCatalogContracts(DesktopSessionFixture):
             block = block.next()
         self.assertTrue(images)
         self.assertTrue(all(image is not None and not image.isNull() for image in images))
+        self.assertIn('Ampliar esquema', document.toPlainText())
+        with patch.object(library.text, 'show_diagram') as show_diagram:
+            library.follow_reference(QUrl('library:diagram/0'))
+            library.follow_reference(QUrl('library:diagram/99999999'))
+            show_diagram.assert_called_once_with(0, *library.diagram_descriptions[0])
         self.assertIn('Ωs separa las réplicas',library.text.toPlainText())
         library.follow_reference(QUrl('library:fields'))
         self.assertEqual(library.return_route,route)

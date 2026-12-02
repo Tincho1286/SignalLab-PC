@@ -41,9 +41,9 @@ Los archivos de licencia remiten a sus titulares y proyectos originales. Las con
 
 ## Qt y PySide6: alternativa de código abierto
 
-PySide6 Essentials se utiliza bajo su alternativa GPLv3. Los avisos de las ruedas 6.12.1 para Windows coinciden byte a byte con los textos archivados en las rutas 6.12.0 de la tabla. [GPLv3](LICENSES/Qt/GPL-3.0-only.txt) · [LGPLv3](LICENSES/Qt/LGPL-3.0-only.txt) · [GPLv2](LICENSES/Qt/GPL-2.0-only.txt)
+PySide6 Essentials se utiliza bajo su alternativa GPLv3. Los avisos de las ruedas oficiales 6.12.1 para Windows coinciden byte a byte con los textos archivados en las rutas 6.12.0 de la tabla. La documentación de Qt para Python identifica las licencias de los módulos y sus componentes. [Qt para Python](https://doc.qt.io/qtforpython-6/licenses.html) · [GPLv3](LICENSES/Qt/GPL-3.0-only.txt) · [LGPLv3](LICENSES/Qt/LGPL-3.0-only.txt) · [GPLv2](LICENSES/Qt/GPL-2.0-only.txt)
 
-Las fuentes de terceros conservan sus licencias. El lock fija la compilación de PySide6 y shiboken6 por ID de revisión y SHA-256. [Fuentes de Qt 6.12.1](https://download.qt.io/archive/qt/6.12/6.12.1/single/) · [Revisión de PySide6 y shiboken6](https://code.qt.io/cgit/pyside/pyside-setup.git/commit/?id=592558ac336742a93200f55e15c09e8e17eb13a5)
+Las fuentes de terceros conservan sus licencias. El lock fija las ruedas oficiales de PySide6 Essentials y shiboken6 por URL y SHA-256 para Windows x64 y Linux x86-64. [Fuentes de Qt 6.12.1](https://download.qt.io/archive/qt/6.12/6.12.1/single/) · [PySide6 Essentials de PyPI](https://pypi.org/project/PySide6-Essentials/6.12.1/) · [shiboken6 de PyPI](https://pypi.org/project/shiboken6/6.12.1/)
 
 ## Verificación de actualizaciones
 

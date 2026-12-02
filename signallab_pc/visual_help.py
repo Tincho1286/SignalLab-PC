@@ -1,33 +1,11 @@
 """Esquemas explicativos y significados de entradas en la ayuda contextual."""
 from PySide6.QtCore import QRectF,Qt,QLineF
 from PySide6.QtGui import QImage,QPainter,QColor,QPen,QFont
+from .theme_tokens import COLORS as C
 from .band_edges import bands_image,KINDS,EXPLAIN
 from .tool_help_catalog import GUIDES
 
-PARAMETERS={
-('course_tools','fir'):[('Tipo de filtro','Pasa bajos conserva frecuencias bajas; pasa altos conserva altas; pasa banda conserva una franja; rechaza banda elimina una franja.'),('Frecuencias numeradas','Son los límites entre paso, transición y rechazo, no una lista de cortes intercambiables. Cada casilla admite un valor mayor que 0 y menor que π rad/muestra. Ejemplos: 0.8, pi/4, 0.3*pi. Se exige 1 < 2, y también 2 < 3 < 4 en filtros de banda.'),('Variación permitida en paso δp','Es una cantidad de amplitud, no dB. Con 0.05, el módulo permitido es de 0.95 a 1.05. Menor variación suele requerir más coeficientes.'),('Máximo permitido en rechazo δs','Es la amplitud que puede quedar respecto de una ganancia de referencia 1. Con 0.01 puede quedar como máximo el 1 %, equivalente a −40 dB. Menor valor exige mayor rechazo.'),('Ventana','La ventana multiplica una respuesta ideal truncada. Cambiarla modifica la transición y la ondulación; no cambia el significado de los bordes.'),('Cantidad de coeficientes','Longitud de h[n]. Por ejemplo 51 implica orden 50. Con Kaiser, cero busca la menor longitud que cumple las bandas y un entero positivo fija la longitud. Las demás ventanas usan siempre la búsqueda automática. El informe separa la longitud de referencia de la fórmula de Kaiser de la longitud usada.')],
-('course_tools','iir'):[('Tipo de filtro y frecuencias','Usá el dibujo: las casillas siguen el eje de izquierda a derecha. No se escriben listas. Cada frecuencia debe estar entre 0 y π rad/muestra, sin incluir extremos; admite números o expresiones como pi/4.'),('Pérdida permitida en paso δp','Con 0.05, el módulo se diseña entre 0.95 y 1. Es amplitud lineal, no porcentaje escrito como 5 ni decibelios.'),('Máximo permitido en rechazo δs','Con 0.01 puede quedar como máximo el 1 % de amplitud respecto de una ganancia de referencia 1. El valor debe ser mayor que 0 y menor que 1; además el rechazo debe quedar por debajo del mínimo permitido en paso.'),('Método','Butterworth no presenta ondulación; Chebyshev I la permite en paso, Chebyshev II en rechazo y el elíptico en ambas bandas. Comparar calcula las cuatro familias con las mismas especificaciones.'),('Período T','Sólo se solicita al convertir un prototipo analógico. Se expresa en segundos y debe ser positivo. No es una frecuencia de corte.')],
-('course_tools','fft'):[('Longitud observada L','Cantidad de muestras de entrada que se usan; cero usa todas. No puede superar la longitud disponible.'),('Cantidad de puntos FFT','Debe ser al menos L. Si es mayor, se agregan ceros: aparecen más puntos de frecuencia, sin aumentar la duración observada.'),('Ventana y β','La ventana pondera las muestras. β sólo corresponde a Kaiser y controla su forma.'),('Frecuencias para DTFT','Cantidad de puntos de la curva continua; no cambia el número de muestras de la señal ni la resolución de la observación.')],
-('systems',0):[('Tipo y cortes','El tipo decide qué banda se conserva. Un corte delimita la transición de este diseño por ventana; no equivale a especificar dos límites separados de paso y rechazo.'),('Coeficientes','Cantidad de muestras de la respuesta al impulso del FIR.'),('Ventana y β','La ventana determina la forma del truncamiento; β sólo se usa en Kaiser.')],
-('systems',1):[('Frecuencia central','Ubicación angular de la característica del filtro, entre 0 y π rad/muestra.'),('Q','Factor de calidad: controla la concentración alrededor de la frecuencia central. Debe ser positivo. En el pasabanda de esta herramienta, la ganancia de pico es Q.')],
-('systems',2):[('R','Resistencia en ohmios. Debe ser positiva.'),('C','Capacitancia en faradios. Debe ser positiva.'),('Etapas','Número de bloques RC ideales en cascada.'),('Frecuencia de corte','Frecuencia donde el módulo de una etapa pasa bajos cae a 1/√2 de su ganancia de paso.')],
-('systems',3):[('Dominio','H(s) para continuo; H(z) para discreto.'),('Numerador b','Determina ceros y ganancia. En continuo las potencias de s descienden; en discreto aparecen 1, z⁻¹, z⁻²…'),('Denominador a','Determina los polos. Su primer coeficiente no puede ser cero; el programa normaliza los coeficientes por ese valor.')],
-('systems',4):[('Inicio y final de frecuencia','Intervalo que querés observar: rad/s en continuo, rad/muestra en discreto. La escala logarítmica requiere un inicio positivo.'),('Cantidad de puntos','Cuántas frecuencias se evalúan para dibujar. Aumentarla mejora el muestreo del gráfico, no el filtro.'),('Numerador y denominador','Definen el sistema que se evalúa, o se copian desde un diseño anterior.')],
-('systems',6):[('Ceros','Puntos donde se anula la transferencia. El eje horizontal es la parte real y el vertical la imaginaria.'),('Polos','Singularidades de la transferencia. Para un sistema digital causal estable deben quedar dentro del círculo de radio 1.'),('Ganancia','Factor que multiplica la transferencia completa; no desplaza polos ni ceros.'),('Pares conjugados','Al usar pares complejos conjugados se pueden obtener coeficientes reales.')],
-('systems',9):[('Sistema','Transferencia del sistema continuo o discreto. Puede cargarse desde un diseño anterior.'),('Entrada','Impulso, escalón o una señal definida por vos.'),('Duración / muestras','Intervalo mostrado. Si la respuesta continúa después, aumentá el intervalo.'),('Valores anteriores','Entradas y salidas previas al inicio del registro. No equivalen a agregar muestras a la señal de entrada.')],
-('sampling',0):[('x(t)','Fórmula de la señal continua, con t en segundos.'),('Fs','Cantidad de muestras por segundo. La separación temporal es T=1/Fs.'),('Inicio y cantidad','Instante de la primera muestra y cuántas muestras tomar.')],
-('sampling',1):[('Frecuencia del tono','Frecuencia de la sinusoidal analizada, en la unidad indicada.'),('Fs','Tasa de muestreo. Distintas sinusoides pueden producir las mismas muestras cuando aparece aliasing.')],
-('sampling',2):[('Factor','Entero que indica cuántas muestras se descartan o se insertan.'),('Método','Diezmar toma una de cada M; expandir inserta ceros; interpolar estima valores. Para evitar aliasing al reducir tasa hace falta filtrado.')],
-('sampling',3):[('Muestras','Valores discretos a partir de los que se estima una curva continua.'),('Tasa e intervalo','La tasa define dónde estaban las muestras; el intervalo define qué parte de la reconstrucción se dibuja.')],
-('sampling',4):[('Bits y rango','Determinan los niveles de amplitud disponibles. Más bits permiten niveles más próximos.'),('Saturación','Los valores que exceden el rango se limitan a sus extremos.'),('SNR','Relación entre la potencia de la señal y la del error de cuantización; no es una medida de frecuencia.')],
-('fourier',0):[('ω inicial / final','Intervalo angular del espectro que se dibuja, en rad/muestra. Un período habitual es de −π a π.'),('Puntos de frecuencia','Cantidad de evaluaciones de la DTFT. Es independiente de la cantidad de muestras de la entrada.'),('Superponer DFT','Añade las muestras de DFT como tallos a la misma curva DTFT; no conecta sus muestras para sustituirla.')],
-('fourier',7):[('Segmento','Cantidad de muestras por tramo analizado. Tramos más largos separan mejor frecuencias próximas, pero permiten menos promedios.'),('Solapamiento','Cantidad de muestras compartidas entre segmentos consecutivos; debe ser menor que el segmento.'),('Ventana','Ponderación aplicada a cada segmento antes de calcular su espectro.'),('Quitar media','Resta el promedio de cada segmento. Cambia la componente de frecuencia cero y la potencia analizada.')],
-('frequency_filter',0):[('Valor','Ganancia H dentro de un tramo; puede ser compleja para modificar módulo y fase.'),('Cuando','Condición sobre w, la frecuencia angular. Por ejemplo abs(w) <= pi/4.'),('En los demás casos','Valor fuera de los tramos definidos; cero bloquea esas frecuencias.'),('Inicio, paso y puntos de h','Intervalo temporal de la respuesta al impulso que se aproxima. No son los bordes de la banda de paso.')],
-('rational_resampling',0):[('L y M','La tasa de salida es la de entrada multiplicada por L/M. Se usan enteros positivos.'),('Filtro antialias','Limita la banda para reducir la superposición espectral al cambiar de tasa.')],
-('course_tools','band'):[('Qué representan los valores','Automática reconoce resultados de la aplicación. X mide energía; una PSD mide potencia; H mide un área de respuesta. Si cargás una densidad manual, elegí su convención: Sx angular se integra con 1/(2π); potencia por unidad del eje se integra directamente.'),('Bandas: desde y hasta','Agregá una fila por banda. Los extremos deben estar ordenados y dentro del eje disponible. Un extremo vacío usa el límite del resultado. En bins se usa [desde, hasta), sin duplicar el bin compartido.'),('Nivel y prominencia','El nivel mínimo compara el peso con su máximo en dB. La prominencia mide cuánto sobresale el pico sobre su entorno, como porcentaje del peso máximo. No es el porcentaje de energía de una banda.'),('Estimación entre bins','Ajusta una parábola al logaritmo de tres pesos vecinos. Conserva la coordenada medida y muestra la estimación aparte; no aumenta la resolución del registro.'),('Selección en la figura','Seleccioná una fila, activá Seleccionar banda con el mouse y arrastrá sus extremos. Esto cambia la carga: debés volver a calcular. Desactivá esa selección para usar los cursores A/B.')],
-('course_tools','gain'):[('Frecuencia angular','Punto donde querés fijar el módulo de H.'),('Módulo objetivo','Ganancia de amplitud deseada, positiva. No puede normalizarse una frecuencia donde H sea cero.')],
-('course_tools','inverse_z'):[('Región de convergencia','Determina qué secuencia corresponde a la transferencia. Exterior, interior o círculo unidad tienen interpretaciones distintas.'),('Radio','Radio del contorno para integrar. No debe atravesar polos.'),('Inicio y muestras','Tramo de la secuencia bilateral que se aproxima; puede incluir índices negativos.'),('Puntos del contorno','Resolución de la integración, no longitud de la salida.')],
-}
+from .library_fields import PARAMETERS
 
 FLOWS={
 'frequency_filter':('H(ω): valor y condición','Y(ω) = H(ω) X(ω)','h, espectro y salida'),
@@ -46,12 +24,12 @@ FLOWS={
 def flow_image(route,purpose):
     title,kind,task,_=route
     texts=GUIDES[kind,task]['flow']
-    image=QImage(960,230,QImage.Format.Format_ARGB32);image.fill(QColor('#1b2027'));p=QPainter(image);p.setRenderHint(QPainter.RenderHint.Antialiasing);p.setFont(QFont('Segoe UI',14))
+    image=QImage(960,230,QImage.Format.Format_ARGB32);image.fill(QColor(C['report']));p=QPainter(image);p.setRenderHint(QPainter.RenderHint.Antialiasing);p.setFont(QFont('Segoe UI',14))
     for i,text in enumerate(texts):
-        x=15+i*320;p.setPen(QPen(QColor('#778493'),1));p.setBrush(QColor('#222831'));p.drawRoundedRect(QRectF(x,30,285,170),8,8)
-        p.setPen(QColor('#e1e7ee'));p.drawText(QRectF(x+15,42,255,145),Qt.AlignmentFlag.AlignCenter|Qt.TextFlag.TextWordWrap,text)
+        x=15+i*320;p.setPen(QPen(QColor(C['muted']),1));p.setBrush(QColor(C['panel']));p.drawRoundedRect(QRectF(x,30,285,170),8,8)
+        p.setPen(QColor(C['text']));p.drawText(QRectF(x+15,42,255,145),Qt.AlignmentFlag.AlignCenter|Qt.TextFlag.TextWordWrap,text)
         if i<2:
-            p.setPen(QPen(QColor('#79c4ad'),2));p.drawLine(QLineF(x+290,115,x+315,115));p.drawLine(QLineF(x+308,109,x+315,115));p.drawLine(QLineF(x+308,121,x+315,115))
+            p.setPen(QPen(QColor(C['green']),2));p.drawLine(QLineF(x+290,115,x+315,115));p.drawLine(QLineF(x+308,109,x+315,115));p.drawLine(QLineF(x+308,121,x+315,115))
     p.end();return image
 
 def _diagrams_for(section):
@@ -64,7 +42,7 @@ def _diagrams_for(section):
     route=section['route']
     if route and route[1:3]==('sampling',3):
         from .reconstruction_studies_help import image
-        return [('Núcleos, reloj y aportes',image(),'Los puntos blancos son las mismas muestras. Azul: ZOH. Verde: lineal. Ámbar: SINC del registro finito extendido por cero. El inspector utiliza los tiempos y valores del último cálculo. La referencia se evalúa en la rejilla común; una coincidencia nodal no prueba recuperación exacta ni ausencia de aliasing.')]
+        return [('Núcleos, reloj y aportes',image(),'Los marcadores señalan las muestras compartidas. Azul: retención de orden cero. Verde: interpolación lineal. Ámbar: interpolación sinc del registro finito extendido por cero. El inspector compara en una rejilla común. Para verificar la recuperación entre muestras, compará las curvas con la señal de referencia.')]
     if route and route[1:3]==('basic','measures'):
         from .record_measurements_help import image
         return [('Intervalo, distribución y componentes',image(),'Azul: muestras del registro. El fondo indica las incluidas en la medida. Verde: fracción de energía acumulada. Ámbar: referencia y media. El intervalo central reparte la energía restante entre ambas colas; no es necesariamente el más corto. Los cruces discretos no interpolan índices y los continuos utilizan el modelo lineal guardado.')]
@@ -174,8 +152,8 @@ def illustrated_diagrams(section):
     if route and route[1:3] in (('inverse_dtft',0),('dtft_symbolic',1)):
         from .inverse_dtft_help import inverse_dtft_help_image
         return [('Un período y sus muestras',inverse_dtft_help_image(),'Azul: X(ω) durante un período de 2π, en rad/muestra. Verde: la secuencia resultante en índices enteros, también negativos. En el ejemplo, la banda |ω|≤π/3 produce x[0]=1/3 y x[n]=sin(πn/3)/(πn) para n≠0. El intervalo de salida no recorta la secuencia teórica.')]
-    teal='#79c4ad';blue='#8ab6df';amber='#dfb374';ink='#e1e7ee'
-    image=QImage(960,420,QImage.Format.Format_ARGB32);image.fill(QColor('#1b2027'));p=QPainter(image);p.setRenderHint(QPainter.RenderHint.Antialiasing)
+    teal=C['green'];blue=C['blue'];amber=C['amber'];ink=C['text']
+    image=QImage(960,420,QImage.Format.Format_ARGB32);image.fill(QColor(C['report']));p=QPainter(image);p.setRenderHint(QPainter.RenderHint.Antialiasing)
     def text(x,y,w,h,value,color=ink,size=14):
         p.setFont(QFont('Segoe UI',size));p.setPen(QColor(color));p.drawText(QRectF(x,y,w,h),Qt.TextFlag.TextWordWrap,value)
     def line(x,y,xx,yy,color=ink,width=2):p.setPen(QPen(QColor(color),width));p.drawLine(QLineF(x,y,xx,yy))
@@ -188,7 +166,7 @@ def illustrated_diagrams(section):
     if kind=='transform_lab':
         z=task=='z';title='De una expresión a su transformada, y de vuelta';caption='La expresión y las condiciones forman el resultado. En Z, otra región de convergencia puede dar otra señal; Laplace se interpreta aquí de forma unilateral/causal.'
         for x,label,color in [(40,'x[n] y soporte' if z else 'x(t), t ≥ 0',teal),(535,'X(z) y ROC' if z else 'X(s) y condiciones',blue)]:
-            p.setPen(QPen(QColor(color),2));p.setBrush(QColor('#222831'));p.drawRoundedRect(QRectF(x,65,380,115),8,8);text(x+20,95,340,65,label,color,24)
+            p.setPen(QPen(QColor(color),2));p.setBrush(QColor(C['panel']));p.drawRoundedRect(QRectF(x,65,380,115),8,8);text(x+20,95,340,65,label,color,24)
         line(420,100,535,100,amber);line(535,150,420,150,amber);text(430,65,100,40,'Directa',amber,12);text(430,155,100,40,'Inversa',amber,12)
         text(45,230,860,65,'X(z) = Σ x[n] z^(−n)' if z else 'X(s) = ∫₀∞ x(t) exp(−st) dt',ink,22)
         text(45,310,860,90,'La ROC se expresa mediante |z|, no mediante z real. El intervalo de muestras sólo controla la visualización.' if z else 'La inversa causal usa x(t)=0 para t<0. Una expresión sin resolver se informa, no se sustituye por un resultado supuesto.',ink,16)
@@ -198,16 +176,16 @@ def illustrated_diagrams(section):
         text(40,75,390,80,'Ha(jΩ) → Hd(exp(jω))',blue,21)
         text(40,165,390,65,'Ω = (2/T) tan(ω/2)',amber,22)
         text(40,255,390,105,'T: segundos entre muestras. Los cortes se mueven; no se suman réplicas.',ink,16)
-        line(475,25,475,385,'#778493')
+        line(475,25,475,385,C['muted'])
         text(505,15,410,45,'Invarianza: suma réplicas',teal,17)
-        line(520,160,910,160,'#778493')
+        line(520,160,910,160,C['muted'])
         for center,color in [(575,blue),(715,teal),(855,blue)]:
             curve([(center-50,160),(center-50,90),(center+50,90),(center+50,160)],color)
         text(505,185,410,55,'Separación: 2π/T rad/s',amber,19)
         text(505,255,410,105,'Ωmáx declara el soporte: fuera, Ha=0. Si las réplicas se superponen aparece aliasing.',ink,16)
     elif kind=='course_tools' and task=='bandpass_sampling':
         title='Banda de la señal y frecuencia de muestreo';caption='Esquema de soporte espectral de una señal real. Verde: banda positiva; azul: su reflejo negativo. Ωs separa las réplicas generadas al muestrear; no es el ancho B.'
-        line(65,230,900,230,'#778493');line(480,80,480,250,'#778493')
+        line(65,230,900,230,C['muted']);line(480,80,480,250,C['muted'])
         for left,right,color in [(180,320,blue),(640,780,teal)]:
             p.setPen(QPen(QColor(color),2));p.setBrush(QColor(color));p.drawRect(QRectF(left,130,right-left,100))
         text(120,250,270,55,'−ΩH            −ΩL',blue);text(600,250,300,55,'ΩL                ΩH',teal)
@@ -216,13 +194,13 @@ def illustrated_diagrams(section):
         text(70,325,820,70,'Ωs = 2π Fs. Las tasas admisibles evitan que las bandas repetidas se superpongan.',ink,16)
     elif kind=='systems' and task==6:
         title='Cómo leer el plano de polos y ceros';caption='Ejemplo digital: círculos = ceros, cruces = polos. Para estabilidad causal, todos los polos deben quedar dentro del círculo unidad.'
-        line(65,215,510,215,'#778493');line(285,50,285,370,'#778493');p.setPen(QPen(QColor('#778493'),2));p.setBrush(Qt.BrushStyle.NoBrush);p.drawEllipse(QPointF(285,215),140,140)
+        line(65,215,510,215,C['muted']);line(285,50,285,370,C['muted']);p.setPen(QPen(QColor(C['muted']),2));p.setBrush(Qt.BrushStyle.NoBrush);p.drawEllipse(QPointF(285,215),140,140)
         for y in (155,275):line(350,y-7,364,y+7,amber,3);line(350,y+7,364,y-7,amber,3)
         p.setPen(QPen(QColor(teal),3));p.drawEllipse(QPointF(145,215),8,8)
         text(560,65,370,60,'○ Cero: anula H(z)',teal);text(560,145,370,70,'× Polo: determina modos de la respuesta',amber);text(560,245,370,90,'Círculo: |z| = 1\nEjes: parte real e imaginaria',blue)
     elif spectral:
         title='Eje de frecuencia y amplitud';caption='Esquema ilustrativo, no resultado calculado. Una curva representa una evaluación sobre frecuencias; los tallos indican muestras discretas del espectro.'
-        line(60,305,900,305,'#778493');line(70,75,70,315,'#778493')
+        line(60,305,900,305,C['muted']);line(70,75,70,315,C['muted'])
         pts=[(80+i*3,295-165*math.exp(-((i-80)/25)**2)-100*math.exp(-((i-180)/18)**2)) for i in range(265)];curve(pts,teal)
         for i in range(0,265,12):
             x,y=pts[i];line(x,305,x,y,blue);p.setBrush(QColor(blue));p.drawEllipse(QPointF(x,y),4,4)
@@ -230,13 +208,13 @@ def illustrated_diagrams(section):
     elif systems:
         title='Del sistema a su respuesta';caption='La transferencia describe el sistema. Su respuesta en frecuencia y su respuesta temporal son vistas distintas del mismo modelo.'
         for x,label,color in [(40,'Entrada\nx(t) o x[n]',blue),(350,'Sistema\nH(s) o H(z)',teal),(660,'Salida\ny(t) o y[n]',amber)]:
-            p.setPen(QPen(QColor(color),2));p.setBrush(QColor('#222831'));p.drawRoundedRect(QRectF(x,95,255,130),10,10);text(x+20,118,215,90,label,color,18)
+            p.setPen(QPen(QColor(color),2));p.setBrush(QColor(C['panel']));p.drawRoundedRect(QRectF(x,95,255,130),10,10);text(x+20,118,215,90,label,color,18)
         line(295,160,350,160);line(605,160,660,160)
         text(55,265,850,100,'Coeficientes o parámetros → modelo del sistema → gráfico e informe. Para filtrar o simular una respuesta necesitás además definir la entrada.',ink,16)
     else:
         title='Qué representa cada muestra';caption='Ejemplo de lectura del eje, no resultado calculado. Los tallos no unen muestras vecinas: cada punto representa un valor en su propio índice o instante.'
-        line(65,225,900,225,'#778493');line(75,60,75,340,'#778493')
-        curve([(90+i*3,225-100*math.sin(i/23)) for i in range(265)],'#778493')
+        line(65,225,900,225,C['muted']);line(75,60,75,340,C['muted'])
+        curve([(90+i*3,225-100*math.sin(i/23)) for i in range(265)],C['muted'])
         for i in range(17):
             x=90+48*i;y=225-100*math.sin((x-90)/69);line(x,225,x,y,teal);p.setBrush(QColor(teal));p.setPen(QColor(teal));p.drawEllipse(QPointF(x,y),5,5)
         text(90,15,700,45,'Verde: amplitud de cada muestra',teal);text(130,350,760,55,'Horizontal: índice n o tiempo t. Vertical: valor de la señal.',ink)
@@ -253,29 +231,29 @@ def illustrated_diagrams(section):
 def roc_image():
     """Three valid annuli for two real poles; boundaries are excluded."""
     from PySide6.QtCore import QPointF
-    image=QImage(960,420,QImage.Format.Format_ARGB32);image.fill(QColor('#1b2027'))
+    image=QImage(960,420,QImage.Format.Format_ARGB32);image.fill(QColor(C['report']))
     p=QPainter(image);p.setRenderHint(QPainter.RenderHint.Antialiasing)
-    for i,(title,condition,color) in enumerate([('Exterior','|z| > 2','#79c4ad'),('Interior','|z| < 0.5','#8ab6df'),('Anillo','0.5 < |z| < 2','#dfb374')]):
+    for i,(title,condition,color) in enumerate([('Exterior','|z| > 2',C['green']),('Interior','|z| < 0.5',C['blue']),('Anillo','0.5 < |z| < 2',C['amber'])]):
         left=i*320;center=QPointF(left+155,165)
         p.setFont(QFont('Segoe UI',15));p.setPen(QColor(color));p.drawText(QRectF(left+15,8,280,35),Qt.AlignmentFlag.AlignCenter,title)
         p.setPen(Qt.PenStyle.NoPen);p.setBrush(QColor(color).darker(230))
         if i==0:p.drawRect(QRectF(left+20,45,270,245))
         else:p.drawEllipse(center,23 if i==1 else 92,23 if i==1 else 92)
         if i!=1:
-            p.setBrush(QColor('#1b2027'));p.drawEllipse(center,92 if i==0 else 23,92 if i==0 else 23)
-        p.setPen(QPen(QColor('#778493'),1));p.drawLine(QLineF(left+20,165,left+290,165));p.drawLine(QLineF(left+155,45,left+155,290))
-        p.setBrush(Qt.BrushStyle.NoBrush);p.setPen(QPen(QColor('#778493'),1,Qt.PenStyle.DashLine))
+            p.setBrush(QColor(C['report']));p.drawEllipse(center,92 if i==0 else 23,92 if i==0 else 23)
+        p.setPen(QPen(QColor(C['muted']),1));p.drawLine(QLineF(left+20,165,left+290,165));p.drawLine(QLineF(left+155,45,left+155,290))
+        p.setBrush(Qt.BrushStyle.NoBrush);p.setPen(QPen(QColor(C['muted']),1,Qt.PenStyle.DashLine))
         for r in (23,92):p.drawEllipse(center,r,r)
-        p.setPen(QPen(QColor('#e1e7ee'),2))
+        p.setPen(QPen(QColor(C['text']),2))
         for x in (left+178,left+247):
             p.drawLine(QLineF(x-5,160,x+5,170));p.drawLine(QLineF(x-5,170,x+5,160))
-        p.setPen(QColor('#e1e7ee'));p.setFont(QFont('Segoe UI',11))
+        p.setPen(QColor(C['text']));p.setFont(QFont('Segoe UI',11))
         for x,label in [(left+168,'0.5'),(left+238,'2')]:p.drawText(QRectF(x,178,35,25),label)
         if i==2:
             p.setPen(QPen(QColor(color),2,Qt.PenStyle.DotLine));p.drawEllipse(center,46,46)
             p.setFont(QFont('Segoe UI',11));p.drawText(QRectF(left+205,88,70,30),'r = 1')
         p.setPen(QColor(color));p.setFont(QFont('Segoe UI',17));p.drawText(QRectF(left+15,310,280,42),Qt.AlignmentFlag.AlignCenter,condition)
-        p.setPen(QColor('#e1e7ee'));p.setFont(QFont('Segoe UI',12));p.drawText(QRectF(left+18,360,275,50),Qt.AlignmentFlag.AlignCenter|Qt.TextFlag.TextWordWrap,['Términos derechos','Términos izquierdos','Combinación bilateral'][i])
+        p.setPen(QColor(C['text']));p.setFont(QFont('Segoe UI',12));p.drawText(QRectF(left+18,360,275,50),Qt.AlignmentFlag.AlignCenter|Qt.TextFlag.TextWordWrap,['Términos derechos','Términos izquierdos','Combinación bilateral'][i])
     p.end();return image
 
 
@@ -296,8 +274,17 @@ def diagrams_for(section):
         entry=locate(route)
         if entry and entry['title']=='Diseñar filtro' and route[1:3]!=('systems',6):
             from .filter_design_help import filter_design_image
-            diagrams=[('Elegir cómo diseñar',filter_design_image(),'Cada entrada describe un problema diferente: bandas y tolerancias, respuesta FIR, raíces o parámetros de un modelo. Todos generan un filtro reutilizable. Cambiar de método conserva sus datos; no convierte automáticamente una definición en otra. El análisis de un filtro existente está en Analizar un sistema.')]+diagrams
+            diagrams.append(('Elegir cómo diseñar',filter_design_image(),'Para partir de límites de una especificación, elegí Bandas y tolerancias. Para aplicar una ventana a h[n], elegí Respuesta FIR. Analizar un sistema permite estudiar un filtro que ya tenés.'))
         if entry and entry['title']=='Transformada de Fourier':
             from .fourier_choice_help import fourier_choice_image
-            diagrams=[('Elegir transformada y dirección',fourier_choice_image(),'DFT: coeficientes de un registro. DTFT: curva periódica de una secuencia. Continua: tiempo en segundos y frecuencia en rad/s. Directa va de señal a espectro; Inversa recorre el camino contrario. FFT calcula la DFT, no define otra transformada.')]+diagrams
+            diagrams.append(('Elegir transformada y dirección',fourier_choice_image(),'La directa transforma una señal en un espectro. La inversa parte del espectro. FFT calcula los N coeficientes de la DFT. La DTFT recorre un período de 2π rad/muestra y Fourier continua usa rad/s.'))
+        if route[1:3] in (('basic','dft'),('course_tools','fft')):
+            from .fourier_choice_help import dft_length_image
+            windows = route[1:3] == ('course_tools','fft')
+            caption = ('El ejemplo toma cuatro muestras de un registro de seis y les aplica una Hann simétrica. '
+                       'La DFT de ocho puntos usa cuatro ceros adicionales. Con reloj Fs, cada bin está a Fs/N del siguiente.'
+                       if windows else
+                       'El ejemplo empieza en n=0 con seis muestras. Con N=4 se usan las primeras cuatro. '
+                       'Con N=8 se conservan las seis y se agregan dos ceros. La separación es 2π/N rad/muestra.')
+            diagrams.insert(0, ('Muestras de entrada y puntos de la DFT', dft_length_image(windows=windows), caption))
     return diagrams

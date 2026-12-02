@@ -117,6 +117,8 @@ def sections():
         values.append(dict(title='Ejemplo: '+example['title'],article_id='example:'+example['id'],category=example['category'],route=route,content_kind='example',example=example,blocks=[('Enunciado',example['statement']),('Objetivo',example['objective']),('Datos',inputs),(procedure,example['procedure']),(result,example['expected']),('Condiciones',example['conditions']),('Interpretación',example['interpretation'])]))
         for section in values:
             if section.get('content_kind')=='tool' and section.get('route')==route:section.setdefault('examples',[]).append((example['id'],example['title']))
+    from .workflow_examples import sections as studies
+    values.extend(studies())
     for section in values:
         section['purpose']=section.get('purpose') or section['blocks'][0][1]
         section['usage']=section.get('usage') or (section['blocks'][1][1] if len(section['blocks'])>1 else section['purpose'])

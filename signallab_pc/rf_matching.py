@@ -185,6 +185,24 @@ def _stub_network(frequency, source, factor, topology, parts, context):
     return cascade(shunt, line, context=context)
 
 
+def loaded_two_port(network, load_ohm, *, context=None):
+    """Input reflection and output power wave for a matched source at port 1."""
+    if not isinstance(network, RFNetwork) or network.nports != 2:
+        raise ValueError('La adaptación requiere una red de dos puertos.')
+    ctx = context if context is not None else ExecutionContext()
+    network = convert(network, 'S', context=ctx)
+    with ctx.reserve(128 * len(network.frequencies_hz)):
+        gamma_l = load_reflection(load_ohm, network.reference_ohm[:, 1:])
+        reduced = terminate(network, [0], reflection=gamma_l, context=ctx)
+        scattering = network.values
+        transmitted = scattering[:, 1, 0] / (1 - scattering[:, 1, 1] * gamma_l[:, 0])
+        accepted = np.maximum(0, 1 - np.abs(gamma_l[:, 0])**2)
+        wave = np.sqrt(accepted) * transmitted
+        if not np.isfinite(wave).all():
+            raise ValueError('La onda entregada a la carga excede el rango numérico.')
+    return reduced.values[:, 0, 0], wave
+
+
 def evaluate_matching(design: MatchingDesign, frequencies_hz, *, load_ohm=None, context=None):
     """Sweep actual L/C elements or line lengths, terminated in the specified load."""
     ctx = context if context is not None else ExecutionContext()
@@ -215,14 +233,9 @@ def evaluate_matching(design: MatchingDesign, frequencies_hz, *, load_ohm=None, 
                 raise ValueError('Ingresá una carga común o por frecuencia.')
             if load.ndim:
                 load = load[:, None]
-        gamma_l = load_reflection(load, network.reference_ohm[:, 1:])
-        reduced = terminate(network, [0], reflection=gamma_l, context=ctx)
-        reflection = reduced.values[:, 0, 0]
+        reflection, wave = loaded_two_port(network, load, context=ctx)
         impedance, _ = input_parameters(reflection, source)
-        scattering = network.values
-        amount = np.maximum(0, 1 - np.abs(gamma_l[:, 0])**2)
-        transmitted = scattering[:, 1, 0] / (1 - scattering[:, 1, 1]*gamma_l[:, 0])
-        fraction = amount * np.abs(transmitted)**2
+        fraction = np.abs(wave)**2
         with np.errstate(divide='ignore'):
             rl = -20 * np.log10(np.abs(reflection))
             il = -10 * np.log10(fraction)

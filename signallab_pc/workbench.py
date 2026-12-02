@@ -117,21 +117,34 @@ class WorkbenchWindow(ToolboxWindow):
         paint_window(self)
     def resizeEvent(self,event):
         super().resizeEvent(event)
+        if hasattr(self,'variant_strip'):
+            self.variant_strip.adapt_height(event.size().height())
         if hasattr(self,'studio_toolbar'):
             from .studio_shell import adapt_shell
             adapt_shell(self)
         if hasattr(self, '_primary_timer'):
             self._refresh_primary_action()
     def import_matlab(self):
-        from PySide6.QtWidgets import QFileDialog,QMessageBox
-        from .matlab_import_dialog import MatlabImportDialog
-        path,_=QFileDialog.getOpenFileName(self,'Importar señal MATLAB','','MATLAB (*.mat *.m)')
-        if not path:return
+        self.import_signal_file(matlab_only=True)
+
+    def import_signal_file(self, *, matlab_only=False):
+        from PySide6.QtWidgets import QFileDialog, QMessageBox
+        from .data_import import SIGNAL_FILES, load_signal
+
+        formats = 'MATLAB (*.mat *.m)' if matlab_only else SIGNAL_FILES
+        path, _ = QFileDialog.getOpenFileName(self, 'Importar señal', '', formats)
+        if not path:
+            return
         try:
-            dialog=MatlabImportDialog(path,parent=self)
-            if dialog.exec():
-                value=dialog.result_signal;self.publish(value,operation='Importación MATLAB');self.workspace_dock.show();self.statusBar().showMessage('Señal importada: '+value.name+' · disponible para reutilizar en las herramientas.')
-        except Exception as exc:QMessageBox.warning(self,'No se pudo importar',str(exc))
+            value = load_signal(self, 'import', path)
+            if value is not None:
+                suffix = Path(path).suffix.lower()
+                operation = 'Importación MATLAB' if suffix in ('.mat', '.m') else 'Importación de ' + Path(path).name
+                self.publish(value, operation=operation)
+                self.workspace_dock.show()
+                self.statusBar().showMessage('Señal importada: ' + value.name + ' · disponible para reutilizar en las herramientas.')
+        except Exception as error:
+            QMessageBox.warning(self, 'No se pudo importar', str(error))
     def build_explorer(self):
         from .tool_catalog import AREAS
         self.explorer_dock=QDockWidget('Herramientas',self);self.explorer_dock.setObjectName('toolsDock');self.explorer_dock.setAllowedAreas(Qt.DockWidgetArea.LeftDockWidgetArea|Qt.DockWidgetArea.RightDockWidgetArea)
@@ -167,7 +180,7 @@ class WorkbenchWindow(ToolboxWindow):
             node=QTreeWidgetItem([text]);node.setData(0,Qt.ItemDataRole.UserRole,target);node.setToolTip(0,entry['summary']);self.tree.addTopLevelItem(node);self.tool_nodes.append((node,entry['title']));self.operation_nodes[entry['key']]=node
         for hit in hits:
             node=QTreeWidgetItem([hit.title+'\n'+AREA_BY_ID[hit.area][1]])
-            node.setData(0,Qt.ItemDataRole.UserRole+2,(hit.key,hit.settings))
+            node.setData(0,Qt.ItemDataRole.UserRole+2,(hit.key,hit.settings,hit.field))
             node.setToolTip(0,hit.summary);self.tree.addTopLevelItem(node);self.tool_nodes.append((node,hit.title))
             self.operation_nodes.setdefault(BY_KEY[hit.key]['key'],node)
         cas_match=rank(tokens(query),(tokens('Calculadora CAS'),),tokens(CAS_SEARCH)) is not None
@@ -197,10 +210,16 @@ class WorkbenchWindow(ToolboxWindow):
     def build_menus(self):
         from .tool_catalog import AREAS,ENTRIES
         file = self.menuBar().addMenu('Archivo')
-        file.addAction('Importar señal MATLAB…', self.import_matlab)
+        file.addAction('Importar señal…', self.import_signal_file)
         self.populate_session_menu(file.addMenu('Sesiones'))
         from .result_comparison import open_comparison
         results=self.menuBar().addMenu('Resultados');results.addAction('Comparar resultados…',lambda:open_comparison(self))
+        from .workflow_desktop import open_workflow
+        results.addAction('Constructor de flujos…',self.open_flow_builder)
+        results.addAction('Ejecutar flujo…',lambda:open_workflow(self))
+        results.addAction('Guía y ejemplos de flujos',self.show_workflow_help)
+        from .campaign_desktop import open_campaign
+        results.addAction('Incorporar campaña…',lambda:open_campaign(self))
         tools=self.menuBar().addMenu('Herramientas');tools.addAction('Calculadora CAS',self.open_cas,'Ctrl+Shift+C');tools.addSeparator()
         for area,title,_,_ in AREAS:
             menu=tools.addMenu(title);menu.addAction('Ver herramientas',lambda checked=False,value=area:self.show_area(value));menu.addSeparator()
@@ -290,13 +309,48 @@ class WorkbenchWindow(ToolboxWindow):
         key=self.variant_strip.memory.get(entry['key'],entry['key'])
         self.open_tool(ROUTES[key])
 
-    def open_tool_search(self,key,settings=()):
+    def open_tool_search(self,key,settings=(),field=''):
         route=ROUTES[tuple(key)]
         self.open_tool(route)
         if settings:
             panel=self.pages[route].panel
-            for field,index in settings:
-                getattr(panel,field).setCurrentIndex(index)
+            for name,index in settings:
+                getattr(panel,name).setCurrentIndex(index)
+        if field:
+            self.reveal_search_field(self.pages[route], field)
+
+    def reveal_search_field(self, page, field):
+        from PySide6.QtWidgets import QDoubleSpinBox, QPlainTextEdit, QSpinBox
+        from .guide_context import field_in_focus
+        from .tool_search import match_words, tokens
+        from .validation import reveal_field
+
+        workspace = getattr(page, 'workspace', None)
+        if workspace is not None:
+            workspace.show_inputs()
+        search = tokens(field)
+        def openable(widget):
+            while widget is not None and widget is not page:
+                if widget.isHidden() and not hasattr(widget, '_open_advanced_options'):
+                    return False
+                widget = widget.parentWidget()
+            return widget is page
+
+        candidates = []
+        for kind in (QLineEdit, QComboBox, QPlainTextEdit, QSpinBox, QDoubleSpinBox):
+            for widget in page.findChildren(kind):
+                if not widget.isEnabled() or not openable(widget):
+                    continue
+                label = tokens(field_in_focus(page, widget))
+                if label and match_words(search, label):
+                    candidates.append((label != search, len(label), widget))
+        if candidates:
+            chosen = min(candidates, key=lambda item: item[:2])[2]
+            reveal_field(chosen)
+            self.statusBar().showMessage(field)
+        elif (sections := getattr(workspace, 'input_sections', None)) is not None:
+            if sections.open_named_section(field) is not None:
+                self.statusBar().showMessage(field)
     def operation_changed(self,item):
         from .tool_catalog import locate,AREA_BY_ID,ENTRIES,normalized_key
         entry=locate(item)
@@ -481,6 +535,10 @@ class WorkbenchWindow(ToolboxWindow):
         self._render_tools(self.search.text());self._refresh_primary_action();page.input.setFocus()
 
     def open_station(self,index):self.open_tool(ROUTES[STATIONS[index][3][0]])
+    def open_flow_builder(self):
+        from .workflow_desktop import open_workflow_builder
+
+        open_workflow_builder(self)
     def _add_auxiliary_view(self,key,page,*,scroll=True):
         view = page
         if scroll:
@@ -493,7 +551,9 @@ class WorkbenchWindow(ToolboxWindow):
             if category=='Proyecto':
                 page=self.build_project_page();self._add_auxiliary_view(key,page)
             else:
-                page=TheoryPanel(self.open_tool,self.open_library_example);self._add_auxiliary_view(key,page,scroll=False)
+                from .workflow_desktop import open_example_workflow
+                page=TheoryPanel(self.open_tool,self.open_library_example,lambda study:open_example_workflow(self,study))
+                self._add_auxiliary_view(key,page,scroll=False)
             self.pages[key]=page;self._configure_readable_layouts(page, self.views[key])
         if category=='Biblioteca' and browse is not None:self.pages[key].set_return_route(None)
         self.variant_strip.hide();self.current_calculate=None;self.operation_menu.hide();self.calculate_action.hide()
@@ -526,8 +586,13 @@ class WorkbenchWindow(ToolboxWindow):
     def show_interface_help(self):
         from .desktop_help import ARTICLE_ID
         self.show_menu('Biblioteca', browse=False);self.pages['menu','Biblioteca'].select_article(ARTICLE_ID)
+    def show_workflow_help(self):
+        from .workflow_examples import HELP_ARTICLE
+        self.show_menu('Biblioteca', browse=False)
+        self.pages['menu','Biblioteca'].select_article(HELP_ARTICLE)
     def open_help(self):
-        if self.current_operation and self.category not in ('Inicio','Proyecto','Biblioteca'):self.show_tool_help(self.current_operation)
+        if self.category == 'Proyecto':self.show_workflow_help()
+        elif self.current_operation and self.category not in ('Inicio','Biblioteca'):self.show_tool_help(self.current_operation)
         else:self.show_menu('Biblioteca')
     def show_tool_help(self,item):
         from .guide_context import configured_guide, field_in_focus
@@ -579,7 +644,7 @@ class WorkbenchWindow(ToolboxWindow):
         super().refresh_project()
         if not hasattr(self,'workspace_tree'):return
         self.workspace_tree.clear()
-        for record in reversed(self.project.headers()):
+        for record in reversed(self.project.headers(include_archived=False)):
             node=QTreeWidgetItem([record['title'],{'signal':'Señal','system':'Sistema','state_space':'Estados','calculation':'Cálculo'}.get(record['kind'],record['kind']),operation_label(record['operation'])]);node.setData(0,Qt.ItemDataRole.UserRole,record['id']);self.workspace_tree.addTopLevelItem(node)
         self.workspace_tree.resizeColumnToContents(0)
     def open_workspace_record(self,node,column=0):
@@ -625,7 +690,11 @@ class WorkbenchWindow(ToolboxWindow):
         show_record=(lambda:self.focus_result(key)) if key is not None else None
         space.show_handoff(InputHandoff(summary,origin.title if origin else '',back,show_record))
         if worksheet is None:
-            space.show_inputs()
+            if field is not None and space.results.isAncestorOf(field):
+                space.show_results()
+                self.desktop_keys.reveal(field)
+            else:
+                space.show_inputs()
             if field is not None and space.inputs.isAncestorOf(field):
                 self.desktop_keys.reveal(field.focusProxy() or field)
         self.statusBar().showMessage(summary)
@@ -664,11 +733,11 @@ class WorkbenchWindow(ToolboxWindow):
             self.statusBar().showMessage('Revisá los datos del cálculo.')
         return True
 
-    def _run_view_operation(self,message,function,on_success):
+    def _run_view_operation(self,message,function,on_success,*,progress_label=None):
         """Build a view cache from already registered data, without duplicating it."""
         def accept(result):
             self._last_calculation_notes=[];on_success(result)
-        return super()._run_operation(message,function,accept)
+        return super()._run_operation(message,function,accept,progress_label=progress_label)
     def send_system(self,value,key,item):
         origin=self.capture_handoff()
         target=self._load_system(value,key,item)
@@ -736,7 +805,8 @@ class WorkbenchWindow(ToolboxWindow):
         if item[1]=='signal_product' or item[1:3]==('basic','sum'):
             self.open_tool(item);self.pages[tuple(item)].panel.domain.setCurrentIndex(0 if value.domain=='discrete' else 1)
         if item[1]=='signal_editor':
-            self.open_tool(item);panel=self.pages[tuple(item)].panel;panel.receive(value,key);return panel
+            self.open_tool(item)
+            return self.pages[tuple(item)].panel.receive(value,key)
         if item[1]=='basic' and item[2] in ('generate','measures'):
             self.open_tool(item)
             page=self.pages[tuple(item)]
@@ -760,12 +830,17 @@ class WorkbenchWindow(ToolboxWindow):
         return self.sessions.changed()
 
     def closeEvent(self,event):
+        builder = getattr(self, '_workflow_builder', None)
+        if builder is not None and not builder.confirm_replace():
+            event.ignore();return
         if not self.sessions.prepare_close():
             event.ignore();return
         if hasattr(self,'updates') and not self.updates.prepare_close():
             event.ignore();return
         super().closeEvent(event)
         if event.isAccepted():
+            if builder is not None:
+                builder.discard()
             self.sessions.finish()
             self.settings.setValue('geometry',self.saveGeometry())
             self.settings.setValue('studio/panels',self.saveState())

@@ -55,7 +55,7 @@ class CourseToolsPanel(QWidget):
             for title,data in values:combo.addItem(title,data)
             form.addRow(label,combo);return combo
         if action=='fft':
-            field('length','Longitud observada L (0 = toda la entrada)','0');field('nfft','Cantidad de puntos de FFT','1024')
+            field('length','Muestras observadas L (0 = toda la entrada)','0');field('nfft','Longitud de la DFT N (puntos)','1024')
             choice('window','Ventana simétrica',[(s,v) for s,v in [('Rectangular','boxcar'),('Hann','hann'),('Hamming','hamming'),('Blackman','blackman'),('Bartlett','bartlett'),('Kaiser','kaiser')]])
             field('beta','β de Kaiser','5');field('points','Frecuencias para DTFT','2049')
             self.fields['window'].currentIndexChanged.connect(lambda *_:form.setRowVisible(self.fields['beta'],self.fields['window'].currentData()=='kaiser'));form.setRowVisible(self.fields['beta'],False)

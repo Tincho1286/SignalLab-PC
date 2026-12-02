@@ -25,21 +25,21 @@ def _request_directory():
                 sleep(delay)
 
 
-def run_request(request):
-    checkpoint()
+def run_request(request, *, check=checkpoint):
+    check()
     with _request_directory() as directory:
         source=directory/"request.json"; destination=directory/"result.json"
         source.write_text(json.dumps(request),encoding="utf-8")
-        entry=[sys.executable] if getattr(sys,"frozen",False) else [sys.executable,str(Path(__file__).resolve().parent.parent/"main.py")]
+        entry=[sys.executable] if getattr(sys,"frozen",False) else [sys.executable,"-m","signallab_pc"]
         command=entry+["--symbolic-job",str(source),str(destination)]
         process=subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                                  stderr=subprocess.DEVNULL, creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0))
         try:
             while process.poll() is None:
-                checkpoint()
+                check()
                 try: process.wait(timeout=.1)
                 except subprocess.TimeoutExpired: pass
-            checkpoint()
+            check()
             if not destination.exists(): raise RuntimeError("El proceso simbólico terminó sin un resultado; revisá la expresión y los recursos disponibles.")
             result=json.loads(destination.read_text(encoding="utf-8"))
             notes=result.pop('_calculation_notes',[])

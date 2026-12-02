@@ -38,18 +38,22 @@ class SignalEditorPanel(QWidget):
         self.domain.currentIndexChanged.connect(self.sources.setCurrentIndex)
         self.load_button=QPushButton('Abrir en tabla');self.load_button.setObjectName('primary')
         self.load_button.clicked.connect(self.load);left.addWidget(self.load_button)
-        form=QFormLayout();self.axis_form=form;form.setProperty('stackFields',True);left.addLayout(form)
         self.name=QLineEdit();self.origin=QLineEdit();self.step=QLineEdit()
-        form.addRow('Nombre de salida',self.name);form.addRow('Origen del eje',self.origin);form.addRow('Paso del eje',self.step)
         self.origin.setToolTip('Primer índice entero en discreto; primer instante en continuo.')
         self.step.setToolTip('Discreta: 1 índice por fila. Continua: paso entre filas, con signo según el sentido del eje.')
         for field in (self.name,self.origin,self.step):field.textChanged.connect(self._fields_changed)
-        self.commit_button=QPushButton('Aplicar edición');self.commit_button.clicked.connect(self._commit_clicked);left.addWidget(self.commit_button)
-        note=QLabel('Editá Real e Imaginaria y aplicá la edición. En Resultado podés ver, exportar o enviar la señal. La entrada original se conserva.');note.setWordWrap(True);left.addWidget(note);left.addStretch()
+        self.commit_button=QPushButton('Aplicar edición');self.commit_button.clicked.connect(self._commit_clicked)
+        left.addStretch()
         scroll=QScrollArea();scroll.setWidgetResizable(True);scroll.setWidget(controls);root.addWidget(scroll,1)
         right=QWidget();layout=QVBoxLayout(right);root.addWidget(right,2)
         self.status=QLabel('Abrí una señal para ver sus muestras.');self.status.setWordWrap(True);layout.addWidget(self.status)
         self.tabs=ActiveTabs();layout.addWidget(self.tabs,1);edit=QWidget();editor=QVBoxLayout(edit);editor.setContentsMargins(0,0,0,0)
+        from .field_section import FieldSection
+        axis=FieldSection('Nombre y eje de la salida')
+        axis.form.addRow('Nombre de salida',self.name);axis.form.addRow('Origen del eje',self.origin);axis.form.addRow('Paso del eje',self.step)
+        self.axis_form=axis.form;editor.addWidget(axis)
+        editor.addWidget(self.commit_button,0,Qt.AlignmentFlag.AlignLeft)
+        self.commit_button.setToolTip('Guarda los valores y el eje editados como un resultado del proyecto.')
         from .signal_edit_history import History
         self.history=History(self);bar=QHBoxLayout();self.undo_button=QPushButton('Deshacer');self.redo_button=QPushButton('Rehacer');self.undo_button.clicked.connect(self.history.stack.undo);self.redo_button.clicked.connect(self.history.stack.redo);self.history.stack.canUndoChanged.connect(self.undo_button.setEnabled);self.history.stack.canRedoChanged.connect(self.redo_button.setEnabled);self.undo_button.setEnabled(False);self.redo_button.setEnabled(False)
         for button in (self.undo_button,self.redo_button):bar.addWidget(button)
@@ -90,6 +94,7 @@ class SignalEditorPanel(QWidget):
             if self.pending:self.commit()
             self.domain.setCurrentIndex(0 if source.domain=='discrete' else 1)
             self.source.set_source(source,key);self._open_source(source,key)
+            return self.table
         except Exception as exc:QMessageBox.warning(self,'No se pudo abrir la señal',str(exc))
 
     def _prepare_source(self,source):
@@ -100,6 +105,8 @@ class SignalEditorPanel(QWidget):
             source=self.source.read();self._prepare_source(source)
             if self.pending:self.commit()
             self._open_source(source,self.source.reference_id)
+            if (workspace := getattr(self.parentWidget(),'workspace',None)) is not None:
+                workspace.show_results()
         except Exception as exc:QMessageBox.warning(self,'No se pudo abrir la señal',str(exc))
 
     def _open_source(self,source,key):

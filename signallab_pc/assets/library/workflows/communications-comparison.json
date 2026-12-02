@@ -1,0 +1,46 @@
+{
+  "schema": 1,
+  "title": "BPSK coherente con y sin inversión de fase",
+  "inputs": [],
+  "steps": [
+    {
+      "id": "reference",
+      "operation": "communications_link",
+      "inputs": [],
+      "parameters": {
+        "specification": {
+          "bit_count": 32,
+          "seed": 2026,
+          "symbol_rate_hz": 2000,
+          "constellation": {"family": "psk", "order": 2},
+          "pulse": {"family": "rectangular", "samples_per_symbol": 4, "span_symbols": 1},
+          "synchronization": {"mode": "ideal"},
+          "eb_n0_db": null,
+          "allow_padding": false
+        }
+      }
+    },
+    {
+      "id": "inverted",
+      "operation": "communications_link",
+      "inputs": [],
+      "parameters": {
+        "specification": {
+          "bit_count": 32,
+          "seed": 2026,
+          "symbol_rate_hz": 2000,
+          "constellation": {"family": "psk", "order": 2},
+          "pulse": {"family": "rectangular", "samples_per_symbol": 4, "span_symbols": 1},
+          "synchronization": {"mode": "ideal"},
+          "eb_n0_db": null,
+          "allow_padding": false,
+          "channel_pipeline": {"schema": 1, "stages": [
+            {"kind": "carrier", "parameters": {"frequency_hz": 0, "phase_rad": 3.141592653589793}}
+          ]}
+        }
+      }
+    },
+    {"id": "quality", "operation": "communications_compare", "inputs": ["reference", "inverted"], "parameters": {}}
+  ],
+  "outputs": ["reference", "inverted", "quality"]
+}

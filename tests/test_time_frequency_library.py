@@ -119,6 +119,25 @@ class RealPanels(unittest.TestCase):
         self.assertIsNone(view.axis);self.assertIsNone(view.inverse_view.result);self.assertIsNone(view.frame_view.result);self.assertTrue(self.warnings)
         view.range.setText('100');view.scale.setCurrentIndex(0);view.part.setCurrentIndex(0);self.assertIsNotNone(view.axis);self.assertIsNotNone(view.frame_view.result)
 
+    def test_stft_panel_uses_the_record_and_explicit_advanced_overrides(self):
+        from signallab_pc.dsp_extensions_panel import DspExtensionsPanel
+
+        panel=DspExtensionsPanel(self.host(),'stft');self.widgets.append(panel)
+        source=Signal([1,2,3,4,5,6,7],-3)
+        panel.sources[0].set_source(source,None)
+        self.assertEqual(panel.fields['length'].text(),'')
+        panel.calculate()
+        expected=st.analyze(source,7,3,128,'hann',boundary='centered')
+        assert_allclose(panel.result['values'],expected['values'])
+
+        panel.fields['length'].setText('4')
+        panel.fields['nfft'].setText('2^3')
+        panel.calculate()
+        expected=st.analyze(source,4,2,8,'hann',boundary='centered')
+        assert_allclose(panel.result['values'],expected['values'])
+        self.assertEqual(panel.fields['overlap'].text(),'')
+        self.assertFalse(self.warnings)
+
     def test_csv_preserves_selected_physical_axes_and_phase(self):
         from signallab_pc.stft_view import StftExplorer
         host=self.host();view=StftExplorer(host);self.widgets.append(view)

@@ -16,7 +16,7 @@ Para mantenimiento LTS, trabajá desde la última etiqueta estable en un checkou
 
 El [flujo de distribuciones](../../.github/workflows/portable.yml) recibe el canal, el SHA completo y las plataformas. Preview se ejecuta sobre `develop` y comprueba que el SHA elegido esté en su historial. Así podés identificar el candidato aunque haya commits posteriores de documentación. Stable/LTS admite el SHA exacto de `main` cuando contiene código de esa familia o de una etiqueta LTS coincidente con el código. Un candidato LTS desacoplado que todavía no tiene etiqueta se compila y valida desde ese mismo commit en cada sistema. Usá `request_signing=false` mientras no haya un servicio Authenticode aprobado.
 
-Los Quality Gates de Fases 03, 04 y 05 producen los adjuntos del candidato para ambos sistemas. Guardá `candidate-windows.json` y `candidate-linux.json` con sus paquetes y el informe de la misma ejecución. Esto vincula la entrega a lo evaluado. Los artefactos de Actions tienen retención temporal. [Adaptaciones pendientes para fases nuevas](#adaptaciones-pendientes-del-flujo)
+La matriz de Engineering produce los adjuntos del candidato para ambos sistemas. Guardá `candidate-windows.json` y `candidate-linux.json` con sus paquetes y el informe de la misma ejecución. Esto vincula la entrega a lo evaluado. Los artefactos de Actions tienen retención temporal. [Calificar una Preview](#calificar-una-preview)
 
 Para construir localmente un portable Windows con el entorno preparado:
 
@@ -69,15 +69,11 @@ Después de publicar una estable, comprobá que sea la descarga principal y que 
 
 Para Preview, comprobá la nueva etiqueta, los hashes de los adjuntos, el manifiesto de ambos instaladores y la selección desde el actualizador con preliminares habilitadas. Después se realiza la aceptación funcional del propietario. La integración y el inicio de la fase siguiente se autorizan por separado. [Gates A, B y C](../engineering/RELEASE_POLICY.md#de-una-fase-autorizada-a-su-cierre)
 
-## Adaptaciones pendientes del flujo
+## Calificar una Preview
 
-El publicador ya admite versiones numéricas Preview desde 2.1.0. Valida canal, SHA, recibos de ambas plataformas, firma y procedencia. La política permanente no exige sustituir el publicador ni cambiar el firmador, los permisos o las claves.
+En la matriz de Actions, elegí el selector de la familia que vas a validar. Para 2.7.x el selector es `phase_09` y se ejecuta en `develop`. La matriz acumula los controles anteriores y comprueba la misma revisión en Windows 2022 y Ubuntu 22.04. Registrá el SHA al lanzar la revisión. [Matriz](../../.github/workflows/mathematics.yml) · [Criterios de Fase 09](../engineering/phase_09/PLAN_AND_VALIDATION.md)
 
-La matriz de Actions dispone de un selector `phase_05`. Verifica la fuente Preview 2.3.x, ejecuta los controles acumulados y conserva los paquetes y recibos del mismo SHA en Windows y Linux. Los controles estadísticos generan los informes de calificación, los demostradores y los perfiles de memoria, cancelación y recuperación. El verificador exige estas evidencias de cada plataforma. [Matriz](../../.github/workflows/mathematics.yml) · [Verificador](../../tools/check_quality_gate_05.py)
-
-Para 2.3.x, el publicador comprueba que el Quality Gate corresponda a Fase 05 y a la misma versión. El control general sigue separando 2.0.x de las versiones Preview desde 2.1.0. Las pruebas de escritorio automatizadas se mantienen dentro del Quality Gate. El escalado específico se usa como diagnóstico. [Criterios](../engineering/phase_05/QUALITY_GATE_CRITERIA.md)
-
-La familia 2.4.x requiere un contrato de calificación propio una vez autorizada Fase 06. La planificación se apoya en la matriz acumulada de 2.3.1. Los recibos, criterios científicos nuevos y validación de familia se deben fijar antes de preparar el candidato RF. [Calificación de 2.3.1](../engineering/phase_05/CORRECTIVE_PREVIEW_2_3_1.md) · [Preparación de RF](../engineering/STRATEGIC_REVIEW_POST_PHASE_05.md#dictamen-de-preparación-para-fase-06)
+La calificación 2.7.x agrega los recorridos de plataforma integrada, compara el rendimiento de escritorio con 2.6.3 y verifica la procedencia de Qt dentro de cada portable. Para el primer candidato de la familia, comprueba los saltos desde 2.0.0 LTS y 2.6.3 Preview. Las revisiones 2.7.x usan como origen de ensayo la Preview inmediatamente anterior y conservan la comparación con 2.7.0. Conservá los paquetes verificados de esa corrida junto al Quality Gate y los inventarios. [Verificador 2.7.x](../../tools/check_quality_gate_09.py)
 
 ## Mantener las notas y el historial
 

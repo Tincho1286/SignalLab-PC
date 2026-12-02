@@ -36,6 +36,32 @@ def payload_size(document):
     return count * (16 * ports**2 + 8 * (1+ports))
 
 
+def frequency_grid_fingerprint(frequencies):
+    """Identify an exact Hz grid using the same equality as the RF cascade."""
+    values=np.ascontiguousarray(frequencies,dtype='<f8')
+    digest=sha256()
+    if values.size and values[0]==0:
+        digest.update(bytes(8))  # -0.0 Hz and +0.0 Hz are the same coordinate.
+        values=values[1:]
+    digest.update(values)
+    return digest.hexdigest()
+
+
+def stored_frequency_grid_fingerprint(document, context):
+    """Read the frequency prefix of the existing RF encoding without decoding its matrices."""
+    size=payload_size(document)
+    count=document['frequencies']
+    grid_bytes=8*count
+    prefix_bytes=min(size,3*((grid_bytes+2)//3))
+    prefix_chars=4*((prefix_bytes+2)//3)
+    encoded=document.get('data_base64')
+    if not isinstance(encoded,str) or len(encoded)!=4*((size+2)//3):
+        raise ValueError('La longitud codificada de la red RF no coincide con el encabezado.')
+    with context.reserve(6*prefix_bytes):
+        raw=decode_base64_exact(encoded[:prefix_chars],prefix_bytes)
+        return frequency_grid_fingerprint(np.frombuffer(raw,dtype='<f8',count=count))
+
+
 def encode_network(network: RFNetwork, *, context=None):
     ctx = context if context is not None else ExecutionContext()
     count, ports = _dimensions(len(network.frequencies_hz), network.nports)

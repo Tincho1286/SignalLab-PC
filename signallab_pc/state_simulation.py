@@ -14,6 +14,9 @@ from .state_response_studies import simulate
 from .state_space import StateModel
 
 
+MAX_INITIAL_VALUES = 4096
+
+
 @dataclass(frozen=True, slots=True)
 class SimulationRequest:
     initial: tuple[complex, ...] = ()
@@ -37,7 +40,8 @@ class SimulationRequest:
                 or document['schema'] != 1 or document['operation'] != 'simulate'
                 or not isinstance(document['initial'],list)):
             raise ValueError('La simulación requiere una solicitud de esquema 1.')
-        values = tuple(decode_pairs([document['initial']],4096)[0]) if document['initial'] else ()
+        values = (tuple(decode_pairs([document['initial']],MAX_INITIAL_VALUES)[0])
+                  if document['initial'] else ())
         return cls(values,document['interpolation'],document['separate'])
 
 
@@ -64,6 +68,10 @@ def _products(run):
             for channel,column in enumerate(values.T,1):
                 name = f'{prefix}{channel}'+(' · '+component['name'] if len(run['components']) > 1 else '')
                 meta = dict(clock,operation='state_simulation_'+family,component=component['name'],input_hold=hold)
+                if family=='inputs':
+                    units=grid.sources[channel-1].metadata.get('amplitude_units')
+                    if isinstance(units,str) and units:
+                        meta['amplitude_units']=units
                 if family=='inputs' and not grid.discrete:
                     meta.update(operation='response_input',input_interpolation='linear' if hold=='FOH' else 'hold')
                 signals.append(Signal(column,grid.origin,1 if grid.discrete else grid.step,'n' if grid.discrete else 's',
@@ -156,7 +164,8 @@ def store_state_simulation(project, execution: SimulationExecution, *, model_id=
                                       for signal,digest in zip(signals,execution.signal_digests[group],strict=True))
         references = {f'{index}:{family}':[{'result_id':value} for value in ids]
                       for (index,family),ids in output_ids.items()}
-        report = {'report':document['report'],'calculated_data':{'simulation':{'result_id':record},
+        report = {'schema':1,'kind':'state-trajectories',
+                  'report':document['report'],'calculated_data':{'simulation':{'result_id':record},
                                                                 'trajectories':references}}
         parents = [record,*[key for ids in output_ids.values() for key in ids]]
         digests = (proof,*[digest for group in output_ids for digest in execution.signal_digests[group]])

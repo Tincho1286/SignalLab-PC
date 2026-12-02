@@ -30,6 +30,33 @@ class WorksheetControlContracts(DesktopSessionFixture):
         self.assertEqual(entry['status'],'done',entry.get('error'))
         return restore(sheet.state['results'][str(entry['cell'])])
 
+    def test_matrix_from_cas_reaches_the_solver_and_roundtrips_as_approximate(self):
+        window,sheet=self.worksheet()
+        self.evaluation(window,sheet,'matrix([[2,1],[1,2]])')
+        matrix_id=sheet.selected_entry()['result_id']
+        self.assertTrue(sheet.reuse_result.isEnabled())
+        sheet.update_numeric_actions()
+        action=next(item for item in sheet.numeric_actions if item.text().endswith('matriz A'))
+        action.trigger()
+        self.wait_for_calculation(window,timeout_ms=12000)
+        route=ROUTES['numerical_matrix',0]
+        panel=window.pages[route].panel
+        self.assertEqual(panel.matrix_a_id,matrix_id)
+        panel.operation.setCurrentIndex(panel.operation.findData('solve'))
+        panel.matrix_b.setText('5; 4')
+        panel.calculate()
+        self.wait_for_calculation(window,timeout_ms=12000)
+        computed=next(row['id'] for row in window.project.headers() if row['operation']=='solve')
+        self.assertEqual(window.project.dependencies()[computed],(matrix_id,))
+        send_to_cas(window,computed)
+        self.wait_for_calculation(window,timeout_ms=12000)
+        self.assertEqual(sheet.selected_entry()['answer']['result_status'],'approximate')
+        imported=restore(sheet.selected_entry()['answer']['encoded_value'])
+        solution=imported[sp.Symbol('study')][sp.Symbol('arrays')][sp.Symbol('solution')]
+        np.testing.assert_allclose(np.asarray(solution,dtype=float),[[2],[1]],rtol=0,atol=2e-14)
+        panel.matrix_a.setText('2, 0; 0, 2')
+        self.assertIsNone(panel.matrix_a_id)
+
     def test_command_palette_keyboard_history_and_new_sheet_restore_the_right_draft(self):
         window,sheet = self.worksheet()
         sheet.calculate()

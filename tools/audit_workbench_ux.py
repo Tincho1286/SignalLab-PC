@@ -57,6 +57,27 @@ def selectors(panel):
     return sorted(by_id.values(), key=lambda row: row[0])
 
 
+def verify_steps(workspace):
+    """Open every available section and confirm it reveals the actual form control."""
+    flow = workspace.input_flow
+    from PySide6.QtWidgets import QTabWidget
+
+    tabs = [(tabs, tabs.currentIndex()) for tabs in workspace.inputs.findChildren(QTabWidget)]
+    scroll = workspace.inputs.content.verticalScrollBar()
+    offset = scroll.value()
+    steps = []
+    for button, paths, _ in flow.steps:
+        unresolved = [path for path in paths if flow.resolve(path) is None]
+        available = flow.target(paths)[0] is not None
+        field = flow.open_section(paths) if available else None
+        steps.append({'label': button.text(), 'controls': paths, 'unresolved': unresolved,
+                      'available': available, 'revealed': field is not None and field.isVisibleTo(workspace.inputs)})
+    for widget, index in reversed(tabs):
+        widget.setCurrentIndex(index)
+    scroll.setValue(offset)
+    return steps
+
+
 def review(window, application, screenshots):
     from PySide6.QtCore import Qt
     from PySide6.QtWidgets import QAbstractButton, QComboBox, QTabWidget
@@ -65,10 +86,13 @@ def review(window, application, screenshots):
     from signallab_pc.library_catalog import sections
     from signallab_pc.library_fields import field_rows
     from signallab_pc.operation_guides import field_option, panel_fields
-    from signallab_pc.tool_catalog import AREAS, ENTRIES
+    from signallab_pc.tool_catalog import AREAS, ENTRIES, DETAILS_BY_KEY
+    from signallab_pc.tool_flows import TOOL_FLOWS
     from signallab_pc.workspaces import ROUTES
 
     articles = {section['route'][1:3]: section for section in sections() if section['content_kind'] == 'tool'}
+    if set(TOOL_FLOWS) != set(DETAILS_BY_KEY):
+        raise ValueError('Cada ruta del catálogo requiere un recorrido propio.')
     counts = Counter()
     tools = []
     views = {('rf', 'network'): 'define', ('rf', 'line'): 'line', ('rf', 'link'): 'noise',
@@ -97,6 +121,15 @@ def review(window, application, screenshots):
                           'result_tabs': sorted({tab.tabText(i) for tab in result.findChildren(QTabWidget)
                                                  for i in range(tab.count())}), 'choices': [], 'guides': []}
                 counts['routes'] += 1
+                record['input_steps'] = verify_steps(workspace)
+                for step in record['input_steps']:
+                    counts['input_steps'] += 1
+                    if step['revealed']:
+                        counts['revealed_steps'] += 1
+                    if step['unresolved'] or step['available'] != step['revealed']:
+                        counts['invalid_steps'] += 1
+                if not any(step['revealed'] for step in record['input_steps']):
+                    counts['routes_without_steps'] += 1
                 if configured_guide(route, panel) is not None:
                     counts['default_contexts'] += 1
                 for name, selector in selectors(panel):
@@ -116,31 +149,61 @@ def review(window, application, screenshots):
                         counts['choices'] += 1
                     selector.setCurrentIndex(default)
                 fields = panel_fields(panel)
+                study = getattr(panel, 'loop_study', None)
+                if study is not None:
+                    from signallab_pc.filters import Transfer
+                    panel.inspect_system_roots(Transfer([1], [1, 1], domain='analog'))
                 for guide in article.get('operations', ()):
                     changes = []
+                    guide_fields = fields
+                    guide_form = form
+                    restore_tab = None
+                    if study is not None and any(name not in fields for name in guide.when):
+                        restore_tab = panel.result_tabs.currentIndex()
+                        panel.result_tabs.setCurrentWidget(study)
+                        guide_fields = panel_fields(study)
+                        guide_form = study
+                    missing = [name for name in guide.when if name not in guide_fields]
+                    if missing:
+                        record['guides'].append({'id': guide.key, 'title': guide.title, 'conditions': guide.when,
+                                                 'active': False, 'missing_fields': missing})
+                        counts['operation_guides'] += 1
+                        counts['unreachable_guides'] += 1
+                        if restore_tab is not None:
+                            panel.result_tabs.setCurrentIndex(restore_tab)
+                        continue
                     try:
+                        unavailable = []
                         for name, value in guide.when.items():
-                            widget = fields[name]
+                            widget = guide_fields[name]
                             if field_option(widget) == value:
                                 continue
                             if isinstance(widget, QComboBox):
                                 changes.append((widget.setCurrentIndex, widget.currentIndex()))
                                 choice = widget.findData(value)
-                                widget.setCurrentIndex(choice if choice != -1 else value)
+                                if choice != -1:
+                                    widget.setCurrentIndex(choice)
+                                elif type(value) is int and 0 <= value < widget.count():
+                                    widget.setCurrentIndex(value)
+                                else:
+                                    unavailable.append(name)
                             elif isinstance(widget, QAbstractButton):
                                 changes.append((widget.setChecked, widget.isChecked()))
                                 widget.setChecked(value)
                         context = configured_guide(route, panel)
-                        live = context is not None and context.operation is guide
+                        live = not unavailable and context is not None and context.operation is guide
                         record['guides'].append({'id': guide.key, 'title': guide.title, 'conditions': guide.when,
                                                  'chapters': [title for title, _ in guide.blocks],
-                                                 'active': live, 'fields': labels(form)})
+                                                 'unavailable_options': unavailable,
+                                                 'active': live, 'fields': labels(guide_form)})
                         counts['operation_guides'] += 1
                         if not live:
                             counts['unreachable_guides'] += 1
                     finally:
                         for restore, previous in reversed(changes):
                             restore(previous)
+                        if restore_tab is not None:
+                            panel.result_tabs.setCurrentIndex(restore_tab)
                 advanced = next((obj for obj in vars(panel).values() if isinstance(obj, AdvancedOptions)), None)
                 if advanced is not None and advanced.button.isVisibleTo(form):
                     advanced.button.setChecked(True)
@@ -201,6 +264,8 @@ def main():
     data.update(source=before, graphics=app.platformName())
     args.output.write_text(json.dumps(data, indent=2, ensure_ascii=False) + '\n', encoding='utf-8', newline='\n')
     print(json.dumps(data['counts']), flush=True)
+    if data['counts'].get('invalid_steps') or data['counts'].get('routes_without_steps'):
+        raise SystemExit(1)
 
 
 if __name__ == '__main__':

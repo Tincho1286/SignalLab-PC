@@ -42,11 +42,15 @@ def load_input(args, execution):
 
 def load_signal_file(path, execution):
     execution.checkpoint()
-    if path.suffix.lower() == '.slbin':
+    suffix = path.suffix.lower()
+    if suffix == '.slbin':
         from .scientific_storage import load_binary_signal
         source = load_binary_signal(path, execution)
+    elif suffix == '.npy':
+        from .numpy_exchange import load_numpy_signal
+        source = load_numpy_signal(path, execution)
     else:
-        source = load_json(path)
+        source = load_json(path, checkpoint=execution.checkpoint)
     if not isinstance(source, Signal):
         raise ValueError('El archivo seleccionado debe contener una señal.')
     execution.checkpoint()
@@ -55,7 +59,7 @@ def load_signal_file(path, execution):
 
 def add_session_arguments(parser):
     source = parser.add_mutually_exclusive_group(required=True)
-    source.add_argument('--signal', type=Path, help='Señal SignalLab en JSON o .slbin.')
+    source.add_argument('--signal', type=Path, help='Señal JSON o SLBIN, o vector NPY indexado desde n=0.')
     source.add_argument('--session', type=Path, help='Proyecto o sesión SignalLab existente.')
     parser.add_argument('--record', help='Identificador de la señal dentro de --session.')
     add_output_arguments(parser)
@@ -63,6 +67,10 @@ def add_session_arguments(parser):
 
 def add_output_arguments(parser):
     parser.add_argument('--output', type=Path, required=True, help='Ruta de la sesión resultante.')
+    add_execution_arguments(parser)
+
+
+def add_execution_arguments(parser):
     parser.add_argument('--max-work-bytes', type=int, help='Presupuesto estimado de memoria en bytes.')
     parser.add_argument('--timeout', type=timeout_seconds, help='Plazo cooperativo en segundos.')
 

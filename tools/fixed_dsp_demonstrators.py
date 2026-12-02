@@ -153,7 +153,12 @@ def project_exchange(folder):
     loaded,_=session.load(archive)
     recovered=loaded.get(receipt['result_id'])
     rebuilt=import_embedded(file)
-    return [_check('Documento de cálculo tras reabrir',int(recovered==realization.document()),1,0),
+    records={'system':receipt['system_id'],'output':receipt['signal_id'],**receipt['references']}
+    expected={**realization.document(),
+              'calculated_data':{role:{'result_id':key} for role,key in records.items()}}
+    references_preserved=set(loaded.dependencies()[receipt['result_id']])==set(records.values())
+    return [_check('Documento de cálculo tras reabrir',int(recovered==expected),1,0),
+            _check('Resultados referenciados tras reabrir',int(references_preserved),1,0),
             _check('Huella y enlaces del proyecto',int(loaded.headers()==project.headers()),1,0),
             _check('Palabras y formatos tras importar',int(rebuilt.document()==bundle.document()),1,0),
             _error('Códigos de la convolución a mano',rebuilt.select('output').vectors[0].codes,[10,26,16,-6,-10],0)]
@@ -170,3 +175,13 @@ def run(root: Path):
         results[label]={'passed':True,'reference_cases':len(checks),'report':report.relative_to(root).as_posix(),
                         'sha256':sha256(report.read_bytes()).hexdigest()}
     return results
+
+
+if __name__=='__main__':
+    import argparse
+
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--output',type=Path,required=True)
+    args=parser.parse_args()
+    report=run(args.output)
+    print(f'{len(report)} demostradores DSP · {sum(row["reference_cases"] for row in report.values())} comprobaciones')

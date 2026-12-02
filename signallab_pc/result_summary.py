@@ -34,6 +34,112 @@ def number(value):
     if not z.real:return format(z.imag,'.12g')+'i'
     return format(z.real,'.12g')+(' + ' if z.imag>=0 else ' − ')+format(abs(z.imag),'.12g')+'i'
 
+
+def interval_text(bounds):
+    if bounds is None or any(value is None for value in bounds):
+        return 'Indeterminado'
+    return '['+', '.join(number(value) for value in bounds)+']'
+
+
+def campaign_summary(report, *, directory=None):
+    status={'incomplete':'Campaña interrumpida','max_replicas':'Se completaron todas las réplicas',
+            'target_precision':'Se alcanzó el semiancho objetivo'}
+    rows=[('Estado',status[report['status']]),('Réplicas verificadas',str(report['replicas'])),
+          ('Semilla maestra',str(report['specification']['seed']))]
+    if directory is not None:
+        rows.append(('Carpeta',str(directory)))
+    sections=[Section('Campaña',rows=rows,paragraphs=[report['scope']])]
+    context=report['specification'].get('scientific_context')
+    if isinstance(context,str) and len(context)<=65536:
+        import json
+        try:
+            model=json.loads(context)
+        except ValueError:
+            model=None
+        if isinstance(model,dict) and model.get('operation')=='fir_gaussian_marginal':
+            keys=('output_mean','output_std','empirical_psd_power')
+            if all(type(model.get(key)) in (int,float) for key in keys) and isinstance(model.get('scope'),str):
+                sections.append(Section('Marginal del proceso filtrado',rows=[
+                    ('Media del modelo',number(model['output_mean'])),
+                    ('Desviación del modelo',number(model['output_std'])),
+                    ('Integral de la PSD observada',number(model['empirical_psd_power'])),
+                    *([('Unidad de amplitud',model['amplitude_units'])] if model.get('amplitude_units') else []),
+                ],paragraphs=[model['scope']]))
+    for row in report['summaries']:
+        entries=[('Estimación',number(row['value'])),('Intervalo',interval_text(row['interval']))]
+        if row['theory']['value'] is not None:
+            entries.append(('Referencia del modelo',number(row['theory']['value'])))
+        if 'successes' in row:
+            entries.append(('Eventos observados',f"{row['successes']} de {row['trials']} · "+row['evidence']))
+        sections.append(Section(row['scenario'],rows=entries))
+    for row in report['differences']:
+        sections.append(Section(row['second']+' − '+row['first'],rows=[
+            ('Diferencia estimada',number(row['value']) if row['value'] is not None else 'Fuera de rango'),
+            ('Intervalo para la diferencia',interval_text(row['interval'])),
+        ],paragraphs=[row['pairing']]))
+    return Summary('Simulación de Monte Carlo',sections)
+
+
+def bootstrap_summary(result):
+    return Summary('Incertidumbre por bootstrap',[Section('Remuestreo',rows=[
+        ('Estimación',number(result['estimate'])),('Intervalo percentil',interval_text(result['interval'])),
+        ('Error estándar bootstrap',number(result['standard_error'])),
+        ('Sesgo observado en réplicas',number(result['replicate_bias'])),
+        ('Longitud de bloque',str(result['block_length'])),('Semilla',str(result['seed'])),
+        *([('Unidad del estadístico',result['metric_units'])] if 'metric_units' in result else []),
+    ],paragraphs=[result['scope']])])
+
+
+def distribution_fit_summary(result):
+    from .probability import FAMILIES
+    model=result['estimated_distribution']
+    chart=FAMILIES[model['family']]
+    labels={'mean':'Media','std':'Desviación estándar','p':'Probabilidad de éxito','rate':'Tasa de recuentos',
+            'trials':'Cantidad de ensayos','scale':'Escala','shape':'Forma','low':'Límite inferior',
+            'high':'Límite superior','alpha':'Forma α','beta':'Forma β','location':'Ubicación',
+            'log_mean':'Media del logaritmo','log_std':'Desviación del logaritmo'}
+    component={'real':'Parte real','imag':'Parte imaginaria','magnitude':'Módulo','phase':'Fase (rad)'}
+    rows=[('Estimador',{'ml':'Máxima verosimilitud','moments':'Método de los momentos'}[result['estimator']]),
+          ('Observaciones',result['sample_counts'][0]),('Componente',component[result['component']])]
+    if result.get('amplitude_units'):
+        rows.append(('Unidad de entrada',result['amplitude_units']))
+    rows.extend((labels.get(key,key),number(value)) for key,value in model['parameters'].items())
+    sections=[Section(chart.label,rows=rows,paragraphs=[result['scope']])]
+    if 'confidence_intervals' in result:
+        intervals=result['confidence_intervals']
+        rows=[(labels.get(key,key),interval_text([bound['value'] for bound in values]))
+              for key,values in intervals['parameters'].items()]
+        sections.append(Section(f"Intervalos bilaterales ({100*intervals['level']:g} %)",rows=rows,
+                                paragraphs=[intervals['method']]))
+    return Summary('Ajuste de distribución',sections)
+
+
+def project_campaign_summary(value):
+    report=value['report']
+    point=value['checkpoint']
+    if value['kind']=='monte_carlo':
+        summary=campaign_summary(report)
+    else:
+        summary=Summary('Barrido de comunicaciones',[Section('Campaña',rows=[
+            ('Estado','Completa' if value['complete'] else 'Interrumpida'),
+            ('Corridas verificadas',f"{point['completed']} de {value['planned']}"),
+        ],paragraphs=[report['scope']])])
+        for group in report['summaries']:
+            title=' · '.join(str(name)+' = '+number(setting) for name,setting in group['parameters'].items())
+            rows=[]
+            for name,metric in group['measurements'].items():
+                mean,interval=metric['mean'],metric['confidence']
+                units=' %' if name=='evm' else ''
+                rows.append((name.upper(),(number(mean)+units if mean is not None else 'Sin medición')+
+                             f" · {metric['valid']} válidas"))
+                if interval is not None:
+                    rows.append(('Intervalo de '+name.upper(),interval_text((interval['lower'],interval['upper']))+units))
+            summary.sections.append(Section(title,rows=rows))
+    summary.sections.append(Section('Punto de control',rows=[
+        ('SHA-256 de configuración',point['definition_sha256']),('SHA-256 de corridas verificadas',point['prefix_sha256']),
+    ]))
+    return summary
+
 OPERATIONS={
  'window_generation':'Generar ventana',
  'generate':'Crear una señal','measures':'Energía, potencia y RMS','shift':'Desplazar una secuencia','time_shift':'Desplazar una secuencia','reverse':'Invertir una secuencia','time_reversal':'Invertir una secuencia','scale':'Escalar amplitud','sum':'Suma de señales','parity':'Partes par e impar','even_odd_decomposition':'Partes par e impar','convolve':'Convolución lineal','linear_convolution':'Convolución lineal','circular':'Convolución circular','circular_convolution':'Convolución circular','correlate':'Correlación lineal','linear_cross_correlation':'Correlación lineal','correlation':'Correlación','continuous_convolve':'Convolución continua','continuous_convolution':'Convolución continua','continuous_correlation':'Correlación continua','continuous_time_transform':'Transformación temporal continua','dft':'DFT','DFT':'DFT','idft':'DFT inversa','IDFT':'DFT inversa',
@@ -162,10 +268,127 @@ def signal_summary(value,operation=None):
     sections.append(Section('Lectura y exportación',paragraphs=['Los valores completos están en Valores y en la exportación de la señal. Los índices enteros se muestran completos; las demás coordenadas se presentan con hasta 12 cifras significativas y sus unidades.']))
     return Summary(operation_label(operation) if operation else 'Resumen del resultado',sections)
 
+def link_summary(value):
+    operation=value.get('operation')
+    conditions=value.get('conditions',[])
+    if operation=='rf_flat_link' and {'adaptation','link_budget'}<=value.keys():
+        match,budget=value['adaptation'],value['link_budget']
+        return Summary('Presupuesto de enlace desde red RF',[
+            Section('Adaptación en transmisión',rows=[
+                ('Portadora (Hz)',number(match['carrier_hz'])),
+                ('Banda comprobada (Hz)',interval_text(match['band_hz'])),
+                ('Ganancia de potencia entregada (dB)',number(match['power_gain_db'])),
+                ('Variación compleja relativa máxima',number(match['maximum_relative_variation'])),
+                ('Reflexión de entrada en la portadora',number(complex(*match['center_input_reflection']))),
+            ]),
+            Section('Entrada del receptor',rows=[
+                ('Potencia recibida (dBm)',number(budget['received_at_antenna_dbm'])),
+                ('Densidad de ruido (dBm/Hz)',number(budget['noise']['input_density_dbm_per_hz'])),
+                ('Margen de enlace (dB)',number(budget['margin_db'])),
+            ]),
+            Section('Condiciones del modelo',paragraphs=conditions),
+        ])
+    if operation=='rf_baseband_calibration' and {'bit_rate_bps','formula','eb_n0_db'}<=value.keys():
+        return Summary('Equivalente complejo de banda base',[
+            Section('Canal AWGN',rows=[('Tasa bruta (bit/s)',number(value['bit_rate_bps'])),
+                                      ('Eb/N₀ (dB)',number(value['eb_n0_db']))],
+                    paragraphs=[value['formula']]),
+            Section('Condiciones del modelo',paragraphs=conditions),
+        ])
+    if operation=='communications_comparison' and {'metrics','comparison_basis'}<=value.keys():
+        metrics=value['metrics']
+        before,after,delta=(metrics[key] for key in ('baseline','variant','difference'))
+        return Summary('Comparación de calidad del enlace',[
+            Section('Referencia A → variante B',rows=[
+                (name.upper(),f'{number(before[name])}{unit} → {number(after[name])}{unit} · Δ {number(delta[name])}'
+                 + (' pp' if name=='evm' else ''))
+                for name,unit in (('ber',''),('ser',''),('evm',' %'))
+            ]), Section('Alcance',paragraphs=conditions)
+        ])
+    if value.get('format')=='signallab-communications' and value.get('kind')=='experiment':
+        report=value.get('report',{})
+        spec=report.get('specification',{})
+        if not {'symbol_rate_hz','bit_count'}<=spec.keys():
+            return None
+        sections=[Section('Transmisión',rows=[('Bits',spec['bit_count']),
+                                             ('Reloj (símbolos/s)',number(spec['symbol_rate_hz']))])]
+        channel=report.get('channel')
+        if isinstance(channel,dict) and channel.get('eb_n0_db') is not None:
+            sections.append(Section('Canal AWGN',rows=[('Eb/N₀ (dB)',number(channel['eb_n0_db']))]))
+        metrics=report.get('metrics')
+        if isinstance(metrics,dict):
+            sections.append(Section('Calidad medida',rows=[
+                *[(key.upper(),f"{metrics[key]['errors']} / {metrics[key]['evaluated']}") for key in ('ber','ser')],
+                ('EVM',number(metrics['evm']['percent'])+' %' if metrics['evm']['percent'] is not None else 'Sin medición'),
+            ]))
+        else:
+            sections.append(Section('Recepción',paragraphs=['El experimento no produjo decisiones válidas.']))
+        return Summary('Experimento de comunicaciones',sections)
+    return None
+
+
+def fixed_filter_summary(document):
+    from .fixed_filter import STRUCTURE_LABELS
+    request=document['request']
+    cycle=document['cycle']
+    if cycle and cycle['nonzero_state']:
+        cycle_text=f"Ciclo confirmado de {cycle['period']} muestras con entrada nula desde n={cycle['zero_input_since']}."
+    elif cycle:
+        cycle_text='Los estados llegaron a cero con entrada nula.'
+    else:
+        cycle_text='El registro calculado no contiene una repetición de estado con entrada nula.'
+    rows=[('Estructura',STRUCTURE_LABELS[request['structure']]),('Muestras',len(document['output_codes'])),
+          ('Estados',len(document['state_names']))]
+    for name,title in (('total_error','Error total respecto del original'),
+                       ('arithmetic_error','Error de la aritmética en punto fijo')):
+        metric=document[name]
+        if metric['compared']:
+            rms=number(metric['rms_error_over_scale'])
+            rows.append((title,f"RMS/S {rms} · S = {number(metric['scale'])} · {metric['compared']} muestras"))
+        else:
+            rows.append((title,'Sin referencias finitas'))
+    sections=[Section('Realización',rows=rows,paragraphs=[cycle_text]),
+              Section('Conversión de coeficientes',paragraphs=[
+                  'La estabilidad corresponde a los polos de cada sección lineal. El ciclo se mide con los cuantizadores activos.'],
+                  rows=[(f"Sección {row['section']}",row['original_stability']+' → '+row['quantized_stability'])
+                        for row in document['linearized']['sections']])]
+    translated={'input':'Entrada','coefficient':'Coeficiente','product':'Producto','accumulator':'Acumulador',
+                'state':'Estado','output':'Salida'}
+    affected=[row for row in document['conversions'] if row['overflows']]
+    sections.append(Section('Desbordes',rows=[
+        (f"S{row['section']} · {translated[row['boundary']]} {row['label']}".rstrip(),
+         f"{row['overflows']}"+(f" · primero en n={row['first_overflow']}" if row['first_overflow'] is not None else ' · al inicializar'))
+        for row in affected],paragraphs=[] if affected else ['Ningún desborde en el registro calculado.']))
+    return Summary('Realización en punto fijo',sections)
+
+
 def calculation_summary(value):
+    if isinstance(value,dict) and value.get('kind')=='fixed-filter':
+        try:
+            return fixed_filter_summary(value)
+        except (KeyError,TypeError,ValueError):
+            pass
+    if isinstance(value,dict):
+        try:
+            link=link_summary(value)
+        except (KeyError,TypeError,ValueError):
+            link=None
+        if link is not None:return link
     if isinstance(value,dict) and value.get('operation')=='result_comparison':
-        from .result_comparison import summary
+        from .comparison_core import summary
         return summary(value)
+    if isinstance(value,dict) and value.get('operation')=='monte_carlo' and {
+            'specification','status','replicas','scope','summaries','differences'}<=value.keys():
+        return campaign_summary(value)
+    if isinstance(value,dict) and value.get('operation') in ('bootstrap','distribution_fit'):
+        formatter=bootstrap_summary if value['operation']=='bootstrap' else distribution_fit_summary
+        try:
+            return formatter(value)
+        except (KeyError,TypeError,ValueError):
+            pass
+    if isinstance(value,dict) and value.get('operation')=='project_campaign' and {
+            'kind','checkpoint','planned','complete','report'}<=value.keys():
+        return project_campaign_summary(value)
     if isinstance(value,dict) and value.get('request',{}).get('operation')=='ode':
         from .equation_checks import ode_summary
         return ode_summary(value['request'],value['result'])

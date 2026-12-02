@@ -1,0 +1,110 @@
+"""Scientific descriptions for each operation offered by the workflow engine."""
+
+from dataclasses import dataclass
+
+from .workflow_application import _ARITY
+
+
+@dataclass(frozen=True)
+class Operation:
+    area: str
+    name: str
+    sources: tuple[str, ...]
+    result: str
+    hint: str
+
+    def input_name(self, position):
+        if position < len(self.sources):
+            return self.sources[position]
+        return f'Señal temporal del canal {position}'
+
+
+FOURIER = 'Fourier'
+FILTERS = 'Filtros'
+RF = 'RF y microondas'
+COMMS = 'Comunicaciones digitales'
+DSP = 'DSP embebido'
+STATES = 'Espacio de estados y control'
+STATS = 'Estadística y estimación'
+
+CATALOG = {
+    'dft': Operation(FOURIER, 'Transformada discreta de Fourier', ('Secuencia temporal discreta',),
+                     'Espectro DFT', 'N puede quedar vacío para usar las L muestras del registro. N menor que L recorta el final y N mayor agrega ceros.'),
+    'idft': Operation(FOURIER, 'DFT inversa', ('Espectro DFT con bins registrados',),
+                      'Secuencia temporal discreta', 'Restaurar el origen recupera el índice de la primera muestra de la señal analizada.'),
+    'compare': Operation('Resultados', 'Comparar dos resultados', ('Primer resultado', 'Segundo resultado'),
+                         'Informe de diferencias', 'Elegí dos señales compatibles o dos sistemas del mismo dominio. Los límites angulares solo se usan al comparar sistemas.'),
+    'design_fir': Operation(FILTERS, 'Diseñar un filtro FIR', (), 'Filtro FIR causal',
+                            'Indicá el largo en coeficientes. Para pasabanda o rechazabanda, cargá dos cortes crecientes entre 0 y π rad/muestra.'),
+    'apply_fir': Operation(FILTERS, 'Aplicar un filtro FIR', ('Secuencia temporal discreta', 'Filtro FIR causal'),
+                           'Secuencia filtrada', 'El modo de solapamiento completo exige al menos tantas muestras como coeficientes. El período debe ser compatible con la señal.'),
+    'measure': Operation('Señales', 'Medir energía, potencia y RMS', ('Señal temporal',), 'Informe de medidas',
+                         'La medición usa el registro y su eje guardado. Conservá las unidades y el período de muestreo de la señal.'),
+    'rf_match': Operation(RF, 'Diseñar una red de adaptación', (), 'Red RF de dos puertos',
+                           'La solución se enumera desde 0. Cuarto de onda requiere una carga resistiva. Cargá la rejilla en Hz, estrictamente creciente.'),
+    'rf_cascade': Operation(RF, 'Conectar redes en cascada', ('Red RF de entrada', 'Red RF de salida'),
+                             'Red RF de dos puertos', 'Usá redes verificadas de dos puertos sobre la misma rejilla. La renormalización corrige referencias internas diferentes cuando se habilita.'),
+    'rf_flat_link': Operation(RF, 'Calcular presupuesto desde una red RF', ('Red RF de dos puertos',),
+                               'Presupuesto de enlace plano', 'La red debe cubrir toda la banda en Hz alrededor de la portadora. La variación compleja relativa admite hasta 0,1.'),
+    'communications_link': Operation(COMMS, 'Simular enlace digital', ('Registro de bits (opcional)',),
+                                      'Experimento digital', 'Sin registro externo se generan bits a partir de la semilla. Revisá el orden de la constelación, la tasa de símbolos y el pulso.'),
+    'communications_from_rf': Operation(COMMS, 'Simular enlace con presupuesto RF',
+                                         ('Presupuesto de enlace plano', 'Registro de bits (opcional)'),
+                                         'Experimento digital calibrado', 'La tasa de bits y el ancho ocupado deben ser compatibles con el presupuesto. La calibración proporciona Eb/N₀.'),
+    'communications_compare': Operation(COMMS, 'Comparar BER, SER y EVM', ('Primer experimento', 'Segundo experimento'),
+                                         'Informe de error digital', 'Usá dos experimentos verificados que hayan completado las mediciones.'),
+    'communications_signal': Operation(COMMS, 'Recuperar señal I/Q del enlace', ('Experimento digital',),
+                                        'Secuencia I/Q', 'La señal elegida debe haberse guardado en ese experimento. La opción Ruido aditivo depende del canal.'),
+    'design_rc': Operation(FILTERS, 'Diseñar filtro RC', (), 'Sistema analógico H(s)',
+                           'Cargá R en Ω y C en F. Las etapas multiplican el orden del filtro.'),
+    'discretize_bilinear': Operation(FILTERS, 'Discretizar por bilineal', ('Sistema analógico H(s)',),
+                                     'Sistema digital H(z)', 'Indicá el período de muestreo positivo en segundos.'),
+    'fixed_realize': Operation(DSP, 'Realizar filtro en punto fijo', ('Secuencia temporal discreta', 'Sistema digital causal'),
+                                'Realización cuantizada', 'Definí bits enteros, bits fraccionarios, redondeo y desborde. Los valores iniciales aceptan fracciones exactas.'),
+    'fixed_signal': Operation(DSP, 'Recuperar señal de la realización', ('Realización cuantizada',),
+                               'Secuencia temporal discreta', 'Podés recuperar la salida IQ o una referencia para medir el efecto de cuantizar.'),
+    'state_from_transfer': Operation(STATES, 'Realizar una función de transferencia', ('Sistema H(s) o H(z) sin avance',),
+                                       'Modelo de espacio de estados', 'Para H(z), usá el período físico si no consta en el resultado de origen.'),
+    'state_feedback': Operation(STATES, 'Diseñar realimentación de estados', ('Modelo de espacio de estados',),
+                                 'Diseño de lazo cerrado', 'Indicá un polo objetivo por estado o matrices Q y R cuadradas para LQR.'),
+    'state_feedback_model': Operation(STATES, 'Recuperar modelo de lazo cerrado', ('Diseño de realimentación',),
+                                       'Modelo controlado', 'Usá el modelo recuperado para simular el efecto de la realimentación.'),
+    'state_simulate': Operation(STATES, 'Simular con entradas registradas',
+                                 ('Modelo de espacio de estados', 'Señal temporal del canal 1'),
+                                 'Trayectorias temporales', 'Agregá una señal por canal de entrada. Usá ejes compatibles y un estado inicial por variable de estado.'),
+    'state_trajectory': Operation(STATES, 'Recuperar una trayectoria', ('Trayectorias de simulación',),
+                                   'Señal temporal', 'Elegí familia y canal. Los canales empiezan en 1 y el primer componente de simulación es 0.'),
+    'state_actuator_sensitivity': Operation(STATES, 'Medir sensibilidad en el actuador', ('Diseño de realimentación con un actuador',),
+                                             'Informe de sensibilidad', 'Las frecuencias deben ser crecientes y distintas. Usá rad/s en continuo y rad/muestra en discreto.'),
+    'random_iid': Operation(STATS, 'Generar muestras independientes', (), 'Secuencia aleatoria',
+                             'La semilla permite repetir la realización. Cargá una frecuencia de muestreo en Hz si necesitás un reloj físico.'),
+    'stat_fit': Operation(STATS, 'Ajustar una distribución', ('Secuencia temporal discreta',),
+                           'Ajuste de distribución', 'Para un intervalo, declará observaciones independientes. El número de ensayos corresponde al ajuste binomial.'),
+    'psd': Operation(STATS, 'Estimar densidad espectral', ('Secuencia temporal discreta',),
+                     'Densidad espectral de potencia', 'Bartlett usa ventana rectangular y cero solape. El periodograma usa un segmento. Beta corresponde a Kaiser.'),
+    'monte_carlo_fir': Operation(STATS, 'Simular la marginal del proceso filtrado',
+                                  ('Ajuste normal', 'Filtro FIR causal', 'Secuencia filtrada', 'Densidad espectral de esa secuencia'),
+                                  'Campaña Monte Carlo', 'El ajuste, el filtro, el registro y su espectro deben provenir del mismo estudio.'),
+    'bootstrap_uncertainty': Operation(STATS, 'Estimar incertidumbre por remuestreo', ('Secuencia temporal discreta',),
+                                        'Intervalo de incertidumbre', 'Con datos independientes usá un bloque de una muestra. Para dependencia usá bloques más largos.'),
+}
+
+if CATALOG.keys() != _ARITY.keys():
+    raise RuntimeError('El catálogo visual y las operaciones de flujo difieren.')
+
+
+GUIDE_ROUTES = {
+    'dft': ('basic', 'dft'), 'idft': ('basic', 'idft'), 'compare': None,
+    'design_fir': ('systems', 0), 'apply_fir': ('systems', 9), 'measure': ('basic', 'measures'),
+    'rf_match': ('rf', 'line'), 'rf_cascade': ('rf', 'network'), 'rf_flat_link': ('rf', 'link'),
+    'communications_link': ('communications', 'link'), 'communications_from_rf': ('communications', 'link'),
+    'communications_compare': ('communications', 'measure'), 'communications_signal': ('communications', 'link'),
+    'design_rc': ('systems', 2), 'discretize_bilinear': ('course_tools', 'convert'),
+    'fixed_realize': ('sampling', 5), 'fixed_signal': ('sampling', 5),
+    'state_from_transfer': ('state_space', 'analysis'), 'state_feedback': ('state_space', 'analysis'),
+    'state_feedback_model': ('state_space', 'analysis'), 'state_simulate': ('state_space', 'simulation'),
+    'state_trajectory': ('state_space', 'simulation'), 'state_actuator_sensitivity': ('system_analysis', 0),
+    'random_iid': ('random', 'generate'), 'stat_fit': ('random', 'statistics'), 'psd': ('fourier', 7),
+    'monte_carlo_fir': ('statistical_experiment', 'campaign'),
+    'bootstrap_uncertainty': ('statistical_experiment', 'bootstrap'),
+}

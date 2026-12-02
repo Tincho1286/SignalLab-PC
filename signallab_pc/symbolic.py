@@ -150,6 +150,9 @@ def _execute(request):
     if operation=='cas_import':
         from .cas_import import import_result
         return import_result(request)
+    if operation=='cas_numeric_input':
+        from .cas_numerical import convert_worker_input
+        return convert_worker_input(request)
     if operation=="cas_worksheet":
         from .cas_engine import calculate
         return calculate(request)

@@ -8,6 +8,7 @@ from scipy.io import savemat
 from signallab_pc.csv_import_dialog import CsvImportDialog
 from signallab_pc.matlab_import_dialog import MatlabImportDialog
 from signallab_pc.model import Signal
+from signallab_pc.numpy_import_dialog import NumpyImportDialog
 from signallab_pc.project import Project
 from signallab_pc.project_picker import ProjectPicker
 from signallab_pc.storage import save_csv, save_json
@@ -16,6 +17,60 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class SignalImportContracts(DesktopSessionFixture):
+    def test_numpy_picker_requires_an_axis_and_exports_both_interchange_formats(self):
+        from signallab_pc.scientific_storage import load_binary_signal
+
+        window = self.window()
+        path = self.path / 'laboratorio.npy'
+        samples = np.array([2.5, -1j, 0])
+        np.save(path, samples, allow_pickle=False)
+
+        def define_axis(dialog):
+            self.assertEqual(dialog.domain.currentData(), 'continuous')
+            dialog.load()
+            self.assertIsNone(dialog.result_signal)
+            self.assertEqual(window.project.headers(), [])
+            dialog.origin.setText('0.5')
+            dialog.step.setText('1/8')
+            dialog.load()
+            return dialog.result()
+
+        with patch.object(QFileDialog, 'getOpenFileName', return_value=(str(path), '')), \
+             patch.object(NumpyImportDialog, 'exec', define_axis):
+            picker = ProjectPicker(window, 'signal', domains=['continuous'])
+            picker.import_button.click()
+        self.assertEqual(picker.result(), QDialog.DialogCode.Accepted)
+        signal = window.project.get(picker.selected_id)
+        np.testing.assert_array_equal(signal.axis, [.5, .625, .75])
+        np.testing.assert_array_equal(signal.values, samples)
+        window.show_menu('Proyecto')
+        window.project_list.setCurrentRow(0)
+        target = self.path / 'salida'
+        for selected in ('Muestras NumPy sin eje (*.npy)', 'Señal binaria SignalLab (*.slbin)'):
+            with patch.object(QFileDialog, 'getSaveFileName', return_value=(str(target), selected)) as dialog:
+                window.export_selected()
+            self.assertIn(selected, dialog.call_args.args[-1])
+        np.testing.assert_array_equal(np.load(target.with_suffix('.npy'), allow_pickle=False), samples)
+        binary = load_binary_signal(target.with_suffix('.slbin'))
+        np.testing.assert_array_equal(binary.axis, signal.axis)
+        self.assertEqual(binary.units, 's')
+
+        archive = target.with_suffix('.slbin')
+        bad = self.path / 'incompleta.slbin'
+        bad.write_bytes(archive.read_bytes()[:-1])
+        previous = window.project.headers()
+        menu = next(action.menu() for action in window.menuBar().actions() if action.text() == 'Archivo')
+        import_signal = next(action for action in menu.actions() if action.text() == 'Importar señal…')
+        with patch.object(QFileDialog, 'getOpenFileName', return_value=(str(bad), '')):
+            import_signal.trigger()
+        self.assertEqual(window.project.headers(), previous)
+        with patch.object(QFileDialog, 'getOpenFileName', return_value=(str(archive), '')):
+            import_signal.trigger()
+        reopened = window.project.get(window.project.headers()[-1]['id'])
+        self.assertEqual(len(window.project.headers()), 2)
+        np.testing.assert_array_equal(reopened.values, samples)
+        np.testing.assert_array_equal(reopened.axis, signal.axis)
+
     def test_matlab_menu_cancellation_and_retry_publish_only_the_accepted_channel(self):
         window = self.window()
         path = self.path/'sesion.m'

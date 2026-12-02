@@ -208,6 +208,11 @@ class ToolBrowser(QScrollArea):
         self.launcher.setIcon(icon('search', COLORS['accent']))
         self.launcher.clicked.connect(window.focus_tool_search)
         introduction.addWidget(self.launcher)
+        self.flow_builder = QPushButton('Constructor de flujos…')
+        self.flow_builder.setIcon(icon('workflow', COLORS['accent']))
+        self.flow_builder.setToolTip('Armá, guardá o repetí una secuencia de cálculos.')
+        self.flow_builder.clicked.connect(window.open_flow_builder)
+        introduction.addWidget(self.flow_builder)
         self.home_search = QLineEdit()
         self.home_search.setObjectName('homeSearch')
         self.home_search.setAccessibleName('Filtrar las herramientas de esta área')
@@ -290,6 +295,7 @@ class ToolBrowser(QScrollArea):
         self.area = area
         catalog = area is None
         self.launcher.setVisible(catalog)
+        self.flow_builder.setVisible(catalog)
         self.home_search.setVisible(not catalog)
         self.title.setText('Laboratorio de señales y sistemas' if catalog else AREA_BY_ID[area][1])
         self.description.setText('Elegí un área o buscá directamente el cálculo que querés hacer.' if catalog else AREA_BY_ID[area][2])
@@ -315,7 +321,7 @@ class ToolBrowser(QScrollArea):
             for hit in hits:
                 symbol = AREA_BY_ID[hit.area][3]
                 card = CatalogCard(hit.title, hit.summary, symbol, hit.area,
-                                   lambda checked=False, match=hit: self.window.open_tool_search(match.key, match.settings))
+                                   lambda checked=False, match=hit: self.window.open_tool_search(match.key, match.settings, match.field))
                 cards.append(card)
             self.search_results.shown_cards = cards
         self.search_results.setVisible(bool(hits))
@@ -345,7 +351,7 @@ class ToolBrowser(QScrollArea):
     def open_search_match(self):
         if self.hits:
             first = self.hits[0]
-            self.window.open_tool_search(first.key, first.settings)
+            self.window.open_tool_search(first.key, first.settings, first.field)
 
     def refresh_theme(self):
         self.search_icon.setIcon(icon('search'))

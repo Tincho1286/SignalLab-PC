@@ -6,18 +6,28 @@ LIMITS_HEADING='Indeterminaciones y valores por continuidad'
 
 
 def sections():
+    from .workflow_examples import HELP_ARTICLE, sections as studies
     return [
         dict(title='Interfaz de trabajo',article_id=ARTICLE_ID,route=None,category_label='Primeros pasos',blocks=[
             ('Encontrá la herramienta','Elegí un área en la barra lateral y filtrá su catálogo. Ctrl+K abre Acceso rápido desde cualquier página. Podés buscar una variante, como DTFT inversa algebraica, volver a un documento abierto o ingresar el nombre de un resultado de la sesión.'),
             ('Guardá tus variantes frecuentes','La estrella junto al título agrega la variante actual a Favoritos. En Inicio y en Acceso rápido podés volver a abrirla con un clic. Las entradas se guardan por separado en la sesión.'),
-            ('Cargá los datos y calculá','El menú Variante está debajo del título. Podés abrirlo con Alt+V desde Datos de entrada o Resultado. Cada variante conserva sus parámetros y su último cálculo. Usá Copiar entrada si querés traer datos compatibles de la variante anterior. Para calcular, presioná Ctrl+Enter.'),
+            ('Elegí qué calcular','Los controles debajo del título muestran las decisiones de cada herramienta, como Dominio, Operación, Dirección o Método. Las opciones siguientes se ajustan a esa elección. Alt+V abre el primer control disponible. Cada cálculo conserva sus parámetros. Si una vista ya tiene datos propios, Usar entrada anterior permite traer datos compatibles. Para calcular, presioná Ctrl+Enter.'),
+            ('Ajustes automáticos','Podés calcular con las opciones avanzadas plegadas. Si un campo dice Automático, dejalo vacío para usar el valor sugerido. Posá el mouse sobre él para ver cómo se elige. Escribí un valor para usarlo en ese cálculo y borrá el contenido para volver al modo automático.'),
             ('Escribí una fórmula','Funciones muestra plantillas para la variable del campo. Por ejemplo, en una secuencia podés insertar Step(n). Sintaxis y argumentos abre la referencia para completar la fórmula. Para una función por tramos, Vista matemática muestra la definición que se va a usar.'),
             ('Leé el último resultado','El informe reúne las fórmulas o valores obtenidos y las condiciones de ese cálculo. Si editás la entrada, el aviso Datos modificados indica que la salida todavía corresponde a la entrada anterior. Recalculá para actualizarla.'),
             ('Precisión de la lectura','Las tablas y las fórmulas numéricas pueden mostrar menos cifras que las almacenadas. Para continuar un cálculo, reutilizá el resultado o exportá sus datos. En una función por tramos se usa la primera condición que se cumple.'),
             ('Reutilizá o guardá','Junto al resultado están Abrir gráfico, Usar… en, Enviar a CAS y Exportar. En Resultados, Abrir herramienta vuelve a la operación. Recorrido muestra los datos de origen y los resultados que los usaron.'),
             ('Ajustá el espacio de lectura','En una ventana angosta, elegí Datos de entrada o Resultado. Los botones de las vistas se acomodan en varias filas cuando hace falta espacio. Alt+1 abre los datos, Alt+2 lleva al resultado y Ctrl+Mayús+R lo amplía.'),
             ('Consultá la ayuda','F1 abre la guía de la herramienta. En este artículo lleva a sus apartados y Volver al cálculo recupera la herramienta con los datos que ya cargaste.'),
-        ],related=[(FIGURES_ID,'Gráficos y cursores')]),
+        ],related=[(FIGURES_ID,'Gráficos y cursores'),(HELP_ARTICLE,'Flujos de proyecto')]),
+        dict(title='Flujos de proyecto',article_id=HELP_ARTICLE,route=None,reference=True,blocks=[
+            ('Cuándo usar un flujo','Usá un flujo cuando necesites repetir el mismo conjunto de cálculos con entradas declaradas. El informe vincula cada etapa con los objetos guardados y permite volver a calcular después de reabrir el proyecto.'),
+            ('Cómo empezar','Abrí Flujos en la barra lateral o Constructor de flujos desde Inicio. Agregá las operaciones en orden y elegí qué entra a cada etapa. Para usar un registro existente, creá una entrada externa, conectala con una etapa y asignale un registro del proyecto. También podés abrir una definición JSON o empezar desde Ejemplos.'),
+            ('Cómo validar','Marcá las salidas principales y pulsá Validar para revisar conexiones, tipos de datos y estimación de memoria. Ejecutar flujo comprueba los datos usados por cada motor. Guardar JSON conserva la definición para usarla en otro proyecto, en Python o en la terminal.'),
+            ('Cómo comparar resultados','Comparar informa la diferencia, el RMS y el error máximo para registros compatibles. Alinear por índice compara posiciones discretas. Alinear por reloj físico usa las coordenadas en segundos cuando están registradas. En sistemas, el intervalo angular y la cantidad de puntos fijan dónde se evalúa H.'),
+            ('Dónde queda la salida','Al completar el flujo, Resultados muestra el informe y sus etapas. Recorrido abre sus entradas, cálculos y salidas. Guardá la sesión completa para conservar las relaciones. Repetir flujo recupera la definición y sus entradas. Editar flujo las abre en el constructor.'),
+            ('Si hay un problema','El diagnóstico identifica la etapa que no pudo calcularse. Si cancelás antes de confirmar el flujo, el catálogo conserva el estado anterior. Las campañas con bloques guardados se reanudan desde Incorporar campaña.'),
+        ],related=[(item['article_id'],item['title']) for item in studies()]),
         dict(title='Gráficos y cursores',article_id=FIGURES_ID,route=None,category_label='Primeros pasos',blocks=[
             ('Elegí la figura','Abrir gráfico muestra la figura en una ventana independiente. La flecha del botón ofrece las figuras disponibles y, cuando el gráfico se obtiene de una fórmula, permite ajustar el intervalo. Solo figura o F11 alterna entre la vista amplia y los controles.'),
             ('Leé el eje antes de comparar','Los tallos representan muestras independientes. En una DFT, k identifica un coeficiente. En una DTFT, ω recorre un eje continuo en rad/muestra. Un panel de fase principal puede presentar saltos de 2π.'),

@@ -31,9 +31,9 @@ def _numeric_conditions(field):
     return tuple(conditions)
 
 
-def _frequency_condition(field,attribute):
+def _active_context(field,attribute,default='True'):
     origin=getattr(field,'_expression_origin',None)
-    return getattr(field,attribute,'True') if origin and origin[0]==field.expression.text() else 'True'
+    return getattr(field,attribute,default) if origin and origin[0]==field.expression.text() else default
 
 
 def _support(panel):
@@ -69,7 +69,7 @@ def prepare_fourier_inputs(source,target):
             first=real_field(field.origin);step=real_field(field.step);last=first+(count-1)*step
             if count<2 or step<=0 or not math.isfinite(last) or last<=first:raise ValueError('El intervalo numérico requiere al menos dos puntos y un paso positivo que distinga sus extremos.')
         text=to_symbolic(field.expression.text());conditions=list(_numeric_conditions(field))
-        validity=_frequency_condition(field,'_expression_frequency_condition') if inverse else 'True'
+        validity=_active_context(field,'_expression_frequency_condition') if inverse else 'True'
         period_origin=None
         if discrete and inverse:
             if not any(math.isclose(span,math.tau,rel_tol=1e-10,abs_tol=1e-12) for span in ((count-1)*step,count*step)):
@@ -96,17 +96,19 @@ def prepare_fourier_inputs(source,target):
         return InputCopy([copy_to_algebraic], 'Se copiaron la fórmula y su soporte finito. Calculá aquí para obtener la expresión algebraica.' if not (discrete and inverse) else 'Se copiaron X(ω) y los índices de salida. La fórmula describe un período completo; calculá aquí para obtener x[n].')
     if dst is None:return None
     text=to_numeric(_support(field) if discrete and not inverse else field.expression.text())
+    period_origin=_active_context(field,'_frequency_origin',None) if discrete and inverse else None
     def copy_to_numeric():
         dst.mode.setCurrentIndex(0);dst.expression.setText(text)
         if dst.kind=='frequency':dst.frequency_units.setCurrentText('rad/muestra' if discrete else 'rad/s')
         dst._expression_origin=(dst.expression.text(),_origin(field));dst._expression_conditions=field._input_conditions if field._expression_origin and field._expression_origin[0]==field.expression.text() else ()
-        dst._expression_frequency_condition=_frequency_condition(field,'_frequency_condition') if inverse else 'True'
+        dst._expression_frequency_condition=_active_context(field,'_frequency_condition') if inverse else 'True'
         if discrete and not inverse:
             try:
                 lower=integer_field(field.lower);upper=integer_field(field.upper)
                 if upper>=lower:dst.origin.setText(str(lower));dst.count.setText(str(upper-lower+1))
             except ValueError:pass  # Infinite support keeps the chosen observation window.
         if discrete and inverse:
+            dst.origin.setText(period_origin or '-pi')
             dst_panel=getattr(target,'panel',None);dst_panel.start.setText(field.start.text());dst_panel.count.setText(field.count.text())
-    note='Se copiaron la fórmula y su soporte. Un soporte finito fija los índices; si es infinito, revisá la ventana de muestras antes de calcular.' if discrete and not inverse else 'Se copiaron X(ω) y los índices de salida. Se conserva la rejilla numérica de frecuencia.' if discrete else 'Se copió la fórmula completa. Revisá el inicio, la cantidad y el paso del intervalo finito de entrada antes de calcular; el resultado numérico aproxima esa ventana.'
+    note='Se copiaron la fórmula y su soporte. Un soporte finito fija los índices; si es infinito, revisá la ventana de muestras antes de calcular.' if discrete and not inverse else 'Se copiaron X(ω), el inicio del período y los índices de salida. La cantidad de frecuencias se conserva.' if discrete else 'Se copió la fórmula completa. Revisá el inicio, la cantidad y el paso del intervalo finito de entrada antes de calcular; el resultado numérico aproxima esa ventana.'
     return InputCopy([copy_to_numeric],note)

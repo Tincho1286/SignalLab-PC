@@ -11,13 +11,17 @@ La importación está disponible desde el selector de Resultados y los editores 
 | Formato | Datos y uso |
 | --- | --- |
 | JSON de señal | Muestras complejas, origen, paso, dominio, unidades, expresión y metadatos. |
-| CSV/TSV | Tabla de eje y valores. Los CSV propios incluyen metadatos; en archivos externos se eligen columnas, separador y unidades. |
-| MATLAB `.mat` | Variables numéricas compatibles, con selección de variable, canal y eje. |
-| MATLAB `.m` | Subconjunto admitido por el importador de datos. No es un intérprete general de MATLAB. |
+| CSV/TSV | Tabla de eje y valores. Los CSV propios incluyen nombre, dominio, unidades y metadatos. En archivos externos se eligen columnas, separador y unidades. |
+| NumPy `.npy` | Un vector numérico de muestras reales o complejas. Al cargarlo en la interfaz se elige el eje. La CLI usa índices a partir de `n=0`. |
+| Señal `.slbin` | Muestras complejas, eje, expresión y metadatos, con huella de integridad. |
+| MATLAB `.mat` | Variables numéricas compatibles, con selección de variable, canal y eje. Usá archivos propios o de fuentes confiables. |
+| MATLAB `.m` | Asignaciones y expresiones numéricas admitidas por el importador de datos. |
+| Touchstone `.sNp` / `.ts` | Redes S/Z/Y en el laboratorio de RF. Conserva frecuencias, matrices y referencias representables en la versión elegida. |
 | JSON de sistema | Numerador, denominador, dominio, secciones cuando existen, avances, reloj y ROC registrada según versión del formato. |
 | JSON de realización | Bloques, conexiones, signos y posiciones. Se abre desde **Diagrama** en Función de transferencia y análisis. |
 | JSON de Resultados | Selección exportada con sus datos y dependencias. Permite recuperar objetos compatibles y su procedencia. |
 | JSON de sesión completa | Resultados y dependencias de toda la biblioteca, herramientas abiertas y borradores compatibles. |
+| Proyecto `.slproj` | Sesión completa con muestras y datos científicos en bloques binarios y huellas de integridad. |
 | JSON algebraico | Expresión, variable y condiciones de un cálculo compatible. |
 
 ## Ejes y metadatos
@@ -32,7 +36,25 @@ Una tabla finita no define por sí sola una fórmula infinita, un período o una
 
 ## Exportación
 
-Las señales pueden exportarse a JSON y CSV. Los sistemas usan su JSON de transferencia y, cuando corresponde, tablas de respuesta en frecuencia. Los informes se pueden copiar o guardar desde su vista. **Resultados → Resultado con dependencias** guarda el objeto seleccionado junto con las entradas y las referencias registradas durante el cálculo.
+Desde **Resultados → Exportar resultado** podés guardar una señal como JSON, CSV, SLBIN o NPY. NPY guarda los valores con precisión compleja de 128 bits. Usá JSON o SLBIN para conservar también la fórmula y el reloj físico. El CSV de SignalLab conserva el eje y el encabezado de metadatos de la tabla. Los sistemas usan su JSON de transferencia y, cuando corresponde, tablas de respuesta en frecuencia. **Resultado con dependencias** guarda el objeto seleccionado junto con las entradas y las referencias registradas durante el cálculo.
+
+## NumPy desde Python y la terminal
+
+```python
+from signallab_pc.numpy_exchange import load_numpy_signal, save_numpy_signal
+
+signal = load_numpy_signal('muestras.npy', domain='continuous', origin=0, step=1 / 16000)
+save_numpy_signal(signal, 'copia.npy')
+```
+
+La importación admite NPY 1.0 y 2.0 con un vector numérico homogéneo. Los enteros de 64 bits deben estar entre −2⁵³ y 2⁵³ para conservar exactitud en la representación interna. Las matrices requieren seleccionar un canal en origen y exportarlo como vector. [Especificación de NPY](https://numpy.org/doc/stable/reference/generated/numpy.lib.format.html)
+
+```sh
+python -m signallab_pc dft --signal muestras.npy --output estudio.slproj
+python -m signallab_pc project export-signal --session estudio.slproj --record ID_DEL_RESULTADO --output espectro.npy
+```
+
+`dft` entrega el identificador del resultado como `result_id`. Usalo para exportar el vector o elegí `.slbin` como destino para conservar sus unidades y metadatos espectrales.
 
 ## ROC de transferencias
 
@@ -46,4 +68,4 @@ La ausencia de ROC se conserva explícitamente: una expresión racional no fija 
 
 **Abrir sesión completa** valida el archivo antes de reemplazar la sesión abierta y admite formatos desde la 1.9.3. Para sumar resultados exportados o proyectos anteriores a la sesión abierta, usá **Incorporar resultados**.
 
-Tras un cierre inesperado, SignalLab ofrece recuperar el último punto local. Los informes previos se consultan en **Resultados**. Las ventanas de gráficos, el historial del CAS y algunos borradores de editores especializados quedan fuera de la recuperación. [Detalles del formato y la migración](development/README.md#sesiones-de-escritorio).
+Tras un cierre inesperado, SignalLab ofrece recuperar el último punto local. La sesión incluye los resultados, la hoja CAS con variables y borrador y las entradas compatibles. Los gráficos se pueden regenerar desde sus herramientas. [Detalles del formato y la migración](development/README.md#sesiones-de-escritorio)

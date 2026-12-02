@@ -2,6 +2,21 @@
 
 La versión LTS es la [2.0.0](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.0.0). Los objetivos pendientes se consultan en la [hoja de ruta](docs/roadmap.md).
 
+## 2.7.1 · Preview
+
+- El constructor visual configura 28 operaciones, valida sus dependencias y permite reabrir, editar o repetir los flujos guardados.
+- La DFT directa permite controlar la longitud N en el formulario. La búsqueda abre el campo correspondiente y la Biblioteca muestra ejemplos de recorte, relleno y enventanado.
+- Las figuras de medición comparten cursores y guías. El lugar de raíces informa K al seleccionar un polo calculado y el anillo hueco deja visibles los extremos.
+- Los esquemas de ayuda se adaptan al tema. El lector conserva su posición al cambiar la paleta.
+
+[Novedades](docs/releases/v2.7.1.md) · [Descargas](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.7.1)
+
+## 2.7.0 · Preview
+
+Los proyectos integran flujos reproducibles, resultados con procedencia, comparación de cálculos, informes y recuperación de campañas. El intercambio de señales incluye NPY y SLBIN.
+
+[Novedades](docs/releases/v2.7.0.md) · [Descargas](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.7.0)
+
 ## 2.6.3 · Preview
 
 - Reconstrucción muestra la función de cada método, con las muestras, el reloj y el núcleo ZOH, lineal o sinc.

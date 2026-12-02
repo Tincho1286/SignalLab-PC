@@ -71,7 +71,7 @@ QLineEdit:hover,QComboBox:hover,QSpinBox:hover,QDoubleSpinBox:hover {border-colo
 QLineEdit:focus,QComboBox:focus,QSpinBox:focus,QDoubleSpinBox:focus {border-color:@accent@;background:@input@;}
 QLineEdit:disabled,QComboBox:disabled {background:@chrome@;color:@disabled@;}
 QComboBox::drop-down {width:22px;border:0;}
-QComboBox QAbstractItemView {background:@panel@;color:@text@;border:1px solid @border@;selection-background-color:@selected@;selection-color:@text@;padding:4px;}
+QComboBox QAbstractItemView {background:@panel@;color:@text@;border:1px solid @border@;selection-background-color:@selected@;selection-color:@text@;padding:0;}
 QGroupBox {background:@panel@;border:1px solid @border@;border-radius:12px;margin-top:12px;padding:11px;}
 QGroupBox::title {subcontrol-origin:margin;left:12px;padding:0 5px;color:@accent@;font-weight:500;}
 QScrollArea {background:transparent;border:0;}
@@ -160,6 +160,7 @@ QAbstractSpinBox::up-button:hover,QAbstractSpinBox::down-button:hover {{backgrou
 QAbstractSpinBox::up-arrow {{image:url("{up}");width:12px;height:12px;}}
 QAbstractSpinBox::down-arrow {{image:url("{arrow}");width:12px;height:12px;}}
 QToolButton#plotLauncher::menu-arrow {{image:url("{arrow}");width:20px;height:20px;}}
+QToolButton#workflowCompactChoice::menu-indicator {{image:url("{arrow}");}}
 QTabBar::close-button {{image:url("{close}");}}
 QCheckBox::indicator:checked {{image:url("{check}");}}
 QCheckBox::indicator:indeterminate {{image:url("{mixed}");}}

@@ -1,0 +1,346 @@
+import cmath
+import json
+import math
+from pathlib import Path
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+from threading import Event
+import unittest
+
+import numpy as np
+
+from signallab_pc import session
+from signallab_pc.execution import ExecutionContext
+from signallab_pc.jobs import OperationCancelled
+from signallab_pc.model import Signal
+from signallab_pc.project import Project
+from signallab_pc.resources import ResourceLimitError
+from signallab_pc.workflow_application import (WorkflowDefinition, prepare_workflow, run_workflow,
+                                                validate_workflow, workflow_definition)
+
+
+def roundtrip():
+    return {'schema':1,'title':'Reconstrucción DFT','inputs':['original'],'steps':[
+        {'id':'spectrum','operation':'dft','inputs':['original'],'parameters':{}},
+        {'id':'restored','operation':'idft','inputs':['spectrum'],'parameters':{}},
+        {'id':'error','operation':'compare','inputs':['original','restored'],'parameters':{'alignment':'physical'}},
+    ],'outputs':['restored','error']}
+
+
+class ProjectWorkflowTests(unittest.TestCase):
+    def setUp(self):
+        self.project=Project()
+        self.samples=[2+1j,-3j,4,-1,2j]
+        self.metadata={'amplitude_units':'V','sample_rate_hz':32.,'time_start_s':.25}
+        self.source=self.project.add(Signal(self.samples,-3,units='muestra',metadata=self.metadata))
+        self.bindings={'original':self.source}
+
+    def test_preflight_is_identical_in_python_and_headless_cli(self):
+        document=roundtrip()
+        definition=WorkflowDefinition(document)
+        before=self.project.document()
+        receipt=validate_workflow(self.project,definition,self.bindings)
+        self.assertEqual(receipt['status'],'preflight_validated')
+        self.assertEqual(receipt['outputs'],['restored','error'])
+        self.assertEqual(receipt['steps'][0],{
+            'id':'spectrum','operation':'dft','inputs':['original'],
+            'estimated_retained_and_decoded_bytes':3*4096+80+320,
+        })
+        with TemporaryDirectory() as directory:
+            folder=Path(directory)
+            source,request,bindings=(folder/name for name in ('sample.slproj','flow.json','inputs.json'))
+            session.save(source,self.project,session.empty_workspace())
+            request.write_text(json.dumps(document),encoding='utf-8')
+            bindings.write_text(json.dumps(self.bindings),encoding='utf-8')
+            original=source.read_bytes()
+            prefix=("import sys; from signallab_pc.__main__ import main; code=main(sys.argv[1:]); "
+                    "assert not any(name.startswith(('PySide6','PyQt')) for name in sys.modules); "
+                    "raise SystemExit(code)")
+            args=[sys.executable,'-B','-X','utf8','-c',prefix,'project','workflow','--session',str(source),
+                  '--definition',str(request),'--bindings',str(bindings),'--validate-only']
+            success=subprocess.run(args,capture_output=True,text=True,encoding='utf-8',timeout=35)
+            self.assertEqual(success.returncode,0,success.stderr)
+            self.assertEqual(json.loads(success.stdout),receipt)
+
+            rejected=subprocess.run([*args,'--max-work-bytes','10000'],capture_output=True,
+                                    text=True,encoding='utf-8',timeout=35)
+            self.assertEqual(rejected.returncode,1,rejected.stderr)
+            self.assertIn('Etapa spectrum',rejected.stderr)
+            self.assertEqual(rejected.stdout,'')
+            self.assertEqual(source.read_bytes(),original)
+            self.assertEqual({path.name for path in folder.iterdir()},{source.name,request.name,bindings.name})
+        self.assertEqual(self.project.document(),before)
+        ran=run_workflow(self.project,definition,self.bindings)
+        self.assertEqual(self.project.get(ran.result_id)['request_sha256'],receipt['request_sha256'])
+        self.assertLess(self.project.get(ran.outputs['error'])['metrics']['absolute_max'],2e-14)
+
+    def test_preflight_declines_missing_incompatible_and_cancelled_inputs(self):
+        definition=WorkflowDefinition(roundtrip())
+        other=self.project.add(Signal([1,2],0,.1,'s',domain='continuous'))
+        before=self.project.headers()
+        for bindings,message in (({'original':'missing'},'no está en el proyecto'),
+                                 ({'original':other},'Etapa spectrum.*secuencia temporal'),
+                                 (None,'identificador del proyecto')):
+            with self.subTest(message=message),self.assertRaisesRegex(ValueError,message):
+                validate_workflow(self.project,definition,bindings)
+        cancelled=Event()
+        cancelled.set()
+        with self.assertRaises(OperationCancelled):
+            validate_workflow(self.project,definition,self.bindings,context=ExecutionContext(cancel=cancelled))
+        self.assertEqual(self.project.headers(),before)
+
+    def test_preflight_preserves_clocks_through_inverse_and_rejects_missing_time(self):
+        document=roundtrip()
+        document['inputs'].append('reference')
+        document['steps'][-1]['inputs']=['reference','restored']
+        definition=WorkflowDefinition(document)
+        clockless=self.project.add(Signal(self.samples,-3,units='muestra',
+                                         metadata={'amplitude_units':'V','sample_rate_hz':32.}))
+        before=self.project.document()
+        with self.assertRaisesRegex(ValueError,'Etapa error.*Entrada restored.*primera muestra'):
+            validate_workflow(self.project,definition,{'original':clockless,'reference':self.source})
+        self.assertEqual(self.project.document(),before)
+        receipt=validate_workflow(self.project,definition,{'original':self.source,'reference':self.source})
+        self.assertEqual(receipt['status'],'preflight_validated')
+
+    def test_preflight_detects_mismatched_sampling_period_on_fir(self):
+        from signallab_pc.filters import Transfer
+
+        system=self.project.add(Transfer([.5,.5],[1],sample_period_s=.25))
+        definition=WorkflowDefinition({
+            'schema':1,'title':'FIR con reloj','inputs':['sequence','fir'],
+            'steps':[{'id':'filtered','operation':'apply_fir','inputs':['sequence','fir'],'parameters':{}}],
+            'outputs':['filtered'],
+        })
+        before=self.project.document()
+        with self.assertRaisesRegex(ValueError,'Etapa filtered.*no coincide con el período'):
+            validate_workflow(self.project,definition,{'sequence':self.source,'fir':system})
+        self.assertEqual(self.project.document(),before)
+
+    def test_invalid_flow_document_rejects_bad_references_and_scientific_parameters(self):
+        cases = (
+            ({'schema': True}, 'esquema'),
+            ({'outputs': ['uncomputed']}, 'salidas'),
+            ({'inputs': ['original','unused']}, 'entrada debe utilizarse'),
+        )
+        for change, message in cases:
+            with self.subTest(change=change), self.assertRaisesRegex(ValueError, message):
+                WorkflowDefinition(roundtrip() | change)
+
+        for index, parameters, message in (
+            (0, [], 'objeto JSON'), (0, {'length': 0}, 'longitud positiva'),
+            (1, {'restore_origin': 'false'}, 'booleano'), (2, {'method': 'nearest'}, 'parámetros desconocidos'),
+        ):
+            data = roundtrip()
+            data['steps'][index]['parameters'] = parameters
+            with self.subTest(index=index, parameters=parameters), self.assertRaisesRegex(ValueError, message):
+                WorkflowDefinition(data)
+        definition = WorkflowDefinition(roundtrip())
+        with self.assertRaisesRegex(ValueError, 'cada entrada del flujo'):
+            run_workflow(self.project,definition,{})
+        self.assertEqual(len(self.project.headers()),1)
+
+    def test_independent_dft_oracle_and_replay_after_import(self):
+        definition=WorkflowDefinition(roundtrip())
+        receipt=run_workflow(self.project,definition,self.bindings)
+        data=self.project.get(receipt.result_id)
+        spectrum_key=data['calculated_data']['records']['spectrum']['result_id']
+        count=len(self.samples)
+        expected=[sum(value*cmath.exp(-2j*math.pi*k*n/count) for n,value in enumerate(self.samples,-3))
+                  for k in range(-(count//2),count-count//2)]
+        np.testing.assert_allclose(self.project.get(spectrum_key).values,expected,atol=2e-14)
+        restored=self.project.get(receipt.outputs['restored'])
+        np.testing.assert_allclose(restored.values,self.samples,atol=2e-14)
+        self.assertEqual(restored.origin,-3)
+        self.assertEqual(restored.units,'muestra')
+        self.assertEqual(restored.metadata['core_provenance']['operation'],'idft')
+        self.assertEqual({key:restored.metadata[key] for key in self.metadata},self.metadata)
+        metrics=self.project.get(receipt.outputs['error'])['metrics']
+        self.assertEqual(metrics['count'],count)
+        self.assertLess(metrics['absolute_max'],2e-14)
+        with TemporaryDirectory() as folder:
+            path=Path(folder)/'flow.slproj'
+            session.save(path,self.project,session.empty_workspace())
+            reopened,_=session.load(path)
+            imported=Project()
+            remapped=imported.incorporate(reopened,root=receipt.result_id)
+        verified=Project.from_document(imported.document())
+        restored_definition,bindings=workflow_definition(verified,remapped[receipt.result_id])
+        self.assertEqual(restored_definition.document(),definition.document())
+        self.assertEqual(bindings,{'original':remapped[self.source]})
+        repetition=run_workflow(verified,restored_definition,bindings)
+        np.testing.assert_array_equal(verified.get(repetition.outputs['restored']).values,restored.values)
+
+    def test_filter_demonstrator_against_closed_form_impulse_response(self):
+        from signallab_pc.filters import Transfer
+
+        example=Path(__file__).resolve().parents[1]/'docs/engineering/phase_09/examples/filter-analysis.json'
+        definition=WorkflowDefinition(json.loads(example.read_text(encoding='utf-8')))
+        signal=Signal([1,0,0,0],-2,metadata={**self.metadata,'time_start_s':.125})
+        source=self.project.add(signal)
+        receipt=run_workflow(self.project,definition,{'original':source})
+        outputs=receipt.outputs
+        design=self.project.get(outputs['filter'])
+        self.assertIsInstance(design,Transfer)
+        edge=math.sqrt(3)/(2*math.pi)
+        np.testing.assert_allclose(design.b,[edge,1/3,edge],rtol=0,atol=2e-14)
+        np.testing.assert_allclose(self.project.get(outputs['input_spectrum']).values,[1,-1,1,-1],rtol=0,atol=2e-14)
+        expected=[edge,1/3,edge,0,0,0]
+        for name in ('filtered','reconstructed'):
+            result=self.project.get(outputs[name])
+            np.testing.assert_allclose(result.values,expected,rtol=0,atol=2e-14)
+            self.assertEqual(result.origin,signal.origin)
+            self.assertEqual(result.metadata['sample_rate_hz'],32.)
+            self.assertEqual(result.metadata['time_start_s'],.125)
+        metrics=self.project.get(outputs['measures'])
+        self.assertAlmostEqual(metrics['energy'],1/9+3/(2*math.pi**2),delta=2e-14)
+        self.assertEqual(metrics['amplitude_units'],'V')
+        error=self.project.get(outputs['error'])['metrics']
+        self.assertEqual(error['count'],6)
+        self.assertLess(error['absolute_max'],2e-14)
+        data=self.project.get(receipt.result_id)
+        spec_key=data['calculated_data']['details']['filter'][0]['result_id']
+        self.assertEqual(self.project.dependencies()[spec_key],(outputs['filter'],))
+        self.assertEqual(self.project.dependencies()[outputs['filtered']],(source,outputs['filter']))
+        self.assertEqual(data['definition']['steps'][1]['parameters']['f1_rad'],math.pi/3)
+        self.assertIn(spec_key,self.project.dependencies()[receipt.result_id])
+        self.assertAlmostEqual(self.project.get(spec_key)['f1'],1/6)
+        verified=Project.from_document(self.project.document())
+        self.assertEqual(verified.get(receipt.result_id),data)
+        with self.assertRaisesRegex(ValueError,'Etapa filtered.*período|Etapa filtered.*muestreo'):
+            other=self.project.add(signal.copy_with(metadata={**signal.metadata,'sample_rate_hz':64.}))
+            run_workflow(self.project,definition,{'original':other})
+
+    def test_fir_selector_and_preflight_conserve_filter_semantics(self):
+        from signallab_pc.filters import Transfer
+
+        definition = WorkflowDefinition({'schema': 1, 'title': 'Convolución válida', 'inputs': ['original','filter'],
+            'steps': [{'id': 'filtered', 'operation': 'apply_fir', 'inputs': ['original','filter'],
+                       'parameters': {'mode':'valid'}}], 'outputs': ['filtered']})
+        source = self.project.add(Signal([1,2,3], origin=-4, metadata=self.metadata))
+        short = self.project.add(Signal([1], origin=-4, metadata=self.metadata))
+        fir = self.project.add(Transfer([1,1],[1,0,0]))
+        iir = self.project.add(Transfer([1,1],[1,-.5]))
+        sections = self.project.add(Transfer([1],[1],sos=[[1,1,0,1,0,0]]))
+        before = self.project.headers()
+        self.assertTrue(definition.accepts_input('filter',self.project.describe(fir)))
+        for other in (iir, sections):
+            self.assertFalse(definition.accepts_input('filter',self.project.describe(other)))
+            with self.assertRaisesRegex(ValueError,'Etapa filtered.*filtro FIR causal'):
+                run_workflow(self.project,definition,{'original':source,'filter':other})
+        with self.assertRaisesRegex(ValueError,'al menos tantas muestras'):
+            run_workflow(self.project,definition,{'original':short,'filter':fir})
+        self.assertEqual(self.project.headers(),before)
+        receipt = run_workflow(self.project,definition,{'original':source,'filter':fir})
+        output = self.project.get(receipt.outputs['filtered'])
+        np.testing.assert_array_equal(output.values,[3,5])
+        self.assertEqual((output.origin,output.metadata['time_start_s']),(-3,.25+1/32))
+
+    def test_cancel_after_prepare_and_memory_pressure_preserve_catalog(self):
+        definition=WorkflowDefinition(roundtrip())
+        before=self.project.headers()
+        stop=Event()
+        context=ExecutionContext(cancel=stop)
+        prepared=prepare_workflow(self.project,definition,self.bindings,context=context)
+        self.assertEqual(self.project.headers(),before)
+        stop.set()
+        with self.assertRaises(OperationCancelled):
+            prepared.publish(self.project)
+        with self.assertRaises(ResourceLimitError):
+            run_workflow(self.project,definition,self.bindings,context=ExecutionContext(max_work_bytes=10_000))
+        self.assertEqual(self.project.headers(),before)
+        self.assertTrue(run_workflow(self.project,definition,self.bindings).result_id)
+
+    def test_prepared_batch_keeps_unrelated_writes_and_checks_parent_identity(self):
+        definition=WorkflowDefinition(roundtrip())
+        prepared=prepare_workflow(self.project,definition,self.bindings)
+        other=Project.from_document(self.project.document())
+        with self.assertRaisesRegex(ValueError,'entrada del cálculo cambió'):
+            prepared.publish(other)
+        concurrent=self.project.add(Signal([7]))
+        self.project.organize(self.source,group='Entrada renombrada')
+        key=prepared.publish(self.project).result_id
+        expected=[self.source,concurrent]
+        self.assertEqual([record['id'] for record in self.project.headers()[:2]],expected)
+        self.assertEqual(self.project.headers()[-1]['id'],key)
+        self.assertEqual(len(other.headers()),1)
+
+    def test_replay_refuses_a_workflow_report_without_verified_inputs(self):
+        definition = WorkflowDefinition(roundtrip())
+        result = run_workflow(self.project, definition, self.bindings)
+        report = self.project.get(result.result_id)
+        report['calculated_data']['records']['original'] = {'result_id': self.project.add(Signal([2, 1]))}
+        copied = self.project.add(report, title='Informe copiado', parents=(self.source,))
+        before = self.project.headers()
+        with self.assertRaisesRegex(ValueError, 'procedencia verificada'):
+            workflow_definition(self.project, copied)
+        restored, bound = workflow_definition(self.project, result.result_id)
+        self.assertEqual(restored.document(), definition.document())
+        self.assertEqual(bound, self.bindings)
+        self.assertEqual(self.project.headers(), before)
+
+    def test_early_and_late_failures_are_transactional(self):
+        document=roundtrip()
+        document['steps'][0]['inputs']=['restored']
+        with self.assertRaisesRegex(ValueError,'adelantada o circular'):
+            WorkflowDefinition(document)
+        definition=WorkflowDefinition(roundtrip())
+        with self.assertRaisesRegex(ValueError,'no está en el proyecto'):
+            run_workflow(self.project,definition,{'original':'missing'})
+        continuous=self.project.add(Signal([1,2],0,.1,'s',domain='continuous'))
+        with self.assertRaisesRegex(ValueError,'Etapa spectrum.*temporal'):
+            run_workflow(self.project,definition,{'original':continuous})
+        # The planner now detects missing clocks even at the final comparison.
+        no_clock=self.project.add(Signal([1,2],-2))
+        before=self.project.headers()
+        seen=[]
+        with self.assertRaisesRegex(ValueError,'Etapa error.*Fs'):
+            run_workflow(self.project,definition,{'original':no_clock},context=ExecutionContext(progress=seen.append))
+        self.assertEqual(seen,[])
+        self.assertEqual(self.project.headers(),before)
+
+        # The exact realization checks complex samples only when it sees
+        # the reconstructed record. Both preceding results must remain staged.
+        from signallab_pc.filters import Transfer
+        from signallab_pc.fixed_filter import FilterFormats, FixedFilterRequest
+        from signallab_pc.precision import Encoding
+
+        encoding=Encoding('fixed',integer_bits=3,fractional_bits=6)
+        request=FixedFilterRequest(FilterFormats(encoding,encoding,encoding,encoding))
+        system=self.project.add(Transfer([1],[1]))
+        late=roundtrip()
+        late['inputs'].append('filter')
+        late['steps'][-1]={'id':'error','operation':'fixed_realize','inputs':['restored','filter'],
+                          'parameters':request.document()}
+        before=self.project.headers()
+        with self.assertRaisesRegex(ValueError,'Etapa error.*muestras.*reales'):
+            run_workflow(self.project,WorkflowDefinition(late),{'original':self.source,'filter':system},
+                         context=ExecutionContext(progress=seen.append))
+        self.assertGreaterEqual(max(seen),66)
+        self.assertEqual(self.project.headers(),before)
+
+    def test_cli_executes_and_replays_without_importing_qt(self):
+        prefix=("import sys; from signallab_pc.__main__ import main; result=main(sys.argv[1:]); "
+                "assert not any(name.startswith(('PySide6','PyQt','matplotlib.backends.backend_qt')) "
+                "for name in sys.modules); raise SystemExit(result)")
+        with TemporaryDirectory() as folder:
+            source,definition,bindings,output=(Path(folder)/name for name in
+                                               ('source.slproj','flow.json','bindings.json','output.slproj'))
+            session.save(source,self.project,session.empty_workspace())
+            definition.write_text(json.dumps(roundtrip()),encoding='utf-8')
+            bindings.write_text(json.dumps(self.bindings),encoding='utf-8')
+
+            def cli(project,*arguments):
+                completed=subprocess.run([sys.executable,'-B','-X','utf8','-c',prefix,'project','workflow',
+                                          '--session',str(project),'--output',str(output),*map(str,arguments)],
+                                         capture_output=True,encoding='utf-8',timeout=30)
+                self.assertEqual(completed.returncode,0,completed.stderr)
+                return json.loads(completed.stdout)
+
+            first=cli(source,'--definition',definition,'--bindings',bindings)
+            replay=cli(output,'--record',first['result_id'])
+            reopened,_=session.load(output)
+        np.testing.assert_allclose(reopened.get(replay['outputs']['restored']).values,self.samples,atol=2e-14)
+        self.assertEqual(reopened.get(first['outputs']['error'])['metrics'],
+                         reopened.get(replay['outputs']['error'])['metrics'])

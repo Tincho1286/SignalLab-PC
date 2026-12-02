@@ -64,7 +64,7 @@ add('filters','Ajustar un filtro',('course_tools','gain'),'Normalizar ganancia',
 add('filters','Ajustar un filtro',('course_tools','phase'),'Fase y compensación','Factorizar, compensar o reconstruir módulo y fase con hipótesis explícitas.','lineal reflejar ceros compensador ecualizar igualar modulo retardo reconstruccion cepstrum hilbert fase minima')
 for key,title,summary in [
  (('fourier',0),'DTFT y comparación con DFT','Curva DTFT y muestras DFT superpuestas.'),
- (('basic','dft'),'DFT','Transformar una secuencia finita.'),
+ (('basic','dft'),'DFT','Transformar una secuencia finita con una longitud N configurable.'),
  (('basic','idft'),'DFT inversa','Recuperar la secuencia desde X[k].'),
  (('course_tools','fft'),'FFT y ventanas','Longitud observada, resolución y comparación espectral.'),
  (('rf','spectral'),'Zoom FFT y Chirp-Z','Evaluá una banda o un contorno en z. Medí picos de tonos complejos.'),
@@ -210,17 +210,3 @@ def normalized_key(item):
     return key
 def locate(item):return BY_KEY.get(normalized_key(item))
 def detail_for(item):return DETAILS_BY_KEY.get(normalized_key(item))
-
-def compact_destinations(items):
-    candidates={normalized_key(item):item for item in items}
-    result=[]
-    for entry in ENTRIES:
-        compatible=[key for key,_ in entry['variants'] if key in candidates]
-        if compatible:
-            key=entry['key'] if entry['key'] in compatible else compatible[0]
-            result.append((entry,candidates[key]))
-    return result
-
-
-def destination_label(entry,item):
-    return entry.get('destination_labels',{}).get(normalized_key(item),entry['title'])

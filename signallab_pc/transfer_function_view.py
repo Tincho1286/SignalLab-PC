@@ -95,7 +95,11 @@ class TransferFunctionView(QWidget):
             self.figure.clear()
             for index,(values,title,zlabel) in enumerate(zip(components,titles,zlabels)):
                 axis=self.figure.add_subplot(1,2,index+1,projection='3d');axis.view_init(elev=27,azim=-125)
-                if np.isfinite(values).any():axis.plot_wireframe(xx,yy,values,rstride=4,cstride=4,color='#79c4ad' if index==0 else '#8ab6df',linewidth=.55)
+                if np.isfinite(values).any():
+                    from .probe_data import attach_wireframe
+                    stride=4
+                    axis.plot_wireframe(xx,yy,values,rstride=stride,cstride=stride,color='#79c4ad' if index==0 else '#8ab6df',linewidth=.55)
+                    attach_wireframe(axis,xx,yy,values,stride)
                 else:axis.text2D(.5,.5,'Componente no definida en la malla',ha='center',transform=axis.transAxes)
                 axis.set(xlim=(x0,x1),ylim=(y0,y1),xlabel='Re('+symbol+')'+(' (s⁻¹)' if not digital else ''),ylabel='Im('+symbol+')'+(' (rad/s)' if not digital else ''),zlabel=zlabel,title=title)
                 axis.set_box_aspect((1,1,.8));axis.set_zlim((-np.pi,np.pi) if polar and index==1 else (0,amplitude) if polar else (-amplitude,amplitude))

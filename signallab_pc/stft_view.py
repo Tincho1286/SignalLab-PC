@@ -78,6 +78,8 @@ class StftExplorer(QWidget):
             half=m['hop']*spacing/2;df=frequency[1]-frequency[0]
             self.figure.clear();self.figure.set_layout_engine('constrained');self.axis=self.figure.add_subplot(111)
             image=self.axis.imshow(values,extent=(centers[0]-half,centers[-1]+half,frequency[0]-df/2,frequency[-1]+df/2),origin='lower',aspect='auto',interpolation='nearest',cmap='viridis',**(dict(vmin=limits[0],vmax=limits[1]) if limits else {}))
+            image._signallab_cell_centers=(centers,frequency)
+            self.axis._signallab_owns_click=True
             self.axis.set_xlabel('Centro de ventana ('+time_unit+')');self.axis.set_ylabel('ω ('+unit+')');self.axis.set_title('STFT · '+self.scale.currentText());self.figure.colorbar(image,ax=self.axis,label=label)
             self.selection=None;self._centers=centers;self._spacing=spacing;self.canvas.draw_idle()
         except Exception as exc:
@@ -87,8 +89,10 @@ class StftExplorer(QWidget):
         self.show_frame(notify=False)
 
     def pick_frame(self,event):
-        if self.data is None or event.inaxes is not getattr(self,'axis',None) or event.button!=1 or event.xdata is None or self.toolbar.mode:return
-        self.frame.setValue(int(np.argmin(abs(self._centers-event.xdata)))+1)
+        if self.data is None or event.inaxes is not getattr(self,'axis',None) or event.button!=1 or event.xdata is None or self.toolbar.mode or getattr(event,'key',None)=='shift':return
+        position=int(np.searchsorted(self._centers,event.xdata))
+        candidates=range(max(0,position-1),min(len(self._centers),position+1))
+        self.frame.setValue(1+min(candidates,key=lambda index:abs(self._centers[index]-event.xdata)))
 
     def show_frame(self,*_,notify=True):
         if self.data is None:return

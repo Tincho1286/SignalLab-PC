@@ -52,14 +52,17 @@ def statistics(source,component,bins,*,histogram_notice=None):
         ensure_working_set(n+int(bins),live_arrays=10)
         from .descriptive_statistics import project_samples
         data,_=project_samples(source,component)
-        with np.errstate(all='ignore'):density,edges=np.histogram(data,bins=bins,density=True)
+        with np.errstate(all='ignore'):
+            counts,edges=np.histogram(data,bins=bins)
+            density=counts/np.diff(edges)/counts.sum()
         if not np.isfinite(density).all() or not np.isfinite(edges).all():
             raise ValueError('El histograma no es representable con esta escala de amplitudes.')
-        return density,edges
+        return density,edges,counts
     histogram_data,notice=optional('Histograma',histogram)
-    density,edges=histogram_data if histogram_data is not None else (np.array([]),np.array([]))
+    density,edges,counts=histogram_data if histogram_data is not None else (np.array([]),np.array([]),np.array([],dtype=int))
     return {**result,'range_status':statuses,
-        'histogram_notice':notice,'histogram_component':component,'histogram_edges':edges.tolist(),'histogram_density':density.tolist(),
+        'histogram_notice':notice,'histogram_component':component,'histogram_edges':edges.tolist(),
+        'histogram_density':density.tolist(),'histogram_counts':counts.tolist(),
         'scope':'Estadísticas del registro: varianza = promedio de |x−media|². N−1 es la corrección habitual bajo hipótesis de muestras independientes e idénticamente distribuidas; no demuestra esas hipótesis.'}
 
 

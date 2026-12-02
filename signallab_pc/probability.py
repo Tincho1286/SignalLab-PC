@@ -287,7 +287,7 @@ def population(distribution: Distribution):
 
 
 def _sample_records(draw, document, label, count, seed, replicas, origin, rate, execution, *,
-                    dimensions, discrete, dtype):
+                    dimensions, discrete, dtype, amplitude_units=None):
     count = integer(count, 'Cantidad de muestras', maximum=_MAX_AXIS_INDEX)
     seed = integer(seed, 'Semilla', minimum=0, maximum=MAX_SEED)
     replicas = integer(replicas, 'Réplicas', maximum=_MAX_AXIS_INDEX)
@@ -304,6 +304,10 @@ def _sample_records(draw, document, label, count, seed, replicas, origin, rate, 
                 'settings_sha256': settings_digest(document), 'seed': seed, 'generator': 'PCG64',
                 'numpy_version': np.__version__, 'scipy_version': scipy_version,
                 'draw_block_size': _BLOCK, **clock}
+    if amplitude_units is not None:
+        if not isinstance(amplitude_units,str) or not amplitude_units.strip() or len(amplitude_units)>64:
+            raise ValueError('La unidad de amplitud requiere texto de hasta 64 caracteres.')
+        metadata['amplitude_units']=amplitude_units.strip()
     output = []
     estimate = dimensions * (16 * count * (replicas + 2) + 64 * min(count, _BLOCK) + 2048 * replicas)
     with context.reserve(estimate):
@@ -330,14 +334,14 @@ def _sample_records(draw, document, label, count, seed, replicas, origin, rate, 
 
 
 def generate_realizations(distribution: Distribution, count, seed, *, replicas=1,
-                          origin=0, rate=None, execution: ExecutionContext | None = None):
+                          origin=0, rate=None, execution: ExecutionContext | None = None, amplitude_units=None):
     """Draw independent records using addressable PCG64 substreams."""
     def draw(rng, size):
         return distribution._backend.rvs(size=size, random_state=rng)
 
     return _sample_records(draw, distribution.document(), FAMILIES[distribution.family].label,
                            count, seed, replicas, origin, rate, execution,
-                           dimensions=1, discrete=distribution.discrete, dtype=np.float64)
+                           dimensions=1, discrete=distribution.discrete, dtype=np.float64,amplitude_units=amplitude_units)
 
 
 def store_realizations(project, document, records, execution: ExecutionContext | None = None, *, tool=None):

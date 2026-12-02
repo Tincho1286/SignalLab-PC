@@ -176,9 +176,8 @@ def cancel_and_campaign():
 
 
 def desktop_trial(*, configure=None):
-    from desktop_measurement import close_profile
-    from PySide6.QtCore import QDeadlineTimer, QSettings, QTimer, Qt
-    from PySide6.QtTest import QTest
+    from desktop_measurement import close_profile, measure_calculation
+    from PySide6.QtCore import QSettings
     from PySide6.QtWidgets import QApplication, QMessageBox
     from signallab_pc.workbench import WorkbenchWindow
     from signallab_pc.workspaces import ROUTES
@@ -201,22 +200,13 @@ def desktop_trial(*, configure=None):
             if configure is not None:
                 configure(panel)
             app.processEvents()
-            times = []
-            timer = QTimer()
-            timer.setTimerType(Qt.TimerType.PreciseTimer)
-            timer.setInterval(10)
-            timer.timeout.connect(lambda: times.append(perf_counter()))
-            start = perf_counter()
-            timer.start()
-            window.calculate_active()
-            deadline = QDeadlineTimer(45_000)
-            while window._workers and not deadline.hasExpired():
-                QTest.qWait(5)
-            elapsed = perf_counter()-start
-            timer.stop()
-            if window._workers or warning.called or error.called or panel.artifact is None or len(times) < 2:
+            try:
+                start, end, times = measure_calculation(window)
+            finally:
+                close_profile(window)
+            if warning.called or error.called or panel.artifact is None or len(times) < 2:
                 raise ValueError('El perfil de escritorio no terminó o no registró pulsos de eventos.')
-            ticks = [b-a for a,b in zip([start, *times], [*times, start+elapsed], strict=True)]
+            ticks = [b-a for a,b in zip([start, *times], [*times, end], strict=True)]
             stages = 0
             if configure is not None:
                 from signallab_pc.communications_storage import load_experiment
@@ -224,10 +214,9 @@ def desktop_trial(*, configure=None):
                 identifier = panel.artifact.headers('calculation')[-1]['id']
                 experiment = load_experiment(panel.artifact, identifier)
                 stages = len(experiment.chain['stage_records']) if experiment.chain else 0
-            close_profile(window)
     return {'qt_platform': app.platformName(), 'window': [940, 700], 'bit_count': 2*PROFILES[-1],
             'heartbeat_period_ms': 10, 'heartbeat_count': len(times), 'median_gap_seconds': median(ticks),
-            'maximum_gap_seconds': max(ticks), 'seconds': elapsed, 'peak_rss_bytes': peak_rss(),
+            'maximum_gap_seconds': max(ticks), 'seconds': end-start, 'peak_rss_bytes': peak_rss(),
             'model_stages': stages, 'passed': True}
 
 

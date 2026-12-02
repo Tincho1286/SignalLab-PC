@@ -37,6 +37,7 @@ class NumericalMethodsPanel(QWidget):
     def __init__(self, window, family):
         super().__init__()
         self.window,self.family = window,family
+        self.input_id=None
         inputs,outputs = QWidget(),QWidget()
         self.form = QFormLayout(inputs)
         self.operation = QComboBox()
@@ -48,6 +49,7 @@ class NumericalMethodsPanel(QWidget):
         self.expression.setMinimumHeight(88)
         self.expression.setMaximumHeight(140)
         self.expression.setPlaceholderText('Variables x, y o x1, x2, …')
+        self.expression.textChanged.connect(lambda:setattr(self,'input_id',None))
         self.form.addRow('Expresión',self.expression)
         self.advanced = QToolButton()
         self.advanced.setText('Opciones avanzadas')
@@ -219,6 +221,13 @@ class NumericalMethodsPanel(QWidget):
                         options['derivative'] = fields['derivative'].text().strip()
         return NumericalRequest(operation,method,expressions,tuple(options.items()))
 
+    def load_cas_source(self,value,key,destination):
+        mode={'differentiate':'gradient','integrate':'adaptive','root':'brent'}[destination]
+        self.operation.setCurrentIndex(self.operation.findData(mode))
+        self.expression.setPlainText(value.expression)
+        self.input_id=key
+        return self.expression
+
     def calculate(self):
         try:
             request = self.request()
@@ -229,7 +238,7 @@ class NumericalMethodsPanel(QWidget):
                 self.state.accept(draft)
                 self.workspace.show_results()
 
-            run_numerical_tool(self.window,request,'Evaluando el método numérico…',accept)
+            run_numerical_tool(self.window,request,'Evaluando el método numérico…',accept,cas_source=self.input_id)
         except Exception as error:
             show_input_error(self,'Revisá la expresión y los parámetros',error)
 

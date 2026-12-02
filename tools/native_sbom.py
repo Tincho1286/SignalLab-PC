@@ -30,10 +30,13 @@ def distribution_source(dist):
     name = dist.metadata['Name']
     result = dict(source='PyPI', package=name, version=dist.version)
     direct = json.loads(dist.read_text('direct_url.json') or '{}')
+    url = direct.get('url', '')
     checksum = direct.get('archive_info', {}).get('hashes', {}).get('sha256')
-    if direct.get('url', '').startswith('https://download.qt.io/snapshots/ci/pyside/'):
-        result.update(source='Qt', wheel_sha256=checksum, wheel_url=direct['url'])
-    elif name.casefold() == 'pillow' and direct.get('url', '').startswith('file:'):
+    if url.startswith('https://download.qt.io/snapshots/ci/pyside/'):
+        result.update(source='Qt', wheel_sha256=checksum, wheel_url=url)
+    elif url.startswith('https://files.pythonhosted.org/packages/') and url.endswith('.whl'):
+        result.update(wheel_sha256=checksum, wheel_url=url)
+    elif name.casefold() == 'pillow' and url.startswith('file:'):
         result.update(source='SignalLab source build', wheel_sha256=checksum,
                       sdist_sha256=PILLOW_SHA256)
     return result

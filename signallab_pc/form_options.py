@@ -1,7 +1,14 @@
 """Progressive disclosure that preserves active input values and field metadata."""
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QFormLayout, QToolButton, QWidget
+from PySide6.QtWidgets import QFormLayout, QLineEdit, QToolButton, QWidget
+
+
+def automatic_entry(rule):
+    field = QLineEdit()
+    field.setPlaceholderText('Automático')
+    field.setToolTip(f'Con el campo vacío, {rule} Un valor escrito tiene prioridad.')
+    return field
 
 
 class AdvancedOptions:
@@ -10,6 +17,8 @@ class AdvancedOptions:
         self.button = QToolButton()
         self.button.setObjectName('advancedOptions')
         self.button.setText('Opciones avanzadas')
+        self.button.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        self.button.setCursor(Qt.CursorShape.PointingHandCursor)
         self.button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
         self.button.setCheckable(True)
         self.button.setToolTip('Ajustes adicionales. Los valores cargados se conservan al plegar la sección.')

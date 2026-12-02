@@ -1,0 +1,194 @@
+artículo,título,clase,tema,secciones,operaciones,campos,esquemas,caracteres en Qt
+reference:Glosario: siglas y palabras frecuentes,Glosario,concept,Primeros pasos,27,0,0,0,3194
+reference:Gráficos y cursores,Gráficos y cursores,concept,Primeros pasos,6,0,0,0,1705
+reference:Interfaz de trabajo,Interfaz de trabajo,concept,Primeros pasos,9,0,0,1,2489
+"reference:Señal, eje y dominio","Señal, eje y dominio",concept,Primeros pasos,4,0,0,0,770
+reference:Valores por continuidad,Valores por continuidad,concept,Primeros pasos,3,0,0,0,674
+"reference:Energía, potencia y valor eficaz","Energía, potencia y valor eficaz",concept,Señales,4,0,0,0,874
+tool:basic:generate,Crear una señal,tool,Señales,9,0,11,2,5751
+tool:basic:shift,Desplazar x[n],tool,Señales,4,0,5,1,3591
+tool:signal_editor:0,Editar muestras,tool,Señales,6,0,4,2,3803
+tool:basic:scale,Escalar x[n],tool,Señales,5,0,6,1,3867
+tool:window_signal:0,Generar ventanas,tool,Señales,6,11,7,1,4123
+tool:basic:reverse,Invertir el índice n,tool,Señales,4,0,5,1,3528
+tool:expression_measures:global,Medir en todo el eje,tool,Señales,9,0,5,2,4713
+tool:expression_measures:interval,Medir en un intervalo,tool,Señales,4,0,5,2,2909
+tool:expression_measures:periodic,Medir señal periódica,tool,Señales,4,0,5,2,2855
+tool:basic:measures,Medir un registro,tool,Señales,10,0,6,1,5005
+tool:basic:parity,Partes par e impar de x[n],tool,Señales,4,0,5,1,3728
+tool:basic:sum,Sumar señales,tool,Señales,6,0,8,1,5159
+tool:time_transform:1,Desplazar x(t),tool,Señales,4,0,4,1,3322
+tool:time_transform:3,Escalar x(t),tool,Señales,4,0,5,1,3504
+tool:time_transform:2,Invertir el tiempo t,tool,Señales,4,0,4,1,3265
+tool:signal_product:0,Multiplicar señales,tool,Señales,6,0,8,1,4710
+tool:time_transform:4,Partes par e impar de x(t),tool,Señales,4,0,4,1,3465
+tool:time_transform:0,Transformar x(t),tool,Señales,5,0,6,1,3583
+reference:Sistemas LTI y convolución,Sistemas LTI y convolución,concept,Sistemas,4,0,0,0,878
+tool:interconnection:0,Conectar sistemas,tool,Sistemas,4,0,9,2,4138
+tool:systems:8,Modelo de segundo orden,tool,Sistemas,4,0,7,3,3343
+tool:systems:9,Respuesta temporal,tool,Sistemas,7,0,12,1,6410
+tool:multirate_cascade:0,Simular cascada multitasa,tool,Sistemas,4,0,3,2,1875
+tool:basic:circular,Convolución circular,tool,Convolución y correlación,4,0,6,2,3142
+tool:convolution_algebra:0,Convolución continua algebraica,tool,Convolución y correlación,4,0,3,2,2308
+tool:basic:continuous_convolve,Convolución continua numérica,tool,Convolución y correlación,4,0,5,2,2955
+tool:basic:convolve,Convolución lineal,tool,Convolución y correlación,4,0,6,2,3681
+tool:dsp_extensions:blocks,Convolución por bloques,tool,Convolución y correlación,5,0,4,1,2608
+tool:correlation_algebra:0,Correlación algebraica,tool,Convolución y correlación,4,0,3,2,2410
+tool:correlation:1,Correlación continua,tool,Convolución y correlación,4,0,6,2,3152
+tool:correlation:0,Correlación discreta,tool,Convolución y correlación,4,0,6,2,3152
+"reference:Fourier: serie, DTFT, DFT y FFT","Fourier: serie, DTFT, DFT y FFT",concept,Fourier y espectros,4,0,0,0,832
+tool:basic:dft,DFT,tool,Fourier y espectros,4,0,11,4,5563
+tool:basic:idft,DFT inversa,tool,Fourier y espectros,4,0,8,3,3916
+tool:dtft_symbolic:0,DTFT algebraica,tool,Fourier y espectros,7,0,10,3,5679
+tool:dtft_symbolic:1,DTFT inversa algebraica,tool,Fourier y espectros,5,0,11,2,5534
+tool:inverse_dtft:0,DTFT inversa numérica,tool,Fourier y espectros,6,0,13,2,5604
+tool:fourier:0,DTFT y DFT superpuestas,tool,Fourier y espectros,4,0,10,3,4858
+tool:fourier:6,Densidad de energía,tool,Fourier y espectros,4,0,6,2,3412
+tool:fourier:7,Densidad de potencia,tool,Fourier y espectros,4,0,6,2,3356
+tool:course_tools:fft,FFT y ventanas,tool,Fourier y espectros,4,0,11,4,4825
+tool:fourier_symbolic:0,Fourier continua algebraica,tool,Fourier y espectros,7,0,9,3,5503
+tool:fourier:3,Fourier continua inversa,tool,Fourier y espectros,4,0,10,3,4701
+tool:fourier:1,Fourier continua numérica,tool,Fourier y espectros,4,0,10,3,4774
+tool:fourier_symbolic:1,Fourier inversa algebraica,tool,Fourier y espectros,7,0,9,3,5279
+tool:dsp_extensions:hilbert,Hilbert y señal analítica,tool,Fourier y espectros,4,0,3,2,2277
+tool:course_tools:band,Medir un espectro,tool,Fourier y espectros,6,0,3,1,4393
+tool:course_tools:lines,Potencia y líneas espectrales,tool,Fourier y espectros,4,0,4,2,2281
+tool:dsp_extensions:stft,STFT y espectrograma,tool,Fourier y espectros,6,1,6,1,4388
+tool:fourier:4,Serie continua,tool,Fourier y espectros,4,0,6,2,3260
+tool:fourier:5,Serie discreta,tool,Fourier y espectros,4,0,5,2,3127
+tool:rf:spectral,Zoom FFT y Chirp-Z,tool,Fourier y espectros,4,2,4,3,2033
+example:fourier-envolvente-hiperbolica,Envolvente hiperbólica,example,Fourier y espectros,7,0,0,3,1284
+study:link-fourier,Espectro de un enlace I/Q,example,Fourier y espectros,5,0,0,0,998
+example:fourier-sinc,Par sinc y banda rectangular,example,Fourier y espectros,7,0,0,3,1451
+example:dtft-inversa-ideal,Secuencia de una banda ideal,example,Fourier y espectros,7,0,0,2,1310
+"reference:Laplace, Z, polos y región de convergencia",Polos y convergencia,concept,Laplace y Z,4,0,0,0,868
+tool:transform_numeric:0,Evaluar X(s) o X(z) en puntos,tool,Laplace y Z,3,2,3,1,1119
+tool:transform_numeric:laplace,Inversa numérica de Laplace,tool,Laplace y Z,3,1,2,1,1011
+tool:transform_numeric:z,Inversa numérica de Z,tool,Laplace y Z,3,1,2,1,1036
+tool:transform_lab:z,Transformada Z,tool,Laplace y Z,8,5,12,3,8333
+tool:transform_lab:laplace,Transformada de Laplace,tool,Laplace y Z,9,4,10,1,6942
+example:z-inversa-roc-interior-numero,Invertir en Z con una ROC interior,example,Laplace y Z,7,0,0,1,776
+example:laplace-anticausal,Laplace anticausal,example,Laplace y Z,7,0,0,1,1029
+example:z-impulso-desplazado,Z de un impulso desplazado,example,Laplace y Z,7,0,0,3,1925
+example:z-anticausal,Z de una secuencia izquierda,example,Laplace y Z,7,0,0,3,2060
+"reference:Muestreo, reconstrucción y aliasing","Muestreo, reconstrucción y aliasing",concept,Muestreo,4,0,0,0,830
+tool:rational_resampling:0,Cambiar tasa de muestreo,tool,Muestreo,6,3,8,2,4464
+tool:converter:0,Convertidores ADC y DAC,tool,Muestreo,5,4,4,2,3255
+tool:sampling:4,Cuantizar y medir SNR,tool,Muestreo,4,0,6,2,2586
+tool:sampling:2,"Diezmar, expandir o interpolar",tool,Muestreo,4,0,4,2,2527
+tool:sampling:0,Muestrear una expresión,tool,Muestreo,4,0,5,2,2476
+tool:course_tools:bandpass_sampling,Muestreo pasabanda,tool,Muestreo,4,0,4,2,2662
+tool:sampling:1,Nyquist y aliasing,tool,Muestreo,5,0,4,2,2929
+tool:sampling:5,Precisión numérica,tool,Muestreo,13,3,14,2,11040
+tool:sampling:3,Reconstruir una señal,tool,Muestreo,6,0,6,1,3642
+tool:course_tools:mapping,"Relación entre Ω, ω y T",tool,Muestreo,4,0,3,2,2101
+example:empate-q-par,A · Redondear un empate en Q,example,Muestreo,7,0,0,2,1130
+example:fir-q-impulso,B · Ejecutar un FIR en punto fijo,example,Muestreo,7,0,0,2,1284
+example:iir-ciclo-dos-muestras,C · Observar un ciclo límite IIR,example,Muestreo,7,0,0,2,1255
+example:cic-decimacion-por-bloques,D · Decimar con un CIC por bloques,example,Muestreo,7,0,0,2,1500
+example:adc-dac-escalones,E · Reconstruir las palabras de un ADC,example,Muestreo,7,0,0,2,1082
+example:sigma-delta-continua,F · Medir ruido sigma-delta en banda,example,Muestreo,7,0,0,2,1157
+reference:Fase y retardo de grupo,Fase y retardo de grupo,concept,Sistemas,4,0,0,0,785
+reference:Espacio de estados: qué representan las matrices,Matrices de estado,concept,Sistemas,4,0,0,0,1005
+tool:system_analysis:0,Analizar H(s) y H(z),tool,Sistemas,10,3,15,5,10649
+tool:state_space:analysis,Analizar estados,tool,Sistemas,8,0,9,1,6903
+tool:state_space:discretize,Discretizar estados,tool,Sistemas,4,0,9,2,4017
+tool:state_space:transfer,Estados a transferencia,tool,Sistemas,4,0,8,2,3931
+tool:state_space:frequency,Respuesta MIMO,tool,Sistemas,5,0,7,2,3650
+tool:state_space:simulation,Simular estados,tool,Sistemas,6,0,12,1,5930
+example:sistema-estable-anticausal,Sistema estable anticausal,example,Sistemas,7,0,0,5,2237
+"reference:FIR, IIR y especificaciones de diseño","FIR, IIR y especificaciones de diseño",concept,Filtros,4,0,0,0,990
+reference:Filtros ideales y funciones por tramos,Filtros ideales y funciones por tramos,concept,Filtros,4,0,0,0,793
+tool:course_tools:analog,Analógico por especificaciones,tool,Filtros,4,3,11,6,4489
+tool:systems:2,Circuito RC,tool,Filtros,4,0,7,3,3432
+tool:course_tools:convert,Conversión analógico-digital,tool,Filtros,4,0,14,1,4814
+tool:systems:6,Diseñar por polos y ceros,tool,Filtros,5,0,16,1,6726
+tool:systems:0,Diseño FIR,tool,Filtros,6,0,7,3,4803
+tool:fir_window:0,Enventanar h[n],tool,Filtros,4,0,11,2,4535
+tool:course_tools:fir,FIR por especificaciones,tool,Filtros,7,0,11,6,6336
+tool:course_tools:phase,Fase y compensación,tool,Filtros,6,0,14,2,6547
+tool:frequency_filter:0,Filtros definidos en frecuencia,tool,Filtros,4,4,4,2,2839
+tool:course_tools:iir,IIR por especificaciones,tool,Filtros,4,0,7,6,3591
+tool:course_tools:gain,Normalizar ganancia,tool,Filtros,4,0,6,2,3226
+tool:systems:1,Sección IIR biquad,tool,Filtros,4,0,6,3,3243
+example:ventana-rectangular-dtft,DTFT de una ventana rectangular,example,Filtros,7,0,0,2,1254
+example:fir-halfband-exportacion,G · Diseñar y exportar un FIR,example,Filtros,7,0,0,3,1283
+tool:symbolic:4,Ecuaciones diferenciales,tool,Sistemas,4,0,4,2,2569
+tool:difference_equation:0,Ecuaciones en diferencias,tool,Sistemas,5,0,7,1,3660
+example:poisson-contorno-campo-armonico,Campo armónico en un cuadrado,example,Sistemas,7,0,0,1,748
+example:edo-oscilador-segundo-orden,Escalón y condición inicial en una EDO,example,Sistemas,7,0,0,1,689
+example:recurrencia-prehistoria,Recurrencia con memoria inicial,example,Sistemas,7,0,0,1,1054
+example:edo-primer-orden,Respuesta con energía inicial,example,Sistemas,7,0,0,2,1029
+example:edo-impulso-origen,Salto por un impulso,example,Sistemas,7,0,0,2,1025
+"reference:Correlación, covarianza y densidad de potencia",Correlación y espectro,concept,Señales aleatorias,4,0,0,0,862
+reference:Detección y estimación: dos preguntas distintas,Detección y estimación,concept,Señales aleatorias,4,0,0,0,868
+"reference:Realizaciones, estacionariedad y ergodicidad",Estacionariedad y ergodicidad,concept,Señales aleatorias,4,0,0,0,879
+reference:Modelos aleatorios y alcance del programa,Modelos aleatorios,concept,Señales aleatorias,4,0,0,0,992
+tool:random_correlation:0,Correlación y covarianza,tool,Señales aleatorias,4,0,8,1,3538
+tool:random:statistics,Estadísticas e histograma,tool,Señales aleatorias,6,0,4,2,4315
+tool:random_model:fit,Estimar modelo temporal,tool,Señales aleatorias,8,4,7,1,5576
+tool:random:generate,Generar realización,tool,Señales aleatorias,7,0,6,2,4600
+tool:random_model:model,"Modelos AR, MA y ARMA",tool,Señales aleatorias,4,3,8,1,4209
+example:markov-alternante,Analizar dos estados que alternan,example,Señales aleatorias,7,0,0,2,1008
+tool:cas:0,Calculadora CAS,tool,Métodos numéricos y CAS,26,0,0,1,12745
+tool:numerical_methods:calculus,Derivación e integración,tool,Métodos numéricos y CAS,5,8,3,1,1971
+tool:numerical_field:0,Ecuaciones en derivadas parciales,tool,Métodos numéricos y CAS,5,4,3,1,1798
+tool:numerical_methods:roots,Ecuaciones no lineales,tool,Métodos numéricos y CAS,5,6,3,1,1972
+tool:numerical_ode:0,Integración numérica de EDO,tool,Métodos numéricos y CAS,6,6,3,1,2493
+tool:numerical_interpolation:0,Interpolación y ajuste,tool,Métodos numéricos y CAS,5,6,3,1,1769
+tool:numerical_optimization:0,Optimización numérica,tool,Métodos numéricos y CAS,5,7,3,1,1664
+tool:numerical_matrix:0,Álgebra lineal numérica,tool,Métodos numéricos y CAS,7,10,3,1,2973
+example:matriz-ajuste-minimos-cuadrados,Ajustar una recta con tres datos,example,Métodos numéricos y CAS,7,0,0,1,677
+example:integrar-una-onda-senoidal,Cuadratura de sin(x),example,Métodos numéricos y CAS,7,0,0,1,691
+"reference:Abs, Re, Im y Conj · números complejos","Abs, Re, Im y Conj · números complejos",reference,Métodos numéricos y CAS,3,0,0,0,949
+reference:cas-arguments,Argumentos de comandos CAS,reference,Métodos numéricos y CAS,1,0,0,0,3063
+"reference:Coeficientes · constantes, pi y notación científica",Coeficientes y constantes,reference,Métodos numéricos y CAS,4,0,0,0,965
+reference:DiracDelta · impulso continuo por posición y peso,DiracDelta: posición y peso,reference,Métodos numéricos y CAS,5,0,0,1,2461
+"reference:Exp, Log, Ln y Sqrt","Exp, Log, Ln y Sqrt",reference,Métodos numéricos y CAS,3,0,0,0,986
+reference:Flujos de proyecto,Flujos de proyecto,reference,Métodos numéricos y CAS,6,0,0,0,1868
+reference:funciones-especiales,Funciones especiales,reference,Métodos numéricos y CAS,1,0,0,0,1088
+reference:Where y condiciones · funciones por tramos,Funciones por tramos,reference,Métodos numéricos y CAS,5,0,0,0,1851
+reference:Guía de funciones y sintaxis,Guía de funciones y sintaxis,reference,Métodos numéricos y CAS,5,0,0,0,1801
+reference:Impulse · impulso discreto,Impulse · impulso discreto,reference,Métodos numéricos y CAS,4,0,0,1,1784
+reference:impulse-train,ImpulseTrain · tren de impulsos,reference,Métodos numéricos y CAS,3,0,0,1,1506
+reference:mod,Mod · resto y fase de un período,reference,Métodos numéricos y CAS,1,0,0,0,497
+reference:pulse-train,PulseTrain · tren de pulsos,reference,Métodos numéricos y CAS,2,0,0,1,1421
+reference:repeat,Repeat · repetir una fórmula,reference,Métodos numéricos y CAS,2,0,0,1,1833
+reference:repeat-samples,RepeatSamples · repetir muestras,reference,Métodos numéricos y CAS,1,0,0,1,1584
+"reference:Sign, Floor, Ceil y Ceiling","Sign, Floor, Ceil y Ceiling",reference,Métodos numéricos y CAS,3,0,0,0,936
+"reference:Sin, Cos y funciones trigonométricas","Sin, Cos y funciones trigonométricas",reference,Métodos numéricos y CAS,4,0,0,0,1892
+reference:Sinc · seno cardinal,Sinc · seno cardinal,reference,Métodos numéricos y CAS,4,0,0,1,1248
+reference:Step y Heaviside · escalón unitario,Step y Heaviside · escalón unitario,reference,Métodos numéricos y CAS,6,0,0,1,2108
+tool:rf:link,"Enlace, ruido y dispositivos",tool,RF y microondas,4,5,4,2,2102
+tool:rf:line,Líneas y adaptación,tool,RF y microondas,4,4,4,2,2131
+tool:rf:network,Redes multipuerto,tool,RF y microondas,5,7,4,2,2690
+example:adaptacion-un-cuarto-de-onda,Adaptar 100 Ω a 50 Ω,example,RF y microondas,7,0,0,2,991
+study:rf-digital-link,De una red RF a BPSK,example,RF y microondas,5,0,0,0,1094
+example:red-s-dos-puertos,Medir una red S de dos puertos,example,RF y microondas,7,0,0,2,1057
+tool:communications:sweep,Barridos y comparación,tool,Comunicaciones,4,1,4,2,1776
+tool:communications:channel_pipeline,Cadena de canal,tool,Comunicaciones,4,1,3,2,1649
+tool:communications:awgn,Canal AWGN,tool,Comunicaciones,4,1,3,2,1404
+tool:communications:multipath,Canal multitrayecto,tool,Comunicaciones,4,1,3,2,2039
+tool:communications:decide,Decisión de constelación,tool,Comunicaciones,4,1,2,2,1278
+tool:communications:carrier,Doppler y fase,tool,Comunicaciones,4,1,2,2,1406
+tool:communications:link,Enlace digital,tool,Comunicaciones,4,1,3,2,1952
+tool:communications:fading,Fading Rayleigh y Rician,tool,Comunicaciones,4,2,4,2,2240
+tool:communications:interference,Interferencia,tool,Comunicaciones,4,1,4,2,2140
+tool:communications:measure,"Medir BER, SER y EVM",tool,Comunicaciones,4,1,3,2,1727
+tool:communications:modulate,Modulación PSK y QAM,tool,Comunicaciones,4,1,3,2,1436
+tool:communications:pulse,Pulsos y filtro adaptado,tool,Comunicaciones,4,1,3,2,1558
+tool:communications:propagation,Pérdidas de propagación,tool,Comunicaciones,4,3,3,2,1618
+tool:communications:receive,Recuperar símbolos,tool,Comunicaciones,4,3,3,2,1490
+tool:communications:impairments,"Reloj, fase e I/Q",tool,Comunicaciones,4,3,4,2,2052
+study:communications-comparison,Medir errores en BPSK,example,Comunicaciones,5,0,0,0,764
+example:canal-dos-trayectorias,Observar un eco de cuatro muestras,example,Comunicaciones,7,0,0,2,1113
+example:enlace-qpsk-sin-ruido,Recibir una trama QPSK sin ruido,example,Comunicaciones,7,0,0,2,1031
+tool:estimation:gaussian,Estimación gaussiana,tool,Estadística y estimación,4,1,5,2,2237
+tool:estimation:adaptive,Filtrado adaptativo,tool,Estadística y estimación,4,3,5,2,2479
+tool:estimation:kalman,Filtro de Kalman,tool,Estadística y estimación,4,1,4,2,2220
+tool:estimation:wiener,Filtro de Wiener,tool,Estadística y estimación,4,2,4,2,2114
+tool:statistical_experiment:bootstrap,Incertidumbre por bootstrap,tool,Estadística y estimación,4,2,3,2,1843
+tool:statistical_experiment:campaign,Monte Carlo,tool,Estadística y estimación,4,1,5,2,2147
+example:estimacion-ruido-independiente,Estimar con dos mediciones,example,Estadística y estimación,7,0,0,2,1288
+study:statistical-filter-study,Filtrado e incertidumbre,example,Estadística y estimación,5,0,0,0,1024
+example:lms-identificar-ganancia,Identificar una ganancia con LMS,example,Estadística y estimación,7,0,0,2,1112

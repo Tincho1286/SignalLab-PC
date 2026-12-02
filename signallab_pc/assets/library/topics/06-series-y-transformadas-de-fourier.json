@@ -70,7 +70,7 @@
       "blocks": [
         [
           "Qué podés hacer",
-          "La DTFT describe una secuencia mediante una función continua de la frecuencia. Esta herramienta también permite superponer las muestras de una DFT sobre esa curva."
+          "La DTFT de un registro finito es continua y periódica en frecuencia angular. Esta herramienta permite superponer sobre esa curva los coeficientes de la DFT del mismo registro."
         ],
         [
           "Cómo preparar el cálculo",

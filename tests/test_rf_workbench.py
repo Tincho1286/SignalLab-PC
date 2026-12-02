@@ -67,21 +67,27 @@ class RFWorkbenchTests(DesktopSessionFixture):
         self.wait_for_calculation(window)
         self.assertIn('Longitud de línea',panel.report.toPlainText())
         panel.figure_choice.setCurrentIndex(panel.figure_choice.findData('admittance'))
-        axis,f,gamma,marker=panel._smith
-        from signallab_pc.probe_data import collect
-        self.assertFalse(collect(panel.figure))
+        axis=panel.figure.axes[0]
+        from signallab_pc.probe_data import SmithPointer, collect
+        pointer,=collect(panel.figure)
+        self.assertIsInstance(pointer,SmithPointer)
+        f,gamma=pointer.frequency,pointer.reflection
         panel.canvas.draw()
-        self.assertFalse(panel.canvas._signallab_probe.action.isVisible())
+        probe=panel.canvas._signallab_probe
+        self.assertTrue(probe.action.isVisible())
         at=np.flatnonzero(f==1e9)[0]
         assert_allclose(gamma[at],0,atol=1e-15)
         from types import SimpleNamespace
-        panel._mark_smith(SimpleNamespace(inaxes=axis,button=1,xdata=gamma[at].real,ydata=gamma[at].imag))
-        self.assertIn('Hz',panel._smith[-1].get_text())
-        marker=panel._smith[-1]
-        panel._mark_smith(SimpleNamespace(inaxes=axis,button=1,xdata=-.9,ydata=.7))
-        self.assertIs(panel._smith[-1],marker)
-        panel._mark_smith(SimpleNamespace(inaxes=axis,button=1,xdata=gamma[0].real,ydata=gamma[0].imag))
-        self.assertEqual(list(axis.texts),[panel._smith[-1]])
+        probe.motion(SimpleNamespace(inaxes=axis,xdata=gamma[at].real,ydata=gamma[at].imag),force=True)
+        self.assertEqual(probe.live[pointer.key][2],at)
+        self.assertIn('1000000000 Hz',probe.hint.text())
+        self.assertIn('Ω',probe.hint.text())
+        probe.pin('a')
+        marker=probe.a.copy()
+        probe.motion(SimpleNamespace(inaxes=axis,xdata=-.9,ydata=.7),force=True)
+        self.assertEqual(probe.a,marker)
+        self.assertIn('Posición libre',probe.hint.text())
+        self.assertEqual(list(axis.texts),[])
         panel.figure_choice.setCurrentIndex(panel.figure_choice.findData('reflection'))
         panel.canvas.draw()
         self.assertTrue(panel.canvas._signallab_probe.action.isVisible())

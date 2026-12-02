@@ -1,7 +1,7 @@
 """Resumable Monte Carlo designs with independent or paired random substreams."""
 
 import csv
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import io
 import json
 import math
@@ -25,7 +25,7 @@ from .statistical_inference import _binomial_interval
 
 _FORMAT = 'signallab-monte-carlo'
 _SCHEMA = 1
-_MANIFEST = 'monte-carlo.json'
+CAMPAIGN_MANIFEST = 'monte-carlo.json'
 _BLOCK = 16_384
 _MAX_REPLICAS = (1 << 32)-1
 METRICS = ('probability','mean','variance')
@@ -126,11 +126,13 @@ def campaign_spec(document):
 
 @dataclass(frozen=True, slots=True)
 class CampaignResult:
-    folder: Path
+    folder: Path | None
     spec: CampaignSpec
     fingerprint: str
     replicas: tuple
     report: dict
+    definition: dict | None = field(default=None,repr=False,compare=False)
+    executed: int = field(default=0,repr=False,compare=False)
 
 
 def _definition(spec):
@@ -306,7 +308,7 @@ def _read_batches(folder,spec,fingerprint,context):
 
 
 def _prepare(folder,spec,context):
-    path = safe_file(folder,_MANIFEST)
+    path = safe_file(folder,CAMPAIGN_MANIFEST)
     definition = _definition(spec)
     stamp = settings_digest(definition)
     if path.exists():
@@ -317,52 +319,91 @@ def _prepare(folder,spec,context):
         if any(folder.glob('batch-*.json')):
             raise ValueError('Hay bloques sin su definición de campaña.')
         write_json(path,{'definition':definition,'sha256':stamp},before_commit=context.checkpoint,checkpoint=context.checkpoint)
-    return stamp
+    return stamp,definition
+
+
+def campaign_header(directory, execution=None):
+    """Read configuration and identity without reading replica batches."""
+    context=execution or ExecutionContext()
+    folder=Path(directory).resolve()
+    record=read_json(safe_file(folder,CAMPAIGN_MANIFEST),checkpoint=context.checkpoint)
+    definition=record.get('definition') if isinstance(record,dict) else None
+    if (not isinstance(definition,dict) or definition.get('format')!=_FORMAT
+            or type(definition.get('schema')) is not int or definition['schema']!=_SCHEMA):
+        raise ValueError('Formato de campaña Monte Carlo incompatible.')
+    stamp=settings_digest(definition)
+    if record.get('sha256')!=stamp:
+        raise ValueError('La huella de la campaña no coincide.')
+    return campaign_spec(definition['specification']),stamp,definition
 
 
 def load_campaign(directory,execution=None):
     """Verify a complete or interrupted campaign, without changing its files."""
     context = execution or ExecutionContext()
     folder = Path(directory).resolve()
-    record = read_json(safe_file(folder,_MANIFEST),checkpoint=context.checkpoint)
-    definition = record.get('definition') if isinstance(record,dict) else None
-    if not isinstance(definition,dict) or definition.get('format')!=_FORMAT or definition.get('schema')!=_SCHEMA:
-        raise ValueError('Formato de campaña Monte Carlo incompatible.')
-    spec = campaign_spec(definition['specification'])
-    stamp = settings_digest(definition)
-    if record.get('sha256') != stamp:
-        raise ValueError('La huella de la campaña no coincide.')
+    spec,stamp,definition=campaign_header(folder,context)
     with context.reserve(160*spec.replicas*len(spec.scenarios)):
         rows,_,_ = _read_batches(folder,spec,stamp,context)
-        return CampaignResult(folder,spec,stamp,tuple(rows),_report(spec,rows,stamp))
+        return CampaignResult(folder,spec,stamp,tuple(rows),_report(spec,rows,stamp),definition)
 
 
-def run_campaign(spec,directory,execution=None):
+def run_campaign(spec,directory,execution=None,*,resume_checkpoint=None):
     """Commit only complete batches of replicate summaries and resume deterministically."""
     if not isinstance(spec,CampaignSpec):
         raise TypeError('Indicá la configuración de Monte Carlo.')
     context = execution or ExecutionContext()
     folder = Path(directory).resolve()
-    work = 160*spec.replicas*len(spec.scenarios)+128*min(spec.samples,_BLOCK)
+    work = _campaign_working_set(spec)
     with context.reserve(work):
-        folder.mkdir(parents=True,exist_ok=True)
+        if resume_checkpoint is None:
+            folder.mkdir(parents=True,exist_ok=True)
         with campaign_writer(folder,operation='estudio',filename='monte-carlo.lock'):
-            stamp = _prepare(folder,spec,context)
+            if resume_checkpoint is not None and not safe_file(folder,CAMPAIGN_MANIFEST).exists():
+                raise ValueError('Falta el manifiesto de la campaña que querés continuar.')
+            stamp,definition = _prepare(folder,spec,context)
             rows,batch,previous = _read_batches(folder,spec,stamp,context)
-            while len(rows)<spec.replicas and not _precision(spec,rows):
-                end = min(len(rows)+spec.batch,spec.replicas)
-                data = []
-                for index in range(len(rows),end):
-                    context.checkpoint(100*index//spec.replicas)
-                    data.append(_draw_row(spec,index,context))
-                digest = settings_digest([previous,len(rows),data])
+            if resume_checkpoint is not None:
+                resume_checkpoint.verify(stamp,rows,context.checkpoint)
+            initial=len(rows)
+            def commit(start,data):
+                nonlocal previous,batch
+                digest = settings_digest([previous,start,data])
                 path = safe_file(folder,f'batch-{batch:010d}.json')
                 write_json(path,{'rows':data,'sha256':digest},before_commit=context.checkpoint,checkpoint=context.checkpoint)
-                rows.extend(data)
                 batch += 1
                 previous = digest
-            context.checkpoint(100)
-            return CampaignResult(folder,spec,stamp,tuple(rows),_report(spec,rows,stamp))
+            _complete_campaign(spec,rows,context,commit)
+            return CampaignResult(folder,spec,stamp,tuple(rows),_report(spec,rows,stamp),definition,len(rows)-initial)
+
+
+def _campaign_working_set(spec):
+    return 160*spec.replicas*len(spec.scenarios)+128*min(spec.samples,_BLOCK)
+
+
+def _complete_campaign(spec,rows,context,commit=None):
+    while len(rows)<spec.replicas and not _precision(spec,rows):
+        end=min(len(rows)+spec.batch,spec.replicas)
+        data=[]
+        for index in range(len(rows),end):
+            context.checkpoint(100*index//spec.replicas)
+            data.append(_draw_row(spec,index,context))
+        if commit is not None:
+            commit(len(rows),data)
+        rows.extend(data)
+    context.checkpoint(100)
+
+
+def run_inline_campaign(spec,execution=None):
+    """Compute a complete campaign for an atomic project workflow without a working directory."""
+    if not isinstance(spec,CampaignSpec):
+        raise TypeError('Indicá la configuración de Monte Carlo.')
+    context=execution or ExecutionContext()
+    with context.reserve(_campaign_working_set(spec)):
+        definition=_definition(spec)
+        stamp=settings_digest(definition)
+        rows=[]
+        _complete_campaign(spec,rows,context)
+        return CampaignResult(None,spec,stamp,tuple(rows),_report(spec,rows,stamp),definition,len(rows))
 
 
 def validate_campaign_destination(path, directory, extension):
@@ -378,7 +419,7 @@ def validate_campaign_destination(path, directory, extension):
 
 def export_campaign_csv(result,path,execution=None):
     context = execution or ExecutionContext()
-    path = validate_campaign_destination(path, result.folder, '.csv')
+    path = validate_campaign_destination(path, result.folder, '.csv') if result.folder is not None else Path(path)
     with atomic_binary_file(path,before_commit=context.checkpoint) as handle:
         text = io.TextIOWrapper(handle,encoding='utf-8',newline='')
         try:
@@ -407,13 +448,17 @@ def campaign_trajectory(result,points=256):
         return counts,np.ldexp(cumulative[counts-1],exponent)
 
 
-def store_campaign(project,result,*,execution=None,tool=None):
+def store_campaign(project,result,*,parents=(),execution=None,tool=None):
     """Archive the report and completed replica summaries in the project."""
     context = execution or ExecutionContext()
     with context.reserve(96*len(result.replicas)*len(result.spec.scenarios)):
         rows = [list(row) for row in result.replicas]
         payload = {**result.report,'replicate_summaries':rows,'replicate_sha256':settings_digest(rows)}
+        if result.folder is None:
+            payload.update(campaign_mode='inline',definition=result.definition)
         proof = settings_digest(['calculation',payload])
         with project.stage_records(before_commit=context.checkpoint) as stage:
+            parents=tuple(dict.fromkeys(parents))
+            proofs=tuple(stage.record_digest(key,context.checkpoint) for key in parents)
             return stage.add(payload,title='Campaña de Monte Carlo',operation='Medir incertidumbre por simulación',
-                             tool=tool,verification=(proof,(),context.checkpoint))
+                             tool=tool,parents=parents,verification=(proof,proofs,context.checkpoint))

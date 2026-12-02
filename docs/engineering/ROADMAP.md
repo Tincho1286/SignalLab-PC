@@ -116,6 +116,12 @@ La fase está cerrada. Estos objetivos guiaron el desarrollo de la base probabil
 
 **Salida estratégica.** Guardar, reproducir, automatizar, comparar y documentar un proyecto multidisciplinario con sus datos y metadatos científicos intactos. [Plan de Fase 09](TOOL_MODERNIZATION_PLAN.md#fase-09--plataforma-integrada)
 
+**Estado.** Cierre funcional e integración aprobados por el propietario el 2 de diciembre de 2026 sobre 2.7.4 Preview. Pendiente la verificación posterior al merge. [Aceptación](phase_09/ACCEPTANCE_DECISION.md) · [Calificación](phase_09/QUALIFICATION_2.7.4.md) · [Demostradores](phase_09/DEMONSTRATORS.md)
+
+### Subfase 09B · Experiencia de uso y consolidación funcional
+
+Las entregas 2.7.1 a 2.7.4 Preview incorporan el constructor visual, búsqueda por parámetros, ayuda ilustrada, recorridos por herramienta y cursores científicos. La calificación y publicación acumulativas están verificadas. La aceptación de 2.7.4 comprende esta subfase. [Expediente de 09B](phase_09/UX_09B.md) · [Calificación final](phase_09/QUALIFICATION_2.7.4.md)
+
 ## Fase 10 · SDR e ingeniería experimental
 
 Es la última fase de expansión funcional. Reutiliza comunicaciones, canales, estadística, RF, punto fijo y simulación para comparar modelos y mediciones.

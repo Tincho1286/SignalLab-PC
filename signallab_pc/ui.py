@@ -532,18 +532,8 @@ class SignalLabWindow(QMainWindow):
 
     @staticmethod
     def _plot_indices(values, budget=60000):
-        count = values.size
-        if count <= budget:
-            return np.arange(count, dtype=np.int64)
-        block = int(np.ceil(count / (budget // 6)))
-        chosen = [0,count-1]
-        for start in range(0, count, block):
-            stop = min(start + block, count)
-            segment = values[start:stop]
-            chosen.extend((start + int(np.argmin(segment.real)), start + int(np.argmax(segment.real)),
-                           start + int(np.argmin(segment.imag)), start + int(np.argmax(segment.imag)),
-                           start + int(np.argmin(abs(segment))), start + int(np.argmax(abs(segment)))))
-        return np.unique(np.asarray(chosen, dtype=np.int64))
+        from .signal_plot import plot_indices
+        return plot_indices(values,budget)
 
     def _render_plot(self):
         if self.signal is None: return
@@ -664,13 +654,14 @@ class SignalLabWindow(QMainWindow):
                 lambda result: self._operation_succeeded(result, f"Resultado {operation} · convención y escala registradas en metadatos."))
         except Exception as exc: QMessageBox.warning(self, "Operación no aplicada", str(exc))
 
-    def _run_operation(self, message, function, on_success, *, input_context=False):
+    def _run_operation(self, message, function, on_success, *, input_context=False, progress_label=None):
         if self._workers:
             QMessageBox.information(self, "Cálculo en curso", "Esperá el resultado antes de iniciar otro cálculo.")
             return
         worker = _OperationWorker(function)
         worker.on_success = on_success
         worker.label = message
+        worker.progress_label = progress_label
         worker.origin=getattr(self,'current_operation',None)
         worker.input_context = input_context
         worker.last_progress = -1
@@ -693,7 +684,8 @@ class SignalLabWindow(QMainWindow):
     def _worker_progress(self, worker, progress):
         if worker in self._workers and not worker.cancel_event.is_set() and progress != worker.last_progress:
             worker.last_progress = progress
-            self.statusBar().showMessage(f"{worker.label} {progress}%")
+            label = worker.progress_label(progress) if worker.progress_label is not None else worker.label
+            self.statusBar().showMessage(f"{label} {progress}%")
 
     @Slot(object, object)
     def _worker_finished(self, worker, result):

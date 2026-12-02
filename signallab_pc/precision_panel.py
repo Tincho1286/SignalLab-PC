@@ -3,7 +3,7 @@ from pathlib import Path
 from dataclasses import replace
 import csv
 from PySide6.QtCore import Qt,QAbstractTableModel
-from PySide6.QtWidgets import QWidget,QVBoxLayout,QHBoxLayout,QFormLayout,QScrollArea,QComboBox,QLineEdit,QLabel,QPushButton,QFileDialog,QMessageBox,QTableView,QCheckBox,QInputDialog
+from PySide6.QtWidgets import QWidget,QVBoxLayout,QHBoxLayout,QFormLayout,QScrollArea,QComboBox,QLineEdit,QLabel,QPushButton,QFileDialog,QMessageBox,QTableView,QCheckBox
 from matplotlib.figure import Figure
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg,NavigationToolbar2QT
 from .validation import show_input_error
@@ -20,7 +20,7 @@ from .filter_arithmetic import simulate,simulation_summary
 from .fixed_application import parse_rational, run_fixed, store_fixed
 from .fixed_controls import FixedControls
 from .fixed_filter import execute_filter, store_fixed_filter_sweep, sweep_accumulator
-from .fixed_filter_controls import FixedFilterControls, STRUCTURE_LABELS
+from .fixed_filter_controls import FixedFilterControls
 from .fixed_quantization import MAX_PROFILES, MAX_VECTOR_WORD_BITS, QuantizationSpec, quantify, store_quantization
 from .result_summary import Section, Summary
 
@@ -395,7 +395,7 @@ class PrecisionPanel(QWidget):
 
     def _show_fixed_filter(self,result,ids,sweep=()):
         import numpy as np
-        from .result_summary import number
+        from .result_summary import fixed_filter_summary, number
         from .signal_plot import configure_axis,plot_samples
         from .theme_tokens import COLORS as C
 
@@ -413,31 +413,7 @@ class PrecisionPanel(QWidget):
         self.export.setText('Exportar códigos y estados JSON…');self.export.setEnabled(True)
         self.embedded_export.show()
         document=self.result
-        cycle=document['cycle']
-        if cycle and cycle['nonzero_state']:
-            cycle_text=f"Ciclo confirmado de {cycle['period']} muestras a partir de una entrada nula desde n={cycle['zero_input_since']}."
-        elif cycle:
-            cycle_text='Los estados llegaron a cero con entrada nula.'
-        else:
-            cycle_text='El registro calculado no contiene una repetición de estado con entrada nula.'
-        metrics=[]
-        for name,title in [('total_error','Error total'),('arithmetic_error','Error por redondear durante la ejecución')]:
-            row=document[name]
-            metrics.append((title,f"{number(row['rms_error_over_scale'])} sobre escala {number(row['scale'])}" if row['compared'] else 'Sin referencia finita'))
-        sections=[Section('Realización',rows=[('Estructura',STRUCTURE_LABELS[result.request.structure]),
-                        ('Muestras',len(result.output.values)),('Estados',len(document['state_names'])),*metrics],
-                        paragraphs=[cycle_text]),
-                  Section('Conversión de coeficientes',paragraphs=[
-                      'La estabilidad que se informa corresponde a los polos de cada sección lineal. La repetición de estados se observa en la ejecución con los cuantizadores activos.'],
-                      rows=[(f"Sección {row['section']}",row['original_stability']+' → '+row['quantized_stability'])
-                            for row in document['linearized']['sections']])]
-        translated={'input':'Entrada','coefficient':'Coeficiente','product':'Producto','accumulator':'Acumulador',
-                    'state':'Estado','output':'Salida'}
-        affected=[row for row in document['conversions'] if row['overflows']]
-        sections.append(Section('Desbordes',rows=[
-            (f"S{row['section']} · {translated[row['boundary']]} {row['label']}".rstrip(),
-             f"{row['overflows']}"+(f" · primero en n={row['first_overflow']}" if row['first_overflow'] is not None else ' · al inicializar'))
-            for row in affected],paragraphs=[] if affected else ['Ningún desborde en el registro calculado.']))
+        summary=fixed_filter_summary(document)
         if sweep:
             rows=[]
             for run in sweep:
@@ -446,9 +422,9 @@ class PrecisionPanel(QWidget):
                 error=number(metrics['rms_error_over_scale']) if metrics['compared'] else 'Indefinido'
                 overflow=sum(row['overflows'] for row in values['conversions'] if row['boundary']=='accumulator')
                 rows.append((run.request.formats.accumulator.name,f'{overflow} desbordes de suma · RMS/S {error}'))
-            sections.append(Section('Barrido de acumuladores',rows=rows,paragraphs=[
+            summary.sections.append(Section('Barrido de acumuladores',rows=rows,paragraphs=[
                 'La figura muestra el primer formato. Todas las salidas y sus códigos quedan disponibles en Resultados.']))
-        self.report.set_readable(Summary('Realización en punto fijo',sections))
+        self.report.set_readable(summary)
         self.figure.clear();axes=self.figure.subplots(2,1,sharex=True)
         indices=result.output.axis
         stride=max(1,int(np.ceil(len(indices)/4096)));view=slice(None,None,stride)
@@ -556,26 +532,7 @@ class PrecisionPanel(QWidget):
         except Exception as exc:QMessageBox.warning(self,'No se pudo exportar',str(exc))
 
     def export_embedded_result(self):
-        from .embedded_exchange import bundle_from_calculation,export_embedded
-        formats={'Binario SignalLab (*.bin)':'.bin','Encabezado C (*.h)':'.h','Tabla CSV (*.csv)':'.csv',
-                 'Documento JSON (*.json)':'.json','Memoria hexadecimal (*.hex)':'.hex'}
-        path,chosen=QFileDialog.getSaveFileName(self,'Exportar vectores embebidos','vectores.bin',';;'.join(formats))
-        if not path:return
-        if not Path(path).suffix:path+=formats.get(chosen,'.bin')
-        suffix=Path(path).suffix.lower()
-        ordering='little'
-        if suffix in ('.bin','.h'):
-            value,accepted=QInputDialog.getItem(self,'Orden de bytes','Guardar cada palabra en',
-                                               ['Little-endian','Big-endian'],0,False)
-            if not accepted:return
-            ordering='big' if value=='Big-endian' else 'little'
-        try:
-            bundle=bundle_from_calculation(self.result,byte_order=ordering)
-            if suffix=='.hex' and len(bundle.vectors)>1:
-                name,accepted=QInputDialog.getItem(self,'Vector de memoria','Seleccioná el vector',
-                                                  [vector.name for vector in bundle.vectors],0,False)
-                if not accepted:return
-                bundle=bundle.select(name)
-            self.window._run_operation('Exportando las palabras exactas…',lambda:export_embedded(path,bundle),lambda result:None)
-        except Exception as exc:
-            QMessageBox.warning(self,'No se pudieron exportar los vectores',str(exc))
+        from .embedded_desktop import export_from_desktop
+        from .embedded_exchange import bundle_from_calculation
+        document=self.result
+        return export_from_desktop(self.window,lambda context:context.run(lambda:bundle_from_calculation(document)))

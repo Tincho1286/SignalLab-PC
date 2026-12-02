@@ -32,7 +32,11 @@ def tool_choice(key, hit=None, *, opened=False):
     entry = BY_KEY[key]
     _, area, _, symbol = AREA_BY_ID[entry['area']]
     detail = DETAILS_BY_KEY[key]
-    target = ('tool', key, hit.settings) if hit is not None and hit.settings else ('tool', key)
+    target = ('tool', key)
+    if hit is not None and hit.field:
+        target += (hit.settings, hit.field)
+    elif hit is not None and hit.settings:
+        target += (hit.settings,)
     title = hit.title if hit is not None else detail['title']
     summary = hit.summary if hit is not None else detail['summary']
     state = ' · Abierto' if opened else ''
@@ -47,6 +51,8 @@ def commands():
                'table', COLORS['blue'], 'resultados guardados señales sistemas exportar'),
         Choice(('command', 'compare'), 'Comparar resultados', 'Superponer señales o respuestas compatibles',
                'chart', COLORS['cyan'], 'comparar comparar curvas superposición'),
+        Choice(('command', 'workflow-builder'), 'Constructor de flujos', 'Encadenar operaciones y repetir cálculos',
+               'blocks', COLORS['blue'], 'flujo proyecto automatizar etapas validar'),
         Choice(('command', 'library'), 'Biblioteca', 'Ayuda, teoría y funciones de las fórmulas',
                'book', COLORS['green'], 'libro biblioteca ayuda manual teoría'),
         Choice(('command', 'home'), 'Inicio', 'Ver todas las áreas de trabajo',
@@ -121,10 +127,11 @@ class TaskSearch(QDialog):
                 yield None, Choice(('document', route), title, 'Documento abierto', symbol, COLORS['accent'])
 
     def saved_results(self, query):
+        from .project_catalog import metadata_text
         symbols = {'signal': 'wave', 'system': 'blocks', 'state_space': 'states', 'calculation': 'math'}
-        for record in reversed(self.window_owner.project.headers()):
+        for record in reversed(self.window_owner.project.headers(include_archived=False)):
             choice = Choice(('result', record['id']), record['title'], operation_label(record['operation']),
-                            symbols.get(record['kind'], 'table'), COLORS['cyan'])
+                            symbols.get(record['kind'], 'table'), COLORS['cyan'],metadata_text(record))
             score = choice.search_rank(query)
             if score is not None:
                 yield score, choice
@@ -238,7 +245,7 @@ def open_search(window, query=''):
         return
     kind, target = selection[:2]
     if kind == 'tool':
-        window.open_tool_search(tuple(target), selection[2] if len(selection) > 2 else ())
+        window.open_tool_search(tuple(target), *selection[2:])
     elif kind == 'document':
         tabs = window.documents
         index = next((i for i in range(tabs.count()) if tabs.tabData(i) == target), -1)
@@ -252,6 +259,9 @@ def open_search(window, query=''):
         window.open_cas()
     elif target == 'results':
         window.show_menu('Proyecto')
+    elif target == 'workflow-builder':
+        from .workflow_desktop import open_workflow_builder
+        open_workflow_builder(window)
     elif target == 'library':
         window.show_menu('Biblioteca')
     elif target == 'home':

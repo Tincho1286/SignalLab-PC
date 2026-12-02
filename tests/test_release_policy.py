@@ -203,6 +203,18 @@ class ReleasePolicyTests(unittest.TestCase):
                     validate_publication_files('v2.6.0',CANDIDATE,'preview',assets,gate|old)
             validate_publication_files('v2.6.0',CANDIDATE,'preview',assets,gate|{'phase':'08','version':'2.6.0'})
 
+    def test_integrated_preview_rejects_numerical_gate_even_for_the_same_sha(self):
+        with TemporaryDirectory() as directory:
+            folder = Path(directory)
+            assets = self.files(folder, '2.7.0', 'preview')
+            gate = self.gate(folder)
+            for phase, version in (('08', '2.7.0'), ('09', '2.7.1')):
+                with self.subTest(phase=phase, version=version), self.assertRaisesRegex(ValueError, 'Fase 09'):
+                    validate_publication_files('v2.7.0', CANDIDATE, 'preview', assets,
+                                               gate | {'phase': phase, 'version': version})
+            validate_publication_files('v2.7.0', CANDIDATE, 'preview', assets,
+                                       gate | {'phase': '09', 'version': '2.7.0'})
+
     def test_preview_publication_flags_never_replace_latest_or_modify_published_release(self):
         with TemporaryDirectory() as directory:
             folder = Path(directory)

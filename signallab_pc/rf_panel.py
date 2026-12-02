@@ -19,7 +19,7 @@ from .result_summary import Section, Summary, number
 from .result_toolbar import ResultActionBar, attach
 from .rf_analysis import measure
 from .rf_application import RFRequest, run_rf, store_rf
-from .rf_line import smith_grid, smith_values
+from .rf_line import smith_grid
 from .rf_storage import is_rf_data, load_network
 from .scalar_expression import constant_value
 from .theme_tokens import COLORS
@@ -322,11 +322,9 @@ class RFPanel(QWidget):
         self.figure_choice.currentIndexChanged.connect(self.draw)
         self.channel.currentIndexChanged.connect(self.draw)
         self.figure=Figure(layout='constrained')
-        self._smith=None
         self.canvas=FigureCanvasQTAgg(self.figure)
         self.canvas._signallab_explicit_plot=True
         self.canvas._signallab_plot_controls=controls
-        self.canvas.mpl_connect('button_press_event',self._mark_smith)
         graph_layout.addWidget(controls)
         graph_layout.addWidget(NavigationToolbar2QT(self.canvas,graph))
         graph_layout.addWidget(self.canvas,1)
@@ -366,7 +364,7 @@ class RFPanel(QWidget):
             self._set_input(index,Path(filename),None)
 
     def _select_project(self,index):
-        records=[row for row in self.window.project.headers('calculation')
+        records=[row for row in self.window.project.headers('calculation',include_archived=False)
                  if is_rf_data(self.window.project._records[row['id']]['data']) and 'verified_provenance' in row]
         if not records:
             self.window.statusBar().showMessage('Todavía no hay redes RF en los resultados.')
@@ -707,7 +705,6 @@ class RFPanel(QWidget):
 
     def draw(self,*_):
         self.figure.clear()
-        self._smith=None
         mode=self.figure_choice.currentData()
         self.canvas._signallab_has_plot_result=bool(mode and self.active_result)
         if mode and self.active_result:
@@ -789,6 +786,7 @@ class RFPanel(QWidget):
         if op in ('line','rlgc','match'):
             selected=data['responses'][channel or 0] if op=='match' else data
             gamma=selected.reflection if op=='match' else selected.input_reference_reflection
+            reference=selected.network.reference_ohm[:,0]
             if mode=='standing':
                 distance=np.linspace(0,selected.length_m,401)
                 voltage,_=selected.standing_waves(channel or 0,distance)
@@ -806,6 +804,7 @@ class RFPanel(QWidget):
         else:
             metrics=data if op=='analyze' else self.measurements
             i,j=channel if channel is not None else (0,0)
+            reference=result.network.reference_ohm[:,j]
             values={'complex':result.network.values[:,i,j]}
             if metrics is not None:
                 gamma=metrics.reflection[:,j]
@@ -816,18 +815,19 @@ class RFPanel(QWidget):
                 values.update(vswr=metrics.vswr[:,j],return_=metrics.return_loss_db[:,j])
                 values['return']=values.pop('return_')
         if mode in ('impedance','admittance'):
-            axis._signallab_custom_cursor=True
+            constant=bool(np.all(gamma == gamma[0]))
+            axis._signallab_plane=True
+            axis._signallab_smith=(hz,gamma,reference,constant)
             grid=smith_grid(mode)
             for collection in (grid['constant_real'],grid['constant_imaginary']):
                 for _,curve in collection:
                     axis.plot(curve.real,curve.imag,color=COLORS['muted'],lw=.6,alpha=.35)
             axis.plot(grid['real_axis'],np.zeros(len(grid['real_axis'])),color=COLORS['muted'],lw=.7,alpha=.5)
-            marker = 'o' if np.all(gamma == gamma[0]) else None
+            marker = 'o' if constant else None
             axis.plot(gamma.real,gamma.imag,marker=marker,markevery=[0],markersize=4,
                       lw=1.9,color=COLORS['blue'],zorder=4)
             axis.plot(0,0,marker='+',color=COLORS['muted'],alpha=.65)
             axis.set(xlabel='Re Γ',ylabel='Im Γ',aspect='equal',title='Carta de Smith · '+('impedancia' if mode=='impedance' else 'admitancia'))
-            self._smith=(axis,hz,gamma,None)
         elif mode=='complex':
             VisibleCurve(axis,hz,values[mode].real,label='Parte real')
             VisibleCurve(axis,hz,values[mode].imag,label='Parte imaginaria')
@@ -840,7 +840,7 @@ class RFPanel(QWidget):
                 lower=min(-120.,float(finite.min())-12) if finite.size else -120.
                 upper=max(0.,float(finite.max())+12) if finite.size else 120.
                 visible=np.where(np.isneginf(ordinate),lower,np.where(np.isposinf(ordinate),upper,ordinate))
-                VisibleCurve(axis,hz,visible,label=label)
+                VisibleCurve(axis,hz,visible,label=label,scientific_y=ordinate)
                 axis.text(.02,.04,'Los límites ±∞ se muestran en los bordes de la escala.',
                           transform=axis.transAxes,fontsize=8)
             else:
@@ -854,29 +854,3 @@ class RFPanel(QWidget):
             axis.set_ylabel(self.figure_choice.currentText())
         if mode not in ('impedance','admittance'):
             axis.set_xlabel('Frecuencia (Hz)')
-
-    def _mark_smith(self,event):
-        if self._smith is None or event.inaxes is not self._smith[0] or event.button!=1 or event.xdata is None:
-            return
-        axis,hz,gamma,previous=self._smith
-        if event.ydata is None or self.canvas.widgetlock.locked():
-            return
-        points=axis.transData.transform(np.column_stack((gamma.real,gamma.imag)))
-        click=axis.transData.transform((event.xdata,event.ydata))
-        distances=np.hypot(*(points-click).T)
-        index=int(np.argmin(distances))
-        if distances[index]>8*axis.figure.dpi/72:
-            return
-        point=gamma[index]
-        z,y=smith_values(point)
-        if previous is not None:previous.remove()
-        left=point.real>sum(axis.get_xlim())/2
-        below=point.imag>sum(axis.get_ylim())/2
-        mark=axis.annotate(f'{number(hz[index])} Hz\nz = {complex(z):.4g}\ny = {complex(y):.4g}',(point.real,point.imag),
-                           xytext=(-10 if left else 10,-10 if below else 10),textcoords='offset points',
-                           ha='right' if left else 'left',va='top' if below else 'bottom',fontsize=9,
-                           bbox={'boxstyle':'round,pad=.25','fc':COLORS['report'],'ec':COLORS['disabled']},
-                           arrowprops={'arrowstyle':'->','color':COLORS['blue']})
-        mark.set_in_layout(False)
-        self._smith=(axis,hz,gamma,mark)
-        self.canvas.draw_idle()

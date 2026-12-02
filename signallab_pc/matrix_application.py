@@ -100,9 +100,10 @@ def run_matrix(request: MatrixRequest, *, context=None):
         return MatrixExecution(study,receipt,encoded_digest('calculation',receipt,ctx.checkpoint))
 
 
-def store_matrix(project, execution: MatrixExecution, *, context=None, tool=None):
+def store_matrix(project, execution: MatrixExecution, *, context=None, tool=None, source_proofs=()):
     ctx = context if context is not None else ExecutionContext()
+    sources=dict(source_proofs)
     with project.stage_records(before_commit=ctx.checkpoint) as staged:
         return staged.add(execution.document,title='Álgebra lineal numérica',
-                          operation=execution.study.operation,tool=tool,
-                          verification=(execution.digest,(),ctx.checkpoint))
+                          operation=execution.study.operation,tool=tool,parents=sources,
+                          verification=(execution.digest,tuple(sources.values()),ctx.checkpoint))

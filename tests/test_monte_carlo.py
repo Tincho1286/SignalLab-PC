@@ -10,11 +10,12 @@ from io import StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Event
+from unittest.mock import patch
 
 import numpy as np
 
 from signallab_pc import session
-from signallab_pc.campaign_files import campaign_writer
+from signallab_pc.campaign_files import CampaignCheckpoint, campaign_writer
 from signallab_pc.execution import ExecutionContext
 from signallab_pc.jobs import OperationCancelled
 from signallab_pc.model import Signal
@@ -32,6 +33,32 @@ def event_campaign(**options):
 
 
 class MonteCarloTests(unittest.TestCase):
+    def test_resume_rejects_invalid_checkpoint_and_different_definition_before_writing(self):
+        spec = event_campaign()
+        context = ExecutionContext()
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            original, changed = root / 'original', root / 'changed'
+            for folder, recipe in ((original, spec), (changed, replace(spec, seed=spec.seed + 1))):
+                stop = Event()
+                execution = ExecutionContext(cancel=stop, progress=lambda progress: stop.set() if progress >= 50 else None)
+                with self.assertRaises(OperationCancelled):
+                    run_campaign(recipe, folder, execution)
+            first, alternate = load_campaign(original), load_campaign(changed)
+            self.assertEqual((len(first.replicas), len(alternate.replicas)), (4, 4))
+            checkpoint = CampaignCheckpoint.capture(first.fingerprint, first.replicas, context.checkpoint)
+            with self.assertRaisesRegex(ValueError, 'referencia guardada'):
+                replace(checkpoint, prefix_sha256='malformado')
+            before = {path.name: path.read_bytes() for path in changed.glob('*.json')}
+            with patch('signallab_pc.monte_carlo._draw_row') as draw:
+                with self.assertRaisesRegex(ValueError, 'otra configuración, semilla o versión'):
+                    run_campaign(alternate.spec, changed, resume_checkpoint=checkpoint)
+                draw.assert_not_called()
+            self.assertEqual({path.name: path.read_bytes() for path in changed.glob('*.json')}, before)
+            recovered = run_campaign(spec, original, resume_checkpoint=checkpoint)
+            self.assertEqual(recovered.executed, 4)
+            self.assertEqual(recovered.replicas, ((0,),) * 8)
+
     def test_native_campaign_writer_excludes_a_separate_process_and_retries(self):
         worker = '''
 from pathlib import Path

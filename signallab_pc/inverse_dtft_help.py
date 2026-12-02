@@ -9,10 +9,10 @@ def inverse_dtft_help_image():
     def text(x,y,w,h,value,color,size=14):
         p.setPen(QColor(color));p.setFont(QFont('Segoe UI',size));p.drawText(QRectF(x,y,w,h),Qt.AlignmentFlag.AlignCenter|Qt.TextFlag.TextWordWrap,value)
     def line(x,y,x2,y2,color,width=2):p.setPen(QPen(QColor(color),width));p.drawLine(QPointF(x,y),QPointF(x2,y2))
-    blue=C['accent'];green='#79c4ad';amber='#dfb374';ink=C['text'];muted=C['muted']
+    blue=C['accent'];green=C['green'];amber=C['amber'];ink=C['text'];muted=C['muted']
     text(25,12,400,55,'Azul: un período de X(ω)',blue)
     line(45,250,420,250,muted);line(233,80,233,265,muted)
-    p.fillRect(QRectF(175,125,116,125),QColor('#294456'));line(60,250,175,250,blue,3);line(175,250,175,125,blue,3);line(175,125,291,125,blue,3);line(291,125,291,250,blue,3);line(291,250,405,250,blue,3)
+    p.fillRect(QRectF(175,125,116,125),QColor(C['selected']));line(60,250,175,250,blue,3);line(175,250,175,125,blue,3);line(175,125,291,125,blue,3);line(291,125,291,250,blue,3);line(291,250,405,250,blue,3)
     for x,label in ((60,'−π'),(233,'0'),(405,'π')):line(x,245,x,255,ink);text(x-30,268,60,28,label,ink)
     text(55,313,365,65,'Inicio y paso: cubren 2π en rad/muestra',blue)
     text(430,142,100,60,'1 / 2π\n∫',amber,20)

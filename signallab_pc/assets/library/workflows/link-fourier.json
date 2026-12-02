@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "title": "Espectro y reconstrucción de un enlace de comunicaciones",
+  "inputs": ["experiment"],
+  "steps": [
+    {"id": "iq", "operation": "communications_signal", "inputs": ["experiment"], "parameters": {"role": "awgn"}},
+    {"id": "spectrum", "operation": "dft", "inputs": ["iq"],
+     "parameters": {"centered": true, "phase_reference": "sample_indices"}},
+    {"id": "restored", "operation": "idft", "inputs": ["spectrum"], "parameters": {"restore_origin": true}},
+    {"id": "check", "operation": "compare", "inputs": ["iq", "restored"], "parameters": {"alignment": "physical"}}
+  ],
+  "outputs": ["iq", "spectrum", "restored", "check"]
+}

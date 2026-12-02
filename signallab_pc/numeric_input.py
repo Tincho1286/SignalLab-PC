@@ -19,23 +19,23 @@ def field_name(widget):
         field = parent
     return 'Este campo'
 
-def real_field(widget,*,minimum=None,maximum=None,strict=False):
+def real_field(widget,*,minimum=None,maximum=None,strict=False,default=None):
     from .validation import invalid
     source=widget.text().strip().replace('π','pi').replace('−','-')
     if re.fullmatch(r'[+-]?\d+,\d+',source):source=source.replace(',','.')
     try:
-        value=real_value(source)
+        value=default if not source and default is not None else real_value(source)
     except Exception as exc:
         invalid(widget,'no se pudo interpretar el valor.','Ingresá una constante real finita: pi/4, 10^(-3), 1e-3 o 1/100. Detalle: '+str(exc))
     if minimum is not None and (value<=minimum if strict else value<minimum):invalid(widget,'valor fuera de rango.',f'Debe ser {"mayor que" if strict else "mayor o igual que"} {minimum}.')
     if maximum is not None and value>maximum:invalid(widget,'valor fuera de rango.',f'Debe ser menor o igual que {maximum}.')
     return value
 
-def integer_field(widget,*,minimum=None,maximum=None):
+def integer_field(widget,*,minimum=None,maximum=None,default=None):
     from .validation import invalid
     source=widget.text().strip().replace('π','pi').replace('−','-')
     if re.fullmatch(r'[+-]?\d+,\d+',source):source=source.replace(',','.')
-    try:value=integer_value(source)
+    try:value=default if not source and default is not None else integer_value(source)
     except (ValueError,SyntaxError,TypeError) as exc:invalid(widget,'debe ser entero, sin parte decimal.','Ingresá un entero o una expresión exacta como 2^8. Detalle: '+str(exc))
     if minimum is not None and value<minimum:invalid(widget,'valor fuera de rango.',f'Ingresá un entero mayor o igual que {minimum}.')
     if maximum is not None and value>maximum:invalid(widget,'valor fuera de rango.',f'Ingresá un entero menor o igual que {maximum}.')

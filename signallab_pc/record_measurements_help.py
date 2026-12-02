@@ -1,17 +1,18 @@
 """Colored explanation of finite-record energy, components and crossings."""
 from PySide6.QtCore import QRectF,QPointF,QLineF,Qt
 from PySide6.QtGui import QImage,QPainter,QColor,QPen,QFont,QPolygonF
+from .theme_tokens import COLORS as C
 
 
 def image():
-    canvas=QImage(1040,630,QImage.Format.Format_ARGB32);canvas.fill(QColor('#172131'));p=QPainter(canvas);p.setRenderHint(QPainter.RenderHint.Antialiasing)
-    ink='#e1e7ee';muted='#a6b2c1';blue='#91b7ff';green='#78d6c2';amber='#edc27d'
+    canvas=QImage(1040,630,QImage.Format.Format_ARGB32);canvas.fill(QColor(C['report']));p=QPainter(canvas);p.setRenderHint(QPainter.RenderHint.Antialiasing)
+    ink=C['text'];muted=C['muted'];blue=C['blue'];green=C['green'];amber=C['amber']
     def text(x,y,w,h,value,color=ink,size=14):
         p.setPen(QColor(color));p.setFont(QFont('Segoe UI',size));p.drawText(QRectF(x,y,w,h),Qt.TextFlag.TextWordWrap,value)
     def line(x,y,xx,yy,color=muted,width=2):p.setPen(QPen(QColor(color),width));p.drawLine(QLineF(x,y,xx,yy))
     text(25,16,990,42,'Medir un registro: intervalo, energía y componentes',ink,20)
     text(30,78,470,34,'1. Mismas muestras, intervalo explícito',blue,17)
-    p.fillRect(QRectF(140,130,260,128),QColor('#24394b'));line(50,235,480,235)
+    p.fillRect(QRectF(140,130,260,128),QColor(C['selected']));line(50,235,480,235)
     for k,value in enumerate((1,1,2,3,1,0)):
         x=65+k*78;y=235-value*29;line(x,235,x,y,blue,3);p.setBrush(QColor(blue));p.drawEllipse(QRectF(x-4,y-4,8,8));text(x-5,266,50,25,str(k),muted,12)
     text(35,310,455,76,'Desde n=1 hasta n=4: cuatro muestras. Ambos extremos se incluyen; no se confunde longitud con separación.',ink,14)

@@ -11,6 +11,307 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class WorkbenchResultContracts(DesktopSessionFixture):
+    def test_result_catalog_incorporates_and_resumes_a_verified_campaign(self):
+        from PySide6.QtWidgets import QFileDialog
+        from signallab_pc.monte_carlo import CAMPAIGN_MANIFEST
+        from test_project_campaign import event_spec, interrupt_campaign
+
+        window=self.window()
+        folder=self.path/'study'
+        interrupt_campaign(self,event_spec(),folder)
+        manifest=folder/CAMPAIGN_MANIFEST
+        results=next(menu.menu() for menu in window.menuBar().actions() if menu.text()=='Resultados')
+        open_action=next(action for action in results.actions() if action.text()=='Incorporar campaña…')
+        with (patch.object(QFileDialog,'getOpenFileName',return_value=(str(manifest),'')),
+              patch.object(window,'_run_view_operation',side_effect=lambda _label,work,accept:accept(work()))):
+            open_action.trigger()
+            key=window.result_browser.active_record['id']
+            self.assertIn('Campaña interrumpida',window.project_details.toPlainText())
+            window.prepare_selected_reuse()
+            resume,=window.reuse_actions
+            self.assertEqual(resume.text(),'Reanudar campaña…')
+            resume.trigger()
+        result=window.result_browser.active_record['id']
+        self.assertNotEqual(result,key)
+        self.assertIn('Se completaron todas las réplicas',window.project_details.toPlainText())
+        self.assertEqual(window.project.dependencies()[result],(key,))
+
+    def test_saved_result_uses_existing_export_action_for_scientific_report(self):
+        from PySide6.QtWidgets import QFileDialog
+
+        window=self.window()
+        key=window.project.add(Signal([1,2j],-1))
+        window.focus_result(key)
+        path=self.path/'scientific-result'
+        with (patch.object(QFileDialog,'getSaveFileName',return_value=(str(path),'Informe científico (*.html)')),
+              patch.object(window,'_run_view_operation',side_effect=lambda _label,work,accept:accept(work()))):
+            window.export_selection_button.click()
+        markup=path.with_suffix('.html').read_text(encoding='utf-8')
+        self.assertIn('data:image/png;base64,',markup)
+        self.assertIn(key,markup)
+
+    def test_catalog_search_and_archive_preserve_links_and_active_inputs(self):
+        from signallab_pc.project_picker import ProjectPicker
+
+        window=self.window()
+        source=window.project.add(Signal([2,-3,4],-1),title='Registro')
+        window.project.organize(source,group='Ensayo',tags=['Adquisición'])
+        linked=window.project.add({'calculated_data':{'record':source},'report':'Derivación'},title='Informe')
+        route=ROUTES['basic','dft']
+        window.open_tool(route)
+        input_field=window.pages[route].first
+        input_field.set_source(window.project.get(source),source,view=3)
+        window.focus_result(source)
+        browser=window.result_browser
+        window.result_search.setText('adquisicion')
+        self.assertEqual([row['id'] for row in window.visible_records],[source])
+        browser.update_organization_actions()
+        browser.archive_action.trigger()
+        self.assertEqual(window.visible_records,[])
+        self.assertEqual(input_field.recent.currentData(),source)
+        picker=ProjectPicker(window,'signal')
+        self.assertEqual(picker.records,[])
+        picker.deleteLater()
+        window.result_search.clear()
+        self.assertEqual([row['id'] for row in window.visible_records],[linked])
+        self.assertEqual(browser.link_ids,[source])
+        browser.follow_record(source)
+        self.assertEqual(browser.active_record['id'],source)
+        browser.update_organization_actions()
+        self.assertEqual(browser.archive_action.text(),'Restaurar al catálogo')
+        browser.archive_action.trigger()
+        self.assertEqual({row['id'] for row in window.visible_records},{source,linked})
+        self.assertEqual(browser.group_filter.findText('Ensayo'),2)
+
+    def test_project_workflow_opens_receipt_and_replays_from_result_actions(self):
+        import json
+        from PySide6.QtWidgets import QComboBox, QDialog, QFileDialog
+        from test_project_workflows import roundtrip
+
+        window=self.window()
+        source=window.project.add(Signal([2,-3,4],-1,metadata={'sample_rate_hz':8,'time_start_s':.25}))
+        system=window.project.add(Transfer([1],[1]))
+        file=self.path/'workflow.json'
+        file.write_text(json.dumps(roundtrip()),encoding='utf-8')
+        previous=[]
+
+        def choose(dialog):
+            select,=dialog.findChildren(QComboBox)
+            self.assertEqual(select.findData(system),-1)
+            previous.append(select.currentData())
+            select.setCurrentIndex(select.findData(source))
+            return QDialog.DialogCode.Accepted
+
+        results=next(menu.menu() for menu in window.menuBar().actions() if menu.text()=='Resultados')
+        run=next(action for action in results.actions() if action.text()=='Ejecutar flujo…')
+        with (patch.object(QFileDialog,'getOpenFileName',return_value=(str(file),'')),
+              patch.object(QDialog,'exec',choose)):
+            run.trigger()
+            self.wait_for_calculation(window)
+            first=window.result_browser.active_record['id']
+            self.assertIn('Etapas ejecutadas',window.project_details.toPlainText())
+            self.assertTrue(window.reuse_selection.isEnabled())
+            window.prepare_selected_reuse()
+            repeat,edit=window.reuse_actions
+            self.assertEqual((repeat.text(),edit.text()),('Repetir flujo…','Editar flujo…'))
+            repeat.trigger()
+            self.wait_for_calculation(window)
+        second=window.result_browser.active_record['id']
+        self.assertNotEqual(first,second)
+        self.assertEqual(previous,[None,source])
+        data=window.project.get(second)
+        comparison=data['calculated_data']['records']['error']['result_id']
+        self.assertLess(window.project.get(comparison)['metrics']['absolute_max'],1e-12)
+        copied=window.project.add(data,title='Informe de flujo copiado')
+        window.refresh_project()
+        window.result_browser.focus_record(copied)
+        window.prepare_selected_reuse()
+        self.assertTrue({'Repetir flujo…','Editar flujo…'}.isdisjoint(
+            action.text() for action in window.reuse_actions
+        ))
+
+    def test_rf_workflow_binds_a_verified_network_and_shows_the_calibration(self):
+        from PySide6.QtWidgets import QComboBox, QDialog, QFileDialog
+        from signallab_pc.communications_storage import load_experiment
+        from test_project_link_workflow import EXAMPLES, rf_input
+
+        window=self.window()
+        unrelated=window.project.add(Signal([1]))
+        network=rf_input(window.project)
+
+        def choose(dialog):
+            select,=dialog.findChildren(QComboBox)
+            self.assertGreaterEqual(select.findData(network),1)
+            self.assertEqual(select.findData(unrelated),-1)
+            select.setCurrentIndex(select.findData(network))
+            return QDialog.DialogCode.Accepted
+
+        menu=next(action.menu() for action in window.menuBar().actions() if action.text()=='Resultados')
+        action=next(item for item in menu.actions() if item.text()=='Ejecutar flujo…')
+        path=EXAMPLES/'rf-digital-link.json'
+        with (patch.object(QFileDialog,'getOpenFileName',return_value=(str(path),'')),
+              patch.object(QDialog,'exec',choose)):
+            action.trigger()
+            self.wait_for_calculation(window)
+        root=window.result_browser.active_record['id']
+        outputs=window.project.get(root)['calculated_data']['records']
+        link=load_experiment(window.project,outputs['digital']['result_id'])
+        window.focus_result(link.records['rf_calibration'])
+        summary=window.project_details.toPlainText()
+        self.assertIn('Eb/N₀ (dB)',summary)
+        self.assertIn('2000',summary)
+        self.assertEqual(window.project.dependencies()[outputs['unmatched']['result_id']],(network,))
+        self.assertEqual(window.project.dependencies()[outputs['budget']['result_id']],(outputs['combined']['result_id'],))
+
+    def test_embedded_workflow_exports_from_the_saved_result_actions(self):
+        from PySide6.QtWidgets import QComboBox, QDialog, QFileDialog
+        from signallab_pc.embedded_exchange import import_embedded
+        from test_project_embedded_workflow import DEFINITION, embedded_input
+
+        window=self.window()
+        source=embedded_input(window.project)
+        wrong=window.project.add(Signal([1,2],domain='frequency'))
+
+        def choose(dialog):
+            select,=dialog.findChildren(QComboBox)
+            self.assertEqual(select.findData(wrong),-1)
+            select.setCurrentIndex(select.findData(source))
+            return QDialog.DialogCode.Accepted
+
+        menu=next(item.menu() for item in window.menuBar().actions() if item.text()=='Resultados')
+        run=next(action for action in menu.actions() if action.text()=='Ejecutar flujo…')
+        with (patch.object(QFileDialog,'getOpenFileName',return_value=(str(DEFINITION),'')),
+              patch.object(QDialog,'exec',choose)):
+            run.trigger()
+            self.wait_for_calculation(window)
+        stored=window.project.get(window.result_browser.active_record['id'])
+        key=stored['calculated_data']['records']['codes']['result_id']
+        window.focus_result(key)
+        self.assertIn('Error total respecto del original',window.project_details.toPlainText())
+        formats=[]
+
+        def save_dialog(_owner,_title,_name,choices):
+            formats.extend(choices.split(';;'))
+            return str(self.path/'vectors'),'Tabla de palabras (*.csv)'
+
+        with patch.object(QFileDialog,'getSaveFileName',side_effect=save_dialog):
+            window.export_selection_button.click()
+            self.wait_for_calculation(window)
+        self.assertIn('Binario SignalLab (*.bin)',formats)
+        data=import_embedded(self.path/'vectors.csv')
+        self.assertEqual(data.select('output').vectors[0].codes,(2,2,1,1,1,1))
+        self.assertEqual(data.metadata['clock']['time_start_s'],.25)
+
+    def test_state_feedback_workflow_matches_python_and_headless_cli(self):
+        import json
+        import subprocess
+        import sys
+        from PySide6.QtWidgets import QComboBox, QDialog, QFileDialog
+        from signallab_pc import session
+        from signallab_pc.workflow_application import WorkflowDefinition, run_workflow, workflow_definition
+        from test_project_state_workflow import EXAMPLE, example, science_receipt, state_inputs
+
+        window=self.window()
+        bindings=state_inputs(window.project)
+        source,assigned,output=(self.path/name for name in ('base.slproj','inputs.json','cli.slproj'))
+        session.save(source,window.project,session.empty_workspace())
+        assigned.write_text(json.dumps(bindings),encoding='utf-8')
+
+        def choose(dialog):
+            selects={combo.accessibleName().removeprefix('Entrada '):combo for combo in dialog.findChildren(QComboBox)}
+            self.assertEqual(set(selects),set(bindings))
+            for label,select in selects.items():
+                self.assertGreaterEqual(select.findData(bindings[label]),1)
+                other=next(key for name,key in bindings.items() if name!=label)
+                self.assertEqual(select.findData(other),-1)
+                select.setCurrentIndex(select.findData(bindings[label]))
+            return QDialog.DialogCode.Accepted
+
+        menu=next(item.menu() for item in window.menuBar().actions() if item.text()=='Resultados')
+        run=next(action for action in menu.actions() if action.text()=='Ejecutar flujo…')
+        with (patch.object(QFileDialog,'getOpenFileName',return_value=(str(EXAMPLE),'')),
+              patch.object(QDialog,'exec',choose)):
+            run.trigger()
+            self.wait_for_calculation(window)
+        root=window.result_browser.active_record['id']
+        desktop_definition,actual_bindings=workflow_definition(window.project,root)
+        self.assertEqual(actual_bindings,bindings)
+        self.assertEqual(desktop_definition.document(),WorkflowDefinition(example()).document())
+        records=window.project.get(root)['calculated_data']['records']
+        desktop={label:records[label]['result_id'] for label in desktop_definition.outputs}
+        window.focus_result(desktop['sensitivity'])
+        self.assertIn('Sensibilidad en el actuador',window.project_details.toPlainText())
+        python_project,_=session.load(source)
+        python=run_workflow(python_project,desktop_definition,bindings)
+        prefix=("import sys; from signallab_pc.__main__ import main; status=main(sys.argv[1:]); "
+                "assert not any(m.startswith(('PySide6','PyQt')) for m in sys.modules); raise SystemExit(status)")
+        process=subprocess.run([sys.executable,'-X','utf8','-c',prefix,'project','workflow',
+                                '--session',str(source),'--definition',str(EXAMPLE),'--bindings',str(assigned),
+                                '--output',str(output)],capture_output=True,text=True,encoding='utf-8',timeout=35)
+        self.assertEqual(process.returncode,0,process.stderr)
+        cli_project,_=session.load(output)
+        cli=json.loads(process.stdout)
+        _,cli_bindings=workflow_definition(cli_project,cli['result_id'])
+        self.assertEqual(cli_bindings,bindings)
+        comparable=lambda project,outputs:json.dumps(science_receipt(project,outputs),sort_keys=True)
+        self.assertEqual(comparable(window.project,desktop),comparable(python_project,python.outputs))
+        self.assertEqual(comparable(window.project,desktop),comparable(cli_project,cli['outputs']))
+
+    def test_fourier_workflow_reuses_named_iq_record_from_a_saved_experiment(self):
+        from PySide6.QtWidgets import QComboBox, QDialog, QFileDialog
+        from signallab_pc.communications_storage import load_experiment
+        from signallab_pc.workflow_application import WorkflowDefinition, run_workflow
+        from test_project_link_workflow import EXAMPLES, example, rf_input
+
+        window=self.window()
+        network=rf_input(window.project)
+        linked=run_workflow(window.project,WorkflowDefinition(example('rf-digital-link.json')),{'network':network})
+        experiment=linked.outputs['digital']
+
+        def choose(dialog):
+            select,=dialog.findChildren(QComboBox)
+            self.assertEqual(select.findData(network),-1)
+            self.assertGreaterEqual(select.findData(experiment),1)
+            select.setCurrentIndex(select.findData(experiment))
+            return QDialog.DialogCode.Accepted
+
+        menu=next(item.menu() for item in window.menuBar().actions() if item.text()=='Resultados')
+        run=next(action for action in menu.actions() if action.text()=='Ejecutar flujo…')
+        with (patch.object(QFileDialog,'getOpenFileName',return_value=(str(EXAMPLES/'link-fourier.json'),'')),
+              patch.object(QDialog,'exec',choose)):
+            run.trigger()
+            self.wait_for_calculation(window)
+        root=window.result_browser.active_record['id']
+        records=window.project.get(root)['calculated_data']['records']
+        self.assertEqual(records['iq']['result_id'],load_experiment(window.project,experiment).records['awgn'])
+        comparison=window.project.get(records['check']['result_id'])
+        self.assertEqual(comparison['metrics']['count'],1097)
+        self.assertLess(comparison['metrics']['absolute_max'],2e-14)
+
+    def test_statistical_workflow_reports_model_and_observed_uncertainty_in_results(self):
+        from PySide6.QtWidgets import QFileDialog
+        from test_project_statistics_workflow import EXAMPLE
+
+        window=self.window()
+        menu=next(item.menu() for item in window.menuBar().actions() if item.text()=='Resultados')
+        run=next(action for action in menu.actions() if action.text()=='Ejecutar flujo…')
+        with patch.object(QFileDialog,'getOpenFileName',return_value=(str(EXAMPLE),'')):
+            run.trigger()
+            self.wait_for_calculation(window)
+        result=window.project.get(window.result_browser.active_record['id'])
+        records=result['calculated_data']['records']
+        simulated=records['simulated']['result_id']
+        window.focus_result(simulated)
+        report=window.project_details.toPlainText()
+        self.assertIn('Marginal del proceso filtrado',report)
+        self.assertIn('condicional al ajuste',report)
+        window.prepare_selected_reuse()
+        self.assertNotIn('Reanudar campaña…',[action.text() for action in window.reuse_actions])
+        window.focus_result(records['uncertainty']['result_id'])
+        report=window.project_details.toPlainText()
+        self.assertIn('Longitud de bloque',report)
+        self.assertIn('V²',report)
+
     def test_transform_documents_offer_their_own_numeric_inverse_and_context_help(self):
         from signallab_pc.tool_catalog import locate
 
@@ -48,9 +349,13 @@ class WorkbenchResultContracts(DesktopSessionFixture):
         page=window.pages[route]
         panel=page.panel
         surface=page.workspace.results
+        sections=page.workspace.input_sections
+        self.assertIsNone(sections.open_named_section('Señal de entrada'))
         for name in ('Primera etapa','Segunda etapa'):
             model=StateModel([[0]],[[1]],[[1]],[[0]],.1,name)
             panel.set_model(model,window.project.add(model))
+        self.app.processEvents()
+        self.assertIsNotNone(sections.open_named_section('Señal de entrada'))
         signal=Signal([1,2,3],metadata={'sample_rate_hz':10})
         panel.set_source(0,signal,window.project.add(signal))
         with patch.object(window,'_run_operation',side_effect=lambda _label,work,accept:accept(work())):
@@ -90,10 +395,22 @@ class WorkbenchResultContracts(DesktopSessionFixture):
         probe.read_position(axis,-0.37,0.42)
         self.assertEqual(probe.live[probe.live_key],(-0.37,0.42))
         probe.paint()
-        visible=[artist.line for artist in probe.artists if artist.get_visible()]
-        self.assertEqual(len(visible),1)
-        self.assertEqual((visible[0].get_xdata()[0],visible[0].get_ydata()[0]),(-0.37,0.42))
-        self.assertEqual(visible[0].get_markerfacecolor(),'none')
+        marker = probe.markers[probe.live_key][0]
+        self.assertTrue(marker.get_visible())
+        self.assertEqual((marker.line.get_xdata()[0],marker.line.get_ydata()[0]),(-0.37,0.42))
+        self.assertEqual(marker.line.get_markerfacecolor(),'none')
+        vertical = probe.guides[axis][0]
+        horizontal = probe.horizontal_guides[axis][0]
+        self.assertTrue(vertical.get_visible() and horizontal.get_visible())
+        self.assertEqual(tuple(vertical.line.get_xdata()),(-0.37,-0.37))
+        self.assertEqual(tuple(horizontal.line.get_ydata()),(0.42,0.42))
+        final = next(line for line in axis.lines if line.get_label() == 'K final')
+        position = (final.get_xdata()[0], final.get_ydata()[0])
+        probe.read_position(axis, *position)
+        probe.paint()
+        self.assertEqual(probe.live[probe.live_key][:2], position)
+        self.assertEqual(marker.line.get_markerfacecolor(), 'none')
+        self.assertGreater(marker.line.get_markersize(), final.get_markersize())
         probe.leave_axis(SimpleNamespace(inaxes=axis))
         self.assertEqual(probe.live,{})
         self.assertFalse(any(artist.get_visible() for artist in probe.artists))
@@ -148,7 +465,7 @@ class WorkbenchResultContracts(DesktopSessionFixture):
         key=window.publish(source,operation='Registro instrumentado')
         window.focus_result(key)
         window.prepare_selected_reuse()
-        next(action for action in window.reuse_actions if action.text().endswith('Directa · Transformada')).trigger()
+        next(action for action in window.reuse_actions if action.text().endswith('Transformada directa')).trigger()
         page=window.pages[ROUTES['basic','dft']]
         self.assertEqual(page.first.reference_id,key)
         self.assertIsNotNone(page.workspace.handoff)
@@ -166,7 +483,7 @@ class WorkbenchResultContracts(DesktopSessionFixture):
         window.focus_result(record['id'])
         window.prepare_selected_reuse()
         next(action for action in window.reuse_actions
-             if action.text().startswith('DFT / FFT') and 'Inversa' in action.text()).trigger()
+             if action.text() == 'DFT inversa').trigger()
         inverse=window.pages[ROUTES['basic','idft']]
         self.assertEqual(inverse.first.reference_id,record['id'])
         window.calculate_active()

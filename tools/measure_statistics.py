@@ -263,9 +263,8 @@ def cancel_and_recover():
 
 
 def desktop_trial():
-    from desktop_measurement import close_profile
-    from PySide6.QtCore import QDeadlineTimer, QSettings, QTimer, Qt
-    from PySide6.QtTest import QTest
+    from desktop_measurement import close_profile, measure_calculation
+    from PySide6.QtCore import QSettings
     from PySide6.QtWidgets import QApplication, QMessageBox
     from signallab_pc.workbench import WorkbenchWindow
     from signallab_pc.workspaces import ROUTES
@@ -290,23 +289,13 @@ def desktop_trial():
             panel.replicas.setText(str(replicas))
             panel.seed.setText('708')
             app.processEvents()
-            ticks = []
-            timer = QTimer()
-            timer.setTimerType(Qt.TimerType.PreciseTimer)
-            timer.setInterval(10)
-            timer.timeout.connect(lambda: ticks.append(perf_counter()))
-            start = perf_counter()
-            timer.start()
-            window.calculate_active()
-            deadline = QDeadlineTimer(45_000)
-            while window._workers and not deadline.hasExpired():
-                QTest.qWait(5)
-            end = perf_counter()
-            timer.stop()
-            assert not (window._workers or warning.called or error.called) and panel.campaign is not None
+            try:
+                start, end, ticks = measure_calculation(window)
+            finally:
+                close_profile(window)
+            assert not (warning.called or error.called) and panel.campaign is not None
             assert len(panel.campaign.replicas) == replicas and len(ticks)>1
             gaps = [b-a for a,b in zip([start,*ticks],[*ticks,end],strict=True)]
-            close_profile(window)
     return {'qt_platform': app.platformName(), 'window': [940,700], 'replicas': replicas, 'samples': samples,
             'heartbeat_period_ms': 10, 'heartbeat_count': len(ticks), 'median_gap_seconds': median(gaps),
             'maximum_gap_seconds': max(gaps), 'seconds': end-start, 'peak_rss_bytes': peak_rss(), 'passed': True}

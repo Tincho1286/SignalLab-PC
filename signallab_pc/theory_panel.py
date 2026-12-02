@@ -1,5 +1,6 @@
 """Biblioteca con conceptos, glosario y procedimientos separados."""
 import html
+import re
 from PySide6.QtCore import QTimer,QUrl,Qt
 from PySide6.QtGui import QCursor,QDesktopServices,QTextDocument
 from .visual_help import diagrams_for
@@ -7,19 +8,31 @@ from PySide6.QtWidgets import QApplication,QComboBox,QLabel,QLineEdit,QMenu,QPus
 from .library_catalog import sections as library_sections
 from .library_titles import TOPICS
 from .responsive_help import ResponsiveHelpView
+from .theme_tokens import COLORS as C
 from .tool_catalog import normalize
 from .wrapping_row import WrappingRow
 
 
 KINDS = ('', 'concept', 'tool', 'reference', 'example')
 KIND_LABELS = {'concept': 'Concepto', 'tool': 'Guía', 'reference': 'Referencia', 'example': 'Ejemplo'}
+_ARTICLE_CSS = '''
+body { margin: 12px; }
+h1 { margin: 0 0 9px 0; }
+h2 { margin: 12px 0 4px 0; }
+p { margin: 0 0 6px 0; line-height: 130%; }
+table { margin: 0 0 6px 0; }
+'''
 
 
 class TheoryPanel(QWidget):
-    def __init__(self,on_open=None,on_example=None):
-        super().__init__();self.on_example=on_example;self.sections=library_sections();self.filtered=[];self.on_open=on_open;self.selected_route=None;self.return_route=None
+    def __init__(self,on_open=None,on_example=None,on_study=None):
+        super().__init__();self.on_example=on_example;self.on_study=on_study;self.sections=library_sections();self.filtered=[];self.on_open=on_open;self.selected_route=None;self.return_route=None
+        self.selected_study=None
+        self.study_bindings=False
         self.guide_context = None
         self.operation_selection = None
+        self._theme_dirty = False
+        self.diagram_descriptions = []
         self.guide_anchors = {}
         self.search_index = [self.search_entry(section) for section in self.sections]
         self.last_query = ''
@@ -158,6 +171,24 @@ class TheoryPanel(QWidget):
     def selected_index(self):
         node=self.items.currentItem()
         return node.data(0,Qt.ItemDataRole.UserRole) if node is not None else None
+
+    def refresh_theme(self, anchor=None):
+        self._theme_dirty = True
+        if self.isVisible():
+            self._refresh_visible_theme(anchor)
+
+    def _refresh_visible_theme(self, anchor=None):
+        row = self.selected_index()
+        if row is not None:
+            anchor = self.text.reading_anchor() if anchor is None else anchor
+            self.show_section(row)
+            self.text.restore_reading_anchor(anchor)
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        if self._theme_dirty:
+            self._refresh_visible_theme()
+
     def resizeEvent(self,event):
         super().resizeEvent(event)
         if hasattr(self,'topic_toggle'):self.adapt_layout()
@@ -185,9 +216,13 @@ class TheoryPanel(QWidget):
         self.export_button.setVisible(reading and bool(self.filtered))
         self.return_button.setVisible(self.on_open is not None and self.return_route is not None)
         example = getattr(self, 'selected_example', None)
-        self.open_button.setText('Cargar datos del ejemplo' if example else 'Abrir herramienta')
-        self.open_button.setVisible(reading and self.on_open is not None and self.selected_route is not None
-                                    and (example is not None or self.selected_route != self.return_route))
+        if self.selected_study is not None:
+            self.open_button.setText('Elegir entradas y ejecutar…' if self.study_bindings else 'Ejecutar ejemplo')
+            visible = self.on_study is not None
+        else:
+            self.open_button.setText('Cargar datos del ejemplo' if example else 'Abrir herramienta')
+            visible = self.on_open is not None and self.selected_route is not None and (example is not None or self.selected_route != self.return_route)
+        self.open_button.setVisible(reading and bool(self.filtered) and visible)
 
     def filter(self, query):
         query = ' '.join(normalize(query).split())
@@ -286,9 +321,12 @@ class TheoryPanel(QWidget):
 
     def show_section(self,row):
         if row is None or not 0<=row<len(self.filtered):return
+        self._theme_dirty = False
         section = self.filtered[row]
         self.selected_article_id = section['article_id']
         self.selected_example = section.get('example')
+        self.selected_study = section.get('study')
+        self.study_bindings = section.get('study_bindings',False)
         self.selected_route = section['route']
         operations = section.get('operations', ())
         context = self.guide_context if self.selected_route == self.return_route else None
@@ -303,10 +341,10 @@ class TheoryPanel(QWidget):
         body = [f'<p>{html.escape(KIND_LABELS[section["content_kind"]] + " · " + section["topic"])}</p>',
                 '<h1>'+html.escape(section['title'])+'</h1>']
         if operation is not None:
-            body.append('<p style="color:#8ab6df"><b>'+html.escape(operation.title)+'</b></p>')
+            body.append(f'<p style="color:{C["blue"]}"><b>'+html.escape(operation.title)+'</b></p>')
             body.append('<p>'+html.escape(operation.summary)+'</p>')
         elif context is not None:
-            body.append('<p style="color:#8ab6df"><b>'+html.escape(context.label)+'</b></p>')
+            body.append(f'<p style="color:{C["blue"]}"><b>'+html.escape(context.label)+'</b></p>')
             body.append('<p>'+html.escape(context.instructions)+'</p>')
         self.contents_menu.clear()
         self.guide_anchors.clear()
@@ -325,6 +363,7 @@ class TheoryPanel(QWidget):
         featured = (operation.diagram if operation is not None else '') or (context.diagram if context is not None else '')
         if featured:
             illustrations = sorted(illustrations, key=lambda diagram: diagram[0] != featured)
+        self.diagram_descriptions = [(title, caption) for title, _, caption in illustrations]
         is_guide = section.get('field_reference', False)
         forms = section.get('forms',[])
         self.function_examples = []
@@ -351,14 +390,15 @@ class TheoryPanel(QWidget):
                 url=QUrl(f'help-diagram-{index}');self.text.document().addResource(QTextDocument.ResourceType.ImageResource,url,picture)
                 width=min(680,max(120,self.text.viewport().width()-50));height=round(picture.height()*width/picture.width())
                 add_heading(title, 'diagrams' if is_guide and index == 0 else None)
-                body.append(f'<img src="{url.toString()}" width="{width}" height="{height}"><p>'+html.escape(caption)+'</p>')
+                body.append(f'<img src="{url.toString()}" width="{width}" height="{height}">'
+                            f'<p>{html.escape(caption)} <a href="library:diagram/{index}">Ampliar esquema</a></p>')
 
         def append_fields(fields):
             if not fields:
                 return
             title = 'Qué cargar en cada campo'
             add_heading(title, 'fields')
-            body.append('<table width="100%" cellspacing="0" cellpadding="7">')
+            body.append('<table width="100%" cellspacing="0" cellpadding="5">')
             for name, meaning in fields:
                 body.append(f'<tr><td width="30%" valign="top"><b>{html.escape(name)}</b></td>'
                             f'<td valign="top">{html.escape(meaning)}</td></tr>')
@@ -370,9 +410,11 @@ class TheoryPanel(QWidget):
                        'Parámetros de entrada': 'fields'}.get(title) if is_guide else None
             add_heading(title, chapter)
             if title=='Relación matemática':
-                for line in content.splitlines():body.append(self.text._render_formula(line) or '<p>'+html.escape(line)+'</p>')
+                for line in content.splitlines():
+                    if line.strip():body.append(self.text._render_formula(line) or '<p>'+html.escape(line)+'</p>')
             else:
-                for paragraph in content.split('\n\n'):body.append('<p style="line-height:150%">'+html.escape(paragraph).replace('\n','<br>')+'</p>')
+                for paragraph in re.split(r'\n\s*\n', content.strip()):
+                    if paragraph:body.append('<p>'+html.escape(paragraph).replace('\n','<br>')+'</p>')
         if is_guide:
             from .library_fields import field_rows
             intro=blocks[:1] if operation is None else []
@@ -422,13 +464,20 @@ class TheoryPanel(QWidget):
         exported.extend(title+'\n'+text for title,text in blocks)
         exported.extend(title+'\n'+caption for title,_,caption in illustrations)
         self.text._raw='\n\n'.join(exported)
-        self.text.setHtml('<html><body style="font-family:Segoe UI;color:#dce4ef;font-size:11pt;margin:20px">'+''.join(body)+'</body></html>')
+        self.text.setHtml('<html><head><style>'+_ARTICLE_CSS+'</style></head><body>'+''.join(body)+'</body></html>')
         self.refresh_actions()
     def follow_reference(self,url):
         if url.scheme() == 'https' and url.toString() in getattr(self, 'external_references', ()):
             QDesktopServices.openUrl(url)
             return
         if url.scheme()!='library':return
+        if url.path().startswith('diagram/'):
+            index = url.path().split('/', 1)[1]
+            if index.isascii() and index.isdigit() and len(index) <= 3:
+                position = int(index)
+                if position < len(self.diagram_descriptions):
+                    self.text.show_diagram(position, *self.diagram_descriptions[position])
+            return
         if url.path().startswith('copy-formula/'):
             index = url.path().split('/',1)[1]
             if index.isascii() and index.isdigit() and int(index) < len(self.function_examples):
@@ -449,7 +498,13 @@ class TheoryPanel(QWidget):
             self.kind.setCurrentIndex(1);self.search.setText('Glosario');self.filter('Glosario')
     def open_selected(self):
         example=getattr(self,'selected_example',None)
-        if example is not None and self.on_example:self.on_example(example)
-        elif self.on_open and self.selected_route:self.on_open(self.selected_route)
+        if self.selected_study is not None and self.on_study:self.on_study(self.selected_study)
+        elif example is not None and self.on_example:self.on_example(example)
+        elif self.on_open and self.selected_route:
+            route = self.selected_route
+            if tuple(route[1:3]) == ('course_tools','fft'):
+                from .workspaces import ROUTES
+                route = ROUTES['basic','dft']
+            self.on_open(route)
     def return_to_tool(self):
         if self.on_open and self.return_route:self.on_open(self.return_route)

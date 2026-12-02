@@ -24,20 +24,26 @@ def _read_own_csv_header(reader,size):
         finally:csv.field_size_limit(previous)
 
 
-def save_json(signal: Signal, path: str | Path) -> None:
+def save_json(signal: Signal, path: str | Path, *, execution=None) -> None:
+    from .execution import ExecutionContext
+    ctx = execution if execution is not None else ExecutionContext()
     document = {
         "format": "signallab-signal", "schema_version": 1,
         "name": signal.name, "domain": signal.domain, "origin": signal.origin,
         "step": signal.step, "units": signal.units, "expression": signal.expression,
         "metadata": signal.metadata,
-        "samples": [[float(v.real), float(v.imag)] for v in signal.values],
+        "samples": [],
     }
-    write_json(path,document)
+    with ctx.reserve(160 * signal.values.size):
+        for start in range(0, signal.values.size, 4096):
+            ctx.checkpoint()
+            document['samples'].extend([float(value.real), float(value.imag)] for value in signal.values[start:start + 4096])
+        write_json(path, document, before_commit=ctx.checkpoint, checkpoint=ctx.checkpoint if execution is not None else None)
 
 
-def load_json(path: str | Path) -> Signal:
+def load_json(path: str | Path, *, checkpoint=None) -> Signal:
     from .input_files import read_json
-    return signal_from_document(read_json(path))
+    return signal_from_document(read_json(path, checkpoint=checkpoint))
 
 
 def signal_from_document(doc) -> Signal:
@@ -54,16 +60,37 @@ def signal_from_document(doc) -> Signal:
     except (TypeError,ValueError,OverflowError) as exc:raise ValueError('Definición de señal inválida: '+str(exc)) from exc
 
 
-def save_csv(signal: Signal, path: str | Path) -> None:
-    with atomic_text_file(path,newline="",encoding="utf-8-sig") as stream:
+def save_csv(signal: Signal, path: str | Path, *, execution=None) -> None:
+    from .execution import ExecutionContext
+    ctx = execution if execution is not None else ExecutionContext()
+    ctx.checkpoint()
+    with atomic_text_file(path,newline="",encoding="utf-8-sig",before_commit=ctx.checkpoint) as stream:
         writer = csv.writer(stream)
         writer.writerow(["# SignalLab CSV v1", f"name={signal.name}", f"domain={signal.domain}",
                         "origin=" + (str(signal.origin) if signal.domain == "discrete" else format(signal.origin, ".17g")), f"step={signal.step:.17g}", f"units={signal.units}", "metadata="+json.dumps(signal.metadata,ensure_ascii=False,allow_nan=False)])
         writer.writerow(["axis", "real", "imag"])
         for index,value in enumerate(signal.values):
+            if index % 4096 == 0:
+                ctx.checkpoint()
             axis=signal.origin+index if signal.domain=="discrete" else signal.origin+index*signal.step
             if not math.isfinite(axis):raise ValueError("El eje excede el rango numérico; no se modificó el archivo de destino.")
             writer.writerow([str(int(axis)) if signal.domain == "discrete" else f"{axis:.17g}", f"{value.real:.17g}", f"{value.imag:.17g}"])
+
+
+def save_signal_file(signal: Signal, path, *, execution=None):
+    """Export one signal with the writer selected by its filename."""
+    suffix = Path(path).suffix.lower()
+    if suffix == '.json':
+        return save_json(signal, path, execution=execution)
+    if suffix == '.csv':
+        return save_csv(signal, path, execution=execution)
+    if suffix == '.slbin':
+        from .scientific_storage import save_binary_signal
+        return save_binary_signal(signal, path, execution)
+    if suffix == '.npy':
+        from .numpy_exchange import save_numpy_signal
+        return save_numpy_signal(signal, path, execution)
+    raise ValueError('Usá la extensión .json, .csv, .slbin o .npy para exportar una señal.')
 
 
 def load_csv(path,*,domain='discrete',delimiter=',',skip_rows=1,axis_column=0,real_column=1,imag_column=None,decimal_comma=False,origin=0,step=1,axis_units=None):

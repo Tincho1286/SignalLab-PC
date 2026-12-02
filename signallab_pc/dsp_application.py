@@ -53,8 +53,6 @@ def calculate_idft(request: IDFTRequest, execution: ExecutionContext | None = No
     provenance = source.metadata.get('dft_provenance')
     if isinstance(provenance, dict) and isinstance(units := provenance.get('input_units'), str) and units:
         result.units = units
-    if isinstance(units := source.metadata.get('amplitude_units'), str):
-        result.metadata['amplitude_units'] = units
     spec = IDFTParameters(int(source.values.size), operations.is_centered_dft(source),
                           request.restore_origin, result.metadata['input_dft_phase_reference'])
     result.metadata['core_provenance'] = scientific_metadata('idft', spec)
@@ -143,14 +141,24 @@ class FIRParameters:
 def fir_output_count(model, mode, n):
     if not is_causal_fir(model):
         raise ValueError('La aplicación FIR requiere un filtro digital causal en coeficientes.')
-    if mode not in {'same', 'full'}:
-        raise ValueError('El modo FIR debe ser same o full.')
+    if mode not in {'same', 'full', 'valid'}:
+        raise ValueError('El modo FIR debe ser same, full o valid.')
+    if mode == 'valid':
+        if n < len(model.b):
+            raise ValueError('El modo valid requiere al menos tantas muestras como coeficientes FIR.')
+        return n - len(model.b) + 1
     return n if mode == 'same' else n + len(model.b) - 1
 
 
 def is_causal_fir(transfer):
     return (transfer.domain == 'digital' and not transfer.advance
             and transfer.sos is None and not np.any(transfer.a[1:]))
+
+
+def accepts_causal_fir(info):
+    """Screen declared transfer characteristics while planning a workflow."""
+    return (info['kind'] == 'system' and info.get('domain') == 'digital' and not info.get('advance')
+            and not info.get('sos_count') and info.get('denominator_has_feedback') is not True)
 
 
 @dataclass(frozen=True, slots=True)
@@ -177,22 +185,32 @@ def apply_fir(request: FIRRequest, execution: ExecutionContext | None = None) ->
     ctx.checkpoint(0)
     source = request.signal
     count = fir_output_count(request.transfer, request.mode, int(source.values.size))
+    work_count = max(count, int(source.values.size))
     from .signal_semantics import require_temporal
     require_temporal(source)
     if source.domain != 'discrete':
         raise ValueError('El filtro FIR requiere una secuencia discreta.')
     from .resources import ensure_working_set
-    ensure_working_set(count + len(request.transfer.b), live_arrays=8)
+    ensure_working_set(work_count + len(request.transfer.b), live_arrays=8)
     inputs = (source, request.transfer)
     expected = tuple(content_digest(value, ctx.checkpoint) for value in inputs)
 
     def filter_record():
         working = source
-        if count != source.values.size:
+        if count > source.values.size:
             working = source.copy_with(values=np.pad(source.values, (0, count - source.values.size)))
-        return request.transfer.apply(working)
+        filtered=request.transfer.apply(working)
+        if request.mode == 'valid':
+            from .system_clock import reindex_clock
+            discarded=len(request.transfer.b)-1
+            clock=reindex_clock(filtered.metadata,discarded,count)
+            metadata={key:value for key,value in filtered.metadata.items()
+                      if key not in ('sample_rate_hz','time_start_s','time_mapping')}
+            return filtered.copy_with(values=filtered.values[discarded:],origin=filtered.origin+discarded,
+                                      metadata={**metadata,**clock})
+        return filtered
 
-    result = ctx.run(filter_record,work_bytes=(count + len(request.transfer.b)) * 128)
+    result = ctx.run(filter_record,work_bytes=(work_count + len(request.transfer.b)) * 128)
     spec = FIRParameters(request.mode, len(request.transfer.b), source.origin, int(source.values.size))
     result.metadata['core_provenance'] = scientific_metadata('fir_apply', spec)
     if isinstance(units := source.metadata.get('amplitude_units'), str):

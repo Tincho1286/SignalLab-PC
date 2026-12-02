@@ -144,6 +144,28 @@ def spectrum_clock(source,metadata=None):
         key:metadata[key] for key in ('sample_rate_hz','time_start_s') if key in metadata}}
 
 
+def complex_baseband_clock(metadata,sample_rate):
+    """Retain an I/Q clock without carrying a modulation or a channel claim."""
+    if metadata.get('communications_representation')!='complex_baseband':
+        return {}
+    from .communications_data import integer,real
+    result={'communications_representation':'complex_baseband'}
+    rate=metadata.get('symbol_rate_hz')
+    stride=metadata.get('samples_per_symbol')
+    center=metadata.get('center_frequency_hz')
+    if rate is not None:
+        result['symbol_rate_hz']=rate=real(rate,'Tasa de símbolos',positive=True)
+    if stride is not None:
+        result['samples_per_symbol']=stride=integer(stride,'Muestras por símbolo',maximum=1<<53)
+    if center is not None:
+        result['center_frequency_hz']=real(center,'Frecuencia central en Hz')
+    if rate is not None and stride is not None and sample_rate is not None:
+        clock=real(sample_rate,'Frecuencia de muestreo en Hz',positive=True)
+        if not math.isclose(rate*stride,clock,rel_tol=1e-12):
+            raise ValueError('La frecuencia de muestreo no coincide con el reloj I/Q declarado.')
+    return result
+
+
 def inverse_spectrum_clock(spectrum,start,count):
     clock=spectrum.metadata.get('input_clock',{})
     if not isinstance(clock,dict):raise ValueError('El reloj de origen del espectro no es válido.')
@@ -168,7 +190,12 @@ def input_period_metadata(period,source):
     if source.domain!='discrete':raise ValueError('La entrada del filtro discreto debe ser una secuencia.')
     from .signal_semantics import require_temporal
     require_temporal(source)
-    metadata=dict(source.metadata);rate=metadata.get('sample_rate_hz')
+    return input_period_clock(period, source.metadata, source.values.size)
+
+
+def input_period_clock(period, declared, count):
+    """Apply the discrete system clock to already identified temporal metadata."""
+    metadata=dict(declared);rate=metadata.get('sample_rate_hz')
     if rate is not None:
         rate=float(rate)
         if not math.isfinite(rate) or rate<=0:raise ValueError('La entrada debe registrar una tasa de muestreo positiva y finita.')
@@ -177,7 +204,7 @@ def input_period_metadata(period,source):
         rate=1/period
         if not math.isfinite(rate):raise ValueError('La tasa 1/T excede el rango numérico disponible.')
         metadata['sample_rate_hz']=rate
-    metadata.update(reindex_clock(metadata, 0, source.values.size))
+    metadata.update(reindex_clock(metadata, 0, count))
     return metadata
 
 def signature(editor):

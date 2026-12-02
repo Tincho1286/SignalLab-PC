@@ -108,6 +108,8 @@ class _SymbolChoice(QComboBox):
         self.addItem('Ingresar etiquetas', None)
         project = self.window.project
         for row in reversed(project.headers('calculation')):
+            if row['id']!=previous and row.get('organization',{}).get('archived'):
+                continue
             payload = project.get(row['id'])
             if payload.get('format') == 'signallab-communications' and payload.get('kind') == 'symbols':
                 self.addItem(row['title'], row['id'])

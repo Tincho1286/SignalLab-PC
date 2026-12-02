@@ -115,8 +115,8 @@ class ReportView(QTextBrowser):
             else:text+=callout
         super().setHtml(paper_html(text))
         self._math_handler.prune({html.unescape(value) for value in re.findall(r'src="([^"]+)"',str(text))})
-    def refresh_theme(self,previous):
-        revision=self._report_revision;anchor=self.reading_anchor()
+    def refresh_theme(self,previous,*,anchor=None):
+        revision=self._report_revision;anchor=self.reading_anchor() if anchor is None else anchor
         for name,formula in list(self._math_resources.items()):
             value=retint_formula(formula,C['text'])
             self._math_resources[name]=value;self.document().addResource(QTextDocument.ResourceType.ImageResource,QUrl(name),QByteArray(value.svg))

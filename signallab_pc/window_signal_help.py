@@ -1,13 +1,14 @@
 """Colored finite-window illustration with inclusive integer support."""
 from PySide6.QtGui import QImage,QPainter,QColor,QPen,QFont
 from PySide6.QtCore import QRectF,QLineF,Qt
+from .theme_tokens import COLORS as C
 from scipy.signal import get_window
 
 
 def window_signal_image():
-    image=QImage(1000,520,QImage.Format.Format_ARGB32);image.fill(QColor('#172131'))
+    image=QImage(1000,520,QImage.Format.Format_ARGB32);image.fill(QColor(C['report']))
     p=QPainter(image);p.setRenderHint(QPainter.RenderHint.Antialiasing)
-    ink='#e1e7ee';muted='#a6b2c1';blue='#91b7ff';green='#78d6c2';amber='#edc27d'
+    ink=C['text'];muted=C['muted'];blue=C['blue'];green=C['green'];amber=C['amber']
     def text(x,y,w,h,s,color=ink,size=14):
         p.setPen(QColor(color));p.setFont(QFont('Segoe UI',size));p.drawText(QRectF(x,y,w,h),Qt.TextFlag.TextWordWrap,s)
     def line(x,y,xx,yy,color=muted,width=1):p.setPen(QPen(QColor(color),width));p.drawLine(QLineF(x,y,xx,yy))

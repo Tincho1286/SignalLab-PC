@@ -5,6 +5,57 @@ import os
 import sys
 import traceback
 from pathlib import Path
+from tempfile import TemporaryDirectory
+
+
+def _check_project_workflow(directory):
+    import numpy as np
+    from . import session
+    from .model import Signal
+    from .project import Project
+    from .project_reporting import build_report
+    from .workflow_application import WorkflowDefinition, run_workflow, workflow_definition
+
+    project = Project()
+    clock = {'sample_rate_hz': 32.0, 'time_start_s': .125, 'amplitude_units': 'V'}
+    signal = project.add(Signal([1, 0, 0, 0], -1, metadata=clock))
+    flow = WorkflowDefinition({'schema': 1, 'title': 'Reconstrucción de un impulso', 'inputs': ['source'],
+        'steps': [{'id': 'spectrum', 'operation': 'dft', 'inputs': ['source'], 'parameters': {}},
+                  {'id': 'restored', 'operation': 'idft', 'inputs': ['spectrum'], 'parameters': {}}],
+        'outputs': ['spectrum', 'restored']})
+    receipt = run_workflow(project, flow, {'source': signal})
+    archive = directory / 'packaged-workflow.slproj'
+    session.save(archive, project, session.empty_workspace())
+    reopened, _ = session.load(archive)
+    definition, bindings = workflow_definition(reopened, receipt.result_id)
+    replay = run_workflow(reopened, definition, bindings)
+    np.testing.assert_allclose(reopened.get(replay.outputs['spectrum']).values, [-1, -1j, 1, 1j], atol=1e-14)
+    restored = reopened.get(replay.outputs['restored'])
+    np.testing.assert_allclose(restored.values, [1, 0, 0, 0], atol=1e-14)
+    assert restored.origin == -1 and all(restored.metadata[key] == value for key, value in clock.items())
+    report = build_report(reopened, replay.result_id, figures=False)
+    assert report['root'] == replay.result_id and report['omitted_records'] == 0
+
+
+def _check_signal_exchange(directory):
+    import numpy as np
+    from .model import Signal
+    from .numpy_exchange import load_numpy_signal, save_numpy_signal
+    from .scientific_storage import load_binary_signal, save_binary_signal
+
+    signal = Signal([1 - 2j, -.25, 3j], -2, metadata={'sample_rate_hz': 8.0, 'time_start_s': .25})
+    numpy_path = directory / 'samples.npy'
+    binary_path = directory / 'samples.slbin'
+    save_numpy_signal(signal, numpy_path)
+    np.testing.assert_array_equal(np.load(numpy_path, allow_pickle=False), signal.values)
+    external = load_numpy_signal(numpy_path, domain='continuous', origin=.25, step=.125)
+    np.testing.assert_array_equal(external.values, signal.values)
+    np.testing.assert_array_equal(external.axis, [.25, .375, .5])
+    save_binary_signal(signal, binary_path)
+    restored = load_binary_signal(binary_path)
+    np.testing.assert_array_equal(restored.axis, [-2, -1, 0])
+    np.testing.assert_array_equal(restored.values, signal.values)
+    assert restored.metadata == signal.metadata
 
 
 def check_update_transport(destination):
@@ -31,8 +82,14 @@ def check_update_transport(destination):
 
 
 def run(destination):
+    with TemporaryDirectory(prefix='signallab-self-check-') as directory:
+        return _run(destination, Path(directory))
+
+
+def _run(destination, profile):
     report = {"frozen": bool(getattr(sys, "frozen", False)),
               "migration_complete": False, "checks": {}}
+    settings_format = None
     try:
         os.environ["QT_QPA_PLATFORM"] = "offscreen"
         import platform
@@ -45,7 +102,7 @@ def run(destination):
         import sympy
         import matplotlib
         from PIL import features
-        from PySide6.QtCore import qVersion
+        from PySide6.QtCore import QSettings, qVersion
         from PySide6.QtWidgets import QApplication
         from .workbench import WorkbenchWindow as ToolboxWindow
         from .workspaces import ROUTES
@@ -73,7 +130,11 @@ def run(destination):
         update_key.public_key().verify(update_key.sign(b'packaged-update-check'), b'packaged-update-check')
         report['checks']['packaged_update_verification'] = True
         app = QApplication.instance() or QApplication([])
-        window = ToolboxWindow()
+        settings_format = QSettings.defaultFormat()
+        QSettings.setDefaultFormat(QSettings.Format.IniFormat)
+        QSettings.setPath(QSettings.Format.IniFormat, QSettings.Scope.UserScope, str(profile))
+        window = ToolboxWindow(recovery_directory=profile / 'recovery')
+        window.sessions.timer.stop()
         assert window.category == 'Inicio'
         item=ROUTES['state_space','simulation']
         window.open_tool(item)
@@ -103,7 +164,6 @@ def run(destination):
         report['checks']['state_space_simulation_and_project'] = True
         report['checks']['digital_delay_transfer_roundtrip'] = True
         report['checks']['toolbox_menu_and_matplotlib'] = True
-        from tempfile import TemporaryDirectory
         from scipy.io import savemat
         from .matlab_import import MatlabFile
         from .project import Project
@@ -209,6 +269,10 @@ def run(destination):
             linear=run_matrix(MatrixRequest('solve',[[2,0],[0,3]],[2,6]))
             np.testing.assert_allclose(linear.study.arrays['solution'].ravel(),[1,2],atol=1e-12)
             report['checks']['packaged_numerical_engineering']=True
+            _check_project_workflow(Path(directory))
+            report['checks']['packaged_project_workflows']=True
+            _check_signal_exchange(Path(directory))
+            report['checks']['packaged_signal_exchange']=True
         rf_item=ROUTES['rf','network']
         window.open_tool(rf_item)
         assert window.pages[rf_item].panel.mode.findData('renormalize')>=0
@@ -238,6 +302,16 @@ def run(destination):
         window.show_tool_help(numeric_item)
         assert window.pages['menu','Biblioteca'].guide_context.operation.key=='transform-invert'
         report['checks']['packaged_numerical_help']=True
+        from .workflow_examples import HELP_ARTICLE, ROOT as study_data, definition as study_definition, sections as studies
+        window.show_workflow_help()
+        library = window.pages['menu','Biblioteca']
+        assert library.selected_article_id == HELP_ARTICLE
+        for study in studies():
+            assert bool(study_definition(study['study']).inputs) == study['study_bindings']
+            library.select_article(study['article_id'])
+            assert library.selected_study == study['study']
+        assert read_touchstone(study_data / 'rf-attenuator.s2p').nports == 2
+        report['checks']['packaged_workflow_library']=True
         probability_item = ROUTES['random', 'generate']
         window.open_tool(probability_item)
         app.processEvents()
@@ -287,5 +361,8 @@ def run(destination):
     except Exception:
         report["ok"] = False
         report["error"] = traceback.format_exc()
+    finally:
+        if settings_format is not None:
+            QSettings.setDefaultFormat(settings_format)
     Path(destination).write_text(json.dumps(report, indent=2), encoding="utf-8")
     return 0 if report["ok"] else 1

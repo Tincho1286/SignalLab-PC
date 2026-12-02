@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "title": "Reconstrucción y error de la DFT",
+  "inputs": ["original"],
+  "steps": [
+    {"id": "spectrum", "operation": "dft", "inputs": ["original"], "parameters": {"centered": true}},
+    {"id": "restored", "operation": "idft", "inputs": ["spectrum"], "parameters": {"restore_origin": true}},
+    {"id": "error", "operation": "compare", "inputs": ["original", "restored"], "parameters": {"alignment": "index"}}
+  ],
+  "outputs": ["spectrum", "restored", "error"]
+}

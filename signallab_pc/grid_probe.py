@@ -4,12 +4,20 @@ from matplotlib.image import AxesImage
 from matplotlib.collections import QuadMesh
 
 
-def _cell(edges,value):
-    if value is None or not np.isfinite(value):return None
-    ordered=edges if edges[-1]>edges[0] else -edges
-    value=value if edges[-1]>edges[0] else -value
-    if value<ordered[0] or value>ordered[-1]:return None
-    return min(int(np.searchsorted(ordered,value,side='right'))-1,len(edges)-2)
+from bisect import bisect_right
+from math import isfinite
+
+
+def _order(edges):
+    return (edges,1) if edges[-1]>edges[0] else (-edges,-1)
+
+
+def _cell(grid,value):
+    if value is None or not isfinite(value):return None
+    edges,direction=grid
+    coordinate=value*direction
+    if coordinate<edges[0] or coordinate>edges[-1]:return None
+    return min(bisect_right(edges,coordinate)-1,len(edges)-2)
 
 
 class GridTrace:
@@ -17,6 +25,10 @@ class GridTrace:
     cell_values=True
     def __init__(self,axis,artist,xedges,yedges,values,revision):
         self.axis=axis;self.artist=artist;self.xedges=xedges;self.yedges=yedges;self.values=values;self.revision=revision
+        self._xgrid,self._ygrid=_order(xedges),_order(yedges)
+        centers=getattr(artist,'_signallab_cell_centers',None)
+        self.centers=centers if centers is not None else (
+            xedges[:-1]/2+xedges[1:]/2,yedges[:-1]/2+yedges[1:]/2)
         colorbar=getattr(artist,'colorbar',None)
         self.label=colorbar.ax.get_ylabel() if colorbar is not None else ''
         if not self.label:
@@ -26,13 +38,11 @@ class GridTrace:
     def key(self):return id(self.artist)
 
     def point(self,x,y=None):
-        column=_cell(self.xedges,x);row=_cell(self.yedges,y)
+        column=_cell(self._xgrid,x);row=_cell(self._ygrid,y)
         if column is None or row is None:return None
         value=self.values[row,column]
         value=np.nan if np.ma.is_masked(value) else float(value)
-        # Half each endpoint first, avoiding overflow in their sum.
-        return (float(self.xedges[column]/2+self.xedges[column+1]/2),
-                float(self.yedges[row]/2+self.yedges[row+1]/2),value)
+        return float(self.centers[0][column]),float(self.centers[1][row]),value
 
 
 def grid_trace(axis,artist):

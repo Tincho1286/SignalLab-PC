@@ -2,9 +2,21 @@
 
 Línea base `10fe3f218de2cdf183a4cc282ebd54aed403a981`. El producto de 2.3.1 se construyó desde `1311df1`. Entre ese candidato y el cierre solo hay documentación. El inventario agrupa cálculo y contratos por responsabilidad, con los archivos de implementación en `signallab_pc`. Un panel o un adaptador CLI puede conectar varios motores. [Inventario por herramienta](TOOL_INVENTORY.md) · [Arquitectura observada](ARCHITECTURE_AS_IS.md) · [Evidencia del candidato](phase_05/CORRECTIVE_PREVIEW_2_3_1.md)
 
+## Plataforma integrada de 2.7.0 Preview
+
+| Frontera | Módulos | Recorridos calificados |
+| --- | --- | --- |
+| Definición, ejecución y comparación | `workflow_application`, `embedded_workflow`, `link_workflow`, `state_workflow`, `statistics_workflow`, `comparison_application`, `comparison_core` | Etapas con entradas, parámetros, reloj y oráculos independientes para filtrado, enlaces, control, DSP y estadística. |
+| Intercambio CAS y métodos numéricos | `cas_numerical` y sus servicios de cálculo | Funciones reales bajo hipótesis y matrices de constantes, con regreso al CAS y procedencia de la aproximación. |
+| Proyecto, informes y recuperación | `project`, `project_catalog`, `project_campaign`, `project_reporting`, `project_archive`, `campaign_files` | Organización, informes HTML y JSON, reapertura SLPROJ y reanudación desde corridas verificadas. |
+
+El expediente vincula las fronteras con las herramientas, contratos, demostradores y resultados de cobertura. [Contratos](phase_09/SCIENTIFIC_CONTRACTS.md) · [Calificación](phase_09/QUALIFICATION.md)
+
 ## Ampliación de 2.6.0 Preview
 
 El candidato `16a92bd` reutiliza `Signal`, `Transfer`, `StateModel`, `Project` y `ExecutionContext`. Las fronteras de aplicación entregan resultados reutilizables al Workbench y a la CLI en las operaciones compartidas. La suite verifica esas fronteras con el motor importado sin Qt. [Trazabilidad](phase_08/TRACEABILITY.md) · [Calificación](phase_08/QUALIFICATION.md)
+
+En Fase 09, `workflow_application` orquesta las fronteras existentes y `project_reporting` regenera informes desde el catálogo. Los adaptadores `link_workflow`, `embedded_workflow`, `state_workflow` y `statistics_workflow` conectan sus respectivos dominios. `cas_numerical` aplica condiciones al pasar de CAS a métodos numéricos. `project_campaign` vincula definiciones y puntos de control con el proyecto. [Inventario de contratos en desarrollo](phase_09/SCIENTIFIC_CONTRACTS.md)
 
 | Dominio nuevo o modernizado | Motor | Frontera compartida |
 | --- | --- | --- |

@@ -2,11 +2,11 @@
 
 ## Estado vigente
 
-**Fase 08** quedó cerrada e integrada en `main`. El merge `d347e89` incorpora 2.6.3 Preview y aprobó los controles posteriores en Windows y Linux. Stable/LTS conserva 2.0.0. [Cierre](phase_08/PHASE_08_INTEGRATION.md) · [Calificación de 2.6.3](phase_08/QUALIFICATION_2.6.3.md)
-
-La siguiente fase prevista es la Fase 09, Plataforma integrada. Su inicio requiere autorización propia. [Roadmap](ROADMAP.md#fase-09--plataforma-integrada)
+**Fase 09, incluida 09B.** El propietario aprobó el cierre funcional y autorizó integrar `develop` en `main` el 2 de diciembre de 2026. La entrega acumulativa 2.7.4 Preview corresponde al candidato `588c7ca`, calificado con 1.876 pruebas por plataforma en Windows y Linux. Consolida proyectos, experimentos y flujos reproducibles, revisa los recorridos de las herramientas y mejora el enganche y la lectura de los cursores. Está pendiente la verificación posterior a la integración. Stable/LTS conserva 2.0.0. [Expediente](phase_09/README.md) · [Calificación](phase_09/QUALIFICATION_2.7.4.md) · [Aceptación](phase_09/ACCEPTANCE_DECISION.md)
 
 ## Expedientes anteriores
+
+**Fase 08** quedó cerrada e integrada en `main`. El merge `d347e89` incorpora 2.6.3 Preview y aprobó los controles posteriores en Windows y Linux. Stable/LTS conserva 2.0.0. [Cierre](phase_08/PHASE_08_INTEGRATION.md) · [Calificación de 2.6.3](phase_08/QUALIFICATION_2.6.3.md)
 
 **Fase 07** quedó cerrada e integrada en `main`. El merge `ee64d97` incorpora 2.5.1 Preview y pasó los controles posteriores en Windows y Ubuntu. [Cierre de Fase 07](phase_07/PHASE_07_INTEGRATION.md)
 

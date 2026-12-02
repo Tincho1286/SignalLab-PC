@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "title": "Proceso gaussiano, filtrado e incertidumbre",
+  "inputs": [],
+  "steps": [
+    {"id": "observations", "operation": "random_iid", "inputs": [],
+     "parameters": {"family": "normal", "parameters": {"mean": 2, "std": 0.5}, "seed": 1776,
+                    "count": 512, "origin": -3, "rate_hz": 32, "amplitude_units": "V"}},
+    {"id": "fit", "operation": "stat_fit", "inputs": ["observations"],
+     "parameters": {"family": "normal", "estimator": "ml", "iid": true, "confidence": 0.95}},
+    {"id": "filter", "operation": "design_fir", "inputs": [],
+     "parameters": {"kind": "lowpass", "taps": 3, "f1_rad": 1.0471975511965976,
+                    "window": "boxcar", "sample_period_s": 0.03125}},
+    {"id": "filtered", "operation": "apply_fir", "inputs": ["observations", "filter"],
+     "parameters": {"mode": "valid"}},
+    {"id": "density", "operation": "psd", "inputs": ["filtered"],
+     "parameters": {"method": "periodogram", "window": "boxcar", "remove_mean": true}},
+    {"id": "simulated", "operation": "monte_carlo_fir", "inputs": ["fit", "filter", "filtered", "density"],
+     "parameters": {"seed": 7541, "metric": "variance", "samples": 64, "replicas": 64, "batch": 8}},
+    {"id": "uncertainty", "operation": "bootstrap_uncertainty", "inputs": ["filtered"],
+     "parameters": {"seed": 2459, "metric": "variance", "block_length": 12, "replicas": 48, "confidence": 0.95}}
+  ],
+  "outputs": ["observations", "fit", "filter", "filtered", "density", "simulated", "uncertainty"]
+}

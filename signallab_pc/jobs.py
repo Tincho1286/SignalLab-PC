@@ -50,6 +50,12 @@ def checkpoint(fraction=None):
     observer = getattr(_context, 'observer', None)
     if observer is not None:
         observer(fraction)
-    callback = getattr(_context, "progress", None)
-    if fraction is not None and callback is not None:
-        callback(max(0, min(100, int(fraction*100))))
+    if fraction is not None:
+        publish_progress(fraction*100)
+
+
+def publish_progress(percentage):
+    """Notify the worker with an already translated percentage."""
+    callback = getattr(_context, 'progress', None)
+    if callback is not None:
+        callback(max(0, min(100, int(percentage))))

@@ -2,11 +2,12 @@
 import math
 from PySide6.QtCore import QRectF,QPointF,QLineF,Qt
 from PySide6.QtGui import QImage,QPainter,QColor,QPen,QFont,QPolygonF
+from .theme_tokens import COLORS as C
 
 
 def image():
-    canvas=QImage(1040,650,QImage.Format.Format_ARGB32);canvas.fill(QColor('#172131'));p=QPainter(canvas);p.setRenderHint(QPainter.RenderHint.Antialiasing)
-    ink='#e1e7ee';muted='#a6b2c1';blue='#91b7ff';green='#78d6c2';amber='#edc27d'
+    canvas=QImage(1040,650,QImage.Format.Format_ARGB32);canvas.fill(QColor(C['report']));p=QPainter(canvas);p.setRenderHint(QPainter.RenderHint.Antialiasing)
+    ink=C['text'];muted=C['muted'];blue=C['blue'];green=C['green'];amber=C['amber']
     def text(x,y,w,h,value,color=ink,size=14):
         p.setPen(QColor(color));p.setFont(QFont('Segoe UI',size));p.drawText(QRectF(x,y,w,h),Qt.TextFlag.TextWordWrap,value)
     def line(x,y,xx,yy,color=muted,width=2):p.setPen(QPen(QColor(color),width));p.drawLine(QLineF(x,y,xx,yy))

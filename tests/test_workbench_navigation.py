@@ -18,6 +18,138 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class WorkbenchNavigationContracts(DesktopSessionFixture):
+    def test_operation_menus_fit_their_items_after_theme_changes(self):
+        from PySide6.QtCore import QRect
+        from PySide6.QtGui import QScreen
+        from signallab_pc import theme_presets
+        from signallab_pc.appearance import apply
+
+        window=self.window()
+        previous=theme_presets.CURRENT
+        with patch.object(QScreen,'availableGeometry',return_value=QRect(0,0,1440,900)):
+            window.resize(1200,750);window.show()
+            route=ROUTES['sampling',4]
+            window.open_tool(route);self.app.processEvents()
+            try:
+                combo=next(combo for _,combo,_ in window.variant_strip.selectors if combo.isVisible())
+                for theme in ('navy','vanta','light','pink','navy'):
+                    with self.subTest(theme=theme):
+                        apply(window,theme,persist=False);self.app.processEvents()
+                        combo.showPopup();self.app.processEvents()
+                        popup=combo.popup
+                        self.assertEqual(len(popup.actions()),combo.count())
+                        self.assertTrue(all(popup.rect().contains(popup.actionGeometry(action)) for action in popup.actions()))
+                        self.assertEqual(sum(action.isChecked() for action in popup.actions()),1)
+                        combo.hidePopup()
+                combo.showPopup();self.app.processEvents()
+                combo.popup.actions()[1].trigger()
+                self.assertNotEqual(window.current_operation,route)
+            finally:
+                apply(window,previous,persist=False)
+
+    def test_workflow_builder_opens_from_the_sidebar_and_keeps_the_same_draft(self):
+        window = self.window()
+        window.show()
+        route = ROUTES['basic', 'dft']
+        window.open_tool(route)
+        self.app.processEvents()
+        button, _ = window.navigation.buttons['workflows']
+        self.assertFalse(button.visibleRegion().isEmpty())
+        self.assertEqual(button.accessibleName(), 'Constructor de flujos')
+        button.click()
+        editor = window._workflow_builder
+        self.assertTrue(editor.isVisible())
+        self.assertEqual(window.current_operation, route)
+        editor.title.setText('Borrador de prueba')
+        editor.back_button.click()
+        self.assertFalse(editor.isVisible())
+
+        window.show_home()
+        home = window.pages[('browser',)]
+        self.app.processEvents()
+        self.assertTrue(home.flow_builder.isVisible())
+        home.flow_builder.click()
+        self.assertIs(window._workflow_builder, editor)
+        self.assertTrue(editor.isVisible())
+        self.assertEqual(editor.title.text(), 'Borrador de prueba')
+        editor.back_button.click()
+
+    def test_search_reveals_the_second_signal_without_overwriting_its_draft(self):
+        window = self.window()
+        window.show()
+        route = ROUTES['signal_product', 0]
+        window.open_tool(route)
+        page = window.pages[route]
+        panel = page.panel
+        panel.second.expression.setText('Step(n+1)-Step(n-2)')
+        self.app.processEvents()
+        self.assertIsNone(page.findChild(QWidget, 'toolFlow'))
+        window.open_tool_search(('signal_product', 0), field='Ventana o segunda señal')
+        self.assertEqual(panel.input_tabs[0].currentIndex(), 1)
+        self.assertIs(page.focusWidget(), panel.second.expression.field)
+        self.assertEqual(panel.second.expression.text(), 'Step(n+1)-Step(n-2)')
+
+    def test_sending_a_record_opens_the_table_and_keeps_editing_actions_with_it(self):
+        window = self.window()
+        window.resize(780, 560)
+        window.show()
+        source = Signal([2, -3], origin=-4, name='Registro')
+        key = window.publish(source, operation='Entrada de prueba')
+        route = ROUTES['signal_editor', 0]
+        window.send_signal(source, key, route)
+        self.app.processEvents()
+        page = window.pages[route]
+        editor = page.panel
+        self.assertTrue(page.workspace.compact)
+        self.assertIs(page.workspace.tabs.currentWidget(), page.workspace.results)
+        self.assertTrue(editor.commit_button.isVisible())
+        editor.table.item(1, 1).setText('5')
+        editor.commit_button.click()
+        result = editor.applied
+        self.assertEqual(result.values.tolist(), [2, 5])
+        self.assertEqual(result.origin, -4)
+        self.assertEqual(window.project.get(key).values.tolist(), [2, -3])
+
+    def test_short_dft_keeps_operations_and_input_sections_accessible(self):
+        from PySide6.QtCore import QRect
+        from PySide6.QtGui import QScreen
+
+        window = self.window()
+        window.show()
+        route = ROUTES['basic', 'dft']
+        with patch.object(QScreen, 'availableGeometry', return_value=QRect(0, 0, 683, 360)):
+            window._fit_to_screen()
+            window.open_tool(route)
+            self.app.processEvents()
+            page = window.pages[route]
+            selector = window.variant_strip
+            self.assertFalse(selector.short_choice.visibleRegion().isEmpty())
+            self.assertIsNone(page.findChild(QWidget, 'toolFlow'))
+            window.open_tool_search(('basic', 'dft'), field='Longitud de la DFT N (puntos)')
+            self.assertIs(page.focusWidget(), page.dft_length)
+            selector.prepare_short_menu()
+            inverse = next(action for action in selector.short_choice.menu().actions() if action.data() == ('basic', 'idft'))
+            inverse.trigger()
+            self.assertEqual(window.current_operation, ROUTES['basic', 'idft'])
+
+    def test_workflow_selectors_keep_padding_at_wide_and_compact_widths(self):
+        window = self.window()
+        window.show()
+        window.open_tool(ROUTES['basic', 'dft'])
+        selector = window.variant_strip
+        for width in (1320, 680):
+            with self.subTest(width=width):
+                window.resize(width, 680)
+                self.app.processEvents()
+                tray = selector.tray
+                inner = tray.rect().marginsRemoved(selector.flow.contentsMargins())
+                groups = ([selector.short_choice] if selector.compact else
+                          [group for group, _, _ in selector.selectors if group.isVisible()])
+                self.assertTrue(groups)
+                self.assertTrue(all(inner.contains(group.geometry()) for group in groups))
+                self.assertGreaterEqual(tray.x(), 16)
+                self.assertGreaterEqual(selector.width()-tray.geometry().right()-1, 16)
+
     def test_returning_to_tools_keeps_the_draft_without_preparing_the_workspace_again(self):
         window = self.window()
         window.show()
@@ -103,6 +235,43 @@ class WorkbenchNavigationContracts(DesktopSessionFixture):
         self.assertIn('No hay coincidencias', dialog.note.text())
         QTest.keyClick(dialog.query, Qt.Key.Key_Return)
         self.assertIsNone(dialog.selection)
+
+    def test_find_dft_length_from_search_and_reveal_existing_field(self):
+        from signallab_pc.tool_search import find_tools
+
+        window = self.window()
+        window.resize(970, 660)
+        window.show()
+        window.activateWindow()
+        self.app.processEvents()
+        for query in ('Longitud DFT', 'Cantidad de muestras DFT', 'NFFT'):
+            hit = find_tools(query)[0]
+            self.assertEqual(hit.key, ('basic', 'dft'))
+            self.assertEqual(hit.field, 'Longitud de la DFT N (puntos)')
+            window.open_tool_search(hit.key, hit.settings, hit.field)
+            self.app.processEvents()
+            page = window.pages[ROUTES[hit.key]]
+            self.assertIs(page.focusWidget(), page.dft_length)
+            self.assertTrue(page.dft_length.isVisible())
+            page.dft_length.setText('64')
+        self.assertEqual(page.dft_length.text(), '64')
+        hit = find_tools('radio de contorno')[0]
+        self.assertEqual(hit.key, ('transform_numeric', 'z'))
+        window.open_tool_search(hit.key, hit.settings, hit.field)
+        self.app.processEvents()
+        page = window.pages[ROUTES[hit.key]]
+        self.assertIs(page.focusWidget(), page.panel.radius)
+        hit = find_tools('Muestras reservadas al final')[0]
+        self.assertEqual(hit.key, ('estimation', 'adaptive'))
+        window.open_tool_search(hit.key, hit.settings)
+        panel = window.pages[ROUTES[hit.key]].panel
+        self.assertFalse(panel.advanced_options.button.isChecked())
+        panel.reserve.setText('12')
+        window.open_tool_search(hit.key, hit.settings, hit.field)
+        self.app.processEvents()
+        self.assertTrue(panel.advanced_options.button.isChecked())
+        self.assertIs(panel.focusWidget(), panel.reserve)
+        self.assertEqual(panel.reserve.text(), '12')
 
     def test_help_changes_with_input_convention_after_switching_tool_modes(self):
         window = self.window()

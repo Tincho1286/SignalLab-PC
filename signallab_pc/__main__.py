@@ -5,6 +5,9 @@ import sys
 
 def main(argv=None):
     args = sys.argv[1:] if argv is None else argv
+    if args[:1] == ['project']:
+        from .project_cli import main as project
+        return project(args[1:])
     if args[:1] == ['dft']:
         from .dft_cli import main as dft
         return dft(args[1:])

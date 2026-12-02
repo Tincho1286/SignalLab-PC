@@ -246,22 +246,27 @@ def dft(x: Signal, length: int | None = None, *, centered: bool = False,
         phase_reference: str = 'record_offset') -> Signal:
     """DFT sin normalizar, con fase según los índices o las posiciones del registro."""
     from .fourier_phase import DFT_REFERENCES, bin_frequency, dft_values
+    from .system_clock import complex_baseband_clock,spectrum_clock
 
     _discrete(x)
     if not isinstance(phase_reference, str) or phase_reference not in DFT_REFERENCES:
         raise ValueError('Elegí una referencia de fase válida para la DFT.')
     n = dft_length(x, length)
+    timing=spectrum_clock(x)
+    clock=timing['input_clock']
+    clock.update(complex_baseband_clock(x.metadata,clock.get('sample_rate_hz')))
     ensure_working_set(n, bytes_per_sample=DFT_WORK_BYTES_PER_BIN, live_arrays=1)
     use_indices = phase_reference == 'sample_indices'
     values = dft_values(x.values, n, x.origin if use_indices else 0)
     values = _finite_output(values, "La DFT")
     action = "unchanged" if n == x.values.size else ("zero padded" if n > x.values.size else "truncated at N")
     metadata = {"operation": "DFT", "input_length": int(x.values.size), "N": n,
-                "input_action": action,"input_origin":int(x.origin),
-                "input_clock":{key:x.metadata[key] for key in ('sample_rate_hz','time_start_s') if key in x.metadata},
+                "input_action": action,**timing,
                 "dft_phase_reference": phase_reference,
                 "convention": ("sum x[n] exp(-2*pi*i*k*n/N), n starts at input_origin; no forward normalization"
                                if use_indices else "sum x[m] exp(-2*pi*i*k*m/N), m is stored offset from 0; no forward normalization")}
+    if isinstance(units := x.metadata.get('amplitude_units'),str):
+        metadata['amplitude_units']=units
     if centered:
         metadata["dft_order"] = "centered"
         origin = bin_frequency(-(n//2), n)
@@ -309,6 +314,8 @@ def idft(X: Signal, *, restore_origin=False) -> Signal:
               "convention":("(1/N) sum X[k] exp(+2*pi*i*k*(input_origin+m)/N)"
                             if reference == 'sample_indices' else "(1/N) sum X[k] exp(+2*pi*i*k*m/N), m is stored output offset from 0")}
     origin=0
+    if isinstance(units := source_meta.get('amplitude_units'),str):
+        metadata['amplitude_units']=units
     if X.metadata.get('operation')=='DFT':
         if initial is not None:
             metadata['original_origin']=initial
@@ -326,6 +333,8 @@ def idft(X: Signal, *, restore_origin=False) -> Signal:
                 from .system_clock import validate_clock_resolution
                 validate_clock_resolution(t0,metadata['sample_rate_hz'],n)
                 metadata['time_mapping']='t = time_start_s + (n-origin)/sample_rate_hz'
+        from .system_clock import complex_baseband_clock
+        metadata.update(complex_baseband_clock(clock,metadata.get('sample_rate_hz')))
     return Signal(values,origin,1,'n','x_idft[n]','discrete',metadata=metadata)
 
 

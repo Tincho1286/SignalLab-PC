@@ -25,3 +25,31 @@ def require_temporal(source):
 def require_frequency_response(source):
     if source.data_kind not in {'frequency_response','frequency_values'}:
         raise ValueError('Definí H(ω) o cargá valores de una respuesta de filtro. Los espectros, densidades y líneas de Fourier describen otros resultados.')
+
+
+_DISCRETE_PLOT_OPERATIONS={'DFT','discrete_fourier_series','continuous_fourier_series','stft'}
+
+
+def is_discrete_plot(source):
+    return (source.domain=='discrete' or bool(source.metadata.get('discrete_spectrum'))
+            or source.metadata.get('operation') in _DISCRETE_PLOT_OPERATIONS)
+
+
+def comparison_traits(domain, data_kind, metadata):
+    """Meaning of the ordinates, independent of their grid or presentation."""
+    operation=metadata.get('operation')
+    phase=None
+    if operation=='DFT':
+        from .fourier_phase import dft_reference_for
+        phase=dft_reference_for(domain,metadata) or 'invalid'
+    elif operation=='DTFT':
+        phase=metadata.get('dtft_phase_reference','sample_indices')
+    density=None
+    if data_kind in ('density','cross_density'):
+        sidedness=metadata.get('sidedness')
+        density=(operation=='energy_density',metadata.get('density_units'),
+                 sidedness.split(',',1)[0] if isinstance(sidedness,str) else None)
+    harmonics=None
+    if data_kind=='harmonics':
+        harmonics=(operation,metadata.get('period_samples'),metadata.get('period_s'))
+    return (metadata.get('amplitude_units'),metadata.get('normalization'),phase,density,harmonics)

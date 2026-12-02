@@ -10,17 +10,19 @@ En los gráficos 2D, **Cursores** muestra la lectura debajo de la figura. **Tabl
 
 Usá la barra de iconos para ampliar, desplazar o guardar la figura. **Vista** reúne el historial del zoom y los ajustes de los paneles. En **Escala vertical**, **Detalle vertical** muestra variaciones pequeñas y **Ajustar rango** permite elegir los límites de un panel.
 
-1. Mové el mouse sobre una traza: A sigue el punto más cercano en su eje horizontal. En n se eligen muestras enteras. Los planos de polos y ceros utilizan coordenadas libres del mouse; las otras nubes de puntos seleccionan el punto más cercano en pantalla.
+1. Mové el mouse sobre una traza. En los ejes horizontales se usan puntos calculados, con muestras enteras en n y distancias medidas en la escala visible. En polos y ceros, Smith, lugar de raíces y nubes I/Q, el cursor se engancha sólo al acercarse a un punto visible y vuelve a la posición libre al alejarse. En el modo de inserción del editor, el clic conserva la posición del puntero.
 2. Hacé clic para fijar A. Al mover el mouse, B sigue la nueva posición.
 3. Otro clic fija B. La tabla muestra x e y de cada cursor y las diferencias **B−A**.
 4. **Seguir** o **Esc** libera ambos. Un clic después de fijar los dos empieza otro intervalo. También podés usar los botones Fijar A/B.
-5. **Copiar** lleva la tabla al portapapeles con la precisión almacenada; la vista usa diez cifras significativas y las descripciones de las celdas muestran hasta diecisiete.
+5. **Copiar** lleva la tabla al portapapeles con la precisión almacenada. La vista usa hasta doce cifras significativas y las descripciones de las celdas muestran hasta diecisiete.
 
 Los paneles con un eje compartido o explícitamente compatible se consultan juntos. En módulo, fase y retardo se ve el valor de cada traza. No se enlazan índices n con frecuencias ω ni rad/s con rad/muestra.
 
-Si un panel superpone varias curvas, **Curva · Automática** toma como referencia el punto más cercano al puntero. El menú permite fijar una curva, por ejemplo DFT, para recorrer sus bins aunque también esté dibujada la DTFT. El marcador más grande identifica la referencia y la guía vertical pasa por su coordenada. Las otras curvas se leen cerca de esa coordenada y la tabla indica dónde está cada punto. Fuera del soporte de la curva elegida, la lectura indica que no hay un punto disponible.
+Si un panel superpone varias curvas, **Curva · Automática** toma como referencia el punto más cercano al puntero. El menú permite fijar una curva, por ejemplo DFT, para recorrer sus bins aunque también esté dibujada la DTFT. La guía vertical pasa por la coordenada de referencia y se muestra un marcador por panel para cada cursor. En la tabla se conservan las lecturas de las otras curvas y la coordenada real de cada una. Fuera del soporte de la curva elegida, la lectura indica que no hay un punto disponible.
 
 Podés **arrastrar A o B** sin mover el otro cursor. En secuencias se siguen eligiendo índices enteros. Con el foco en la figura, las flechas izquierda y derecha recorren puntos de la traza activa. En el editor de polos y ceros, usá los botones o cargá una coordenada para medir sin editar raíces.
+
+En el espectrograma, el clic elige una ventana y **Mayús+clic** o **Fijar A/B** guardan una medición. En la malla 3D de H(s) o H(z), acercá el cursor a un vértice para leer las dos coordenadas complejas y la altura. Usá **Fijar A/B** para conservar el vértice al rotar la vista.
 
 En las herramientas con tabla **Valores**, seleccioná una celda y elegí **Ver en gráfico**. El rombo marca la muestra de esa serie, incluso si el dibujo se redujo para mostrar un registro largo. La marca se puede quitar por separado de los cursores A/B. En la figura, **Ver en Valores** te lleva a la fila de la lectura. Si hay varias series o varios cursores, elegí la lectura en el menú.
 
@@ -56,6 +58,14 @@ La expresión de fase corresponde al ángulo principal. Si la figura muestra fas
 
 - Se leen puntos de los datos, sin interpolar ni suponer una fórmula entre ellos. En una superposición con rejillas distintas, cada fila indica su propia frecuencia: no se presenta una igualdad de coordenadas que no exista.
 - Las vistas principales de señales mantienen acceso a sus muestras originales aunque reduzcan puntos al dibujar. Una marca puede mostrar una muestra original que no pertenecía a la selección reducida.
+
+- En polos y ceros, lugar de raíces, Smith y constelaciones, las dos guías siguen el puntero. Al acercarlo a un punto calculado, muestran sus coordenadas exactas. Al alejarlo, vuelve la lectura libre. Smith muestra la frecuencia del punto reflejado y la impedancia referida al puerto elegido.
+
+- En un diagrama de ojo, la lectura identifica la trayectoria, el índice de decisión y la muestra. Los paneles I y Q consultan la misma trayectoria cuando se fija un punto.
+
+- En un histograma, la lectura indica los bordes del intervalo y la densidad dibujada. Los resultados generados con este cálculo conservan también el recuento de cada intervalo.
+
+- En una distribución acumulada empírica, la lectura mantiene el valor del escalón entre observaciones. En curvas RF, los límites infinitos se muestran como ±∞ aunque su marca se dibuje en el borde de la escala.
 - Fase y retardo no definidos se indican como tales. Δy usa la representación dibujada: una fase principal puede saltar 2π; esa diferencia no es una derivada ni un retardo de grupo.
 - Desde la 1.8.2, los mapas rectangulares 2D permiten fijar celdas A/B. La tabla usa filas para x, y y el valor, con columnas A, B y B−A. Se leen los datos originales y el centro de la celda seleccionada, respetando ejes invertidos y celdas de distinto tamaño. Los datos enmascarados se indican como no definidos. No se adivinan valores de imágenes RGB ni de mallas curvas; las vistas 3D mantienen su navegación habitual. Los mapas se consultan sólo sobre su propio eje vertical.
 - Mientras están activos desplazamiento o zoom, se conserva esa herramienta. Los clics de edición de polos y ceros siguen destinados al diseño; allí pueden fijarse lecturas con los botones. Al agregar raíces, una cruz representa un polo y un círculo representa un cero, con su centro sobre el punto de inserción.

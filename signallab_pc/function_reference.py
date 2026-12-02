@@ -1,5 +1,8 @@
 """Referencia verificada contra engine._FUNCS y symbolic.FUNCTIONS."""
 
+from .theme_tokens import COLORS as C
+
+
 def function_sections():
     from .library_content import read_data,block_pairs
     pages=[];seen=set()
@@ -34,13 +37,13 @@ def reference_diagram(kind):
     import numpy as np
     from PySide6.QtCore import Qt,QRectF,QPointF,QLineF
     from PySide6.QtGui import QImage,QPainter,QColor,QPen,QFont,QPainterPath
-    image=QImage(900,320,QImage.Format.Format_ARGB32);image.fill(QColor('#1b2027'));p=QPainter(image);p.setRenderHint(QPainter.RenderHint.Antialiasing)
-    p.setFont(QFont('Segoe UI',13));p.setPen(QColor('#e1e7ee'))
+    image=QImage(900,320,QImage.Format.Format_ARGB32);image.fill(QColor(C['report']));p=QPainter(image);p.setRenderHint(QPainter.RenderHint.Antialiasing)
+    p.setFont(QFont('Segoe UI',13));p.setPen(QColor(C['text']))
     title={'impulse':'impulse(n): sólo n = 0 tiene amplitud 1','step':'step(n): el punto n = 0 está incluido','sinc':'sinc(t) = sin(πt)/(πt), con valor 1 en t = 0'}[kind]
     p.drawText(QRectF(35,12,830,40),Qt.AlignmentFlag.AlignLeft,title)
     def xy(x,y):return (450+85*x,225-140*y)
-    p.setPen(QPen(QColor('#778493'),1));p.drawLine(QLineF(60,225,840,225));p.drawLine(QLineF(450,65,450,270))
-    p.setPen(QPen(QColor('#8ab6df'),3));p.setBrush(QColor('#8ab6df'))
+    p.setPen(QPen(QColor(C['muted']),1));p.drawLine(QLineF(60,225,840,225));p.drawLine(QLineF(450,65,450,270))
+    p.setPen(QPen(QColor(C['blue']),3));p.setBrush(QColor(C['blue']))
     if kind=='sinc':
         path=QPainterPath()
         for i,x in enumerate(np.linspace(-4,4,401)):
@@ -51,6 +54,6 @@ def reference_diagram(kind):
     else:
         for n in range(-4,5):
             x,y=xy(n,float(n==0) if kind=='impulse' else float(n>=0));p.drawLine(QLineF(x,225,x,y));p.drawEllipse(QPointF(x,y),5,5)
-    p.setPen(QColor('#e1e7ee'))
+    p.setPen(QColor(C['text']))
     for n in range(-4,5):p.drawText(QRectF(xy(n,0)[0]-15,240,40,30),Qt.AlignmentFlag.AlignLeft,str(n))
     p.drawText(QRectF(420,75,25,25),Qt.AlignmentFlag.AlignLeft,'1');p.drawText(QRectF(780,275,70,25),Qt.AlignmentFlag.AlignLeft,'t' if kind=='sinc' else 'n');p.end();return image

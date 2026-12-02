@@ -2,11 +2,12 @@
 import math
 from PySide6.QtCore import QRectF,QPointF,QLineF,Qt
 from PySide6.QtGui import QImage,QPainter,QColor,QPen,QFont,QPolygonF
+from .theme_tokens import COLORS as C
 
 
 def image():
-    canvas=QImage(1040,640,QImage.Format.Format_ARGB32);canvas.fill(QColor('#172131'));p=QPainter(canvas);p.setRenderHint(QPainter.RenderHint.Antialiasing)
-    ink='#e1e7ee';muted='#a6b2c1';blue='#91b7ff';green='#78d6c2';amber='#edc27d'
+    canvas=QImage(1040,640,QImage.Format.Format_ARGB32);canvas.fill(QColor(C['report']));p=QPainter(canvas);p.setRenderHint(QPainter.RenderHint.Antialiasing)
+    ink=C['text'];muted=C['muted'];blue=C['blue'];green=C['green'];amber=C['amber']
     def text(x,y,w,h,value,color=ink,size=14):
         p.setPen(QColor(color));p.setFont(QFont('Segoe UI',size));p.drawText(QRectF(x,y,w,h),Qt.TextFlag.TextWordWrap,value)
     def line(x,y,xx,yy,color=muted,width=2):p.setPen(QPen(QColor(color),width));p.drawLine(QLineF(x,y,xx,yy))
@@ -20,7 +21,7 @@ def image():
     text(35,280,450,85,'Se conserva el origen y el paso. En continuo, el tramo hacia el primer cero usa la interpolación elegida: lineal o retención.',ink,14)
     text(540,70,470,36,'2. Medir un escalón desde reposo',green,17)
     def xy(t,y):return QPointF(560+t*68,237-y*100)
-    p.fillRect(QRectF(560,135,408,4),QColor('#355f58'))
+    p.fillRect(QRectF(560,135,408,4),QColor(C['green']))
     line(552,237,982,237);line(560,246,560,126)
     p.setPen(QPen(QColor(green),3));p.drawPolyline(QPolygonF([xy(k*.05,1-math.exp(-k*.05)) for k in range(121)]))
     line(560,137,968,137,amber,1);text(777,108,225,27,'Valor final del modelo',amber,12)

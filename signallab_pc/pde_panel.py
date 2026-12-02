@@ -167,6 +167,7 @@ class FieldPanel(QWidget):
         rows=np.linspace(0,len(y)-1,min(600,len(y)),dtype=int)
         colors=axis.pcolormesh(x[cols],y[rows],field.values[np.ix_(rows,cols)],shading='auto',
                               vmin=float(np.min(field.values)),vmax=float(np.max(field.values)))
+        colors._signallab_cell_centers=(x[cols],y[rows])
         self.map.figure.colorbar(colors,ax=axis,label='u')
         axis.set(xlabel='x (m)',ylabel='t (s)' if evolve else 'y (m)',xlim=(x[0],x[-1]),ylim=(y[0],y[-1]))
         if len(cols)!=len(x) or len(rows)!=len(y):
