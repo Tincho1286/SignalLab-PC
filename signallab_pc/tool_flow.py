@@ -118,7 +118,7 @@ class ToolFlow(WrappingRow):
         self.reserve_rows()
 
     def adapt(self, height):
-        compact = height < 250 and len(self.steps) > 1
+        compact = (height < 250 or self.space.window().height() < 500) and len(self.steps) > 1
         if compact != self.compact:
             self.compact = compact
             self.refresh()

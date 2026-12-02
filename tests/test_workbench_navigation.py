@@ -83,6 +83,30 @@ class WorkbenchNavigationContracts(DesktopSessionFixture):
         self.assertEqual(result.origin, -4)
         self.assertEqual(window.project.get(key).values.tolist(), [2, -3])
 
+    def test_short_dft_keeps_operations_and_input_sections_accessible(self):
+        from PySide6.QtCore import QRect
+        from PySide6.QtGui import QScreen
+
+        window = self.window()
+        window.show()
+        route = ROUTES['basic', 'dft']
+        with patch.object(QScreen, 'availableGeometry', return_value=QRect(0, 0, 683, 360)):
+            window._fit_to_screen()
+            window.open_tool(route)
+            self.app.processEvents()
+            page = window.pages[route]
+            selector = window.variant_strip
+            self.assertFalse(selector.short_choice.visibleRegion().isEmpty())
+            menu = page.workspace.input_flow.menu_button
+            self.assertFalse(menu.visibleRegion().isEmpty())
+            resolution = next(action for action in menu.menu().actions() if 'Separación' in action.text())
+            resolution.trigger()
+            self.assertIs(page.focusWidget(), page.dft_length)
+            selector.prepare_short_menu()
+            inverse = next(action for action in selector.short_choice.menu().actions() if action.data() == ('basic', 'idft'))
+            inverse.trigger()
+            self.assertEqual(window.current_operation, ROUTES['basic', 'idft'])
+
     def test_returning_to_tools_keeps_the_draft_without_preparing_the_workspace_again(self):
         window = self.window()
         window.show()

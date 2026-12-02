@@ -117,6 +117,8 @@ class WorkbenchWindow(ToolboxWindow):
         paint_window(self)
     def resizeEvent(self,event):
         super().resizeEvent(event)
+        if hasattr(self,'variant_strip'):
+            self.variant_strip.adapt_height(event.size().height())
         if hasattr(self,'studio_toolbar'):
             from .studio_shell import adapt_shell
             adapt_shell(self)

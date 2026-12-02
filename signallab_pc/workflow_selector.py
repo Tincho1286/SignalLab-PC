@@ -1,7 +1,7 @@
 """Navigate a calculation by its choices and carry compatible drafts forward."""
 
 from PySide6.QtCore import QSignalBlocker
-from PySide6.QtWidgets import QComboBox, QHBoxLayout, QLabel, QToolButton, QWidget
+from PySide6.QtWidgets import QComboBox, QHBoxLayout, QLabel, QMenu, QToolButton, QWidget
 
 from .tool_catalog import normalized_key
 from .validation import passive_fields
@@ -19,6 +19,7 @@ class WorkflowSelector(WrappingRow):
         self.memory = {}
         self.selectors = []
         self.copy_source = None
+        self.compact = False
         self.setObjectName('workflowSelector')
         self.flow.setContentsMargins(24, 0, 24, 8)
 
@@ -26,6 +27,12 @@ class WorkflowSelector(WrappingRow):
         self.copy_button.setObjectName('variantCopyButton')
         self.copy_button.setText('Usar entrada anterior')
         self.copy_button.clicked.connect(self.copy_previous_input)
+        self.short_choice = QToolButton()
+        self.short_choice.setObjectName('workflowSectionMenu')
+        self.short_choice.setAccessibleName('Cambiar operación o método')
+        self.short_choice.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        self.short_choice.setMenu(QMenu(self.short_choice))
+        self.short_choice.menu().aboutToShow.connect(self.prepare_short_menu)
         self.hide()
 
     def set_entry(self, entry, item):
@@ -42,7 +49,7 @@ class WorkflowSelector(WrappingRow):
     def build_selectors(self):
         while self.flow.count():
             widget = self.flow.takeAt(0).widget()
-            if widget is not self.copy_button:
+            if widget not in (self.copy_button, self.short_choice):
                 widget.hide()
                 widget.deleteLater()
         self.selectors.clear()
@@ -65,6 +72,7 @@ class WorkflowSelector(WrappingRow):
             combo.activated.connect(lambda _selection, column=index: self.choose_value(column))
             self.flow.addWidget(group)
             self.selectors.append((group, combo, fixed))
+        self.flow.addWidget(self.short_choice)
         self.flow.addWidget(self.copy_button)
 
     def variants(self):
@@ -91,10 +99,35 @@ class WorkflowSelector(WrappingRow):
             combo.setVisible(adjustable)
             fixed.setText(values[index])
             fixed.setVisible(not adjustable)
-            group.show()
+            group.setVisible(not self.compact)
+        title = variant_title(self.entry, self.current_key)
+        self.short_choice.setText(title)
+        self.short_choice.setToolTip('Cambiar operación o método · ' + title)
+        self.short_choice.setVisible(self.compact)
+        self.copy_button.setVisible(self.copy_source is not None and not self.compact)
         self.setVisible(len(available) > 1)
         self.flow.invalidate()
         self.reserve_rows()
+
+    def adapt_height(self, height):
+        compact = height < 500
+        if compact != self.compact:
+            self.compact = compact
+            if self.entry is not None and not self.isHidden():
+                self.refresh_choices()
+
+    def prepare_short_menu(self):
+        menu = self.short_choice.menu()
+        menu.clear()
+        for key, _ in self.variants():
+            action = menu.addAction(variant_title(self.entry,key))
+            action.setData(key)
+            action.setCheckable(True)
+            action.setChecked(key == self.current_key)
+            action.triggered.connect(lambda _checked=False, target=key: self.select(target))
+        if self.copy_source is not None:
+            menu.addSeparator()
+            menu.addAction('Usar entrada anterior', self.copy_previous_input)
 
     def choose_value(self, index):
         combo = self.selectors[index][1]
@@ -109,6 +142,9 @@ class WorkflowSelector(WrappingRow):
             self.select(key)
 
     def open_menu(self):
+        if self.short_choice.isVisible():
+            self.short_choice.showMenu()
+            return
         for _, combo, _ in self.selectors:
             if combo.isVisible():
                 combo.setFocus()
@@ -133,7 +169,7 @@ class WorkflowSelector(WrappingRow):
             elif plan.actions:
                 self.copy_source = source
                 self.copy_button.setToolTip(f'Cargar los datos de «{previous}» en esta vista.')
-                self.copy_button.show()
+                self.copy_button.setVisible(not self.compact)
                 note = 'Esta vista ya tiene sus propios datos. Podés usar la entrada anterior.'
             else:
                 note = plan.note
