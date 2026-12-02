@@ -49,7 +49,6 @@ class CasWorksheet(QWidget):
         precision_layout.addWidget(self.result_digits);precision.setDefaultWidget(precision_row);menu.addAction(precision);menu.addSeparator()
         menu.addAction('Insertar referencia rN',self.insert_reference)
         sheet=QPushButton('Opciones de hoja');menu=QMenu(sheet);sheet.setMenu(menu)
-        self.variables_button=menu.addAction('Variables y supuestos…',lambda:self.variables_dialog.show());menu.addSeparator()
         menu.addAction('Aumentar tamaño de fórmulas',lambda:self.change_math_size(2));menu.addAction('Reducir tamaño de fórmulas',lambda:self.change_math_size(-2));menu.addSeparator();self.new_button=menu.addAction('Nueva hoja…',self.new_sheet)
         self.variables_dialog=QDialog(self);self.variables_dialog.setWindowTitle('Variables y supuestos · CAS');self.variables_dialog.resize(520,250);self.variables_dialog.setMinimumSize(300,150)
         variable_layout=QVBoxLayout(self.variables_dialog);self.variables=QTreeWidget();self.variables.setColumnCount(2);self.variables.setHeaderLabels(['Nombre','Valor / definición']);self.variables.setRootIsDecorated(False);variable_layout.addWidget(self.variables)
@@ -61,9 +60,12 @@ class CasWorksheet(QWidget):
         hint=QLabel('Enter evalúa · Mayús+Enter agrega una línea · Ctrl+↑/↓ recorre entradas');hint.setObjectName('muted');hint.setWordWrap(True)
         load=QPushButton('Cargar resultado…');load.clicked.connect(self.choose_source)
         self.command_button=QPushButton('Comandos…');self.command_button.clicked.connect(self.open_commands)
+        self.variables_button=QPushButton('Variables y supuestos…');self.variables_button.clicked.connect(self.variables_dialog.show)
         self.calculate_button=QPushButton('Evaluar');self.calculate_button.setObjectName('primary');self.calculate_button.clicked.connect(self.calculate)
         controls=QWidget();left=QVBoxLayout(controls);left.setContentsMargins(0,0,0,0);left.setSpacing(12)
-        input_actions=WrappingRow();input_actions.flow.addWidget(self.command_button);input_actions.flow.addWidget(load)
+        input_actions=WrappingRow()
+        for action in (self.command_button, load, self.variables_button):
+            input_actions.flow.addWidget(action)
         left.addWidget(input_actions);left.addWidget(self.input);left.addWidget(hint);left.addWidget(self.calculate_button);left.addStretch()
         output=QWidget();right=QVBoxLayout(output);right.setContentsMargins(0,0,0,0);right.setSpacing(10)
         from .result_toolbar import ResultActionBar

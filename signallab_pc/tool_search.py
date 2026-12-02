@@ -5,6 +5,7 @@ from dataclasses import dataclass
 
 from .library_fields import field_rows
 from .tool_catalog import DETAILS_BY_KEY, ENTRIES, normalize
+from .tool_flows import TOOL_FLOWS
 from .workflow_choices import public_variants, variant_title
 
 
@@ -215,7 +216,8 @@ for _entry in ENTRIES:
         if _key in _SYSTEM_KEYS:
             _terms += _DOMAIN_TERMS
         _fields = tuple((name, tokens(name)) for name, _ in field_rows(_detail['route']))
-        _INDEX.append((_entry, _key, _detail, _search_names, _terms, _fields))
+        _sections = tuple((name, tokens(name)) for name, *_ in TOOL_FLOWS[_key][1:])
+        _INDEX.append((_entry, _key, _detail, _search_names, _terms, _fields, _sections))
 
 
 def _field_match(key, query, fields):
@@ -244,12 +246,14 @@ def find_tools(text, *, area=None):
     if not query:
         return []
     hits = []
-    for entry, key, detail, names, keywords, fields in _INDEX:
+    for entry, key, detail, names, keywords, fields, sections in _INDEX:
         if area is not None and entry['area'] != area:
             continue
         options = option_settings(key, query)
         score = rank(query, names, keywords)
         field = _field_match(key, query, fields)
+        if not field and score is None:
+            field = next((label for label, words in sections if len(query) > 1 and query == words), '')
         if field and tokens(field) == query:
             field_rank = (3, -1, 0)
             score = field_rank if score is None else min(score, field_rank)

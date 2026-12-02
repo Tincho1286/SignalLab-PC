@@ -212,8 +212,8 @@ class WorkbenchWindow(ToolboxWindow):
         self.populate_session_menu(file.addMenu('Sesiones'))
         from .result_comparison import open_comparison
         results=self.menuBar().addMenu('Resultados');results.addAction('Comparar resultados…',lambda:open_comparison(self))
-        from .workflow_desktop import open_workflow, open_workflow_builder
-        results.addAction('Constructor de flujos…',lambda:open_workflow_builder(self))
+        from .workflow_desktop import open_workflow
+        results.addAction('Constructor de flujos…',self.open_flow_builder)
         results.addAction('Ejecutar flujo…',lambda:open_workflow(self))
         results.addAction('Guía y ejemplos de flujos',self.show_workflow_help)
         from .campaign_desktop import open_campaign
@@ -346,6 +346,9 @@ class WorkbenchWindow(ToolboxWindow):
             chosen = min(candidates, key=lambda item: item[:2])[2]
             reveal_field(chosen)
             self.statusBar().showMessage(field)
+        elif (flow := getattr(workspace, 'input_flow', None)) is not None:
+            if flow.open_named_section(field) is not None:
+                self.statusBar().showMessage(field)
     def operation_changed(self,item):
         from .tool_catalog import locate,AREA_BY_ID,ENTRIES,normalized_key
         entry=locate(item)
@@ -530,6 +533,10 @@ class WorkbenchWindow(ToolboxWindow):
         self._render_tools(self.search.text());self._refresh_primary_action();page.input.setFocus()
 
     def open_station(self,index):self.open_tool(ROUTES[STATIONS[index][3][0]])
+    def open_flow_builder(self):
+        from .workflow_desktop import open_workflow_builder
+
+        open_workflow_builder(self)
     def _add_auxiliary_view(self,key,page,*,scroll=True):
         view = page
         if scroll:
@@ -681,7 +688,11 @@ class WorkbenchWindow(ToolboxWindow):
         show_record=(lambda:self.focus_result(key)) if key is not None else None
         space.show_handoff(InputHandoff(summary,origin.title if origin else '',back,show_record))
         if worksheet is None:
-            space.show_inputs()
+            if field is not None and space.results.isAncestorOf(field):
+                space.show_results()
+                self.desktop_keys.reveal(field)
+            else:
+                space.show_inputs()
             if field is not None and space.inputs.isAncestorOf(field):
                 self.desktop_keys.reveal(field.focusProxy() or field)
         self.statusBar().showMessage(summary)
@@ -792,7 +803,8 @@ class WorkbenchWindow(ToolboxWindow):
         if item[1]=='signal_product' or item[1:3]==('basic','sum'):
             self.open_tool(item);self.pages[tuple(item)].panel.domain.setCurrentIndex(0 if value.domain=='discrete' else 1)
         if item[1]=='signal_editor':
-            self.open_tool(item);panel=self.pages[tuple(item)].panel;panel.receive(value,key);return panel
+            self.open_tool(item)
+            return self.pages[tuple(item)].panel.receive(value,key)
         if item[1]=='basic' and item[2] in ('generate','measures'):
             self.open_tool(item)
             page=self.pages[tuple(item)]
@@ -816,12 +828,17 @@ class WorkbenchWindow(ToolboxWindow):
         return self.sessions.changed()
 
     def closeEvent(self,event):
+        builder = getattr(self, '_workflow_builder', None)
+        if builder is not None and not builder.confirm_replace():
+            event.ignore();return
         if not self.sessions.prepare_close():
             event.ignore();return
         if hasattr(self,'updates') and not self.updates.prepare_close():
             event.ignore();return
         super().closeEvent(event)
         if event.isAccepted():
+            if builder is not None:
+                builder.discard()
             self.sessions.finish()
             self.settings.setValue('geometry',self.saveGeometry())
             self.settings.setValue('studio/panels',self.saveState())

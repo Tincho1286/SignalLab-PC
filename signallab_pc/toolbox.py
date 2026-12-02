@@ -119,7 +119,7 @@ class LocalInput(QGroupBox):
         clear=QPushButton('Quitar');clear.setToolTip('Quitar la entrada de este formulario.');clear.clicked.connect(lambda:self.clear_source())
         for button in (inspect,clear):self.external_actions.flow.addWidget(button)
         form.addRow(self.external_actions)
-        load=QPushButton('Elegir archivo…');load.clicked.connect(self.open_file);form.addRow(load)
+        load=QPushButton('Elegir archivo…');load.clicked.connect(self.open_file);form.addRow(load);self.file_button=load
         def update(index):
             self.change_source_view(self.entry_modes.view)
             form.setRowVisible(self.expression,index==0);form.setRowVisible(self.samples,index==1);form.setRowVisible(self.paste_button,index==1)

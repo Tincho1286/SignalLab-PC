@@ -18,6 +18,71 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class WorkbenchNavigationContracts(DesktopSessionFixture):
+    def test_workflow_builder_opens_from_the_sidebar_and_keeps_the_same_draft(self):
+        window = self.window()
+        window.show()
+        route = ROUTES['basic', 'dft']
+        window.open_tool(route)
+        self.app.processEvents()
+        button, _ = window.navigation.buttons['workflows']
+        self.assertFalse(button.visibleRegion().isEmpty())
+        self.assertEqual(button.accessibleName(), 'Constructor de flujos')
+        button.click()
+        editor = window._workflow_builder
+        self.assertTrue(editor.isVisible())
+        self.assertEqual(window.current_operation, route)
+        editor.title.setText('Borrador de prueba')
+        editor.back_button.click()
+        self.assertFalse(editor.isVisible())
+
+        window.show_home()
+        home = window.pages[('browser',)]
+        self.app.processEvents()
+        self.assertTrue(home.flow_builder.isVisible())
+        home.flow_builder.click()
+        self.assertIs(window._workflow_builder, editor)
+        self.assertTrue(editor.isVisible())
+        self.assertEqual(editor.title.text(), 'Borrador de prueba')
+        editor.back_button.click()
+
+    def test_tool_steps_reveal_the_second_signal_without_overwriting_its_draft(self):
+        window = self.window()
+        window.show()
+        route = ROUTES['signal_product', 0]
+        window.open_tool(route)
+        page = window.pages[route]
+        panel = page.panel
+        panel.second.expression.setText('Step(n+1)-Step(n-2)')
+        self.app.processEvents()
+        flow = page.workspace.input_flow
+        button = next(button for button, _, _ in flow.steps if button.text() == 'Ventana o segunda señal')
+        self.assertTrue(button.isVisible())
+        button.click()
+        self.assertEqual(panel.input_tabs[0].currentIndex(), 1)
+        self.assertIs(page.focusWidget(), panel.second.expression.field)
+        self.assertEqual(panel.second.expression.text(), 'Step(n+1)-Step(n-2)')
+
+    def test_sending_a_record_opens_the_table_and_keeps_editing_actions_with_it(self):
+        window = self.window()
+        window.resize(780, 560)
+        window.show()
+        source = Signal([2, -3], origin=-4, name='Registro')
+        key = window.publish(source, operation='Entrada de prueba')
+        route = ROUTES['signal_editor', 0]
+        window.send_signal(source, key, route)
+        self.app.processEvents()
+        page = window.pages[route]
+        editor = page.panel
+        self.assertTrue(page.workspace.compact)
+        self.assertIs(page.workspace.tabs.currentWidget(), page.workspace.results)
+        self.assertTrue(editor.commit_button.isVisible())
+        editor.table.item(1, 1).setText('5')
+        editor.commit_button.click()
+        result = editor.applied
+        self.assertEqual(result.values.tolist(), [2, 5])
+        self.assertEqual(result.origin, -4)
+        self.assertEqual(window.project.get(key).values.tolist(), [2, -3])
+
     def test_returning_to_tools_keeps_the_draft_without_preparing_the_workspace_again(self):
         window = self.window()
         window.show()

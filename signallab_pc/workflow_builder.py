@@ -181,7 +181,8 @@ class WorkflowBuilder(QDialog):
         _button(actions, 'Validar', self.validate)
         self.execute = _button(actions, 'Ejecutar flujo', self.run)
         self.execute.setObjectName('primary')
-        _button(actions, 'Cerrar', self.close)
+        self.back_button = _button(actions, 'Volver al escritorio', self.hide)
+        self.back_button.setToolTip('Deja abierto el borrador durante esta sesión.')
 
         self.stages.currentRowChanged.connect(self.select_stage)
         self.tabs.currentChanged.connect(self.tab_changed)

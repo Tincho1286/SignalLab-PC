@@ -57,6 +57,27 @@ def selectors(panel):
     return sorted(by_id.values(), key=lambda row: row[0])
 
 
+def verify_steps(workspace):
+    """Open every available section and confirm it reveals the actual form control."""
+    flow = workspace.input_flow
+    from PySide6.QtWidgets import QTabWidget
+
+    tabs = [(tabs, tabs.currentIndex()) for tabs in workspace.inputs.findChildren(QTabWidget)]
+    scroll = workspace.inputs.content.verticalScrollBar()
+    offset = scroll.value()
+    steps = []
+    for button, paths, _ in flow.steps:
+        unresolved = [path for path in paths if flow.resolve(path) is None]
+        available = flow.target(paths)[0] is not None
+        field = flow.open_section(paths) if available else None
+        steps.append({'label': button.text(), 'controls': paths, 'unresolved': unresolved,
+                      'available': available, 'revealed': field is not None and field.isVisibleTo(workspace.inputs)})
+    for widget, index in reversed(tabs):
+        widget.setCurrentIndex(index)
+    scroll.setValue(offset)
+    return steps
+
+
 def review(window, application, screenshots):
     from PySide6.QtCore import Qt
     from PySide6.QtWidgets import QAbstractButton, QComboBox, QTabWidget
@@ -65,10 +86,13 @@ def review(window, application, screenshots):
     from signallab_pc.library_catalog import sections
     from signallab_pc.library_fields import field_rows
     from signallab_pc.operation_guides import field_option, panel_fields
-    from signallab_pc.tool_catalog import AREAS, ENTRIES
+    from signallab_pc.tool_catalog import AREAS, ENTRIES, DETAILS_BY_KEY
+    from signallab_pc.tool_flows import TOOL_FLOWS
     from signallab_pc.workspaces import ROUTES
 
     articles = {section['route'][1:3]: section for section in sections() if section['content_kind'] == 'tool'}
+    if set(TOOL_FLOWS) != set(DETAILS_BY_KEY):
+        raise ValueError('Cada ruta del catálogo requiere un recorrido propio.')
     counts = Counter()
     tools = []
     views = {('rf', 'network'): 'define', ('rf', 'line'): 'line', ('rf', 'link'): 'noise',
@@ -97,6 +121,15 @@ def review(window, application, screenshots):
                           'result_tabs': sorted({tab.tabText(i) for tab in result.findChildren(QTabWidget)
                                                  for i in range(tab.count())}), 'choices': [], 'guides': []}
                 counts['routes'] += 1
+                record['input_steps'] = verify_steps(workspace)
+                for step in record['input_steps']:
+                    counts['input_steps'] += 1
+                    if step['revealed']:
+                        counts['revealed_steps'] += 1
+                    if step['unresolved'] or step['available'] != step['revealed']:
+                        counts['invalid_steps'] += 1
+                if not any(step['revealed'] for step in record['input_steps']):
+                    counts['routes_without_steps'] += 1
                 if configured_guide(route, panel) is not None:
                     counts['default_contexts'] += 1
                 for name, selector in selectors(panel):
@@ -231,6 +264,8 @@ def main():
     data.update(source=before, graphics=app.platformName())
     args.output.write_text(json.dumps(data, indent=2, ensure_ascii=False) + '\n', encoding='utf-8', newline='\n')
     print(json.dumps(data['counts']), flush=True)
+    if data['counts'].get('invalid_steps') or data['counts'].get('routes_without_steps'):
+        raise SystemExit(1)
 
 
 if __name__ == '__main__':

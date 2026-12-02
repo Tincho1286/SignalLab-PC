@@ -208,6 +208,11 @@ class ToolBrowser(QScrollArea):
         self.launcher.setIcon(icon('search', COLORS['accent']))
         self.launcher.clicked.connect(window.focus_tool_search)
         introduction.addWidget(self.launcher)
+        self.flow_builder = QPushButton('Constructor de flujos…')
+        self.flow_builder.setIcon(icon('workflow', COLORS['accent']))
+        self.flow_builder.setToolTip('Armá, guardá o repetí una secuencia de cálculos.')
+        self.flow_builder.clicked.connect(window.open_flow_builder)
+        introduction.addWidget(self.flow_builder)
         self.home_search = QLineEdit()
         self.home_search.setObjectName('homeSearch')
         self.home_search.setAccessibleName('Filtrar las herramientas de esta área')
@@ -290,6 +295,7 @@ class ToolBrowser(QScrollArea):
         self.area = area
         catalog = area is None
         self.launcher.setVisible(catalog)
+        self.flow_builder.setVisible(catalog)
         self.home_search.setVisible(not catalog)
         self.title.setText('Laboratorio de señales y sistemas' if catalog else AREA_BY_ID[area][1])
         self.description.setText('Elegí un área o buscá directamente el cálculo que querés hacer.' if catalog else AREA_BY_ID[area][2])

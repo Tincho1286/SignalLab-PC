@@ -29,6 +29,7 @@ class DesktopNavigation(QScrollArea):
         layout.setSpacing(3)
         self.buttons = {}
         routes = [(None, 'Inicio', 'Ver todas las áreas de trabajo', 'home', 'Inicio')]
+        routes.append(('workflows', 'Constructor de flujos', 'Encadenar cálculos y repetirlos con otras entradas', 'workflow', 'Flujos'))
         routes += [(*area, SHORT_NAMES.get(area[0], area[1])) for area in AREAS]
         for key, title, description, symbol, short_name in routes:
             button = QToolButton()
@@ -36,11 +37,14 @@ class DesktopNavigation(QScrollArea):
             button.setText(short_name)
             button.setAccessibleName(title)
             button.setToolTip(title + ' · ' + description if key else description)
-            button.setCheckable(True)
+            button.setCheckable(key != 'workflows')
             button.setIconSize(QSize(23, 23))
             button.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
             button.setCursor(Qt.CursorShape.PointingHandCursor)
-            button.clicked.connect(lambda checked=False, area=key: window.show_area(area))
+            if key == 'workflows':
+                button.clicked.connect(window.open_flow_builder)
+            else:
+                button.clicked.connect(lambda checked=False, area=key: window.show_area(area))
             layout.addWidget(button)
             self.buttons[key] = (button, symbol)
         layout.addStretch()
@@ -54,8 +58,8 @@ class DesktopNavigation(QScrollArea):
         if getattr(self, '_button_height', None) != button_height:
             self._button_height = button_height
             style = Qt.ToolButtonStyle.ToolButtonIconOnly if compact else Qt.ToolButtonStyle.ToolButtonTextUnderIcon
-            for button, _ in self.buttons.values():
-                button.setToolButtonStyle(style)
+            for key, (button, _) in self.buttons.items():
+                button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextOnly if compact and key == 'workflows' else style)
                 button.setFixedHeight(button_height)
 
         # Leave room for the full button row even if the vertical scrollbar appears.
@@ -71,4 +75,4 @@ class DesktopNavigation(QScrollArea):
 
     def refresh_theme(self):
         for key, (button, symbol) in self.buttons.items():
-            button.setIcon(icon(symbol, AREA_COLORS[key] if key else COLORS['accent']))
+            button.setIcon(icon(symbol, AREA_COLORS.get(key, COLORS['accent'])))

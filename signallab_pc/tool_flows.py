@@ -1,0 +1,738 @@
+"""Form entry points and result captions, in the order a calculation is prepared.
+
+Each step has a short label followed by the alternative controls for its active
+input modes. These paths name existing controls so a jump uses the same draft,
+validation, and calculator as editing the form directly.
+"""
+
+TOOL_FLOWS = {
+    # Señales
+    ('basic', 'generate'): (
+        'Señal generada',
+        ('Definición', 'first'),
+        ('Ventana de dibujo', 'first.origin', 'first'),
+        ('Repetición', 'first.repeat_period'),
+    ),
+    ('window_signal', 0): (
+        'Ventana y espectro',
+        ('Tipo de ventana', 'kind'),
+        ('Longitud y malla', 'length'),
+        ('Ubicación en n', 'center'),
+    ),
+    ('signal_editor', 0): (
+        'Tabla y registro editado',
+        ('Dominio del registro', 'domain'),
+        ('Registro de partida', 'source'),
+    ),
+    ('basic', 'shift'): (
+        'Señal desplazada',
+        ('Señal x[n]', 'source'),
+        ('Desplazamiento en muestras', 'delay'),
+    ),
+    ('basic', 'reverse'): (
+        'Señal invertida en n',
+        ('Señal x[n]', 'source'),
+    ),
+    ('basic', 'scale'): (
+        'Amplitud ajustada',
+        ('Señal x[n]', 'source'),
+        ('Ganancia y nivel', 'amplitude'),
+    ),
+    ('basic', 'parity'): (
+        'Componentes par e impar',
+        ('Señal x[n]', 'source'),
+    ),
+    ('basic', 'sum'): (
+        'Suma de las señales',
+        ('Dominio', 'domain'),
+        ('Primera señal', 'first'),
+        ('Segunda señal', 'second'),
+    ),
+    ('signal_product', 0): (
+        'Producto punto a punto',
+        ('Dominio', 'domain'),
+        ('Señal a ponderar', 'first'),
+        ('Ventana o segunda señal', 'second'),
+    ),
+    ('time_transform', 0): (
+        'Transformación afín de x(t)',
+        ('Señal x(t)', 'source'),
+        ('Escala y corrimiento temporal', 'scale'),
+        ('Ganancia y nivel', 'amplitude'),
+    ),
+    ('time_transform', 1): (
+        'Señal desplazada',
+        ('Señal x(t)', 'source'),
+        ('Desplazamiento en segundos', 'delay'),
+    ),
+    ('time_transform', 2): (
+        'Señal reflejada en t',
+        ('Señal x(t)', 'source'),
+    ),
+    ('time_transform', 3): (
+        'Amplitud ajustada',
+        ('Señal x(t)', 'source'),
+        ('Ganancia y nivel', 'amplitude'),
+    ),
+    ('time_transform', 4): (
+        'Componentes par e impar',
+        ('Señal x(t)', 'source'),
+    ),
+    ('basic', 'measures'): (
+        'Mediciones del registro',
+        ('Dominio y señal', 'discrete_source', 'continuous_source'),
+        ('Intervalo de medida', 'low'),
+        ('Nivel y componente', 'level', 'component'),
+    ),
+    ('expression_measures', 'interval'): (
+        'Energía, potencia y RMS del intervalo',
+        ('Expresión', 'expression'),
+        ('Límites de integración o suma', 'lower'),
+    ),
+    ('expression_measures', 'global'): (
+        'Energía y potencia globales',
+        ('Dominio', 'domain'),
+        ('Expresión en todo el eje', 'expression'),
+    ),
+    ('expression_measures', 'periodic'): (
+        'Mediciones por período',
+        ('Expresión periódica', 'expression'),
+        ('Período fundamental', 'period'),
+    ),
+    ('basic', 'convolve'): (
+        'Convolución y aportes',
+        ('Entrada x[n]', 'first'),
+        ('Núcleo h[n]', 'second'),
+    ),
+    ('basic', 'circular'): (
+        'Convolución de un período',
+        ('Primer período', 'first'),
+        ('Segundo período', 'second'),
+    ),
+    ('dsp_extensions', 'blocks'): (
+        'Convolución por bloques',
+        ('Entrada x[n]', 'sources.0'),
+        ('Respuesta h[n]', 'kernel'),
+        ('Método y tamaño de bloque', 'method'),
+    ),
+    ('basic', 'continuous_convolve'): (
+        'Convolución de registros continuos',
+        ('Registro x(t)', 'first'),
+        ('Registro h(t)', 'second'),
+    ),
+    ('convolution_algebra', 0): (
+        'Fórmula y soporte de la convolución',
+        ('Expresión x(t)', 'left'),
+        ('Expresión h(t)', 'right'),
+        ('Soporte de las entradas', 'support'),
+    ),
+    ('correlation', 0): (
+        'Correlación por retardo',
+        ('Auto o cruzada', 'kind'),
+        ('Primer registro', 'left'),
+        ('Segundo registro', 'right'),
+        ('Modelo y normalización', 'model', 'normalization'),
+    ),
+    ('correlation', 1): (
+        'Correlación por retardo (s)',
+        ('Auto o cruzada', 'kind'),
+        ('Primer registro', 'left'),
+        ('Segundo registro', 'right'),
+        ('Modelo periódico y normalización', 'model', 'normalization'),
+    ),
+    ('correlation_algebra', 0): (
+        'Fórmula y supuestos de la correlación',
+        ('Expresión x(t)', 'left'),
+        ('Expresión y(t)', 'right'),
+        ('Modelo y período', 'model'),
+    ),
+
+    # Sistemas y filtros
+    ('system_analysis', 0): (
+        'Transferencia y respuestas del sistema',
+        ('Dominio y definición', 'definition_mode', 'domain'),
+        ('Fórmula, coeficientes o diagrama', 'transfer_formula', 'b', 'diagram_input.button'),
+        ('Intervalo de frecuencia', 'w0'),
+        ('Región de convergencia', 'roc_choice'),
+    ),
+    ('systems', 9): (
+        'Respuesta y aportes temporales',
+        ('Sistema de entrada', 'transfer_formula', 'b'),
+        ('Señal aplicada', 'stimulus'),
+        ('Horizonte temporal', 'duration'),
+    ),
+    ('interconnection', 0): (
+        'Transferencia equivalente',
+        ('Dominio y topología', 'connection'),
+        ('Sistema H₁', 'definitions.0.transfer_formula', 'definitions.0.b'),
+        ('Sistema H₂', 'definitions.1.transfer_formula', 'definitions.1.b'),
+    ),
+    ('multirate_cascade', 0): (
+        'Trayectorias de la cascada',
+        ('Etapas y conexiones', 'editors'),
+        ('Señal de entrada', 'source_picker'),
+        ('Unidades del modelo', 'rows.0.input_units'),
+    ),
+    ('state_space', 'analysis'): (
+        'Estabilidad y estructura del modelo',
+        ('Dominio y reloj', 'domain'),
+        ('Matrices del modelo', 'A'),
+    ),
+    ('state_space', 'simulation'): (
+        'Evolución de estados y salidas',
+        ('Matrices del modelo', 'A'),
+        ('Fuente de cada canal', 'inputs'),
+        ('Estado inicial', 'initial'),
+        ('Muestreo entre puntos', 'input_hold'),
+    ),
+    ('state_space', 'frequency'): (
+        'Respuesta en frecuencia MIMO',
+        ('Matrices del modelo', 'A'),
+        ('Rejilla de frecuencia', 'w0'),
+    ),
+    ('state_space', 'discretize'): (
+        'Matrices del modelo discretizado',
+        ('Modelo continuo', 'A'),
+        ('Período y método', 'step'),
+    ),
+    ('state_space', 'transfer'): (
+        'Transferencia del canal elegido',
+        ('Matrices del modelo', 'A'),
+        ('Par entrada/salida', 'input_channel'),
+    ),
+    ('course_tools', 'fir'): (
+        'FIR y cumplimiento de las bandas',
+        ('Bordes de las bandas', 'band_edges.edits.0', 'dp'),
+        ('Amplitud y tolerancias', 'amplitude_low'),
+        ('Ventana y longitud', 'window'),
+    ),
+    ('course_tools', 'iir'): (
+        'IIR digital y cumplimiento de las bandas',
+        ('Bordes de las bandas', 'band_edges.edits.0', 'dp'),
+        ('Amplitud y tolerancias', 'amplitude_low'),
+        ('Familia y secciones SOS', 'method'),
+    ),
+    ('course_tools', 'analog'): (
+        'IIR analógico y cumplimiento de las bandas',
+        ('Bordes en rad/s', 'band_edges.edits.0', 'dp'),
+        ('Amplitud y tolerancias', 'amplitude_low'),
+        ('Familia analógica', 'method'),
+    ),
+    ('systems', 0): (
+        'Coeficientes y respuesta FIR',
+        ('Método FIR', 'fir_method'),
+        ('Cortes o bandas objetivo', 'f1', 'fir_band_editor', 'fir_halfband_edge', 'savitzky_degree'),
+        ('Longitud y ventana', 'taps'),
+    ),
+    ('systems', 1): (
+        'Coeficientes y respuesta biquad',
+        ('Tipo y método', 'kind'),
+        ('Frecuencia y factor Q', 'f1'),
+    ),
+    ('systems', 2): (
+        'Transferencia y respuesta del circuito RC',
+        ('Configuración del circuito', 'rc_mode'),
+        ('Componentes o corte', 'r', 'fc'),
+        ('Etapas en cascada', 'stages'),
+    ),
+    ('systems', 8): (
+        'Transferencia de segundo orden',
+        ('Frecuencia natural', 'control_fields.wn'),
+        ('Amortiguamiento y ganancia', 'control_fields.zeta'),
+    ),
+    ('systems', 6): (
+        'Filtro diseñado y respuesta',
+        ('Plano s o z', 'domain'),
+        ('Raíces exactas', 'root_entry.real', 'root_entry.radius'),
+        ('Lista de polos y ceros', 'root_entry.table'),
+        ('Ganancia del sistema', 'gain'),
+    ),
+    ('fir_window', 0): (
+        'Respuesta ideal y FIR enventanado',
+        ('Impulso ideal h[n]', 'h'),
+        ('Ventana y longitud', 'window_type'),
+        ('Ubicación y causalización', 'position'),
+    ),
+    ('course_tools', 'gain'): (
+        'Sistema con ganancia ajustada',
+        ('Sistema que se ajusta', 'transfer_formula', 'b'),
+        ('Frecuencia de referencia', 'omega'),
+        ('Módulo objetivo', 'target'),
+    ),
+    ('course_tools', 'phase'): (
+        'Sistema ajustado y factores de fase',
+        ('Estudio de fase', 'phase_mode'),
+        ('Sistema o respuesta medida', 'reconstruction_controls', 'transfer_formula', 'b'),
+    ),
+    ('frequency_filter', 0): (
+        'H(ω) y respuesta temporal del filtro',
+        ('Analizar o aplicar el filtro', 'operation'),
+        ('Definición de H(ω)', 'h'),
+        ('Ventana temporal de h', 'start'),
+        ('Señal que se filtra', 'xd', 'xc'),
+    ),
+    ('course_tools', 'convert'): (
+        'H(z) y correspondencia de cortes',
+        ('Transferencia o filtro ideal', 'definition'),
+        ('Definición del filtro', 'ideal_expression', 'transfer_formula', 'b'),
+        ('Método y período', 'method', 'ideal_method'),
+        ('Cortes analógicos de referencia', 'analog_cutoffs'),
+    ),
+
+    # Fourier
+    ('basic', 'dft'): (
+        'DFT del registro observado',
+        ('Señal x[n]', 'first'),
+        ('Observación y ventana', 'dft_observed'),
+        ('Separación entre bins', 'dft_length'),
+        ('Comparación con DTFT', 'dft_overlay'),
+    ),
+    ('basic', 'idft'): (
+        'Secuencia reconstruida desde X[k]',
+        ('Coeficientes X[k]', 'first'),
+        ('Referencia del índice inicial', 'restore_dft_origin'),
+    ),
+    ('course_tools', 'fft'): (
+        'Comparación de la DFT y la DTFT',
+        ('Señal x[n]', 'source'),
+        ('Ventana de observación', 'length'),
+        ('Rejilla de la DFT', 'nfft'),
+    ),
+    ('fourier', 0): (
+        'DTFT del registro discreto',
+        ('Registro x[n]', 'context.source'),
+        ('Intervalo y puntos en rad/muestra', 'w0'),
+    ),
+    ('fourier', 1): (
+        'Espectro del registro continuo',
+        ('Registro temporal x(t)', 'context.source'),
+        ('Intervalo y puntos en rad/s', 'w0'),
+    ),
+    ('fourier', 3): (
+        'Señal continua reconstruida',
+        ('Espectro X(ω)', 'context.source'),
+        ('Ventana de salida en segundos', 't0'),
+    ),
+    ('fourier_symbolic', 0): (
+        'Espectro algebraico X(ω)',
+        ('Expresión temporal x(t)', 'expression'),
+    ),
+    ('fourier_symbolic', 1): (
+        'Señal algebraica x(t)',
+        ('Expresión espectral X(ω)', 'expression'),
+    ),
+    ('dtft_symbolic', 0): (
+        'DTFT algebraica y condiciones',
+        ('Expresión temporal x[n]', 'expression'),
+        ('Soporte de la suma', 'lower'),
+    ),
+    ('dtft_symbolic', 1): (
+        'Secuencia algebraica x[n]',
+        ('Expresión periódica X(ω)', 'expression'),
+    ),
+    ('inverse_dtft', 0): (
+        'Muestras temporales de la DTFT inversa',
+        ('Período de X(ω)', 'source'),
+        ('Índices de salida', 'start'),
+    ),
+    ('rf', 'spectral'): (
+        'Espectro de banda o contorno en z',
+        ('Transformación', 'operation'),
+        ('Registro de entrada', 'source'),
+        ('Eje y observación', 'units', 'start', 'initial_radius'),
+        ('Ventana', 'window'),
+    ),
+    ('fourier', 4): (
+        'Coeficientes y síntesis de la serie continua',
+        ('Definición de un período', 'expression', 'context.source'),
+        ('Período y armónicos', 'period', 'synthesis_period'),
+        ('Malla de síntesis', 'nt'),
+    ),
+    ('fourier', 5): (
+        'Coeficientes y síntesis de la serie discreta',
+        ('Análisis o síntesis', 'series_operation'),
+        ('Registro de un período o coeficientes', 'context.source'),
+    ),
+    ('course_tools', 'lines'): (
+        'Líneas y potencia por armónico',
+        ('Coeficientes de la serie', 'source'),
+        ('Período y separación de líneas', 'period'),
+    ),
+    ('fourier', 6): (
+        'Densidad espectral de energía',
+        ('Señal o espectro', 'input_kind'),
+        ('Definición activa', 'inputs.0', 'inputs.1', 'inputs.2'),
+        ('Rejilla angular', 'w0'),
+    ),
+    ('course_tools', 'band'): (
+        'Energía por banda y picos',
+        ('Espectro o densidad', 'source'),
+        ('Bandas de medida', 'bands', 'interpretation'),
+        ('Detección de picos', 'level'),
+    ),
+    ('fourier', 7): (
+        'PSD y diagnósticos del estimador',
+        ('Registro observado', 'context.source'),
+        ('Estimador y reloj', 'estimator'),
+        ('Segmento y ventana', 'segment', 'window', 'bandwidth', 'ar_order', 'lag_maximum', 'observation_times'),
+        ('Intervalo de PSD', 'confidence'),
+    ),
+    ('dsp_extensions', 'hilbert'): (
+        'Cuadratura y envolvente',
+        ('Dominio y entrada', 'sources.0', 'sources.1'),
+        ('Dominio temporal', 'domain'),
+    ),
+    ('dsp_extensions', 'stft'): (
+        'Espectrograma y transformadas por trama',
+        ('Registro de entrada', 'sources.0', 'sources.1'),
+        ('Longitud, solape y FFT', 'length'),
+        ('Ventana y bordes', 'taper'),
+    ),
+
+    # Muestreo
+    ('sampling', 0): (
+        'Secuencia muestreada',
+        ('Expresión continua', 'expression'),
+        ('Reloj e intervalo de muestreo', 'rate'),
+    ),
+    ('sampling', 1): (
+        'Réplicas y frecuencia aparente',
+        ('Tasa de muestreo', 'rate'),
+        ('Frecuencia del tono', 'frequency'),
+    ),
+    ('course_tools', 'bandpass_sampling'): (
+        'Tasas pasabanda admisibles',
+        ('Banda analógica', 'low'),
+        ('Tasa para comprobar', 'candidate'),
+    ),
+    ('sampling', 2): (
+        'Registro con eje discreto nuevo',
+        ('Registro de entrada', 'context.source'),
+        ('Método de conversión', 'rate_method'),
+        ('Factor y fase', 'factor'),
+    ),
+    ('sampling', 3): (
+        'Reconstrucción y error frente a referencia',
+        ('Muestras x[n]', 'source'),
+        ('Reloj de las muestras', 'override'),
+        ('Malla de salida', 'factor'),
+        ('Referencia de comparación', 'use_reference'),
+    ),
+    ('rational_resampling', 0): (
+        'Señal remuestreada y filtro antialias',
+        ('Registro de entrada', 'source'),
+        ('Razón L/M', 'up'),
+        ('Método y filtro', 'mode'),
+        ('Reloj de entrada', 'override'),
+    ),
+    ('course_tools', 'mapping'): (
+        'Correspondencia de frecuencias',
+        ('Mapeo y variable buscada', 'method'),
+        ('Frecuencia conocida', 'omega', 'analog'),
+        ('Período de muestreo', 'period'),
+    ),
+    ('sampling', 4): (
+        'Señal cuantizada, error y SNR',
+        ('Registro de entrada', 'context.source'),
+        ('Rango, niveles y conversión', 'bits'),
+        ('Tramo de medida de SNR', 'first'),
+    ),
+    ('sampling', 5): (
+        'Representación y diagnóstico numérico',
+        ('Estudio de precisión', 'study'),
+        ('Formato y bits', 'format', 'fixed_output_integer', 'filter_structure'),
+        ('Datos que se convierten', 'value', 'fixed_a_value', 'b', 'quantization_values'),
+    ),
+    ('converter', 0): (
+        'Conversión y curvas de linealidad',
+        ('ADC o DAC', 'mode'),
+        ('Señal o códigos de entrada', 'continuous_source', 'discrete_source', 'adc_source'),
+        ('Reloj y muestreo', 'time_grid', 'rate'),
+        ('Resolución y rango', 'bits'),
+    ),
+
+    # Laplace, Z y ecuaciones
+    ('transform_lab', 'laplace'): (
+        'Transformada y condiciones de Laplace',
+        ('Directa o inversa', 'mode'),
+        ('Expresión de entrada', 'expression'),
+        ('Convención y convergencia', 'laplace_roc', 'interpretation'),
+    ),
+    ('transform_lab', 'z'): (
+        'Transformada y región de convergencia',
+        ('Directa o inversa', 'mode'),
+        ('Secuencia o expresión', 'source', 'expression'),
+        ('Soporte o región de convergencia', 'roc', 'lower'),
+        ('Muestras de la inversa', 'include_samples'),
+    ),
+    ('transform_numeric', 0): (
+        'Valores en el plano complejo',
+        ('Variable y expresión', 'domain'),
+        ('Región de convergencia', 'region'),
+        ('Puntos a evaluar', 'real'),
+    ),
+    ('transform_numeric', 'laplace'): (
+        'Valores de la inversa de Laplace',
+        ('Expresión X(s)', 'formula'),
+        ('Región de convergencia', 'region'),
+        ('Tiempos de salida', 'start'),
+    ),
+    ('transform_numeric', 'z'): (
+        'Muestras de la inversa Z',
+        ('Expresión X(z)', 'formula'),
+        ('Región y contorno de integración', 'region'),
+        ('Índices de salida', 'start'),
+    ),
+    ('symbolic', 4): (
+        'Solución de la ecuación diferencial',
+        ('Entrada forzante', 'expression'),
+        ('Coeficientes de la EDO', 'coefficients'),
+        ('Condiciones iniciales', 'initial'),
+    ),
+    ('difference_equation', 0): (
+        'Solución de la recurrencia',
+        ('Coeficientes por retardo', 'coefficients'),
+        ('Entrada forzante f[n]', 'expression'),
+        ('Inicio e historial', 'start'),
+        ('Muestras para inspección', 'count'),
+    ),
+
+    # Métodos numéricos
+    ('numerical_matrix', 0): (
+        'Solución y diagnóstico matricial',
+        ('Operación matricial', 'operation'),
+        ('Matriz A', 'matrix_a'),
+        ('Segundo miembro o matriz B', 'matrix_b'),
+    ),
+    ('numerical_ode', 0): (
+        'Trayectorias y diagnóstico de integración',
+        ('Ecuaciones y estado inicial', 'equations'),
+        ('Método de integración', 'method'),
+        ('Intervalo de tiempo', 'start'),
+        ('Error, paso y evento', 'rtol', 'max_step', 'event'),
+    ),
+    ('numerical_methods', 'calculus'): (
+        'Valor numérico y convergencia',
+        ('Operación y expresión', 'operation'),
+        ('Campo analizado', 'expression'),
+        ('Punto o límites', 'point', 'start'),
+        ('Tolerancias y paso', 'advanced'),
+    ),
+    ('numerical_methods', 'roots'): (
+        'Raíz, residuo e iteraciones',
+        ('Problema escalar o sistema', 'operation'),
+        ('Expresión a resolver', 'expression'),
+        ('Intervalo o aproximación inicial', 'start', 'initial'),
+        ('Error y criterio de parada', 'advanced'),
+    ),
+    ('numerical_field', 0): (
+        'Solución sobre la malla',
+        ('Ecuación y geometría', 'equation'),
+        ('Datos iniciales o fuente', 'initial'),
+        ('Malla espacial y temporal', 'nodes'),
+        ('Condiciones de contorno', 'boundary'),
+    ),
+    ('numerical_interpolation', 0): (
+        'Curva resultante y error en los nodos',
+        ('Pares de datos', 'data'),
+        ('Interpolación o ajuste', 'method'),
+        ('Intervalo de evaluación', 'start'),
+    ),
+    ('numerical_optimization', 0): (
+        'Mínimo, factibilidad y evolución',
+        ('Objetivo o residuos', 'objective'),
+        ('Método de optimización', 'method'),
+        ('Límites y restricciones', 'bounds'),
+    ),
+
+    # Señales aleatorias
+    ('random', 'generate'): (
+        'Realizaciones y distribución',
+        ('Distribución o proceso', 'distribution'),
+        ('Parámetros y cantidad de muestras', 'mean', 'count'),
+        ('Repetición y semilla', 'advanced'),
+    ),
+    ('random', 'statistics'): (
+        'Estadísticas y distribución observada',
+        ('Registro observado', 'source'),
+        ('Componente y análisis', 'component'),
+        ('Histograma y diagnósticos', 'bins'),
+    ),
+    ('random_correlation', 0): (
+        'Correlación o covarianza estimada',
+        ('Auto o cruzada', 'mode'),
+        ('Registro observado', 'source'),
+        ('Retardos y estimador', 'lag'),
+        ('Centrado y normalización', 'mean'),
+    ),
+    ('random_model', 'model'): (
+        'Correlación, PSD y realizaciones teóricas',
+        ('Familia y coeficientes', 'kind'),
+        ('Innovación e inicialización', 'mean'),
+        ('Retardos y rejilla espectral', 'lag'),
+        ('Realización reproducible', 'generate'),
+    ),
+    ('random_model', 'fit'): (
+        'Modelo ajustado, pronóstico y residuos',
+        ('Registro de entrenamiento', 'source'),
+        ('Familia, orden y método', 'family'),
+        ('Validación y pronóstico', 'reserve', 'horizon'),
+    ),
+    ('estimation', 'gaussian'): (
+        'Estimaciones e incertidumbre',
+        ('Observaciones', 'data'),
+        ('Modelo de observación', 'design'),
+        ('Información a priori', 'prior'),
+    ),
+    ('estimation', 'wiener'): (
+        'Filtro, estimación y error residual',
+        ('Origen de los datos', 'mode'),
+        ('Registro observado', 'observed'),
+        ('Registro deseado', 'desired'),
+        ('Longitud del FIR', 'length'),
+    ),
+    ('estimation', 'kalman'): (
+        'Estados estimados e innovaciones',
+        ('Modelo de estados', 'matrices.A'),
+        ('Covarianzas Q y R', 'matrices.Q'),
+        ('Mediciones y', 'matrices.y'),
+        ('Reloj y estado inicial', 'period'),
+    ),
+    ('estimation', 'adaptive'): (
+        'Convergencia y filtro aprendido',
+        ('Objetivo y algoritmo', 'purpose'),
+        ('Entrada de adaptación', 'drive'),
+        ('Referencia deseada', 'target'),
+        ('Longitud, retardo y paso', 'length'),
+    ),
+    ('statistical_experiment', 'campaign'): (
+        'Estimación, incertidumbre y convergencia',
+        ('Magnitud estimada', 'metric'),
+        ('Modelo y muestra de cada réplica', 'family', 'samples'),
+        ('Réplicas y confianza', 'replicas'),
+        ('Carpeta y reanudación', 'directory'),
+    ),
+    ('statistical_experiment', 'bootstrap'): (
+        'Intervalo y distribución bootstrap',
+        ('Registro para remuestrear', 'source'),
+        ('Estadístico y longitud de bloque', 'metric'),
+        ('Réplicas y confianza', 'replicas'),
+    ),
+
+    # Comunicaciones
+    ('communications', 'link'): (
+        'Enlace, señales y calidad de recepción',
+        ('Bits de entrada', 'bit_count', 'manual_bits'),
+        ('Constelación y reloj', 'family'),
+        ('Pulso de transmisión', 'pulse'),
+        ('Canal y sincronización', 'channel_enabled', 'noise_enabled', 'sync'),
+    ),
+    ('communications', 'sweep'): (
+        'Comparación de BER, SER y EVM',
+        ('Variable y valores del barrido', 'axis'),
+        ('Configuración de referencia del enlace', 'symbol_rate'),
+        ('Carpeta y reanudación', 'directory'),
+    ),
+    ('communications', 'modulate'): (
+        'Símbolos I/Q y constelación',
+        ('Bits aleatorios o manuales', 'manual_bits', 'bit_count'),
+        ('Familia, orden y mapeo', 'family'),
+        ('Tasa de símbolos', 'symbol_rate'),
+    ),
+    ('communications', 'pulse'): (
+        'Pulso, filtro y señal conformada',
+        ('Tipo de pulso', 'pulse'),
+        ('Reloj y sobremuestreo', 'symbol_rate'),
+        ('Aplicación a una señal', 'apply'),
+    ),
+    ('communications', 'awgn'): (
+        'Registro ruidoso y nivel medido',
+        ('Señal de entrada', 'source'),
+        ('Referencia de ruido y nivel', 'reference'),
+        ('Ruido real o complejo', 'domain'),
+    ),
+    ('communications', 'multipath'): (
+        'Impulso, respuesta y señal de salida',
+        ('Señal de entrada', 'source'),
+        ('Retardos y ganancias por camino', 'paths'),
+        ('Normalización y reloj I/Q', 'normalize_power'),
+    ),
+    ('communications', 'fading'): (
+        'Realización del canal y diagnósticos',
+        ('Señal de entrada', 'source'),
+        ('Caminos y factor K', 'paths'),
+        ('Modelo temporal y Doppler', 'process'),
+        ('Camino que se mide', 'diagnostic_path'),
+    ),
+    ('communications', 'carrier'): (
+        'Registro con Doppler o fase desplazada',
+        ('Entrada I/Q', 'source'),
+        ('Frecuencia y fase inicial', 'frequency_hz'),
+    ),
+    ('communications', 'impairments'): (
+        'Registro con imperfección y diagnósticos',
+        ('Entrada I/Q', 'source'),
+        ('Modelo y parámetros', 'impairment'),
+    ),
+    ('communications', 'interference'): (
+        'Componentes, SIR y SINR',
+        ('Señal deseada', 'source'),
+        ('Interferente y nivel', 'interference_mode'),
+        ('Ruido adicional', 'add_noise'),
+    ),
+    ('communications', 'propagation'): (
+        'Nivel recibido y ganancia aplicada',
+        ('Señal de entrada', 'source'),
+        ('Modelo de propagación', 'propagation_model'),
+        ('Ganancia y sombra', 'gain_db'),
+    ),
+    ('communications', 'channel_pipeline'): (
+        'Salida de la cadena y trazas por etapa',
+        ('Señal de entrada', 'source'),
+        ('Orden de los efectos', 'pipeline.stages'),
+        ('Parámetros de la etapa', 'pipeline.configuration'),
+    ),
+    ('communications', 'receive'): (
+        'Símbolos recuperados y sincronización',
+        ('Registro después del filtro', 'source'),
+        ('Ventana de símbolos y ganancia', 'count'),
+        ('Método y ajuste de sincronización', 'sync'),
+    ),
+    ('communications', 'decide'): (
+        'Etiquetas, bits y constelación decidida',
+        ('Observaciones I/Q', 'source'),
+        ('Constelación y mapeo', 'family'),
+        ('Cantidad de bits útiles', 'valid_bits'),
+    ),
+    ('communications', 'measure'): (
+        'BER, SER y EVM de símbolos alineados',
+        ('Etiquetas TX', 'tx_record'),
+        ('Etiquetas RX', 'rx_record'),
+        ('Alineación de la comparación', 'count'),
+        ('Error vectorial EVM', 'measure_evm'),
+    ),
+
+    # RF
+    ('rf', 'network'): (
+        'Matriz y respuesta de la red',
+        ('Operación de red', 'operation'),
+        ('Cargar la primera red', 'network_0'),
+        ('Cargar red en cascada', 'network_1'),
+        ('Tipo de parámetros', 'representation', 'conversion_representation'),
+        ('Impedancias o frecuencias', 'reference', 'new_reference', 'frequencies', 'load'),
+        ('Matrices por frecuencia', 'network_matrices.ports', 'network_matrices'),
+    ),
+    ('rf', 'line'): (
+        'Impedancia, reflexión y carta de Smith',
+        ('Estudio de línea', 'operation'),
+        ('Carga y referencia', 'load', 'source_ohm'),
+        ('Banda de evaluación en Hz', 'minimum'),
+        ('Modelo y longitud de la línea', 'length_m', 'method'),
+    ),
+    ('rf', 'link'): (
+        'Presupuesto de enlace y diagnósticos de RF',
+        ('Estudio de RF', 'operation'),
+        ('Potencia o niveles por etapa', 'transmitted_dbm', 'figures_db', 'input_per_tone_dbm', 'output_noise_dbm'),
+        ('Distancia, ancho de banda o compresión', 'distance_m', 'bandwidth_hz', 'tones', 'metric'),
+    ),
+}

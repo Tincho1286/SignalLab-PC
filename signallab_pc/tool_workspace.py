@@ -46,6 +46,7 @@ class ToolWorkspace(QWidget):
         self._height_pending = False
         self.handoff = None
         self.input_issue = None
+        self.has_result = False
         root=QVBoxLayout(self);root.setContentsMargins(16,0,16,12);self.modes=ActiveStack();root.addWidget(self.modes)
         self.split=QSplitter(Qt.Orientation.Horizontal);self.split.setObjectName('toolSplit');self.split.setChildrenCollapsible(False);self.split.setHandleWidth(12);self.modes.addWidget(self.split)
         self.split.splitterMoved.connect(self.remember_input_width)
@@ -71,6 +72,8 @@ class ToolWorkspace(QWidget):
         super().resizeEvent(event)
         # A scrollbar must not repeatedly flip between the two workspace layouts.
         self.switch_mode(self.width() < (888 if self.compact else 870))
+        if (flow := getattr(self,'input_flow',None)) is not None:
+            flow.adapt(event.size().height())
         if event.oldSize().width() != event.size().width():
             self.schedule_width()
             self.schedule_height()
@@ -125,6 +128,7 @@ class ToolWorkspace(QWidget):
             sizes=self.split.sizes()
             if all(size>0 for size in sizes):self.wide_sizes=sizes
         self.compact=compact
+        self.edit_inputs.setVisible(self.has_result and not compact)
         self._width_basis=None
         for surface in (self.inputs,self.results):
             surface.title.setVisible(not compact)
@@ -194,18 +198,20 @@ class ToolWorkspace(QWidget):
             self.input_issue.clear()
 
     def show_handoff(self, card):
+        form = self.inputs.content.widget().layout()
         if self.handoff is not None:
-            self.layout().removeWidget(self.handoff)
+            form.removeWidget(self.handoff)
             self.handoff.hide()
             self.handoff.deleteLater()
         self.handoff=card
-        self.layout().insertWidget(0,card)
+        form.insertWidget(0,card)
         card.show()
 
     def show_results(self):
+        self.has_result=True
         self.result_preferred=True
         self.input_transition.hide()
-        self.edit_inputs.show()
+        self.edit_inputs.setVisible(not self.compact)
         if self.compact:self.tabs.setCurrentIndex(1)
 
 
@@ -251,6 +257,8 @@ def install(page):
 
 def configure_surfaces(page,panel,workspace):
     page.workspace=workspace;panel.setMinimumWidth(0)
+    from .tool_flow import install as install_input_flow
+    install_input_flow(page)
     context=getattr(page,'context',None)
     if context is not None:
         kind=page.tool_item[1]
