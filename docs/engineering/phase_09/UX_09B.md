@@ -1,0 +1,33 @@
+# Fase 09B · Experiencia de uso y consolidación funcional
+
+## Línea base y estado operativo
+
+La subfase trabaja en `develop` para preparar 2.7.1 Preview. La etiqueta `v2.7.0` resuelve al candidato `f7e0780` y su expediente acredita 1842 pruebas y 150 casos preventivos por plataforma. La base de documentación es `9b80e50`. Las referencias remotas iniciales son `main` en `519acb6` y `v2.0.0` en `adfad5c`. [Calificación de 2.7.0](QUALIFICATION.md) · [Política de entrega](../RELEASE_POLICY.md) · [Arquitectura incremental](../ADR-004-INCREMENTAL-ENGINEERING.md)
+
+| Perfil acreditado de 2.7.0 | Windows | Linux |
+| --- | ---: | ---: |
+| Arranque de escritorio offscreen | 545 ms | 585 ms |
+| Mediana de navegación | 16,50 ms | 7,00 ms |
+| Renderizado del perfil de escritorio | 77,60 ms | 69,12 ms |
+| Proyecto integrado, perfil de 4096 bits | 2,038 s | 1,920 s |
+
+El arranque es una observación prioritaria para 2.7.1. La medición histórica cubre navegación, herramientas y representación. Biblioteca, temas, editor y mediciones gráficas necesitan perfiles comparables propios. MAT conserva su alcance de archivos confiables, la ejecución mantiene reservas estimadas y cancelación cooperativa, y la firma del actualizador acredita el manifiesto. [Perfiles](RESOURCE_PROFILES.md) · [Riesgos](QUALIFICATION.md#riesgos-y-deuda-técnica)
+
+| Paquete | Evidencia inicial y observación | Estado |
+| --- | --- | --- |
+| WP-00 · Inventario | 64 herramientas agrupadas, 121 entradas de detalle, 147 rutas y 10 áreas. El catálogo y las rutas son las fuentes de inventario. [Herramientas](../../../signallab_pc/tool_catalog.py) · [Rutas](../../../signallab_pc/workspaces.py) · [Inventario histórico](../TOOL_INVENTORY.md) | Base registrada. Sigue la revisión por herramienta. |
+| WP-01 · Descubribilidad | «Transformada» no permitía elegir `N` aunque `DFTRequest` ya admite recorte y relleno. El campo está ahora antes de la señal y distingue `N` de las muestras de entrada `L`. [Contrato DFT](../DFT_PILOT_API.md) | Caso DFT verificado. Sigue el inventario de casos equivalentes. |
+| WP-02 · Constructor | 28 operaciones en `workflow_application` y cuatro adaptadores. El escritorio puede abrir, asignar y repetir definiciones existentes. El editor debe usar ese contrato, `validate_workflow` y el mismo recorrido transaccional de ejecución. [Definiciones](PROJECT_WORKFLOWS.md) · [Motor](../../../signallab_pc/workflow_application.py) | Inventario inicial. Editor pendiente. |
+| WP-03 · Biblioteca | 193 entradas, distribuidas en 122 guías, 34 ejemplos, 19 referencias y 18 conceptos. Se ajustó el espaciado común de secciones y se incorporaron búsquedas por longitud, relleno y resolución. [Catálogo](../../../signallab_pc/library_catalog.py) · [Renderizado](../../../signallab_pc/theory_panel.py) | Revisión editorial por artículo y adaptación de diagramas pendientes. |
+| WP-04 · Cursores | El lugar de raíces usa el inspector común con ajuste por distancia de pantalla, guías y lectura de `K` en raíces calculadas. En discreto se corrigió el dibujo del círculo unitario. Smith tiene interacción propia. [Controlador](../../../signallab_pc/plot_probe.py) · [Lugar de raíces](../../../signallab_pc/loop_study_panel.py) · [Cursores actuales](../../cursors.md) | Caso prioritario verificado. Sigue la revisión por representación. |
+| WP-05 a WP-08 | Integración, escenarios, calificación y publicación con manifiesto firmado. | Pendientes. |
+
+La estructura editorial de referencia separa el problema, los argumentos, los resultados, los ejemplos y el algoritmo. Cada artículo de SignalLab debe comprobarse contra su formulario y motor. [Documentación oficial de FFT de MATLAB](https://www.mathworks.com/help/matlab/ref/fft.html)
+
+## Evidencia dirigida
+
+En `Fourier → Transformada de Fourier → DFT / FFT · Transformada directa`, `N` se ajusta sin cambiar de estudio. El caso de escritorio contrasta recorte y relleno con suma directa, verifica la separación `2π/N`, comprueba la invalidación del resultado y reabre el valor de `N` desde SLPROJ. La búsqueda de la Biblioteca devuelve la guía pertinente por los cinco términos probados. La comparación visual se tomó a 1366×768 con Qt offscreen en Windows. [Vista de 2.7.0](evidence/ux_09b/dft-2.7.0.png) · [Vista de 09B](evidence/ux_09b/dft-09b.png)
+
+El cursor del lugar de raíces conserva puntos libres, entra al ajuste dentro de 9 píxeles y lo libera fuera de 14. `K` proviene del índice del polo en la rejilla de cálculo. En continuo se muestran ζ y ωₙ para polos distintos del origen. En discreto se muestra el módulo de `z`. La verificación cubre guías, polos asociados, liberación al alejarse, fijación y selección en ambos dominios.
+
+La matriz remota se reservará para un candidato completo verificado localmente. El registro indicará el SHA y la ejecución para reanudar después de la pausa experimental de 09B.

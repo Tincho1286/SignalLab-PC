@@ -136,13 +136,62 @@ class PlanePointer:
         return (float(x),float(y)) if y is not None and np.isfinite([x,y]).all() else None
 
 
+class LocusPointer(PlanePointer):
+    """Locate a computed pole on the full gain grid in screen coordinates."""
+
+    def __init__(self, axis, study):
+        super().__init__(axis)
+        self.study = study
+        self.label = 'Lugar de raíces'
+        self.samples = None
+        self.snapped = False
+
+    @property
+    def revision(self):
+        return id(self.study)
+
+    def point(self, x, y=None):
+        free = super().point(x, y)
+        if free is None:
+            self.snapped = False
+            return None
+        if self.samples is None:
+            poles = self.study.poles.ravel()
+            self.samples = Trace(self.axis, self.artist, self.label, poles.real, poles.imag, spatial=True)
+        index = self.samples.spatial_index(x, y)
+        if index is not None:
+            px, py = self.samples.x[index], self.samples.y[index]
+            screen = self.axis.transData.transform(((x, y), (px, py)))
+            if np.linalg.norm(screen[0] - screen[1]) <= (14 if self.snapped else 9):
+                self.snapped = True
+                gain, branch = divmod(int(index), self.study.poles.shape[1])
+                return float(px), float(py), gain, branch
+        self.snapped = False
+        return free
+
+    def describe(self, point):
+        if len(point) == 2:
+            return 'Posición libre'
+        x, y, gain, branch = point
+        text = f'Polo calculado · K = {self.study.gains[gain]:.10g} · Rama {branch + 1}'
+        radius = float(np.hypot(x, y))
+        if self.study.domain == 'analog' and radius > 0:
+            return text + f' · ζ = {-x/radius:.6g} · ωₙ = {radius:.6g} rad/s'
+        if self.study.domain == 'digital':
+            return text + f' · |z| = {radius:.6g}'
+        return text
+
+
 def collect(figure):
     traces=[]
     for axis in figure.axes:
         if getattr(axis, '_signallab_custom_cursor', False):
             continue
         if axis.name=='3d' or not axis.axison or getattr(axis,'_colorbar',None) is not None:continue
-        if getattr(axis,'_signallab_plane',False):traces.append(PlanePointer(axis));continue
+        if getattr(axis,'_signallab_plane',False):
+            study = getattr(axis, '_signallab_locus', None)
+            traces.append(PlanePointer(axis) if study is None else LocusPointer(axis, study))
+            continue
         stems={id(c.markerline):c for c in axis.containers if isinstance(c,StemContainer)}
         baselines={id(c.baseline) for c in axis.containers if isinstance(c,StemContainer)}
         for artist in [*axis.lines,*axis.collections,*axis.images]:

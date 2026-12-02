@@ -12,6 +12,22 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class HelpCatalogContracts(DesktopSessionFixture):
+    def test_find_dft_length_and_zero_padding_in_the_library(self):
+        window = self.window()
+        window.show_menu('Biblioteca')
+        library = window.pages['menu', 'Biblioteca']
+        queries = {
+            'Cantidad de muestras DFT': 'tool:basic:dft',
+            'Longitud DFT': 'tool:basic:dft',
+            'Longitud FFT': 'tool:basic:dft',
+            'Zero-padding': 'tool:course_tools:fft',
+            'Resolución frecuencial': 'tool:course_tools:fft',
+        }
+        for query, article in queries.items():
+            with self.subTest(query=query):
+                library.search.setText(query)
+                self.assertEqual(library.filtered[0]['article_id'], article)
+
     def test_library_runs_rf_and_fourier_with_one_verified_source_and_reuses_the_experiment(self):
         from signallab_pc.communications_storage import load_experiment
         from signallab_pc.workflow_examples import HELP_ARTICLE

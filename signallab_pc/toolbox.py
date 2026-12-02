@@ -1134,6 +1134,19 @@ class ToolPage(QWidget):
         if operation == 'dft':
             from .fourier_phase import DFT_REFERENCES
 
+            self.first.coordinate_labels[self.first.count].setText('Muestras de entrada L')
+            self.dft_length = QLineEdit()
+            self.dft_length.setPlaceholderText('Automática · todas las muestras de entrada')
+            length_label = QLabel('Longitud de la DFT N (puntos)')
+            length_label.setBuddy(self.dft_length)
+            self.dft_length.setAccessibleName(length_label.text())
+            box.insertWidget(0,length_label)
+            box.insertWidget(1,self.dft_length)
+            length_help = QLabel('Con N < L se usan las primeras N muestras. Con N > L se agregan ceros. '
+                                 'Para elegir duración y ventana, usá «Ventanas y resolución».')
+            length_help.setWordWrap(True)
+            length_help.setObjectName('muted')
+            box.insertWidget(2,length_help)
             self.dft_phase_reference = QComboBox()
             for key, title in DFT_REFERENCES.items():
                 self.dft_phase_reference.addItem(title, key)
@@ -1178,7 +1191,7 @@ class ToolPage(QWidget):
         if operation=='generate':
             for field in sources:tracked.extend(field.enable_periodic_definition())
         if hasattr(self,'source_domain'):tracked.append(self.source_domain)
-        if operation=='dft':tracked.append(self.dft_phase_reference)
+        if operation=='dft':tracked.extend((self.dft_length,self.dft_phase_reference))
         if operation=='idft':tracked.append(self.restore_dft_origin)
         self.result_state=ResultState(tracked,button,sources);box.insertWidget(1,self.result_state)
         def calculate():
@@ -1235,11 +1248,12 @@ class ToolPage(QWidget):
     def calculate_dft(self, window, view):
         from .dft_application import DFTRequest, calculate_dft, store_dft
 
+        length = integer_field(self.dft_length, minimum=1) if self.dft_length.text().strip() else None
         source = self.first.read(register=False)
         source_id, signature, parents = self.first.input_registration(source)
         inputs = self.result_state.snapshot()
         project = window.project
-        request = DFTRequest(source, phase_reference=self.dft_phase_reference.currentData())
+        request = DFTRequest(source, length=length, phase_reference=self.dft_phase_reference.currentData())
 
         def accept(result):
             journal = getattr(window, '_result_journal', None)

@@ -64,7 +64,7 @@ add('filters','Ajustar un filtro',('course_tools','gain'),'Normalizar ganancia',
 add('filters','Ajustar un filtro',('course_tools','phase'),'Fase y compensación','Factorizar, compensar o reconstruir módulo y fase con hipótesis explícitas.','lineal reflejar ceros compensador ecualizar igualar modulo retardo reconstruccion cepstrum hilbert fase minima')
 for key,title,summary in [
  (('fourier',0),'DTFT y comparación con DFT','Curva DTFT y muestras DFT superpuestas.'),
- (('basic','dft'),'DFT','Transformar una secuencia finita.'),
+ (('basic','dft'),'DFT','Transformar una secuencia finita con una longitud N configurable.'),
  (('basic','idft'),'DFT inversa','Recuperar la secuencia desde X[k].'),
  (('course_tools','fft'),'FFT y ventanas','Longitud observada, resolución y comparación espectral.'),
  (('rf','spectral'),'Zoom FFT y Chirp-Z','Evaluá una banda o un contorno en z. Medí picos de tonos complejos.'),

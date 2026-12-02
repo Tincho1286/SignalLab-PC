@@ -83,6 +83,60 @@ class Interaction(unittest.TestCase):
         self.probe.focus(self.trace,-1,'a');self.probe.focus(self.trace,1,'b');saved=dict(self.probe.b);self.probe.focus(self.trace,0,'a');self.assertEqual(self.probe.b,saved);self.assertEqual(self.probe.a[self.trace.key][0],0);self.probe.key(SimpleNamespace(key='right'));self.assertEqual(self.probe.b[self.trace.key][0],2)
         self.probe.clear()
         with self.assertRaises(ValueError):self.probe.focus(self.trace,0,'b')
+
+    def test_root_locus_probes_only_calculated_gains_and_preserves_pins(self):
+        from signallab_pc.loop_study_panel import draw_locus
+        from signallab_pc.root_locus import study
+
+        self.figure.clear()
+        axis = self.figure.add_subplot(111)
+        result = study(Transfer([1], [1, 1, 1], domain='analog'), 0, 4, 5)
+        draw_locus(axis, result)
+        axis.set(xlim=(-3, 3), ylim=(-3, 3))
+        self.canvas.draw()
+        trace, = self.probe.traces
+        index = len(result.gains) // 2
+        pole = result.poles[index, 0]
+        x, y = axis.transData.transform((pole.real, pole.imag))
+
+        def motion(offset):
+            self.probe.motion(MouseEvent('motion_notify_event', self.canvas, x + offset, y), force=True)
+            return self.probe.live[trace.key]
+
+        self.assertEqual(motion(4), (pole.real, pole.imag, index, 0))
+        self.assertIn(f'K = {result.gains[index]:.10g}', self.probe.hint.text())
+        self.assertIn('rad/s', self.probe.hint.text())
+        self.assertTrue(self.probe.horizontal_guides[axis][0].get_visible())
+        self.assertTrue(self.probe.related_poles[axis][0].get_visible())
+        self.assertEqual(motion(11)[2:], (index, 0))
+        self.assertEqual(len(motion(22)), 2)
+        self.assertIn('Posición libre', self.probe.hint.text())
+        self.assertEqual(len(motion(11)), 2)
+
+        self.probe.press(MouseEvent('button_press_event', self.canvas, x, y, button=1))
+        self.assertEqual(self.probe.a[trace.key][2:], (index, 0))
+        self.probe.leave_axis(SimpleNamespace(inaxes=axis))
+        self.assertEqual(self.probe.live, {})
+        self.assertTrue(self.probe.guides[axis][0].get_visible())
+        self.probe.clear()
+        self.assertIsNone(self.probe.a)
+
+    def test_discrete_locus_reports_modulus_without_continuous_dynamics(self):
+        from signallab_pc.loop_study_panel import draw_locus
+        from signallab_pc.root_locus import study
+
+        self.figure.clear()
+        axis = self.figure.add_subplot(111)
+        result = study(Transfer([1], [1, -.2, .1]), 0, 2, 4)
+        draw_locus(axis, result)
+        self.canvas.draw()
+        trace, = self.probe.traces
+        pole = result.poles[-1, 0]
+        point = trace.point(pole.real, pole.imag)
+        description = trace.describe(point)
+        self.assertIn('|z|', description)
+        self.assertIn(f'K = {result.gains[-1]:.10g}', description)
+        self.assertNotIn('rad/s', description)
     def test_live_measurements_do_not_open_a_table_until_requested_or_pinned(self):
         self.assertTrue(self.probe.table.isHidden())
         self.probe.focus(self.trace,-1)

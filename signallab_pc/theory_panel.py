@@ -1,5 +1,6 @@
 """Biblioteca con conceptos, glosario y procedimientos separados."""
 import html
+import re
 from PySide6.QtCore import QTimer,QUrl,Qt
 from PySide6.QtGui import QCursor,QDesktopServices,QTextDocument
 from .visual_help import diagrams_for
@@ -13,6 +14,13 @@ from .wrapping_row import WrappingRow
 
 KINDS = ('', 'concept', 'tool', 'reference', 'example')
 KIND_LABELS = {'concept': 'Concepto', 'tool': 'Guía', 'reference': 'Referencia', 'example': 'Ejemplo'}
+_ARTICLE_CSS = '''
+body { margin: 12px; }
+h1 { margin: 0 0 9px 0; }
+h2 { margin: 12px 0 4px 0; }
+p { margin: 0 0 6px 0; line-height: 130%; }
+table { margin: 0 0 6px 0; }
+'''
 
 
 class TheoryPanel(QWidget):
@@ -366,7 +374,7 @@ class TheoryPanel(QWidget):
                 return
             title = 'Qué cargar en cada campo'
             add_heading(title, 'fields')
-            body.append('<table width="100%" cellspacing="0" cellpadding="7">')
+            body.append('<table width="100%" cellspacing="0" cellpadding="5">')
             for name, meaning in fields:
                 body.append(f'<tr><td width="30%" valign="top"><b>{html.escape(name)}</b></td>'
                             f'<td valign="top">{html.escape(meaning)}</td></tr>')
@@ -378,9 +386,11 @@ class TheoryPanel(QWidget):
                        'Parámetros de entrada': 'fields'}.get(title) if is_guide else None
             add_heading(title, chapter)
             if title=='Relación matemática':
-                for line in content.splitlines():body.append(self.text._render_formula(line) or '<p>'+html.escape(line)+'</p>')
+                for line in content.splitlines():
+                    if line.strip():body.append(self.text._render_formula(line) or '<p>'+html.escape(line)+'</p>')
             else:
-                for paragraph in content.split('\n\n'):body.append('<p style="line-height:150%">'+html.escape(paragraph).replace('\n','<br>')+'</p>')
+                for paragraph in re.split(r'\n\s*\n', content.strip()):
+                    if paragraph:body.append('<p>'+html.escape(paragraph).replace('\n','<br>')+'</p>')
         if is_guide:
             from .library_fields import field_rows
             intro=blocks[:1] if operation is None else []
@@ -430,7 +440,7 @@ class TheoryPanel(QWidget):
         exported.extend(title+'\n'+text for title,text in blocks)
         exported.extend(title+'\n'+caption for title,_,caption in illustrations)
         self.text._raw='\n\n'.join(exported)
-        self.text.setHtml('<html><body style="font-family:Segoe UI;color:#dce4ef;font-size:11pt;margin:20px">'+''.join(body)+'</body></html>')
+        self.text.setHtml('<html><head><style>'+_ARTICLE_CSS+'</style></head><body>'+''.join(body)+'</body></html>')
         self.refresh_actions()
     def follow_reference(self,url):
         if url.scheme() == 'https' and url.toString() in getattr(self, 'external_references', ()):

@@ -22,7 +22,7 @@ from .validation import show_input_error
 
 def draw_locus(axis,result):
     axis._signallab_plane=True
-    axis._signallab_free_cursor=True
+    axis._signallab_locus=result
     cuts=np.flatnonzero(result.uncertain_links)+1
     for index,branch in enumerate(result.poles.T):
         separated=np.insert(branch,cuts,complex(np.nan,np.nan))
@@ -38,7 +38,8 @@ def draw_locus(axis,result):
         axis.plot(multiple.real,multiple.imag,marker='D',linestyle='none',markerfacecolor='none',label='Raíz múltiple estimada')
     if result.domain=='digital':
         theta=np.linspace(0,2*np.pi,361)
-        axis.plot(np.cos(theta),np.sin(theta),linestyle='--',color='#738097',linewidth=.8)._signallab_reference=True
+        circle,=axis.plot(np.cos(theta),np.sin(theta),linestyle='--',color='#738097',linewidth=.8)
+        circle._signallab_reference=True
     axis.axvline(0,linewidth=.7,color='#738097')._signallab_reference=True
     axis.axhline(0,linewidth=.7,color='#738097')._signallab_reference=True
     axis.set(xlabel='Parte real',ylabel='Parte imaginaria')

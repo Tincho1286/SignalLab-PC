@@ -71,6 +71,8 @@ def topic(category):
 
 def apply(sections):
     aliases = {
+        'tool:basic:dft': ['Cantidad de muestras DFT', 'Longitud DFT', 'Longitud FFT', 'Puntos FFT', 'Relleno con ceros DFT'],
+        'tool:course_tools:fft': ['Ventanas DFT', 'Zero-padding', 'Relleno con ceros', 'Resolución frecuencial', 'Separación entre bins'],
         'tool:course_tools:band': ['Energía en una banda', 'Energía espectral por banda'],
         'tool:transform_lab:laplace': ['Laplace directa', 'Laplace inversa', 'Transformada inversa de Laplace'],
         'tool:transform_lab:z': ['Z directa', 'Z inversa', 'Transformada Z inversa', 'Antitransformada Z'],

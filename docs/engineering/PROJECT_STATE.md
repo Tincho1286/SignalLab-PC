@@ -6,6 +6,8 @@
 
 **Fase 09** publicó 2.7.0 Preview desde `develop` tras aprobar la matriz acumulativa de Windows y Linux. La entrega espera la aceptación funcional del propietario. [Calificación](phase_09/QUALIFICATION.md) · [Descargas](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.7.0)
 
+**Fase 09B** prepara 2.7.1 Preview desde `develop` e incorpora la revisión de descubribilidad, el constructor de flujos, la Biblioteca y los instrumentos gráficos. [Estado operativo e inventario](phase_09/UX_09B.md)
+
 ## Expedientes anteriores
 
 **Fase 07** quedó cerrada e integrada en `main`. El merge `ee64d97` incorpora 2.5.1 Preview y pasó los controles posteriores en Windows y Ubuntu. [Cierre de Fase 07](phase_07/PHASE_07_INTEGRATION.md)
