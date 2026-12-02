@@ -24,7 +24,8 @@ class Frontend(unittest.TestCase):
         from signallab_pc.desktop_theme import desktop_style
 
         selected = []
-        rail = DesktopNavigation(SimpleNamespace(show_area=selected.append))
+        rail = DesktopNavigation(SimpleNamespace(show_area=selected.append,
+                                                open_flow_builder=lambda: selected.append('workflows')))
         self.widgets.append(rail)
         rail.setStyleSheet(desktop_style())
         rail.adapt(1200, 800)
@@ -42,10 +43,14 @@ class Frontend(unittest.TestCase):
         rail.resize(rail.width(), 280)
         self.settle()
         self.assertGreater(rail.verticalScrollBar().maximum(), 0)
+        flows, _ = rail.buttons['workflows']
+        self.assertEqual(flows.text(), 'Flujos')
+        self.assertFalse(flows.visibleRegion().isEmpty())
+        flows.click()
         rail.ensureWidgetVisible(button)
         self.assertTrue(rail.viewport().rect().contains(button.mapTo(rail.viewport(), button.rect().center())))
         button.click()
-        self.assertEqual(selected, ['rf'])
+        self.assertEqual(selected, ['workflows', 'rf'])
 
     def test_action_slots_do_not_move_when_an_action_is_unavailable(self):
         bar=ResultActionBar();self.widgets.append(bar)

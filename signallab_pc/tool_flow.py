@@ -19,7 +19,7 @@ class ToolFlow(WrappingRow):
         self.result_title, *steps = specification
         self.compact = False
         self.menu_button = QToolButton()
-        self.menu_button.setObjectName('workflowJump')
+        self.menu_button.setObjectName('workflowSectionMenu')
         self.menu_button.setText('Ir a una sección…')
         self.menu_button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         self.menu_button.setMenu(QMenu(self.menu_button))
@@ -142,7 +142,7 @@ def install(page):
     from .tool_flows import TOOL_FLOWS
 
     workspace = page.workspace
-    specification = TOOL_FLOWS.get(page.tool_item[1:3])
+    specification = TOOL_FLOWS.get(getattr(page, 'tool_item', ())[1:3])
     if specification is None:
         return
     flow = ToolFlow(page, specification)

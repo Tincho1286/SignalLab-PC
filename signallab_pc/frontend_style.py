@@ -46,8 +46,10 @@ QWidget#workflowSelector {background:@window@;}
 QLabel#variantCaption {color:@muted@;font-size:9pt;font-weight:600;}
 QComboBox#workflowChoice {background:@selected@;border:1px solid @border@;border-radius:8px;padding:5px 22px 5px 8px;}
 QLabel#workflowFixed {color:@text@;padding:5px 4px;}
-QToolButton#workflowJump {color:@text@;background:@input@;border:1px solid @border@;border-radius:7px;padding:5px 9px;font-weight:600;}
-QToolButton#workflowJump:hover,QToolButton#workflowJump:focus {background:@selected@;border-color:@accent@;}
+QToolButton#workflowJump,QToolButton#workflowSectionMenu {color:@text@;background:@input@;border:1px solid @border@;border-radius:7px;padding:5px 9px;font-weight:600;}
+QToolButton#workflowSectionMenu {padding-right:22px;}
+QToolButton#workflowSectionMenu::menu-indicator {subcontrol-position:right center;right:7px;width:8px;}
+QToolButton#workflowJump:hover,QToolButton#workflowJump:focus,QToolButton#workflowSectionMenu:hover,QToolButton#workflowSectionMenu:focus {background:@selected@;border-color:@accent@;}
 QToolButton#variantCopyButton {background:@panel@;border:1px solid @rule@;border-radius:8px;padding:6px 10px;}
 QToolButton#advancedOptions {background:@input@;border:1px solid @border@;border-radius:8px;padding:6px 10px;}
 QToolButton#advancedOptions:hover,QToolButton#advancedOptions:checked {background:@selected@;color:@text@;}
