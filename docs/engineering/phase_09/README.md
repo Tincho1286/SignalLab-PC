@@ -1,6 +1,6 @@
 # Fase 09 · Plataforma integrada
 
-La Fase 09 integra las herramientas científicas a través de proyectos, resultados, flujos y experimentos reutilizables. Su entrega prevista es **SignalLab PC 2.7.0 Preview**.
+La Fase 09 integra las herramientas científicas a través de proyectos, resultados, flujos y experimentos reutilizables. Su entrega es **SignalLab PC 2.7.0 Preview**. [Descargas](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.7.0)
 
 - [Auditoría y línea base](AUDIT_AND_BASELINE.md)
 - [Requisitos, criterios y trazabilidad](PLAN_AND_VALIDATION.md)
@@ -20,5 +20,7 @@ La Fase 09 integra las herramientas científicas a través de proyectos, resulta
 - [Proyecto reproducible de RF, comunicaciones y Fourier](MULTIDISCIPLINARY_PROJECT.md)
 - [Proceso aleatorio, filtrado e incertidumbre](STATISTICAL_WORKFLOW.md)
 - [Notas de 2.7.0 Preview](../../releases/v2.7.0.md)
+- [Calificación y evidencia de la publicación](QUALIFICATION.md)
+- [Guía de aceptación funcional](FUNCTIONAL_ACCEPTANCE.md)
 
-El trabajo se realiza en `develop`. La fase concluye con la publicación verificada y queda sujeta a la aceptación funcional del propietario. [Política de entregas](../RELEASE_POLICY.md)
+La calificación y publicación se realizaron desde `develop`. La aceptación funcional y la autorización de integración corresponden al propietario. [Política de entregas](../RELEASE_POLICY.md)

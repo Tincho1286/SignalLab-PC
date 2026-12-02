@@ -13,7 +13,7 @@ Revisión del 1 de diciembre de 2026 sobre la línea de desarrollo posterior a 2
 
 La consulta OSV comprobó 28 pares únicos de paquete y versión de los archivos fijados, incluidos los del entorno de calidad. No devolvió coincidencias. El alcance de ese resultado es PyPI. Los componentes nativos incluidos en ruedas se revisan por separado. [Consulta registrada](osv-pypi-2026-12-01.json) · [API de OSV](https://google.github.io/osv.dev/post-v1-querybatch/)
 
-En Windows se instaló el par oficial de ruedas en un directorio aislado. QtCore, Qt SVG, PySide6 y Shiboken cargaron correctamente y pasaron 49 pruebas de Workbench, importación y sesiones. Los archivos de QtCore y Shiboken de las ruedas Linux coinciden con los registrados en el inventario de E-01. Los archivos Windows son distintos y la prueba anterior corresponde al lote publicado. La descarga y el cotejo de archivos Linux requieren confirmación posterior en el portable ejecutado en Linux. [Inventario E-01](../phase_02c/security/DEPENDENCY_CONTINUATION.md#verificación-de-e-01-en-64dc3c4)
+En Windows se instaló el par oficial de ruedas en un directorio aislado. QtCore, Qt SVG, PySide6 y Shiboken cargaron correctamente y pasaron 49 pruebas de Workbench, importación y sesiones. La matriz de `f7e0780` ejecutó ambos portables y acreditó la procedencia de QtCore y Shiboken con las ruedas oficiales de cada plataforma. [Inventario E-01](../phase_02c/security/DEPENDENCY_CONTINUATION.md#verificación-de-e-01-en-64dc3c4) · [Calificación y componentes nativos](QUALIFICATION.md#seguridad-y-actualización)
 
 ## Entradas, ejecución y recuperación
 

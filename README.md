@@ -13,7 +13,7 @@ SignalLab PC es un laboratorio de escritorio en español para **Sistemas y Seña
 | Canal | Cuándo elegirlo | Descarga |
 | --- | --- | --- |
 | **Estable / LTS** | Para clases, ejercicios y uso habitual. La versión estable vigente es **2.0.0**. | [Descargar estable](https://github.com/Tincho1286/SignalLab-PC/releases/latest) |
-| **Preview** | **2.6.3** incorpora fórmulas reutilizables de reconstrucción, DTFT de registros finitos y síntesis de series de Fourier. | [Descargar Preview](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.6.3) |
+| **Preview** | **2.7.0** integra proyectos, flujos reproducibles, informes y reanudación de campañas. | [Descargar Preview](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.7.0) |
 
 Cada versión ofrece un **instalador** y un **portable** para **Windows x64** y **Linux x86_64**. Ambos incluyen Python y las dependencias. Elegí el instalador para actualizar desde **Ayuda → Buscar actualizaciones**, o el portable para ejecutar la aplicación desde una carpeta. El canal estable es el predeterminado. Podés habilitar las preliminares desde el actualizador. [Instalación y requisitos](docs/installation.md) · [Cómo actualizar](docs/installed-updates.md)
 
@@ -69,7 +69,7 @@ El laboratorio de DSP embebido enlaza formatos IQ, realizaciones de filtros, cad
 
 La Fase 08 incorpora simulaciones con estados y relojes explícitos, estudios de control y un área de cálculo numérico. Los demostradores enlazan las herramientas con referencias matemáticas y proyectos que podés abrir. [Simulación y métodos numéricos](docs/engineering/phase_08/README.md) · [Demostradores](docs/engineering/phase_08/DEMONSTRATORS.md)
 
-En `develop`, el candidato **2.7.0 Preview** reúne los flujos de proyecto de la Fase 09. Los ejemplos muestran cómo pasar de RF a comunicaciones y Fourier, reutilizar expresiones del CAS, reproducir diseños de control y analizar la incertidumbre de una señal filtrada. [Notas del candidato](docs/releases/v2.7.0.md) · [Ejemplos reproducibles](docs/engineering/phase_09/DEMONSTRATORS.md) · [API y terminal](docs/engineering/phase_09/SCIENTIFIC_CONTRACTS.md#frontera-por-interfaz)
+**2.7.0 Preview** reúne los flujos de proyecto de la Fase 09. Los ejemplos muestran cómo pasar de RF a comunicaciones y Fourier, reutilizar expresiones del CAS, reproducir diseños de control y analizar la incertidumbre de una señal filtrada. [Notas de la entrega](docs/releases/v2.7.0.md) · [Ejemplos reproducibles](docs/engineering/phase_09/DEMONSTRATORS.md) · [API y terminal](docs/engineering/phase_09/SCIENTIFIC_CONTRACTS.md#frontera-por-interfaz)
 
 Si encontrás un problema, incluí la versión de SignalLab, los datos de entrada y el resultado esperado. [Informar un problema](https://github.com/Tincho1286/SignalLab-PC/issues/new/choose) · [Cómo contribuir](CONTRIBUTING.md)
 

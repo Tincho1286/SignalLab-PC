@@ -20,9 +20,9 @@ Los controles vigentes para E-04, importación MAT de confianza, integridad de a
 
 La Preview 2.6.0 conecta resultados de sistemas y métodos numéricos con los contratos de Core. Los proyectos de demostración guardan estados, relojes, resultados y procedencia. El caso J convierte un sistema continuo, usa su filtro en punto fijo y verifica las trazas de tiempo y frecuencia tras reabrir el proyecto. El estudio de un parámetro reutiliza el muestreo reproducible de Fase 05. [Demostradores](phase_08/DEMONSTRATORS.md) · [Evaluación de referencias](phase_08/REFERENCE_ASSESSMENT.md)
 
-## Integración en desarrollo para Fase 09
+## Integración acreditada en Fase 09
 
-Los flujos de proyecto reutilizan las fronteras de cálculo, ejecución y procedencia. El catálogo de contratos vincula cada tipo de registro con su consumidor, sus unidades y las condiciones de la conversión. El alcance verificado y los recorridos reproducibles están en el expediente de la fase. [Contratos de intercambio](phase_09/SCIENTIFIC_CONTRACTS.md) · [Demostradores](phase_09/DEMONSTRATORS.md)
+Los flujos de proyecto de 2.7.0 Preview reutilizan las fronteras de cálculo, ejecución y procedencia. El catálogo de contratos vincula cada tipo de registro con su consumidor, sus unidades y las condiciones de la conversión. La matriz acumulativa verificó los recorridos reproducibles en Windows y Linux. [Contratos de intercambio](phase_09/SCIENTIFIC_CONTRACTS.md) · [Demostradores](phase_09/DEMONSTRATORS.md) · [Calificación](phase_09/QUALIFICATION.md)
 
 ## Referencias y modalidades de integración
 

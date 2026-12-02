@@ -4,7 +4,7 @@
 
 **Fase 08** quedó cerrada e integrada en `main`. El merge `d347e89` incorpora 2.6.3 Preview y aprobó los controles posteriores en Windows y Linux. Stable/LTS conserva 2.0.0. [Cierre](phase_08/PHASE_08_INTEGRATION.md) · [Calificación de 2.6.3](phase_08/QUALIFICATION_2.6.3.md)
 
-**Fase 09** autorizada y en desarrollo. El expediente identifica la base aceptada de Fase 08 y los criterios de integración para 2.7.0 Preview. [Expediente de Fase 09](phase_09/README.md) · [Roadmap](ROADMAP.md#fase-09--plataforma-integrada)
+**Fase 09** publicó 2.7.0 Preview desde `develop` tras aprobar la matriz acumulativa de Windows y Linux. La entrega espera la aceptación funcional del propietario. [Calificación](phase_09/QUALIFICATION.md) · [Descargas](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.7.0)
 
 ## Expedientes anteriores
 
