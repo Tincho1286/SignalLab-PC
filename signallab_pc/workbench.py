@@ -348,8 +348,8 @@ class WorkbenchWindow(ToolboxWindow):
             chosen = min(candidates, key=lambda item: item[:2])[2]
             reveal_field(chosen)
             self.statusBar().showMessage(field)
-        elif (flow := getattr(workspace, 'input_flow', None)) is not None:
-            if flow.open_named_section(field) is not None:
+        elif (sections := getattr(workspace, 'input_sections', None)) is not None:
+            if sections.open_named_section(field) is not None:
                 self.statusBar().showMessage(field)
     def operation_changed(self,item):
         from .tool_catalog import locate,AREA_BY_ID,ENTRIES,normalized_key

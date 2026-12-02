@@ -45,7 +45,7 @@ class WorkbenchNavigationContracts(DesktopSessionFixture):
         self.assertEqual(editor.title.text(), 'Borrador de prueba')
         editor.back_button.click()
 
-    def test_tool_steps_reveal_the_second_signal_without_overwriting_its_draft(self):
+    def test_search_reveals_the_second_signal_without_overwriting_its_draft(self):
         window = self.window()
         window.show()
         route = ROUTES['signal_product', 0]
@@ -54,10 +54,8 @@ class WorkbenchNavigationContracts(DesktopSessionFixture):
         panel = page.panel
         panel.second.expression.setText('Step(n+1)-Step(n-2)')
         self.app.processEvents()
-        flow = page.workspace.input_flow
-        button = next(button for button, _, _ in flow.steps if button.text() == 'Ventana o segunda señal')
-        self.assertTrue(button.isVisible())
-        button.click()
+        self.assertIsNone(page.findChild(QWidget, 'toolFlow'))
+        window.open_tool_search(('signal_product', 0), field='Ventana o segunda señal')
         self.assertEqual(panel.input_tabs[0].currentIndex(), 1)
         self.assertIs(page.focusWidget(), panel.second.expression.field)
         self.assertEqual(panel.second.expression.text(), 'Step(n+1)-Step(n-2)')
@@ -97,15 +95,31 @@ class WorkbenchNavigationContracts(DesktopSessionFixture):
             page = window.pages[route]
             selector = window.variant_strip
             self.assertFalse(selector.short_choice.visibleRegion().isEmpty())
-            menu = page.workspace.input_flow.menu_button
-            self.assertFalse(menu.visibleRegion().isEmpty())
-            resolution = next(action for action in menu.menu().actions() if 'Separación' in action.text())
-            resolution.trigger()
+            self.assertIsNone(page.findChild(QWidget, 'toolFlow'))
+            window.open_tool_search(('basic', 'dft'), field='Longitud de la DFT N (puntos)')
             self.assertIs(page.focusWidget(), page.dft_length)
             selector.prepare_short_menu()
             inverse = next(action for action in selector.short_choice.menu().actions() if action.data() == ('basic', 'idft'))
             inverse.trigger()
             self.assertEqual(window.current_operation, ROUTES['basic', 'idft'])
+
+    def test_workflow_selectors_keep_padding_at_wide_and_compact_widths(self):
+        window = self.window()
+        window.show()
+        window.open_tool(ROUTES['basic', 'dft'])
+        selector = window.variant_strip
+        for width in (1320, 680):
+            with self.subTest(width=width):
+                window.resize(width, 680)
+                self.app.processEvents()
+                tray = selector.tray
+                inner = tray.rect().marginsRemoved(selector.flow.contentsMargins())
+                groups = ([selector.short_choice] if selector.compact else
+                          [group for group, _, _ in selector.selectors if group.isVisible()])
+                self.assertTrue(groups)
+                self.assertTrue(all(inner.contains(group.geometry()) for group in groups))
+                self.assertGreaterEqual(tray.x(), 16)
+                self.assertGreaterEqual(selector.width()-tray.geometry().right()-1, 16)
 
     def test_returning_to_tools_keeps_the_draft_without_preparing_the_workspace_again(self):
         window = self.window()

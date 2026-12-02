@@ -1,7 +1,7 @@
 """Navigate a calculation by its choices and carry compatible drafts forward."""
 
-from PySide6.QtCore import QSignalBlocker
-from PySide6.QtWidgets import QComboBox, QHBoxLayout, QLabel, QMenu, QToolButton, QWidget
+from PySide6.QtCore import QSignalBlocker, Qt
+from PySide6.QtWidgets import QComboBox, QLabel, QMenu, QSizePolicy, QToolButton, QVBoxLayout, QWidget
 
 from .tool_catalog import normalized_key
 from .validation import passive_fields
@@ -10,7 +10,7 @@ from .workflow_inputs import prepare_inputs
 from .wrapping_row import WrappingRow
 
 
-class WorkflowSelector(WrappingRow):
+class WorkflowSelector(QWidget):
     def __init__(self, window):
         super().__init__(window)
         self.window = window
@@ -21,17 +21,36 @@ class WorkflowSelector(WrappingRow):
         self.copy_source = None
         self.compact = False
         self.setObjectName('workflowSelector')
-        self.flow.setContentsMargins(24, 0, 24, 8)
+        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(16, 0, 16, 10)
+        self.tray = WrappingRow(self)
+        self.tray.setObjectName('workflowTray')
+        self.tray.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
+        outer.addWidget(self.tray)
+        self.flow = self.tray.flow
+        self.flow.setContentsMargins(12, 8, 12, 8)
+        self.flow.setSpacing(10)
 
         self.copy_button = QToolButton()
         self.copy_button.setObjectName('variantCopyButton')
         self.copy_button.setText('Usar entrada anterior')
+        self.copy_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.copy_button.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.copy_button.clicked.connect(self.copy_previous_input)
+        self.copy_group = QWidget()
+        copy_layout = QVBoxLayout(self.copy_group)
+        copy_layout.setContentsMargins(0, 0, 0, 0)
+        copy_layout.addStretch()
+        copy_layout.addWidget(self.copy_button)
         self.short_choice = QToolButton()
-        self.short_choice.setObjectName('workflowSectionMenu')
+        self.short_choice.setObjectName('workflowCompactChoice')
         self.short_choice.setAccessibleName('Cambiar operación o método')
+        self.short_choice.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        self.short_choice.setCursor(Qt.CursorShape.PointingHandCursor)
         self.short_choice.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         self.short_choice.setMenu(QMenu(self.short_choice))
+        self.short_choice.menu().setObjectName('variantMenu')
         self.short_choice.menu().aboutToShow.connect(self.prepare_short_menu)
         self.hide()
 
@@ -49,20 +68,22 @@ class WorkflowSelector(WrappingRow):
     def build_selectors(self):
         while self.flow.count():
             widget = self.flow.takeAt(0).widget()
-            if widget not in (self.copy_button, self.short_choice):
+            if widget not in (self.copy_group, self.short_choice):
                 widget.hide()
                 widget.deleteLater()
         self.selectors.clear()
         for index, dimension in enumerate(self.entry['dimensions']):
             group = QWidget()
-            layout = QHBoxLayout(group)
+            layout = QVBoxLayout(group)
             layout.setContentsMargins(0, 0, 0, 0)
+            layout.setSpacing(3)
             label = QLabel(dimension)
             label.setObjectName('variantCaption')
             combo = QComboBox()
             combo.setObjectName('workflowChoice')
             combo.setAccessibleName(dimension)
             combo.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents)
+            combo.setCursor(Qt.CursorShape.PointingHandCursor)
             label.setBuddy(combo)
             fixed = QLabel()
             fixed.setObjectName('workflowFixed')
@@ -73,7 +94,7 @@ class WorkflowSelector(WrappingRow):
             self.flow.addWidget(group)
             self.selectors.append((group, combo, fixed))
         self.flow.addWidget(self.short_choice)
-        self.flow.addWidget(self.copy_button)
+        self.flow.addWidget(self.copy_group)
 
     def variants(self):
         public = public_variants(self.entry)
@@ -104,17 +125,21 @@ class WorkflowSelector(WrappingRow):
         self.short_choice.setText(title)
         self.short_choice.setToolTip('Cambiar operación o método · ' + title)
         self.short_choice.setVisible(self.compact)
-        self.copy_button.setVisible(self.copy_source is not None and not self.compact)
+        self.update_copy_visibility()
         self.setVisible(len(available) > 1)
         self.flow.invalidate()
-        self.reserve_rows()
+        self.tray.reserve_rows()
 
     def adapt_height(self, height):
-        compact = height < 500
+        compact = height < 530 or self.width() < 610
         if compact != self.compact:
             self.compact = compact
             if self.entry is not None and not self.isHidden():
                 self.refresh_choices()
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self.adapt_height(self.window.height())
 
     def prepare_short_menu(self):
         menu = self.short_choice.menu()
@@ -169,12 +194,12 @@ class WorkflowSelector(WrappingRow):
             elif plan.actions:
                 self.copy_source = source
                 self.copy_button.setToolTip(f'Cargar los datos de «{previous}» en esta vista.')
-                self.copy_button.setVisible(not self.compact)
+                self.update_copy_visibility()
                 note = 'Esta vista ya tiene sus propios datos. Podés usar la entrada anterior.'
             else:
                 note = plan.note
         self.report_transition(target, note)
-        self.reserve_rows()
+        self.tray.reserve_rows()
 
     def report_transition(self, target, note):
         workspace = getattr(target, 'workspace', None)
@@ -189,11 +214,16 @@ class WorkflowSelector(WrappingRow):
                 note = prepare_inputs(self.copy_source, target).apply()
             self.report_transition(target, note)
             self.clear_copy()
-            self.reserve_rows()
+            self.tray.reserve_rows()
+
+    def update_copy_visibility(self):
+        visible = self.copy_source is not None and not self.compact
+        self.copy_button.setVisible(visible)
+        self.copy_group.setVisible(visible)
 
     def clear_copy(self):
         self.copy_source = None
-        self.copy_button.hide()
+        self.update_copy_visibility()
 
     def reset(self):
         self.clear_copy()

@@ -7,6 +7,7 @@ from PySide6.QtWidgets import QCheckBox, QComboBox, QFormLayout, QGroupBox, QLab
 
 from .dft_study import analyze, publish
 from .fourier_phase import DFT_REFERENCES, dft_reference
+from .form_options import AdvancedOptions, automatic_entry
 from .numeric_input import integer_field, real_field
 from .validation import invalid, passive_fields
 from .wrapping_row import WrappingRow
@@ -43,7 +44,7 @@ class DFTStudyPanel(QGroupBox):
         self.window_choice = add('window', 'Ventana de análisis', QComboBox())
         for name, value in WINDOWS:
             self.window_choice.addItem(name, value)
-        self.beta = add('beta', 'β de Kaiser', QLineEdit('5'))
+        self.beta = add('beta', 'β de Kaiser', automatic_entry('se usa β = 5.'))
         self.phase = add('phase_reference', 'Referencia de fase', QComboBox())
         for value, name in DFT_REFERENCES.items():
             self.phase.addItem(name, value)
@@ -51,11 +52,12 @@ class DFTStudyPanel(QGroupBox):
         self.overlay.setProperty('calculationInput', True)
         form.addRow(self.overlay)
         page.dft_overlay = fields['overlay'] = self.overlay
-        self.points = add('points', 'Evaluaciones de la DTFT', QLineEdit('2049'))
+        self.points = add('points', 'Evaluaciones de la DTFT', automatic_entry('se evalúa la DTFT en 2049 frecuencias.'))
         self.spacing = QLabel()
         self.spacing.setObjectName('muted')
         self.spacing.setWordWrap(True)
         form.addRow(self.spacing)
+        self.advanced = AdvancedOptions(form, (self.beta, self.phase, self.points))
         self.fields = tuple(fields.values())
         self.window_choice.currentIndexChanged.connect(self.refresh)
         self.overlay.toggled.connect(self.refresh)
@@ -72,8 +74,7 @@ class DFTStudyPanel(QGroupBox):
     def refresh(self, *_):
         kaiser = self.window_choice.currentData() == 'kaiser'
         for field, visible in ((self.beta, kaiser), (self.points, self.overlay.isChecked())):
-            self.layout().setRowVisible(field, visible)
-            field.setProperty('calculationInput', visible)
+            self.advanced.set_relevant(field, visible)
         try:
             observed = integer_field(self.observed, minimum=1) if self.observed.text().strip() else None
             size = integer_field(self.length, minimum=1) if self.length.text().strip() else observed
@@ -129,8 +130,8 @@ class DFTStudyPanel(QGroupBox):
         if observed is not None and length < observed:
             invalid(self.length, 'N debe ser mayor o igual que las muestras observadas L.')
         window_name, window_key = self.window_choice.currentText(), self.window_choice.currentData()
-        beta = real_field(self.beta, minimum=0) if window_key == 'kaiser' else 0.
-        points = integer_field(self.points, minimum=2) if self.overlay.isChecked() else None
+        beta = real_field(self.beta, minimum=0, default=5) if window_key == 'kaiser' else 0.
+        points = integer_field(self.points, minimum=2, default=2049) if self.overlay.isChecked() else None
         phase = self.phase.currentData()
         source_id, signature, parents = source_field.input_registration(source)
         inputs = page.result_state.snapshot()

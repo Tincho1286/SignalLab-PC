@@ -2,6 +2,7 @@
 from PySide6.QtWidgets import QWidget,QVBoxLayout,QHBoxLayout,QFormLayout,QComboBox,QLineEdit,QScrollArea,QPushButton,QLabel,QCheckBox
 from .validation import show_input_error
 from .numeric_input import integer_field,real_field
+from .form_options import AdvancedOptions, automatic_entry
 from .result_state import ResultState
 from .operation_guides import bind_operation_help
 from . import dsp_extensions as calc
@@ -22,17 +23,27 @@ class DspExtensionsPanel(QWidget):
                 for i,source in enumerate(self.sources):form.setRowVisible(source,i==self.domain.currentIndex())
             self.domain.currentIndexChanged.connect(domain_changed);domain_changed()
         self.kernel=None;self.fields={}
-        def field(key,label,value):
-            edit=QLineEdit(value);self.fields[key]=edit;form.addRow(label,edit)
+        def field(key,label,value,*,automatic=False):
+            edit=automatic_entry(value) if automatic else QLineEdit(value)
+            self.fields[key]=edit;form.addRow(label,edit)
         if action=='blocks':
             self.kernel=LocalInput('Respuesta al impulso h[n]','discrete');self.kernel.bind_project(window);form.addRow(self.kernel)
-            self.method=QComboBox();self.method.addItems(['Solapamiento-suma · overlap-add','Solapamiento-almacenamiento · overlap-save']);form.addRow('Método',self.method);field('length','Muestras nuevas por bloque L','32')
+            self.method=QComboBox();self.method.addItems(['Solapamiento-suma · overlap-add','Solapamiento-almacenamiento · overlap-save']);form.addRow('Método',self.method)
+            field('length','Muestras nuevas por bloque L','se usan hasta 32 muestras del registro por bloque.',automatic=True)
+            AdvancedOptions(form,(self.fields['length'],))
         elif action=='stft':
-            field('length','Muestras de cada ventana','32');field('overlap','Muestras compartidas entre ventanas','16');field('nfft','Puntos de FFT por ventana','128')
+            field('length','Muestras de cada ventana','se usan 32 muestras o el registro completo si es más corto.',automatic=True)
+            field('overlap','Muestras compartidas entre ventanas','se usa la mitad de la longitud de la ventana.',automatic=True)
+            field('nfft','Puntos de FFT por ventana','se usan 128 puntos o la longitud de la ventana si es mayor.',automatic=True)
             self.taper=QComboBox()
             for label,value in [('Rectangular','boxcar'),('Hann','hann'),('Hamming','hamming'),('Blackman','blackman'),('Bartlett','bartlett'),('Kaiser','kaiser')]:self.taper.addItem(label,value)
-            self.taper.setCurrentIndex(1);form.addRow('Ventana',self.taper);field('beta','β de Kaiser','5');self.taper.currentIndexChanged.connect(lambda *_:form.setRowVisible(self.fields['beta'],self.taper.currentData()=='kaiser'));form.setRowVisible(self.fields['beta'],False)
+            self.taper.setCurrentIndex(1);form.addRow('Ventana',self.taper)
+            field('beta','β de Kaiser','se usa β = 5.',automatic=True)
             self.padding=QCheckBox('Completar ambos extremos con ceros');self.padding.setChecked(True);form.addRow(self.padding)
+            settings=AdvancedOptions(form,self.fields.values())
+            def update_window(*_):
+                settings.set_relevant(self.fields['beta'],self.taper.currentData()=='kaiser')
+            self.taper.currentIndexChanged.connect(update_window);update_window()
         note=QLabel({'hilbert':'La entrada debe ser real. La FFT supone repetición periódica del registro; los bordes pueden verse afectados.','blocks':'Se conserva toda la convolución, incluida la cola. El inspector distingue historia, descartes y contribuciones.','stft':'La ayuda explica escalas, reloj y reconstrucción. Completar ambos extremos evita perder muestras en los ceros de una ventana; la inversa comprueba la cobertura efectiva.'}[action]);note.setWordWrap(True);form.addRow(note)
         self.button=QPushButton('Calcular');self.button.setObjectName('primary');self.button.clicked.connect(self.calculate);column.addWidget(self.button)
         scroll=QScrollArea();scroll.setWidgetResizable(True);scroll.setWidget(controls);column.addWidget(scroll,1);root.addWidget(left,1)
@@ -60,12 +71,19 @@ class DspExtensionsPanel(QWidget):
             local=self.sources[self.domain.currentIndex() if len(self.sources)>1 else 0];source=local.read();parents=[local.reference_id];snapshot=self.state.snapshot()
             if self.action=='hilbert':job=lambda:calc.analytic_signal(source)
             elif self.action=='blocks':
-                kernel=self.kernel.read();parents.append(self.kernel.reference_id);length=integer_field(self.fields['length']);method='ola' if self.method.currentIndex()==0 else 'ols'
+                kernel=self.kernel.read();parents.append(self.kernel.reference_id)
+                length=integer_field(self.fields['length'],minimum=1,default=min(32,len(source.values)))
+                method='ola' if self.method.currentIndex()==0 else 'ols'
                 def job():
                     from .block_inspection import capture
                     result=calc.block_convolution(source,kernel,length,method);return result,capture(source,kernel,result)
             else:
-                args=(source,integer_field(self.fields['length']),integer_field(self.fields['overlap']),integer_field(self.fields['nfft']),self.taper.currentData(),real_field(self.fields['beta']) if self.taper.currentData()=='kaiser' else 5)
+                length=integer_field(self.fields['length'],minimum=2,maximum=len(source.values),default=min(32,len(source.values)))
+                overlap=integer_field(self.fields['overlap'],minimum=0,maximum=length-1,default=length//2)
+                nfft=integer_field(self.fields['nfft'],minimum=length,default=max(128,length))
+                taper=self.taper.currentData()
+                beta=real_field(self.fields['beta'],minimum=0,default=5) if taper=='kaiser' else 5
+                args=(source,length,overlap,nfft,taper,beta)
                 boundary='centered' if self.padding.isChecked() else 'tail';job=lambda:calc.time_frequency(*args,boundary=boundary)
             parents=[key for key in parents if key]
             def accept(calculated):

@@ -72,8 +72,6 @@ class ToolWorkspace(QWidget):
         super().resizeEvent(event)
         # A scrollbar must not repeatedly flip between the two workspace layouts.
         self.switch_mode(self.width() < (888 if self.compact else 870))
-        if (flow := getattr(self,'input_flow',None)) is not None:
-            flow.adapt(event.size().height())
         if event.oldSize().width() != event.size().width():
             self.schedule_width()
             self.schedule_height()
@@ -257,8 +255,8 @@ def install(page):
 
 def configure_surfaces(page,panel,workspace):
     page.workspace=workspace;panel.setMinimumWidth(0)
-    from .tool_flow import install as install_input_flow
-    install_input_flow(page)
+    from .tool_flow import install as install_input_sections
+    install_input_sections(page)
     context=getattr(page,'context',None)
     if context is not None:
         kind=page.tool_item[1]

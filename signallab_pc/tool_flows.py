@@ -1,7 +1,7 @@
-"""Form entry points and result captions, in the order a calculation is prepared.
+"""Searchable form sections and result captions for each calculation.
 
 Each step has a short label followed by the alternative controls for its active
-input modes. These paths name existing controls so a jump uses the same draft,
+input modes. These paths name existing controls so search uses the same draft,
 validation, and calculator as editing the form directly.
 """
 

@@ -5,6 +5,7 @@ from .report_view import ReportView
 from PySide6.QtWidgets import QWidget,QVBoxLayout,QHBoxLayout,QFormLayout,QLineEdit,QComboBox,QPushButton,QLabel,QScrollArea,QMessageBox,QCheckBox
 from .sampling import resample_rational
 from .field_section import FieldSection
+from .form_options import AdvancedOptions, automatic_entry
 
 class RationalResamplingPanel(QWidget):
     def __init__(self,window):
@@ -49,7 +50,7 @@ class RationalResamplingPanel(QWidget):
         self.stream_filter_id.textChanged.connect(self.update_stream_filter_label)
         settings.addRow(self.stream_filter_button)
         form.addRow(self.filter_settings)
-        self.blocks=QLineEdit('512');form.addRow('Muestras por bloque',self.blocks)
+        self.blocks=automatic_entry('se usan hasta 512 muestras de la entrada por bloque.');form.addRow('Muestras por bloque',self.blocks)
         self.phase=QLineEdit('0');form.addRow('Fase en la rejilla rápida',self.phase)
         self.ratios=QLineEdit('2/3, 3/4');form.addRow('Etapas L/M separadas por coma',self.ratios)
         self.flush=QCheckBox('Incluir la cola del FIR cuando termina la entrada');self.flush.setChecked(True);form.addRow(self.flush)
@@ -68,12 +69,14 @@ class RationalResamplingPanel(QWidget):
                             ('Inicio de rechazo a la tasa baja (rad/muestra)',self.cic_stop),
                             ('Coeficientes del compensador',self.cic_taps)]:cic.addRow(title,field)
         form.addRow(self.cic_settings)
+        block_options=AdvancedOptions(form,(self.blocks,))
 
         def update_implementation(*_):
             method=self.implementation.currentData()
             stream=method!='offline';is_cic=method=='cic'
             compensation=is_cic and self.cic_compensate.isChecked()
-            for widget,shown in ((self.blocks,stream),(self.phase,stream and method!='multistage'),
+            block_options.set_relevant(self.blocks,stream)
+            for widget,shown in ((self.phase,stream and method!='multistage'),
                                  (self.ratios,method=='multistage'),(self.filter_settings,not is_cic),
                                  (self.flush,stream and (not is_cic or compensation)),(self.cic_settings,is_cic)):
                 form.setRowVisible(widget,shown);widget.setProperty('calculationInput',shown)
@@ -237,7 +240,7 @@ class RationalResamplingPanel(QWidget):
             width=integer_field(self.width,minimum=1)
             beta=real_field(self.beta,minimum=0)
             stages=[PolyphasePlan.antialias(up,down,half_width=width,beta=beta,phase=phase) for up,down in pairs]
-        request=RatePipelineRequest(tuple(stages),integer_field(self.blocks,minimum=1),self.flush.isChecked())
+        request=RatePipelineRequest(tuple(stages),integer_field(self.blocks,minimum=1,default=min(512,len(source.values))),self.flush.isChecked())
         snapshot=self.result_state.snapshot();project=self.window.project
         revision=self.source.source_revision
         route=getattr(self.window,'current_operation',None)

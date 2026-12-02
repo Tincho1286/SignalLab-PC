@@ -3,10 +3,13 @@ from .numeric_input import real_field,integer_field
 from .report_view import ReportView,report_panel
 from .tool_guide import ToolGuide
 from .coefficient_editor import CoefficientEditor,TransferPreview
+from .field_section import FieldSection
+from .form_options import automatic_entry
 from .expression_editor import ExpressionEditor
 """Una definición de sistema, dos representaciones: algebraica y numérica."""
+from math import pi
 import numpy as np
-from PySide6.QtWidgets import QWidget,QHBoxLayout,QVBoxLayout,QFormLayout,QLineEdit,QComboBox,QPushButton,QLabel,QPlainTextEdit,QCheckBox,QMessageBox,QScrollArea,QTabWidget,QMenu,QSizePolicy,QFileDialog
+from PySide6.QtWidgets import QWidget,QHBoxLayout,QVBoxLayout,QFormLayout,QLineEdit,QComboBox,QPushButton,QLabel,QPlainTextEdit,QCheckBox,QMessageBox,QScrollArea,QTabWidget,QMenu,QFileDialog
 from matplotlib.figure import Figure
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg,NavigationToolbar2QT
 from .symbolic_process import run_request
@@ -43,17 +46,19 @@ class SystemAnalysisPanel(QWidget):
         self.system=None;self.analyzed_system=None;self.analysis_advance=0;self._roots_cache=None;self.frequency_data=None;self._drawn_frequency=None
         self.note=QLabel();self.note.setWordWrap(True);form.addRow(self.note)
         self.domain.currentIndexChanged.connect(self.update_note);self.definition_mode.currentIndexChanged.connect(self.update_note);self.update_note()
-        self.w0=QLineEdit('0');self.w1=QLineEdit('10');self.count=QLineEdit('1001')
+        self.w0=automatic_entry('se empieza en 0 con escala lineal, o cuatro décadas por debajo del final con escala logarítmica.')
+        self.w1=automatic_entry('la frecuencia final es 10 rad/s en continuo o π rad/muestra en discreto.')
+        self.count=automatic_entry('la rejilla se calcula con 1001 frecuencias.')
         self.w0.setAccessibleName('Frecuencia inicial');self.w1.setAccessibleName('Frecuencia final');self.count.setAccessibleName('Cantidad de frecuencias')
         
-        frequency_range=QWidget();frequency_range.setSizePolicy(QSizePolicy.Policy.Expanding,QSizePolicy.Policy.Fixed);range_row=QHBoxLayout(frequency_range);range_row.setContentsMargins(0,0,0,0)
+        frequency_range=FieldSection('Intervalo y resolución de frecuencia')
         for label,field in [('Desde',self.w0),('Hasta',self.w1),('Puntos',self.count)]:
-            column=QVBoxLayout();column.addWidget(QLabel(label));column.addWidget(field);range_row.addLayout(column,1)
-        form.addRow('Frecuencias del análisis',frequency_range)
+            frequency_range.form.addRow(label,field)
+        form.addRow(frequency_range)
         self.frequency_scale=QComboBox();self.frequency_scale.addItems(['Lineal','Logarítmico'])
         self.frequency_scale.setToolTip('Logarítmico distribuye los puntos por décadas. Requiere Desde > 0; no sólo cambia las marcas del gráfico.')
-        form.addRow('Eje de frecuencia',self.frequency_scale)
-        self.log_note=QLabel('El eje logarítmico requiere frecuencias positivas.');self.log_note.setObjectName('muted');self.log_note.setWordWrap(True);form.addRow(self.log_note);self.log_note.hide()
+        frequency_range.form.addRow('Eje de frecuencia',self.frequency_scale)
+        self.log_note=QLabel('El eje logarítmico requiere frecuencias positivas.');self.log_note.setObjectName('muted');self.log_note.setWordWrap(True);frequency_range.form.addRow(self.log_note);self.log_note.hide()
         self.frequency_scale.currentIndexChanged.connect(lambda index:self.log_note.setVisible(index==1))
         self.margins=QCheckBox('Calcular cruces y márgenes de lazo abierto');form.addRow(self.margins)
         self.transfer_formula.textEdited.connect(lambda *_:self.set_definition_capabilities(self.definition_mode.currentIndex()!=2))
@@ -250,7 +255,6 @@ class SystemAnalysisPanel(QWidget):
         self.b.set_domain(digital);self.a.set_domain(digital);self.transfer_preview.schedule()
         self.transfer_formula.setProperty('variableHint','w' if self.definition_mode.currentIndex()==2 else 'z' if digital else 's');self.transfer_formula.field.setPlaceholderText('Expresión en w, en '+('rad/muestra' if digital else 'rad/s') if self.definition_mode.currentIndex()==2 else 'Función de transferencia en '+('z' if digital else 's'))
         self.note.setText('Frecuencias en rad/muestra.' if digital else 'Frecuencias en rad/s.')
-        if changed and hasattr(self,'w1'):self.w1.setText('pi' if digital else '10')
         if hasattr(self,'impulse'):
             if self.definition_mode.currentIndex()!=1:self.set_definition_capabilities(self.definition_mode.currentIndex()!=2)
             self.impulse.setVisible(not digital and getattr(self,'_definition_rational',True))
@@ -399,7 +403,9 @@ class SystemAnalysisPanel(QWidget):
             from .auxiliary import optional
             logarithmic=self.frequency_scale.currentIndex()==1;with_margins=self.margins.isChecked()
             def read_grid():
-                start,stop,count=real_field(self.w0),real_field(self.w1),integer_field(self.count,minimum=2)
+                stop=real_field(self.w1,default=pi if request['domain']=='digital' else 10.)
+                start=real_field(self.w0,default=stop*1e-4 if logarithmic else 0.)
+                count=integer_field(self.count,minimum=2,default=1001)
                 from .validation import ordered_interval
                 ordered_interval(self.w0,self.w1,start,stop,logarithmic=logarithmic)
                 return start,stop,count

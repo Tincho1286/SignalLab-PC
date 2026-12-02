@@ -1,46 +1,19 @@
-"""Direct navigation to the active controls of each calculation."""
+"""Resolve named input sections for command search and contextual focus."""
 
-from PySide6.QtCore import QEvent, QTimer, Qt
-from PySide6.QtWidgets import QAbstractItemView, QCheckBox, QComboBox, QMenu, QTabWidget, QToolButton, QWidget
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QAbstractItemView, QComboBox, QTabWidget, QWidget
 
 from .choice_buttons import ChoiceButtons
 from .operation_guides import panel_fields
+from .tool_catalog import normalize
 from .validation import reveal_field
-from .wrapping_row import WrappingRow
 
 
-class ToolFlow(WrappingRow):
-    def __init__(self, page, specification):
-        super().__init__()
+class InputSections:
+    def __init__(self, page, steps):
         self.page = page
         self.space = page.workspace
-        self.setObjectName('toolFlow')
-        self.setAccessibleName('Secciones de los datos de entrada')
-        self.result_title, *steps = specification
-        self.compact = False
-        self._refresh_pending = False
-        self.menu_button = QToolButton()
-        self.menu_button.setObjectName('workflowSectionMenu')
-        self.menu_button.setText('Ir a una sección…')
-        self.menu_button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
-        self.menu_button.setMenu(QMenu(self.menu_button))
-        self.flow.addWidget(self.menu_button)
-        self.steps = []
-        for title, *paths in steps:
-            action = QToolButton()
-            action.setObjectName('workflowJump')
-            action.setText(title)
-            action.setAccessibleName(title)
-            action.setToolTip('Ir al control de ' + title.lower())
-            action.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
-            action.clicked.connect(lambda _checked=False, names=paths: self.open_section(names))
-            self.flow.addWidget(action)
-            shortcut = self.menu_button.menu().addAction(title)
-            shortcut.triggered.connect(lambda _checked=False, names=paths: self.open_section(names))
-            self.steps.append((action, paths, shortcut))
-        self.space.results.title.setText(self.result_title)
-        self.space.results.title.setWordWrap(True)
-        self.bind_controls()
+        self.steps = {normalize(title): tuple(paths) for title, *paths in steps}
 
     def resolve(self, path):
         root, _, name = path.partition('.')
@@ -58,25 +31,6 @@ class ToolFlow(WrappingRow):
             else:
                 current = current.get(part) if isinstance(current, dict) else getattr(current, part, None)
         return current if isinstance(current, QWidget) and self.space.inputs.isAncestorOf(current) else None
-
-    def bind_controls(self):
-        # Controls can take turns representing the same input. Refresh after the
-        # owning form changes its mode, retaining all existing signal handlers.
-        for choice in self.space.inputs.findChildren(QComboBox):
-            choice.currentIndexChanged.connect(self.refresh)
-        for check in self.space.inputs.findChildren(QCheckBox):
-            check.toggled.connect(self.refresh)
-        for _, paths, _ in self.steps:
-            for path in paths:
-                if (field := self.resolve(path)) is not None:
-                    field.installEventFilter(self)
-        self.refresh()
-
-    def eventFilter(self, watched, event):
-        if event.type() == QEvent.Type.EnabledChange and not self._refresh_pending:
-            self._refresh_pending = True
-            QTimer.singleShot(0, self, self.refresh)
-        return super().eventFilter(watched, event)
 
     def target(self, paths):
         surface = self.space.inputs
@@ -104,31 +58,8 @@ class ToolFlow(WrappingRow):
                 return field, reveal
         return None, []
 
-    def refresh(self, *_):
-        self._refresh_pending = False
-        has_choices = False
-        for button, paths, shortcut in self.steps:
-            field, _ = self.target(paths)
-            relevant = field is not None
-            has_choices |= relevant
-            button.setVisible(relevant and not self.compact)
-            shortcut.setVisible(relevant)
-        self.menu_button.setVisible(has_choices and self.compact)
-        self.flow.invalidate()
-        self.reserve_rows()
-
-    def adapt(self, height):
-        compact = (height < 250 or self.space.window().height() < 500) and len(self.steps) > 1
-        if compact != self.compact:
-            self.compact = compact
-            self.refresh()
-
     def open_named_section(self, title):
-        from .tool_catalog import normalize
-
-        names = (paths for button, paths, _ in self.steps if normalize(button.text()) == normalize(title))
-        paths = next(names, ())
-        return self.open_section(paths)
+        return self.open_section(self.steps.get(normalize(title), ()))
 
     def open_section(self, paths):
         field, reveal = self.target(paths)
@@ -153,12 +84,11 @@ class ToolFlow(WrappingRow):
 def install(page):
     from .tool_flows import TOOL_FLOWS
 
-    workspace = page.workspace
     specification = TOOL_FLOWS.get(getattr(page, 'tool_item', ())[1:3])
     if specification is None:
         return
-    flow = ToolFlow(page, specification)
-    layout = workspace.inputs.layout()
-    layout.insertWidget(layout.indexOf(workspace.inputs.content), flow)
-    workspace.input_flow = flow
-    flow.adapt(workspace.height())
+    result_title, *steps = specification
+    workspace = page.workspace
+    workspace.results.title.setText(result_title)
+    workspace.results.title.setWordWrap(True)
+    workspace.input_sections = InputSections(page, steps)

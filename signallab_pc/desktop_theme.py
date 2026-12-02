@@ -160,6 +160,7 @@ QAbstractSpinBox::up-button:hover,QAbstractSpinBox::down-button:hover {{backgrou
 QAbstractSpinBox::up-arrow {{image:url("{up}");width:12px;height:12px;}}
 QAbstractSpinBox::down-arrow {{image:url("{arrow}");width:12px;height:12px;}}
 QToolButton#plotLauncher::menu-arrow {{image:url("{arrow}");width:20px;height:20px;}}
+QToolButton#workflowCompactChoice::menu-indicator {{image:url("{arrow}");}}
 QTabBar::close-button {{image:url("{close}");}}
 QCheckBox::indicator:checked {{image:url("{check}");}}
 QCheckBox::indicator:indeterminate {{image:url("{mixed}");}}

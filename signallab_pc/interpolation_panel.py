@@ -7,6 +7,7 @@ from PySide6.QtWidgets import (QApplication,QCheckBox,QComboBox,QFormLayout,QLin
                                QMenu,QPushButton,QSpinBox,QVBoxLayout,QWidget)
 
 from .active_stack import ActiveTabs
+from .form_options import AdvancedOptions, automatic_entry
 from .matrix_editor import MatrixEditor
 from .numeric_input import integer_field,real_field
 from .numerical_application import NumericalRequest
@@ -34,7 +35,9 @@ class InterpolationPanel(QWidget):
         self.data=MatrixEditor(fixed_columns=('x (nodo)','y (valor)'),initial_rows=2,maximum_rows=MAX_INTERPOLATION_NODES,
                                hint='Completá ambas celdas de cada fila. Usá x reales crecientes e ingresá y real o compleja.')
         self.form.addRow('Pares de datos',self.data)
-        self.start,self.stop,self.count=QLineEdit(),QLineEdit(),QLineEdit('501')
+        self.start=automatic_entry('la cuadrícula empieza en el primer nodo.')
+        self.stop=automatic_entry('la cuadrícula termina en el último nodo.')
+        self.count=automatic_entry('se evalúa la curva en 501 puntos.')
         self.start.setPlaceholderText('Primer nodo');self.stop.setPlaceholderText('Último nodo')
         self.form.addRow('Evaluar desde x',self.start)
         self.form.addRow('Evaluar hasta x',self.stop)
@@ -44,6 +47,7 @@ class InterpolationPanel(QWidget):
         self.degree,self.penalty=QLineEdit('3'),QLineEdit('0')
         self.form.addRow('Grado del ajuste',self.degree)
         self.form.addRow('Regularización',self.penalty)
+        self.grid_options=AdvancedOptions(self.form,(self.start,self.stop,self.count,self.extrapolate))
         example=QPushButton('Cargar ejemplo')
         example.clicked.connect(self.load_example)
         self.form.addRow(example)
@@ -108,7 +112,8 @@ class InterpolationPanel(QWidget):
                 raise ValueError('Cargá dos columnas con los nodos reales y sus valores.')
             method=self.method.currentData()
             options={'nodes':data[:,0].real.tolist(),'samples':[[v.real,v.imag] for v in data[:,1].tolist()],
-                     'count':integer_field(self.count),'extrapolate':self.extrapolate.isChecked()}
+                     'extrapolate':self.extrapolate.isChecked()}
+            if self.count.text().strip():options['count']=integer_field(self.count)
             if self.start.text().strip():options['start']=real_field(self.start)
             if self.stop.text().strip():options['stop']=real_field(self.stop)
             if method=='polynomial':options.update(degree=integer_field(self.degree),penalty=real_field(self.penalty))

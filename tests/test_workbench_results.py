@@ -349,14 +349,13 @@ class WorkbenchResultContracts(DesktopSessionFixture):
         page=window.pages[route]
         panel=page.panel
         surface=page.workspace.results
-        source_action=next(action for button, _, action in page.workspace.input_flow.steps
-                           if button.text()=='Señal de entrada')
-        self.assertFalse(source_action.isVisible())
+        sections=page.workspace.input_sections
+        self.assertIsNone(sections.open_named_section('Señal de entrada'))
         for name in ('Primera etapa','Segunda etapa'):
             model=StateModel([[0]],[[1]],[[1]],[[0]],.1,name)
             panel.set_model(model,window.project.add(model))
         self.app.processEvents()
-        self.assertTrue(source_action.isVisible())
+        self.assertIsNotNone(sections.open_named_section('Señal de entrada'))
         signal=Signal([1,2,3],metadata={'sample_rate_hz':10})
         panel.set_source(0,signal,window.project.add(signal))
         with patch.object(window,'_run_operation',side_effect=lambda _label,work,accept:accept(work())):
