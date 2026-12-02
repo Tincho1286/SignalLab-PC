@@ -2,12 +2,13 @@
 
 [← Documentación](../README.md)
 
-La **2.0.0** es la versión LTS. La **2.7.3 Preview** simplifica los formularios y amplía los ajustes automáticos. [Descargas de la LTS](https://github.com/Tincho1286/SignalLab-PC/releases/latest) · [Notas de la LTS](v2.0.0.md) · [Notas de Preview](v2.7.3.md)
+La **2.0.0** es la versión LTS. La **2.7.4 Preview** mejora los cursores de gráficos y el aviso de origen en CAS. [Descargas de la LTS](https://github.com/Tincho1286/SignalLab-PC/releases/latest) · [Notas de la LTS](v2.0.0.md) · [Notas de Preview](v2.7.4.md)
 
 Este índice conserva el canal y las notas de cada publicación.
 
 | Versión | Cambios principales | Canal |
 | --- | --- | --- |
+| [2.7.4](v2.7.4.md) | Cursores, AutoAim y aviso de origen en CAS | Preview |
 | [2.7.3](v2.7.3.md) | Selectores, formularios y ajustes automáticos | Preview |
 | [2.7.2](v2.7.2.md) | Recorridos por herramienta, acceso a Flujos y resolución en la DFT directa | Preview |
 | [2.7.1](v2.7.1.md) | Constructor de flujos, búsqueda por campos y medición científica | Preview |

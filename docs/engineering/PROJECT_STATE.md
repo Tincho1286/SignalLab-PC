@@ -12,6 +12,8 @@
 
 **Fase 09B** publicó 2.7.3 Preview desde `develop` con el candidato `b5c2f48`. Los selectores y formularios se simplificaron y Windows y Linux aprobaron la calificación. [Calificación](phase_09/QUALIFICATION_2.7.3.md)
 
+**Fase 09B** publicó 2.7.4 Preview desde `develop` con el candidato `588c7ca`. La revisión mejora el enganche y la lectura de gráficos. Windows y Linux aprobaron la calificación. [Calificación](phase_09/QUALIFICATION_2.7.4.md)
+
 ## Expedientes anteriores
 
 **Fase 07** quedó cerrada e integrada en `main`. El merge `ee64d97` incorpora 2.5.1 Preview y pasó los controles posteriores en Windows y Ubuntu. [Cierre de Fase 07](phase_07/PHASE_07_INTEGRATION.md)

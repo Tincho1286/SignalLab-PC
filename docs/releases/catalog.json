@@ -1,6 +1,21 @@
 {
   "releases": [
     {
+      "tag": "v2.7.4",
+      "title": "Cursores y AutoAim",
+      "channel": "preview",
+      "summary": "AutoAim mejora el enganche y reduce el trabajo al mover el cursor.",
+      "changes": [
+        "Lecturas precisas en curvas, mapas y mallas.",
+        "Aviso de origen adaptable en CAS.",
+        "Desplegables de operación recalculados al cambiar de tema."
+      ],
+      "limits": [
+        "Stable/LTS conserva 2.0.0."
+      ],
+      "notes": "docs/releases/v2.7.4.md"
+    },
+    {
       "tag": "v2.7.3",
       "title": "Selectores y ajustes automáticos",
       "channel": "preview",
