@@ -210,17 +210,3 @@ def normalized_key(item):
     return key
 def locate(item):return BY_KEY.get(normalized_key(item))
 def detail_for(item):return DETAILS_BY_KEY.get(normalized_key(item))
-
-def compact_destinations(items):
-    candidates={normalized_key(item):item for item in items}
-    result=[]
-    for entry in ENTRIES:
-        compatible=[key for key,_ in entry['variants'] if key in candidates]
-        if compatible:
-            key=entry['key'] if entry['key'] in compatible else compatible[0]
-            result.append((entry,candidates[key]))
-    return result
-
-
-def destination_label(entry,item):
-    return entry.get('destination_labels',{}).get(normalized_key(item),entry['title'])

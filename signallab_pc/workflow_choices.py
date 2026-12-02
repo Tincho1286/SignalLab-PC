@@ -1,6 +1,11 @@
 """Display labels for the concrete variants of a tool."""
 
 
+def public_variants(entry):
+    retired = entry.get('legacy_variants', ())
+    return [(key, values) for key, values in entry['variants'] if key not in retired]
+
+
 def values_for(entry,key):
     return next((values for candidate,values in entry['variants'] if candidate==key),entry['variants'][0][1])
 

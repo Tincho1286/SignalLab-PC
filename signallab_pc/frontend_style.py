@@ -44,12 +44,12 @@ QFrame#inputSurface QScrollArea > QWidget > QWidget {background:transparent;}
 QWidget#workspaceInputForm,QWidget#workspaceInputForm > QWidget {background:transparent;}
 QWidget#workflowSelector {background:@window@;}
 QLabel#variantCaption {color:@muted@;font-size:9pt;font-weight:600;}
-QToolButton#variantMenuButton {background:@selected@;border:1px solid @border@;border-radius:8px;padding:6px 29px 6px 11px;font-weight:650;text-align:left;}
-QToolButton#variantMenuButton::menu-indicator {subcontrol-origin:padding;subcontrol-position:right center;right:10px;width:9px;}
+QComboBox#workflowChoice {background:@selected@;border:1px solid @border@;border-radius:8px;padding:5px 22px 5px 8px;}
+QLabel#workflowFixed {color:@text@;padding:5px 4px;}
 QToolButton#variantCopyButton {background:@panel@;border:1px solid @rule@;border-radius:8px;padding:6px 10px;}
 QToolButton#advancedOptions {background:@input@;border:1px solid @border@;border-radius:8px;padding:6px 10px;}
 QToolButton#advancedOptions:hover,QToolButton#advancedOptions:checked {background:@selected@;color:@text@;}
-QToolButton#variantMenuButton:hover,QToolButton#variantMenuButton:focus,QToolButton#variantCopyButton:hover,QToolButton#variantCopyButton:focus {border-color:@accent@;}
+QComboBox#workflowChoice:hover,QComboBox#workflowChoice:focus,QToolButton#variantCopyButton:hover,QToolButton#variantCopyButton:focus {border-color:@accent@;}
 QMenu#variantMenu::item {padding:6px 18px 6px 25px;}
 QMenu#variantMenu::item:disabled {color:@accent@;background:@chrome@;padding:5px 16px 5px 10px;font-weight:700;}
 QWidget#toolWorkspace {background:transparent;}

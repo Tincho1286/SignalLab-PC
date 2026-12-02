@@ -5,7 +5,7 @@ from dataclasses import dataclass
 
 from .library_fields import field_rows
 from .tool_catalog import DETAILS_BY_KEY, ENTRIES, normalize
-from .workflow_choices import variant_title
+from .workflow_choices import public_variants, variant_title
 
 
 _TOKEN = re.compile(r'\b[a-z]\s*(?:\(\s*[knstzwω]\s*\)|\[\s*[knstzwω]\s*\])|[^\W_]+')
@@ -98,7 +98,6 @@ ALIASES = {
     ('basic', 'dft'): ('FFT', 'transformada discreta de Fourier', 'DFT centrada', 'coeficientes FFT',
                        'longitud DFT', 'longitud FFT', 'cantidad de muestras DFT', 'puntos DFT', 'NFFT'),
     ('basic', 'idft'): ('IFFT', 'IDFT', 'antitransformada DFT', 'FFT inversa'),
-    ('course_tools', 'fft'): ('FFT', 'resolución espectral', 'zero padding', 'relleno con ceros', 'FFT enventanada'),
     ('rf', 'spectral'): ('Chirp-Z', 'CZT', 'Zoom FFT'),
     ('fourier', 0): ('DFT vs DTFT', 'comparar DFT y DTFT', 'superponer DFT y DTFT', 'DTFT numérica'),
     ('dtft_symbolic', 0): ('DTFT directa simbólica', 'DTFT de una fórmula'),
@@ -197,9 +196,13 @@ class ToolHit:
 
 _INDEX = []
 for _entry in ENTRIES:
-    for _key, _values in _entry['variants']:
+    for _key, _values in public_variants(_entry):
         _detail = DETAILS_BY_KEY[_key]
         _aliases = tuple(tokens(alias) for alias in ALIASES.get(_key, ()))
+        if _key == ('basic', 'dft'):
+            _aliases += tuple(tokens(alias) for alias in (
+                'FFT', 'Ventanas y resolución', 'resolución espectral', 'zero padding',
+                'relleno con ceros', 'FFT enventanada'))
         _menu_name = tokens(variant_title(_entry, _key))
         _search_names = (tokens(_detail['title']), *_aliases)
         if _menu_name:
@@ -216,6 +219,11 @@ for _entry in ENTRIES:
 
 
 def _field_match(key, query, fields):
+    if key == ('basic', 'dft') and 'ventana' in query:
+        return 'Ventana de análisis'
+    if key == ('basic', 'dft') and query in (tokens('resolución espectral'), tokens('zero padding'),
+                                            tokens('relleno con ceros')):
+        return 'Longitud de la DFT N (puntos)'
     if key == ('basic', 'dft') and (
         ('dft' in query or 'fft' in query) and any(word in query for word in ('longitud', 'muestra', 'puntos'))
         or query == ('nfft',)

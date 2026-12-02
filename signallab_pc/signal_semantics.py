@@ -43,7 +43,7 @@ def comparison_traits(domain, data_kind, metadata):
         from .fourier_phase import dft_reference_for
         phase=dft_reference_for(domain,metadata) or 'invalid'
     elif operation=='DTFT':
-        phase='sample_indices'
+        phase=metadata.get('dtft_phase_reference','sample_indices')
     density=None
     if data_kind in ('density','cross_density'):
         sidedness=metadata.get('sidedness')

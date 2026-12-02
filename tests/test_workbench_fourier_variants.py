@@ -14,6 +14,65 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class FourierVariantContracts(DesktopSessionFixture):
+    def test_direct_dft_adjusts_window_and_resolution_in_the_same_workspace(self):
+        from scipy.signal.windows import hann
+
+        window = self.window()
+        window.show()
+        window.open_tool(ROUTES['fourier', 0])
+        transform = window.variant_strip.selectors[0][1]
+        index = transform.findText('DFT / FFT')
+        transform.setCurrentIndex(index)
+        transform.activated.emit(index)
+        route = ROUTES['basic', 'dft']
+        self.assertEqual(window.current_operation, route)
+        calculation = window.variant_strip.selectors[2][1]
+        self.assertEqual(calculation.findText('Ventanas y resolución'), -1)
+        page = window.pages[route]
+        source = Signal([1, 2, 3, 4, 5, 6], -3, metadata={
+            'sample_rate_hz': 16, 'time_start_s': .25, 'amplitude_units': 'V',
+        })
+        record = window.publish(source, operation='Registro para DFT')
+        page.first.set_source(source, record)
+        page.dft_observed.setText('4')
+        page.dft_window.setCurrentIndex(page.dft_window.findData('hann'))
+        page.dft_length.setText('8')
+        self.assertFalse(page.dft_overlay.isChecked())
+        page.dft_overlay.setChecked(True)
+        page.dft_points.setText('17')
+        window.calculate_active()
+        self.wait_for_calculation(window)
+
+        spectrum, curve = page.basic_result.result
+        observed = source.values[:4] * hann(4, sym=True)
+        expected = np.exp(-1j * np.outer(spectrum.axis, source.axis[:4])) @ observed
+        np.testing.assert_allclose(spectrum.values, expected, atol=1e-13)
+        np.testing.assert_allclose(curve.values[:16:2], expected, atol=1e-13)
+        self.assertEqual(spectrum.metadata['input_clock']['sample_rate_hz'], 16)
+        self.assertEqual(spectrum.metadata['input_clock']['time_start_s'], .25)
+        self.assertEqual(spectrum.metadata['amplitude_units'], 'V')
+        self.assertEqual(curve.metadata['amplitude_units'], 'V')
+        headers = {item['id']: item for item in window.project.headers('signal')}
+        observed_id = headers[page.basic_result.result_ids[0]]['parents'][0]
+        self.assertEqual(headers[observed_id]['parents'], [record])
+
+        page.dft_study.pin()
+        page.dft_study.show_resolution()
+        self.assertIs(page.focusWidget(), page.dft_length)
+        page.dft_length.setText('12')
+        window.calculate_active()
+        self.wait_for_calculation(window)
+        updated, _, reference = page.basic_result.result
+        self.assertEqual((updated.values.size, reference.values.size), (12, 8))
+        page.dft_study.output.setCurrentIndex(page.dft_study.output.findData('bins'))
+        self.assertEqual(page.basic_result.result, (updated, reference))
+        self.assertFalse(page.basic_result.dft_axis.isHidden())
+        page.dft_study.output.setCurrentIndex(page.dft_study.output.findData('window_spectrum'))
+        np.testing.assert_allclose(page.basic_result.result.values, np.exp(
+            -1j * np.outer(updated.axis, source.axis[:4])) @ hann(4, sym=True), atol=1e-13)
+        self.assertEqual(page.first.loaded_reference_id, record)
+        self.assertIs(window.pages[route], page)
+
     def test_dtft_report_and_cas_use_the_actual_record_in_both_plot_modes(self):
         from unittest.mock import patch
         from signallab_pc.cas_import import import_result

@@ -34,18 +34,8 @@ class SystemResultActions(ResultActionBar):
         self.reuse_menu.clear()
         if self.system is None:return
         from .toolbox import system_destinations
-        from .tool_catalog import compact_destinations,AREA_BY_ID,normalized_key,destination_label
+        from .result_reuse import populate_destinations
         from .navigation import MENUS
-        groups={};self.menu_refs=[]
         items=[item for item in system_destinations(self.system,[item for group in MENUS.values() for item in group]) if item[1:3] not in self.reuse_excluded]
-        for entry,item in compact_destinations(items):
-            area=entry['area']
-            if area not in groups:groups[area]=self.reuse_menu.addMenu(AREA_BY_ID[area][1]);self.menu_refs.append(groups[area])
-            available={normalized_key(candidate):candidate for candidate in items}
-            variants=[(available[key],values) for key,values in entry['variants'] if key in available]
-            if len(variants)>1:
-                submenu=groups[area].addMenu(entry['title']);self.menu_refs.append(submenu)
-                for route,values in variants:submenu.addAction(' · '.join(values),lambda checked=False,target=route:self.owner.send_system(self.system,self.key,target))
-            else:
-                label='Respuesta temporal' if item[1:3]==('systems',9) else destination_label(entry,item)
-                groups[area].addAction(label,lambda checked=False,route=item:self.owner.send_system(self.system,self.key,route))
+        self.menu_refs, _ = populate_destinations(
+            self.reuse_menu, items, lambda route: self.owner.send_system(self.system, self.key, route))

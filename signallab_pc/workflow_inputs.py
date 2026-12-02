@@ -71,7 +71,9 @@ def prepare_inputs(source,target):
         if a.band_edges.analog!=b.band_edges.analog:return InputCopy(note='Se conserva la entrada de este dominio: rad/s y rad/muestra no se convierten automáticamente.')
         actions.append(lambda:b.band_edges.kind.setCurrentIndex(b.band_edges.kind.findData(a.band_edges.kind.currentData())))
         for src,dst in zip(a.band_edges.edits,b.band_edges.edits):assign(dst,src)
-        for name in ('dp','ds'):assign(b.fields[name],a.fields[name])
+        actions.append(lambda:b.fields['tolerance_units'].setCurrentIndex(
+            b.fields['tolerance_units'].findData(a.fields['tolerance_units'].currentData())))
+        for name in ('amplitude_low','amplitude_high','dp','ds'):assign(b.fields[name],a.fields[name])
     if a is not None and b is not None and a.__class__.__name__==b.__class__.__name__=='StateSpacePanel':
         if b.action=='discretize' and a.domain.currentIndex()==1:return InputCopy(note='Discretizar necesita un modelo continuo. Se conserva la entrada continua de esta vista.')
         actions.append(lambda:b.domain.setCurrentIndex(a.domain.currentIndex()));assign(b.step,a.step)

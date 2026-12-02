@@ -32,7 +32,7 @@
       "id": "concept-3",
       "title": "Fourier: serie, DTFT, DFT y FFT",
       "course": "Sistemas y Señales II",
-      "introduction": "El análisis de Fourier describe una señal mediante sus componentes de frecuencia. La serie se usa para señales periódicas; la DTFT describe una secuencia mediante una función continua y periódica de la frecuencia.",
+      "introduction": "El análisis de Fourier describe una señal mediante sus componentes de frecuencia. La serie se usa para señales periódicas. La DTFT usa un eje continuo de frecuencia angular y se repite cada 2π rad/muestra. Una secuencia absolutamente sumable tiene una DTFT continua. La sinc bilateral, por ejemplo, puede tener un espectro con saltos.",
       "formula": "DTFT: X(ω) = Σ x[n]·exp(−jωn)\nFrecuencias DFT: ωk = 2πk/N",
       "interpretation": "Si disponemos de N muestras, su DFT entrega N coeficientes. Estos coinciden con muestras de la DTFT de ese registro cuando se usa la misma referencia de índices. La FFT calcula esa DFT con menos operaciones; no es otra transformada.",
       "scope": "Completar el registro con ceros agrega puntos al espectro y puede hacer más cómoda su lectura. No aumenta el tiempo observado ni permite, por sí solo, separar dos tonos demasiado próximos."

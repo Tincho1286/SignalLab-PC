@@ -16,19 +16,28 @@ def frequency_response(system,count=2049):
     h=system.response(w)
     return w,h
 
-def window_fft(x,length,nfft,window,beta,points):
+def window_record(x, length, window, beta):
     if x.domain!='discrete':raise ValueError('Se requiere una secuencia discreta.')
     from .signal_semantics import require_temporal
     require_temporal(x)
     if not 1<=length<=x.values.size:raise ValueError('La longitud de ventana debe estar entre 1 y la cantidad de muestras de entrada.')
-    if nfft<length:raise ValueError('NFFT debe ser al menos la longitud de ventana; no se recorta la señal silenciosamente.')
-    if points<2:raise ValueError('Usá al menos dos frecuencias para la DTFT.')
     if beta<0 or window=='kaiser' and not np.isfinite(beta):raise ValueError('β debe ser finito y no negativo.')
-    ensure_working_set(int(nfft+points+length),live_arrays=14)
     weights=sp.get_window(('kaiser',beta) if window=='kaiser' else window,length,fftbins=False)
     w=Signal(weights,x.origin,1,'n','Ventana '+window,'discrete')
-    clock={key:x.metadata[key] for key in ('sample_rate_hz','time_start_s','time_mapping') if key in x.metadata}
-    v=Signal(x.values[:length]*weights,x.origin,1,'n','Señal enventanada','discrete',metadata={**clock,'operation':'windowed_signal'})
+    from .system_clock import complex_baseband_clock, reindex_clock
+    clock=reindex_clock(x.metadata,0,length)
+    clock.update(complex_baseband_clock(x.metadata,clock.get('sample_rate_hz')))
+    if isinstance(units:=x.metadata.get('amplitude_units'),str):clock['amplitude_units']=units
+    v=Signal(x.values[:length]*weights,x.origin,1,x.units,'Señal enventanada','discrete',metadata={**clock,'operation':'windowed_signal'})
+    return v, w
+
+def window_fft(x,length,nfft,window,beta,points):
+    if nfft<length:raise ValueError('NFFT debe ser al menos la longitud de ventana; no se recorta la señal silenciosamente.')
+    if points<2:raise ValueError('Usá al menos dos frecuencias para la DTFT.')
+    ensure_working_set(int(nfft+points+length),live_arrays=14)
+    v,w=window_record(x,length,window,beta)
+    weights=w.values.real
+    clock={key:v.metadata[key] for key in ('sample_rate_hz','time_start_s','time_mapping') if key in v.metadata}
     from .spectral_scaling import fft_values,energy_description
     raw=fft_values(v.values,size=nfft)
     from .fourier_phase import bin_frequency, dft_origin_phase

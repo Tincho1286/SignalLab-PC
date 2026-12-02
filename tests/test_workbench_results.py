@@ -461,7 +461,7 @@ class WorkbenchResultContracts(DesktopSessionFixture):
         key=window.publish(source,operation='Registro instrumentado')
         window.focus_result(key)
         window.prepare_selected_reuse()
-        next(action for action in window.reuse_actions if action.text().endswith('Directa · Transformada')).trigger()
+        next(action for action in window.reuse_actions if action.text().endswith('Transformada directa')).trigger()
         page=window.pages[ROUTES['basic','dft']]
         self.assertEqual(page.first.reference_id,key)
         self.assertIsNotNone(page.workspace.handoff)
@@ -479,7 +479,7 @@ class WorkbenchResultContracts(DesktopSessionFixture):
         window.focus_result(record['id'])
         window.prepare_selected_reuse()
         next(action for action in window.reuse_actions
-             if action.text().startswith('DFT / FFT') and 'Inversa' in action.text()).trigger()
+             if action.text() == 'DFT inversa').trigger()
         inverse=window.pages[ROUTES['basic','idft']]
         self.assertEqual(inverse.first.reference_id,record['id'])
         window.calculate_active()

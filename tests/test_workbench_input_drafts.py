@@ -73,10 +73,17 @@ class WorkbenchInputContracts(DesktopSessionFixture):
         example = ('pi/6','pi/3','pi/2','2*pi/3')
         for field, text in zip(panel.band_edges.edits, example):
             field.setText(text)
+        panel.fields['tolerance_units'].setCurrentIndex(panel.fields['tolerance_units'].findData('db'))
+        panel.fields['amplitude_low'].setText('2')
         panel.fields['dp'].setText('0.08')
-        window.variant_strip.select(iir)
+        structure = window.variant_strip.selectors[2][1]
+        index = structure.findText('IIR')
+        structure.setCurrentIndex(index)
+        structure.activated.emit(index)
         destination = window.pages[ROUTES[iir]].panel
         self.assertEqual([f.text() for f in destination.band_edges.edits], list(example))
+        self.assertEqual(destination.fields['tolerance_units'].currentData(), 'db')
+        self.assertEqual(destination.fields['amplitude_low'].text(), '2')
         self.assertEqual(destination.fields['dp'].text(), '0.08')
         destination.fields['dp'].setText('0.13')
         window.variant_strip.select(fir)

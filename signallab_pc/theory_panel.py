@@ -500,6 +500,11 @@ class TheoryPanel(QWidget):
         example=getattr(self,'selected_example',None)
         if self.selected_study is not None and self.on_study:self.on_study(self.selected_study)
         elif example is not None and self.on_example:self.on_example(example)
-        elif self.on_open and self.selected_route:self.on_open(self.selected_route)
+        elif self.on_open and self.selected_route:
+            route = self.selected_route
+            if tuple(route[1:3]) == ('course_tools','fft'):
+                from .workspaces import ROUTES
+                route = ROUTES['basic','dft']
+            self.on_open(route)
     def return_to_tool(self):
         if self.on_open and self.return_route:self.on_open(self.return_route)

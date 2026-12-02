@@ -3,6 +3,43 @@ from PySide6.QtCore import QObject,QEvent
 from PySide6.QtWidgets import QAbstractButton
 
 
+def populate_destinations(menu, items, send, *, preferred=()):
+    """Expose the calculations that accept this result in both reuse surfaces."""
+    from .tool_catalog import AREA_BY_ID, ENTRIES, detail_for, normalized_key
+    from .workflow_choices import public_variants, variant_title
+
+    available = {normalized_key(item): item for item in items}
+    menus, actions, groups = [], [], {}
+
+    def add(parent, route, label):
+        action = parent.addAction(label, lambda checked=False, target=route: send(target))
+        action.setToolTip(detail_for(route)['summary'])
+        actions.append(action)
+
+    for key in preferred:
+        if key in available:
+            route = available.pop(key)
+            add(menu, route, detail_for(route)['title'])
+    if actions and available:
+        menu.addSeparator()
+    for entry in ENTRIES:
+        variants = [(key, available[key]) for key, _ in public_variants(entry) if key in available]
+        if not variants:
+            continue
+        area = entry['area']
+        if area not in groups:
+            groups[area] = menu.addMenu(AREA_BY_ID[area][1])
+            menus.append(groups[area])
+        parent = groups[area]
+        if len(variants) > 1:
+            parent = parent.addMenu(entry['title'])
+            menus.append(parent)
+        for key, route in variants:
+            label = variant_title(entry, key) if len(variants) > 1 else detail_for(route)['title']
+            add(parent, route, entry.get('destination_labels', {}).get(key, label))
+    return menus, actions
+
+
 class ContextReuse(QObject):
     def __init__(self,surface):super().__init__(surface);self.surface=surface;self.sources=[];self.connected=set()
     def eventFilter(self,watched,event):

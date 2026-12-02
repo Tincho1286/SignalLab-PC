@@ -68,16 +68,14 @@ def signal_destinations(value,items):
     return converters+[item for item in items if (item[1:3]==('basic','idft') and ops.is_centered_dft(value)) or (item[1:3]==('transform_lab','z') and value.domain=='discrete') or (item[1]=='basic' and item[2] in ('generate','measures') and value.domain in {'continuous','discrete'}) or (item[1]=='dsp_extensions' and item[2] in ('hilbert','stft') and value.domain in {'continuous','discrete'}) or (item[1]=='frequency_filter' and value.domain in {'discrete','continuous','frequency'} and (value.domain!='frequency' or value.units in {'rad/s','rad/muestra'})) or item[3] in ({'discrete','pair'} if value.domain=='discrete' else {'continuous','continuous_pair'} if value.domain=='continuous' else set()) or (item[1]=='systems' and item[2]==9 and value.domain in {'discrete','continuous'}) or (item[1]=='course_tools' and item[2]=='band' and value.domain=='frequency' and value.units in {'rad/s','rad/muestra','Hz'}) or (item[1]=='correlation' and value.domain==('continuous' if item[2] else 'discrete')) or (item[1]=='signal_editor' and value.domain in {'discrete','continuous'}) or (item[1]=='rational_resampling' and value.domain=='discrete') or (item[1:3]==('sampling',5) and value.domain=='discrete') or (item[1:3]==('fourier',6) and value.domain in {'discrete','continuous','frequency'}) or (item[1]=='fourier' and item[2] in (3,6) and value.domain=='frequency' and (item[2]!=3 or value.units=='rad/s')) or (item[1]=='inverse_dtft' and value.domain=='frequency' and value.units=='rad/muestra') or ((item[1]=='signal_product' or item[1:3]==('basic','sum')) and value.domain in {'discrete','continuous'}) or (item[1:3]==('state_space','simulation') and value.domain in {'discrete','continuous'})]
 
 def populate_signal_menu(menu,window,value,key):
-    from .tool_catalog import compact_destinations,AREA_BY_ID,destination_label
-    groups={}
+    from .result_reuse import populate_destinations
     candidates=signal_destinations(value,[item for items in MENUS.values() for item in items])
-    for entry,item in compact_destinations(candidates):
-        area=entry['area']
-        if area not in groups:groups[area]=menu.addMenu(AREA_BY_ID[area][1])
-        groups[area].addAction(destination_label(entry,item),lambda checked=False,target=item:window.send_signal(value,key,target))
+    preferred = (('basic','idft'),) if ops.is_centered_dft(value) else ()
+    groups, _ = populate_destinations(menu, candidates, lambda target: window.send_signal(value,key,target),
+                                      preferred=preferred)
     if key is not None and hasattr(window,'focus_result'):
         menu.addAction('Ver en Resultados',lambda:window.focus_result(key))
-    return list(groups.values())
+    return groups
 
 
 def system_destinations(value,items):
@@ -550,6 +548,17 @@ class ResultView(QWidget):
         from .signal_figure import draw_signal_figure, polar_label
         signals=self.displayed_signals()
         self.plot_mode.setItemText(0,polar_label(signals))
+        labels = getattr(self, 'plot_labels', {})
+        if labels:
+            from copy import copy
+            plotted = []
+            original = self.result if isinstance(self.result, tuple) else (self.result,)
+            for signal, owner in zip(signals, original, strict=True):
+                if id(owner) in labels:
+                    signal = copy(signal)
+                    signal.name = labels[id(owner)]
+                plotted.append(signal)
+            signals = plotted
         draw_signal_figure(self.figure,signals,polar=self.plot_mode.currentIndex()==0,
                            select_indices=SignalLabWindow._plot_indices)
         if self.figure.get_layout_engine() is None:self.figure.tight_layout()
@@ -1132,30 +1141,12 @@ class ToolPage(QWidget):
         if input_kind in ('pair','continuous_pair'):
             self.second=LocalInput('Entrada h(t)' if continuous_input else 'Entrada h[n]','continuous' if continuous_input else 'discrete');self.second.mode.setCurrentIndex(1);box.addWidget(self.second)
         if operation == 'dft':
-            from .fourier_phase import DFT_REFERENCES
+            from .dft_study_panel import DFTStudyPanel
 
-            self.first.coordinate_labels[self.first.count].setText('Muestras de entrada L')
-            self.dft_length = QLineEdit()
-            self.dft_length.setPlaceholderText('Automática · todas las muestras de entrada')
-            length_label = QLabel('Longitud de la DFT N (puntos)')
-            length_label.setBuddy(self.dft_length)
-            self.dft_length.setAccessibleName(length_label.text())
-            box.insertWidget(0,length_label)
-            box.insertWidget(1,self.dft_length)
-            length_help = QLabel('Con N < L se usan las primeras N muestras. Con N > L se agregan ceros. '
-                                 'Para elegir duración y ventana, usá «Ventanas y resolución».')
-            length_help.setWordWrap(True)
-            length_help.setObjectName('muted')
-            box.insertWidget(2,length_help)
-            self.dft_phase_reference = QComboBox()
-            for key, title in DFT_REFERENCES.items():
-                self.dft_phase_reference.addItem(title, key)
-            label = QLabel('Referencia de fase')
-            label.setBuddy(self.dft_phase_reference)
-            self.dft_phase_reference.setAccessibleName(label.text())
-            self.dft_phase_reference.setToolTip('Índices de la señal coincide con los bins de la DTFT. Primera muestra calcula la fase con el registro desplazado a m=0.')
-            box.addWidget(label)
-            box.addWidget(self.dft_phase_reference)
+            self.first.coordinate_labels[self.first.count].setText('Muestras de la señal')
+            self.first.count.setAccessibleName('Muestras de la señal')
+            self.dft_study = DFTStudyPanel(self, self.first)
+            box.addWidget(self.dft_study)
         if operation=='idft':
             self.first.dft_input=True
             self.first.setTitle('Coeficientes del espectro X[k]')
@@ -1182,6 +1173,7 @@ class ToolPage(QWidget):
         button=QPushButton('Calcular');button.setObjectName('primary');box.insertWidget(0,button);box.addStretch()
         result=ResultView();layout.addWidget(result,2)
         self.basic_result=result
+        if operation=='dft':self.dft_study.attach_result(result)
         if operation=='convolve':
             from .convolution_inspector import ConvolutionInspector
             self.convolution_inspector=ConvolutionInspector();self.convolution_step_index=result.views.addTab(self.convolution_inspector,'Paso a paso');result.views.setTabVisible(self.convolution_step_index,False)
@@ -1191,13 +1183,13 @@ class ToolPage(QWidget):
         if operation=='generate':
             for field in sources:tracked.extend(field.enable_periodic_definition())
         if hasattr(self,'source_domain'):tracked.append(self.source_domain)
-        if operation=='dft':tracked.extend((self.dft_length,self.dft_phase_reference))
+        if operation=='dft':tracked.extend(self.dft_study.fields)
         if operation=='idft':tracked.append(self.restore_dft_origin)
         self.result_state=ResultState(tracked,button,sources);box.insertWidget(1,self.result_state)
         def calculate():
             try:
                 if operation == 'dft':
-                    self.calculate_dft(window, result)
+                    self.dft_study.calculate(window)
                     return
                 x, register_x = self.first.capture_input()
                 h, register_h = self.second.capture_input() if self.second else (None, None)
@@ -1244,38 +1236,6 @@ class ToolPage(QWidget):
         button.clicked.connect(calculate)
         scroll=QScrollArea();scroll.setWidgetResizable(True);scroll.setWidget(controls);scroll.setMinimumWidth(300)
         split=QSplitter(Qt.Orientation.Horizontal);split.setChildrenCollapsible(False);split.addWidget(scroll);split.addWidget(result);split.setSizes([350,740]);split.setStretchFactor(1,1);root.addWidget(split,1)
-
-    def calculate_dft(self, window, view):
-        from .dft_application import DFTRequest, calculate_dft, store_dft
-
-        length = integer_field(self.dft_length, minimum=1) if self.dft_length.text().strip() else None
-        source = self.first.read(register=False)
-        source_id, signature, parents = self.first.input_registration(source)
-        inputs = self.result_state.snapshot()
-        project = window.project
-        request = DFTRequest(source, length=length, phase_reference=self.dft_phase_reference.currentData())
-
-        def accept(result):
-            journal = getattr(window, '_result_journal', None)
-            if journal:
-                # This route owns publication. The journal must not retry a rejected commit.
-                journal.reported(result, outputs_registered=True)
-            if window.project is not project:
-                return
-            tool = journal.origin if journal else {'title':self.tool_item[0], 'route':list(self.tool_item)}
-            input_key, result_key = store_dft(
-                project, result, source_id=source_id, source=source if source_id is None else None,
-                source_parents=parents, source_operation='Entrada: '+self.first.title(),
-                operation=operation_label('dft'), tool=tool)
-            if source_id is None:
-                window.register_publication(input_key, source)
-            if self.result_state.snapshot() == inputs:
-                self.first.remember_registration(input_key, signature)
-            window.register_publication(result_key, result.spectrum)
-            view.show_result(result.spectrum, source=source, operation='dft')
-            self.result_state.accept(inputs)
-
-        window._run_operation('Calculando…', lambda: calculate_dft(request), accept)
 
 class ToolboxWindow(SignalLabWindow):
     def __init__(self):
@@ -1667,7 +1627,6 @@ class ToolboxWindow(SignalLabWindow):
                 self.reuse_actions.append(submenu.addAction(label,
                     lambda checked=False,operation=operation:self.send_rf_network(key,operation)))
             return
-        from .tool_catalog import compact_destinations,AREA_BY_ID,destination_label
         items=[item for entries in MENUS.values() for item in entries]
         from .result_expressions import numerical_cas_destinations
         targets=numerical_cas_destinations(value.get('cas_answer')) if isinstance(value,dict) else ()
@@ -1695,22 +1654,16 @@ class ToolboxWindow(SignalLabWindow):
             candidates=[item for item in items if item[1]=='state_space' and (item[2]!='discretize' or value.dt is None)
                         or item[1:3]==('estimation','kalman') and value.dt is not None]
         else:candidates=[]
-        groups={}
-        for entry,item in compact_destinations(candidates):
-            area=entry['area']
-            if area not in groups:groups[area]=self.reuse_menu.addMenu(AREA_BY_ID[area][1]);self.reuse_groups.append(groups[area])
-            def send(checked=False,destination=item):
-                if isinstance(value,Signal):self.send_signal(value,key,destination)
-                elif isinstance(value,Transfer):self.send_system(value,key,destination)
-                else:
-                    self.send_model(value,key,destination)
-            available={tuple(route[1:3]):route for route in candidates}
-            variants=[(available[candidate],labels) for candidate,labels in entry['variants'] if candidate in available]
-            if len(variants)>1:
-                submenu=groups[area].addMenu(entry['title']);self.reuse_groups.append(submenu)
-                for destination,labels in variants:
-                    self.reuse_actions.append(submenu.addAction(' · '.join(labels),lambda checked=False,destination=destination,send=send:send(destination=destination)))
-            else:self.reuse_actions.append(groups[area].addAction(destination_label(entry,item),send))
+        if not candidates:
+            return
+        from .result_reuse import populate_destinations
+        sender = self.send_signal if isinstance(value, Signal) else (
+            self.send_system if isinstance(value, Transfer) else self.send_model)
+        preferred = (('basic','idft'),) if isinstance(value, Signal) and ops.is_centered_dft(value) else ()
+        groups, actions = populate_destinations(self.reuse_menu, candidates,
+                                               lambda route: sender(value, key, route), preferred=preferred)
+        self.reuse_groups.extend(groups)
+        self.reuse_actions.extend(actions)
 
     def send_rf_network(self,key,operation='analyze'):
         from .workspaces import ROUTES

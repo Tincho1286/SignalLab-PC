@@ -5,7 +5,7 @@
     "subnormal": "Número flotante pequeño que usa el exponente mínimo sin el uno inicial implícito de los números normales. Permite acercarse gradualmente a cero.",
     "mantisa": "Nombre habitual de la parte significativa de un número flotante. La fracción almacenada y el bit inicial implícito determinan esa parte en los formatos binarios.",
     "LTI": "Lineal e invariante en el tiempo: sumar entradas suma sus salidas, y retrasar una entrada retrasa la salida en la misma cantidad.",
-    "DTFT": "Transformada de Fourier de tiempo discreto: describe una secuencia con una función continua y periódica de la frecuencia.",
+    "DTFT": "Transformada de Fourier de tiempo discreto. Usa un eje continuo de frecuencia angular y es periódica cada 2π rad/muestra. Su espectro es continuo para secuencias absolutamente sumables.",
     "DFT": "Transformada discreta de Fourier: entrega N valores de frecuencia a partir de N muestras.",
     "FFT": "Algoritmo rápido para calcular la DFT; no es una transformada diferente.",
     "CTFT": "Transformada de Fourier de tiempo continuo: relaciona x(t) con su espectro X(Ω).",

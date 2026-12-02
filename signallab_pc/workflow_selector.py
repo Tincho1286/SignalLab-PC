@@ -1,121 +1,119 @@
-"""Choose a complete tool variant while keeping every document's draft."""
+"""Navigate a calculation by its choices and carry compatible drafts forward."""
 
-from itertools import groupby
+from PySide6.QtCore import QSignalBlocker
+from PySide6.QtWidgets import QComboBox, QHBoxLayout, QLabel, QToolButton, QWidget
 
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QActionGroup
-from PySide6.QtWidgets import QHBoxLayout, QLabel, QMenu, QToolButton, QWidget
-
-from .tool_catalog import detail_for, normalized_key
+from .tool_catalog import normalized_key
 from .validation import passive_fields
-from .workflow_choices import variant_title
+from .workflow_choices import public_variants, values_for, variant_title
 from .workflow_inputs import prepare_inputs
+from .wrapping_row import WrappingRow
 
 
-class WorkflowSelector(QWidget):
+class WorkflowSelector(WrappingRow):
     def __init__(self, window):
         super().__init__(window)
         self.window = window
         self.entry = None
         self.current_key = None
         self.memory = {}
-        self.options = {}
+        self.selectors = []
         self.copy_source = None
         self.setObjectName('workflowSelector')
-
-        row = QHBoxLayout(self)
-        row.setContentsMargins(24, 0, 24, 8)
-        row.setSpacing(8)
-        self.caption = QLabel('Variante')
-        self.caption.setObjectName('variantCaption')
-        row.addWidget(self.caption)
-
-        self.button = QToolButton()
-        self.button.setObjectName('variantMenuButton')
-        self.button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
-        self.button.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.menu = QMenu(self.button)
-        self.menu.setObjectName('variantMenu')
-        self.menu.setToolTipsVisible(True)
-        self.menu.aboutToShow.connect(self.focus_current_variant)
-        self.choices = QActionGroup(self.menu)
-        self.button.setMenu(self.menu)
-        row.addWidget(self.button)
+        self.flow.setContentsMargins(24, 0, 24, 8)
 
         self.copy_button = QToolButton()
         self.copy_button.setObjectName('variantCopyButton')
-        self.copy_button.setText('Copiar entrada')
+        self.copy_button.setText('Usar entrada anterior')
         self.copy_button.clicked.connect(self.copy_previous_input)
-        self.copy_button.hide()
-        row.addWidget(self.copy_button)
-        row.addStretch(1)
         self.hide()
 
     def set_entry(self, entry, item):
         key = normalized_key(item)
         self.memory[entry['key']] = key
-        if self.entry is not entry or self.current_key != key:
+        if self.current_key != key or self.entry is not entry:
             self.clear_copy()
         if self.entry is not entry:
             self.entry = entry
-            self.build_menu()
+            self.build_selectors()
         self.current_key = key
-        changed = len(self.options) > 1
-        if changed:
-            self.options[key].setChecked(True)
-            self.fit_title()
-        self.setVisible(changed)
+        self.refresh_choices()
 
-    def build_menu(self):
-        self.menu.clear()
-        self.options.clear()
-        variants = self.entry['variants']
-        if len(variants) == 1:
+    def build_selectors(self):
+        while self.flow.count():
+            widget = self.flow.takeAt(0).widget()
+            if widget is not self.copy_button:
+                widget.hide()
+                widget.deleteLater()
+        self.selectors.clear()
+        for index, dimension in enumerate(self.entry['dimensions']):
+            group = QWidget()
+            layout = QHBoxLayout(group)
+            layout.setContentsMargins(0, 0, 0, 0)
+            label = QLabel(dimension)
+            label.setObjectName('variantCaption')
+            combo = QComboBox()
+            combo.setObjectName('workflowChoice')
+            combo.setAccessibleName(dimension)
+            combo.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents)
+            label.setBuddy(combo)
+            fixed = QLabel()
+            fixed.setObjectName('workflowFixed')
+            layout.addWidget(label)
+            layout.addWidget(combo, 1)
+            layout.addWidget(fixed, 1)
+            combo.activated.connect(lambda _selection, column=index: self.choose_value(column))
+            self.flow.addWidget(group)
+            self.selectors.append((group, combo, fixed))
+        self.flow.addWidget(self.copy_button)
+
+    def variants(self):
+        public = public_variants(self.entry)
+        if any(key == self.current_key for key, _ in public):
+            return public
+        # Historical sessions can still show the study that was saved with them.
+        return self.entry['variants']
+
+    def refresh_choices(self):
+        if not self.selectors:
+            self.hide()
             return
-        if len(self.entry['dimensions']) > 1:
-            sections = [(group, list(options)) for group, options in groupby(variants, key=lambda pair: pair[1][0])]
-        else:
-            sections = [('', variants)]
-        for index, (section, options) in enumerate(sections):
-            heading = bool(section and len(options) > 1)
-            if heading:
-                # Fusion displays native titled separators as rules under a stylesheet.
-                self.menu.addAction(section).setEnabled(False)
-            elif index > 0:
-                self.menu.addSeparator()
-            for key, _ in options:
-                route = self.window.route_for_key(key)
-                action = self.menu.addAction(variant_title(self.entry, key, omit_group=heading))
-                action.setCheckable(True)
-                action.setToolTip(detail_for(route)['summary'])
-                action.triggered.connect(lambda checked=False, chosen=key: self.select(chosen))
-                self.choices.addAction(action)
-                self.options[key] = action
+        values = values_for(self.entry, self.current_key)
+        available = self.variants()
+        # A downstream choice depends on the selections to its left.
+        for index, (group, combo, fixed) in enumerate(self.selectors):
+            choices = list(dict.fromkeys(row[index] for _, row in available if row[:index] == values[:index]))
+            with QSignalBlocker(combo):
+                combo.clear()
+                combo.addItems(choices)
+                combo.setCurrentText(values[index])
+            adjustable = len(choices) > 1
+            combo.setVisible(adjustable)
+            fixed.setText(values[index])
+            fixed.setVisible(not adjustable)
+            group.show()
+        self.setVisible(len(available) > 1)
+        self.flow.invalidate()
+        self.reserve_rows()
 
-    def fit_title(self):
-        if self.current_key not in self.options:
-            return
-        title = variant_title(self.entry, self.current_key)
-        row = self.layout()
-        margins = row.contentsMargins()
-        available = self.width() - margins.left() - margins.right() - self.caption.sizeHint().width() - row.spacing()
-        if not self.copy_button.isHidden():
-            available -= self.copy_button.sizeHint().width() + row.spacing()
-        self.button.setText(self.button.fontMetrics().elidedText(title, Qt.TextElideMode.ElideRight, max(90, available - 40)))
-        self.button.setAccessibleName('Cambiar variante. Actual: ' + title)
-        self.button.setToolTip(title + '\nCambiar variante · Alt+V')
-
-    def resizeEvent(self, event):
-        super().resizeEvent(event)
-        self.fit_title()
+    def choose_value(self, index):
+        combo = self.selectors[index][1]
+        values = values_for(self.entry, self.current_key)
+        prefix = (*values[:index], combo.currentText())
+        candidates = [(key, row) for key, row in self.variants() if row[:len(prefix)] == prefix]
+        if candidates:
+            # Keep compatible downstream choices, starting with the nearest one.
+            key, _ = max(candidates, key=lambda pair: tuple(
+                old == new for old, new in zip(values[len(prefix):], pair[1][len(prefix):], strict=True)
+            ))
+            self.select(key)
 
     def open_menu(self):
-        if self.isVisible():
-            self.button.showMenu()
-
-    def focus_current_variant(self):
-        if self.current_key in self.options:
-            self.menu.setActiveAction(self.options[self.current_key])
+        for _, combo, _ in self.selectors:
+            if combo.isVisible():
+                combo.setFocus()
+                combo.showPopup()
+                break
 
     def select(self, key):
         if key == self.current_key:
@@ -131,26 +129,31 @@ class WorkflowSelector(QWidget):
         with passive_fields():
             plan = prepare_inputs(source, target)
             if not existed:
-                self.window.statusBar().showMessage(plan.apply(), 10000)
+                note = plan.apply()
             elif plan.actions:
                 self.copy_source = source
-                self.copy_button.setToolTip(f'Reemplazar los datos compatibles con los de «{previous}».')
+                self.copy_button.setToolTip(f'Cargar los datos de «{previous}» en esta vista.')
                 self.copy_button.show()
-                self.fit_title()
+                note = 'Esta vista ya tiene sus propios datos. Podés usar la entrada anterior.'
             else:
-                self.window.statusBar().showMessage(plan.note, 10000)
+                note = plan.note
+        self.report_transition(target, note)
+        self.reserve_rows()
+
+    def report_transition(self, target, note):
+        workspace = getattr(target, 'workspace', None)
+        if workspace is not None:
+            workspace.show_input_transition(note)
+        self.window.statusBar().showMessage(note, 10000)
 
     def copy_previous_input(self):
         target = self.window.pages.get(self.window.current_operation)
         if self.copy_source is not None and target is not None:
             with passive_fields():
                 note = prepare_inputs(self.copy_source, target).apply()
-            workspace = getattr(target, 'workspace', None)
-            if workspace is not None:
-                workspace.show_inputs()
-            self.window.statusBar().showMessage(note, 10000)
+            self.report_transition(target, note)
             self.clear_copy()
-            self.fit_title()
+            self.reserve_rows()
 
     def clear_copy(self):
         self.copy_source = None
@@ -159,7 +162,5 @@ class WorkflowSelector(QWidget):
     def reset(self):
         self.clear_copy()
         self.memory.clear()
-        self.menu.clear()
-        self.options.clear()
         self.entry = self.current_key = None
         self.hide()
