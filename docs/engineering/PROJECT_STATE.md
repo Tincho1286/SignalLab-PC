@@ -8,6 +8,8 @@
 
 **Fase 09B** prepara 2.7.1 Preview desde `develop` e incorpora la revisión de descubribilidad, el constructor de flujos, la Biblioteca y los instrumentos gráficos. [Estado operativo e inventario](phase_09/UX_09B.md)
 
+El punto de control local `work/phase09/preview-2.7.1-checkpoint.json` identifica el candidato y su ejecución de calificación durante la pausa. La próxima acción es cotejar el resultado de esa ejecución con el SHA registrado.
+
 ## Expedientes anteriores
 
 **Fase 07** quedó cerrada e integrada en `main`. El merge `ee64d97` incorpora 2.5.1 Preview y pasó los controles posteriores en Windows y Ubuntu. [Cierre de Fase 07](phase_07/PHASE_07_INTEGRATION.md)

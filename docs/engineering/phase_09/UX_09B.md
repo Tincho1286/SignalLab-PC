@@ -30,7 +30,7 @@ En `Fourier → Transformada de Fourier → DFT / FFT · Transformada directa`, 
 
 Buscar «Longitud DFT», «Cantidad de muestras DFT» o «NFFT» desde el escritorio abre el cálculo directo y enfoca **Longitud de la DFT N (puntos)**. La prueba abre el mismo formulario en una ventana angosta y confirma que la búsqueda conserva el valor escrito. El acceso rápido también encuentra el constructor por su nombre.
 
-El recorrido geométrico abrió los formularios a 1366×768 y 920×580 en Windows offscreen. Entre los editores y botones visibles en el modo inicial, ninguno excedió horizontalmente su área de entrada. El inventario distingue las rutas de despacho, que reutilizan otros formularios. Las variantes activadas por otras selecciones y el escalado real se evalúan mediante los recorridos de aceptación.
+El recorrido geométrico abrió los formularios a 1366×768 y 920×580 en Windows offscreen. Los editores y botones visibles en el modo inicial quedaron dentro de su área de entrada. El inventario distingue las rutas de despacho, que reutilizan otros formularios. En `0b86f0c`, `tools/audit_workbench_ux.py` recorrió 121 vistas, 49 contextos iniciales, 539 opciones y 149 guías de operación, con las tres ayudas del lazo de control accesibles. En `a263113`, la búsqueda también desplegó un campo avanzado de la herramienta adaptativa y conservó su valor. El escalado real permanece en los recorridos de aceptación.
 
 El cursor del lugar de raíces conserva puntos libres, entra al ajuste dentro de 9 píxeles y lo libera fuera de 14. `K` proviene del índice del polo en la rejilla de cálculo. En continuo se muestran ζ y ωₙ para polos distintos del origen. En discreto se muestra el módulo de `z`. La verificación cubre guías, polos asociados, liberación al alejarse, fijación y selección en ambos dominios.
 
@@ -63,4 +63,24 @@ Se ejecutaron 240 movimientos por figura en Windows con las dos revisiones sobre
 | Lugar de raíces con 98 304 posiciones calculadas | 0,45 ms | 2,87 ms |
 | Mapa escalar de 1024×512 | 0,88 ms | 4,12 ms |
 
-La agrupación de trayectorias reduce de 192 a 4 las trazas examinadas por el controlador en el perfil del ojo. El lugar de raíces incorpora búsqueda magnética y guías. El mapa incorpora la segunda guía y mantiene la lectura del valor almacenado. La copia del fondo ocupa aproximadamente 2,4 MB por figura. Queda pendiente medir el costo del primer movimiento y repetir el perfil en el candidato final.
+La agrupación de trayectorias reduce de 192 a 4 las trazas examinadas por el controlador en el perfil del ojo. El lugar de raíces incorpora búsqueda magnética y guías. El mapa incorpora la segunda guía y mantiene la lectura del valor almacenado. La copia del fondo ocupa aproximadamente 2,4 MB por figura. En una segunda medición de `0b86f0c`, el primer movimiento tardó entre 1,44 y 30,13 ms según la figura. El lugar de raíces pagó el mayor costo inicial al calcular sus posiciones en pantalla. El P95 de movimientos posteriores osciló entre 1,28 y 3,47 ms en las cinco figuras.
+
+## Medición local de escritorio
+
+Se compararon `f7e0780` y `a263113` en el mismo equipo Windows con Qt offscreen, una configuración temporal y ventana de 1280×800. El perfil de temas mantuvo cinco herramientas y una guía de la Biblioteca abiertas y tomó la mediana de cinco cambios. El proyecto recorrió DFT, IDFT y comparación de 4096 muestras con reloj físico. El guardado y la reapertura usaron SLPROJ.
+
+| Operación | 2.7.0 | `a263113` |
+| --- | ---: | ---: |
+| Arranque del escritorio | 873 ms | 397 ms |
+| Navegación con herramientas ya abiertas, mediana | 35,57 ms | 32,14 ms |
+| Abrir Biblioteca | 238 ms | 115 ms |
+| Abrir un artículo, mediana | 23,09 ms | 26,76 ms |
+| Cambio de tema, mediana | 8,33 s | 5,75 s |
+| Validar el flujo | 0,22 ms | 0,43 ms |
+| Ejecutar el flujo | 11,10 ms | 8,01 ms |
+| Guardar y reabrir el proyecto | 5,86 y 14,60 ms | 9,48 y 14,68 ms |
+| Cancelar el flujo | 0,99 ms | 1,06 ms |
+| Tamaño del SLPROJ | 202 875 bytes | 202 875 bytes |
+| Pico de memoria residente del proceso | 390,1 MB | 393,2 MB |
+
+La hoja global de estilo ahora se aplica una sola vez y se conserva la posición de lectura capturada antes de cambiar la paleta. El cambio de tema sigue siendo perceptible con varias herramientas abiertas. El renderizado de artículos agrega esquemas que se adaptan al tema y la validación previa agrega comprobaciones del reloj físico. Los tiempos de una sola ejecución, incluido guardado, sirven para comparar este perfil local. La calificación por plataforma mide la variabilidad de sus propios perfiles.
