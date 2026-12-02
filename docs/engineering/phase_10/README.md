@@ -8,6 +8,7 @@ Objetivo: **SignalLab Engineering 2.8.0 Preview**. La fase conecta los modelos c
 - [STFT, wavelets y reconstrucción](TIME_FREQUENCY.md)
 - [NCO, conversión digital y análisis incremental](STREAMING_DSP.md)
 - [Adaptadores SDR, configuración y dispositivos](SDR_ADAPTERS.md)
+- [Grabación incremental y formatos SigMF e I/Q](SIGMF_STORAGE.md)
 - [Requisitos y plan de calificación](PLAN_AND_VALIDATION.md)
 
 La publicación se realizará desde `develop` cuando apruebe la calificación acumulativa. `main` y la LTS 2.0.0 se conservan sin cambios. Las pruebas físicas se registrarán separadamente, sin extrapolar las simulaciones a equipos reales. El cierre y la incorporación a `main` requieren la revisión posterior del propietario.

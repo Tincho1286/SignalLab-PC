@@ -12,7 +12,7 @@ La ejecución conserva el alcance WP-00 a WP-11 y los criterios de [VALIDATION_M
 | WP-05 | API de capacidades, virtual y adaptadores RTL/Pluto/USRP; configuración solicitada/efectiva, test de drivers ausentes y errores; RX predeterminado y TX seguro | Adaptadores virtual y SoapySDR con pruebas simuladas. Integración de drivers externos en paquetes y calificación física pendientes |
 | WP-06 | Laboratorio SDR integrado, adquisición de fondo, FFT/PSD/waterfall/temporal/IQ/constelación, medidas, cursores, captura/reproducción y pérdidas distinguibles | Pendiente |
 | WP-07 | Contrato instrumental, perfiles SCPI, adaptadores virtual y opcional físico, timeout, binario/restricciones, salida segura | Pendiente |
-| WP-08 | SigMF, formatos intercalados endian, captura atómica, intervalos/acceso incremental, interop externa, referencias y recuperación | Pendiente |
+| WP-08 | SigMF, formatos intercalados endian, captura atómica, intervalos/acceso incremental, interop externa, referencias y recuperación | Motor y CLI con pruebas dirigidas y contraste SigMF-Python. Integración y perfiles prolongados pendientes |
 | WP-09 | Proyectos, comparación explícita de reloj/frecuencia/calibración, nodo de flujos finitos, API/CLI/Qt, biblioteca temática y F1 | Pendiente |
 | WP-10 | Doce demostradores A–L, seguridad, perfiles y pruebas físicas donde disponibles | Pendiente |
 | WP-11 | Quality Gate, Windows y Linux mismo SHA, cobertura, paquetes y actualizador, guía del propietario, 2.8.0 Preview | Pendiente |

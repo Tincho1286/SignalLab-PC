@@ -26,6 +26,12 @@ def _generate(args, execution):
 
 def _operate(args, execution):
     project, workspace, source = load_input(args, execution)
+    if args.operation == 'sigmf-export':
+        from .iq_encoding import IQEncoding
+        from .sigmf_storage import save_sigmf
+        if args.session is not None and args.session.resolve() == args.output.resolve():
+            raise ValueError('Usá una salida diferente al archivo de proyecto.')
+        return save_sigmf(source, args.output, IQEncoding(args.datatype, args.scale, args.code_offset), execution=execution)
     if args.operation == 'measure':
         result = measure_record(source, maximum_peaks=args.peaks, zero_component=args.zero_component, execution=execution)
         label = 'Medidas de registro experimental'
@@ -61,6 +67,20 @@ def _operate(args, execution):
     key = project.add(result, title=label, operation=label, parents=(parent,))
     session.save(args.output, project, workspace, checkpoint=execution.checkpoint)
     return {'source_id': parent, 'result_id': key}
+
+
+def _sigmf_import(args, execution):
+    from .sigmf_storage import copy_sigmf, open_sigmf
+    recording = open_sigmf(args.input, rate_override=args.rate, execution=execution)
+    if args.operation == 'sigmf-copy':
+        return copy_sigmf(recording, args.output, execution=execution)
+    if args.output.resolve() in (recording.path, recording.data_path):
+        raise ValueError('Usá una salida distinta a los archivos SigMF de entrada.')
+    result = recording.read_signal(start=args.start, stop=args.stop, execution=execution)
+    project = Project()
+    key = project.add(result, operation='Importar intervalo SigMF')
+    session.save(args.output, project, session.empty_workspace(), checkpoint=execution.checkpoint)
+    return {'result_id': key, 'reference': recording.reference()}
 
 
 def main(argv=None):
@@ -101,6 +121,21 @@ def main(argv=None):
     conversion.add_argument('--flush', action='store_true')
     add_session_arguments(conversion)
     conversion.set_defaults(execute=_operate)
+    export = commands.add_parser('sigmf-export', help='Exportá un registro a un archivo .sigmf.')
+    export.add_argument('--datatype', default='cf64_le')
+    export.add_argument('--scale', type=float, default=1.)
+    export.add_argument('--code-offset', type=float, default=0.)
+    add_session_arguments(export)
+    export.set_defaults(execute=_operate)
+    for name in ('sigmf-import', 'sigmf-copy'):
+        sigmf = commands.add_parser(name, help='Verificá un archivo SigMF y guardá el intervalo o una copia.')
+        sigmf.add_argument('--input', type=Path, required=True)
+        sigmf.add_argument('--rate', type=float, help='Fs explícita si falta la tasa en la metadata.')
+        if name == 'sigmf-import':
+            sigmf.add_argument('--start', type=int, default=0, help='Primer desplazamiento de muestra incluido.')
+            sigmf.add_argument('--stop', type=int, help='Desplazamiento final excluido.')
+        add_output_arguments(sigmf)
+        sigmf.set_defaults(execute=_sigmf_import)
     for command, help_text in (('wavelet-reconstruct', 'Reconstruí una descomposición wavelet.'),
                                ('wavelet-denoise', 'Reducí ruido mediante umbralización wavelet.')):
         wavelet = commands.add_parser(command, help=help_text)
