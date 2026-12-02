@@ -73,7 +73,7 @@ Para Preview, comprobá la nueva etiqueta, los hashes de los adjuntos, el manifi
 
 En la matriz de Actions, elegí el selector de la familia que vas a validar. Para 2.7.x el selector es `phase_09` y se ejecuta en `develop`. La matriz acumula los controles anteriores y comprueba la misma revisión en Windows 2022 y Ubuntu 22.04. Registrá el SHA al lanzar la revisión. [Matriz](../../.github/workflows/mathematics.yml) · [Criterios de Fase 09](../engineering/phase_09/PLAN_AND_VALIDATION.md)
 
-La calificación 2.7.x agrega los recorridos de plataforma integrada, compara el rendimiento de escritorio con 2.6.3 y verifica la procedencia de Qt dentro de cada portable. Para el primer candidato de la familia, comprueba los saltos desde 2.0.0 LTS y 2.6.3 Preview. Conservá los paquetes verificados de esa corrida junto al Quality Gate y los inventarios. [Verificador 2.7.x](../../tools/check_quality_gate_09.py)
+La calificación 2.7.x agrega los recorridos de plataforma integrada, compara el rendimiento de escritorio con 2.6.3 y verifica la procedencia de Qt dentro de cada portable. Para el primer candidato de la familia, comprueba los saltos desde 2.0.0 LTS y 2.6.3 Preview. Las revisiones 2.7.x usan como origen de ensayo la Preview inmediatamente anterior y conservan la comparación con 2.7.0. Conservá los paquetes verificados de esa corrida junto al Quality Gate y los inventarios. [Verificador 2.7.x](../../tools/check_quality_gate_09.py)
 
 ## Mantener las notas y el historial
 

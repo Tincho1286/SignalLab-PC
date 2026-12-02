@@ -1,6 +1,36 @@
 {
   "releases": [
     {
+      "tag": "v2.7.1",
+      "title": "Flujos visuales y medición científica",
+      "channel": "preview",
+      "summary": "El escritorio permite encadenar operaciones desde Resultados, encontrar parámetros y medir curvas con sus datos calculados.",
+      "changes": [
+        "Constructor visual para las 28 operaciones compatibles.",
+        "Longitud N en DFT directa y búsqueda por campos.",
+        "Esquemas adaptables al tema y cursores científicos compartidos."
+      ],
+      "limits": [
+        "Stable/LTS conserva 2.0.0."
+      ],
+      "notes": "docs/releases/v2.7.1.md"
+    },
+    {
+      "tag": "v2.7.0",
+      "title": "Proyectos y flujos integrados",
+      "channel": "preview",
+      "summary": "Los proyectos conservan las entradas y los resultados de flujos que se pueden repetir y verificar.",
+      "changes": [
+        "Proyectos reproducibles y catálogo de resultados.",
+        "Intercambio de señales, CAS, RF, Fourier y cálculo numérico.",
+        "Reanudación de campañas e informes científicos."
+      ],
+      "limits": [
+        "Stable/LTS conserva 2.0.0."
+      ],
+      "notes": "docs/releases/v2.7.0.md"
+    },
+    {
       "tag": "v2.4.1",
       "title": "Interfaz y ayuda científica",
       "channel": "preview",

@@ -2,12 +2,14 @@
 
 [← Documentación](../README.md)
 
-La **2.0.0** es la versión LTS. La **2.6.3 Preview** incorpora fórmulas de reconstrucción y Fourier que se pueden reutilizar. [Descargas de la LTS](https://github.com/Tincho1286/SignalLab-PC/releases/latest) · [Notas de la LTS](v2.0.0.md) · [Notas de Preview](v2.6.3.md)
+La **2.0.0** es la versión LTS. La **2.7.1 Preview** incorpora el constructor de flujos, la búsqueda por campos y cursores de medición científica. [Descargas de la LTS](https://github.com/Tincho1286/SignalLab-PC/releases/latest) · [Notas de la LTS](v2.0.0.md) · [Notas de Preview](v2.7.1.md)
 
 Este índice conserva el canal y las notas de cada publicación.
 
 | Versión | Cambios principales | Canal |
 | --- | --- | --- |
+| [2.7.1](v2.7.1.md) | Constructor de flujos, búsqueda por campos y medición científica | Preview |
+| [2.7.0](v2.7.0.md) | Proyectos, flujos reproducibles e informes científicos | Preview |
 | [2.6.3](v2.6.3.md) | Fórmulas de reconstrucción, DTFT finita y síntesis de Fourier | Preview |
 | [2.6.2](v2.6.2.md) | Fórmulas de interpolación, botones de vistas y cursor de Lugar de raíces | Preview |
 | [2.6.1](v2.6.1.md) | Formularios, gráficos, navegación y ayuda ilustrada | Preview |

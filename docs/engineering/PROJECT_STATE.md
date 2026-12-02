@@ -6,9 +6,9 @@
 
 **Fase 09** publicó 2.7.0 Preview desde `develop` tras aprobar la matriz acumulativa de Windows y Linux. La entrega espera la aceptación funcional del propietario. [Calificación](phase_09/QUALIFICATION.md) · [Descargas](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.7.0)
 
-**Fase 09B** prepara 2.7.1 Preview desde `develop` e incorpora la revisión de descubribilidad, el constructor de flujos, la Biblioteca y los instrumentos gráficos. [Estado operativo e inventario](phase_09/UX_09B.md)
+**Fase 09B** publicó 2.7.1 Preview desde `develop` con el candidato `cfa0b03`. La entrega incorpora el constructor de flujos, búsqueda por campos, esquemas de ayuda y cursores científicos. Windows y Linux aprobaron la matriz acumulativa. Sigue la aceptación funcional del propietario. [Calificación y verificación pública](phase_09/QUALIFICATION_2.7.1.md) · [Guía de aceptación](phase_09/ACCEPTANCE_09B.md)
 
-El punto de control local `work/phase09/preview-2.7.1-checkpoint.json` identifica el candidato y su ejecución de calificación durante la pausa. La próxima acción es cotejar el resultado de esa ejecución con el SHA registrado.
+El punto de control local `work/phase09/preview-2.7.1-checkpoint.json` conserva el SHA, la ejecución de calificación y la publicación verificada.
 
 ## Expedientes anteriores
 

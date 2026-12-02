@@ -118,6 +118,10 @@ La fase está cerrada. Estos objetivos guiaron el desarrollo de la base probabil
 
 **Estado.** 2.7.0 Preview publicada y a la espera de aceptación funcional. [Calificación](phase_09/QUALIFICATION.md) · [Demostradores](phase_09/DEMONSTRATORS.md)
 
+### Subfase 09B · Experiencia de uso y consolidación funcional
+
+2.7.1 Preview incorpora el constructor visual sobre los flujos existentes, búsqueda por parámetros, ayuda ilustrada y medición contextual en los gráficos. La calificación acumulativa y la publicación están verificadas. La revisión funcional de esta entrega corresponde al propietario. [Expediente de 09B](phase_09/UX_09B.md) · [Calificación](phase_09/QUALIFICATION_2.7.1.md)
+
 ## Fase 10 · SDR e ingeniería experimental
 
 Es la última fase de expansión funcional. Reutiliza comunicaciones, canales, estadística, RF, punto fijo y simulación para comparar modelos y mediciones.

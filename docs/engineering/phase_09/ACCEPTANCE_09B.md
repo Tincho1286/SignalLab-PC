@@ -23,7 +23,8 @@ Usá un proyecto nuevo y guardalo en un archivo SLPROJ aparte. Registrá platafo
 ## Recorridos complementarios
 
 - **Muestreo y A/D.** Reconstruí un registro por retención de orden cero y por interpolación lineal. Medí en el instante de una muestra y cotejá con la tabla del resultado.
-- **Transformadas.** Calculá la inversa Z de −18/(z+1) con ROC exterior. La secuencia causal vale −18 en n=1, 18 en n=2 y alterna a partir de ese índice.
+- **Fourier algebraico.** Calculá la DTFT de `sin(pi*(n-4)/2)/(pi*(n-4))` con soporte bilateral completo. Por continuidad, la muestra en n=4 vale 1/2. En un período, el módulo vale uno dentro de |ω|<π/2 y cero fuera de la banda. La fase en paso corresponde a un retardo de cuatro muestras. La frecuencia varía sobre un eje continuo y el espectro puede presentar saltos.
+- **Transformadas.** Calculá la inversa Z de −18/(z+1) con ROC exterior. La secuencia causal vale −18 en n=1, 18 en n=2 y alterna a partir de ese índice. Para probar la inversa numérica, elegí hasta 4096 índices enteros entre −4096 y 4096 y un radio de contorno dentro de la región de convergencia.
 - **Métodos numéricos.** Interpolá (0,1), (1,3) y (2,5). El resultado algebraico debe representar 1+2x.
 - **Señales aleatorias.** Generá un histograma de dos intervalos con [0,1,2,3,4,4]. En x=2 la lectura muestra el segundo intervalo, densidad 1/3 y recuento 4.
 - **Comunicaciones.** Acercá el puntero a una observación de la constelación. Revisá la posición I/Q y su procedencia. En el ojo, fijá A y comprobá que I y Q correspondan a la misma trayectoria.
