@@ -9,7 +9,7 @@ La ejecución conserva el alcance WP-00 a WP-11 y los criterios de [VALIDATION_M
 | WP-02 | Generación paramétrica y edición/composición; fórmulas analíticas (fase, frecuencia, chirps, PRBS/MLS, pulsos); tasas, medidas y casos no finitos; integración | Motores y CLI verificados localmente. Integración de escritorio y flujos pendiente |
 | WP-03 | STFT, NOLA/COLA, reconstrucción, CWT, DWT, umbralización y señales complejas; oráculos y escalas | Motores y pruebas dirigidas en Windows. Integración y calificación acumulativa pendientes |
 | WP-04 | NCO, mezcla, DDC/DUC, FIR/IIR, remuestreo, PSD/STFT incremental, medidas y eventos; particiones irregulares, discontinuidad, saturación y prueba prolongada | Procesadores y pruebas dirigidas en Windows. Calificación sostenida e integración pendientes |
-| WP-05 | API de capacidades, virtual y adaptadores RTL/Pluto/USRP; configuración solicitada/efectiva, test de drivers ausentes y errores; RX predeterminado y TX seguro | Pendiente |
+| WP-05 | API de capacidades, virtual y adaptadores RTL/Pluto/USRP; configuración solicitada/efectiva, test de drivers ausentes y errores; RX predeterminado y TX seguro | Adaptadores virtual y SoapySDR con pruebas simuladas. Integración de drivers externos en paquetes y calificación física pendientes |
 | WP-06 | Laboratorio SDR integrado, adquisición de fondo, FFT/PSD/waterfall/temporal/IQ/constelación, medidas, cursores, captura/reproducción y pérdidas distinguibles | Pendiente |
 | WP-07 | Contrato instrumental, perfiles SCPI, adaptadores virtual y opcional físico, timeout, binario/restricciones, salida segura | Pendiente |
 | WP-08 | SigMF, formatos intercalados endian, captura atómica, intervalos/acceso incremental, interop externa, referencias y recuperación | Pendiente |

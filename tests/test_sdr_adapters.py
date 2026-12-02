@@ -1,0 +1,468 @@
+"""SDR contract tests with a virtual source and an injected SoapySDR driver."""
+
+from dataclasses import replace
+from types import SimpleNamespace
+from threading import Event
+import unittest
+from unittest.mock import patch
+
+import numpy as np
+
+from signallab_pc.execution import ExecutionContext
+from signallab_pc.experimental_generation import GeneratorPlan, generate_signal
+from signallab_pc.experimental_stream import StreamContinuity
+from signallab_pc.jobs import OperationCancelled
+from signallab_pc.sdr_device import SdrConfiguration, SdrError, SettingRange
+from signallab_pc.sdr_soapy import SoapySdr, discover_soapy
+from signallab_pc.sdr_virtual import VirtualFault, VirtualSdr
+
+
+class VirtualSdrTests(unittest.TestCase):
+    def setUp(self):
+        self.plan = GeneratorPlan('tone', 64., 32, first_index=-10, start_s=.25, center_hz=100., frequency_hz=8.)
+        self.settings = SdrConfiguration(100., 64., buffer_samples=4)
+
+    def test_deterministic_rx_and_replay_match_existing_signal(self):
+        source = generate_signal(self.plan)
+        for input_source in (self.plan, source):
+            receiver = VirtualSdr(input_source)
+            receiver.open()
+            config = receiver.configure(self.settings)
+            self.assertEqual(config.requested, self.settings)
+            self.assertEqual(config.effective.gain_db, 0)
+            receiver.start_rx()
+            blocks = []
+            while (block := receiver.read()) is not None:
+                blocks.append(block)
+            np.testing.assert_array_equal(np.concatenate([block.values for block in blocks]), source.values)
+            self.assertEqual(blocks[0].first_index, -10)
+            self.assertEqual(blocks[0].context.clock.anchor_time_s, .25)
+            self.assertEqual(blocks[0].context.device, 'signallab-vsdr')
+            self.assertEqual(receiver.telemetry.samples, 32)
+            self.assertEqual(receiver.telemetry.state, 'idle')
+            receiver.close()
+
+    def test_faults_report_known_unknown_losses_and_reconnect(self):
+        receiver = VirtualSdr(self.plan, faults=[VirtualFault(2, 'timeout'), VirtualFault(3, 'drop'),
+                                                 VirtualFault(4, 'overflow'), VirtualFault(6, 'disconnect')])
+        receiver.open()
+        receiver.configure(self.settings)
+        receiver.start_rx()
+        continuity = StreamContinuity()
+        initial = receiver.read()
+        continuity.accept(initial)
+        with self.assertRaises(TimeoutError):
+            receiver.read()
+        gap = receiver.read()
+        self.assertEqual((gap.first_index, gap.discontinuity, gap.lost_before), (-2, 'gap', 4))
+        continuity.accept(gap)
+        lost = receiver.read()
+        self.assertEqual((lost.first_index, lost.discontinuity, lost.lost_before), (2, 'restart', None))
+        self.assertIsNone(lost.context.clock.anchor_time_s)
+        continuity.accept(lost)
+        continuity.accept(receiver.read())
+        self.assertEqual(continuity.progress.received_samples, 16)
+        with self.assertRaisesRegex(SdrError, 'desconectó'):
+            receiver.read()
+        self.assertEqual((receiver.telemetry.state, receiver.telemetry.known_lost_samples, receiver.telemetry.unknown_loss_events,
+                          receiver.telemetry.timeouts, receiver.telemetry.overflows), ('disconnected', 4, 1, 1, 1))
+        receiver.open()
+        self.assertIsNone(receiver.configuration)
+        self.assertEqual(receiver.telemetry.reconnects, 1)
+        receiver.configure(replace(self.settings, gain_db=20.))
+        receiver.start_rx()
+        restarted = receiver.read()
+        self.assertEqual(restarted.discontinuity, 'restart')
+        np.testing.assert_allclose(restarted.values, 10*initial.values)
+
+    def test_loopback_is_explicit_bounded_and_keeps_source_rate(self):
+        source = generate_signal(replace(self.plan, samples=8))
+        receiver = VirtualSdr()
+        with self.assertRaises(SdrError):
+            receiver.start_rx()
+        receiver.open()
+        receiver.configure(self.settings)
+        with self.assertRaises(SdrError):
+            receiver.transmit_loopback(source)
+        with self.assertRaises(SdrError):
+            receiver.transmit_loopback(source, confirmed=True, max_seconds=.1)
+        self.assertEqual(receiver.telemetry.transmitted_samples, 0)
+        self.assertEqual(receiver.transmit_loopback(source, confirmed=True), 8)
+        self.assertEqual(receiver.telemetry.state, 'idle')
+        receiver.start_rx()
+        np.testing.assert_array_equal(np.r_[receiver.read().values, receiver.read().values], source.values)
+        self.assertIsNone(receiver.read())
+        cancel = Event()
+        cancel.set()
+        with self.assertRaises(OperationCancelled):
+            receiver.transmit_loopback(source, confirmed=True, execution=ExecutionContext(cancel=cancel))
+        self.assertEqual(receiver.telemetry.transmitted_samples, 8)
+
+    def test_capability_errors_are_specific(self):
+        with self.assertRaises(ValueError):
+            SdrConfiguration(100, 64, agc=True, gain_db=6)
+        with self.assertRaises(ValueError):
+            SdrConfiguration(100, 64, buffer_samples=0)
+        with self.assertRaises(ValueError):
+            SettingRange(2, 1)
+        with self.assertRaises(ValueError):
+            VirtualFault(1, 'unknown')
+        with self.assertRaises(ValueError):
+            VirtualSdr(faults=[VirtualFault(1, 'drop'), VirtualFault(1, 'timeout')])
+        receiver = VirtualSdr(generate_signal(self.plan), faults=[VirtualFault(1, 'error')])
+        receiver.open()
+        for settings in (replace(self.settings, sample_rate_hz=128), replace(self.settings, channel=1),
+                         replace(self.settings, agc=True), replace(self.settings, gain_db=150), replace(self.settings, center_hz=101)):
+            with self.assertRaises(SdrError):
+                receiver.configure(settings)
+        receiver.configure(self.settings)
+        receiver.start_rx()
+        with self.assertRaises(ValueError):
+            receiver.read(timeout_ms=0)
+        with self.assertRaisesRegex(SdrError, 'Fallo de transporte'):
+            receiver.read()
+        self.assertEqual(receiver.telemetry.state, 'idle')
+
+    def test_default_virtual_source_requires_rx_and_reconfigures_between_segments(self):
+        receiver = VirtualSdr()
+        with self.assertRaises(SdrError):
+            receiver.read()
+        receiver.open()
+        with self.assertRaises(SdrError):
+            receiver.open()
+        receiver.configure(self.settings)
+        receiver.start_rx()
+        with self.assertRaises(SdrError):
+            receiver.configure(replace(self.settings, center_hz=120.))
+        np.testing.assert_allclose(receiver.read().values, .5*np.exp(2j*np.pi*np.arange(4)/8), atol=1e-15)
+        receiver.stop_rx()
+        receiver.configure(replace(self.settings, sample_rate_hz=128.))
+        receiver.start_rx()
+        block = receiver.read()
+        self.assertEqual((block.discontinuity, block.context.clock.sample_rate_hz), ('restart', 128.))
+
+
+def _range(low, high):
+    return SimpleNamespace(minimum=lambda:low, maximum=lambda:high, step=lambda:0)
+
+
+class _FakeSoapyDevice:
+    @staticmethod
+    def enumerate(args):
+        return [{'driver': args.get('driver', 'plutosdr'), 'serial': 'P-17', 'label': 'Pluto virtual de pruebas'}]
+
+    def __init__(self, address):
+        self.address = address
+        self.readings = []
+        self.actions = []
+        self.rate = 1e6
+
+    def getNumChannels(self, direction): return 1 if direction == 1 else 0
+    def getSampleRateRange(self, direction, channel): return [_range(1e6, 4e6)]
+    def getFrequencyRange(self, direction, channel): return [_range(90e6, 3e9)]
+    def getBandwidthRange(self, direction, channel): return []
+    def listBandwidths(self, direction, channel): return [0., 1e6]
+    def getGainRange(self, direction, channel): return _range(-30, 80)
+    def listAntennas(self, direction, channel): return ['A', 'B']
+    def getStreamFormats(self, direction, channel): return ['CF32']
+    def hasGainMode(self, direction, channel): return True
+    def hasHardwareTime(self): return True
+    def setSampleRate(self, direction, channel, value): self.rate = value*.96
+    def setFrequency(self, direction, channel, value): self.center = value+25.
+    def setBandwidth(self, direction, channel, value): self.bandwidth = value
+    def setGainMode(self, direction, channel, value): self.agc = value
+    def setGain(self, direction, channel, value): self.gain = value
+    def setAntenna(self, direction, channel, value): self.antenna = value
+    def getSampleRate(self, direction, channel): return self.rate
+    def getFrequency(self, direction, channel): return self.center
+    def getBandwidth(self, direction, channel): return getattr(self, 'bandwidth', 0.)
+    def getGainMode(self, direction, channel): return self.agc
+    def getGain(self, direction, channel): return getattr(self, 'gain', 12.)
+    def getAntenna(self, direction, channel): return getattr(self, 'antenna', 'A')
+    def setupStream(self, direction, fmt, channels):
+        self.actions.append(('setup', direction, fmt, channels))
+        return 'stream'
+    def getStreamMTU(self, stream): return 1024
+    def activateStream(self, stream):
+        self.actions.append('activate')
+        return 0
+    def deactivateStream(self, stream):
+        self.actions.append('deactivate')
+        return 0
+    def closeStream(self, stream): self.actions.append('close')
+    def readStream(self, stream, buffers, count, timeoutUs):
+        self.actions.append(('read', count, timeoutUs))
+        action = self.readings.pop(0)
+        if isinstance(action, Exception):
+            raise action
+        returned, time_ns = action
+        if returned > 0:
+            buffers[0][:returned] = 1+.25j
+        return SimpleNamespace(ret=returned, flags=4 if time_ns is not None else 0, timeNs=time_ns)
+
+
+class SoapySdrTests(unittest.TestCase):
+    def setUp(self):
+        self.api = SimpleNamespace(Device=_FakeSoapyDevice, SOAPY_SDR_RX=1, SOAPY_SDR_TX=0, SOAPY_SDR_TIMEOUT=-1,
+                                   SOAPY_SDR_OVERFLOW=-4, SOAPY_SDR_HAS_TIME=4, getLibVersion=lambda:'0.8.1')
+        self.descriptor, = discover_soapy('plutosdr', binding=self.api)
+
+    def test_device_effective_readback_and_loss_timestamp_reanchor(self):
+        sdr = SoapySdr(self.descriptor, binding=self.api)
+        sdr.open()
+        self.assertEqual(sdr.capabilities.tx, ())
+        self.assertTrue(sdr.capabilities.hardware_time)
+        settings = SdrConfiguration(433e6, 2e6, bandwidth_hz=1e6, gain_db=6., antenna='B', buffer_samples=4)
+        readback = sdr.configure(settings)
+        self.assertEqual(readback.accepted, settings)
+        self.assertEqual((readback.effective.sample_rate_hz, readback.effective.center_hz), (1.92e6, 433000025.))
+        sdr.start_rx()
+        device = sdr._device
+        device.readings.extend([(4, 10**14), (-1, None), (-4, None), (4, 10**14+4096), (4, 10**14+8000)])
+        first = sdr.read(timeout_ms=20)
+        self.assertEqual(first.context.clock.source, 'hardware')
+        self.assertEqual(first.context.clock.anchor_time_s, 0.)
+        self.assertEqual(first.context.configuration['device_time_anchor_ns'], 10**14)
+        np.testing.assert_array_equal(first.values, [1+.25j]*4)
+        self.assertIn(('read', 4, 20_000), device.actions)
+        with self.assertRaises(TimeoutError):
+            sdr.read()
+        with self.assertRaises(SdrError) as overrun:
+            sdr.read()
+        self.assertEqual(overrun.exception.code, 'overrun')
+        second = sdr.read()
+        third = sdr.read()
+        self.assertEqual((second.first_index, second.discontinuity, second.lost_before), (4, 'restart', None))
+        self.assertEqual((third.first_index, third.discontinuity, third.lost_before), (8, 'restart', None))
+        self.assertEqual((sdr.telemetry.samples, sdr.telemetry.timeouts, sdr.telemetry.unknown_loss_events, sdr.telemetry.overflows), (12, 1, 2, 1))
+        sdr.close()
+        self.assertEqual(device.actions[-2:], ['deactivate', 'close'])
+
+    def test_driver_missing_configuration_and_disconnect_are_distinguishable(self):
+        with patch('signallab_pc.sdr_soapy.import_module', side_effect=ModuleNotFoundError(name='SoapySDR')):
+            with self.assertRaises(SdrError) as caught:
+                discover_soapy()
+            self.assertEqual(caught.exception.code, 'missing_driver')
+        with patch('signallab_pc.sdr_soapy.import_module', side_effect=ImportError('ABI')):
+            with self.assertRaises(SdrError) as caught:
+                discover_soapy()
+            self.assertEqual(caught.exception.code, 'incompatible_driver')
+        with patch('signallab_pc.sdr_soapy.import_module', return_value=SimpleNamespace()):
+            with self.assertRaises(SdrError) as caught:
+                discover_soapy()
+            self.assertEqual(caught.exception.code, 'incompatible_driver')
+        with self.assertRaises(ValueError):
+            discover_soapy('bad?key', binding=self.api)
+        sdr = SoapySdr(self.descriptor, binding=self.api)
+        with self.assertRaises(SdrError):
+            sdr.read()
+        sdr.open()
+        with self.assertRaises(SdrError):
+            sdr.open()
+        with self.assertRaises(SdrError):
+            sdr.start_rx()
+        with self.assertRaises(SdrError):
+            sdr.configure(SdrConfiguration(433e6, 20e6))
+        sdr.configure(SdrConfiguration(433e6, 2e6))
+        sdr.start_rx()
+        device = sdr._device
+        device.readings.append(OSError('no such device'))
+        with self.assertRaises(SdrError) as failure:
+            sdr.read()
+        self.assertEqual(failure.exception.code, 'disconnected')
+        self.assertEqual(sdr.telemetry.state, 'disconnected')
+        self.assertEqual(device.actions[-2:], ['deactivate', 'close'])
+        sdr.open()
+        self.assertEqual(sdr.telemetry.reconnects, 1)
+
+    def test_driver_rejected_activation_still_releases_the_stream(self):
+        class Rejecting(_FakeSoapyDevice):
+            def activateStream(self, stream): return -1
+            def deactivateStream(self, stream): return -2
+
+        self.api.Device = Rejecting
+        sdr = SoapySdr(self.descriptor, binding=self.api)
+        sdr.open()
+        with self.assertRaisesRegex(SdrError, 'detené|Detené'):
+            SoapySdr(self.descriptor, binding=self.api).configure(SdrConfiguration(433e6, 2e6))
+        sdr.configure(SdrConfiguration(433e6, 2e6))
+        with self.assertRaisesRegex(SdrError, 'activación') as rejected:
+            sdr.start_rx()
+        self.assertTrue(rejected.exception.__notes__)
+        self.assertEqual(sdr._device.actions[-1], 'close')
+        self.assertEqual(sdr.telemetry.state, 'idle')
+
+    def test_discovery_and_open_errors_preserve_meaning(self):
+        class NoPermission(_FakeSoapyDevice):
+            def __init__(self, address): raise OSError('permission denied')
+
+        self.api.Device = NoPermission
+        with self.assertRaises(SdrError) as caught:
+            SoapySdr(self.descriptor, binding=self.api).open()
+        self.assertEqual(caught.exception.code, 'permission')
+
+        class Busy(_FakeSoapyDevice):
+            @staticmethod
+            def enumerate(args): raise OSError('USB busy')
+
+        self.api.Device = Busy
+        with self.assertRaises(SdrError) as caught:
+            discover_soapy(binding=self.api)
+        self.assertEqual(caught.exception.code, 'busy')
+
+    def test_driver_format_capability_and_configuration_failure_disable_rx(self):
+        class Tunable(_FakeSoapyDevice):
+            def getSampleRateRange(self, direction, channel): return []
+            def listSampleRates(self, direction, channel): return [1e6, 2e6]
+            def getStreamFormats(self, direction, channel): return ['CF32', 'CS16']
+            def setFrequency(self, direction, channel, value):
+                if value == 435e6:
+                    raise OSError('tuner rejected value')
+                super().setFrequency(direction, channel, value)
+
+        self.api.Device = Tunable
+        with patch('signallab_pc.sdr_soapy.import_module', return_value=self.api):
+            descriptor, = discover_soapy()
+            sdr = SoapySdr(descriptor)
+            sdr.open()
+        self.assertEqual([bounds.minimum for bounds in sdr.capabilities.rx[0].rate_hz], [1e6, 2e6])
+        agc = SdrConfiguration(433e6, 2e6, agc=True)
+        report = sdr.configure(agc)
+        self.assertTrue(report.effective.agc)
+        self.assertIsNone(report.effective.gain_db)
+        with self.assertRaisesRegex(SdrError, 'requiere CF32'):
+            sdr.configure(replace(agc, format='CS16'))
+        self.assertIsNone(sdr.configuration)
+        with self.assertRaisesRegex(SdrError, 'tuner rejected value'):
+            sdr.configure(replace(agc, center_hz=435e6))
+        with self.assertRaises(SdrError):
+            sdr.start_rx()
+        sdr.close()
+        self.assertEqual(sdr.telemetry.state, 'closed')
+
+    def test_timestamp_may_appear_after_untimed_read_and_stop_restarts(self):
+        sdr = SoapySdr(self.descriptor, binding=self.api)
+        sdr.open()
+        sdr.configure(SdrConfiguration(433e6, 2e6, buffer_samples=4))
+        sdr.start_rx()
+        device = sdr._device
+        device.readings.extend([(4, None), (4, 1234), (4, 3317), (5, None)])
+        self.assertIsNone(sdr.read().context.clock.anchor_time_s)
+        now_timed = sdr.read()
+        self.assertEqual((now_timed.discontinuity, now_timed.lost_before, now_timed.first_index), ('restart', 0, 4))
+        self.assertEqual(sdr.read().discontinuity, 'continuous')
+        with self.assertRaisesRegex(SdrError, 'estado de lectura inválido'):
+            sdr.read()
+        sdr.start_rx()
+        device.readings.append((4, None))
+        self.assertEqual(sdr.read().discontinuity, 'restart')
+        sdr.stop_rx()
+
+    def test_reported_channel_without_agc_or_mtu_uses_requested_buffer(self):
+        class BasicReceiver(_FakeSoapyDevice):
+            def getStreamMTU(self, stream): return 0
+            def hasGainMode(self, direction, channel): return False
+            def getBandwidthRange(self, direction, channel): return [_range(1e5, 2e6)]
+
+        self.api.Device = BasicReceiver
+        sdr = SoapySdr(self.descriptor, binding=self.api)
+        sdr.open()
+        settings = SdrConfiguration(433e6, 2e6, bandwidth_hz=.5e6, buffer_samples=17)
+        report = sdr.configure(settings)
+        self.assertFalse(report.effective.agc)
+        self.assertEqual(report.effective.bandwidth_hz, .5e6)
+        sdr.start_rx()
+        device = sdr._device
+        device.readings.append((3, None))
+        self.assertEqual(len(sdr.read().values), 3)
+        self.assertIn(('read', 17, 100_000), device.actions)
+        sdr.close()
+
+    def test_tx_burst_requires_explicit_request_and_closes_on_all_outcomes(self):
+        class TxDevice(_FakeSoapyDevice):
+            def getNumChannels(self, direction): return 1
+            def setSampleRate(self, direction, channel, value): self.rate = value
+            def setFrequency(self, direction, channel, value): self.center = value
+
+            def writeStream(self, stream, buffers, count, flags, timeoutUs):
+                self.actions.append(('write', flags, count, timeoutUs, buffers[0].copy()))
+                event = self.readings.pop(0) if self.readings else count
+                if callable(event):
+                    event = event()
+                if isinstance(event, Exception):
+                    raise event
+                return SimpleNamespace(ret=event)
+
+        self.api.Device = TxDevice
+        self.api.SOAPY_SDR_END_BURST = 2
+        sdr = SoapySdr(self.descriptor, binding=self.api)
+        sdr.open()
+        settings = SdrConfiguration(433e6, 2e6, buffer_samples=3)
+        source = generate_signal(GeneratorPlan('tone', 2e6, 8, center_hz=433e6, frequency_hz=100e3, amplitude=.5))
+        device = sdr._device
+        with self.assertRaises(SdrError):
+            sdr.transmit_burst(settings, source)
+        self.assertEqual(device.actions, [])
+        device.readings.extend([-1, 2])
+        receipt = sdr.transmit_burst(settings, source, confirmed=True, maximum_seconds=.25)
+        self.assertEqual(receipt.accepted_samples, 8)
+        self.assertEqual(device.actions[0], ('setup', 0, 'CF32', [0]))
+        self.assertEqual(device.actions[-3][:3], ('write', 2, 1))
+        self.assertEqual(device.actions[-2:], ['deactivate', 'close'])
+        self.assertEqual((sdr.telemetry.state, sdr.telemetry.transmitted_samples, sdr.telemetry.timeouts), ('idle', 8, 1))
+
+        def stop_during_write():
+            self.assertEqual(sdr.telemetry.state, 'transmitting')
+            sdr.stop_tx()
+            return 2
+
+        device.readings.append(stop_during_write)
+        receipt = sdr.transmit_burst(settings, source, confirmed=True)
+        self.assertEqual(receipt.accepted_samples, 2)
+        self.assertEqual(device.actions[-2:], ['deactivate', 'close'])
+        with self.assertRaises(SdrError):
+            sdr.transmit_burst(replace(settings, sample_rate_hz=2.5e6), source, confirmed=True)
+        with self.assertRaises(SdrError):
+            sdr.transmit_burst(replace(settings, center_hz=434e6), source, confirmed=True)
+        overdrive = source.copy_with(values=source.values*10)
+        with self.assertRaises(SdrError):
+            sdr.transmit_burst(settings, overdrive, confirmed=True)
+        self.assertEqual(sdr.telemetry.transmitted_samples, 10)
+        with patch.object(device, 'getFrequency', return_value=settings.center_hz+2000):
+            with self.assertRaisesRegex(SdrError, 'difieren'):
+                sdr.transmit_burst(settings, source, confirmed=True)
+        self.assertEqual(sdr.telemetry.transmitted_samples, 10)
+
+        cancel = Event()
+        def cancel_during_write():
+            cancel.set()
+            return 1
+
+        device.readings.append(cancel_during_write)
+        with self.assertRaises(OperationCancelled):
+            sdr.transmit_burst(settings, source, confirmed=True, execution=ExecutionContext(cancel=cancel))
+        self.assertEqual(device.actions[-2:], ['deactivate', 'close'])
+        self.assertEqual(sdr.telemetry.transmitted_samples, 11)
+        device.readings.append(-7)
+        with self.assertRaisesRegex(SdrError, 'error de escritura TX'):
+            sdr.transmit_burst(settings, source, confirmed=True)
+        self.assertEqual(sdr.telemetry.state, 'idle')
+
+        def close_during_write():
+            with self.assertRaisesRegex(SdrError, 'detener TX'):
+                sdr.close()
+            return 1
+
+        device.readings.append(close_during_write)
+        self.assertEqual(sdr.transmit_burst(settings, source, confirmed=True).accepted_samples, 1)
+        self.assertEqual(device.actions[-2:], ['deactivate', 'close'])
+        with patch.object(device, 'deactivateStream', return_value=-6):
+            with self.assertRaisesRegex(SdrError, 'cerrar TX'):
+                sdr.transmit_burst(settings, source, confirmed=True)
+        self.assertEqual(device.actions[-1], 'close')
+        self.assertEqual(sdr.telemetry.state, 'idle')
+        device.readings.append(OSError('disconnected'))
+        with self.assertRaises(SdrError):
+            sdr.transmit_burst(settings, source, confirmed=True)
+        self.assertEqual(device.actions[-2:], ['deactivate', 'close'])
+        self.assertEqual(sdr.telemetry.state, 'disconnected')

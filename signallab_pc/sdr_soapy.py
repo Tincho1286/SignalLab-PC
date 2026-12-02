@@ -1,0 +1,399 @@
+"""Optional SoapySDR receive adapter for RTL-SDR, PlutoSDR, UHD and other drivers."""
+
+from dataclasses import asdict, dataclass, replace
+from importlib import import_module
+from threading import Event
+from time import monotonic
+
+import numpy as np
+
+from .execution import ExecutionContext
+from .experimental_signal import ExperimentalClock, ExperimentalContext, SampleBlock, _finite, _json_document
+from .model import Signal
+from .operation_provenance import settings_digest
+from .sdr_device import (
+    ChannelCapabilities, ConfiguredSdr, DeviceCapabilities, DeviceDescriptor, SdrConfiguration,
+    SdrError, SdrTelemetry, SettingRange, admit_configuration, check_timeout,
+)
+
+
+def _binding():
+    try:
+        api = import_module('SoapySDR')
+    except ModuleNotFoundError as error:
+        if error.name == 'SoapySDR':
+            raise SdrError('missing_driver', 'Instalá SoapySDR y el módulo del fabricante para detectar equipos.') from error
+        raise SdrError('incompatible_driver', f'El enlace de SoapySDR no carga: {error}.') from error
+    except (ImportError, OSError) as error:
+        raise SdrError('incompatible_driver', f'El enlace de SoapySDR no carga: {error}.') from error
+    if not hasattr(api, 'Device') or not hasattr(api, 'SOAPY_SDR_RX'):
+        raise SdrError('incompatible_driver', 'Se necesita el enlace oficial de Python para SoapySDR.')
+    return api
+
+
+def _error(action, error):
+    message = str(error)
+    lowered = message.casefold()
+    if any(token in lowered for token in ('permission', 'access denied', 'eacces')):
+        code = 'permission'
+    elif any(token in lowered for token in ('busy', 'claimed', 'ebusy')):
+        code = 'busy'
+    elif any(token in lowered for token in ('disconnect', 'no such device', 'enodev', 'not connected')):
+        code = 'disconnected'
+    else:
+        code = 'driver'
+    return SdrError(code, f'{action}: {message}')
+
+
+def discover_soapy(driver=None, *, binding=None):
+    """Enumerate on explicit request. Driver installation stays outside discovery."""
+    if driver is not None and (not isinstance(driver, str) or not driver.isascii() or not driver.replace('_', '').isalnum() or len(driver)>32):
+        raise ValueError('Ingresá una clave de driver válida.')
+    api = binding if binding is not None else _binding()
+    try:
+        found = api.Device.enumerate({} if driver is None else {'driver': driver})
+        version = str(api.getLibVersion())
+    except Exception as error:
+        raise _error('No se pudo enumerar SDR', error) from error
+    devices = []
+    for item in found:
+        data = {str(key): str(value) for key, value in dict(item).items()}
+        drive = data.get('driver', driver or 'unknown')
+        label = data.get('label', f'{drive} · {data.get("serial", "SDR")}')
+        identity = settings_digest(data)
+        devices.append(DeviceDescriptor('soapy', identity, label, drive, tuple(sorted(data.items())), driver_version=version))
+    return tuple(devices)
+
+
+def _ranges(values):
+    return tuple(SettingRange(r.minimum(), r.maximum(), r.step()) for r in values)
+
+
+def _channel(device, direction, index):
+    rate_ranges = _ranges(device.getSampleRateRange(direction, index))
+    if not rate_ranges:
+        rate_ranges = tuple(SettingRange(rate, rate) for rate in device.listSampleRates(direction, index))
+    bandwidth = _ranges(device.getBandwidthRange(direction, index))
+    if not bandwidth:
+        bandwidth = tuple(SettingRange(width, width) for width in device.listBandwidths(direction, index) if width > 0)
+    return ChannelCapabilities(index, rate_ranges, _ranges(device.getFrequencyRange(direction, index)), bandwidth,
+                               (_ranges([device.getGainRange(direction, index)])[0],),
+                               tuple(device.listAntennas(direction, index)), tuple(device.getStreamFormats(direction, index)),
+                               bool(device.hasGainMode(direction, index)))
+
+
+def _capabilities(device, api):
+    rx, tx = api.SOAPY_SDR_RX, api.SOAPY_SDR_TX
+    counts = device.getNumChannels(rx), device.getNumChannels(tx)
+    if any(not 0 <= count <= 256 for count in counts):
+        raise SdrError('incompatible_driver', 'El driver anunció una cantidad de canales inválida.')
+    return DeviceCapabilities(tuple(_channel(device, rx, ch) for ch in range(counts[0])),
+                              tuple(_channel(device, tx, ch) for ch in range(counts[1])), bool(device.hasHardwareTime()))
+
+
+class SoapySdr:
+    def __init__(self, descriptor, *, binding=None):
+        if not isinstance(descriptor, DeviceDescriptor) or descriptor.provider != 'soapy':
+            raise ValueError('Elegí un dispositivo detectado por SoapySDR.')
+        self.descriptor = descriptor
+        self.capabilities = DeviceCapabilities(())
+        self.configuration = None
+        self._api = binding
+        self._device = None
+        self._stream = None
+        self._telemetry = SdrTelemetry()
+        self._started = False
+        self._tx_stop = Event()
+
+    @property
+    def telemetry(self):
+        return self._telemetry
+
+    def open(self):
+        if self._device is not None:
+            raise SdrError('busy', 'El dispositivo ya se encuentra abierto.')
+        api = self._api if self._api is not None else _binding()
+        try:
+            device = api.Device(dict(self.descriptor.address))
+            capabilities = _capabilities(device, api)
+        except SdrError:
+            raise
+        except Exception as error:
+            raise _error('No se pudo abrir el SDR', error) from error
+        self._api, self._device, self.capabilities = api, device, capabilities
+        self._telemetry = replace(self.telemetry, state='idle', reconnects=self.telemetry.reconnects+(self.telemetry.state == 'disconnected'))
+
+    def _apply_settings(self, request, direction, capabilities):
+        accepted = admit_configuration(request, capabilities)
+        if accepted.format != 'CF32':
+            raise SdrError('configuration', 'Este adaptador requiere CF32 para intercambiar muestras I/Q.')
+        device, channel = self._device, accepted.channel
+        device.setSampleRate(direction, channel, accepted.sample_rate_hz)
+        device.setFrequency(direction, channel, accepted.center_hz)
+        if accepted.bandwidth_hz is not None:
+            device.setBandwidth(direction, channel, accepted.bandwidth_hz)
+        if device.hasGainMode(direction, channel):
+            device.setGainMode(direction, channel, accepted.agc)
+        if accepted.gain_db is not None:
+            device.setGain(direction, channel, accepted.gain_db)
+        if accepted.antenna is not None:
+            device.setAntenna(direction, channel, accepted.antenna)
+        bandwidth = float(device.getBandwidth(direction, channel))
+        agc = bool(device.getGainMode(direction, channel)) if device.hasGainMode(direction, channel) else False
+        effective = replace(accepted, sample_rate_hz=device.getSampleRate(direction, channel),
+                            center_hz=device.getFrequency(direction, channel), agc=agc,
+                            bandwidth_hz=bandwidth if bandwidth > 0 else None,
+                            gain_db=None if agc else device.getGain(direction, channel),
+                            antenna=device.getAntenna(direction, channel) or None)
+        return ConfiguredSdr(request, accepted, effective)
+
+    def configure(self, request):
+        if self.telemetry.state != 'idle':
+            raise SdrError('busy', 'Detené la adquisición antes de cambiar los ajustes.')
+        self.configuration = None
+        try:
+            self.configuration = self._apply_settings(request, self._api.SOAPY_SDR_RX, self.capabilities.rx)
+        except SdrError:
+            raise
+        except Exception as error:
+            raise _error('No se pudo configurar RX', error) from error
+        return self.configuration
+
+    def start_rx(self, *, execution=None):
+        if self.telemetry.state != 'idle' or self.configuration is None:
+            raise SdrError('state', 'Abrí y configurá el dispositivo antes de iniciar RX.')
+        ctx = execution or ExecutionContext()
+        ctx.checkpoint()
+        device, config = self._device, self.configuration.effective
+        stream = None
+        try:
+            stream = device.setupStream(self._api.SOAPY_SDR_RX, config.format, [config.channel])
+            mtu = int(device.getStreamMTU(stream))
+            count = min(mtu, config.buffer_samples) if mtu > 0 else config.buffer_samples
+            buffer = np.empty(count, dtype=np.complex64)
+            code = device.activateStream(stream)
+            if code != 0:
+                raise SdrError('stream', f'El driver rechazó la activación RX ({code}).')
+        except Exception as error:
+            if stream is not None:
+                try:
+                    self._release_stream(stream)
+                except Exception as cleanup:
+                    error.add_note(f'Falló la limpieza de RX: {cleanup}')
+            if isinstance(error, SdrError):
+                raise
+            raise _error('No se pudo iniciar RX', error) from error
+        self._stream, self._buffer = stream, buffer
+        self._pending_loss = False
+        self._context = None
+        self._anchor_ns = None
+        self._anchor_index = None
+        self._next_index = 0
+        self._restart_next_read = self._started
+        self._started = True
+        self._telemetry = replace(self.telemetry, state='receiving')
+
+    def _release_stream(self, stream, *, deactivate=True):
+        device = self._device
+        try:
+            if deactivate:
+                code = device.deactivateStream(stream)
+                if code != 0:
+                    raise SdrError('stream', f'El driver rechazó la detención ({code}).')
+        finally:
+            device.closeStream(stream)
+
+    def _context_at_read(self, time_ns):
+        config = self.configuration.effective
+        timed = time_ns is not None
+        self._anchor_ns, self._anchor_index = time_ns, self._next_index
+        clock = ExperimentalClock(config.sample_rate_hz, self._next_index, anchor_time_s=0. if timed else None,
+                                  source='hardware' if timed else 'unknown')
+        document = {'driver': self.descriptor.driver, 'driver_version': self.descriptor.driver_version,
+                    'requested': asdict(self.configuration.requested), 'effective': asdict(config),
+                    'device_time_anchor_ns': time_ns}
+        return ExperimentalContext(clock, center_hz=config.center_hz, bandwidth_hz=config.bandwidth_hz,
+                                   gain_db=config.gain_db, sample_format='cf32_le' if np.little_endian else 'cf32_be',
+                                   device=self.descriptor.identity, index_basis='observed', configuration_json=_json_document(document))
+
+    def read(self, *, timeout_ms=100, execution=None):
+        check_timeout(timeout_ms)
+        if self._stream is None:
+            raise SdrError('state', 'Iniciá RX antes de leer muestras.')
+        ctx = execution or ExecutionContext()
+        ctx.checkpoint()
+        try:
+            result = self._device.readStream(self._stream, [self._buffer], len(self._buffer), timeoutUs=timeout_ms*1000)
+        except Exception as error:
+            failure = _error('Falló la lectura del SDR', error)
+            self._fail_read(failure)
+            raise failure from error
+        count = result.ret
+        if count in (0, self._api.SOAPY_SDR_TIMEOUT):
+            self._telemetry = replace(self.telemetry, timeouts=self.telemetry.timeouts+1)
+            raise TimeoutError('El SDR no entregó muestras dentro del plazo.')
+        if count == self._api.SOAPY_SDR_OVERFLOW:
+            self._telemetry = replace(self.telemetry, overflows=self.telemetry.overflows+1,
+                                      unknown_loss_events=self.telemetry.unknown_loss_events+1)
+            self._pending_loss = True
+            raise SdrError('overrun', 'El driver señaló saturación RX. La cantidad de muestras perdidas es desconocida.')
+        if not 1 <= count <= len(self._buffer):
+            failure = SdrError('stream', f'El driver devolvió un estado de lectura inválido ({count}).')
+            self._fail_read(failure)
+            raise failure
+        time_ns = int(result.timeNs) if result.flags & self._api.SOAPY_SDR_HAS_TIME else None
+        if time_ns is not None and self._anchor_ns is not None and not self._pending_loss:
+            rate = self.configuration.effective.sample_rate_hz
+            ticks = (time_ns-self._anchor_ns)*rate/1e9
+            if abs(ticks-(self._next_index-self._anchor_index))>.5:
+                self._pending_loss = True
+                self._telemetry = replace(self.telemetry, unknown_loss_events=self.telemetry.unknown_loss_events+1)
+        restart = self._restart_next_read or self._pending_loss or self._context is not None and self._anchor_ns is None and time_ns is not None
+        if self._context is None or restart:
+            self._context = self._context_at_read(time_ns)
+        block = SampleBlock(self._buffer[:count], self._next_index, self._context, 'restart' if restart else 'continuous',
+                            None if self._pending_loss else 0)
+        self._pending_loss = False
+        self._restart_next_read = False
+        self._next_index = block.next_index
+        self._telemetry = replace(self.telemetry, samples=self.telemetry.samples+count)
+        ctx.checkpoint()
+        return block
+
+    def _fail_read(self, failure):
+        try:
+            self.stop_rx()
+        except Exception as error:
+            failure.add_note(f'Falló la limpieza del flujo: {error}')
+        if failure.code == 'disconnected':
+            self._device = None
+            self.configuration = None
+            self._telemetry = replace(self.telemetry, state='disconnected')
+
+    def stop_rx(self):
+        stream, self._stream = self._stream, None
+        if stream is None:
+            return
+        self._buffer = None
+        try:
+            self._release_stream(stream)
+        finally:
+            self._telemetry = replace(self.telemetry, state='idle')
+
+    def close(self):
+        if self.telemetry.state == 'transmitting':
+            self.stop_tx()
+            raise SdrError('busy', 'Se solicitó detener TX. Esperá el cierre de la ráfaga antes de desconectar.')
+        try:
+            self.stop_rx()
+        finally:
+            self._device = None
+            self.configuration = None
+            self._telemetry = replace(self.telemetry, state='closed')
+
+    def stop_tx(self):
+        """Request that the owner of a running burst stop after its current driver call."""
+        self._tx_stop.set()
+
+    def transmit_burst(self, request, source, *, confirmed=False, maximum_seconds=.25, execution=None):
+        """Run a single user-confirmed TX burst. The RX lifecycle cannot call this method."""
+        if confirmed is not True:
+            raise SdrError('confirmation', 'Confirmá la transmisión de una sola ráfaga en un entorno autorizado.')
+        if not isinstance(request, SdrConfiguration) or self.telemetry.state != 'idle' or not self.capabilities.tx:
+            raise SdrError('configuration', 'El equipo debe estar detenido y anunciar un canal TX.')
+        maximum = _finite(maximum_seconds, 'Duración máxima de la ráfaga', positive=True)
+        count = len(source.values) if isinstance(source, Signal) else 0
+        if maximum > 1 or not 1 <= count <= 1_000_000:
+            raise SdrError('configuration', 'La ráfaga admite hasta 1 segundo y 1.000.000 de muestras.')
+        first = SampleBlock.from_signal(source, stop=1)
+        if first.context.clock.sample_rate_hz != request.sample_rate_hz:
+            raise SdrError('configuration', 'La tasa del registro debe coincidir con la tasa TX solicitada.')
+        if count/request.sample_rate_hz > maximum:
+            raise SdrError('configuration', 'La duración del registro supera la duración autorizada.')
+        if first.context.center_hz is not None and first.context.center_hz != request.center_hz:
+            raise SdrError('configuration', 'El centro RF registrado difiere de la frecuencia TX solicitada.')
+        ctx = execution or ExecutionContext()
+        with ctx.reserve(count*48):
+            if max(np.abs(source.values.real).max(), np.abs(source.values.imag).max()) > 1.0:
+                raise SdrError('configuration', 'Las componentes I y Q deben estar en [−1, 1] antes de TX.')
+            values = np.array(source.values, dtype=np.complex64)
+            try:
+                config = self._apply_settings(request, self._api.SOAPY_SDR_TX, self.capabilities.tx)
+            except SdrError:
+                raise
+            except Exception as error:
+                raise _error('No se pudo configurar TX', error) from error
+            if config.effective.sample_rate_hz != request.sample_rate_hz or config.effective.center_hz != request.center_hz:
+                raise SdrError('configuration', 'La tasa o la frecuencia TX leídas del equipo difieren de las autorizadas.')
+            ctx.checkpoint()
+            delivered = self._write_burst(config, values, maximum, ctx)
+        return TransmittedBurst(config, delivered)
+
+    def _write_burst(self, config, values, maximum, ctx):
+        device, api = self._device, self._api
+        settings = config.effective
+        stream = None
+        activated = False
+        sent = 0
+        failure = None
+        self._tx_stop.clear()
+        self._telemetry = replace(self.telemetry, state='transmitting')
+        try:
+            stream = device.setupStream(api.SOAPY_SDR_TX, settings.format, [settings.channel])
+            mtu = int(device.getStreamMTU(stream))
+            block_size = min(mtu, settings.buffer_samples) if mtu > 0 else settings.buffer_samples
+            ctx.checkpoint()
+            if self._tx_stop.is_set():
+                return 0
+            started = monotonic()
+            activated = True
+            code = device.activateStream(stream)
+            if code != 0:
+                raise SdrError('stream', f'El driver rechazó la activación TX ({code}).')
+            while sent < len(values) and not self._tx_stop.is_set():
+                ctx.checkpoint()
+                remaining = maximum - (monotonic()-started)
+                if remaining <= 0:
+                    raise TimeoutError('Se agotó el plazo de la ráfaga TX.')
+                is_last = sent == len(values)-1
+                size = 1 if is_last else min(block_size, len(values)-1-sent)
+                flags = api.SOAPY_SDR_END_BURST if is_last else 0
+                result = device.writeStream(stream, [values[sent:sent+size]], size, flags=flags,
+                                            timeoutUs=max(1, min(100_000, int(remaining*1e6))))
+                if result.ret == api.SOAPY_SDR_TIMEOUT:
+                    self._telemetry = replace(self.telemetry, timeouts=self.telemetry.timeouts+1)
+                    continue
+                if not 0 < result.ret <= size:
+                    raise SdrError('stream', f'El driver devolvió un error de escritura TX ({result.ret}).')
+                sent += result.ret
+                self._telemetry = replace(self.telemetry, transmitted_samples=self.telemetry.transmitted_samples+result.ret)
+            return sent
+        except (SdrError, TimeoutError) as error:
+            failure = error
+            raise
+        except Exception as error:
+            from .jobs import OperationCancelled
+            failure = error if isinstance(error, OperationCancelled) else _error('Falló la ráfaga TX', error)
+            if failure is error:
+                raise
+            raise failure from error
+        finally:
+            try:
+                if stream is not None:
+                    self._release_stream(stream, deactivate=activated)
+            except Exception as error:
+                if failure is None:
+                    raise _error('No se pudo cerrar TX', error) from error
+                failure.add_note(f'Falló la limpieza del flujo TX: {error}')
+            finally:
+                disconnected = isinstance(failure, SdrError) and failure.code == 'disconnected'
+                if disconnected:
+                    self._device = None
+                    self.configuration = None
+                self._telemetry = replace(self.telemetry, state='disconnected' if disconnected else 'idle')
+
+
+@dataclass(frozen=True, slots=True)
+class TransmittedBurst:
+    configuration: ConfiguredSdr
+    accepted_samples: int
