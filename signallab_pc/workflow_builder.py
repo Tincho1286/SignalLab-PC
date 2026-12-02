@@ -8,13 +8,13 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QFileDialog, QForm
                                QLineEdit, QListWidget, QMenu, QMessageBox, QPushButton, QScrollArea, QSpinBox,
                                QSplitter, QTabWidget, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
 
-from .atomic_file import write_json
+from .atomic_file import write_text
 from .figure_controls import WrappedControls
 from .input_files import read_json
 from .workflow_application import MAX_DOCUMENT_BYTES, WorkflowDefinition, _accepts_source, _ARITY, _parameters
 from .workflow_operation_catalog import CATALOG, GUIDE_ROUTES
 from .workflow_desktop import _REFERENCE_NETWORK, preflight_bound_workflow, run_bound_workflow
-from .workflow_draft import WorkflowDraft
+from .workflow_draft import WorkflowDraft, definition_text
 from .workflow_examples import RF_STUDY, definition as example_definition, sections as example_sections
 from .workflow_fields import FIELDS, initial
 from .workflow_parameter_editor import parameter_editor
@@ -271,7 +271,7 @@ class WorkflowBuilder(QDialog):
             path, _ = QFileDialog.getSaveFileName(self, 'Guardar definición del flujo', '', 'Definición de flujo (*.json)')
             if not path:
                 return
-            write_json(path, definition.document())
+            write_text(path, definition_text(definition))
         except (ValueError, OSError, MemoryError) as exc:
             self.status.setText(str(exc))
             return

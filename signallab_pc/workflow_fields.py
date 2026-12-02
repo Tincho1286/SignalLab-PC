@@ -9,6 +9,9 @@ from .fixed_filter import STRUCTURE_LABELS
 from .fixed_point import OVERFLOW_POLICIES
 from .fourier_phase import DFT_REFERENCES
 from .probability import FAMILIES
+from .state_control import MAX_PLACEMENT_STATES
+from .state_modes import MAX_PBH_STATES
+from .state_simulation import MAX_INITIAL_VALUES
 from .statistical_inference import FIT_FAMILIES
 from .window_signals import WINDOWS
 
@@ -36,6 +39,7 @@ class Sequence:
 class ComplexGrid:
     mode: str
     initial: object
+    dimension: int = 1
 
 
 @dataclass(frozen=True)
@@ -185,11 +189,12 @@ FIELDS = {
                                      storage_reference='Referencia con coeficientes cuantizados')),
     'state_from_transfer': dict(period_s=Optional(.001, omit=True)),
     'state_feedback': Variant('operation', choice('place', place='Asignar polos', lqr='Diseñar regulador LQR'), {
-        'place': dict(schema=1, poles=ComplexGrid('vector', [[-2., 0.]])),
-        'lqr': dict(schema=1, q=ComplexGrid('matrix', [[[1., 0.]]]), r=ComplexGrid('matrix', [[[1., 0.]]])),
+        'place': dict(schema=1, poles=ComplexGrid('vector', [[-2., 0.]], MAX_PLACEMENT_STATES)),
+        'lqr': dict(schema=1, q=ComplexGrid('matrix', [[[1., 0.]]], MAX_PBH_STATES),
+                    r=ComplexGrid('matrix', [[[1., 0.]]], MAX_PBH_STATES)),
     }),
     'state_feedback_model': {},
-    'state_simulate': dict(schema=1, operation='simulate', initial=ComplexGrid('vector', []),
+    'state_simulate': dict(schema=1, operation='simulate', initial=ComplexGrid('vector', [], MAX_INITIAL_VALUES),
                            interpolation=choice('hold', hold='Retención constante', linear='Lineal'), separate=False),
     'state_trajectory': dict(component=0, family=choice('outputs', outputs='Salidas', inputs='Entradas', states='Estados'),
                              channel=1),

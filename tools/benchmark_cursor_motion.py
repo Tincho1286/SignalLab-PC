@@ -88,15 +88,20 @@ def measure(app, build, events):
     movements = [inverse.transform((x + w * (0.1 + (i % 73) / 100),
                                     y + h * (0.17 + (i * 17 % 61) / 100))) for i in range(events + 28)]
     delays = []
+    first_motion = None
     for index, (xdata, ydata) in enumerate(movements):
         event = SimpleNamespace(inaxes=axis, xdata=xdata, ydata=ydata)
         before = perf_counter_ns()
         probe.motion(event, force=True)
+        delay = (perf_counter_ns() - before) / 1e6
+        if index == 0:
+            first_motion = delay
         if index >= 28:
-            delays.append((perf_counter_ns() - before) / 1e6)
+            delays.append(delay)
     result = {
         'traces': len(probe.traces),
         'figure_render_ms': round(render_ms, 3),
+        'first_motion_ms': round(first_motion, 3),
         'motion_median_ms': round(float(np.median(delays)), 3),
         'motion_p95_ms': round(float(np.percentile(delays, 95)), 3),
         'cursor_background_bytes': int(probe.background.nbytes) if probe.background is not None else 0,

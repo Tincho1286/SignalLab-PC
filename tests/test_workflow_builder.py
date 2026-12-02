@@ -1,4 +1,5 @@
 import cmath
+import json
 import math
 import os
 from pathlib import Path
@@ -18,9 +19,10 @@ from signallab_pc import session
 from signallab_pc.input_files import read_json
 from signallab_pc.model import Signal
 from signallab_pc.project import Project
-from signallab_pc.workflow_application import WorkflowDefinition, _ARITY, _parameters, workflow_definition
+from signallab_pc.workflow_application import MAX_DOCUMENT_BYTES, WorkflowDefinition, _ARITY, _parameters, workflow_definition
 from signallab_pc.workflow_builder import WorkflowBuilder, _OperationPicker
 from signallab_pc.workflow_examples import RF_STUDY, definition as example_definition, sections
+from signallab_pc.workflow_draft import definition_text
 from signallab_pc.workflow_fields import FIELDS, initial
 from signallab_pc.workflow_operation_catalog import CATALOG, GUIDE_ROUTES
 from signallab_pc.workflow_parameter_editor import parameter_editor
@@ -164,6 +166,27 @@ class WorkflowBuilderTests(unittest.TestCase):
         self.assertEqual(len(definition.steps), 5)
         self.assertEqual(bindings.keys(), {'network'})
         self.assertEqual(self.project.document(), before)
+
+    def test_large_state_vector_uses_native_limit_and_reopens_as_schema_one(self):
+        from signallab_pc.matrix_editor import MatrixEditor
+        from signallab_pc.state_simulation import MAX_INITIAL_VALUES
+
+        document = {'schema': 1, 'title': 'Modelo con condiciones iniciales', 'inputs': ['model', 'source'],
+                    'steps': [{'id': 'run', 'operation': 'state_simulate', 'inputs': ['model', 'source'],
+                               'parameters': {'schema': 1, 'operation': 'simulate', 'interpolation': 'hold',
+                                              'separate': False,
+                                              'initial': [[.123456789, 0.]] * MAX_INITIAL_VALUES}}],
+                    'outputs': ['run']}
+        definition = WorkflowDefinition(document)
+        self.assertGreater(len(json.dumps(definition.document(), indent=2)), MAX_DOCUMENT_BYTES)
+        serialized = definition_text(definition)
+        self.assertLessEqual(len(serialized.encode('utf-8')), MAX_DOCUMENT_BYTES)
+        self.assertEqual(WorkflowDefinition(json.loads(serialized)).document(), definition.document())
+        widget, read = parameter_editor(FIELDS['state_simulate'], definition.steps[0].options)
+        self.addCleanup(widget.deleteLater)
+        matrix = widget.findChild(MatrixEditor)
+        self.assertEqual(matrix.rows.maximum(), MAX_INITIAL_VALUES)
+        self.assertEqual(read(), definition.steps[0].options)
 
     def test_real_workbench_commits_one_atomic_run_with_clock_and_replay(self):
         from signallab_pc.workbench import WorkbenchWindow

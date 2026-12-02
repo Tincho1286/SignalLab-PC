@@ -120,8 +120,8 @@ def _complex_editor(spec, value, label):
     rows = [[pair] for pair in value] if spec.mode == 'vector' else value
     seed = ';'.join(','.join(format_pair(pair) for pair in row) for row in rows)
     fixed = ('Valor',) if spec.mode == 'vector' else ()
-    box = MatrixEditor(seed, fixed_columns=fixed, maximum_rows=max(512, len(rows)))
-    box.columns.setMaximum(max(512, len(rows[0]) if rows else 0) if not fixed else 1)
+    box = MatrixEditor(seed, fixed_columns=fixed, maximum_rows=spec.dimension)
+    box.columns.setMaximum(1 if fixed else spec.dimension)
     box.setAccessibleName(label)
 
     def read():

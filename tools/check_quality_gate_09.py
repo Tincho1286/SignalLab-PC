@@ -12,6 +12,7 @@ from check_quality_gate_08 import evaluate as evaluate_phase_eight
 
 BASELINE = {'windows-2022': (90.62, 78.66), 'ubuntu-22.04': (90.58, 78.65)}
 DESKTOP_BASELINE = Path(__file__).resolve().parents[1] / 'docs/engineering/phase_09/desktop-baseline-2.6.3.json'
+PREVIEW_BASELINE = DESKTOP_BASELINE.with_name('preview-baseline-2.7.0.json')
 DEPENDENCY_LOCK = Path(__file__).resolve().parents[1] / 'requirements-lock.txt'
 PROJECT_BITS = (512, 4096)
 CAMPAIGN_SAMPLES = (1024, 4096)
@@ -133,7 +134,27 @@ def upgrade_fixture(version):
     return f'2.7.{patch - 1}' if patch else '2.6.3'
 
 
-def assess_suite(suite):
+UX_TEST_REQUIREMENTS = {
+    '09B · Constructor y reloj': (
+        'test_workflow_builder.WorkflowBuilderTests.test_real_workbench_commits_one_atomic_run_with_clock_and_replay',
+        'test_workflow_builder.WorkflowBuilderTests.test_real_cancel_discards_staged_dft_and_leaves_the_draft_editable',
+        'test_workflow_builder.WorkflowBuilderTests.test_workbench_runs_and_reopens_five_cross_domain_studies',
+        'test_project_workflows.ProjectWorkflowTests.test_preflight_preserves_clocks_through_inverse_and_rejects_missing_time',
+    ),
+    '09B · Búsqueda y Biblioteca': (
+        'test_workbench_navigation.WorkbenchNavigationContracts.test_find_dft_length_from_search_and_reveal_existing_field',
+        'test_workbench_help_catalog.HelpCatalogContracts.test_catalog_refreshes_drawn_diagrams_in_every_theme_and_keeps_context',
+    ),
+    '09B · Medición científica': (
+        'test_measurement_views.MeasurementUi.test_constellation_cursor_releases_and_reacquires_original_sample_with_guides',
+        'test_measurement_views.MeasurementUi.test_eye_cursor_keeps_the_same_trajectory_in_i_and_q',
+        'test_measurement_views.MeasurementUi.test_histogram_cursor_reports_exact_interval_density_and_count',
+        'test_measurement_views.MeasurementUi.test_cursor_keeps_infinite_rf_value_separate_from_its_visible_marker',
+    ),
+}
+
+
+def assess_suite(suite, *, include_ux=False):
     records = suite.get('records', [])
     cases_by_id = {row['id']: row.get('passed') is True for row in records}
     unique_complete = (
@@ -141,9 +162,10 @@ def assess_suite(suite):
         and suite.get('tests') == len(records) == len(cases_by_id) and len(records) >= 1736
         and all(cases_by_id.values())
     )
+    requirements = {**TEST_REQUIREMENTS, **UX_TEST_REQUIREMENTS} if include_ux else TEST_REQUIREMENTS
     demonstrators = {
         topic: {case: cases_by_id.get(case, False) for case in cases}
-        for topic, cases in TEST_REQUIREMENTS.items()
+        for topic, cases in requirements.items()
     }
     snapshot = suite.get('source_snapshot', {})
     valid_snapshot = set(snapshot) == {'mathematics', 'application', 'tests_and_tools'} and all(
@@ -264,7 +286,7 @@ def assess_resources(report, candidate, platform):
     }
 
 
-def compare_desktop(current, reference):
+def compare_desktop(current, reference, reference_key='baseline_2_6_3'):
     def named_measurements(row):
         unchanged = ('seconds_startup', 'warm_navigation_median_seconds', 'warm_navigation_max_seconds',
                      'seconds_render', 'peak_rss_bytes')
@@ -272,7 +294,7 @@ def compare_desktop(current, reference):
                 **{f'cold_open_{name}_seconds': value for name, value in row.get('cold_open_seconds', {}).items()}}
 
     actual, baseline = named_measurements(current), named_measurements(reference)
-    return {metric: {'baseline_2_6_3': before, 'candidate': after, 'ratio': round(after / before, 4)}
+    return {metric: {reference_key: before, 'candidate': after, 'ratio': round(after / before, 4)}
             for metric, before in baseline.items() if _bounded(before, PROCESS_BYTES)
             and _bounded(after := actual.get(metric), PROCESS_BYTES)}
 
@@ -280,10 +302,11 @@ def compare_desktop(current, reference):
 def evaluate(folder, candidate, version):
     previous = evaluate_phase_eight(folder, candidate, version, from_previous=upgrade_fixture(version))
     baseline = json.loads(DESKTOP_BASELINE.read_bytes())
+    preview = json.loads(PREVIEW_BASELINE.read_bytes()) if version != '2.7.0' else None
     platforms = {}
     for platform in PLATFORMS:
         folders = sorted(path for path in folder.glob('engineering-*') if path.is_dir() and f'-{platform}-' in path.name)
-        science = assess_suite(read(folders, 'integral-checks.json') or {})
+        science = assess_suite(read(folders, 'integral-checks.json') or {}, include_ux=preview is not None)
         coverage = assess_coverage(read(folders, 'coverage.json') or {}, platform)
         package = read(folders, 'packaged-smoke.json') or {}
         native = read(folders, 'native-inventory.json') or {}
@@ -305,6 +328,16 @@ def evaluate(folder, candidate, version):
             'resources': resources, 'desktop_comparison_2_6_3': desktop,
             'candidate_bundle': inherited['candidate_bundle'], 'phase_08': inherited,
         }
+        if preview is not None:
+            reference = preview['platforms'][platform]
+            previous_desktop = compare_desktop(inherited['resources'].get('desktop', {}), reference['desktop'],
+                                               'baseline_2_7_0')
+            platforms[platform]['desktop_comparison_2_7_0'] = previous_desktop
+            platforms[platform]['global_difference_from_2_7_0_points'] = {
+                key: round(100 * row['covered'] / row['total'] - reference['coverage'][key], 3)
+                if row['total'] else None for key, row in coverage['global_coverage'].items()
+            }
+            checks['phase_09b_desktop_comparison'] = len(previous_desktop) == 11
     windows, linux = platforms.values()
     same_suite = bool(windows['source_snapshot'] and windows['test_ids']) and all(
         windows[key] == linux[key] for key in ('source_snapshot', 'test_ids')
@@ -347,11 +380,20 @@ def main():
             lines.append(f"| {platform} | {check} | {'Aprobado' if passed else 'Pendiente'} |")
         for metric, difference in evidence['global_difference_from_2_6_3_points'].items():
             lines.append(f'| {platform} | Diferencia global en {metric} frente a 2.6.3 (puntos) | {difference} |')
+        for metric, difference in evidence.get('global_difference_from_2_7_0_points', {}).items():
+            lines.append(f'| {platform} | Diferencia global en {metric} frente a 2.7.0 (puntos) | {difference} |')
     lines.extend(['', '### Rendimiento de escritorio comparado con 2.6.3', '',
                   '| Plataforma | Medición | 2.6.3 | Candidato | Razón |', '| --- | --- | --- | --- | --- |'])
     for platform, evidence in report['platforms'].items():
         for metric, values in evidence['desktop_comparison_2_6_3'].items():
             lines.append(f"| {platform} | {metric} | {values['baseline_2_6_3']:.5g} | {values['candidate']:.5g} | {values['ratio']:.4g} |")
+    if args.version != '2.7.0':
+        lines.extend(['', '### Rendimiento de escritorio comparado con 2.7.0', '',
+                      '| Plataforma | Medición | 2.7.0 | Candidato | Razón |',
+                      '| --- | --- | --- | --- | --- |'])
+        for platform, evidence in report['platforms'].items():
+            for metric, values in evidence['desktop_comparison_2_7_0'].items():
+                lines.append(f"| {platform} | {metric} | {values['baseline_2_7_0']:.5g} | {values['candidate']:.5g} | {values['ratio']:.4g} |")
     (args.output / 'quality-gate-09.md').write_text('\n'.join(lines) + '\n', encoding='utf-8')
     return 0 if report['automated_passed'] else 1
 

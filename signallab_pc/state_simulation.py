@@ -14,6 +14,9 @@ from .state_response_studies import simulate
 from .state_space import StateModel
 
 
+MAX_INITIAL_VALUES = 4096
+
+
 @dataclass(frozen=True, slots=True)
 class SimulationRequest:
     initial: tuple[complex, ...] = ()
@@ -37,7 +40,8 @@ class SimulationRequest:
                 or document['schema'] != 1 or document['operation'] != 'simulate'
                 or not isinstance(document['initial'],list)):
             raise ValueError('La simulación requiere una solicitud de esquema 1.')
-        values = tuple(decode_pairs([document['initial']],4096)[0]) if document['initial'] else ()
+        values = (tuple(decode_pairs([document['initial']],MAX_INITIAL_VALUES)[0])
+                  if document['initial'] else ())
         return cls(values,document['interpolation'],document['separate'])
 
 

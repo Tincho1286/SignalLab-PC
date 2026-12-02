@@ -116,31 +116,61 @@ def review(window, application, screenshots):
                         counts['choices'] += 1
                     selector.setCurrentIndex(default)
                 fields = panel_fields(panel)
+                study = getattr(panel, 'loop_study', None)
+                if study is not None:
+                    from signallab_pc.filters import Transfer
+                    panel.inspect_system_roots(Transfer([1], [1, 1], domain='analog'))
                 for guide in article.get('operations', ()):
                     changes = []
+                    guide_fields = fields
+                    guide_form = form
+                    restore_tab = None
+                    if study is not None and any(name not in fields for name in guide.when):
+                        restore_tab = panel.result_tabs.currentIndex()
+                        panel.result_tabs.setCurrentWidget(study)
+                        guide_fields = panel_fields(study)
+                        guide_form = study
+                    missing = [name for name in guide.when if name not in guide_fields]
+                    if missing:
+                        record['guides'].append({'id': guide.key, 'title': guide.title, 'conditions': guide.when,
+                                                 'active': False, 'missing_fields': missing})
+                        counts['operation_guides'] += 1
+                        counts['unreachable_guides'] += 1
+                        if restore_tab is not None:
+                            panel.result_tabs.setCurrentIndex(restore_tab)
+                        continue
                     try:
+                        unavailable = []
                         for name, value in guide.when.items():
-                            widget = fields[name]
+                            widget = guide_fields[name]
                             if field_option(widget) == value:
                                 continue
                             if isinstance(widget, QComboBox):
                                 changes.append((widget.setCurrentIndex, widget.currentIndex()))
                                 choice = widget.findData(value)
-                                widget.setCurrentIndex(choice if choice != -1 else value)
+                                if choice != -1:
+                                    widget.setCurrentIndex(choice)
+                                elif type(value) is int and 0 <= value < widget.count():
+                                    widget.setCurrentIndex(value)
+                                else:
+                                    unavailable.append(name)
                             elif isinstance(widget, QAbstractButton):
                                 changes.append((widget.setChecked, widget.isChecked()))
                                 widget.setChecked(value)
                         context = configured_guide(route, panel)
-                        live = context is not None and context.operation is guide
+                        live = not unavailable and context is not None and context.operation is guide
                         record['guides'].append({'id': guide.key, 'title': guide.title, 'conditions': guide.when,
                                                  'chapters': [title for title, _ in guide.blocks],
-                                                 'active': live, 'fields': labels(form)})
+                                                 'unavailable_options': unavailable,
+                                                 'active': live, 'fields': labels(guide_form)})
                         counts['operation_guides'] += 1
                         if not live:
                             counts['unreachable_guides'] += 1
                     finally:
                         for restore, previous in reversed(changes):
                             restore(previous)
+                        if restore_tab is not None:
+                            panel.result_tabs.setCurrentIndex(restore_tab)
                 advanced = next((obj for obj in vars(panel).values() if isinstance(obj, AdvancedOptions)), None)
                 if advanced is not None and advanced.button.isVisibleTo(form):
                     advanced.button.setChecked(True)

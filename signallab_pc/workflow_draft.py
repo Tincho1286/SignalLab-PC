@@ -6,6 +6,16 @@ import json
 from .workflow_application import MAX_DOCUMENT_BYTES, MAX_STEPS, WorkflowDefinition, _ARITY, _LABEL
 
 
+def definition_text(definition):
+    document = definition.document()
+    content = json.dumps(document, ensure_ascii=False, allow_nan=False, indent=2)
+    if len(content.encode('utf-8')) > MAX_DOCUMENT_BYTES:
+        content = json.dumps(document, ensure_ascii=False, allow_nan=False, separators=(',', ':'))
+    if len(content.encode('utf-8')) > MAX_DOCUMENT_BYTES:
+        raise ValueError(f'La definición supera el máximo de {MAX_DOCUMENT_BYTES // 1024} KiB.')
+    return content
+
+
 class WorkflowDraft:
     def __init__(self, definition=None, bindings=None):
         self.document = (definition.document() if definition is not None else
@@ -111,7 +121,5 @@ class WorkflowDraft:
             if len(set(step['inputs'])) != len(step['inputs']):
                 raise ValueError(f'Etapa {step["id"]}. Elegí entradas con nombres distintos.')
         definition = WorkflowDefinition(self.document)
-        size = len(json.dumps(definition.document(), ensure_ascii=False, indent=2).encode('utf-8')) + 1
-        if size > MAX_DOCUMENT_BYTES:
-            raise ValueError(f'La definición supera el máximo de {MAX_DOCUMENT_BYTES // 1024} KiB.')
+        definition_text(definition)
         return definition
