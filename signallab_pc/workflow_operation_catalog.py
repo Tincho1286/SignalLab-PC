@@ -91,3 +91,20 @@ CATALOG = {
 
 if CATALOG.keys() != _ARITY.keys():
     raise RuntimeError('El catálogo visual y las operaciones de flujo difieren.')
+
+
+GUIDE_ROUTES = {
+    'dft': ('basic', 'dft'), 'idft': ('basic', 'idft'), 'compare': None,
+    'design_fir': ('systems', 0), 'apply_fir': ('systems', 9), 'measure': ('basic', 'measures'),
+    'rf_match': ('rf', 'line'), 'rf_cascade': ('rf', 'network'), 'rf_flat_link': ('rf', 'link'),
+    'communications_link': ('communications', 'link'), 'communications_from_rf': ('communications', 'link'),
+    'communications_compare': ('communications', 'measure'), 'communications_signal': ('communications', 'link'),
+    'design_rc': ('systems', 2), 'discretize_bilinear': ('course_tools', 'convert'),
+    'fixed_realize': ('sampling', 5), 'fixed_signal': ('sampling', 5),
+    'state_from_transfer': ('state_space', 'analysis'), 'state_feedback': ('state_space', 'analysis'),
+    'state_feedback_model': ('state_space', 'analysis'), 'state_simulate': ('state_space', 'simulation'),
+    'state_trajectory': ('state_space', 'simulation'), 'state_actuator_sensitivity': ('system_analysis', 0),
+    'random_iid': ('random', 'generate'), 'stat_fit': ('random', 'statistics'), 'psd': ('fourier', 7),
+    'monte_carlo_fir': ('statistical_experiment', 'campaign'),
+    'bootstrap_uncertainty': ('statistical_experiment', 'bootstrap'),
+}

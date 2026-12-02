@@ -8,7 +8,7 @@ def windowing_help_image(sum_mode=False):
     def text(x,y,w,h,value,color,size=14):
         p.setFont(QFont('Segoe UI',size));p.setPen(QColor(color));p.drawText(QRectF(x,y,w,h),Qt.AlignmentFlag.AlignCenter|Qt.TextFlag.TextWordWrap,value)
     def line(x,y,a,b,color,width=2):p.setPen(QPen(QColor(color),width));p.drawLine(QPointF(x,y),QPointF(a,b))
-    blue=C['accent'];amber='#dfb374';green='#79c4ad';ink=C['text'];gray=C['muted']
+    blue=C['accent'];amber=C['amber'];green=C['green'];ink=C['text'];gray=C['muted']
     for left,title,values,color in [(20,'Señal x[n]' if sum_mode else 'Señal / h[n]',[.2,.8,1,.8,.2],blue),(345,'Señal v[n]' if sum_mode else 'Ventana w[n]',[0,.5,1,.5,0],amber),(665,'Suma' if sum_mode else 'Producto',[.2,1.3,2,1.3,.2] if sum_mode else [0,.4,1,.4,0],green)]:
         text(left,15,270,50,title,color,17);line(left+15,245,left+265,245,gray)
         for j,value in enumerate(values):

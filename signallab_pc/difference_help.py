@@ -1,12 +1,13 @@
 """Explain coefficient order and prehistory on the integer axis."""
 from PySide6.QtGui import QImage,QPainter,QColor,QPen,QFont
 from PySide6.QtCore import QRectF,QLineF,Qt
+from .theme_tokens import COLORS as C
 
 
 def difference_image():
-    image=QImage(1000,480,QImage.Format.Format_ARGB32);image.fill(QColor('#172131'))
+    image=QImage(1000,480,QImage.Format.Format_ARGB32);image.fill(QColor(C['report']))
     p=QPainter(image);p.setRenderHint(QPainter.RenderHint.Antialiasing)
-    blue='#91b7ff';green='#78d6c2';amber='#edc27d';ink='#e1e7ee';muted='#a6b2c1'
+    blue=C['blue'];green=C['green'];amber=C['amber'];ink=C['text'];muted=C['muted']
     def text(x,y,w,h,s,color=ink,size=14):
         p.setPen(QColor(color));p.setFont(QFont('Segoe UI',size));p.drawText(QRectF(x,y,w,h),Qt.TextFlag.TextWordWrap,s)
     def line(x,y,xx,yy,color,width=2):p.setPen(QPen(QColor(color),width));p.drawLine(QLineF(x,y,xx,yy))

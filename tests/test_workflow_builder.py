@@ -22,8 +22,10 @@ from signallab_pc.workflow_application import WorkflowDefinition, _ARITY, _param
 from signallab_pc.workflow_builder import WorkflowBuilder, _OperationPicker
 from signallab_pc.workflow_examples import RF_STUDY, definition as example_definition, sections
 from signallab_pc.workflow_fields import FIELDS, initial
-from signallab_pc.workflow_operation_catalog import CATALOG
+from signallab_pc.workflow_operation_catalog import CATALOG, GUIDE_ROUTES
 from signallab_pc.workflow_parameter_editor import parameter_editor
+from signallab_pc.library_catalog import sections as library_sections
+from signallab_pc.workspaces import ROUTES
 
 
 class WorkflowBuilderTests(unittest.TestCase):
@@ -56,6 +58,9 @@ class WorkflowBuilderTests(unittest.TestCase):
     def test_catalog_controls_cover_every_operation_and_preserve_existing_documents(self):
         self.assertEqual(CATALOG.keys(), _ARITY.keys())
         self.assertEqual(FIELDS.keys(), _ARITY.keys())
+        self.assertEqual(GUIDE_ROUTES.keys(), _ARITY.keys())
+        guide_routes = {article['route'] for article in library_sections() if article['route'] is not None}
+        self.assertTrue(all(ROUTES[key] in guide_routes for key in GUIDE_ROUTES.values() if key is not None))
         for operation, spec in FIELDS.items():
             sources = tuple(f'in_{index}' for index in range(min(_ARITY[operation])))
             with self.subTest(operation=operation):
@@ -193,6 +198,9 @@ class WorkflowBuilderTests(unittest.TestCase):
         self.assertEqual(workflow_definition(reopened, record['id'])[0].document(), definition.document())
         open_workflow_builder(window)
         self.assertIs(window._workflow_builder, self.editor)
+        self.editor.stages.setCurrentRow(0)
+        self.editor.show_stage_help()
+        self.assertEqual(window.pages['menu', 'Biblioteca'].selected_article_id, 'tool:basic:dft')
 
     def wait_for_workbench(self, window):
         end = time.monotonic() + 12

@@ -8,6 +8,7 @@ from PySide6.QtWidgets import QApplication,QComboBox,QLabel,QLineEdit,QMenu,QPus
 from .library_catalog import sections as library_sections
 from .library_titles import TOPICS
 from .responsive_help import ResponsiveHelpView
+from .theme_tokens import COLORS as C
 from .tool_catalog import normalize
 from .wrapping_row import WrappingRow
 
@@ -30,6 +31,8 @@ class TheoryPanel(QWidget):
         self.study_bindings=False
         self.guide_context = None
         self.operation_selection = None
+        self._theme_dirty = False
+        self.diagram_descriptions = []
         self.guide_anchors = {}
         self.search_index = [self.search_entry(section) for section in self.sections]
         self.last_query = ''
@@ -168,6 +171,24 @@ class TheoryPanel(QWidget):
     def selected_index(self):
         node=self.items.currentItem()
         return node.data(0,Qt.ItemDataRole.UserRole) if node is not None else None
+
+    def refresh_theme(self):
+        self._theme_dirty = True
+        if self.isVisible():
+            self._refresh_visible_theme()
+
+    def _refresh_visible_theme(self):
+        row = self.selected_index()
+        if row is not None:
+            anchor = self.text.reading_anchor()
+            self.show_section(row)
+            self.text.restore_reading_anchor(anchor)
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        if self._theme_dirty:
+            self._refresh_visible_theme()
+
     def resizeEvent(self,event):
         super().resizeEvent(event)
         if hasattr(self,'topic_toggle'):self.adapt_layout()
@@ -300,6 +321,7 @@ class TheoryPanel(QWidget):
 
     def show_section(self,row):
         if row is None or not 0<=row<len(self.filtered):return
+        self._theme_dirty = False
         section = self.filtered[row]
         self.selected_article_id = section['article_id']
         self.selected_example = section.get('example')
@@ -319,10 +341,10 @@ class TheoryPanel(QWidget):
         body = [f'<p>{html.escape(KIND_LABELS[section["content_kind"]] + " · " + section["topic"])}</p>',
                 '<h1>'+html.escape(section['title'])+'</h1>']
         if operation is not None:
-            body.append('<p style="color:#8ab6df"><b>'+html.escape(operation.title)+'</b></p>')
+            body.append(f'<p style="color:{C["blue"]}"><b>'+html.escape(operation.title)+'</b></p>')
             body.append('<p>'+html.escape(operation.summary)+'</p>')
         elif context is not None:
-            body.append('<p style="color:#8ab6df"><b>'+html.escape(context.label)+'</b></p>')
+            body.append(f'<p style="color:{C["blue"]}"><b>'+html.escape(context.label)+'</b></p>')
             body.append('<p>'+html.escape(context.instructions)+'</p>')
         self.contents_menu.clear()
         self.guide_anchors.clear()
@@ -341,6 +363,7 @@ class TheoryPanel(QWidget):
         featured = (operation.diagram if operation is not None else '') or (context.diagram if context is not None else '')
         if featured:
             illustrations = sorted(illustrations, key=lambda diagram: diagram[0] != featured)
+        self.diagram_descriptions = [(title, caption) for title, _, caption in illustrations]
         is_guide = section.get('field_reference', False)
         forms = section.get('forms',[])
         self.function_examples = []
@@ -367,7 +390,8 @@ class TheoryPanel(QWidget):
                 url=QUrl(f'help-diagram-{index}');self.text.document().addResource(QTextDocument.ResourceType.ImageResource,url,picture)
                 width=min(680,max(120,self.text.viewport().width()-50));height=round(picture.height()*width/picture.width())
                 add_heading(title, 'diagrams' if is_guide and index == 0 else None)
-                body.append(f'<img src="{url.toString()}" width="{width}" height="{height}"><p>'+html.escape(caption)+'</p>')
+                body.append(f'<img src="{url.toString()}" width="{width}" height="{height}">'
+                            f'<p>{html.escape(caption)} <a href="library:diagram/{index}">Ampliar esquema</a></p>')
 
         def append_fields(fields):
             if not fields:
@@ -447,6 +471,13 @@ class TheoryPanel(QWidget):
             QDesktopServices.openUrl(url)
             return
         if url.scheme()!='library':return
+        if url.path().startswith('diagram/'):
+            index = url.path().split('/', 1)[1]
+            if index.isascii() and index.isdigit() and len(index) <= 3:
+                position = int(index)
+                if position < len(self.diagram_descriptions):
+                    self.text.show_diagram(position, *self.diagram_descriptions[position])
+            return
         if url.path().startswith('copy-formula/'):
             index = url.path().split('/',1)[1]
             if index.isascii() and index.isdigit() and int(index) < len(self.function_examples):

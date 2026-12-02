@@ -9,13 +9,16 @@ def apply(window,key,*,persist=True):
     from .desktop_theme import configure_desktop,desktop_style
     configure_desktop();app=QApplication.instance();style=desktop_style();app.setStyleSheet(style)
     from .report_view import ReportView
+    from .responsive_help import ResponsiveHelpView
+    from .theory_panel import TheoryPanel
     from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
     from matplotlib.colors import to_hex,to_rgba
     figures=set();canvases=[]
     for widget in app.allWidgets():
         stylesheet=widget.styleSheet()
         if stylesheet:widget.setStyleSheet(theme_presets.recolor(stylesheet,previous))
-        if isinstance(widget,ReportView):widget.refresh_theme(previous)
+        if isinstance(widget,TheoryPanel):widget.refresh_theme()
+        if isinstance(widget,ReportView) and not isinstance(widget,ResponsiveHelpView):widget.refresh_theme(previous)
         if isinstance(widget,FigureCanvasQTAgg) and id(widget.figure) not in figures:
             figures.add(id(widget.figure));canvases.append(widget)
     window.setStyleSheet(style)

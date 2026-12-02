@@ -2,11 +2,12 @@
 
 from PySide6.QtCore import QLineF, QPointF, QRectF, Qt
 from PySide6.QtGui import QColor, QFont, QImage, QPainter, QPen
+from .theme_tokens import COLORS as C
 
 
 def periodic_function_diagram(kind):
     image = QImage(900, 340, QImage.Format.Format_ARGB32)
-    background = QColor('#15202b')
+    background = QColor(C['report'])
     image.fill(background)
     example = {
         'repeat_period': 'Repeat(n+2,n,3,-1)',
@@ -18,10 +19,10 @@ def periodic_function_diagram(kind):
     left, right = (-4, 9) if discrete else (-4, 10)
     start, period = (-1, 3) if kind == 'repeat_period' else (0, 3) if discrete else (1, 4)
     axis = 246
-    text = QColor('#e5eef7')
-    grid = QColor('#8298ad')
-    wave = QColor('#73dbc0')
-    ruler = QColor('#a7b8ff')
+    text = QColor(C['text'])
+    grid = QColor(C['muted'])
+    wave = QColor(C['green'])
+    ruler = QColor(C['accent'])
 
     def x(value):
         return 57+786*(value-left)/(right-left)
@@ -31,7 +32,7 @@ def periodic_function_diagram(kind):
         painter.setFont(QFont('Segoe UI', 15))
         painter.setPen(text)
         painter.drawText(QRectF(52, 15, 790, 34), Qt.AlignmentFlag.AlignLeft, example)
-        painter.fillRect(QRectF(x(start), 111, x(start+period)-x(start), axis-111), QColor('#23364c'))
+        painter.fillRect(QRectF(x(start), 111, x(start+period)-x(start), axis-111), QColor(C['selected']))
         painter.setPen(QPen(grid, 1))
         painter.drawLine(QLineF(x(left), axis, x(right), axis))
         for index in range(left, right+1):
@@ -65,9 +66,9 @@ def periodic_function_diagram(kind):
                 painter.drawEllipse(QPointF(x(edge), height), 5, 5)
                 if edge+2 <= right:
                     painter.drawLine(QLineF(x(stop), axis, x(stop), height))
-                    painter.setBrush(QColor('#23364c') if stop == 3 else background)
+                    painter.setBrush(QColor(C['selected']) if stop == 3 else background)
                     painter.drawEllipse(QPointF(x(stop), height), 5, 5)
-            bracket(1, 3, 213, 'Ancho = 2 s', QColor('#f2cd8b'))
+            bracket(1, 3, 213, 'Ancho = 2 s', QColor(C['amber']))
         else:
             for position in (-3, 1, 5, 9):
                 point = x(position)

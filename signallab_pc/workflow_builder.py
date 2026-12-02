@@ -12,12 +12,13 @@ from .atomic_file import write_json
 from .figure_controls import WrappedControls
 from .input_files import read_json
 from .workflow_application import MAX_DOCUMENT_BYTES, WorkflowDefinition, _accepts_source, _ARITY, _parameters
-from .workflow_operation_catalog import CATALOG
+from .workflow_operation_catalog import CATALOG, GUIDE_ROUTES
 from .workflow_desktop import _REFERENCE_NETWORK, preflight_bound_workflow, run_bound_workflow
 from .workflow_draft import WorkflowDraft
 from .workflow_examples import RF_STUDY, definition as example_definition, sections as example_sections
 from .workflow_fields import FIELDS, initial
 from .workflow_parameter_editor import parameter_editor
+from .workspaces import ROUTES
 
 
 def _note(text):
@@ -135,9 +136,9 @@ class WorkflowBuilder(QDialog):
         for entry in example_sections():
             example_menu.addAction(entry['title'], lambda checked=False, key=entry['study']: self.open_example(key))
         examples.setMenu(example_menu)
-        _button(toolbar, 'Ayuda (F1)', self.show_help)
+        _button(toolbar, 'Ayuda del flujo', self.show_help)
         self.help_shortcut = QShortcut(QKeySequence('F1'), self)
-        self.help_shortcut.activated.connect(self.show_help)
+        self.help_shortcut.activated.connect(self.show_stage_help)
 
         self.tabs = QTabWidget()
         self.stage_page = QWidget()
@@ -214,6 +215,18 @@ class WorkflowBuilder(QDialog):
 
     def show_help(self):
         self.window.show_workflow_help()
+        self.reveal_library()
+
+    def show_stage_help(self):
+        key = (GUIDE_ROUTES[self.draft.steps[self.stage_index]['operation']]
+               if self.tabs.currentWidget() is self.stage_page and self.stage_index >= 0 else None)
+        if key is None:
+            self.show_help()
+        else:
+            self.window.show_tool_help(ROUTES[key])
+            self.reveal_library()
+
+    def reveal_library(self):
         self.lower()
         self.window.raise_()
         self.window.activateWindow()
@@ -319,6 +332,7 @@ class WorkflowBuilder(QDialog):
             layout.addWidget(heading)
             layout.addWidget(_note(item.hint))
             layout.addWidget(_note('Resultado · ' + item.result))
+            _button(_bar(layout), 'Ayuda de la etapa (F1)', self.show_stage_help)
             form = QFormLayout()
             form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapLongRows)
             layout.addLayout(form)
@@ -376,9 +390,10 @@ class WorkflowBuilder(QDialog):
         if not self.try_sync():
             return
         picker = _OperationPicker(self)
-        if picker.exec() != QDialog.DialogCode.Accepted:
+        operation = picker.operation if picker.exec() == QDialog.DialogCode.Accepted else None
+        picker.deleteLater()
+        if operation is None:
             return
-        operation = picker.operation
         try:
             index = self.draft.add_step(operation, initial(FIELDS[operation]))
         except ValueError as exc:

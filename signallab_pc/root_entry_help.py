@@ -1,18 +1,19 @@
 """Exact-entry coordinates, list and conjugate illustrated on one root pair."""
 from PySide6.QtGui import QImage,QPainter,QColor,QPen,QFont
 from PySide6.QtCore import QRectF,QLineF,Qt
+from .theme_tokens import COLORS as C
 import math
 
 
 def root_entry_image():
-    image=QImage(1000,550,QImage.Format.Format_ARGB32);image.fill(QColor('#172131'))
+    image=QImage(1000,550,QImage.Format.Format_ARGB32);image.fill(QColor(C['report']))
     p=QPainter(image);p.setRenderHint(QPainter.RenderHint.Antialiasing)
-    blue='#91b7ff';green='#78d6c2';amber='#edc27d';ink='#e1e7ee';muted='#a6b2c1'
+    blue=C['blue'];green=C['green'];amber=C['amber'];ink=C['text'];muted=C['muted']
     def text(x,y,w,h,s,color=ink,size=14):
         p.setPen(QColor(color));p.setFont(QFont('Segoe UI',size));p.drawText(QRectF(x,y,w,h),Qt.TextFlag.TextWordWrap,s)
     def line(x,y,xx,yy,color=muted,width=2):p.setPen(QPen(QColor(color),width));p.drawLine(QLineF(x,y,xx,yy))
     def box(x,y,w,h,label,color):
-        p.setPen(QPen(QColor(color),2));p.setBrush(QColor('#202e41'));p.drawRoundedRect(QRectF(x,y,w,h),10,10);text(x+16,y+12,w-32,h-20,label,color)
+        p.setPen(QPen(QColor(color),2));p.setBrush(QColor(C['panel']));p.drawRoundedRect(QRectF(x,y,w,h),10,10);text(x+16,y+12,w-32,h-20,label,color)
     text(28,18,945,42,'Una raíz, dos formas de cargar su posición',ink,20)
     box(30,86,420,110,'Binómica · a + bi\nParte real a = 0.5\nParte imaginaria b = 0.5',blue)
     box(30,216,420,110,'Polar · r · exp(iθ)\nMódulo r = sqrt(2)/2\nÁngulo θ = pi/4 rad',amber)
