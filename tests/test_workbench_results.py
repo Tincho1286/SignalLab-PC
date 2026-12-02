@@ -112,8 +112,8 @@ class WorkbenchResultContracts(DesktopSessionFixture):
             self.assertIn('Etapas ejecutadas',window.project_details.toPlainText())
             self.assertTrue(window.reuse_selection.isEnabled())
             window.prepare_selected_reuse()
-            repeat,=window.reuse_actions
-            self.assertEqual(repeat.text(),'Repetir flujo…')
+            repeat,edit=window.reuse_actions
+            self.assertEqual((repeat.text(),edit.text()),('Repetir flujo…','Editar flujo…'))
             repeat.trigger()
             self.wait_for_calculation(window)
         second=window.result_browser.active_record['id']
@@ -126,7 +126,9 @@ class WorkbenchResultContracts(DesktopSessionFixture):
         window.refresh_project()
         window.result_browser.focus_record(copied)
         window.prepare_selected_reuse()
-        self.assertNotIn('Repetir flujo…',[action.text() for action in window.reuse_actions])
+        self.assertTrue({'Repetir flujo…','Editar flujo…'}.isdisjoint(
+            action.text() for action in window.reuse_actions
+        ))
 
     def test_rf_workflow_binds_a_verified_network_and_shows_the_calibration(self):
         from PySide6.QtWidgets import QComboBox, QDialog, QFileDialog
