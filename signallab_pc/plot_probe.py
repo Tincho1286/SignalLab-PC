@@ -18,7 +18,12 @@ from .uniform_axis import sample_index
 
 def number(value):
     if isinstance(value,(int,np.integer)):return str(value)
+    if np.isinf(value):return '−∞' if value<0 else '∞'
     return 'No definido' if not np.isfinite(value) else format(value,'.10g')
+
+
+def _ordinate(trace,point):
+    return trace.scientific_value(point) if isinstance(trace,Trace) else point[1]
 
 
 class ProbeArtist(Artist):
@@ -227,7 +232,7 @@ class PlotProbe:
         point = points[key]
         label = axis.get_xlabel() or next((sibling.get_xlabel() for sibling in axis.get_shared_x_axes().get_siblings(axis) if sibling.get_xlabel()), 'x')
         reference = f'  ·  {trace.label}' if key in self.curve_actions or isinstance(trace, Trace) and trace.spatial else ''
-        reading = f'{status}{reference}  ·  {label} = {number(point[0])}  ·  {vertical_axis_name(axis) or "y"} = {number(point[1])}'
+        reading = f'{status}{reference}  ·  {label} = {number(point[0])}  ·  {vertical_axis_name(axis) or "y"} = {number(_ordinate(trace,point))}'
         if getattr(trace,'cell_values',False):
             reading += '  ·  Valor = '+number(point[2])
         describe = getattr(trace, 'describe', None)
@@ -670,10 +675,15 @@ class PlotProbe:
                 labels=[trace.axis.get_xlabel() or 'x',axis_name or 'y']
                 if getattr(trace,'cell_values',False):labels.append('Valor · '+trace.label)
                 for component,label in enumerate(labels):
-                    va=first[component] if first else None;vb=second[component] if second else None
-                    rows.append([trace.label+' · '+label if component<2 else label,va,vb,vb-va if va is not None and vb is not None else None])
+                    va=(_ordinate(trace,first) if component==1 else first[component]) if first else None
+                    vb=(_ordinate(trace,second) if component==1 else second[component]) if second else None
+                    delta=vb-va if va is not None and vb is not None and np.isfinite((va,vb)).all() else None
+                    rows.append([trace.label+' · '+label if component<2 else label,va,vb,delta])
             else:
-                rows.append([trace_name(trace),*(list(first[:2]) if first else [None,None]),*(list(second[:2]) if second else [None,None]),second[0]-first[0] if first and second else None,second[1]-first[1] if first and second else None])
+                ax,ay=(first[0],_ordinate(trace,first)) if first else (None,None)
+                bx,by=(second[0],_ordinate(trace,second)) if second else (None,None)
+                delta=by-ay if first and second and np.isfinite((ay,by)).all() else None
+                rows.append([trace_name(trace),ax,ay,bx,by,bx-ax if first and second else None,delta])
         if self.table.rowCount()!=len(rows):self.table.setRowCount(len(rows))
         for row,values in enumerate(rows):
             for column,value in enumerate(values):

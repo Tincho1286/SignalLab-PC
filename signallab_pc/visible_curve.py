@@ -19,12 +19,17 @@ def visible_indices(x,y,low,high,budget=4000):
 
 
 class VisibleCurve:
-    def __init__(self,axis,x,y,*,label=None,color=None):
+    def __init__(self,axis,x,y,*,label=None,color=None,scientific_y=None):
         self.axis=axis;self.x=np.asarray(x);self.y=np.asarray(y);self.busy=False
         if self.x.ndim!=1 or self.y.shape!=self.x.shape or not len(self.x) or not np.isfinite(self.x).all() or not np.all(self.x[1:]>self.x[:-1]):
             raise ValueError('La curva debe tener coordenadas finitas y crecientes.')
         self.line=axis.plot([],[],label=label,color=color,marker='o' if len(self.x)==1 else None)[0]
         self.line._signallab_probe_curve=(self.x,self.y)
+        if scientific_y is not None:
+            original=np.asarray(scientific_y,dtype=float)
+            if original.shape!=self.y.shape:
+                raise ValueError('Los valores originales deben compartir la rejilla del dibujo.')
+            self.line._signallab_scientific_y=original
         self.line._signallab_visible_curve=self  # Keep the zoom callback alive with its line.
         # Seed autoscaling from the source before selecting the visible samples.
         finite = self.y[np.isfinite(self.y)]

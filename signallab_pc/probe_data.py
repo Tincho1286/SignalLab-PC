@@ -25,13 +25,18 @@ class Trace:
     def __post_init__(self):
         self._spatial_view=None
         self._magnetic_index = None
+        self._step_style = getattr(self.artist,'get_drawstyle',lambda:'default')()
+        self._descending = False
         self.valid=np.flatnonzero(np.isfinite(self.x))
         if self.spatial:
             self.sorted_x = np.empty(0)
             return
         self.sorted_x=self.x[self.valid]
         difference=np.diff(self.sorted_x)
-        if difference.size and np.all(difference<=0):self.valid=self.valid[::-1];self.sorted_x=self.sorted_x[::-1]
+        if difference.size and np.all(difference<=0):
+            self._descending = np.any(difference<0)
+            if self._descending:
+                self.valid=self.valid[::-1];self.sorted_x=self.sorted_x[::-1]
         elif difference.size and not np.all(difference>=0):self.spatial=True
 
     @property
@@ -68,11 +73,18 @@ class Trace:
             base=getattr(self.axis,'_signallab_index_origin',0)
             native=int if ordered.dtype.kind in 'iu' else float
             def position(value):return native(value)-base
-            if x<position(ordered[0]) or x>position(ordered[-1]):return None
+            if len(ordered)==1:
+                display=self.axis.get_xaxis_transform().transform(((position(ordered[0]),0),(x,0)))
+                distance=abs(display[0,0]-display[1,0])
+                if not np.isfinite(distance) or distance>9*self.axis.figure.canvas.device_pixel_ratio:return None
+            elif x<position(ordered[0]) or x>position(ordered[-1]):return None
             where=bisect_left(ordered,x,key=position) if base else int(np.searchsorted(ordered,x))
             ids=[i for i in (where-1,where) if 0<=i<len(ordered)]
             index=min(ids,key=lambda i:abs(position(ordered[i])-x));index=len(coordinates)-1-index if descending else index
-            return int(coordinates[index]) if coordinates.dtype.kind in 'iu' else float(coordinates[index]),float(values[index])
+            coordinate=int(coordinates[index]) if coordinates.dtype.kind in 'iu' else float(coordinates[index])
+            point=coordinate,float(values[index])
+            original=getattr(self.artist,'_signallab_scientific_y',None)
+            return (*point,float(original[index])) if original is not None else point
         if self.sample_source is not None:
             source, _ = self.sample_source
             base = getattr(self.axis,'_signallab_index_origin',0)
@@ -93,6 +105,12 @@ class Trace:
             if index is None:return None
         else:
             if self.valid.size>1 and not self.sorted_x[0]<=x<=self.sorted_x[-1]:return None
+            if self._step_style=='steps-post':
+                if not self.sorted_x[0]<=x<=self.sorted_x[-1]:return None
+                where=(int(np.searchsorted(self.sorted_x,x,side='left')) if self._descending else
+                       int(np.searchsorted(self.sorted_x,x,side='right'))-1)
+                index=self.valid[max(0,where)]
+                return x,float(self.y[index]),int(index)
             where=int(np.searchsorted(self.sorted_x,x));candidates=[i for i in (where-1,where) if 0<=i<len(self.valid)]
             index=self.valid[min(candidates,key=lambda i:abs(self.sorted_x[i]-x))]
         base=getattr(self.axis,'_signallab_index_origin',None)
@@ -165,6 +183,8 @@ class Trace:
         return float(self.x[index]), float(self.y[index]), int(index)
 
     def describe(self, point):
+        if len(point)>2 and getattr(self.artist,'_signallab_scientific_y',None) is not None:
+            return 'Marcador en el límite de la escala' if point[2]!=point[1] else ''
         if not self.spatial or len(point) < 3:
             return ''
         eye = getattr(self.artist, '_signallab_probe_eye', None)
@@ -178,6 +198,9 @@ class Trace:
             return 'Punto calculado'
         label, indices = source
         return f'{label} {indices[point[2]]}'
+
+    def scientific_value(self, point):
+        return point[2] if len(point)>2 and getattr(self.artist,'_signallab_scientific_y',None) is not None else point[1]
 
 
 class PlanePointer:

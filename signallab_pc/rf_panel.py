@@ -840,7 +840,7 @@ class RFPanel(QWidget):
                 lower=min(-120.,float(finite.min())-12) if finite.size else -120.
                 upper=max(0.,float(finite.max())+12) if finite.size else 120.
                 visible=np.where(np.isneginf(ordinate),lower,np.where(np.isposinf(ordinate),upper,ordinate))
-                VisibleCurve(axis,hz,visible,label=label)
+                VisibleCurve(axis,hz,visible,label=label,scientific_y=ordinate)
                 axis.text(.02,.04,'Los límites ±∞ se muestran en los bordes de la escala.',
                           transform=axis.transAxes,fontsize=8)
             else:

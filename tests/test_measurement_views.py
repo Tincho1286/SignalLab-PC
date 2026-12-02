@@ -264,6 +264,34 @@ class MeasurementUi(unittest.TestCase):
         self.assertEqual(probe.live[q_trace.key][:2],(0,-20))
         self.assertEqual(len(probe.traces),4)
 
+    def test_cursor_keeps_infinite_rf_value_separate_from_its_visible_marker(self):
+        figure=Figure()
+        axis=figure.add_subplot()
+        axis.set_ylabel('Módulo (dB)')
+        VisibleCurve(axis,[1,2,3],[-120,-3,-6],scientific_y=[-np.inf,-3,-6])
+        probe=self.probe(figure)
+        probe.motion(SimpleNamespace(inaxes=axis,xdata=1,ydata=-120),force=True)
+        self.assertIn('−∞',probe.hint.text())
+        self.assertIn('límite de la escala',probe.hint.text())
+        self.assertNotIn('−120',probe.hint.text())
+        probe.pin('a')
+        probe.motion(SimpleNamespace(inaxes=axis,xdata=2,ydata=-3),force=True)
+        probe.pin('b')
+        probe.build_readings_table()
+        self.assertEqual(probe.table.item(0,2).text(),'−∞')
+        self.assertNotIn('117',probe.table.item(0,6).text())
+
+    def test_empirical_cdf_cursor_preserves_the_step_at_intermediate_coordinates(self):
+        for x, y in (([0,1,2],[.2,.6,1]), ([2,1,0],[1,.6,.2])):
+            figure=Figure()
+            axis=figure.add_subplot()
+            axis.step(x,y,where='post')
+            trace,=collect(figure)
+            self.assertEqual(trace.point(.9)[0],.9)
+            self.assertEqual(trace.point(.9)[1],.2 if x[0]==0 else .6)
+            self.assertEqual(trace.point(1)[1],.6)
+            self.assertIsNone(trace.point(3))
+
     def test_new_map_data_resets_pins_and_cells_do_not_link_to_another_y_axis(self):
         figure=Figure();a,b=figure.subplots(2,1,sharex=True)
         image=a.imshow([[1,2],[3,4]],extent=(0,2,0,2),origin='lower');b.plot([0,1],[100,200])

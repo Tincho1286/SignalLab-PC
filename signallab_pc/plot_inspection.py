@@ -39,7 +39,9 @@ def values(trace):
             y=z.real if component=='real' else z.imag if component=='imag' else np.abs(z) if component=='magnitude' else np.where(z.real>0,10*np.log10(z.real),np.nan) if component=='density_db' else np.where(z!=0,np.angle(z),np.nan)
         return x,np.asarray(y),True
     full=getattr(trace.artist,'_signallab_probe_curve',None)
-    if full is not None:return np.asarray(full[0]),np.asarray(full[1]),True
+    if full is not None:
+        original=getattr(trace.artist,'_signallab_scientific_y',full[1])
+        return np.asarray(full[0]),np.asarray(original),True
     full=getattr(trace.artist,'_signallab_probe_values',None)
     if full is not None:
         origin,step,y=full;return origin+step*np.arange(len(y)),np.asarray(y),True
