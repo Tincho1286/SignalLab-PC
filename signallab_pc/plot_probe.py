@@ -603,14 +603,16 @@ class PlotProbe:
             if getattr(self.canvas, '_signallab_sample_table', None) is not None:
                 styles.append((C['green'], 'D'))
             for trace in traces:
+                locus = isinstance(trace, LocusPointer)
                 if trace.axis not in self.guides:
                     self.guides[trace.axis]=[self.artist(trace.axis,[0,0],[0,1],color,transform=trace.axis.get_xaxis_transform(),linestyle='--',linewidth=.85) for color,_ in styles]
-                self.markers[trace.key]=[self.artist(trace.axis,[],[],color,linestyle='none',marker=shape,markersize=6,markerfacecolor=C['panel'],markeredgewidth=1.5) for color,shape in styles]
+                facecolor = 'none' if locus else C['panel']
+                self.markers[trace.key]=[self.artist(trace.axis,[],[],color,linestyle='none',marker=shape,markersize=6,markerfacecolor=facecolor,markeredgewidth=1.5) for color,shape in styles]
                 if getattr(trace, 'spatial', False) and trace.axis not in self.horizontal_guides:
                     axis = trace.axis
                     self.horizontal_guides[axis] = [self.artist(axis,[0,1],[0,0],color,
                         transform=axis.get_yaxis_transform(),linestyle='--',linewidth=.85) for color,_ in styles]
-                if isinstance(trace, LocusPointer):
+                if locus:
                     axis = trace.axis
                     self.related_poles[axis] = [self.artist(axis,[],[],color,linestyle='none',
                         marker='D',markersize=5,markerfacecolor='none') for color,_ in styles]
@@ -714,12 +716,14 @@ class PlotProbe:
                         guide_x=anchor[0]-base if anchor is not None else x
                         guide=self.guides[trace.axis][slot];guide.set_xdata([guide_x,guide_x]);guide.set_visible(True);guided.add(trace.axis)
                     marker=self.markers[trace.key][slot];marker.set_data([x],[y]);is_live=(self.a is None if slot==0 else self.b is None) if slot<2 else False
-                    marker.line.set_markersize(8 if trace.key==key else 6)
+                    locus = isinstance(trace, LocusPointer)
+                    active_size = 17 if locus else 8
+                    marker.line.set_markersize(active_size if trace.key==key else 6)
                     marker.set_visible(bool(np.isfinite(y)) and not (is_live and getattr(self.canvas,'_signallab_editable',False)))
                     if trace.key == key and trace.axis in self.horizontal_guides and np.isfinite(y):
                         horizontal = self.horizontal_guides[trace.axis][slot]
                         horizontal.set_data([0,1],[y,y]);horizontal.set_visible(True)
-                    if isinstance(trace, LocusPointer):
+                    if locus:
                         if len(point) > 2:
                             gain, branch = point[2:]
                             poles = trace.study.poles[gain]

@@ -390,10 +390,22 @@ class WorkbenchResultContracts(DesktopSessionFixture):
         probe.read_position(axis,-0.37,0.42)
         self.assertEqual(probe.live[probe.live_key],(-0.37,0.42))
         probe.paint()
-        visible=[artist.line for artist in probe.artists if artist.get_visible()]
-        self.assertEqual(len(visible),1)
-        self.assertEqual((visible[0].get_xdata()[0],visible[0].get_ydata()[0]),(-0.37,0.42))
-        self.assertEqual(visible[0].get_markerfacecolor(),'none')
+        marker = probe.markers[probe.live_key][0]
+        self.assertTrue(marker.get_visible())
+        self.assertEqual((marker.line.get_xdata()[0],marker.line.get_ydata()[0]),(-0.37,0.42))
+        self.assertEqual(marker.line.get_markerfacecolor(),'none')
+        vertical = probe.guides[axis][0]
+        horizontal = probe.horizontal_guides[axis][0]
+        self.assertTrue(vertical.get_visible() and horizontal.get_visible())
+        self.assertEqual(tuple(vertical.line.get_xdata()),(-0.37,-0.37))
+        self.assertEqual(tuple(horizontal.line.get_ydata()),(0.42,0.42))
+        final = next(line for line in axis.lines if line.get_label() == 'K final')
+        position = (final.get_xdata()[0], final.get_ydata()[0])
+        probe.read_position(axis, *position)
+        probe.paint()
+        self.assertEqual(probe.live[probe.live_key][:2], position)
+        self.assertEqual(marker.line.get_markerfacecolor(), 'none')
+        self.assertGreater(marker.line.get_markersize(), final.get_markersize())
         probe.leave_axis(SimpleNamespace(inaxes=axis))
         self.assertEqual(probe.live,{})
         self.assertFalse(any(artist.get_visible() for artist in probe.artists))
