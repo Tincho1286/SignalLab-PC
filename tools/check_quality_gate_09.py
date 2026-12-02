@@ -336,6 +336,12 @@ def main():
         '| Plataforma | Control | Resultado |', '| --- | --- | --- |',
         f"| Ambas | Mismas pruebas y fuentes | {'Aprobado' if report['same_suite_on_both_platforms'] else 'Pendiente'} |",
     ]
+    labels = {'lines': 'líneas', 'branches': 'ramas'}
+    for module, metrics in report['combined_native_coverage'].items():
+        for metric, coverage in metrics.items():
+            state = 'Aprobado' if coverage['state'] == 'pass' else 'Pendiente'
+            lines.append(f"| Ambas | Cobertura nativa de {labels[metric]} en `{module}` | {state} · "
+                         f"{coverage['covered']}/{coverage['total']} · mínimo {coverage['goal']} % |")
     for platform, evidence in report['platforms'].items():
         for check, passed in evidence['checks'].items():
             lines.append(f"| {platform} | {check} | {'Aprobado' if passed else 'Pendiente'} |")

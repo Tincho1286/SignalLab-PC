@@ -26,6 +26,12 @@ En `675f1e4`, Linux volvió a agotar la espera de la prueba RF de la Biblioteca 
 
 En Windows con la configuración de cobertura de ramas, la espera de RF bajó de 4,327 a 0,153 s y la de Fourier de 3,200 a 0,053 s en corridas dirigidas. Las mismas comprobaciones verifican el resultado de RF, los vínculos y la reconstrucción de 1097 muestras. El caso de Biblioteca se ejecuta al comienzo de la suite acumulativa para detectar un fallo antes de los trabajos largos de cobertura. [Prueba de Biblioteca](../../../tests/test_workbench_help_catalog.py)
 
+## Cobertura combinada de recuperación de campañas
+
+En `eef4289`, las 1841 pruebas por plataforma, los demostradores y la distribución aprobaron. El cálculo acumulativo de cobertura combinada de `campaign_files.py` registró 10 de 12 ramas en Windows y Linux en conjunto. Quedaron sin observar el rechazo de un punto de control malformado y el rechazo nativo de una campaña con otra definición. El informe JSON conservaba este dictamen y el resumen de Fase 09 lo muestra ahora con su numerador, denominador y umbral. [Matriz de eef4289](https://github.com/Tincho1286/SignalLab-PC/actions/runs/46774663579)
+
+La nueva prueba ejecuta dos campañas interrumpidas con semillas distintas y usa el punto de control de la primera. Verifica tanto el rechazo de una huella malformada como que el motor rechace la reanudación con otra definición sin ejecutar réplicas ni modificar los archivos. Finalmente, la campaña compatible conserva y completa las réplicas esperadas. En la comprobación dirigida pasaron 22 pruebas de campañas y 9 del evaluador. Al unir las observaciones dirigidas con los informes originales, el mismo evaluador obtuvo 51/51 líneas y 12/12 ramas. El dictamen oficial requiere la matriz del nuevo SHA. [Prueba de reanudación](../../../tests/test_monte_carlo.py)
+
 | Paquete | Criterio observable de salida | Avance |
 | --- | --- | --- |
 | WP-00 · Auditoría | Aceptación, merge y base remota cotejados. Inventario de capacidades y brechas por área, contratos y riesgos previos a la implementación. | Auditoría inicial y línea base registradas. |
