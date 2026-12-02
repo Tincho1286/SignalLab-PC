@@ -1,6 +1,21 @@
 {
   "releases": [
     {
+      "tag": "v2.7.2",
+      "title": "Recorridos de cálculo",
+      "channel": "preview",
+      "summary": "Cada herramienta facilita el acceso a sus datos y ajustes. Flujos se abre desde la navegación principal.",
+      "changes": [
+        "Accesos a datos y ajustes propios de cada herramienta.",
+        "Ventana y resolución en la DFT directa.",
+        "Constructor de flujos en la barra lateral y en Inicio."
+      ],
+      "limits": [
+        "Stable/LTS conserva 2.0.0."
+      ],
+      "notes": "docs/releases/v2.7.2.md"
+    },
+    {
       "tag": "v2.7.1",
       "title": "Flujos visuales y medición científica",
       "channel": "preview",

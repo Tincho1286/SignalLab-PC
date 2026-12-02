@@ -13,7 +13,7 @@ SignalLab PC es un laboratorio de escritorio en español para **Sistemas y Seña
 | Canal | Cuándo elegirlo | Descarga |
 | --- | --- | --- |
 | **Estable / LTS** | Para clases, ejercicios y uso habitual. La versión estable vigente es **2.0.0**. | [Descargar estable](https://github.com/Tincho1286/SignalLab-PC/releases/latest) |
-| **Preview** | **2.7.1** incorpora flujos visuales, búsqueda por campos y cursores de medición científica. | [Descargar Preview](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.7.1) |
+| **Preview** | **2.7.2** organiza las entradas y los resultados de cada herramienta e integra el Constructor de flujos en la navegación. | [Descargar Preview](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.7.2) |
 
 Cada versión ofrece un **instalador** y un **portable** para **Windows x64** y **Linux x86_64**. Ambos incluyen Python y las dependencias. Elegí el instalador para actualizar desde **Ayuda → Buscar actualizaciones**, o el portable para ejecutar la aplicación desde una carpeta. El canal estable es el predeterminado. Podés habilitar las preliminares desde el actualizador. [Instalación y requisitos](docs/installation.md) · [Cómo actualizar](docs/installed-updates.md)
 
@@ -51,7 +51,7 @@ La guía de inicio muestra cómo generar una ventana Hann, ver sus muestras y en
 
 - **Uso diario** · Entradas, teclas rápidas, gráficos y mediciones. [Biblioteca de guías](docs/README.md) · [Gráficos y cursores](docs/cursors.md)
 - **Datos y cálculo** · Formatos de intercambio, sesiones y criterios para interpretar resultados. [Archivos y sesiones](docs/file-formats.md) · [Convenciones matemáticas](docs/conventions.md)
-- **Versiones** · Cambios y correcciones de cada entrega. [Historial de versiones](docs/releases/README.md) · [Novedades de 2.6.3](docs/releases/v2.6.3.md)
+- **Versiones** · Cambios y correcciones de cada entrega. [Historial de versiones](docs/releases/README.md) · [Novedades de 2.7.2](docs/releases/v2.7.2.md)
 
 ## Desarrollo y contribuciones
 
@@ -69,7 +69,7 @@ El laboratorio de DSP embebido enlaza formatos IQ, realizaciones de filtros, cad
 
 La Fase 08 incorpora simulaciones con estados y relojes explícitos, estudios de control y un área de cálculo numérico. Los demostradores enlazan las herramientas con referencias matemáticas y proyectos que podés abrir. [Simulación y métodos numéricos](docs/engineering/phase_08/README.md) · [Demostradores](docs/engineering/phase_08/DEMONSTRATORS.md)
 
-**2.7.1 Preview** permite armar flujos desde **Resultados → Constructor de flujos**. Podés encadenar operaciones, validar las entradas y repetir el estudio desde su informe. Los ejemplos integrados combinan Fourier, filtrado, comunicaciones, RF e incertidumbre. La búsqueda encuentra parámetros como la longitud de la DFT y los cursores indican los valores calculados en el lugar de raíces, Smith, constelaciones y otros gráficos científicos. [Notas de la entrega](docs/releases/v2.7.1.md) · [Ejemplos reproducibles](docs/engineering/phase_09/DEMONSTRATORS.md) · [API y terminal](docs/engineering/phase_09/SCIENTIFIC_CONTRACTS.md#frontera-por-interfaz)
+**2.7.2 Preview** permite abrir el Constructor de flujos desde **Flujos** en la barra lateral o desde **Inicio**. Podés encadenar operaciones, validar las entradas y repetir el estudio desde su informe. Cada herramienta ofrece accesos a sus propios datos y ajustes. En la DFT directa podés elegir la ventana de análisis, ajustar la resolución y comparar ambos cálculos sobre la misma señal. [Notas de la entrega](docs/releases/v2.7.2.md) · [Ejemplos reproducibles](docs/engineering/phase_09/DEMONSTRATORS.md) · [API y terminal](docs/engineering/phase_09/SCIENTIFIC_CONTRACTS.md#frontera-por-interfaz)
 
 Si encontrás un problema, incluí la versión de SignalLab, los datos de entrada y el resultado esperado. [Informar un problema](https://github.com/Tincho1286/SignalLab-PC/issues/new/choose) · [Cómo contribuir](CONTRIBUTING.md)
 

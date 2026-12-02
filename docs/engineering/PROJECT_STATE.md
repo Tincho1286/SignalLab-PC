@@ -8,7 +8,7 @@
 
 **Fase 09B** publicó 2.7.1 Preview desde `develop` con el candidato `cfa0b03`. La entrega incorpora el constructor de flujos, búsqueda por campos, esquemas de ayuda y cursores científicos. Windows y Linux aprobaron la matriz acumulativa. Sigue la aceptación funcional del propietario. [Calificación y verificación pública](phase_09/QUALIFICATION_2.7.1.md) · [Guía de aceptación](phase_09/ACCEPTANCE_09B.md)
 
-El punto de control local `work/phase09/preview-2.7.1-checkpoint.json` conserva el SHA, la ejecución de calificación y la publicación verificada.
+**Fase 09B** publicó 2.7.2 Preview desde `develop` con el candidato `e795446`. La entrega incorpora los recorridos por herramienta y abre el Constructor de flujos desde la navegación principal. Windows y Linux aprobaron la calificación. Sigue la aceptación funcional del propietario. [Calificación y verificación pública](phase_09/QUALIFICATION_2.7.2.md) · [Guía de aceptación](phase_09/ACCEPTANCE_2.7.2.md)
 
 ## Expedientes anteriores
 
