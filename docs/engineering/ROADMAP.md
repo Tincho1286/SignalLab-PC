@@ -124,6 +124,8 @@ Las entregas 2.7.1 a 2.7.4 Preview incorporan el constructor visual, búsqueda p
 
 ## Fase 10 · SDR e ingeniería experimental
 
+**Estado.** Inicio autorizado en `develop` sobre la línea base 2.7.4; objetivo 2.8.0 Preview. [Auditoría y expediente](phase_10/README.md).
+
 Es la última fase de expansión funcional. Reutiliza comunicaciones, canales, estadística, RF, punto fijo y simulación para comparar modelos y mediciones.
 
 - **Adquisición y procesamiento.** Evaluar RTL-SDR, PlutoSDR, USRP y SoapySDR. Capturar, guardar y reproducir I/Q en SigMF y binario. Ampliar FFT, PSD, STFT, waterfall, DDC/DUC, NCO y procesamiento por bloques para flujos continuos.

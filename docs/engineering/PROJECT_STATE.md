@@ -2,6 +2,8 @@
 
 ## Estado vigente
 
+**Fase 10 · SDR e ingeniería experimental.** Inicio autorizado en `develop`; objetivo 2.8.0 Preview. La línea base, la evaluación tecnológica y los contratos iniciales de señales y transporte están registrados. La calificación y publicación todavía no se han realizado. [Expediente de Fase 10](phase_10/README.md)
+
 **Fase 09, incluida 09B, cerrada e integrada en `main` el 2 de diciembre de 2026.** La entrega acumulativa 2.7.4 Preview corresponde al candidato `588c7ca`, calificado con 1.876 pruebas por plataforma en Windows y Linux. Consolida proyectos, experimentos y flujos reproducibles, revisa los recorridos de las herramientas y mejora el enganche y la lectura de los cursores. El merge `0ef7300` aprobó los controles posteriores en Windows y Linux. Stable/LTS conserva 2.0.0. [Cierre](phase_09/PHASE_09_INTEGRATION.md) · [Expediente](phase_09/README.md) · [Calificación](phase_09/QUALIFICATION_2.7.4.md) · [Aceptación](phase_09/ACCEPTANCE_DECISION.md)
 
 ## Expedientes anteriores

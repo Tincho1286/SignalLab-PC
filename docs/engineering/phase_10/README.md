@@ -1,0 +1,9 @@
+# Fase 10 · SDR e ingeniería experimental
+
+Objetivo: **SignalLab Engineering 2.8.0 Preview**. La fase conecta los modelos científicos, la simulación, la generación, el procesamiento, la adquisición y la comparación de registros. La aplicación debe iniciar y mantener todas las herramientas analíticas sin hardware ni controladores externos.
+
+- [Auditoría y línea base](AUDIT_AND_BASELINE.md)
+- [Arquitectura, contratos y recursos](EXPERIMENTAL_CONTRACTS.md)
+- [Requisitos y plan de calificación](PLAN_AND_VALIDATION.md)
+
+La publicación se realizará desde `develop` cuando apruebe la calificación acumulativa. `main` y la LTS 2.0.0 se conservan sin cambios. Las pruebas físicas se registrarán separadamente, sin extrapolar las simulaciones a equipos reales. El cierre y la incorporación a `main` requieren la revisión posterior del propietario.
