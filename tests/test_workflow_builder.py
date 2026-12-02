@@ -209,6 +209,96 @@ class WorkflowBuilderTests(unittest.TestCase):
             time.sleep(.006)
         self.assertFalse(window._workers)
 
+    def test_workbench_runs_and_reopens_five_cross_domain_studies(self):
+        from signallab_pc.filters import Transfer
+        from signallab_pc.workbench import WorkbenchWindow
+        from signallab_pc.workflow_desktop import open_workflow_builder
+
+        window = WorkbenchWindow()
+        self.addCleanup(window.deleteLater)
+        examples = Path(__file__).resolve().parents[1] / 'docs/engineering/phase_09/examples'
+
+        def start(path=None, study=None, sources=None):
+            window.project = Project()
+            bindings = {label: window.project.add(source) for label, source in (sources or {}).items()}
+            open_workflow_builder(window)
+            self.editor = window._workflow_builder
+            if path is not None:
+                with patch('signallab_pc.workflow_builder.QFileDialog.getOpenFileName',
+                           return_value=(str(examples / (path + '.json')), '')):
+                    self.click('Abrir JSON…')
+            else:
+                self.editor.open_example(study)
+            if bindings:
+                self.editor.tabs.setCurrentWidget(self.editor.inputs_page)
+                for label, key in bindings.items():
+                    self.choose('Registro para ' + label, key, container=self.editor.inputs_scroll)
+                self.editor.tabs.setCurrentWidget(self.editor.stage_page)
+            return window.project
+
+        def execute(project):
+            before = project.document()
+            definition, _ = self.editor.validate()
+            self.assertEqual(project.document(), before)
+            with patch('signallab_pc.runtime_diagnostics.report_error') as errors:
+                self.click('Ejecutar flujo')
+                self.wait_for_workbench(window)
+            self.assertFalse(errors.called, str(errors.call_args))
+            identifier = project.headers()[-1]['id']
+            opened, _ = workflow_definition(project, identifier)
+            self.assertEqual(opened.document(), definition.document())
+            records = project.get(identifier)['calculated_data']['records']
+            self.editor.discard()
+            open_workflow_builder(window, identifier)
+            self.editor = window._workflow_builder
+            self.assertEqual(self.editor.draft.definition().document(), definition.document())
+            self.editor.discard()
+            self.editor = None
+            return {label: project.get(records[label]['result_id']) for label in opened.outputs}
+
+        samples = np.array([1, 2, -1, 3])
+        project = start(path='filter-analysis', sources={
+            'original': Signal(samples, -1, metadata={'sample_rate_hz': 32., 'time_start_s': .25}),
+        })
+        filtered = execute(project)['filtered']
+        side = math.sin(math.pi / 3) / math.pi
+        np.testing.assert_allclose(filtered.values, np.convolve(samples, [side, 1/3, side]), atol=1e-14)
+
+        project = start(study=RF_STUDY)
+        self.add_step('communications_signal')
+        self.choose('Experimento digital', 'digital')
+        self.choose('Registro para recuperar', 'awgn')
+        self.add_step('dft')
+        self.choose('Secuencia temporal discreta', 'communications_signal_1')
+        rf_and_fourier = execute(project)
+        iq = rf_and_fourier['communications_signal_1']
+        self.assertEqual(iq.metadata['sample_rate_hz'], 16000)
+        spectrum = rf_and_fourier['dft_1']
+        self.assertEqual(len(spectrum.values), 1097)
+        self.assertAlmostEqual(abs(spectrum.values[548] - iq.values.sum()), 0., places=12)
+
+        project = start(path='embedded-filter', sources={
+            'original': Signal(samples, 0, metadata={'sample_rate_hz': 2., 'time_start_s': .5}),
+        })
+        digital = execute(project)['digital']
+        np.testing.assert_allclose(digital.b, [1/5, 1/5], atol=1e-15)
+        np.testing.assert_allclose(digital.a, [1, -3/5], atol=1e-15)
+
+        project = start(path='state-feedback', sources={
+            'plant': Transfer([1], [1, 1], domain='analog', roc={'mode': 'right'}),
+            'command': Signal(np.ones(9), .5, .25, 's', domain='continuous'),
+        })
+        closed = execute(project)['closed_output']
+        np.testing.assert_allclose(closed.values, (1 - np.exp(-np.arange(9)/2))/2, atol=2e-14)
+
+        project = start(study='statistical-filter-study')
+        statistical = execute(project)
+        self.assertEqual(len(statistical['observations'].values), 512)
+        self.assertEqual(len(statistical['filtered'].values), 510)
+        filtered_values = statistical['filtered'].values.real
+        self.assertAlmostEqual(statistical['uncertainty']['estimate'], float(np.var(filtered_values, ddof=1)),
+                               delta=2e-14)
+
     def test_real_cancel_discards_staged_dft_and_leaves_the_draft_editable(self):
         from signallab_pc.workbench import WorkbenchWindow
         from signallab_pc.workflow_application import _run_step

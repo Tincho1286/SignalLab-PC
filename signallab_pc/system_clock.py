@@ -190,7 +190,12 @@ def input_period_metadata(period,source):
     if source.domain!='discrete':raise ValueError('La entrada del filtro discreto debe ser una secuencia.')
     from .signal_semantics import require_temporal
     require_temporal(source)
-    metadata=dict(source.metadata);rate=metadata.get('sample_rate_hz')
+    return input_period_clock(period, source.metadata, source.values.size)
+
+
+def input_period_clock(period, declared, count):
+    """Apply the discrete system clock to already identified temporal metadata."""
+    metadata=dict(declared);rate=metadata.get('sample_rate_hz')
     if rate is not None:
         rate=float(rate)
         if not math.isfinite(rate) or rate<=0:raise ValueError('La entrada debe registrar una tasa de muestreo positiva y finita.')
@@ -199,7 +204,7 @@ def input_period_metadata(period,source):
         rate=1/period
         if not math.isfinite(rate):raise ValueError('La tasa 1/T excede el rango numérico disponible.')
         metadata['sample_rate_hz']=rate
-    metadata.update(reindex_clock(metadata, 0, source.values.size))
+    metadata.update(reindex_clock(metadata, 0, count))
     return metadata
 
 def signature(editor):

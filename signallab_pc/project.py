@@ -281,6 +281,11 @@ class Project:
             for field in ('sample_rate_hz','time_start_s'):
                 if field in metadata:
                     details[field]=deepcopy(metadata[field])
+            details['physical_clock']={key:details[key] for key in ('sample_rate_hz','time_start_s') if key in details}
+            input_clock=metadata.get('input_clock',{}) if metadata.get('operation')=='DFT' else {}
+            if isinstance(input_clock,dict):
+                details['inverse_clock']={key:deepcopy(input_clock[key]) for key in ('sample_rate_hz','time_start_s')
+                                          if key in input_clock}
             dft_provenance=metadata.get('dft_provenance')
             if isinstance(dft_provenance,dict) and isinstance(units:=dft_provenance.get('input_units'),str) and units:
                 details['dft_input_units']=units

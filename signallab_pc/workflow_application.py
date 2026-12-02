@@ -175,7 +175,8 @@ def _accepts_source(operation, info, position, options=None):
 
 
 def _check_step(step, descriptions):
-    from .comparison_core import compatible_descriptions
+    from .comparison_core import compatible_descriptions, physical_clock
+    from .system_clock import input_period_clock, reindex_clock
     sources=[descriptions[name] for name in step.sources]
     if step.operation=='design_fir':
         taps=step.options['taps']
@@ -183,8 +184,16 @@ def _check_step(step, descriptions):
                     numerator_count=taps,denominator_count=1),4096+256*taps
     first=sources[0]
     if step.operation=='compare':
-        if not compatible_descriptions(*sources) or (step.options['alignment']=='physical' and first['domain']!='discrete'):
+        physical = step.options['alignment'] == 'physical'
+        if not compatible_descriptions(*sources) or (physical and first['domain'] != 'discrete'):
             raise ValueError('La comparación requiere registros y ejes compatibles con el modo elegido.')
+        if physical:
+            for name, source in zip(step.sources,sources,strict=True):
+                if (clock := source.get('physical_clock')) is not None:
+                    try:
+                        physical_clock(clock,source['count'])
+                    except ValueError as exc:
+                        raise ValueError(f'Entrada {name}. {exc}') from exc
         return {'kind':'calculation'},4096
     if step.operation in ('apply_fir','measure'):
         if not all(_accepts_source(step.operation,info,index) for index,info in enumerate(sources)):
@@ -197,6 +206,9 @@ def _check_step(step, descriptions):
             raise ValueError('El modo valid requiere al menos tantas muestras como coeficientes FIR.')
         count=first['count']+({'same':0,'full':taps-1,'valid':1-taps}[mode])
         output={field:first[field] for field in ('kind','domain','data_kind','units','comparison_traits')}
+        if (clock := first.get('physical_clock')) is not None:
+            clock=input_period_clock(sources[1].get('sample_period_s'),clock,max(count,first['count']))
+            output['physical_clock']=reindex_clock(clock,taps-1 if mode=='valid' else 0,count)
         return {**output,'count':count},4096+64*count+160*taps
     if step.operation=='idft':
         if not _accepts_source(step.operation,first,0):
@@ -204,6 +216,7 @@ def _check_step(step, descriptions):
         traits=(first['comparison_traits'][0],None,None,None,None)
         return dict(kind='signal',domain='discrete',data_kind='temporal',count=first['count'],
                     units=first.get('dft_input_units','n'),
+                    physical_clock=first.get('inverse_clock'),
                     comparison_traits=traits),4096+64*first['count']
     if not _accepts_source(step.operation,first,0):
         raise ValueError('La DFT requiere una secuencia temporal de índices enteros.')
@@ -212,7 +225,8 @@ def _check_step(step, descriptions):
     traits=(first['comparison_traits'][0],None,step.options['phase_reference'],None,None)
     return dict(kind='signal',domain='frequency' if centered else 'discrete',count=count,
                 data_kind='spectrum' if centered else 'dft_bins',units='rad/muestra' if centered else 'bin k',
-                dft_input_units=first['units'],centered_dft=centered,comparison_traits=traits),4096+64*count
+                dft_input_units=first['units'],centered_dft=centered,comparison_traits=traits,
+                inverse_clock=first.get('physical_clock')),4096+64*count
 
 
 def _plan(project, definition, bindings, context):

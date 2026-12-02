@@ -86,6 +86,11 @@ def plan_step(operation, options, inputs):
         trace = min(MAX_TRACE_CODES, 2*(_coefficients(filter_)-1)*count) if request.trace_states else 0
     description = {field:source[field] for field in ('kind','domain','data_kind','units','comparison_traits')}
     description['count'] = count
+    if (declared := source.get('physical_clock')) is not None:
+        from .system_clock import input_period_clock, reindex_clock
+
+        clock = input_period_clock(filter_.get('sample_period_s'), declared, source['count'])
+        description['physical_clock'] = reindex_clock(clock, 0, count)
     return {'kind': 'calculation', 'data_kind': 'fixed_filter', 'verified': True,
             'signals': {role: description for role in _SIGNAL_ROLES}}, 32768+256*count+128*trace, (
                 16*source['count']+512*_coefficients(filter_)

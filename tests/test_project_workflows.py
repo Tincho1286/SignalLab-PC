@@ -90,6 +90,34 @@ class ProjectWorkflowTests(unittest.TestCase):
             validate_workflow(self.project,definition,self.bindings,context=ExecutionContext(cancel=cancelled))
         self.assertEqual(self.project.headers(),before)
 
+    def test_preflight_preserves_clocks_through_inverse_and_rejects_missing_time(self):
+        document=roundtrip()
+        document['inputs'].append('reference')
+        document['steps'][-1]['inputs']=['reference','restored']
+        definition=WorkflowDefinition(document)
+        clockless=self.project.add(Signal(self.samples,-3,units='muestra',
+                                         metadata={'amplitude_units':'V','sample_rate_hz':32.}))
+        before=self.project.document()
+        with self.assertRaisesRegex(ValueError,'Etapa error.*Entrada restored.*primera muestra'):
+            validate_workflow(self.project,definition,{'original':clockless,'reference':self.source})
+        self.assertEqual(self.project.document(),before)
+        receipt=validate_workflow(self.project,definition,{'original':self.source,'reference':self.source})
+        self.assertEqual(receipt['status'],'preflight_validated')
+
+    def test_preflight_detects_mismatched_sampling_period_on_fir(self):
+        from signallab_pc.filters import Transfer
+
+        system=self.project.add(Transfer([.5,.5],[1],sample_period_s=.25))
+        definition=WorkflowDefinition({
+            'schema':1,'title':'FIR con reloj','inputs':['sequence','fir'],
+            'steps':[{'id':'filtered','operation':'apply_fir','inputs':['sequence','fir'],'parameters':{}}],
+            'outputs':['filtered'],
+        })
+        before=self.project.document()
+        with self.assertRaisesRegex(ValueError,'Etapa filtered.*no coincide con el período'):
+            validate_workflow(self.project,definition,{'sequence':self.source,'fir':system})
+        self.assertEqual(self.project.document(),before)
+
     def test_invalid_flow_document_rejects_bad_references_and_scientific_parameters(self):
         cases = (
             ({'schema': True}, 'esquema'),
@@ -263,13 +291,32 @@ class ProjectWorkflowTests(unittest.TestCase):
         continuous=self.project.add(Signal([1,2],0,.1,'s',domain='continuous'))
         with self.assertRaisesRegex(ValueError,'Etapa spectrum.*temporal'):
             run_workflow(self.project,definition,{'original':continuous})
-        # The physical comparison is the last step. The discrete samples are
-        # valid for both transforms even without a known time origin or rate.
+        # The planner now detects missing clocks even at the final comparison.
         no_clock=self.project.add(Signal([1,2],-2))
         before=self.project.headers()
         seen=[]
         with self.assertRaisesRegex(ValueError,'Etapa error.*Fs'):
             run_workflow(self.project,definition,{'original':no_clock},context=ExecutionContext(progress=seen.append))
+        self.assertEqual(seen,[])
+        self.assertEqual(self.project.headers(),before)
+
+        # The exact realization checks complex samples only when it sees
+        # the reconstructed record. Both preceding results must remain staged.
+        from signallab_pc.filters import Transfer
+        from signallab_pc.fixed_filter import FilterFormats, FixedFilterRequest
+        from signallab_pc.precision import Encoding
+
+        encoding=Encoding('fixed',integer_bits=3,fractional_bits=6)
+        request=FixedFilterRequest(FilterFormats(encoding,encoding,encoding,encoding))
+        system=self.project.add(Transfer([1],[1]))
+        late=roundtrip()
+        late['inputs'].append('filter')
+        late['steps'][-1]={'id':'error','operation':'fixed_realize','inputs':['restored','filter'],
+                          'parameters':request.document()}
+        before=self.project.headers()
+        with self.assertRaisesRegex(ValueError,'Etapa error.*muestras.*reales'):
+            run_workflow(self.project,WorkflowDefinition(late),{'original':self.source,'filter':system},
+                         context=ExecutionContext(progress=seen.append))
         self.assertGreaterEqual(max(seen),66)
         self.assertEqual(self.project.headers(),before)
 

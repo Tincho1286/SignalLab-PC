@@ -75,14 +75,19 @@ def errors(a,b):
             'absolute_max':_project(maximum,(delta_scale,)),'rms':_project(rms,(delta_scale,))}
 
 
-def physical_axis(source):
+def physical_clock(metadata, count):
     from .system_clock import validate_clock_resolution
     from .sampling import positive_finite
-    rate=source.metadata.get('sample_rate_hz');start=source.metadata.get('time_start_s')
+    rate=metadata.get('sample_rate_hz');start=metadata.get('time_start_s')
     if rate is None or start is None:raise ValueError('Para comparar en segundos, ambas entradas deben registrar Fs y el instante de la primera muestra.')
     rate=positive_finite(rate,'Fs registrada')
-    validate_clock_resolution(start,rate,source.values.size)
-    return float(start)+(1/rate)*np.arange(source.values.size,dtype=float)
+    validate_clock_resolution(start,rate,count)
+    return float(start), rate
+
+
+def physical_axis(source):
+    start, rate = physical_clock(source.metadata, source.values.size)
+    return start+(1/rate)*np.arange(source.values.size,dtype=float)
 
 
 def _common_physical_samples(first, second):
