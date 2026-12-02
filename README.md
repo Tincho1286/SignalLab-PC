@@ -59,6 +59,8 @@ Engineering Core ofrece operaciones DSP desde Python y la consola. La documentac
 
 La hoja de ruta de Engineering organiza la ampliación de laboratorios y las mejoras de las herramientas actuales. Las fases autorizadas y calificadas llegan a Preview. La familia 2.0.x conserva su canal estable. [Roadmap](docs/engineering/ROADMAP.md) · [Plan de modernización](docs/engineering/TOOL_MODERNIZATION_PLAN.md) · [Política de entregas](docs/engineering/RELEASE_POLICY.md)
 
+La Fase 09 y su consolidación de escritorio (09B) están cerradas e integradas en `main`. La entrega 2.7.4 permanece en Preview. [Expediente de integración](docs/engineering/phase_09/PHASE_09_INTEGRATION.md)
+
 El laboratorio estadístico de la Preview ofrece generación, inferencia y experimentos reproducibles desde el escritorio, Python y la consola. El expediente incluye ejemplos de generación, ajuste y análisis de señales de canal. [Fase 05](docs/engineering/phase_05/README.md)
 
 El laboratorio RF de la Preview reúne redes multipuerto, líneas, adaptación, enlace y ruido. Los mismos modelos usan Touchstone y se pueden analizar desde el escritorio, Python o la consola. [Laboratorio RF](docs/engineering/phase_06/README.md) · [Ejemplos de cálculo](docs/engineering/phase_06/RF_API_EXAMPLES.md)

@@ -1,0 +1,83 @@
+{
+  "previous_main": "519acb64666ee699d93d60e285737c76bd0d60bc",
+  "approved_develop": "4fff3b37d382846decefc21ee90ad8492cf76d3e",
+  "candidate": "588c7ca9035fc0a2c5debbd82a243fe9e2015bdb",
+  "merge": "0ef7300a93487c9dde1d90873979d7b1602c7dcd",
+  "tree": "d96c3eec2e8720f1d5aa3bba1a9e42caa18dd498",
+  "changed_paths_since_candidate": [
+    "README.md",
+    "docs/engineering/PROJECT_STATE.md",
+    "docs/engineering/ROADMAP.md",
+    "docs/engineering/phase_09/ACCEPTANCE_DECISION.md",
+    "docs/engineering/phase_09/QUALIFICATION_2.7.4.md",
+    "docs/engineering/phase_09/README.md",
+    "docs/releases/README.md",
+    "docs/releases/catalog.json",
+    "docs/releases/index.json"
+  ],
+  "qualified_run_url": "https://github.com/Tincho1286/SignalLab-PC/actions/runs/46964888825",
+  "run_id": 46979800126,
+  "run_url": "https://github.com/Tincho1286/SignalLab-PC/actions/runs/46979800126",
+  "jobs": [
+    {
+      "name": "workflow-integration (ubuntu-22.04)",
+      "conclusion": "success",
+      "html_url": "https://github.com/Tincho1286/SignalLab-PC/actions/runs/46979800126/job/143817353225"
+    },
+    {
+      "name": "static-actions",
+      "conclusion": "success",
+      "html_url": "https://github.com/Tincho1286/SignalLab-PC/actions/runs/46979800126/job/143817353861"
+    },
+    {
+      "name": "workflow-integration (windows-2022)",
+      "conclusion": "success",
+      "html_url": "https://github.com/Tincho1286/SignalLab-PC/actions/runs/46979800126/job/143817353870"
+    },
+    {
+      "name": "core-mathematics (windows-2022)",
+      "conclusion": "success",
+      "html_url": "https://github.com/Tincho1286/SignalLab-PC/actions/runs/46979800126/job/143817353884"
+    },
+    {
+      "name": "core-mathematics (ubuntu-22.04)",
+      "conclusion": "success",
+      "html_url": "https://github.com/Tincho1286/SignalLab-PC/actions/runs/46979800126/job/143817353993"
+    }
+  ],
+  "stable": "2.0.0",
+  "preview": "2.7.4",
+  "release_verification": {
+    "verified_at": "2026-12-02T21:57:45.126745+00:00",
+    "main": "0ef7300a93487c9dde1d90873979d7b1602c7dcd",
+    "develop": "4fff3b37d382846decefc21ee90ad8492cf76d3e",
+    "branches": [
+      "develop",
+      "main"
+    ],
+    "stable": {
+      "id": 457596411,
+      "tag": "v2.0.0",
+      "commit": "adfad5c093a236b0565f00f5e97845acf040ec96",
+      "asset_count": 14,
+      "assets_unchanged": true
+    },
+    "preview": {
+      "id": 466922179,
+      "tag": "v2.7.4",
+      "commit": "588c7ca9035fc0a2c5debbd82a243fe9e2015bdb",
+      "asset_count": 19,
+      "assets_unchanged": true
+    },
+    "public_feed": {
+      "windows-x86_64": {
+        "stable": "2.0.0",
+        "preview": "2.7.4"
+      },
+      "linux-x86_64": {
+        "stable": "2.0.0",
+        "preview": "2.7.4"
+      }
+    }
+  }
+}

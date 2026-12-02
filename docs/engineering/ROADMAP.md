@@ -116,7 +116,7 @@ La fase está cerrada. Estos objetivos guiaron el desarrollo de la base probabil
 
 **Salida estratégica.** Guardar, reproducir, automatizar, comparar y documentar un proyecto multidisciplinario con sus datos y metadatos científicos intactos. [Plan de Fase 09](TOOL_MODERNIZATION_PLAN.md#fase-09--plataforma-integrada)
 
-**Estado.** Cierre funcional e integración aprobados por el propietario el 2 de diciembre de 2026 sobre 2.7.4 Preview. Pendiente la verificación posterior al merge. [Aceptación](phase_09/ACCEPTANCE_DECISION.md) · [Calificación](phase_09/QUALIFICATION_2.7.4.md) · [Demostradores](phase_09/DEMONSTRATORS.md)
+**Estado.** Fase 09 y subfase 09B cerradas e integradas en `main` el 2 de diciembre de 2026 sobre 2.7.4 Preview. Los controles posteriores al merge aprobaron en Windows y Linux. [Cierre](phase_09/PHASE_09_INTEGRATION.md) [Aceptación](phase_09/ACCEPTANCE_DECISION.md) · [Calificación](phase_09/QUALIFICATION_2.7.4.md) · [Demostradores](phase_09/DEMONSTRATORS.md)
 
 ### Subfase 09B · Experiencia de uso y consolidación funcional
 

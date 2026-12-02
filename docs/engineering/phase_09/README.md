@@ -30,7 +30,7 @@ La Fase 09 integra las herramientas científicas a través de proyectos, resulta
 - [Fase 09B · Calificación de 2.7.3](QUALIFICATION_2.7.3.md)
 - [Fase 09B · Auditoría de cursores de 2.7.4](CURSOR_AUDIT_2.7.4.md)
 - [Fase 09B · Calificación de 2.7.4](QUALIFICATION_2.7.4.md)
-
 - [Decisión de aceptación](ACCEPTANCE_DECISION.md)
+- [Cierre e integración en main](PHASE_09_INTEGRATION.md)
 
-El propietario aprobó el cierre funcional de la Fase 09 y autorizó la integración en `main` el 2 de diciembre de 2026. Está pendiente la verificación posterior a la integración. [Política de entregas](../RELEASE_POLICY.md)
+La Fase 09, incluida 09B, quedó cerrada el 2 de diciembre de 2026. Se verificó la integración de 2.7.4 Preview en `main` y la independencia de Stable/LTS 2.0.0. [Política de entregas](../RELEASE_POLICY.md)

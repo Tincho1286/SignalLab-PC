@@ -2,7 +2,7 @@
 
 ## Estado vigente
 
-**Fase 09, incluida 09B.** El propietario aprobó el cierre funcional y autorizó integrar `develop` en `main` el 2 de diciembre de 2026. La entrega acumulativa 2.7.4 Preview corresponde al candidato `588c7ca`, calificado con 1.876 pruebas por plataforma en Windows y Linux. Consolida proyectos, experimentos y flujos reproducibles, revisa los recorridos de las herramientas y mejora el enganche y la lectura de los cursores. Está pendiente la verificación posterior a la integración. Stable/LTS conserva 2.0.0. [Expediente](phase_09/README.md) · [Calificación](phase_09/QUALIFICATION_2.7.4.md) · [Aceptación](phase_09/ACCEPTANCE_DECISION.md)
+**Fase 09, incluida 09B, cerrada e integrada en `main` el 2 de diciembre de 2026.** La entrega acumulativa 2.7.4 Preview corresponde al candidato `588c7ca`, calificado con 1.876 pruebas por plataforma en Windows y Linux. Consolida proyectos, experimentos y flujos reproducibles, revisa los recorridos de las herramientas y mejora el enganche y la lectura de los cursores. El merge `0ef7300` aprobó los controles posteriores en Windows y Linux. Stable/LTS conserva 2.0.0. [Cierre](phase_09/PHASE_09_INTEGRATION.md) · [Expediente](phase_09/README.md) · [Calificación](phase_09/QUALIFICATION_2.7.4.md) · [Aceptación](phase_09/ACCEPTANCE_DECISION.md)
 
 ## Expedientes anteriores
 
