@@ -1,6 +1,6 @@
 """Navigate a calculation by its choices and carry compatible drafts forward."""
 
-from PySide6.QtCore import QSignalBlocker, Qt
+from PySide6.QtCore import QPoint, QSignalBlocker, Qt
 from PySide6.QtWidgets import QComboBox, QLabel, QMenu, QSizePolicy, QToolButton, QVBoxLayout, QWidget
 
 from .tool_catalog import normalized_key
@@ -8,6 +8,41 @@ from .validation import passive_fields
 from .workflow_choices import public_variants, values_for, variant_title
 from .workflow_inputs import prepare_inputs
 from .wrapping_row import WrappingRow
+
+
+class WorkflowChoice(QComboBox):
+    """Keep the current calculation's choices in a freshly sized themed menu."""
+
+    def __init__(self):
+        super().__init__()
+        self.popup=QMenu(self)
+        self.popup.setObjectName('variantMenu')
+        self.popup.aboutToHide.connect(super().hidePopup)
+
+    def showPopup(self):
+        if not self.count():return
+        self.popup.clear()
+        self.popup.setMinimumWidth(self.width())
+        for index in range(self.count()):
+            action=self.popup.addAction(self.itemIcon(index),self.itemText(index))
+            action.setData(index)
+            action.setCheckable(True)
+            action.setChecked(index==self.currentIndex())
+            action.triggered.connect(lambda _checked=False,row=index:self.activate_choice(row))
+        self.popup.ensurePolished()
+        self.popup.adjustSize()
+        self.popup.popup(self.mapToGlobal(QPoint(0,self.height()+4)))
+        if self.currentIndex()>=0:
+            self.popup.setActiveAction(self.popup.actions()[self.currentIndex()])
+
+    def activate_choice(self,row):
+        self.setCurrentIndex(row)
+        self.textActivated.emit(self.itemText(row))
+        self.activated.emit(row)
+
+    def hidePopup(self):
+        if self.popup.isVisible():self.popup.hide()
+        super().hidePopup()
 
 
 class WorkflowSelector(QWidget):
@@ -79,7 +114,7 @@ class WorkflowSelector(QWidget):
             layout.setSpacing(3)
             label = QLabel(dimension)
             label.setObjectName('variantCaption')
-            combo = QComboBox()
+            combo = WorkflowChoice()
             combo.setObjectName('workflowChoice')
             combo.setAccessibleName(dimension)
             combo.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents)

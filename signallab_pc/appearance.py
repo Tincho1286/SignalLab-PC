@@ -1,5 +1,5 @@
 """Apply a palette to existing views without recalculating or replacing data."""
-from PySide6.QtWidgets import QApplication,QWidget
+from PySide6.QtWidgets import QApplication,QWidget,QComboBox,QAbstractItemView
 from .theme_tokens import COLORS
 from . import theme_presets
 
@@ -38,6 +38,13 @@ def apply(window,key,*,persist=True):
         if isinstance(widget,TheoryPanel):widget.refresh_theme(anchors.get(widget.text))
         if isinstance(widget,ReportView) and not isinstance(widget,ResponsiveHelpView):
             widget.refresh_theme(previous, anchor=anchors.get(widget))
+        if isinstance(widget,QComboBox):
+            view=widget.findChild(QAbstractItemView)
+            if view is not None:
+                # Native popups can keep metrics from their previous stylesheet.
+                view.doItemsLayout()
+                view.updateGeometry()
+            widget.updateGeometry()
         if isinstance(widget,FigureCanvasQTAgg) and id(widget.figure) not in figures:
             figures.add(id(widget.figure));canvases.append(widget)
     def remap(value):

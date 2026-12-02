@@ -71,7 +71,7 @@ QLineEdit:hover,QComboBox:hover,QSpinBox:hover,QDoubleSpinBox:hover {border-colo
 QLineEdit:focus,QComboBox:focus,QSpinBox:focus,QDoubleSpinBox:focus {border-color:@accent@;background:@input@;}
 QLineEdit:disabled,QComboBox:disabled {background:@chrome@;color:@disabled@;}
 QComboBox::drop-down {width:22px;border:0;}
-QComboBox QAbstractItemView {background:@panel@;color:@text@;border:1px solid @border@;selection-background-color:@selected@;selection-color:@text@;padding:4px;}
+QComboBox QAbstractItemView {background:@panel@;color:@text@;border:1px solid @border@;selection-background-color:@selected@;selection-color:@text@;padding:0;}
 QGroupBox {background:@panel@;border:1px solid @border@;border-radius:12px;margin-top:12px;padding:11px;}
 QGroupBox::title {subcontrol-origin:margin;left:12px;padding:0 5px;color:@accent@;font-weight:500;}
 QScrollArea {background:transparent;border:0;}

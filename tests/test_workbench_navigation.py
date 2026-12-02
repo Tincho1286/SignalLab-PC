@@ -18,6 +18,35 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class WorkbenchNavigationContracts(DesktopSessionFixture):
+    def test_operation_menus_fit_their_items_after_theme_changes(self):
+        from PySide6.QtCore import QRect
+        from PySide6.QtGui import QScreen
+        from signallab_pc import theme_presets
+        from signallab_pc.appearance import apply
+
+        window=self.window()
+        previous=theme_presets.CURRENT
+        with patch.object(QScreen,'availableGeometry',return_value=QRect(0,0,1440,900)):
+            window.resize(1200,750);window.show()
+            route=ROUTES['sampling',4]
+            window.open_tool(route);self.app.processEvents()
+            try:
+                combo=next(combo for _,combo,_ in window.variant_strip.selectors if combo.isVisible())
+                for theme in ('navy','vanta','light','pink','navy'):
+                    with self.subTest(theme=theme):
+                        apply(window,theme,persist=False);self.app.processEvents()
+                        combo.showPopup();self.app.processEvents()
+                        popup=combo.popup
+                        self.assertEqual(len(popup.actions()),combo.count())
+                        self.assertTrue(all(popup.rect().contains(popup.actionGeometry(action)) for action in popup.actions()))
+                        self.assertEqual(sum(action.isChecked() for action in popup.actions()),1)
+                        combo.hidePopup()
+                combo.showPopup();self.app.processEvents()
+                combo.popup.actions()[1].trigger()
+                self.assertNotEqual(window.current_operation,route)
+            finally:
+                apply(window,previous,persist=False)
+
     def test_workflow_builder_opens_from_the_sidebar_and_keeps_the_same_draft(self):
         window = self.window()
         window.show()

@@ -29,3 +29,5 @@ Windows, Qt 6.12.0 en modo offscreen, escala 200 %, 180 movimientos medidos por 
 La primera lectura del lugar de raíces, que incluye la construcción del índice espacial, pasó de 34,61 a 19,82 ms en esta corrida. La verificación visual en un escritorio real sigue siendo independiente de las mediciones offscreen.
 
 El aviso de origen del CAS se verificó en formularios de 270, 375 y 500 píxeles. El cierre comparte la cabecera con el mensaje y las acciones ocupan su propia fila adaptable.
+
+El selector de operaciones de Cuantización y representación se comprobó al alternar entre Azul noche, Vanta Black, Claro y Rosa. El nuevo menú calcula su geometría con el tema vigente antes de abrir. La selección conserva su operación y el desplegable contiene las filas completas.

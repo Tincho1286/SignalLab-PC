@@ -62,6 +62,7 @@ QComboBox#workflowChoice:hover,QComboBox#workflowChoice:focus,QComboBox#workflow
 QToolButton#workflowCompactChoice:hover,QToolButton#workflowCompactChoice:focus,
 QToolButton#variantCopyButton:hover,QToolButton#variantCopyButton:focus {background:@selected@;border-color:@accent@;}
 QMenu#variantMenu::item {padding:6px 18px 6px 25px;}
+QMenu#variantMenu::indicator {width:14px;height:14px;}
 QMenu#variantMenu::item:disabled {color:@accent@;background:@chrome@;padding:5px 16px 5px 10px;font-weight:700;}
 QWidget#toolWorkspace {background:transparent;}
 QLabel#surfaceTitle {font-size:12pt;font-weight:700;color:@text@;}
