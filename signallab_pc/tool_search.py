@@ -226,7 +226,7 @@ def _field_match(key, query, fields):
     matches = [
         (set(words) != set(query), abs(len(set(words)) - len(set(query))), label)
         for label, words in fields if len(set(words)) >= 2
-        and (match_words(query, words) or match_words(words, query))
+        and match_words(query, words)
     ]
     return min(matches)[2] if matches else ''
 
