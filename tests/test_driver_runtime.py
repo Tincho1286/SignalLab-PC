@@ -2,6 +2,7 @@
 
 from functools import partial
 from io import BytesIO
+import os
 from pathlib import Path
 import struct
 import sys
@@ -27,6 +28,65 @@ ROOT=Path(__file__).resolve().parents[1]
 
 
 class DriverRuntimeTests(TestCase):
+    def test_frozen_sdr_runtime_is_discovered_next_to_the_application(self):
+        from signallab_pc.driver_runtime import managed_sdr_root, sdr_runtime_environment, sdr_runtime_python
+
+        for platform, executable in (('win32','python.exe'),('linux','bin/python3.13')):
+            with self.subTest(platform=platform), TemporaryDirectory(prefix='SignalLab installed ') as directory:
+                installed = Path(directory).resolve()
+                root = installed/'sdr-runtime'
+                app = installed/'SignalLab-PC'
+                system = installed/'Windows'
+                with (patch.object(sys,'platform',platform), patch.object(sys,'frozen',True,create=True),
+                      patch.object(sys,'executable',str(app)), patch.dict(os.environ,{'SystemRoot':str(system)})):
+                    interpreter = root/executable
+                    self.assertEqual(sdr_runtime_python(root),interpreter)
+                    self.assertIsNone(managed_sdr_root())
+                    interpreter.parent.mkdir(parents=True)
+                    interpreter.touch()
+                    self.assertEqual(managed_sdr_root(),root)
+                    env = sdr_runtime_environment(root)
+                self.assertEqual(env['SIGNALLAB_MANAGED_SDR_RUNTIME'],str(root))
+                if platform=='win32':
+                    self.assertEqual(env['SOAPY_SDR_ROOT'],str(root/'Library'))
+                    self.assertEqual(env['PATH'].split(os.pathsep),list(map(str,(root/'Library/bin',system/'System32',system))))
+                else:
+                    self.assertEqual(env['SOAPY_SDR_ROOT'],str(root))
+                    self.assertEqual(env['CONDA_PREFIX'],str(root))
+
+    def test_driver_process_inherits_only_the_selected_managed_runtime(self):
+        with TemporaryDirectory(prefix='SignalLab installed ') as directory:
+            root = Path(directory).resolve()
+            script = self.script(root, '''
+import os
+from signallab_pc.assets.driver_wire import VERSION,read_frame,write_frame
+while True:
+    request,binary=read_frame(sys.stdin.buffer)
+    operation=request['operation']
+    if operation=='hello':
+        result={'version':VERSION,'python':sys.version.split()[0]}
+    elif operation=='inspect':
+        result={'cwd':os.getcwd(),'managed_root':os.environ.get('SIGNALLAB_MANAGED_SDR_RUNTIME'),
+                'plugin_path':os.environ.get('SOAPY_SDR_PLUGIN_PATH')}
+    else:
+        result=None
+    write_frame(sys.stdout.buffer,dict(version=VERSION,sequence=request['sequence'],ok=True,result=result))
+    if operation=='shutdown':break
+''')
+            executable = Path(sys.executable)
+            from signallab_pc.driver_runtime import sdr_runtime_python
+            for bundled, candidate in ((False,sdr_runtime_python(root)),(True,executable)):
+                with self.subTest(bundled=bundled), patch.dict(os.environ,{
+                    'SIGNALLAB_MANAGED_SDR_RUNTIME':'','SOAPY_SDR_PLUGIN_PATH':'external-plugins',
+                }), patch('signallab_pc.driver_runtime.managed_sdr_root',return_value=root), patch(
+                    'signallab_pc.driver_runtime.sdr_runtime_python',return_value=candidate,
+                ), DriverClient(executable,script=script) as client:
+                    info,binary = client.call('inspect')
+                    self.assertFalse(binary)
+                    self.assertEqual(Path(info['cwd']).resolve(),root if bundled else Path.cwd().resolve())
+                    self.assertEqual(info['managed_root'],str(root) if bundled else '')
+                    self.assertEqual(info['plugin_path'],'' if bundled else 'external-plugins')
+
     def test_relocated_linux_sdr_runtime_uses_its_own_module_and_library_root(self):
         from signallab_pc.driver_runtime import sdr_runtime_environment
         with TemporaryDirectory(prefix='SignalLab installed ') as directory:
