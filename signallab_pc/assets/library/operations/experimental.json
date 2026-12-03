@@ -35,6 +35,36 @@
         "denominator": "Denominador del filtro",
         "average_windows": "Ventanas del promedio"
       }
+    },
+    {
+      "route": ["instrument_scope", 0],
+      "id": "leer-traza",
+      "title": "Leer una traza analógica",
+      "summary": "Recuperá el tiempo y la amplitud de cada muestra usando la escala que declara la traza.",
+      "diagram": "De códigos binarios a amplitud y tiempo",
+      "blocks": [
+        ["Tiempo de las muestras", "t[n] = XZERO + n·XINCR, con n = 0 en la primera muestra de la transferencia. El origen temporal puede ser anterior al disparo."],
+        ["Amplitud de la traza", "x[n] = YZERO + YMULT·c[n] para el perfil MDO3000. c[n] es el código entero que entrega el instrumento. El resultado conserva el nombre de la unidad vertical."],
+        ["Procedimiento", "En el simulador, pulsá Leer traza para ver seis valores. Con un instrumento, prepará el canal en el equipo, elegí el recurso y leé la traza. El informe permite comprobar el canal y la procedencia."],
+        ["Verificación", "La lectura compara el preámbulo antes y después del bloque. Una respuesta incompleta o una escala modificada durante la transferencia se informa como error."]
+      ],
+      "references": [["Manual de programación de Tektronix MDO3000", "https://download.tek.com/manual/MDO4000-B-C-MSO-DPO4000B-and-MDO3000-Oscilloscope-Programmer-Manual-Revision-A-077051009.pdf#page=132"]],
+      "fields": {
+        "source": "Elegí el simulador o un osciloscopio físico que corresponda al perfil MDO3000.",
+        "address": "Dirección completa del recurso VISA, igual a la que informa el backend instalado.",
+        "channel": "El canal elegido se compara con el del osciloscopio. Dejalo en canal activo para aceptar cualquiera de los canales analógicos.",
+        "backend": "Usá IVI para el controlador VISA del fabricante o PyVISA-py para los transportes preparados con ese backend.",
+        "max_points": "La traza se acepta completa hasta este máximo. Para reducirla, ajustá el intervalo en el equipo.",
+        "timeout_ms": "Plazo por intercambio. Una espera agotada cierra la conexión y conserva el último resultado guardado."
+      },
+      "field_labels": {
+        "source": "Origen de la traza",
+        "address": "Recurso VISA",
+        "channel": "Canal esperado",
+        "backend": "Backend",
+        "max_points": "Máximo de puntos",
+        "timeout_ms": "Plazo por consulta"
+      }
     }
   ]
 }

@@ -12,7 +12,7 @@ AREAS=[
  ('random','Señales aleatorias','Estadística, correlación y modelos AR/MA/ARMA.','random'),
  ('communications','Comunicaciones digitales','Modulación, pulsos, ruido, recepción y métricas.','constellation'),
  ('rf','RF y microondas','Redes multipuerto, adaptación, líneas y enlaces.','rf'),
- ('experimental','Ingeniería experimental','Recibir señales SDR, medir su espectro y grabar o reproducir archivos SigMF.','sdr'),
+ ('experimental','Ingeniería experimental','Recibir señales SDR, trabajar con SigMF y capturar trazas de instrumentos.','sdr'),
 ]
 ENTRIES=[]
 def add(area,section,key,title,summary,tags=''):
@@ -146,6 +146,9 @@ add('rf','Enlace',('rf','link'),'Enlace, ruido y dispositivos','Potencia, sensib
 add('experimental','Adquirir y grabar',('sdr_capture',0),'Recepción SDR y grabación',
     'Usá un SDR virtual, reproducí un archivo SigMF o recibí desde un equipo compatible.',
     'radio sdr captura grabacion sigmf waterfall espectro fft psd constelacion iq')
+add('experimental','Instrumentación',('instrument_scope',0),'Leer traza de osciloscopio',
+    'Recuperá una traza analógica desde el simulador o un equipo VISA compatible.',
+    'SCPI VISA USB serie TCP instrumentacion osciloscopio tektronix traza disparo voltios')
 add('numerical','Matrices',('numerical_matrix',0),'Álgebra lineal numérica',
     'Resolvé sistemas, factorizá matrices y medí el rango, la condición y los residuos.',
     'matrices matriz compleja lu qr cholesky svd autovalores pseudoinversa mínimos cuadrados')

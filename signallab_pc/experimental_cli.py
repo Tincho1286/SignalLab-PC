@@ -153,18 +153,12 @@ def _capture(args, execution):
 
 
 def _capture_instrument(args, execution):
-    from .instrument_scope import capture_scope
+    from .instrument_application import ScopeRequest, read_scope
     from .instrument_scpi import InstrumentError
-    from .instrument_virtual import VirtualInstrument
 
     try:
-        options = dict(channel=args.channel, max_points=args.max_points, timeout_ms=args.timeout_ms, execution=execution)
-        if args.visa_resource is None:
-            result = capture_scope(VirtualInstrument(), **options)
-        else:
-            from .instrument_visa import open_visa
-            with open_visa(args.visa_resource, backend=args.backend, timeout_ms=args.timeout_ms, execution=execution) as transport:
-                result = capture_scope(transport, **options)
+        request = ScopeRequest(args.channel, args.max_points, args.timeout_ms, args.visa_resource, args.backend)
+        result = read_scope(request, execution=execution)
     except InstrumentError as error:
         raise ValueError(str(error)) from error
     project = Project()

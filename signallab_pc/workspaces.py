@@ -9,7 +9,7 @@ STATIONS.append(('Comunicaciones', 'Comunicaciones digitales', 'constellation',
                  [item[1:3] for item in MENUS['Comunicaciones']]))
 STATIONS.append(('RF y microondas', 'RF y microondas', 'rf',
                  [item[1:3] for item in MENUS['RF y microondas']]))
-STATIONS.append(('Ingeniería experimental', 'Recepción SDR', 'sdr',
+STATIONS.append(('Ingeniería experimental', 'Ingeniería experimental', 'sdr',
                  [item[1:3] for item in MENUS['Ingeniería experimental']]))
 _order=['Señales','Sistemas','Espectros','Muestreo','Transformadas','Métodos numéricos','Aleatorias','Comunicaciones','RF y microondas','Ingeniería experimental']
 STATIONS.sort(key=lambda station:_order.index(station[0]))

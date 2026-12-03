@@ -181,6 +181,27 @@ def illustrated_diagrams(section):
         text(70,36,830,45,'Banda base · desplazamiento respecto de Fc',blue,18)
         text(70,248,520,41,'Eje de RF · frecuencia absoluta',teal,18)
         text(70,365,820,42,'Fs es la tasa efectiva de muestreo. Fc es la frecuencia central efectiva.',ink,15)
+    elif kind=='instrument_scope':
+        title='De códigos binarios a amplitud y tiempo'
+        caption='Azul muestra los códigos enteros transferidos. Verde muestra tres muestras de la traza virtual en segundos y voltios.'
+        text(50,26,850,40,'Códigos transmitidos',blue,18)
+        for k,code in enumerate(('0','100','−100')):
+            x=100+260*k
+            p.setPen(QPen(QColor(blue),2))
+            p.setBrush(QColor(C['panel']))
+            p.drawRoundedRect(QRectF(x,81,180,54),7,7)
+            text(x+21,92,145,36,code,blue,17)
+        text(50,155,860,47,'YMULT = 0,0025 V por código · YZERO = 0,125 V',amber,17)
+        line(78,325,878,325,C['muted'])
+        for k,(time,level,value) in enumerate((('−1,25 ms',298,'0,125 V'),('−1 ms',252,'0,375 V'),('−0,75 ms',359,'−0,125 V'))):
+            x=160+260*k
+            line(x,325,x,level,teal,3)
+            p.setPen(QColor(teal))
+            p.setBrush(QColor(teal))
+            p.drawEllipse(QRectF(x-4,level-4,8,8))
+            text(x+10,level-24,162,36,value,teal,14)
+            text(x-43,372,162,38,time,ink,13)
+        text(50,211,830,41,'Traza escalada · XINCR = 250 μs',teal,18)
     elif kind=='transform_lab':
         z=task=='z';title='De una expresión a su transformada, y de vuelta';caption='La expresión y las condiciones forman el resultado. En Z, otra región de convergencia puede dar otra señal; Laplace se interpreta aquí de forma unilateral/causal.'
         for x,label,color in [(40,'x[n] y soporte' if z else 'x(t), t ≥ 0',teal),(535,'X(z) y ROC' if z else 'X(s) y condiciones',blue)]:

@@ -56,7 +56,7 @@ def category(section):
         return CATEGORIES[5]
     if kind=='dsp_extensions':return CATEGORIES[4] if task=='blocks' else CATEGORIES[5]
     if kind=='rf':return CATEGORIES[5] if task=='spectral' else 'RF y microondas'
-    if kind=='sdr_capture':return 'Ingeniería experimental'
+    if kind in ('sdr_capture','instrument_scope'):return 'Ingeniería experimental'
     if kind=='communications':return CATEGORIES[15]
     if kind in ('estimation','statistical_experiment'):return CATEGORIES[16]
     if kind=='difference_equation' or kind=='symbolic' and task==4:return CATEGORIES[10]

@@ -24,7 +24,21 @@ def polar_label(signals):
                                  for signal in signals) else 'Módulo y fase'
 
 
-def draw_signal_figure(figure, signals, *, polar, select_indices):
+def clock_time_view(signal):
+    """Re-express a clocked register on seconds for display and cursor reads."""
+    from .experimental_signal import ExperimentalContext
+
+    context = ExperimentalContext.from_document(signal.metadata['experimental'])
+    clock = context.clock
+    start = clock.validate(signal.origin, signal.values.size)
+    if start is None:
+        raise ValueError('El registro no tiene un origen temporal conocido.')
+    view = copy(signal)
+    view.origin, view.step, view.domain, view.units = start, 1/clock.sample_rate_hz, 'continuous', 's'
+    return view
+
+
+def draw_signal_figure(figure, signals, *, polar, select_indices, sampled_time=False):
     figure.clear()
     if all(signal.metadata.get('operation') == 'spectral_fraction' for signal in signals):
         draw_fraction(figure.add_subplot(111), signals)
@@ -54,7 +68,7 @@ def draw_signal_figure(figure, signals, *, polar, select_indices):
         reduced = reduced or shown.size < source.values.size
         values = source.values[shown]
         x = int(source.origin) + shown if source.domain == 'discrete' else source.origin + source.step * shown
-        discrete = is_discrete_plot(source)
+        discrete = sampled_time or is_discrete_plot(source)
         if polar and density:
             first = values.real
             second = np.full(values.size, np.nan)
@@ -94,8 +108,15 @@ def draw_signal_figure(figure, signals, *, polar, select_indices):
                        'Las trazas tienen referencias de fase distintas')
         existing = axes[0].get_title()
         axes[0].set_title(f'{phase_title}\n{existing}' if existing else phase_title, fontsize=9)
-    axes[0].set_ylabel('Densidad' if polar and density else 'Módulo' if polar else 'Parte real')
-    axes[1].set_ylabel('Densidad (dB)' if polar and density else 'Fase (rad)' if polar else 'Parte imaginaria')
+    first_label = 'Densidad' if polar and density else 'Módulo' if polar else 'Parte real'
+    second_label = 'Densidad (dB)' if polar and density else 'Fase (rad)' if polar else 'Parte imaginaria'
+    amplitudes = {source.metadata.get('amplitude_units') for source in signals}
+    if sampled_time and len(amplitudes) == 1 and (unit := next(iter(amplitudes))):
+        first_label += f' ({unit})'
+        if not polar:
+            second_label += f' ({unit})'
+    axes[0].set_ylabel(first_label)
+    axes[1].set_ylabel(second_label)
     configure_signal_axis(axes[-1], signals[0])
     for axis in axes:
         axis.grid(alpha=.2)

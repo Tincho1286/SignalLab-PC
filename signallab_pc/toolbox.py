@@ -413,8 +413,9 @@ class LocalInput(QGroupBox):
         return result
 
 class ResultView(QWidget):
-    def __init__(self,details=True):
+    def __init__(self,details=True,*,physical_samples=False):
         super().__init__();self.result=None;self.result_ids=[];self.expression_key=None;self.details=details;self.show_action_bar=True;layout=QVBoxLayout(self);layout.setContentsMargins(0,0,0,0);root=layout
+        self.physical_samples=physical_samples
         from .active_stack import ActiveTabs
         self.views=ActiveTabs();layout.addWidget(self.views,1);plot=QWidget();layout=QVBoxLayout(plot);self.views.addTab(plot,'Gráfico')
         from .result_toolbar import ResultActionBar,attach
@@ -530,6 +531,9 @@ class ResultView(QWidget):
         if records:self.development.set_readable(summary(views(records)))
     def displayed_signals(self):
         signals=self.result if isinstance(self.result,tuple) else (self.result,)
+        if self.physical_samples and all(isinstance(signal, Signal) for signal in signals):
+            from .signal_figure import clock_time_view
+            return tuple(clock_time_view(signal) for signal in signals)
         if self.dft_axis.currentIndex()!=1 or not all(ops.is_centered_dft(signal) for signal in signals):
             return signals
         # Share the calculated coefficients. Only the view uses integer coordinates.
@@ -560,7 +564,7 @@ class ResultView(QWidget):
                 plotted.append(signal)
             signals = plotted
         draw_signal_figure(self.figure,signals,polar=self.plot_mode.currentIndex()==0,
-                           select_indices=SignalLabWindow._plot_indices)
+                           select_indices=SignalLabWindow._plot_indices,sampled_time=self.physical_samples)
         if self.figure.get_layout_engine() is None:self.figure.tight_layout()
         self.canvas.draw_idle()
     def prepare_cas(self):
@@ -753,6 +757,9 @@ class ToolPage(QWidget):
         if kind=='sdr_capture':
             from .sdr_panel import SdrPanel
             self.panel=SdrPanel(window);root.addWidget(self.panel);return
+        if kind=='instrument_scope':
+            from .instrument_panel import InstrumentPanel
+            self.panel=InstrumentPanel(window);root.addWidget(self.panel);return
         if kind=='systems' and index==9:
             from .temporal_panel import TemporalPanel
             self.panel=TemporalPanel(window);root.addWidget(self.panel);return

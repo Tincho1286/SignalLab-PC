@@ -10,6 +10,16 @@
         ["Cómo interpretar la salida", "En banda base, el cero corresponde a la frecuencia central. El pico de la FFT da un desplazamiento respecto de ese centro. La PSD indica potencia por hertz y el ancho ocupado al 99 % encierra esa fracción de potencia, con 0,5 % en cada cola. Cuando guardás en el proyecto, cada segmento continuo aparece como una señal que podés enviar a otras herramientas."],
         ["Qué tener en cuenta", "El visor puede saltar cuadros para seguir el ritmo de la captura. El informe separa esos cuadros de las pérdidas de muestras. Los dBFS requieren una escala completa conocida y los dBm requieren una calibración explícita. La sintonía, el filtrado o el diezmado de la vista no cambian las muestras del registro original."]
       ]
+    },
+    {
+      "key": ["instrument_scope", 0],
+      "blocks": [
+        ["Qué podés hacer", "Leé una traza analógica detenida. El modo virtual usa datos conocidos y permite repetir el recorrido sin un instrumento."],
+        ["Cómo preparar la lectura", "En un equipo VISA, elegí la dirección completa del instrumento. En el osciloscopio, detené la adquisición y seleccioná un canal analógico con transferencia binaria y encabezados desactivados. El campo Canal esperado sirve para verificar esa selección."],
+        ["Cómo se convierten los datos", "El primer instante es XZERO y el intervalo es XINCR. El valor de cada muestra se obtiene multiplicando su código por YMULT y sumando YZERO. El preámbulo declara las unidades verticales y el formato binario."],
+        ["Qué queda guardado", "El resultado es un registro discreto con reloj físico y procedencia. El gráfico muestra marcadores en segundos respecto del disparo. En «Usar señal en…» podés llevar el registro a Fourier, densidad de potencia u otro análisis compatible."],
+        ["Qué tener en cuenta", "El perfil admite trazas Y(t) analógicas de un Tektronix MDO3000. Una envolvente de mínimos y máximos requiere otro perfil. Reducí el intervalo de transferencia en el equipo si la traza supera el máximo de puntos."]
+      ]
     }
   ],
   "guides": [
@@ -22,6 +32,17 @@
         ["Guardar en", "El proyecto guarda los segmentos de una captura breve. SigMF permite leer intervalos sin cargar toda la grabación en memoria."]
       ],
       "reading": "Compará el pico y la PSD con la separación de bins y las ventanas que entraron en el promedio."
+    },
+    {
+      "key": ["instrument_scope", 0],
+      "flow": ["Traza detenida o virtual", "Leer el preámbulo y los códigos", "Señal con reloj y unidades"],
+      "parameters": [
+        ["Origen de la traza", "Con el simulador podés verificar la conversión sin conectar un equipo."],
+        ["Recurso VISA", "Dirección completa que identifica una conexión USB, serie o TCP/IP del equipo."],
+        ["Canal esperado", "Verifica el canal seleccionado previamente en el osciloscopio."],
+        ["Plazo por consulta", "Limita cada intercambio de lectura con el equipo, en milisegundos."]
+      ],
+      "reading": "En el ejemplo virtual, las muestras están separadas por 250 μs y la primera está a −1,25 ms respecto del disparo."
     }
   ]
 }

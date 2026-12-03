@@ -29,6 +29,8 @@ python -m unittest discover -s tests -p "test_instrument_*.py" -v
 
 El simulador devuelve seis valores en voltios, comienza en −1,25 ms y utiliza 4 kHz de tasa de muestreo. El comando conserva la huella del bloque y el identificador del registro dentro del proyecto. Para listar recursos físicos de manera explícita, usá `instrument-devices --visa` con el backend correspondiente.
 
+En el escritorio, abrí **Ingeniería experimental → Leer traza de osciloscopio**. Con el simulador seleccionado, pulsá **Leer traza** y abrí el gráfico desde el informe. Los marcadores y la tabla muestran el tiempo físico. **Usar señal en…** entrega a la herramienta de destino la secuencia discreta original con Fs, unidades y origen temporal.
+
 En Windows pasaron 16 pruebas dirigidas. La comprobación de consola reabrió el proyecto y corroboró sus unidades y su reloj. Al repetir la captura con un límite inferior a seis puntos, el comando rechazó la traza y conservó el proyecto anterior byte por byte.
 
-El siguiente paso es el recorrido de escritorio y su integración con el constructor de flujos. Los perfiles para analizadores de espectro y fuentes de señal deben partir de modelos y comandos documentados, con una validación independiente por perfil.
+Las pruebas de escritorio comprobaron la igualdad con la API Python, la transferencia a la DFT y la conservación de la traza anterior cuando falla una lectura. La adquisición física se inicia desde la herramienta por pedido explícito. Los flujos pueden reutilizar un registro adquirido. Los perfiles para analizadores de espectro y fuentes de señal requieren validación independiente por modelo.
