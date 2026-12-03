@@ -138,6 +138,17 @@ def compare_records(a, b, adjustment: ExperimentAlignment, *, context=None):
     if not isinstance(a, Signal) or not isinstance(b, Signal) or not isinstance(adjustment, ExperimentAlignment):
         raise TypeError('La comparación experimental requiere dos señales y una alineación explícita.')
     ctx = context or ExecutionContext()
+    # The standalone API must reserve the same work as the project facade;
+    # the clock intersection builds several arrays for each input sample.
+    with ctx.reserve(experimental_comparison_bytes(a.values.size+b.values.size)):
+        return _compare_records(a,b,adjustment,ctx)
+
+
+def experimental_comparison_bytes(samples):
+    return 4096+320*int(samples)
+
+
+def _compare_records(a,b,adjustment,ctx):
     ctx.checkpoint()
     left = dict(_input_description(a), count=a.values.size)
     right = dict(_input_description(b), count=b.values.size)

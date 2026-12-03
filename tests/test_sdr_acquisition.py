@@ -9,15 +9,16 @@ from unittest.mock import patch
 import numpy as np
 
 from signallab_pc.execution import ExecutionContext
-from signallab_pc.experimental_dsp import ConversionPlan
+from signallab_pc.experimental_dsp import ConversionPlan, StreamingFilter
 from signallab_pc.experimental_generation import GeneratorPlan
+from signallab_pc.experimental_signal import ExperimentalClock, ExperimentalContext, SampleBlock
 from signallab_pc.experimental_stream_analysis import StreamingSpectrumPlan
 from signallab_pc.iq_encoding import IQEncoding
 from signallab_pc.jobs import OperationCancelled
 from signallab_pc.model import Signal
 from signallab_pc.multirate_stream import PolyphasePlan
 from signallab_pc.resources import ResourceLimitError
-from signallab_pc.sdr_acquisition import AcquisitionOptions, DisplayMailbox, DisplayOptions, acquire
+from signallab_pc.sdr_acquisition import AcquisitionOptions, DisplayMailbox, DisplayOptions, acquire, virtual_tone_source
 from signallab_pc.sdr_device import SdrConfiguration, SdrError
 from signallab_pc.sdr_virtual import VirtualFault, VirtualSdr
 from signallab_pc.sigmf_storage import open_sigmf
@@ -189,3 +190,63 @@ class AcquisitionTests(unittest.TestCase):
         stop.set()
         with self.assertRaisesRegex(ValueError, 'no produjo muestras'):
             acquire(VirtualSdr(self.plan), self.config, AcquisitionOptions(samples=30), stop=stop)
+
+    def test_capture_limits_are_resolved_from_the_effective_clock(self):
+        options = AcquisitionOptions(samples=17, duration_s=.1)
+        self.assertEqual(options.sample_target(100), 10)
+        self.assertEqual(options.sample_target(1000), 17)
+        with self.assertRaises(ResourceLimitError):
+            AcquisitionOptions(duration_s=2**40).sample_target(2.)
+        settings=AcquisitionOptions(maximum_wall_s=.01)
+        device=virtual_tone_source(self.config,settings)
+        self.assertEqual(device.source.samples,82)
+        with self.assertRaises(ResourceLimitError):
+            virtual_tone_source(SdrConfiguration(100.,2**39),AcquisitionOptions(maximum_wall_s=4.))
+        device=VirtualSdr(self.plan)
+        for kwargs in ({'display':{}},{'mailbox':[]},{'path':'unused.sigmf'}):
+            with self.assertRaises(TypeError):
+                acquire(device,self.config,AcquisitionOptions(samples=3),**kwargs)
+        with self.assertRaises(TypeError):
+            acquire(device,self.config,{})
+        self.assertEqual(device.telemetry.state,'closed')
+        spectrum=StreamingSpectrumPlan(64,0,64)
+        for kwargs in ({'frames_per_second':61.},{'average_windows':1025},{'waterfall_rows':0},
+                       {'temporal_samples':8193},{'processor':'bad'}):
+            with self.subTest(kwargs=kwargs), self.assertRaises((ValueError,TypeError)):
+                DisplayOptions(spectrum,**kwargs)
+        with self.assertRaises(TypeError):
+            DisplayOptions(None)
+
+    def test_filter_view_calibrates_power_without_changing_recording(self):
+        from signallab_pc.filters import Transfer
+        context=ExperimentalContext(ExperimentalClock(8192,0,0.),center_hz=433e6,
+                                    full_scale=2.,calibrated_watts_per_unit2=.01,amplitude_units='V')
+        values=.5*np.exp(2j*np.pi*np.arange(128)/8)
+        source=SampleBlock(values,0,context).to_signal()
+        mailbox=DisplayMailbox()
+        shown=DisplayOptions(StreamingSpectrumPlan(64,0,64,window='boxcar'),
+                             processor=StreamingFilter(Transfer([.5],[1],sample_period_s=1/8192)))
+        captured=acquire(VirtualSdr(source),self.config,AcquisitionOptions(samples=128),
+                         display=shown,mailbox=mailbox)
+        frame=mailbox.take()
+        np.testing.assert_allclose(frame.values,.5*values,atol=1e-15)
+        np.testing.assert_array_equal(captured.records[0].values,values)
+        self.assertAlmostEqual(frame.measurements['digital_power'],.0625)
+        self.assertAlmostEqual(frame.measurements['digital_power_dbfs'],10*np.log10(.0625/4))
+        self.assertAlmostEqual(frame.measurements['power_dbm'],10*np.log10(.0625*.01/1e-3))
+
+    def test_zero_and_incomplete_fft_frames_remain_valid(self):
+        source=Signal(np.zeros(8),metadata={'sample_rate_hz':8192.,'center_frequency_hz':433e6})
+        for size in (4,16):
+            mailbox=DisplayMailbox()
+            acquire(VirtualSdr(source),self.config,AcquisitionOptions(samples=8),
+                    display=DisplayOptions(StreamingSpectrumPlan(size,0,size)),mailbox=mailbox)
+            frame=mailbox.take()
+            self.assertEqual(frame.fft.size,size if size==4 else 0)
+            np.testing.assert_array_equal(frame.values,source.values)
+            if size==4:
+                self.assertEqual(frame.measurements['digital_power'],0.)
+                self.assertNotIn('occupied_bandwidth_99_hz',frame.measurements)
+            else:
+                self.assertEqual(frame.measurements,{})
+                self.assertEqual(frame.waterfall.shape,(0,0))

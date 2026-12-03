@@ -1,13 +1,13 @@
 """Compare and replay two project records through the shared scientific engine."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass,replace
 import math
 from sys import float_info
 
 from . import __version__
 from .comparison_core import compare, compatible_descriptions, summary
 from .execution import ExecutionContext
-from .experimental_comparison import ExperimentAlignment, compare_records, comparison_coordinates
+from .experimental_comparison import ExperimentAlignment, compare_records, comparison_coordinates, experimental_comparison_bytes
 from .operation_provenance import content_digest, encoded_digest, settings_digest
 
 
@@ -17,7 +17,7 @@ _EXPERIMENTAL_SETTINGS = _SETTINGS | {'experiment'}
 
 def comparison_work_bytes(descriptions, count, *, experimental=False):
     samples = sum(info['count'] for info in descriptions if info['kind']=='signal') or count
-    return 4096+(320 if experimental else 192)*int(samples)
+    return experimental_comparison_bytes(samples) if experimental else 4096+192*int(samples)
 
 
 @dataclass(frozen=True, slots=True)
@@ -91,7 +91,9 @@ def run_comparison(project, request, *, context=None):
     with ctx.reserve(comparison_work_bytes(descriptions, request.count, experimental=request.experiment is not None)):
         inputs=tuple(snapshot.get(key) for key in request.sources)
         digests=tuple(content_digest(value,ctx.checkpoint) for value in inputs)
-        data = (compare_records(*inputs, request.experiment, context=ctx) if request.experiment is not None
+        # The project-level reservation already includes the comparison;
+        # keep its per-operation checks without reserving the shared pool twice.
+        data = (compare_records(*inputs, request.experiment, context=replace(ctx,pool=None)) if request.experiment is not None
                 else compare(*inputs,**request.settings()))
         ctx.checkpoint()
         fields=('metrics','alignment','clock_note','impulses','scope','units','domain','frequency_interval',

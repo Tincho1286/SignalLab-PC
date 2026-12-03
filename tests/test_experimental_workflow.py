@@ -1,5 +1,6 @@
 """Finite experimental workflow lineage, scientific oracles and admission."""
 
+from dataclasses import replace
 from threading import Event
 from unittest import TestCase
 
@@ -24,6 +25,91 @@ def definition(steps, outputs, inputs=()):
 
 
 class ExperimentalWorkflowTests(TestCase):
+    def test_experimental_parameter_preflight_rejects_invalid_catalog_and_values(self):
+        from signallab_pc.experimental_workflow import parameters,generation_plan
+        from signallab_pc.experimental_generation import MAX_RECORD_SAMPLES
+        cases=(('exp_filter',{'block_size':0}),('exp_filter',{'path':'no'}),
+               ('exp_stft',{'length':8,'window_length':8}),('exp_stft',{'wrong':1}),
+               ('exp_stft',{'mode':'unknown'}),('exp_stft',{'frame':0}),('exp_stft',{'beta':31}),
+               ('exp_wavelet',{'unknown':1}),('exp_interval',{'first_sample':-1}),
+               ('exp_convert',{'flush':'yes'}),('exp_measure',{'maximum_peaks':1025}),
+               ('exp_measure',{'zero_component':'guess'}),('exp_normalize',{'mode':'guess'}),('unknown',{}))
+        for operation,options in cases:
+            with self.subTest(operation=operation,options=options),self.assertRaises(ValueError):
+                parameters(operation,options)
+        base={'kind':'multitone','sample_rate_hz':64.,'samples':8}
+        with self.assertRaises(ValueError):generation_plan(dict(base,tones=[{'frequency_hz':8.}]))
+        plan=generation_plan(dict(base,tones=[(1.,8.,.25)]))
+        self.assertEqual(plan.tones,((1.,8.,.25),))
+        with self.assertRaises(ResourceLimitError):
+            generation_plan({'kind':'tone','sample_rate_hz':64.,'samples':MAX_RECORD_SAMPLES+1})
+
+    def test_experimental_workspace_is_admitted_before_running_and_not_subtracted_twice(self):
+        project=Project()
+        input_id=project.add(Signal(np.ones(128),metadata={'sample_rate_hz':128.,'time_start_s':0.,'amplitude_units':'V'}))
+        chosen={'x':input_id}
+        stft=definition([stage('out','exp_stft',['x'],mode='reconstruct',window_length=32,overlap=24,nfft=256)],['out'],['x'])
+        estimate=validate_workflow(project,stft,chosen)['steps'][0]['estimated_retained_and_decoded_bytes']
+        self.assertGreater(estimate,256*5*64)
+        before=project.headers()
+        with self.assertRaises(ResourceLimitError):
+            validate_workflow(project,stft,chosen,context=ExecutionContext(max_work_bytes=estimate-1))
+        self.assertEqual(project.headers(),before)
+        result=run_workflow(project,stft,chosen,context=ExecutionContext(max_work_bytes=estimate))
+        np.testing.assert_allclose(project.get(result.outputs['out']).values,1.,atol=1e-14)
+        from signallab_pc.comparison_application import ComparisonRequest
+        from signallab_pc.experimental_comparison import ExperimentAlignment
+        right_id=project.add(Signal(np.ones(128),metadata={'sample_rate_hz':128.,'time_start_s':0.,'amplitude_units':'V'}))
+        settings=ComparisonRequest(input_id,right_id,'experimental',experiment=ExperimentAlignment()).settings()
+        comparison=definition([stage('out','compare',['a','b'],**settings)],['out'],['a','b'])
+        bindings={'a':input_id,'b':right_id}
+        estimate=validate_workflow(project,comparison,bindings)['steps'][0]['estimated_retained_and_decoded_bytes']
+        outcome=run_workflow(project,comparison,bindings,context=ExecutionContext(max_work_bytes=estimate))
+        self.assertEqual(project.get(outcome.outputs['out'])['metrics']['rms'],0.)
+
+    def test_preflight_rejects_wavelet_context_level_interval_and_stft_missing_clock(self):
+        from signallab_pc.experimental_signal import ExperimentalContext,ExperimentalClock,SampleBlock
+        project=Project()
+        clock=ExperimentalClock(32.,0,0.,'recorded')
+        context=ExperimentalContext(clock,amplitude_units='V',center_hz=1e6,calibrated_watts_per_unit2=1.)
+        values=np.arange(8.)
+        first=project.add(SampleBlock(values,0,context).to_signal())
+        other=project.add(SampleBlock(values,0,replace(context,calibrated_watts_per_unit2=2.)).to_signal())
+        no_clock=project.add(Signal(values))
+        bindings={'x':first,'reference':other}
+        for stage_options,parents in (({'mode':'reconstruct','wavelet':'haar'},['x','reference']),
+                                     ({'mode':'denoise','wavelet':'haar'},['x','reference'])):
+            flow=definition([stage('out','exp_wavelet',parents,**stage_options)],['out'],list(bindings))
+            with self.assertRaises(ValueError):validate_workflow(project,flow,bindings)
+        for op,settings,key in (('exp_wavelet',{'wavelet':'haar','level':4},first),
+                                ('exp_wavelet',{'wavelet':'haar','selection':'detail','detail':4},first),
+                                ('exp_interval',{'first_sample':2,'stop_sample':20},first),
+                                ('exp_stft',{'mode':'frame','frequency_unit':'hz'},no_clock)):
+            flow=definition([stage('out',op,['x'],**settings)],['out'],['x'])
+            with self.subTest(op=op,settings=settings),self.assertRaises(ValueError):
+                validate_workflow(project,flow,{'x':key})
+
+    def test_real_filter_promotion_and_unknown_time_conversion_preserve_semantics(self):
+        from signallab_pc.experimental_signal import ExperimentalContext,ExperimentalClock,SampleBlock
+        from signallab_pc.filters import Transfer
+        project=Project()
+        context=ExperimentalContext(ExperimentalClock(32.,-2,None,'recorded'),representation='real',
+                                    amplitude_units='V',calibrated_watts_per_unit2=.5,sample_format='rf64_le')
+        source=project.add(SampleBlock([1.,2.,3.,4.],-2,context).to_signal())
+        system=project.add(Transfer([1j],[1],sample_period_s=1/32))
+        flow=definition([stage('out','exp_filter',['x','system'],block_size=2)],['out'],['x','system'])
+        result=run_workflow(project,flow,{'x':source,'system':system})
+        filtered=project.get(result.outputs['out'])
+        np.testing.assert_array_equal(filtered.values,[1j,2j,3j,4j])
+        self.assertEqual(filtered.metadata['experimental']['representation'],'iq')
+        self.assertIsNone(filtered.metadata['experimental']['calibrated_watts_per_unit2'])
+        self.assertNotIn('time_start_s',filtered.metadata)
+        flow=definition([stage('out','exp_convert',['x'],mode='duc',offset_hz=4.,up=1,down=1)],['out'],['x'])
+        result=run_workflow(project,flow,{'x':source})
+        record=project.get(result.outputs['out'])
+        np.testing.assert_allclose(record.values,np.array([1,2,3,4])*np.exp(2j*np.pi*np.arange(4)/8),atol=2e-15)
+        self.assertNotIn('time_start_s',record.metadata)
+
     def model(self):
         return definition([
             stage('tone', 'exp_generate', [], kind='tone', sample_rate_hz=8192., samples=128,

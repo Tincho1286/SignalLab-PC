@@ -253,9 +253,13 @@ def _plan(project, definition, bindings, context):
     for step in definition.steps:
         context.checkpoint()
         try:
+            workspace=0
             if step.operation in _ADAPTERS:
-                info,storage,decoded=_ADAPTERS[step.operation].plan_step(
-                    step.operation,step.options,[descriptions[name] for name in step.sources])
+                adapter=_ADAPTERS[step.operation]
+                inputs=[descriptions[name] for name in step.sources]
+                info,storage,decoded=adapter.plan_step(step.operation,step.options,inputs)
+                if adapter is experimental_workflow:
+                    workspace=adapter.work_bytes(step.operation,step.options,inputs,info)
                 if step.operation=='monte_carlo_fir':
                     statistics_workflow.validate_marginal_workflow(project,step.sources,bindings,planned)
             else:
@@ -267,7 +271,7 @@ def _plan(project, definition, bindings, context):
                         decoded+=4096+16*entry['count'] if entry['kind']=='signal' else (
                             4096+160*(entry['numerator_count']+entry['denominator_count']))
             retained+=storage
-            estimate=retained+decoded
+            estimate=retained+decoded+workspace
             if step.operation=='compare' and step.options['alignment']=='experimental':
                 estimate+=comparison_work_bytes([descriptions[name] for name in step.sources],
                                                   step.options['count'], experimental=True)
@@ -363,9 +367,13 @@ def prepare_workflow(project: Project, definition: WorkflowDefinition, bindings,
         progress.checkpoint(0)
         last_reported=0
         memory.enter_context(ctx.reserve(_WORKFLOW_BASE_BYTES))
+        retained=_WORKFLOW_BASE_BYTES
         for index,(step,output_bytes,input_bytes,estimate) in enumerate(plan):
             memory.enter_context(ctx.reserve(output_bytes))
-            limit=None if ctx.max_work_bytes is None else max(1,ctx.max_work_bytes-estimate)
+            retained+=output_bytes
+            # The estimate includes engine workspace for experimental
+            # operations. Subtract only actual outer reservations here.
+            limit=None if ctx.max_work_bytes is None else max(1,ctx.max_work_bytes-retained-input_bytes)
             def emit(value, position=index):
                 nonlocal last_reported
                 translated=min(99,(position*100+value)//len(plan))

@@ -134,18 +134,26 @@ def analyze_cwt(source: Signal, scales, *, wavelet='cmor1.5-1.0', execution=None
     return Scalogram(coefficients, scales.copy(), frequencies, coordinates, edges, metadata)
 
 
-def decompose_wavelet(source: Signal, *, wavelet='db4', level=None, extension='symmetric', execution=None):
-    _check_signal(source)
+def wavelet_level(count,wavelet,level=None,extension='symmetric'):
     if wavelet not in DWT_FAMILIES or extension not in EXTENSIONS:
         raise ValueError('Elegí una wavelet discreta y un modo de extensión admitidos.')
+    if type(count) is not int or not 1<=count<=MAX_WAVELET_SAMPLES:
+        raise ResourceLimitError('Seleccioná un intervalo dentro del límite de muestras wavelet.')
     import pywt
-
     basis = pywt.Wavelet(wavelet)
-    count = len(source.values)
     max_level = pywt.dwt_max_level(count, basis.dec_len)
     level = max_level if level is None else level
     if type(level) is not int or not 1 <= level <= max_level:
         raise ValueError(f'La longitud y la wavelet admiten hasta {max_level} niveles útiles.')
+    return basis,level
+
+
+def decompose_wavelet(source: Signal, *, wavelet='db4', level=None, extension='symmetric', execution=None):
+    _check_signal(source)
+    import pywt
+
+    count=len(source.values)
+    basis,level=wavelet_level(count,wavelet,level,extension)
     ctx = execution or ExecutionContext()
     with ctx.reserve(count * 160):
         values, exponent = bounded(source.values)

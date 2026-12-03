@@ -20,6 +20,8 @@ Los mensajes se validan en ambos extremos. El proceso nativo exige secuencia cre
 
 La transmisión requiere un permiso nuevo para cada flujo. La activación fallida no abre una ventana de escritura. Ante un cierre fallido, el proceso invalida el dispositivo para impedir su reutilización. El cierre, cancelación o terminación del proceso no constituye una demostración de que el transmisor se apagó eléctricamente: esa comprobación requiere el banco del propietario y no se ejecuta en pruebas automáticas.
 
+En la frontera de flujos, la reserva de memoria incluye el espacio estimado del motor científico antes de empezar a ejecutar; los límites se contrastaron con un presupuesto exacto y otro un byte inferior, preservando el catálogo cuando se rechaza el flujo. La comparación independiente y las wavelets validan también su contexto experimental. Se añadieron oráculos de potencia calibrada, FFT incompleta o de potencia nula, lectura y copia SigMF e importación sin hardware. El CLI se prueba con sesiones guardadas, con el dispositivo virtual y con un doble explícito de los controladores que no accede al equipo físico; las rutas de error preservan el archivo de salida existente.
+
 ## Evidencia dirigida
 
 En Windows aprobaron 72 pruebas de transporte, instrumentación, adquisición y ráfagas (18,867 s bajo cobertura). Un lote complementario de 28 pruebas verificó cancelación, cierre fallido, plazo directo VISA y transporte virtual (6,947 s). La suite de seis pruebas de ráfagas fue repetida de manera focalizada para comprobar las rutas de excepción escritas en líneas explícitas.

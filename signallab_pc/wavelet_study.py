@@ -60,6 +60,8 @@ class WaveletResult:
 def study_wavelet(source, request, *, reference=None, execution=None):
     if not isinstance(request, WaveletRequest):
         raise TypeError('Se requiere una solicitud de estudio wavelet.')
+    require_temporal(source)
+    regular_only(source,'El análisis wavelet')
     if reference is not None:
         require_temporal(reference)
         regular_only(reference, 'La comparación wavelet')
@@ -68,7 +70,7 @@ def study_wavelet(source, request, *, reference=None, execution=None):
         if ((source.domain, source.origin, source.step, source.units, len(source.values))
                 != (reference.domain, reference.origin, reference.step, reference.units, len(reference.values))
                 or any(source.metadata.get(key)!=reference.metadata.get(key) for key in traits)
-                or any(refs[0][key] != refs[1][key] for key in ('representation', 'calibration_watts_per_unit2'))):
+                or any(refs[0][key] != refs[1][key] for key in ('representation','center_hz','calibration_watts_per_unit2'))):
             raise ValueError('La referencia limpia debe compartir eje, reloj, centro, representación y escala con la entrada.')
     ctx = execution or ExecutionContext()
     basis = decompose_wavelet(source, wavelet=request.wavelet, level=request.level, extension=request.extension, execution=ctx)

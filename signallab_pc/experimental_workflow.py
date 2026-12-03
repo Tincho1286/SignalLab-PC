@@ -10,12 +10,13 @@ from .experimental_generation import GeneratorPlan, MAX_RECORD_SAMPLES, generate
 from .experimental_measurements import measure_record, normalize_record
 from .experimental_signal import ExperimentalClock, MAX_BLOCK_SAMPLES, _finite
 from .experimental_time_frequency import STFT_WINDOWS, analyze_stft, stft_layout, stft_frame_signal, synthesize_stft
-from .multirate_stream import PolyphasePlan
+from .multirate_stream import MAX_BLOCK,MAX_OUTPUT,MAX_PRODUCTS,PolyphasePlan
 from .operation_provenance import content_digest, encoded_digest
 from .resources import ResourceLimitError
 from .signal_semantics import comparison_traits
 from .system_clock import reindex_clock
 from .wavelet_study import WaveletRequest, study_wavelet
+from .experimental_wavelets import wavelet_level
 
 
 NAMES = {
@@ -120,6 +121,8 @@ def parameters(operation, options):
         if zero not in (None, 'real', 'imag'):
             raise ValueError('Para cruces por cero elegí la parte real o imaginaria.')
         return {'maximum_peaks': peaks, 'zero_component': zero}
+    if operation!='exp_normalize':
+        raise ValueError('La operación experimental no pertenece al catálogo de flujos.')
     mode = options.get('mode', 'peak')
     if options.keys()-{'mode', 'target'} or mode not in ('peak', 'energy', 'power'):
         raise ValueError('Normalizá por pico, energía o potencia.')
@@ -196,9 +199,15 @@ def plan_step(operation, options, inputs):
             raise ValueError('Elegí una señal temporal. La segunda entrada solo se usa como referencia al reducir ruido.')
         if len(inputs) == 2:
             fields = ('domain', 'units', 'origin', 'step', 'count', 'physical_clock', 'comparison_traits')
-            if any(source.get(field) != inputs[1].get(field) for field in fields):
+            contexts=[entry.get('experimental_reference',{}) for entry in inputs]
+            if (any(source.get(field) != inputs[1].get(field) for field in fields)
+                    or any(contexts[0].get(field)!=contexts[1].get(field) for field in
+                           ('representation','center_hz','calibration_watts_per_unit2'))):
                 raise ValueError('La referencia limpia debe compartir eje, reloj y unidad con la entrada.')
         count = source['count']
+        _,level=wavelet_level(count,options['wavelet'],options['level'],options['extension'])
+        if options['selection']=='detail' and options['detail']>level:
+            raise ValueError('El detalle elegido no forma parte de la descomposición.')
         return dict(source), 8192+64*count, 4096+16*count*len(inputs)
     source, = inputs
     if not accepts_source(operation, source, 0):
@@ -253,7 +262,7 @@ def plan_step(operation, options, inputs):
         shift = options['offset_hz'] if options['mode'] == 'ddc' else -options['offset_hz']
         calibration=reference.get('calibration_watts_per_unit2') if reference.get('representation')=='iq' else None
         reference.update(representation='iq', bandwidth_hz=None, calibration_watts_per_unit2=calibration,
-                         amplitude_units=output['comparison_traits'][0], center_hz=None if center is None else center+shift)
+                         amplitude_units=output['comparison_traits'][0], center_hz=None if center is None else _finite(center+shift,'Centro convertido'))
         output['experimental_reference'] = reference
     else:
         traits = comparison_traits('discrete', 'temporal', {
@@ -264,6 +273,37 @@ def plan_step(operation, options, inputs):
         output['experimental_reference'] = dict(source.get('experimental_reference', {}), amplitude_units='1',
                                                calibration_watts_per_unit2=None)
     return output, 4096+64*output['count'], decoded
+
+
+def work_bytes(operation,options,inputs,output):
+    """Conservative engine workspace in addition to retained and decoded records."""
+    count=output['count'] if operation=='exp_generate' else inputs[0]['count']
+    if operation=='exp_generate':
+        return 64*count+128*min(count,8192)
+    if operation=='exp_interval':return 32*output['count']
+    if operation=='exp_measure':return count*(256 if options['zero_component'] else 144)
+    if operation=='exp_normalize':return count*128
+    if operation=='exp_stft':
+        _,_,nfft,frames=_stft_layout(count,options)
+        cells=nfft*frames
+        return 64*cells+128*count+96*nfft
+    if operation=='exp_wavelet':
+        return count*320
+    if operation=='exp_filter':
+        system=inputs[1]
+        state=max(system['numerator_count'],system['denominator_count'],2*system.get('sos_count',0))
+        return count*64+80*min(count,options['block_size'])+64*state
+    if operation=='exp_convert':
+        plan=conversion_plan(options).rate_plan
+        taps=len(plan.taps)
+        per_sample=(taps+plan.up-1)//plan.up
+        per_block=min(MAX_OUTPUT,MAX_PRODUCTS//per_sample)
+        block=min(count,MAX_BLOCK,8192,max(1,(per_block-1)*plan.down//plan.up))
+        out=min(output['count'],max((block*plan.up+plan.down-1)//plan.down+1,
+                                   (taps+plan.down-1)//plan.down if options['flush'] else 0))
+        # Source mix, polifásico, output mix and the held concatenation.
+        return 64*output['count']+120*block+96*(block+taps+plan.history_limit+out)+136*out
+    raise ValueError('Operación experimental desconocida.')
 
 
 def run_step(project, operation, options, keys, context):

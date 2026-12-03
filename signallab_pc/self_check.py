@@ -58,6 +58,53 @@ def _check_signal_exchange(directory):
     assert restored.metadata == signal.metadata
 
 
+def _check_experimental_support(directory):
+    """Run the shipped wavelet extensions, DSP path and SigMF without drivers."""
+    import numpy as np
+    from .experimental_dsp import ConversionPlan, convert_record
+    from .experimental_generation import GeneratorPlan, generate_signal
+    from .experimental_time_frequency import analyze_stft, synthesize_stft
+    from .experimental_wavelets import analyze_cwt, decompose_wavelet, reconstruct_wavelet
+    from .iq_encoding import IQEncoding
+    from .sdr_acquisition import AcquisitionOptions, acquire
+    from .sdr_device import SdrConfiguration, SdrError
+    from .sdr_isolation import discover_isolated_soapy
+    from .sdr_virtual import VirtualSdr
+    from .sigmf_storage import open_sigmf
+    from .instrument_application import ScopeRequest, read_scope
+    from .multirate_stream import PolyphasePlan
+
+    source=generate_signal(GeneratorPlan('tone',64.,64,frequency_hz=8.,amplitude=.5,center_hz=100.))
+    expected=.5*np.exp(2j*np.pi*np.arange(64)/8)
+    np.testing.assert_allclose(source.values,expected,atol=1e-14)
+    recovered=synthesize_stft(analyze_stft(source,16,8,32,'hann'))
+    np.testing.assert_allclose(recovered.values,expected,atol=1e-14)
+    dwt=decompose_wavelet(source,wavelet='haar',level=2)
+    np.testing.assert_allclose(reconstruct_wavelet(dwt).values,expected,atol=1e-14)
+    cwt=analyze_cwt(source,[4.,8.,16.])
+    assert cwt.coefficients.shape==(3,64) and np.isfinite(cwt.coefficients).all()
+    filtered=convert_record(source,ConversionPlan('ddc',8.,PolyphasePlan(1,2,[1.])),block_size=7)
+    np.testing.assert_allclose(filtered.values,.5,atol=1e-14)
+    path=directory/'packaged-experiment.sigmf'
+    receipt=acquire(VirtualSdr(source),SdrConfiguration(100.,64.,buffer_samples=7),
+                    AcquisitionOptions(samples=64),path=path,encoding=IQEncoding('cf64_le'))
+    reopened=open_sigmf(path)
+    assert receipt.reference==reopened.reference() and receipt.continuity.received_samples==64
+    np.testing.assert_array_equal(reopened.read_signal().values,source.values)
+    scope=read_scope(ScopeRequest())
+    assert scope.simulated
+    np.testing.assert_allclose(scope.signal.values,.125+.0025*np.array([0,100,-100,10,13,250]))
+    assert not any(module in sys.modules for module in ('SoapySDR','pyvisa','adi','iio','uhd'))
+    try:
+        discover_isolated_soapy(python=str(directory/'no-driver-runtime'))
+    except SdrError as error:
+        assert error.code=='configuration'
+    else:
+        raise AssertionError('The unavailable external runtime was accepted.')
+    assets=Path(__file__).with_name('assets')
+    assert all((assets/name).is_file() for name in ('driver_host.py','driver_wire.py','native_soapy.py','native_visa.py'))
+
+
 def check_update_transport(destination):
     """Exercise the packaged updater against the public signed channels."""
     from . import __version__
@@ -272,6 +319,8 @@ def _run(destination, profile):
             _check_project_workflow(Path(directory))
             report['checks']['packaged_project_workflows']=True
             _check_signal_exchange(Path(directory))
+            _check_experimental_support(Path(directory))
+            report['checks']['packaged_experimental_without_drivers']=True
             report['checks']['packaged_signal_exchange']=True
         rf_item=ROUTES['rf','network']
         window.open_tool(rf_item)

@@ -335,6 +335,64 @@ class SigmfTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             list(read_raw_iq(raw, encoding, self.context, block_size=0))
 
+    def test_raw_archive_requires_explicit_compatible_descriptor_before_opening_files(self):
+        from signallab_pc.raw_iq_application import archive_raw_record
+        from signallab_pc.sigmf_storage import import_raw_iq
+        path=self.directory/'binary.iq'; dest=self.directory/'binary.sigmf'
+        path.write_bytes(struct.pack('<4h',1,2,3,4))
+        iq=IQEncoding('ci16_le')
+        with self.assertRaises(TypeError):
+            archive_raw_record(path,dest,{})
+        for encoding,context,size,error in ((iq,None,2,TypeError),
+                    (IQEncoding('ri16_le'),self.context,2,ValueError),
+                    (iq,self.context,0,ValueError)):
+            with self.subTest(encoding=encoding,size=size),self.assertRaises(error):
+                import_raw_iq(path,dest,encoding,context,block_size=size)
+            self.assertFalse(dest.exists())
+
+    def test_extra_tar_members_and_oversized_archives_are_not_dataset_candidates(self):
+        source=self.directory/'extra.sigmf'
+        fields={'global':{'core:datatype':'ci16_le','core:sample_rate':1.,'core:version':'1.2.6'},
+                'captures':[],'annotations':[]}
+        raw=json.dumps(fields).encode()
+        with tarfile.open(source,'w:') as output:
+            for name,payload in (('rx.sigmf-meta',raw),('rx.sigmf-data',b'1234'),('unexpected.sigmf-data',b'5678')):
+                entry=tarfile.TarInfo(name);entry.size=len(payload)
+                output.addfile(entry,BytesIO(payload))
+        with self.assertRaisesRegex(ValueError,'un solo par'):
+            open_sigmf(source)
+        with tarfile.open(source,'w:') as output:
+            for name,payload in (('rx.sigmf-meta',raw),('rx.sigmf-data',b'1234')):
+                entry=tarfile.TarInfo(name);entry.size=len(payload)
+                output.addfile(entry,BytesIO(payload))
+        with self.assertRaises(ResourceLimitError):
+            open_sigmf(source,max_bytes=3)
+
+    def test_writer_cannot_reenter_or_accept_invalid_or_excess_segments(self):
+        path=self.directory/'limits.sigmf'
+        encoding=IQEncoding('cf64_le')
+        first=SampleBlock([1+2j],-20,self.context)
+        with SigmfWriter(path,encoding) as writer:
+            with self.assertRaises(ValueError):
+                writer.__enter__()
+            with self.assertRaises(TypeError):
+                writer.write(first.to_signal())
+            writer.write(first)
+            with patch('signallab_pc.sigmf_storage.MAX_SEGMENTS',1):
+                with self.assertRaises(ResourceLimitError):
+                    writer.write(SampleBlock([7j],-18,self.context,'gap',1))
+            writer.finish()
+        self.assertEqual(open_sigmf(path).index.count,1)
+        with self.assertRaises(ValueError):
+            writer.__enter__()
+        for options,error in (({'block_size':0},ValueError),({'encoding':'cf64_le'},TypeError)):
+            arguments={'encoding':encoding,**options}
+            with self.assertRaises(error):
+                save_sigmf(first.to_signal(),path,**arguments)
+        with self.assertRaises(TypeError):
+            copy_sigmf(first.to_signal(),path)
+        self.assertEqual(open_sigmf(path).index.count,1)
+
     def test_raw_archive_keeps_original_codes_and_missing_center_and_clock(self):
         from signallab_pc.raw_iq_application import RawIqRequest,archive_raw_record
         from signallab_pc.sigmf_storage import is_sigmf_reference
