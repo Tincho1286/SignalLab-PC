@@ -1,10 +1,11 @@
 """Headless access to experimental records using the shared project format."""
 
 from argparse import ArgumentParser
+from dataclasses import asdict
 from pathlib import Path
 
 from . import session
-from .cli_session import add_output_arguments, add_session_arguments, load_input, run_command
+from .cli_session import add_execution_arguments, add_output_arguments, add_session_arguments, load_input, run_command
 from .experimental_generation import GeneratorPlan, generate_signal
 from .experimental_measurements import measure_record, normalize_record
 from .input_files import read_json
@@ -83,6 +84,74 @@ def _sigmf_import(args, execution):
     return {'result_id': key, 'reference': recording.reference()}
 
 
+def _discover(args, execution):
+    from .sdr_device import SdrError
+    from .sdr_soapy import discover_soapy
+    from .sdr_virtual import VIRTUAL_DESCRIPTOR
+    execution.checkpoint()
+    status = None
+    try:
+        devices = discover_soapy(args.driver)
+    except SdrError as error:
+        devices = ()
+        status = {'code': error.code, 'message': str(error)}
+    execution.checkpoint()
+    return {'devices': [asdict(device) for device in (VIRTUAL_DESCRIPTOR, *devices)], 'driver_status': status}
+
+
+def _capture(args, execution):
+    from .iq_encoding import IQEncoding
+    from .sdr_acquisition import AcquisitionOptions, acquire, virtual_tone_source
+    from .sdr_device import SdrConfiguration, SdrError
+    from .sdr_soapy import SoapySdr, discover_soapy
+    from .sdr_virtual import VirtualSdr
+    from .sigmf_storage import open_sigmf
+    archive = args.output.suffix.lower() == '.sigmf'
+    representation = 'iq'
+    try:
+        if args.device is not None:
+            if args.rate is None or args.center_hz is None:
+                raise ValueError('Indicá Fs y frecuencia central para la recepción con un equipo físico.')
+            descriptor = next((device for device in discover_soapy(args.driver) if device.identity == args.device), None)
+            if descriptor is None:
+                raise ValueError('El identificador ya no está en los dispositivos detectados.')
+            device = SoapySdr(descriptor)
+            rate, center = args.rate, args.center_hz
+        elif args.replay is not None:
+            recording = open_sigmf(args.replay, rate_override=args.rate, execution=execution)
+            if args.output.resolve() in (recording.path, recording.data_path):
+                raise ValueError('La salida requiere una ruta distinta al SigMF de entrada.')
+            context = recording.index.captures[0].context
+            representation = context.representation
+            rate = context.clock.sample_rate_hz
+            center = args.center_hz if args.center_hz is not None else context.center_hz or 0.
+            device = VirtualSdr(recording, playback=args.playback)
+        else:
+            rate = args.rate if args.rate is not None else 1e6
+            center = args.center_hz if args.center_hz is not None else 0.
+            device = None
+        samples = args.samples if archive or args.samples is not None or args.duration is not None else 262144
+        options = AcquisitionOptions(samples=samples,
+                                     duration_s=args.duration, maximum_wall_s=args.wall_seconds, timeout_ms=args.read_timeout,
+                                     data_bytes=args.data_bytes)
+        request = SdrConfiguration(center, rate, bandwidth_hz=args.bandwidth, gain_db=args.gain,
+                                   agc=args.agc, antenna=args.antenna, channel=args.channel, buffer_samples=args.buffer_samples)
+        if device is None:
+            device = virtual_tone_source(request, options, playback=args.playback)
+        datatype = args.datatype or ('cf32_le' if representation == 'iq' else 'rf32_le')
+        result = acquire(device, request, options, path=args.output if archive else None,
+                         encoding=IQEncoding(datatype) if archive else None, execution=execution)
+    except SdrError as error:
+        raise ValueError(str(error)) from error
+    keys = []
+    if not archive:
+        project = Project()
+        keys = [project.add(record, operation='Captura RX') for record in result.records]
+        session.save(args.output, project, session.empty_workspace(), checkpoint=execution.checkpoint)
+    return {'result_ids': keys, 'reference': result.reference, 'configuration': asdict(result.configuration),
+            'telemetry': asdict(result.telemetry), 'capture': asdict(result.continuity), 'finish': result.finish_reason}
+
+
 def main(argv=None):
     parser = ArgumentParser(prog='signallab-pc experiment', description='Generá y medí registros de ingeniería experimental.')
     commands = parser.add_subparsers(dest='operation', required=True)
@@ -136,6 +205,32 @@ def main(argv=None):
             sigmf.add_argument('--stop', type=int, help='Desplazamiento final excluido.')
         add_output_arguments(sigmf)
         sigmf.set_defaults(execute=_sigmf_import)
+    discover = commands.add_parser('sdr-devices', help='Buscá equipos SDR disponibles y consultá el driver.')
+    discover.add_argument('--driver')
+    add_execution_arguments(discover)
+    discover.set_defaults(execute=_discover)
+    capture = commands.add_parser('capture', help='Grabá un tramo RX virtual, SigMF reproducido o un equipo detectado.')
+    source = capture.add_mutually_exclusive_group()
+    source.add_argument('--device', help='Identificador físico obtenido de sdr-devices.')
+    source.add_argument('--replay', type=Path, help='Grabación SigMF para reproducir en el dispositivo virtual.')
+    capture.add_argument('--driver')
+    capture.add_argument('--playback', choices=('accelerated', 'nominal'), default='accelerated')
+    capture.add_argument('--rate', type=float)
+    capture.add_argument('--center-hz', type=float)
+    capture.add_argument('--gain', type=float)
+    capture.add_argument('--bandwidth', type=float)
+    capture.add_argument('--antenna')
+    capture.add_argument('--channel', type=int, default=0)
+    capture.add_argument('--agc', action='store_true')
+    capture.add_argument('--buffer-samples', type=int, default=8192)
+    capture.add_argument('--samples', type=int)
+    capture.add_argument('--duration', type=float)
+    capture.add_argument('--wall-seconds', type=float, default=10.)
+    capture.add_argument('--read-timeout', type=int, default=100)
+    capture.add_argument('--datatype', help='Codificación SigMF. Por omisión conserva real o I/Q en flotante de 32 bits.')
+    capture.add_argument('--data-bytes', type=int, default=64*1024**3)
+    add_output_arguments(capture)
+    capture.set_defaults(execute=_capture)
     for command, help_text in (('wavelet-reconstruct', 'Reconstruí una descomposición wavelet.'),
                                ('wavelet-denoise', 'Reducí ruido mediante umbralización wavelet.')):
         wavelet = commands.add_parser(command, help=help_text)

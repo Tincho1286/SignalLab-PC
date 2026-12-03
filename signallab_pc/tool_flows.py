@@ -6,6 +6,12 @@ validation, and calculator as editing the form directly.
 """
 
 TOOL_FLOWS = {
+    ('sdr_capture', 0): (
+        'Monitor y registro SDR',
+        ('Fuente y reloj', 'source', 'replay_button', 'center_hz', 'sample_rate_hz'),
+        ('Límites y destino', 'capture_mode', 'samples', 'duration_s', 'destination', 'archive_button'),
+        ('Vista y procesamiento', 'processing', 'nfft', 'average_windows', 'fps', 'offset_hz', 'decimation'),
+    ),
     # Señales
     ('basic', 'generate'): (
         'Señal generada',

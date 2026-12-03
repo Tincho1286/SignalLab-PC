@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "guides": [
+    {
+      "route": ["sdr_capture", 0],
+      "id": "recepcion-sdr",
+      "title": "Recibir y grabar una señal",
+      "summary": "Recibí muestras desde un equipo físico, un tono virtual o un archivo SigMF.",
+      "diagram": "Del espectro de banda base al eje de RF",
+      "blocks": [
+        ["Adquisición", "La entrada entrega bloques fechados. La aplicación distingue los cambios de segmento, las pérdidas y las pausas de la visualización."],
+        ["Espectro", "El eje de banda base está centrado en 0 Hz. En RF se suma la frecuencia central efectiva. El rango dinámico del waterfall controla los colores y conserva el valor científico de cada celda."],
+        ["Registro", "Detener y guardar conserva las muestras que ya llegaron. Cancelar descarta el cálculo. En SigMF verificá la referencia antes de cargar un intervalo para análisis."]
+      ],
+      "references": [["Especificación SigMF", "https://sigmf.org/"]],
+      "fields": {
+        "source": "El tono virtual sirve para probar ajustes sin hardware. La grabación y el equipo conservan su configuración efectiva.",
+        "center_hz": "Frecuencia de RF que se representa en 0 Hz de banda base.",
+        "sample_rate_hz": "Muestras por segundo que se solicitan al equipo. El informe indica la tasa realmente aceptada.",
+        "duration_s": "Tiempo de señal que se convierte a muestras con la tasa efectiva.",
+        "offset_hz": "Frecuencia del tono dentro de la banda base de entrada que la conversión digital lleva a 0 Hz en la vista.",
+        "decimation": "Divisor entero de la tasa de la vista. Se aplica un filtro antialias antes de reducirla.",
+        "numerator": "Coeficientes b₀, b₁, … para las potencias de z⁻¹, separados por comas.",
+        "denominator": "Coeficientes a₀, a₁, … para las potencias de z⁻¹. Para un FIR usá 1.",
+        "average_windows": "Dejalo vacío para usar todas las ventanas del segmento. Escribí un número para promediar las N más recientes."
+      },
+      "field_labels": {
+        "source": "Fuente",
+        "center_hz": "Frecuencia central",
+        "sample_rate_hz": "Tasa de muestreo",
+        "duration_s": "Duración",
+        "offset_hz": "Traslación a banda base",
+        "decimation": "Diezmado",
+        "numerator": "Numerador del filtro",
+        "denominator": "Denominador del filtro",
+        "average_windows": "Ventanas del promedio"
+      }
+    }
+  ]
+}

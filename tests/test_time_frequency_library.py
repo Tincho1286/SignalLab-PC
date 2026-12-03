@@ -166,7 +166,10 @@ class RealPanels(unittest.TestCase):
         from signallab_pc.desktop_help import FIGURES_ID,LIMITS_ID
         self.assertTrue({FIGURES_ID,LIMITS_ID}.issubset(s['article_id'] for s in panel.sections))
         self.assertTrue(all(len(s['title'])<=38 for s in panel.sections))
-        self.assertLess(panel.items.topLevelItemCount(),14)
+        from signallab_pc.library_titles import TOPICS
+        subjects = [panel.items.topLevelItem(index).text(0).split('  ')[0]
+                    for index in range(panel.items.topLevelItemCount())]
+        self.assertCountEqual(subjects, TOPICS)
         topics={s['original_title']:s['topic'] for s in panel.sections if s['content_kind']=='concept'}
         self.assertEqual(topics['Detección y estimación: dos preguntas distintas'],'Señales aleatorias');self.assertEqual(topics['Realizaciones, estacionariedad y ergodicidad'],'Señales aleatorias')
         self.assertEqual(topics['FIR, IIR y especificaciones de diseño'],'Filtros');self.assertEqual(topics['Energía, potencia y valor eficaz'],'Señales')

@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "category": "Ingeniería experimental",
+  "articles": [
+    {
+      "key": ["sdr_capture", 0],
+      "blocks": [
+        ["Qué podés hacer", "Recibí una señal I/Q desde un SDR compatible, probá el recorrido con un tono virtual o reproducí una grabación SigMF. Durante la recepción podés abrir la FFT, la PSD, el waterfall o las vistas de las muestras."],
+        ["Cómo preparar el cálculo", "Elegí la fuente y cómo querés terminar la recepción. En SDR virtual o en un equipo físico, indicá la frecuencia central y la tasa de muestreo en Hz. Para reproducir SigMF, tomá esos dos datos del archivo. Si vas a recibir hasta detener manualmente, elegí un archivo de destino y revisá el plazo máximo en las opciones avanzadas."],
+        ["Cómo interpretar la salida", "En banda base, el cero corresponde a la frecuencia central. El pico de la FFT da un desplazamiento respecto de ese centro. La PSD indica potencia por hertz y el ancho ocupado al 99 % encierra esa fracción de potencia, con 0,5 % en cada cola. Cuando guardás en el proyecto, cada segmento continuo aparece como una señal que podés enviar a otras herramientas."],
+        ["Qué tener en cuenta", "El visor puede saltar cuadros para seguir el ritmo de la captura. El informe separa esos cuadros de las pérdidas de muestras. Los dBFS requieren una escala completa conocida y los dBm requieren una calibración explícita. La sintonía, el filtrado o el diezmado de la vista no cambian las muestras del registro original."]
+      ]
+    }
+  ],
+  "guides": [
+    {
+      "key": ["sdr_capture", 0],
+      "flow": ["Fuente y reloj", "Recibir, medir y grabar", "Registro y visualización"],
+      "parameters": [
+        ["Fuente", "SDR virtual para un tono de prueba, SigMF para un registro existente o equipo físico detectado."],
+        ["Tasa y centro", "La tasa fija el intervalo entre muestras. El centro fija el origen de la banda visualizada en el eje de RF."],
+        ["Guardar en", "El proyecto guarda los segmentos de una captura breve. SigMF permite leer intervalos sin cargar toda la grabación en memoria."]
+      ],
+      "reading": "Compará el pico y la PSD con la separación de bins y las ventanas que entraron en el promedio."
+    }
+  ]
+}

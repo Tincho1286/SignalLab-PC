@@ -58,6 +58,7 @@ MENUS['RF y microondas']=[
     ('Líneas y adaptación','rf','line',None),
     ('Enlace, ruido y dispositivos','rf','link',None),
 ]
+MENUS['Ingeniería experimental']=[('Recepción SDR y grabación','sdr_capture',0,None)]
 MENUS['Filtros y sistemas'] += [('FIR por especificaciones','course_tools','fir',None),('IIR por especificaciones','course_tools','iir',None),('Convertir sistema analógico / digital','course_tools','convert',None),('Normalizar ganancia','course_tools','gain',None),('Fase mínima y fase lineal','course_tools','phase',None)]
 MENUS['Transformadas'] += [('Z inversa con región de convergencia','course_tools','inverse_z',None)]
 MENUS['Muestreo'] += [('Mapeo de frecuencias y período','course_tools','mapping',None)]

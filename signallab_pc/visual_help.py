@@ -163,7 +163,25 @@ def illustrated_diagrams(section):
         p.setPen(QPen(QColor(color),3));p.setBrush(Qt.BrushStyle.NoBrush);p.drawPath(path)
     spectral=kind in ('fourier','fourier_symbolic','dtft_symbolic') or (kind=='basic' and task in ('dft','idft')) or (kind=='course_tools' and task in ('fft','band','lines'))
     systems=kind in ('systems','system_analysis','state_space','interconnection','frequency_filter','filter_lab') or kind=='course_tools'
-    if kind=='transform_lab':
+    if kind=='sdr_capture':
+        title='Del espectro de banda base al eje de RF'
+        caption='Ambos ejes muestran los mismos bins. Sumá la frecuencia central efectiva para ubicar el pico en RF. El centro también se registra en SigMF.'
+        line(65,190,895,190,C['muted'])
+        line(65,294,895,294,C['muted'])
+        for x,color,relative,absolute in (
+                (110,blue,'−Fs/2','Fc − Fs/2'), (480,teal,'0','Fc'), (850,blue,'+Fs/2','Fc + Fs/2')):
+            line(x,177,x,199,color)
+            line(x,284,x,303,color)
+            text(x-37,199,120,38,relative,color,14)
+            text(x-37,309,145,38,absolute,color,14)
+        curve([(65,186),(230,183),(585,175),(625,168),(657,104),
+               (688,168),(735,179),(895,184)],amber)
+        line(657,116,657,284,amber,1)
+        text(686,102,222,50,'Pico de la FFT',amber,17)
+        text(70,36,830,45,'Banda base · desplazamiento respecto de Fc',blue,18)
+        text(70,248,520,41,'Eje de RF · frecuencia absoluta',teal,18)
+        text(70,365,820,42,'Fs es la tasa efectiva de muestreo. Fc es la frecuencia central efectiva.',ink,15)
+    elif kind=='transform_lab':
         z=task=='z';title='De una expresión a su transformada, y de vuelta';caption='La expresión y las condiciones forman el resultado. En Z, otra región de convergencia puede dar otra señal; Laplace se interpreta aquí de forma unilateral/causal.'
         for x,label,color in [(40,'x[n] y soporte' if z else 'x(t), t ≥ 0',teal),(535,'X(z) y ROC' if z else 'X(s) y condiciones',blue)]:
             p.setPen(QPen(QColor(color),2));p.setBrush(QColor(C['panel']));p.drawRoundedRect(QRectF(x,65,380,115),8,8);text(x+20,95,340,65,label,color,24)

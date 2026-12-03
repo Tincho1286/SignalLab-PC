@@ -1,6 +1,7 @@
 """Deterministic SDR simulation, replay and explicit bounded digital loopback."""
 
 from dataclasses import asdict, dataclass, replace
+from time import monotonic, sleep
 
 from .execution import ExecutionContext
 from .experimental_generation import GeneratorPlan, generate_blocks
@@ -9,8 +10,9 @@ from .model import Signal
 from .operation_provenance import settings_digest
 from .sdr_device import (
     ChannelCapabilities, ConfiguredSdr, DeviceCapabilities, DeviceDescriptor,
-    SdrError, SdrTelemetry, SettingRange, admit_configuration, check_timeout,
+    SdrConfiguration, SdrError, SdrTelemetry, SettingRange, admit_configuration, check_timeout,
 )
+from .sigmf_storage import SigmfRecording
 
 
 @dataclass(frozen=True, slots=True)
@@ -34,9 +36,12 @@ class VirtualSdr:
     descriptor = VIRTUAL_DESCRIPTOR
     capabilities = DeviceCapabilities((_VIRTUAL_CHANNEL,), (_VIRTUAL_CHANNEL,))
 
-    def __init__(self, source=None, *, faults=()):
-        if source is not None and not isinstance(source, (Signal, GeneratorPlan)):
+    def __init__(self, source=None, *, faults=(), playback='accelerated'):
+        if source is not None and not isinstance(source, (Signal, GeneratorPlan, SigmfRecording)):
             raise TypeError('El SDR virtual requiere un generador o un registro temporal de SignalLab.')
+        if playback not in ('accelerated', 'nominal'):
+            raise ValueError('Elegí reproducción acelerada o con el reloj nominal.')
+        self.playback = playback
         if not isinstance(faults, (list, tuple)) or len(faults)>4096 or any(not isinstance(fault, VirtualFault) for fault in faults):
             raise ValueError('Ingresá hasta 4096 eventos virtuales válidos.')
         self.source = source
@@ -65,14 +70,21 @@ class VirtualSdr:
 
     def configure(self, request):
         self._require_idle()
-        accepted = admit_configuration(request, self.capabilities.rx)
-        if isinstance(self.source, Signal):
-            sample = SampleBlock.from_signal(self.source, stop=1)
-            rate = sample.context.clock.sample_rate_hz
-            if accepted.sample_rate_hz != rate:
+        channels = self.capabilities.rx
+        if isinstance(self.source, (Signal, SigmfRecording)):
+            source_context = (SampleBlock.from_signal(self.source, stop=1).context if isinstance(self.source, Signal)
+                              else self.source.index.captures[0].context)
+            if not isinstance(request, SdrConfiguration):
+                raise TypeError('Se requiere una configuración SDR.')
+            rate = source_context.clock.sample_rate_hz
+            if request.sample_rate_hz != rate:
                 raise SdrError('configuration', 'La reproducción conserva la tasa del registro. Remuestreá antes de cambiarla.')
-            if sample.context.center_hz is not None and sample.context.center_hz != accepted.center_hz:
+            if source_context.center_hz is not None and source_context.center_hz != request.center_hz:
                 raise SdrError('configuration', 'La reproducción conserva la frecuencia central registrada.')
+            center = request.center_hz
+            channels = (replace(channels[0], rate_hz=(SettingRange(rate, rate),),
+                                frequency_hz=(SettingRange(center, center),)),)
+        accepted = admit_configuration(request, channels)
         effective = replace(accepted, antenna=accepted.antenna or 'simulated',
                             gain_db=accepted.gain_db if accepted.gain_db is not None else 0.)
         self.configuration = ConfiguredSdr(request, accepted, effective)
@@ -86,6 +98,8 @@ class VirtualSdr:
         if isinstance(source, Signal):
             return (SampleBlock.from_signal(source, start=start, stop=min(start+settings.buffer_samples, len(source.values)))
                     for start in range(0, len(source.values), settings.buffer_samples))
+        if isinstance(source, SigmfRecording):
+            return source.iter_blocks(block_size=settings.buffer_samples, execution=ctx)
         plan = GeneratorPlan('tone', settings.sample_rate_hz, 65536, frequency_hz=settings.sample_rate_hz/8,
                              center_hz=settings.center_hz, amplitude=.5)
         return generate_blocks(plan, settings.buffer_samples, execution=ctx)
@@ -103,6 +117,9 @@ class VirtualSdr:
         self._base_context = None
         self._context = None
         self._observed = False
+        self._pending = None
+        self._start_wall = monotonic()
+        self._played = 0
         self._restart = self._started
         self._started = True
         self._telemetry = replace(self.telemetry, state='receiving')
@@ -144,7 +161,8 @@ class VirtualSdr:
                       'source_context_sha256': settings_digest(original.document()), 'source_device': original.device,
                       'generator': original.configuration.get('generator')}
         self._base_context = original
-        self._context = replace(original, clock=clock, center_hz=original.center_hz if isinstance(self.source, Signal) else settings.center_hz,
+        recorded = isinstance(self.source, (Signal, SigmfRecording)) or self._loopback is not None
+        self._context = replace(original, clock=clock, center_hz=original.center_hz if recorded else settings.center_hz,
                                 device=self.descriptor.identity, gain_db=settings.gain_db,
                                 index_basis='observed' if self._observed else original.index_basis,
                                 configuration_json=_json_document(provenance))
@@ -155,12 +173,17 @@ class VirtualSdr:
             raise SdrError('state', 'Iniciá RX antes de leer muestras.')
         ctx = execution or ExecutionContext()
         ctx.checkpoint()
-        self._read_number += 1
-        lost = self._record_fault(self.faults.get(self._read_number))
-        raw = next(self._iterator, None)
-        if raw is None:
-            self.stop_rx()
-            return None
+        if self._pending is None:
+            self._read_number += 1
+            lost = self._record_fault(self.faults.get(self._read_number))
+            raw = next(self._iterator, None)
+            if raw is None:
+                self.stop_rx()
+                return None
+            self._pending = (raw, lost)
+        raw, lost = self._pending
+        skipped = (lost or 0) + (raw.lost_before or 0)
+        self._pace(skipped, timeout_ms, ctx)
         if self._observed:
             # Unknown loss starts an observed index grid. A later known drop
             # retains its explicit count in that grid.
@@ -168,19 +191,39 @@ class VirtualSdr:
         else:
             index = raw.first_index
         initial = self._context is None
-        if initial or self._restart or self._base_context != raw.context:
+        context_changed = not initial and self._base_context != raw.context
+        if initial or self._restart or context_changed:
             self._make_context(raw, index)
-        kind = 'restart' if self._restart else 'gap' if lost else raw.discontinuity
-        gap = lost if lost != 0 else raw.lost_before
+        kind = 'restart' if self._restart or context_changed else 'gap' if lost else raw.discontinuity
+        gap = None if lost is None or raw.lost_before is None else skipped
         settings = self.configuration.effective
         gain = 10**(settings.gain_db/20)
         values = raw.values if gain == 1. else raw.values*gain
         result = SampleBlock(values, index, self._context, kind, gap)
         ctx.checkpoint()
+        self._pending = None
         self._restart = False
+        self._played += len(result.values) + skipped
         self._next_index = result.next_index
-        self._telemetry = replace(self.telemetry, samples=self.telemetry.samples+len(result.values))
+        self._telemetry = replace(self.telemetry, samples=self.telemetry.samples+len(result.values),
+                                  known_lost_samples=self.telemetry.known_lost_samples+(raw.lost_before or 0),
+                                  unknown_loss_events=self.telemetry.unknown_loss_events+int(raw.lost_before is None))
         return result
+
+    def _pace(self, skipped, timeout_ms, ctx):
+        if self.playback == 'accelerated':
+            return
+        due = self._start_wall + (self._played+skipped)/self.configuration.effective.sample_rate_hz
+        deadline = monotonic()+timeout_ms/1000
+        while True:
+            ctx.checkpoint()
+            now = monotonic()
+            if now >= due:
+                return
+            if now >= deadline:
+                self._telemetry = replace(self.telemetry, timeouts=self.telemetry.timeouts+1)
+                raise TimeoutError('La próxima muestra aún no llega en el reloj nominal de reproducción.')
+            sleep(min(.025, due-now, deadline-now))
 
     def stop_rx(self):
         if self.telemetry.state != 'receiving':
@@ -188,6 +231,7 @@ class VirtualSdr:
         if self._iterator is not None and hasattr(self._iterator, 'close'):
             self._iterator.close()
         self._iterator = None
+        self._pending = None
         self._telemetry = replace(self.telemetry, state='idle')
 
     def close(self):

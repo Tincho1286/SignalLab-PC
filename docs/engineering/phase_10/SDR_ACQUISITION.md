@@ -1,0 +1,35 @@
+# Recepción SDR y grabación
+
+En **Ingeniería experimental → Recepción SDR y grabación** se puede usar un tono virtual, reproducir SigMF o seleccionar un equipo físico detectado. La reproducción SigMF conserva la frecuencia central y el reloj del registro. El tono de prueba está a Fs/8 respecto del centro y tiene amplitud 0,5. Ambas fuentes pueden reproducirse al ritmo nominal o tan rápido como permita el procesamiento.
+
+La captura termina al alcanzar las muestras solicitadas, al vencer su plazo, al finalizar la fuente o al pulsar **Detener y guardar**. La duración se convierte a muestras con la tasa efectiva. El proyecto guarda cada tramo continuo como una señal con su reloj y procedencia. Para una captura prolongada, elegí un archivo SigMF. Después de grabarlo, podés recuperar un intervalo mediante su referencia verificada. Ese intervalo queda ligado a la grabación en el proyecto.
+
+## Visor y mediciones
+
+**Abrir gráfico** abre el monitor en una ventana separada con las herramientas científicas transversales. Las opciones de la figura cambian entre FFT, PSD, waterfall, componentes I/Q temporales y constelación. El eje de RF suma la frecuencia central efectiva al desplazamiento de banda base. El visor conserva los niveles originales que lee el cursor del waterfall, incluso cuando el rango de colores los comprime.
+
+- La FFT muestra amplitud lineal, dB relativos al pico o dBFS si la fuente declara una escala completa.
+- La PSD se expresa en unidades de amplitud al cuadrado por Hz. Podés promediar todas las ventanas de un segmento continuo o indicar cuántas ventanas recientes incluir.
+- La potencia digital se obtiene integrando la PSD por bins. El ancho ocupado al 99 % incluye los bins entre los percentiles 0,5 y 99,5 de esa distribución y su resolución está limitada por Δf.
+- La potencia en dBm requiere una referencia de vatios por unidad de amplitud al cuadrado. Las muestras de un equipo sin calibración se mantienen en unidades digitales.
+- La vista admite filtrado digital causal o traslado a banda base con diezmado antialias. El archivo o registro del proyecto conserva las muestras sin ese procesamiento.
+
+## Recursos y recuperación
+
+El adaptador de fuente se lee en un hilo receptor. Otro hilo verifica continuidad, procesa las ventanas y graba. La interfaz consume solo el último cuadro disponible y permite hasta 60 actualizaciones visuales por segundo. Los cuadros descartados por el monitor, los desbordamientos del dispositivo y las pérdidas de muestras aparecen por separado. El monitor reinicia el análisis incremental en cada discontinuidad.
+
+El búfer predeterminado admite ocho bloques de hasta 32 MiB en conjunto. Para el waterfall y el promedio reciente se admiten hasta 2.097.152 celdas retenidas, con un máximo de 1.024 ventanas. El proyecto recibe hasta 4.194.304 muestras en memoria por adquisición. Si una duración supera ese límite con el reloj efectivo, la recepción solicita usar SigMF. La grabación admite hasta 64 GiB de muestras y comprueba el espacio para la etapa temporal y el archivo final. La reserva de memoria de la aplicación es una estimación de admisión compartida.
+
+La detención manual confirma explícitamente el tramo recibido. Un fallo o una cancelación antes de la confirmación conserva cualquier archivo anterior y retira los datos temporales de la sesión. La salida SigMF contiene la causa de finalización y el estado del objetivo de muestras. La previsualización de bandas funciona con la última FFT completa y distingue registros demasiado cortos para la ventana elegida.
+
+La captura disparada con pretrigger queda pendiente de un contrato de origen y latencia que pueda validarse con el transporte real. La calificación física y la integración de controladores opcionales en los paquetes se registran en WP-05 y WP-10. La lectura nativa depende de que el driver respete sus plazos de respuesta. La sesión declara un error ante un driver sin respuesta y queda pendiente su aislamiento para interrumpir también las llamadas nativas que se bloqueen.
+
+## Recorrido reproducible
+
+```text
+python -m signallab_pc experiment capture --rate 8192 --center-hz 433e6 --samples 65573 --output recepcion.sigmf
+python -m signallab_pc experiment capture --replay recepcion.sigmf --samples 257 --output recuperada.slproj
+python -m unittest discover -s tests -p "test_sdr_*.py" -v
+```
+
+En Windows, las 23 pruebas dirigidas cubrieron el adaptador simulado, plazos y discontinuidades, DDC con conservación del registro, PSD e integración respecto de un oráculo tonal, grabación y recuperación. Dos pruebas de escritorio abrieron la figura desde la cabecera estándar, comprobaron las cinco vistas y rechazaron una grabación que cambió después de guardarse. El recorrido CLI confirmó 65.573 muestras en SigMF, contrastó su reproducción con una exponencial compleja independiente y comprobó una copia en formato real.

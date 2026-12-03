@@ -750,6 +750,9 @@ class ToolPage(QWidget):
         if kind=='rf':
             from .rf_panel import RFPanel
             self.panel=RFPanel(window,index);root.addWidget(self.panel);return
+        if kind=='sdr_capture':
+            from .sdr_panel import SdrPanel
+            self.panel=SdrPanel(window);root.addWidget(self.panel);return
         if kind=='systems' and index==9:
             from .temporal_panel import TemporalPanel
             self.panel=TemporalPanel(window);root.addWidget(self.panel);return

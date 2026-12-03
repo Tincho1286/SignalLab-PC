@@ -61,6 +61,8 @@ La hoja de ruta de Engineering organiza la ampliación de laboratorios y las mej
 
 La Fase 09 y su consolidación de escritorio (09B) están cerradas e integradas en `main`. La entrega 2.7.4 permanece en Preview. [Expediente de integración](docs/engineering/phase_09/PHASE_09_INTEGRATION.md)
 
+En `develop`, la Fase 10 incorpora ingeniería experimental. El banco de recepción SDR permite medir una señal virtual, grabar en SigMF y reutilizar intervalos registrados. La misma infraestructura mantiene el reloj y la procedencia durante el procesamiento por bloques. [Expediente de Fase 10](docs/engineering/phase_10/README.md) · [Recepción y grabación](docs/engineering/phase_10/SDR_ACQUISITION.md)
+
 El laboratorio estadístico de la Preview ofrece generación, inferencia y experimentos reproducibles desde el escritorio, Python y la consola. El expediente incluye ejemplos de generación, ajuste y análisis de señales de canal. [Fase 05](docs/engineering/phase_05/README.md)
 
 El laboratorio RF de la Preview reúne redes multipuerto, líneas, adaptación, enlace y ruido. Los mismos modelos usan Touchstone y se pueden analizar desde el escritorio, Python o la consola. [Laboratorio RF](docs/engineering/phase_06/README.md) · [Ejemplos de cálculo](docs/engineering/phase_06/RF_API_EXAMPLES.md)

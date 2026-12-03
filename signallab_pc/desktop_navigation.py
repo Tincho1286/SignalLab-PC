@@ -10,7 +10,7 @@ from .tool_catalog import AREAS
 SHORT_NAMES = {
     'signals': 'Señales', 'systems': 'Sistemas', 'filters': 'Filtros',
     'spectra': 'Fourier', 'sampling': 'Muestreo', 'transforms': 'Transformadas', 'numerical': 'Numérico',
-    'random': 'Aleatorias', 'communications': 'Comunic.', 'rf': 'RF',
+    'random': 'Aleatorias', 'communications': 'Comunic.', 'rf': 'RF', 'experimental': 'SDR',
 }
 
 

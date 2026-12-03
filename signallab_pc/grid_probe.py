@@ -70,4 +70,7 @@ def grid_trace(axis,artist):
         values=values.reshape(shape);revision=(id(artist.get_array()),id(coordinates))
     for edges in (xedges,yedges):
         if not np.isfinite(edges).all() or not (np.all(edges[1:]>edges[:-1]) or np.all(edges[1:]<edges[:-1])):return None
+    scientific = getattr(artist, '_signallab_scientific_grid', None)
+    if scientific is not None and np.shape(scientific) == values.shape:
+        values = scientific
     return GridTrace(axis,artist,xedges,yedges,values,revision)

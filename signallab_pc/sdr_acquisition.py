@@ -1,0 +1,413 @@
+"""Bounded SDR reception, background capture and frequency-domain display snapshots."""
+
+from collections import deque
+from contextlib import ExitStack, nullcontext
+from dataclasses import dataclass, replace
+import math
+from threading import Event, Lock, Thread
+from time import monotonic
+
+import numpy as np
+
+from .execution import ExecutionContext
+from .experimental_dsp import ConversionPlan, StreamingFilter, convert_frequency
+from .experimental_signal import ExperimentalContext, SampleBlock, _finite
+from .experimental_stream import BoundedBlockQueue, StreamContinuity
+from .experimental_stream_analysis import StreamingSpectrumPlan, process_spectrum
+from .iq_encoding import IQEncoding
+from .model import Signal
+from .resources import ResourceLimitError
+from .sdr_device import SdrError, check_timeout
+from .sigmf_metadata import MAX_SEGMENTS
+from .sigmf_storage import DEFAULT_MAX_BYTES, SigmfWriter
+
+
+MAX_MEMORY_SAMPLES = 4_194_304
+MAX_WATERFALL_CELLS = 2_097_152
+
+
+@dataclass(frozen=True, slots=True)
+class AcquisitionOptions:
+    samples: int | None = None
+    duration_s: float | None = None
+    maximum_wall_s: float = 10.
+    timeout_ms: int = 100
+    queue_blocks: int = 8
+    queue_bytes: int = 32*1024**2
+    data_bytes: int = DEFAULT_MAX_BYTES
+
+    def __post_init__(self):
+        if self.samples is not None and (type(self.samples) is not int or not 1 <= self.samples <= 2**40):
+            raise ValueError('La captura requiere una cantidad de muestras válida.')
+        if self.duration_s is not None:
+            object.__setattr__(self, 'duration_s', _finite(self.duration_s, 'Duración de adquisición', positive=True))
+        maximum = _finite(self.maximum_wall_s, 'Plazo máximo de adquisición', positive=True)
+        if maximum > 86_400:
+            raise ValueError('El tiempo máximo de adquisición es 24 horas.')
+        object.__setattr__(self, 'maximum_wall_s', maximum)
+        check_timeout(self.timeout_ms)
+        if type(self.data_bytes) is not int or not 1 <= self.data_bytes <= DEFAULT_MAX_BYTES:
+            raise ValueError('El límite de grabación debe estar entre 1 byte y 64 GiB.')
+
+    def sample_target(self, rate):
+        if self.duration_s is None:
+            return self.samples
+        count = self.duration_s*rate
+        if not math.isfinite(count) or count > 2**40:
+            raise ResourceLimitError('La duración solicitada supera la cantidad máxima de muestras.')
+        count = max(1, math.ceil(count))
+        return min(self.samples, count) if self.samples is not None else count
+
+
+def virtual_tone_source(request, options, *, playback='accelerated'):
+    """Give both frontends the same virtual source and respect the capture length."""
+    from .experimental_generation import GeneratorPlan
+    from .sdr_virtual import VirtualSdr
+
+    rate = request.sample_rate_hz
+    count = options.sample_target(rate)
+    if count is None:
+        count = options.maximum_wall_s*rate
+        if not math.isfinite(count) or count > 2**40:
+            raise ResourceLimitError('El período solicitado excede los límites de generación virtual.')
+        count = max(1, math.ceil(count))
+    return VirtualSdr(GeneratorPlan('tone', rate, count, amplitude=.5, frequency_hz=rate/8,
+                                    center_hz=request.center_hz), playback=playback)
+
+
+@dataclass(frozen=True, slots=True)
+class DisplayOptions:
+    spectrum: StreamingSpectrumPlan
+    frames_per_second: float = 15.
+    waterfall_rows: int = 64
+    temporal_samples: int = 2048
+    processor: StreamingFilter | ConversionPlan | None = None
+    average_windows: int | None = None
+
+    def __post_init__(self):
+        if not isinstance(self.spectrum, StreamingSpectrumPlan):
+            raise TypeError('Se requiere el plan FFT del visor.')
+        fps = _finite(self.frames_per_second, 'Frecuencia de dibujo', positive=True)
+        if self.average_windows is not None and (type(self.average_windows) is not int or not 1 <= self.average_windows <= 1024):
+            raise ValueError('Indicá hasta 1024 ventanas para el promedio reciente.')
+        if fps > 60 or type(self.waterfall_rows) is not int or not 1 <= self.waterfall_rows <= 1024 or (
+                self.spectrum.nfft*self.retained_rows > MAX_WATERFALL_CELLS):
+            raise ValueError('Reducí la frecuencia de dibujo, las filas del waterfall o las ventanas del promedio.')
+        if type(self.temporal_samples) is not int or not 1 <= self.temporal_samples <= 8192:
+            raise ValueError('El visor temporal admite hasta 8192 muestras.')
+        if self.processor is not None and not isinstance(self.processor, (StreamingFilter, ConversionPlan)):
+            raise TypeError('El visor admite filtrado causal o conversión digital de frecuencia.')
+
+    @property
+    def retained_rows(self):
+        return max(self.waterfall_rows, self.average_windows or 0)
+
+
+@dataclass(frozen=True, slots=True)
+class DisplayFrame:
+    block_index: int
+    values: np.ndarray
+    context: ExperimentalContext
+    frequencies_hz: np.ndarray
+    fft: np.ndarray
+    mean_psd: np.ndarray
+    waterfall: np.ndarray
+    waterfall_indices: tuple[int, ...]
+    measurements: dict
+
+
+class DisplayMailbox:
+    """One latest frame. Render-rate skips are tracked separately from RX losses."""
+    def __init__(self):
+        self._lock = Lock()
+        self._pending = None
+        self._replaced = 0
+        self._status = None
+
+    def publish(self, frame):
+        with self._lock:
+            self._replaced += int(self._pending is not None)
+            self._pending = frame
+
+    def take(self):
+        with self._lock:
+            value, self._pending = self._pending, None
+            return value
+
+    def update_status(self, telemetry, continuity, queue):
+        with self._lock:
+            self._status = telemetry, continuity, queue
+
+    @property
+    def status(self):
+        with self._lock:
+            return self._status
+
+    @property
+    def replaced(self):
+        with self._lock:
+            return self._replaced
+
+
+class _LiveAnalyzer:
+    def __init__(self, options, mailbox, ctx):
+        self.options = options
+        self.mailbox = mailbox
+        self.ctx = ctx
+        self.state = None
+        self.dsp_state = None
+        self.rows = deque(maxlen=options.retained_rows)
+        self.last_published = -math.inf
+        self.frequency = np.empty(0)
+        self.fft = np.empty(0, dtype=complex)
+        self.block = None
+
+    def analyze(self, block):
+        if block.discontinuity != 'continuous':
+            self.state = self.dsp_state = None
+            self.rows.clear()
+            self.frequency = np.empty(0)
+            self.fft = np.empty(0, dtype=complex)
+        processor = self.options.processor
+        if isinstance(processor, StreamingFilter):
+            block, self.dsp_state = processor.process(block, self.dsp_state, execution=self.ctx)
+        elif isinstance(processor, ConversionPlan):
+            block, self.dsp_state = convert_frequency(processor, block, self.dsp_state, execution=self.ctx)
+            if block is None:
+                return
+        spectrum = self.options.spectrum
+        # A block produced by a higher-rate DUC can be much larger than the
+        # optimum for a high-overlap FFT. Keep each call below its cell budget.
+        from .experimental_stream_analysis import MAX_FRAME_CELLS
+        budget_frames = MAX_FRAME_CELLS//spectrum.nfft
+        size = max(1, budget_frames*spectrum.hop)
+        for start in range(0, len(block.values), size):
+            piece = block if not start and len(block.values) <= size else SampleBlock(
+                block.values[start:start+size], block.first_index+start, block.context,
+                block.discontinuity if not start else 'continuous', block.lost_before if not start else 0)
+            batch, self.state = process_spectrum(spectrum, piece, self.state, execution=self.ctx)
+            for index, density in zip(batch.frame_starts, batch.densities):
+                self.rows.append((index, density.copy()))
+            if batch.frame_starts:
+                self.frequency = batch.frequencies_hz
+                self.fft = batch.coefficients[-1].copy()
+        self.block = block
+        self.publish()
+
+    def publish(self, *, final=False):
+        if self.block is None:
+            return
+        now = monotonic()
+        if not final and now-self.last_published < 1/self.options.frames_per_second:
+            return
+        block = self.block
+        length = min(len(block.values), self.options.temporal_samples)
+        measurement = {}
+        rows = tuple(self.rows)
+        waterfall_rows = rows[-self.options.waterfall_rows:]
+        mean = np.empty(0)
+        if self.fft.size:
+            average_count = min(self.state.frame_count, self.options.average_windows or self.state.frame_count)
+            if self.options.average_windows is None:
+                mean = self.state.mean_density.copy()
+            else:
+                mean = np.zeros_like(self.state.mean_density)
+                for index, (_, frame_density) in enumerate(rows[-average_count:], 1):
+                    mean += (frame_density-mean)/index
+            peak = int(np.argmax(np.abs(self.fft)))
+            offset = float(self.frequency[peak])
+            bandwidth = block.context.clock.sample_rate_hz/self.options.spectrum.nfft
+            peak_density = float(np.max(mean))
+            power = 0.
+            log_power = None
+            measurement = {'peak_offset_hz': offset, 'fft_bin_spacing_hz': bandwidth, 'average_windows': average_count}
+            if peak_density:
+                cumulative = np.cumsum(mean/peak_density)
+                log_power = math.log(float(cumulative[-1])) + math.log(peak_density) + math.log(bandwidth)
+                power = math.exp(log_power) if log_power <= math.log(np.finfo(float).max) else None
+                first, last = np.searchsorted(cumulative, cumulative[-1]*np.array([.005, .995]))
+                measurement['occupied_bandwidth_99_hz'] = (int(last)-int(first)+1)*bandwidth
+            measurement['digital_power'] = power
+            if block.context.center_hz is not None:
+                rf_peak = block.context.center_hz+offset
+                if math.isfinite(rf_peak):
+                    measurement['peak_rf_hz'] = rf_peak
+            if log_power is not None and block.context.full_scale is not None:
+                measurement['digital_power_dbfs'] = 10*log_power/math.log(10)-20*math.log10(block.context.full_scale)
+            if log_power is not None and block.context.calibrated_watts_per_unit2 is not None:
+                measurement['power_dbm'] = 30+10*(log_power/math.log(10)+math.log10(block.context.calibrated_watts_per_unit2))
+        waterfall = np.stack(tuple(row[1] for row in waterfall_rows)) if waterfall_rows else np.empty((0, len(self.frequency)))
+        self.mailbox.publish(DisplayFrame(block.next_index-length, block.values[-length:].copy(), block.context,
+                                          self.frequency.copy(), self.fft.copy(), mean,
+                                          waterfall, tuple(row[0] for row in waterfall_rows), measurement))
+        self.last_published = now
+
+
+@dataclass(frozen=True, slots=True)
+class AcquisitionResult:
+    configuration: object
+    telemetry: object
+    continuity: object
+    queue: object
+    finish_reason: str
+    requested_samples: int | None
+    elapsed_s: float
+    display_replacements: int
+    records: tuple
+    reference: dict | None
+
+
+def _run_receiver(device, request, options, queue, stop, ctx, outcome, memory_limit):
+    began = monotonic()
+    count = 0
+    opened = False
+    try:
+        ctx.checkpoint()
+        device.open()
+        opened = True
+        config = device.configure(request)
+        outcome['configuration'] = config
+        target = options.sample_target(config.effective.sample_rate_hz)
+        outcome['target'] = target
+        if memory_limit is not None and target > memory_limit:
+            raise ResourceLimitError('La adquisición supera 4.194.304 muestras. Elegí grabación en SigMF.')
+        device.start_rx(execution=ctx)
+        while not stop.is_set():
+            ctx.checkpoint()
+            remaining_s = options.maximum_wall_s-(monotonic()-began)
+            if remaining_s <= 0:
+                outcome['reason'] = 'wall_limit'
+                break
+            try:
+                timeout = max(1, min(options.timeout_ms, math.ceil(1000*remaining_s)))
+                block = device.read(timeout_ms=timeout, execution=ctx)
+            except TimeoutError:
+                continue
+            except SdrError as error:
+                if error.code == 'overrun':
+                    continue
+                raise
+            if block is None:
+                outcome['reason'] = 'source_end'
+                break
+            if stop.is_set():
+                break
+            if target is not None and len(block.values)>target-count:
+                block = SampleBlock(block.values[:target-count], block.first_index, block.context, block.discontinuity, block.lost_before)
+            queue.put(block, context=ctx)
+            count += len(block.values)
+            if target is not None and count == target:
+                outcome['reason'] = 'sample_limit'
+                break
+        outcome.setdefault('reason', 'user_stop')
+    except Exception as error:
+        outcome['error'] = error
+    finally:
+        if opened:
+            try:
+                device.close()
+            except Exception as error:
+                outcome.setdefault('error', error)
+        outcome['telemetry'] = device.telemetry
+        outcome['elapsed_s'] = monotonic()-began
+        queue.close()
+
+
+def _receive(queue, stop, options, ctx):
+    deadline = monotonic()+options.maximum_wall_s+options.timeout_ms/1000+2.
+    stopped = None
+    while True:
+        try:
+            block = queue.get(context=ctx, timeout=.1)
+        except TimeoutError:
+            ctx.checkpoint()
+            now = monotonic()
+            if stop.is_set() and stopped is None:
+                stopped = now
+            if now >= deadline or stopped is not None and now-stopped >= 2.:
+                raise SdrError('unresponsive_driver', 'El driver excedió su plazo de lectura o de cierre.')
+            continue
+        if block is None:
+            return
+        yield block
+
+
+def acquire(device, request, options: AcquisitionOptions, *, path=None, encoding=None, display=None,
+            mailbox=None, stop=None, execution=None):
+    """Consume a device via bounded transport. Return or publish only complete records."""
+    if not isinstance(options, AcquisitionOptions):
+        raise TypeError('Se requieren los límites de adquisición.')
+    if display is not None and not isinstance(display, DisplayOptions):
+        raise TypeError('Se requiere la configuración del visor.')
+    if mailbox is not None and not isinstance(mailbox, DisplayMailbox):
+        raise TypeError('Se requiere un buzón de cuadros de visualización.')
+    if path is not None and not isinstance(encoding, IQEncoding):
+        raise TypeError('Elegí una codificación IQ para la grabación.')
+    memory_limit = MAX_MEMORY_SAMPLES if path is None else None
+    if memory_limit is not None and options.duration_s is None and (
+            options.samples is None or options.samples > memory_limit):
+        raise ResourceLimitError('Para captura en memoria indicá una duración o hasta 4.194.304 muestras.')
+    ctx = execution or ExecutionContext()
+    stop = stop or Event()
+    box = mailbox if mailbox is not None else DisplayMailbox()
+    analyzer = _LiveAnalyzer(display, box, ctx) if display is not None else None
+    queue = BoundedBlockQueue(max_blocks=options.queue_blocks, max_bytes=options.queue_bytes)
+    tracker = StreamContinuity()
+    sink = SigmfWriter(path, encoding, max_bytes=options.data_bytes, execution=ctx) if path is not None else nullcontext()
+    outcome = {}
+    worker = Thread(target=_run_receiver, args=(device, request, options, queue, stop, ctx, outcome, memory_limit),
+                    name='SignalLab SDR RX', daemon=True)
+    retained = 0 if display is None else display.retained_rows*display.spectrum.nfft*24
+    reserved = options.queue_bytes + retained
+    with ctx.reserve(reserved), sink as writer, ExitStack() as memory:
+        capture = None
+        worker.start()
+        segments = []
+        written = 0
+        try:
+            for block in _receive(queue, stop, options, ctx):
+                tracker.accept(block)
+                box.update_status(device.telemetry, tracker.progress, queue.progress)
+                if writer is not None:
+                    writer.write(block)
+                else:
+                    if capture is None:
+                        target = outcome['target']
+                        ctx.require(reserved+target*48)
+                        memory.enter_context(ctx.reserve(target*48))
+                        capture = np.empty(target, dtype=np.complex128)
+                    if not segments or block.discontinuity != 'continuous':
+                        if len(segments) >= MAX_SEGMENTS:
+                            raise ResourceLimitError('La captura en memoria alcanzó el límite de segmentos.')
+                        segments.append((written, block.first_index, block.context, block.discontinuity, block.lost_before))
+                    capture[written:written+len(block.values)] = block.values
+                    written += len(block.values)
+                if analyzer is not None:
+                    analyzer.analyze(block)
+        except BaseException:
+            stop.set()
+            queue.close()
+            worker.join(2.)
+            raise
+        worker.join()
+        if 'error' in outcome:
+            raise outcome['error']
+        if not tracker.received_samples:
+            raise ValueError('La adquisición no produjo muestras.')
+        if analyzer is not None:
+            analyzer.publish(final=True)
+        finish = outcome['reason']
+        target = outcome.get('target')
+        extras = {'signallab:capture_finish': finish, 'signallab:requested_samples': target,
+                  'signallab:target_reached': target is None or tracker.received_samples == target}
+        reference = writer.finish(global_metadata=extras) if writer is not None else None
+        records = []
+        for number, (offset, index, context, discontinuity, lost) in enumerate(segments):
+            ctx.checkpoint()
+            end = segments[number+1][0] if number+1 < len(segments) else written
+            context.clock.validate(index, end-offset)
+            metadata = context.signal_metadata(index, discontinuity, lost)
+            metadata.update(capture_finish=finish, capture_requested_samples=target, capture_target_reached=extras['signallab:target_reached'])
+            records.append(Signal(capture[offset:end], index, name=f'RX · segmento {number+1}', metadata=metadata))
+    return AcquisitionResult(outcome['configuration'], outcome['telemetry'], tracker.progress, queue.progress,
+                             finish, target, outcome['elapsed_s'], box.replaced, tuple(records), reference)

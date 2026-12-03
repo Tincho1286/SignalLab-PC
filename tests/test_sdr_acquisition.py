@@ -1,0 +1,191 @@
+"""Capture lifecycle, bounded previews, replay and destination recovery."""
+
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from threading import Event
+import unittest
+from unittest.mock import patch
+
+import numpy as np
+
+from signallab_pc.execution import ExecutionContext
+from signallab_pc.experimental_dsp import ConversionPlan
+from signallab_pc.experimental_generation import GeneratorPlan
+from signallab_pc.experimental_stream_analysis import StreamingSpectrumPlan
+from signallab_pc.iq_encoding import IQEncoding
+from signallab_pc.jobs import OperationCancelled
+from signallab_pc.model import Signal
+from signallab_pc.multirate_stream import PolyphasePlan
+from signallab_pc.resources import ResourceLimitError
+from signallab_pc.sdr_acquisition import AcquisitionOptions, DisplayMailbox, DisplayOptions, acquire
+from signallab_pc.sdr_device import SdrConfiguration, SdrError
+from signallab_pc.sdr_virtual import VirtualFault, VirtualSdr
+from signallab_pc.sigmf_storage import open_sigmf
+
+
+class AcquisitionTests(unittest.TestCase):
+    def setUp(self):
+        self.plan = GeneratorPlan('tone', 8192., 1024, amplitude=.5, frequency_hz=1024, center_hz=433e6, first_index=-16)
+        self.config = SdrConfiguration(433e6, 8192., buffer_samples=128)
+
+    def test_capture_duration_and_mailbox_conserve_rate_and_detect_baseband_peak(self):
+        device = VirtualSdr(self.plan)
+        mailbox = DisplayMailbox()
+        shown = DisplayOptions(StreamingSpectrumPlan(64, 32, 64, window='boxcar'), waterfall_rows=4, temporal_samples=12)
+        output = acquire(device, self.config, AcquisitionOptions(duration_s=.0625), display=shown, mailbox=mailbox)
+        self.assertEqual(output.requested_samples, 512)
+        self.assertEqual(output.finish_reason, 'sample_limit')
+        self.assertEqual(output.continuity.received_samples, 512)
+        self.assertEqual(output.telemetry.state, 'closed')
+        self.assertEqual(output.queue.queued_blocks, 0)
+        self.assertLessEqual(output.queue.peak_bytes, 32*1024**2)
+        record, = output.records
+        np.testing.assert_allclose(record.values, .5*np.exp(2j*np.pi*np.arange(512)/8), atol=5e-14)
+        self.assertEqual(record.origin, -16)
+        self.assertEqual(record.metadata['sample_rate_hz'], 8192.)
+        self.assertTrue(record.metadata['capture_target_reached'])
+        frame = mailbox.take()
+        self.assertEqual(frame.block_index, -16+512-12)
+        self.assertEqual(frame.waterfall.shape, (4, 64))
+        self.assertEqual(len(frame.waterfall_indices), 4)
+        self.assertEqual(frame.measurements['peak_offset_hz'], 1024)
+        self.assertEqual(frame.measurements['peak_rf_hz'], 433e6+1024)
+        self.assertAlmostEqual(frame.measurements['digital_power'], .25)
+        self.assertEqual(frame.measurements['occupied_bandwidth_99_hz'], 8192/64)
+        self.assertNotIn('power_dbm', frame.measurements)
+        self.assertIsNone(mailbox.take())
+        self.assertGreaterEqual(output.display_replacements, 1)
+
+    def test_recent_power_uses_only_the_configured_windows(self):
+        n = np.arange(64)
+        samples = np.concatenate([a*np.exp(2j*np.pi*n/8) for a in (.125,.25,.5,1.)])
+        source = Signal(samples, -64, metadata={'sample_rate_hz':8192., 'center_frequency_hz':433e6})
+        mailbox = DisplayMailbox()
+        shown = DisplayOptions(StreamingSpectrumPlan(64, 0, 64, window='boxcar'),
+                               waterfall_rows=1, average_windows=2)
+        acquire(VirtualSdr(source), self.config, AcquisitionOptions(samples=256), display=shown, mailbox=mailbox)
+        frame = mailbox.take()
+        self.assertEqual(frame.measurements['average_windows'], 2)
+        self.assertAlmostEqual(frame.measurements['digital_power'], (.5**2+1.)/2)
+        self.assertEqual(frame.waterfall.shape, (1,64))
+
+    def test_replay_uses_recorded_clock_even_outside_synthetic_tuner_range(self):
+        source = Signal([1., 2., 3.], -3, metadata={'sample_rate_hz':.5, 'time_start_s':4.,
+                                                   'center_frequency_hz':-12.})
+        output = acquire(VirtualSdr(source), SdrConfiguration(-12.,.5), AcquisitionOptions(samples=4))
+        record, = output.records
+        self.assertEqual(output.finish_reason, 'source_end')
+        np.testing.assert_array_equal(record.values, source.values)
+        self.assertEqual(record.metadata['time_start_s'], 4.)
+        self.assertEqual(record.metadata['sample_rate_hz'], .5)
+        self.assertEqual(record.metadata['center_frequency_hz'], -12.)
+
+    def test_ddc_visually_changes_clock_without_rewriting_raw_capture(self):
+        mailbox = DisplayMailbox()
+        plan = ConversionPlan('ddc', 1024., PolyphasePlan(1, 2, [.5, .5]))
+        shown = DisplayOptions(StreamingSpectrumPlan(32, 0, 32), processor=plan, temporal_samples=16)
+        output = acquire(VirtualSdr(self.plan), self.config, AcquisitionOptions(samples=384), display=shown, mailbox=mailbox)
+        displayed = mailbox.take()
+        self.assertEqual(displayed.context.clock.sample_rate_hz, 4096)
+        self.assertEqual(displayed.measurements['peak_offset_hz'], 0.)
+        self.assertEqual(displayed.measurements['peak_rf_hz'], 433e6+1024)
+        record, = output.records
+        self.assertEqual(record.metadata['sample_rate_hz'], 8192.)
+        self.assertGreater(np.max(np.abs(record.values.imag)), .49)
+
+    def test_gaps_in_a_capture_split_memory_records_and_sigmf_segments(self):
+        options = AcquisitionOptions(samples=384)
+        faults = [VirtualFault(2, 'drop'), VirtualFault(3, 'overflow')]
+        acquire_args = (self.config, options)
+        data = acquire(VirtualSdr(self.plan, faults=faults), *acquire_args)
+        self.assertEqual(len(data.records), 3)
+        self.assertEqual(data.records[1].metadata['lost_before'], 128)
+        self.assertIsNone(data.records[2].metadata['lost_before'])
+        self.assertEqual(data.continuity.known_lost_samples, 128)
+        self.assertEqual(data.continuity.unknown_loss_events, 1)
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp)/'record.sigmf'
+            result = acquire(VirtualSdr(self.plan, faults=faults), *acquire_args, path=path, encoding=IQEncoding('cf64_le'))
+            recording = open_sigmf(path)
+            self.assertEqual(result.reference, recording.reference())
+            self.assertEqual(len(recording.index.captures), 3)
+            self.assertEqual(recording.index.document['global']['signallab:capture_finish'], 'sample_limit')
+            replay = acquire(VirtualSdr(recording), *acquire_args)
+            self.assertEqual(len(replay.records), 3)
+            for original, recovered in zip(data.records, replay.records):
+                np.testing.assert_array_equal(original.values, recovered.values)
+                self.assertEqual(original.origin, recovered.origin)
+
+    def test_stop_saves_an_explicit_partial_capture_and_errors_keep_previous_file(self):
+        import threading
+
+        stop = threading.Event()
+
+        class StoppedSource(VirtualSdr):
+            def read(self, **options):
+                result = super().read(**options)
+                if self.telemetry.samples == 256:
+                    stop.set()
+                return result
+
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp)/'captura.sigmf'
+            settings = AcquisitionOptions(samples=512)
+            encoding = IQEncoding('cf32_le')
+            output = acquire(StoppedSource(self.plan), self.config, settings, stop=stop, path=path, encoding=encoding)
+            self.assertEqual(output.finish_reason, 'user_stop')
+            self.assertEqual(output.continuity.received_samples, 128)
+            self.assertFalse(open_sigmf(path).index.document['global']['signallab:target_reached'])
+            previous = path.read_bytes()
+            with self.assertRaises(SdrError):
+                acquire(VirtualSdr(self.plan, faults=[VirtualFault(2, 'disconnect')]), self.config,
+                        settings, path=path, encoding=encoding)
+            self.assertEqual(path.read_bytes(), previous)
+            cancel = Event()
+            cancel.set()
+            with self.assertRaises(OperationCancelled):
+                acquire(VirtualSdr(self.plan), self.config, settings, path=path, encoding=encoding,
+                        execution=ExecutionContext(cancel=cancel))
+            self.assertEqual(path.read_bytes(), previous)
+
+    def test_nominal_replay_timeout_preserves_the_pending_samples(self):
+        import signallab_pc.sdr_virtual as module
+        plan = GeneratorPlan('tone', 4., 8, frequency_hz=1., center_hz=100.)
+        device = VirtualSdr(plan, playback='nominal')
+        elapsed = 0.
+
+        def sleep(seconds):
+            nonlocal elapsed
+            elapsed += seconds
+
+        with patch.object(module, 'monotonic', side_effect=lambda:elapsed), patch.object(module, 'sleep', side_effect=sleep):
+            device.open()
+            device.configure(SdrConfiguration(100., 4., buffer_samples=2))
+            device.start_rx()
+            first = device.read()
+            self.assertEqual(first.first_index, 0)
+            with self.assertRaises(TimeoutError):
+                device.read(timeout_ms=10)
+            second = device.read(timeout_ms=600)
+            self.assertEqual(second.first_index, 2)
+            np.testing.assert_allclose(second.values, [-1, -1j], atol=1e-14)
+            self.assertEqual(device.telemetry.timeouts, 1)
+            self.assertAlmostEqual(elapsed, .5)
+            device.close()
+
+    def test_admission_and_no_samples(self):
+        for options in ({'samples':0}, {'maximum_wall_s':90_000}, {'data_bytes':0}, {'duration_s':0}, {'timeout_ms':6000}):
+            with self.assertRaises(ValueError):
+                AcquisitionOptions(**options)
+        with self.assertRaises(ResourceLimitError):
+            acquire(VirtualSdr(self.plan), self.config, AcquisitionOptions())
+        device = VirtualSdr(self.plan)
+        with self.assertRaisesRegex(ResourceLimitError, 'SigMF'):
+            acquire(device, self.config, AcquisitionOptions(duration_s=1024))
+        self.assertEqual(device.telemetry.samples, 0)
+        with self.assertRaises(ResourceLimitError):
+            acquire(VirtualSdr(self.plan), self.config, AcquisitionOptions(samples=3, queue_bytes=16))
+        stop = Event()
+        stop.set()
+        with self.assertRaisesRegex(ValueError, 'no produjo muestras'):
+            acquire(VirtualSdr(self.plan), self.config, AcquisitionOptions(samples=30), stop=stop)
