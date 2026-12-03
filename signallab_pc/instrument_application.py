@@ -4,7 +4,8 @@ from dataclasses import dataclass
 
 from .instrument_scope import CHANNEL, MAX_TRACE_POINTS, capture_scope
 from .instrument_virtual import VirtualInstrument
-from .instrument_visa import open_visa, visa_address
+from .instrument_visa import visa_address
+from .instrument_isolation import open_isolated_visa
 
 
 @dataclass(frozen=True, slots=True)
@@ -28,13 +29,13 @@ class ScopeRequest:
             visa_address(self.visa_resource)
 
 
-def read_scope(request: ScopeRequest, *, execution=None):
+def read_scope(request: ScopeRequest, *, execution=None, driver_python=None):
     if not isinstance(request, ScopeRequest):
         raise TypeError('La lectura requiere una solicitud de captura instrumental.')
     options = dict(channel=request.channel, max_points=request.max_points,
                    timeout_ms=request.timeout_ms, execution=execution)
     if request.visa_resource is None:
         return capture_scope(VirtualInstrument(), **options)
-    with open_visa(request.visa_resource, backend=request.backend, timeout_ms=request.timeout_ms,
-                   execution=execution) as transport:
+    with open_isolated_visa(request.visa_resource, backend=request.backend, timeout_ms=request.timeout_ms,
+                            execution=execution,python=driver_python) as transport:
         return capture_scope(transport, **options)

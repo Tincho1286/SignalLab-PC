@@ -234,7 +234,7 @@ def _capture_instrument(args, execution):
 
     try:
         request = ScopeRequest(args.channel, args.max_points, args.timeout_ms, args.visa_resource, args.backend)
-        result = read_scope(request, execution=execution)
+        result = read_scope(request, execution=execution,driver_python=args.driver_python)
     except InstrumentError as error:
         raise ValueError(str(error)) from error
     project = Project()
@@ -251,9 +251,9 @@ def _instrument_devices(args, execution):
     endpoints = (dict(address=VirtualInstrument.endpoint, simulated=True),)
     if args.visa:
         from .instrument_scpi import InstrumentError
-        from .instrument_visa import discover_visa
+        from .instrument_isolation import discover_isolated_visa
         try:
-            devices = discover_visa(backend=args.backend, execution=execution)
+            devices = discover_isolated_visa(backend=args.backend,python=args.driver_python,execution=execution)
         except InstrumentError as error:
             raise ValueError(str(error)) from error
         endpoints += tuple(dict(address=device, simulated=False) for device in devices)
@@ -373,6 +373,7 @@ def main(argv=None):
     instrument = commands.add_parser('instrument-capture', help='Guardá una traza del osciloscopio virtual o un equipo VISA explícito.')
     instrument.add_argument('--visa-resource', help='Recurso completo de un Tektronix MDO3000 conectado.')
     instrument.add_argument('--backend', choices=('ivi', 'py'), default='ivi')
+    instrument.add_argument('--driver-python', help='Ruta absoluta al intérprete Python con PyVISA.')
     instrument.add_argument('--channel', choices=('CH1', 'CH2', 'CH3', 'CH4'))
     instrument.add_argument('--max-points', type=int, default=1_048_576)
     instrument.add_argument('--timeout-ms', type=int, default=3000)
@@ -381,6 +382,7 @@ def main(argv=None):
     instruments = commands.add_parser('instrument-devices', help='Listá el simulador y, bajo pedido, los recursos VISA.')
     instruments.add_argument('--visa', action='store_true')
     instruments.add_argument('--backend', choices=('ivi', 'py'), default='ivi')
+    instruments.add_argument('--driver-python', help='Ruta absoluta al intérprete Python con PyVISA.')
     add_execution_arguments(instruments)
     instruments.set_defaults(execute=_instrument_devices)
     cwt = commands.add_parser('wavelet-cwt', help='Guardá el escalograma complejo y sus ejes en un NPZ.')

@@ -14,29 +14,13 @@ from .experimental_signal import ExperimentalClock, ExperimentalContext, _json_d
 from .instrument_scpi import InstrumentError, InstrumentIdentity, ReadOnlyScpi
 from .model import Signal
 from .resources import ResourceLimitError
+from .assets.native_visa import WAVEFORM_QUERY, SETUP_QUERIES, PREAMBLE_QUERIES, SCOPE_QUERIES
 
 
 PROFILE = 'tektronix-mdo3000-analog'
 MODEL = re.compile(r'MDO3(?:0[1235]|10)[24]\Z')
 CHANNEL = re.compile(r'CH[1-4]\Z')
 MANUAL = 'Tektronix 077-0510-09'
-WAVEFORM_QUERY = 'CURVE?'
-SETUP_QUERIES = ('HEADER?', 'ACQUIRE:STATE?', 'DATA:SOURCE?')
-PREAMBLE_QUERIES = {
-    'encoding': 'WFMOUTPRE:ENCDG?',
-    'representation': 'WFMOUTPRE:BN_FMT?',
-    'byte_order': 'WFMOUTPRE:BYT_OR?',
-    'width': 'WFMOUTPRE:BYT_NR?',
-    'point_format': 'WFMOUTPRE:PT_FMT?',
-    'count': 'WFMOUTPRE:NR_PT?',
-    'origin': 'WFMOUTPRE:XZERO?',
-    'step': 'WFMOUTPRE:XINCR?',
-    'x_units': 'WFMOUTPRE:XUNIT?',
-    'offset': 'WFMOUTPRE:YZERO?',
-    'multiplier': 'WFMOUTPRE:YMULT?',
-    'y_units': 'WFMOUTPRE:YUNIT?',
-}
-SCOPE_QUERIES = (*SETUP_QUERIES, *PREAMBLE_QUERIES.values(), WAVEFORM_QUERY)
 MAX_TRACE_POINTS = 1_048_576
 
 
@@ -94,6 +78,8 @@ def _scope_context(scpi, identity, channel, preamble, sample_rate, origin, units
     details = {'profile': PROFILE, 'manual': MANUAL, 'device': asdict(identity), 'endpoint': scpi.endpoint,
                'channel': channel, 'simulated': scpi.simulated, 'payload_sha256': digest, 'preamble': preamble,
                'received_utc': datetime.now(timezone.utc).isoformat()}
+    if scpi.driver_info is not None:
+        details['driver']=scpi.driver_info
     clock = ExperimentalClock(sample_rate, 0, origin, 'synthetic' if scpi.simulated else 'hardware')
     return ExperimentalContext(clock, representation='real', amplitude_units=units, sample_format=dtype.str,
                                device=identity.model, configuration_json=_json_document(details))

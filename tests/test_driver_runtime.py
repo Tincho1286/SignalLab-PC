@@ -1,0 +1,106 @@
+"""External driver protocol, process isolation and read-only instrument capture."""
+
+from functools import partial
+from io import BytesIO
+from pathlib import Path
+import struct
+import sys
+from tempfile import TemporaryDirectory
+from threading import Event, Timer
+from time import monotonic
+from unittest import TestCase
+from unittest.mock import patch
+
+import numpy as np
+
+from signallab_pc.assets.driver_wire import DriverError, read_frame, write_frame
+from signallab_pc.driver_runtime import DriverClient
+from signallab_pc.execution import ExecutionContext
+from signallab_pc.instrument_application import ScopeRequest, read_scope
+from signallab_pc.instrument_isolation import discover_isolated_visa, open_isolated_visa
+from signallab_pc.instrument_scpi import InstrumentError
+from signallab_pc.jobs import OperationCancelled
+from test_instrument_visa import USB, TCP, SERIAL
+
+
+ROOT=Path(__file__).resolve().parents[1]
+
+
+class DriverRuntimeTests(TestCase):
+    def script(self,root,body):
+        path=root/'standin.py'
+        path.write_text(f'import sys\nsys.path[:0]=[{str(ROOT)!r},{str(ROOT/"tests")!r}]\n'+body,encoding='utf-8')
+        return path
+
+    def test_wire_preserves_binary_and_rejects_excess_sizes(self):
+        stream=BytesIO()
+        write_frame(stream,{'op':'read'},b'\x00\n\xff')
+        stream.seek(0)
+        self.assertEqual(read_frame(stream),({'op':'read'},b'\x00\n\xff'))
+        with self.assertRaises(ValueError):
+            read_frame(BytesIO(struct.pack('!II',1,9*1024**2)))
+        with self.assertRaises(EOFError):
+            read_frame(BytesIO(struct.pack('!II',3,0)+b'{'))
+
+    def test_default_host_starts_without_any_optional_driver_import(self):
+        with DriverClient(sys.executable) as client:
+            self.assertTrue(client.runtime_version)
+            with self.assertRaises(DriverError) as denied:
+                client.call('unknown_operation')
+            self.assertEqual(denied.exception.code,'protocol')
+        self.assertIsNotNone(client.process.poll())
+
+    def test_scope_pipeline_through_external_process_with_fake_visa(self):
+        with TemporaryDirectory() as folder:
+            script=self.script(Path(folder),'''
+from signallab_pc.assets.driver_host import NativeHost,serve
+from test_instrument_visa import fake_api
+api, _ = fake_api()
+api.__version__ = 'fake-visa-1'
+serve(sys.stdin.buffer,sys.stdout.buffer,NativeHost(visa_api=api))
+''')
+            factory=partial(DriverClient,sys.executable,script=script)
+            with patch('signallab_pc.instrument_isolation.DriverClient',side_effect=lambda *_,**options:factory(**options)):
+                self.assertEqual(discover_isolated_visa(),(USB,SERIAL,TCP))
+                with open_isolated_visa(TCP) as transport:
+                    with self.assertRaises(InstrumentError) as denied:
+                        transport.send('OUTP ON',50)
+                    self.assertEqual(denied.exception.code,'query_denied')
+                capture=read_scope(ScopeRequest(visa_resource=TCP))
+            np.testing.assert_allclose(capture.signal.values,[.125,.375,-.125,.15,.1575,.75])
+            driver=capture.signal.metadata['experimental']['configuration']['driver']
+            self.assertEqual(driver['pyvisa'],'fake-visa-1')
+            self.assertTrue(driver['isolated'])
+            self.assertEqual(capture.signal.metadata['time_start_s'],-.00125)
+
+    def test_unresponsive_driver_is_terminated_on_timeout_and_cancel(self):
+        with TemporaryDirectory() as folder:
+            script=self.script(Path(folder),'''
+from time import sleep
+from signallab_pc.assets.driver_host import NativeHost,serve
+class Host(NativeHost):
+    def dispatch(self,op,args,data):
+        if op=='slow':
+            sleep(60)
+        return super().dispatch(op,args,data)
+serve(sys.stdin.buffer,sys.stdout.buffer,Host())
+''')
+            with DriverClient(sys.executable,script=script) as client:
+                start=monotonic()
+                with self.assertRaises(DriverError) as error:
+                    client.call('slow',timeout_ms=100)
+                self.assertEqual(error.exception.code,'timeout')
+                self.assertLess(monotonic()-start,3.)
+                self.assertIsNotNone(client.process.poll())
+            event=Event()
+            with DriverClient(sys.executable,script=script,execution=ExecutionContext(cancel=event)) as client:
+                timer=Timer(.1,event.set)
+                start=monotonic()
+                timer.start()
+                try:
+                    with self.assertRaises(OperationCancelled):
+                        client.call('slow',timeout_ms=10000)
+                finally:
+                    timer.cancel();timer.join()
+                self.assertLess(monotonic()-start,3.)
+                self.assertIsNotNone(client.process.poll())

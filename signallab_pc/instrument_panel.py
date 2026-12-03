@@ -6,7 +6,8 @@ from .form_options import AdvancedOptions
 from .instrument_application import ScopeRequest, read_scope
 from .instrument_scpi import InstrumentError
 from .instrument_scope import MAX_TRACE_POINTS
-from .instrument_visa import discover_visa
+from .instrument_isolation import discover_isolated_visa
+from .driver_settings import choose_driver_python, configured_driver_python
 from .numeric_input import integer_field
 from .resources import ResourceLimitError
 from .result_state import ResultState
@@ -37,6 +38,10 @@ class InstrumentPanel(QWidget):
         self.find_devices = QPushButton('Buscar recursos VISA…')
         self.find_devices.clicked.connect(self.find)
         self.form.addRow(self.find_devices)
+        self.driver_button=QPushButton('Elegir Python de controladores…')
+        self.driver_button.clicked.connect(self.select_driver)
+        self.driver_button.setToolTip(configured_driver_python() or 'Elegí el intérprete con PyVISA y el backend instalado.')
+        self.form.addRow(self.driver_button)
 
         self.channel = QComboBox()
         self.channel.addItem('Canal activo en el instrumento', None)
@@ -83,19 +88,25 @@ class InstrumentPanel(QWidget):
 
     def update_source(self):
         physical = self.source.currentData() == 'visa'
-        for field in (self.address, self.find_devices, self.channel, self.backend):
+        for field in (self.address, self.find_devices, self.driver_button, self.channel, self.backend):
             self.advanced.set_relevant(field, physical)
         self.preparation.setText(
             'Detené la adquisición en el osciloscopio. Elegí un canal analógico, salida binaria y encabezados desactivados.'
             if physical else 'El osciloscopio virtual genera una traza de seis muestras en voltios.')
         self.result_state.refresh()
 
+    def select_driver(self):
+        if (selected:=choose_driver_python(self)):
+            self.driver_button.setToolTip(selected)
+            self.workspace.clear_input_issue()
+
     def find(self):
         backend = self.backend.currentData()
+        python = configured_driver_python()
 
         def lookup():
             try:
-                return discover_visa(backend=backend), ''
+                return discover_isolated_visa(backend=backend,python=python), ''
             except (InstrumentError, ResourceLimitError) as error:
                 return (), str(error)
 
@@ -128,10 +139,11 @@ class InstrumentPanel(QWidget):
             self.workspace.show_input_issue(str(error))
             return
         snapshot = self.result_state.snapshot()
+        python = configured_driver_python() if physical else None
 
         def run():
             try:
-                return read_scope(request)
+                return read_scope(request,driver_python=python) if physical else read_scope(request)
             except (InstrumentError, ResourceLimitError) as error:
                 raise ValueError(str(error)) from error
 

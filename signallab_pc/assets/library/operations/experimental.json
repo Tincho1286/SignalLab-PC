@@ -90,7 +90,7 @@
       "blocks": [
         ["Tiempo de las muestras", "t[n] = XZERO + n·XINCR, con n = 0 en la primera muestra de la transferencia. El origen temporal puede ser anterior al disparo."],
         ["Amplitud de la traza", "x[n] = YZERO + YMULT·c[n] para el perfil MDO3000. c[n] es el código entero que entrega el instrumento. El resultado conserva el nombre de la unidad vertical."],
-        ["Procedimiento", "En el simulador, pulsá Leer traza para ver seis valores. Con un instrumento, prepará el canal en el equipo, elegí el recurso y leé la traza. El informe permite comprobar el canal y la procedencia."],
+        ["Procedimiento", "En el simulador, pulsá Leer traza para ver seis valores. Con un instrumento, prepará el canal en el equipo, elegí el Python con los controladores y buscá o ingresá el recurso VISA. El informe permite comprobar el canal y la procedencia."],
         ["Verificación", "La lectura compara el preámbulo antes y después del bloque. Una respuesta incompleta o una escala modificada durante la transferencia se informa como error."]
       ],
       "references": [["Manual de programación de Tektronix MDO3000", "https://download.tek.com/manual/MDO4000-B-C-MSO-DPO4000B-and-MDO3000-Oscilloscope-Programmer-Manual-Revision-A-077051009.pdf#page=132"]],

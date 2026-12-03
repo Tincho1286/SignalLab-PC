@@ -1,0 +1,104 @@
+"""External interpreter entry point. Native modules load only on explicit calls."""
+
+from contextlib import ExitStack
+import os
+from pathlib import Path
+import sys
+
+
+if __package__:
+    from .driver_wire import VERSION, DriverError, read_frame, write_frame
+    from . import native_visa
+else:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from driver_wire import VERSION, DriverError, read_frame, write_frame
+    import native_visa
+
+
+class NativeHost:
+    def __init__(self, visa_api=None):
+        self.visa_api = visa_api
+        self.visa = None
+        self.resources = ExitStack()
+
+    def _require_visa(self):
+        if self.visa is None:
+            raise DriverError('disconnected','El canal VISA está cerrado.')
+        return self.visa
+
+    def _api(self):
+        if self.visa_api is None:
+            self.visa_api = native_visa.load_api()
+        return self.visa_api
+
+    def dispatch(self, operation, args, binary):
+        if binary:
+            raise DriverError('protocol','Esta operación no admite datos binarios de entrada.')
+        if operation=='hello' and not args:
+            return {'version':VERSION,'python':sys.version.split()[0]}, b''
+        if operation=='visa_discover' and args.keys()=={'backend'}:
+            return list(native_visa.discover(self._api(),args['backend'])), b''
+        if operation=='visa_open' and args.keys()=={'resource','backend','timeout_ms'}:
+            if self.visa is not None:
+                raise DriverError('busy','Ya existe un recurso VISA abierto.')
+            api=self._api()
+            self.visa=self.resources.enter_context(native_visa.open_native(api,args['resource'],
+                                                                         args['backend'],args['timeout_ms']))
+            return {'backend':args['backend'],'pyvisa':str(getattr(api,'__version__','unknown'))[:128],
+                    'python':sys.version.split()[0]},b''
+        if operation=='visa_send' and args.keys()=={'query','timeout_ms'}:
+            self._require_visa().send(args['query'],args['timeout_ms'])
+            return None,b''
+        if operation=='visa_read' and args.keys()=={'size','timeout_ms','text'}:
+            return None,self._require_visa().read(args['size'],args['timeout_ms'],text=args['text'])
+        if operation=='visa_close' and not args:
+            self.close()
+            return None,b''
+        if operation=='shutdown' and not args:
+            self.close()
+            return None,b''
+        raise DriverError('protocol','La operación de controladores no está admitida.')
+
+    def close(self):
+        self.visa=None
+        self.resources.close()
+
+
+def serve(source, destination, host=None):
+    host=host or NativeHost()
+    try:
+        while True:
+            try:
+                frame,binary=read_frame(source)
+            except EOFError:
+                return
+            if (frame.keys()!={'version','sequence','operation','arguments'} or frame['version']!=VERSION
+                    or type(frame['sequence']) is not int or not isinstance(frame['operation'],str)
+                    or not isinstance(frame['arguments'],dict)):
+                raise ValueError('Mensaje de controladores inválido.')
+            sequence,operation=frame['sequence'],frame['operation']
+            receipt={'version':VERSION,'sequence':sequence}
+            try:
+                result,data=host.dispatch(operation,frame['arguments'],binary)
+                write_frame(destination,dict(receipt,ok=True,result=result),data)
+            except (DriverError,native_visa.InstrumentError) as error:
+                write_frame(destination,dict(receipt,ok=False,code=error.code,message=str(error)[:2048]))
+            except (ValueError,TypeError,KeyError) as error:
+                write_frame(destination,dict(receipt,ok=False,code='configuration',message=str(error)[:2048]))
+            except Exception as error:
+                write_frame(destination,dict(receipt,ok=False,code='driver',message=str(error)[:2048]))
+            if operation=='shutdown':
+                return
+    finally:
+        host.close()
+
+
+if __name__=='__main__':
+    # Preserve the private channel even when a native driver writes to stdout.
+    protocol=os.fdopen(os.dup(sys.stdout.fileno()),'wb')
+    os.dup2(sys.stderr.fileno(),sys.stdout.fileno())
+    try:
+        with protocol:
+            serve(sys.stdin.buffer,protocol)
+    except (OSError,ValueError):
+        sys.exit(1)

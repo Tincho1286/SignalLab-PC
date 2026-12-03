@@ -7,19 +7,12 @@ from typing import Protocol
 
 from .execution import ExecutionContext
 from .resources import ResourceLimitError
+from .assets.native_visa import InstrumentError, ID_QUERY, READ_CHUNK
 
 
 MAX_TEXT_BYTES = 4096
 MAX_BLOCK_BYTES = 8*1024**2
-READ_CHUNK = 64*1024
-ID_QUERY = '*IDN?'
 QUERY = re.compile(r'(?:\*[A-Z][A-Z0-9]*|:?[A-Z][A-Z0-9_]*(?::[A-Z][A-Z0-9_]*)*)\?\Z')
-
-
-class InstrumentError(RuntimeError):
-    def __init__(self, code, message):
-        super().__init__(message)
-        self.code = code
 
 
 @dataclass(frozen=True, slots=True)
@@ -71,6 +64,10 @@ class ReadOnlyScpi:
     @property
     def simulated(self):
         return self._transport.simulated
+
+    @property
+    def driver_info(self):
+        return getattr(self._transport,'driver_info',None)
 
     def __enter__(self):
         return self

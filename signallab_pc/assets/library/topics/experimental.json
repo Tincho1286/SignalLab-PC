@@ -34,7 +34,7 @@
       "key": ["instrument_scope", 0],
       "blocks": [
         ["Qué podés hacer", "Leé una traza analógica detenida. El modo virtual usa datos conocidos y permite repetir el recorrido sin un instrumento."],
-        ["Cómo preparar la lectura", "En un equipo VISA, elegí la dirección completa del instrumento. En el osciloscopio, detené la adquisición y seleccioná un canal analógico con transferencia binaria y encabezados desactivados. El campo Canal esperado sirve para verificar esa selección."],
+        ["Cómo preparar la lectura", "En un equipo VISA, elegí el Python que tenga PyVISA y el backend correspondiente. Después indicá la dirección completa del instrumento. En el osciloscopio, detené la adquisición y seleccioná un canal analógico con transferencia binaria y encabezados desactivados. El campo Canal esperado sirve para verificar esa selección."],
         ["Cómo se convierten los datos", "El primer instante es XZERO y el intervalo es XINCR. El valor de cada muestra se obtiene multiplicando su código por YMULT y sumando YZERO. El preámbulo declara las unidades verticales y el formato binario."],
         ["Qué queda guardado", "El resultado es un registro discreto con reloj físico y procedencia. El gráfico muestra marcadores en segundos respecto del disparo. En «Usar señal en…» podés llevar el registro a Fourier, densidad de potencia u otro análisis compatible."],
         ["Qué tener en cuenta", "El perfil admite trazas Y(t) analógicas de un Tektronix MDO3000. Una envolvente de mínimos y máximos requiere otro perfil. Reducí el intervalo de transferencia en el equipo si la traza supera el máximo de puntos."]
