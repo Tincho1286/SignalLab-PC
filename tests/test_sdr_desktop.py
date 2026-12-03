@@ -196,6 +196,48 @@ class SdrDesktopTests(DesktopSessionFixture):
         self.assertIn('Muestras procesadas', panel.report.toPlainText())
         self.assertIn('Sin guardar', panel.report.toPlainText())
 
+    def test_workflow_builder_receives_a_converted_signal_in_its_live_dialog(self):
+        from PySide6.QtCore import QTimer
+        from PySide6.QtWidgets import QApplication
+        from signallab_pc.workflow_builder import WorkflowBuilder
+
+        builder = WorkflowBuilder(self.host)
+        builder.open_live_example()
+        frames = []
+        headers = self.host.project.headers()
+        timer = QTimer(builder)
+        dialog = []
+
+        def advance():
+            active = QApplication.activeModalWidget()
+            if active is None or not hasattr(active,'panel'):
+                return
+            if not dialog:
+                dialog.append(active)
+                active.panel.calculate()
+            frame = active.panel.sdr_view.frame
+            if frame is not None and frame.fft.size:
+                frames.append(frame)
+                active.reject()
+                timer.stop()
+
+        watchdog = QTimer(builder)
+        watchdog.setSingleShot(True)
+        watchdog.timeout.connect(lambda: dialog[0].reject() if dialog else None)
+        timer.timeout.connect(advance)
+        try:
+            timer.start(40)
+            watchdog.start(10000)
+            builder.run_live()
+        finally:
+            timer.stop()
+            watchdog.stop()
+            builder.discard()
+        self.assertTrue(frames, self.errors)
+        self.assertEqual(frames[0].context.clock.sample_rate_hz,24000)
+        self.assertAlmostEqual(frames[0].measurements['peak_offset_hz'],0)
+        self.assertEqual(self.host.project.headers(),headers)
+
     def test_recording_reference_is_reused_and_revalidated_before_loading_an_interval(self):
         from signallab_pc.sigmf_storage import open_sigmf
 

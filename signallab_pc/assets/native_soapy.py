@@ -3,6 +3,9 @@
 from importlib import import_module
 import math
 from operator import index
+import os
+from pathlib import Path
+import sys
 from time import monotonic
 
 if __package__:
@@ -29,8 +32,22 @@ def validate_driver(driver):
         raise ValueError('Ingresá una clave de driver válida.')
 
 
+_managed_windows_dlls = None
+
+
 def load_api():
     try:
+        global _managed_windows_dlls
+        if sys.platform == 'win32' and _managed_windows_dlls is None and os.environ.get('SIGNALLAB_MANAGED_SDR_RUNTIME'):
+            root = Path(os.environ['SIGNALLAB_MANAGED_SDR_RUNTIME']).resolve()
+            if Path(sys.executable).resolve().parent == root:
+                import ctypes
+                directory = root/'Library/bin'
+                search = os.add_dll_directory(str(directory))
+                # Load Pluto's libiio and its dependencies from the installer
+                # even when a different libiio is installed on the machine.
+                iio = ctypes.WinDLL(str(directory/'libiio.dll'),winmode=0x1100)
+                _managed_windows_dlls = search, iio
         api=import_module('SoapySDR')
     except ModuleNotFoundError as error:
         if error.name=='SoapySDR':
@@ -41,6 +58,23 @@ def load_api():
     if not hasattr(api,'Device') or any(not hasattr(api,key) for key in CONSTANTS):
         raise DriverError('incompatible_driver','El enlace Python de SoapySDR no ofrece la interfaz requerida.')
     return api
+
+
+def runtime_probe(api):
+    """Load the drivers without scanning, opening or transmitting on hardware."""
+    expected = {'plutosdr', 'rtlsdr', 'hackrf'}
+    loaded = set()
+    for path in api.listModules():
+        error = api.loadModule(path)
+        if error:
+            raise DriverError('incompatible_driver',f'{path}: {error}')
+        loaded.update(name for name,error in dict(api.getLoaderResult(path)).items() if not error)
+    if not expected <= loaded:
+        raise DriverError('missing_driver','Controladores SDR faltantes: '+', '.join(sorted(expected-loaded)))
+    import numpy
+    buffer = numpy.empty(4096,dtype=numpy.complex64)
+    return {'drivers':sorted(loaded),'soapy':api.getLibVersion(),'numpy':numpy.__version__,
+            'python':sys.version.split()[0],'buffer_bytes':buffer.nbytes}
 
 
 def _range(value):
@@ -80,6 +114,8 @@ class NativeSoapy:
             return {'constants':{key:int(getattr(self.api,key)) for key in CONSTANTS},
                     'version':str(self.api.getLibVersion())[:128],
                     'end_burst':int(end_burst) if end_burst is not None else None},b''
+        if operation=='soapy_runtime_probe' and not args:
+            return runtime_probe(self.api),b''
         if operation=='soapy_discover' and args.keys()=={'driver'}:
             driver=args['driver'];validate_driver(driver)
             found=self.api.Device.enumerate({} if driver is None else {'driver':driver})

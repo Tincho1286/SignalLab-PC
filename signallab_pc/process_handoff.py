@@ -15,7 +15,7 @@ def independent_environment():
     return env
 
 
-def launch_independent(command, *, launch=subprocess.Popen, **kwargs):
+def launch_independent(command, *, launch=subprocess.Popen, extra_environment=None, **kwargs):
     """The Windows bootloader's DLL directory also needs temporary restoration."""
     reset_dll = sys.platform == 'win32' and getattr(sys, 'frozen', False)
     if reset_dll:
@@ -25,7 +25,10 @@ def launch_independent(command, *, launch=subprocess.Popen, **kwargs):
         if not set_directory(None):
             raise OSError('Windows no pudo preparar el instalador independiente.')
     try:
-        return launch(command, env=independent_environment(), **kwargs)
+        env = independent_environment()
+        if extra_environment:
+            env.update(extra_environment)
+        return launch(command, env=env, **kwargs)
     finally:
         if reset_dll:
             set_directory(getattr(sys, '_MEIPASS', None))

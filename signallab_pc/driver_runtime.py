@@ -14,6 +14,31 @@ from .execution import ExecutionContext
 from .process_handoff import launch_independent
 
 
+def sdr_runtime_python(root):
+    return Path(root) / ('python.exe' if sys.platform == 'win32' else 'bin/python3.13')
+
+
+def managed_sdr_root():
+    if getattr(sys, 'frozen', False):
+        root = Path(sys.executable).resolve().parent / 'sdr-runtime'
+        if sdr_runtime_python(root).is_file():
+            return root
+    return None
+
+
+def sdr_runtime_environment(root):
+    root = Path(root).resolve()
+    prefix = root / 'Library' if sys.platform == 'win32' else root
+    env = {'SOAPY_SDR_ROOT': str(prefix), 'SOAPY_SDR_PLUGIN_PATH': '',
+           'SIGNALLAB_MANAGED_SDR_RUNTIME': str(root)}
+    if sys.platform == 'win32':
+        system = Path(os.environ.get('SystemRoot',r'C:\Windows'))
+        env['PATH'] = os.pathsep.join(map(str,(prefix/'bin',system/'System32',system)))
+    else:
+        env['LD_LIBRARY_PATH'] = str(prefix / 'lib')
+    return env
+
+
 def driver_python(explicit=None):
     selected=explicit or os.environ.get('SIGNALLAB_DRIVER_PYTHON')
     if selected is None and not getattr(sys,'frozen',False):
@@ -34,6 +59,12 @@ class DriverClient:
         self.execution=execution or ExecutionContext()
         self.execution.checkpoint()
         executable=driver_python(python)
+        managed=managed_sdr_root()
+        environment=None
+        cwd=None
+        if managed is not None and Path(executable).resolve()==sdr_runtime_python(managed).resolve():
+            environment=sdr_runtime_environment(managed)
+            cwd=managed
         worker=Path(script) if script is not None else Path(__file__).with_name('assets')/'driver_host.py'
         self.lock=Lock()
         self.queue=Queue(maxsize=1)
@@ -42,7 +73,7 @@ class DriverClient:
         try:
             self.process=launch_independent([executable,'-I','-B',str(worker.absolute())],
                 stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,
-                creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
+                creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0),extra_environment=environment,cwd=cwd)
         except OSError as error:
             raise DriverError('missing_driver_runtime','No se pudo iniciar el Python de controladores: '+str(error)) from error
         self.thread=Thread(target=self._exchange,name='SignalLab native driver channel',daemon=True)

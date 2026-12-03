@@ -190,3 +190,40 @@ def open_workflow_builder(window, key=None):
     editor = WorkflowBuilder(window, definition, bindings)
     window._workflow_builder = editor
     editor.show()
+
+
+def open_live_workflow(builder, plan):
+    from PySide6.QtCore import QTimer
+    from .sdr_panel import SdrPanel
+
+    class LiveDialog(QDialog):
+        def reject(self):
+            if self.panel._job is not None:
+                self.panel.stop()
+                if not self.closing:
+                    self.closing = True
+                    QTimer.singleShot(50,self,self.finish_stopping)
+                return
+            super().reject()
+
+        def finish_stopping(self):
+            if self.panel._job is not None:
+                QTimer.singleShot(50,self,self.finish_stopping)
+            else:
+                super().reject()
+
+    dialog = LiveDialog(builder)
+    dialog.setWindowTitle('Flujo SDR en vivo')
+    dialog.closing = False
+    layout = QVBoxLayout(dialog)
+    stages = ' → '.join([plan.input,*(label for label,_,_ in plan.stages)])
+    label = QLabel(stages)
+    label.setTextFormat(Qt.TextFormat.PlainText)
+    label.setWordWrap(True)
+    layout.addWidget(label)
+    dialog.panel = SdrPanel(builder.window,live_workflow=plan)
+    layout.addWidget(dialog.panel,1)
+    screen = dialog.screen().availableGeometry()
+    dialog.resize(min(1050,screen.width()-44),min(800,screen.height()-56))
+    dialog.exec()
+    dialog.deleteLater()

@@ -134,7 +134,8 @@ def run(destination):
 
 
 def _run(destination, profile):
-    report = {"frozen": bool(getattr(sys, "frozen", False)),
+    from . import __version__
+    report = {"version": __version__, "frozen": bool(getattr(sys, "frozen", False)),
               "migration_complete": False, "checks": {}}
     settings_format = None
     try:
@@ -176,6 +177,14 @@ def _run(destination, profile):
         update_key = Ed25519PrivateKey.generate()
         update_key.public_key().verify(update_key.sign(b'packaged-update-check'), b'packaged-update-check')
         report['checks']['packaged_update_verification'] = True
+        from .driver_runtime import DriverClient, managed_sdr_root, sdr_runtime_python
+        if (sdr_root:=managed_sdr_root()) is not None:
+            with DriverClient(sdr_runtime_python(sdr_root)) as client:
+                drivers,binary = client.call('soapy_runtime_probe',timeout_ms=20000)
+                if binary or drivers['buffer_bytes'] != 32768:
+                    raise RuntimeError('El entorno empaquetado de SDR no pudo reservar un bloque I/Q.')
+            report['checks']['packaged_sdr_runtime'] = True
+            report['runtime']['sdr'] = drivers
         app = QApplication.instance() or QApplication([])
         settings_format = QSettings.defaultFormat()
         QSettings.setDefaultFormat(QSettings.Format.IniFormat)

@@ -9,7 +9,7 @@ from types import SimpleNamespace
 import numpy as np
 
 from .assets.native_soapy import CONSTANTS, QUERIES, SETTERS, RANGE_LISTS, MAX_SAMPLES, validate_driver, _address
-from .driver_runtime import DriverClient, DriverError
+from .driver_runtime import DriverClient, DriverError, managed_sdr_root, sdr_runtime_python
 from .execution import ExecutionContext
 from .sdr_device import SdrError,SettingRange
 from .sdr_soapy import SoapySdr, discover_soapy, _error
@@ -157,10 +157,15 @@ class _Device:
         return SimpleNamespace(**result)
 
 
+def _sdr_python(override):
+    root = managed_sdr_root() if override is None else None
+    return sdr_runtime_python(root) if root is not None else override
+
+
 def discover_isolated_soapy(driver=None,*,python=None,execution=None):
     validate_driver(driver)
     try:
-        with DriverClient(python,execution=execution) as client:
+        with DriverClient(_sdr_python(python),execution=execution) as client:
             return discover_soapy(driver,binding=RemoteBinding(client))
     except DriverError as error:
         raise SdrError(error.code,str(error)) from error
@@ -180,7 +185,7 @@ class IsolatedSoapySdr(SoapySdr):
         if self._device is not None:raise SdrError('busy','El dispositivo ya se encuentra abierto.')
         self._close_client()
         try:
-            self.client=DriverClient(self.python,execution=self.execution)
+            self.client=DriverClient(_sdr_python(self.python),execution=self.execution)
             self._api=RemoteBinding(self.client)
             super().open()
         except DriverError as error:

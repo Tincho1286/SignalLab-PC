@@ -6,6 +6,18 @@ La captura termina al alcanzar las muestras solicitadas, al vencer su plazo, al 
 
 Para observar y procesar muestras de forma continua, elegí **Ver en vivo sin guardar**. El espectro, la PSD, el waterfall, las componentes I/Q y la constelación se actualizan durante la recepción. El filtro digital o el traslado a banda base configurado se aplica a cada bloque. El modo conserva los búferes del visor en memoria y no crea registros en el proyecto ni archivos de muestras. Funciona hasta pulsar **Detener recepción**, hasta que la fuente finalice o hasta que se interrumpa la conexión. Los plazos de respuesta del dispositivo y los límites de tamaño del búfer siguen vigentes.
 
+## Usar SDR en el constructor de flujos
+
+Abrí **Flujos → Ejemplos → SDR en vivo · trasladar y diezmar** y pulsá **Ejecutar con SDR…**. El ejemplo traslada un tono virtual de 6 kHz a 0 Hz y reduce Fs de 48 a 24 kHz. Para usar un equipo elegí **Equipo físico**, buscá el dispositivo e iniciá la recepción.
+
+En un flujo propio, conectá una entrada externa a las etapas que van a recibir muestras. Admiten ejecución continua el filtrado digital causal, la aplicación FIR con longitud igual a la entrada y la conversión DDC/DUC sin vaciar la cola. Un filtro puede venir del proyecto o de una etapa de diseño FIR del mismo flujo. Si hay varias entradas o salidas, indicá qué entrada ocupa el SDR y qué salida querés observar. El visor analiza la salida de ese recorrido. Si se produce una discontinuidad, se reinicia el estado de los filtros y de la conversión. Las operaciones que necesitan un registro completo se ejecutan mediante **Ejecutar flujo** con una entrada finita.
+
+## Preparar un equipo físico
+
+Desde la 2.8.1, los instaladores x86-64 de Windows y Linux incluyen un entorno privado con Python, NumPy, SoapySDR y los módulos de PlutoSDR, RTL-SDR y HackRF One. SignalLab lo selecciona al buscar el equipo. La opción avanzada para usar un entorno externo sigue disponible, también en el portable. El entorno empaquetado carga los módulos en un proceso separado. Su inventario contiene las versiones, las huellas SHA-256 y los avisos de licencia correspondientes.
+
+El acceso USB depende del sistema operativo. En Windows, PlutoSDR puede requerir el controlador de Analog Devices. RTL-SDR y HackRF pueden requerir que su interfaz USB esté asociada a WinUSB. En Linux, la cuenta necesita permiso sobre el dispositivo USB mediante las reglas de la distribución o del fabricante. La instalación de SignalLab es por usuario y no cambia esos permisos ni reemplaza controladores del sistema. [Analog Devices](https://developer.analog.com/docs/system-level/solutions/platforms/pluto/get-started/drivers.html) · [RTL-SDR Blog](https://www.rtl-sdr.com/rtl-sdr.quick.start.guide/) · [HackRF y permisos USB](https://github.com/greatscottgadgets/hackrf/blob/main/host/README.md)
+
 Para un dataset binario sin metadata, la fuente **Grabación SigMF** ofrece **Importar binario I/Q**. Podés cargar un intervalo directamente o recuperar una referencia de un proyecto anterior, sin iniciar RX ni requerir hardware. La reproducción no retoca el reloj, los centros ni las amplitudes. Ver el [recorrido de interoperabilidad](SIGMF_STORAGE.md).
 
 ## Visor y mediciones

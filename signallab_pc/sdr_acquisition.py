@@ -11,6 +11,7 @@ import numpy as np
 
 from .execution import ExecutionContext
 from .experimental_dsp import ConversionPlan, StreamingFilter, convert_frequency
+from .live_workflow import LiveWorkflow
 from .experimental_signal import ExperimentalContext, SampleBlock, _finite
 from .experimental_stream import BoundedBlockQueue, StreamContinuity
 from .experimental_stream_analysis import StreamingSpectrumPlan, process_spectrum
@@ -84,7 +85,7 @@ class DisplayOptions:
     frames_per_second: float = 15.
     waterfall_rows: int = 64
     temporal_samples: int = 2048
-    processor: StreamingFilter | ConversionPlan | None = None
+    processor: StreamingFilter | ConversionPlan | LiveWorkflow | None = None
     average_windows: int | None = None
 
     def __post_init__(self):
@@ -98,8 +99,8 @@ class DisplayOptions:
             raise ValueError('Reducí la frecuencia de dibujo, las filas del waterfall o las ventanas del promedio.')
         if type(self.temporal_samples) is not int or not 1 <= self.temporal_samples <= 8192:
             raise ValueError('El visor temporal admite hasta 8192 muestras.')
-        if self.processor is not None and not isinstance(self.processor, (StreamingFilter, ConversionPlan)):
-            raise TypeError('El visor admite filtrado causal o conversión digital de frecuencia.')
+        if self.processor is not None and not isinstance(self.processor, (StreamingFilter, ConversionPlan, LiveWorkflow)):
+            raise TypeError('El visor admite filtrado causal, conversión de frecuencia o un flujo incremental.')
 
     @property
     def retained_rows(self):
@@ -172,12 +173,12 @@ class _LiveAnalyzer:
             self.frequency = np.empty(0)
             self.fft = np.empty(0, dtype=complex)
         processor = self.options.processor
-        if isinstance(processor, StreamingFilter):
+        if isinstance(processor, (StreamingFilter, LiveWorkflow)):
             block, self.dsp_state = processor.process(block, self.dsp_state, execution=self.ctx)
         elif isinstance(processor, ConversionPlan):
             block, self.dsp_state = convert_frequency(processor, block, self.dsp_state, execution=self.ctx)
-            if block is None:
-                return
+        if block is None:
+            return
         spectrum = self.options.spectrum
         # A block produced by a higher-rate DUC can be much larger than the
         # optimum for a high-overlap FFT. Keep each call below its cell budget.

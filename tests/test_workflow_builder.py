@@ -81,6 +81,17 @@ class WorkflowBuilderTests(unittest.TestCase):
                     self.assertEqual(read(), step.options)
                     widget.deleteLater()
 
+    def test_live_sdr_example_opens_a_stream_plan_without_a_project_record(self):
+        self.editor = WorkflowBuilder(self.host)
+        self.editor.open_live_example()
+        with patch('signallab_pc.workflow_desktop.open_live_workflow') as opened:
+            self.editor.execute_live.click()
+        opened.assert_called_once()
+        _, plan = opened.call_args.args
+        self.assertEqual((plan.input,plan.output),('sdr','mezcla'))
+        self.assertEqual(plan.stages[0][-1].rate_plan.down,2)
+        self.assertFalse(self.project.headers())
+
     def click(self, title):
         button = next(button for button in self.editor.findChildren(QPushButton)
                       if button.text() == title and button.isVisibleTo(self.editor))

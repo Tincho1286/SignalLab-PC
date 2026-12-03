@@ -22,7 +22,8 @@ from .result_summary import Section, Summary
 from .sdr_acquisition import AcquisitionOptions, DisplayMailbox, DisplayOptions, acquire, virtual_tone_source
 from .sdr_device import SdrConfiguration, SdrError
 from .sdr_isolation import IsolatedSoapySdr, discover_isolated_soapy
-from .driver_settings import choose_driver_python, configured_driver_python
+from .driver_runtime import managed_sdr_root
+from .driver_settings import choose_driver_python, configured_driver_python, reset_sdr_driver_python
 from .sdr_view import SdrView
 from .sdr_virtual import VirtualSdr
 from .sigmf_storage import copy_sigmf,open_sigmf,save_sigmf,verify_sigmf_reference
@@ -33,9 +34,10 @@ from .wrapping_row import WrappingRow
 class SdrPanel(QWidget):
     calculation_title = 'Iniciar recepción'
 
-    def __init__(self, window):
+    def __init__(self, window, *, live_workflow=None):
         super().__init__()
         self.window = window
+        self.live_workflow = live_workflow
         self.fields = {}
         self._stop = None
         self._job = None
@@ -57,10 +59,12 @@ class SdrPanel(QWidget):
         self.find_devices = QPushButton('Buscar dispositivos…')
         self.form.addRow(self.find_devices)
         self.find_devices.clicked.connect(self.detect_devices)
-        self.driver_button=QPushButton('Elegir Python de controladores…')
-        self.driver_button.setToolTip(configured_driver_python() or 'Elegí el entorno con SoapySDR instalado.')
+        self.driver_button=QPushButton('Usar un entorno SDR externo…')
         self.driver_button.clicked.connect(self.select_driver)
         self.form.addRow(self.driver_button)
+        self.reset_driver_button=QPushButton('Volver al entorno del instalador')
+        self.reset_driver_button.clicked.connect(self.use_managed_driver)
+        self.form.addRow(self.reset_driver_button)
         self.replay_button = QPushButton('Abrir grabación SigMF…')
         self.form.addRow(self.replay_button)
         self.replay_button.clicked.connect(self.choose_replay)
@@ -112,6 +116,8 @@ class SdrPanel(QWidget):
         self.fps = self._field('fps', 'Actualización visual (Hz)', '15')
         self.wall = self._field('wall_s', 'Límite de tiempo de captura (s)', '15')
         self.buffer = self._field('buffer_samples', 'Muestras por bloque', '4096')
+        if live_workflow is not None:
+            self.buffer.setText(str(min(4096,live_workflow.input_limit)))
         self.processing = self._choice('processing', 'Procesamiento de la vista', (
             ('Sin procesar', 'raw'), ('Mezcla y diezmado (DDC)', 'ddc'), ('Filtro digital causal', 'filter')))
         self.offset = self._field('offset_hz', 'Trasladar a banda base el tono en (Hz)', '')
@@ -120,7 +126,8 @@ class SdrPanel(QWidget):
         self.denominator = self._field('denominator', 'Coeficientes del denominador a[k]', '1')
         advanced = (self.gain, self.agc, self.bandwidth, self.channel, self.antenna, self.fft, self.windowing,
                     self.overlap, self.waterfall, self.average, self.fps, self.wall, self.buffer, self.processing,
-                    self.offset, self.decimate, self.numerator, self.denominator)
+                    self.offset, self.decimate, self.numerator, self.denominator,
+                    self.driver_button, self.reset_driver_button)
         self.advanced = AdvancedOptions(self.form, advanced)
         self.calculate_button = QPushButton('Iniciar recepción')
         self.calculate_button.setObjectName('primary')
@@ -175,6 +182,11 @@ class SdrPanel(QWidget):
         self.capture_mode.currentIndexChanged.connect(self.update_controls)
         self.destination.currentIndexChanged.connect(self.update_controls)
         self.processing.currentIndexChanged.connect(self.update_controls)
+        if live_workflow is not None:
+            self.capture_mode.setCurrentIndex(self.capture_mode.findData('monitor'))
+            self.form.setRowVisible(self.capture_mode,False)
+            self.form.setRowVisible(self.tx_button,False)
+            self.tabs.setTabVisible(2,False)
         self.update_controls()
 
     def _field(self, key, label, value):
@@ -198,10 +210,9 @@ class SdrPanel(QWidget):
         monitoring = capture == 'monitor'
         archive = not monitoring and (self.destination.currentData() == 'archive' or capture == 'continuous')
         for field, visible in ((self.devices, source == 'hardware'), (self.find_devices, source == 'hardware'),
-                               (self.driver_button, source=='hardware'),
-                               (self.replay_button, source == 'replay'),(self.raw_button,source=='replay'),
-                               (self.saved_reference,source=='replay'),(self.replay_rate,source=='replay'),
-                               (self.replay_actions,source=='replay'),(self.replay_speed, source != 'hardware'),
+                               (self.replay_button, source == 'replay'),(self.raw_button,source=='replay' and self.live_workflow is None),
+                               (self.saved_reference,source=='replay' and self.live_workflow is None),(self.replay_rate,source=='replay'),
+                               (self.replay_actions,source=='replay' and self.live_workflow is None),(self.replay_speed, source != 'hardware'),
                                (self.center, source != 'replay'), (self.rate, source != 'replay'),
                                (self.samples, capture == 'samples'), (self.duration, capture == 'duration'),
                                (self.destination, not monitoring),
@@ -212,22 +223,30 @@ class SdrPanel(QWidget):
         self.replay_rate.setEnabled(self._replay_reference is None)
         self.destination.setEnabled(capture != 'continuous')
         self.advanced.set_relevant(self.wall, not monitoring)
+        override = configured_driver_python(sdr=True)
+        managed = managed_sdr_root() is not None
+        self.advanced.set_relevant(self.driver_button, source=='hardware')
+        self.advanced.set_relevant(self.reset_driver_button, source=='hardware' and bool(override) and managed)
+        self.driver_button.setToolTip(override or 'Opción avanzada para un entorno propio con SoapySDR.')
         for field in (self.gain, self.agc, self.bandwidth, self.channel, self.antenna):
             self.advanced.set_relevant(field, source == 'hardware')
         processing = self.processing.currentData()
+        self.advanced.set_relevant(self.processing, self.live_workflow is None)
         for field in (self.offset, self.decimate):
             self.advanced.set_relevant(field, processing == 'ddc')
         for field in (self.numerator, self.denominator):
             self.advanced.set_relevant(field, processing == 'filter')
         notes = {'virtual': 'Genera un tono de prueba I/Q y permite medir sin equipo físico.',
                  'replay': 'Abrí SigMF o importá un binario. Podés cargar un intervalo directamente, copiar el archivo completo o reproducirlo sin cambiar su reloj.',
-                 'hardware': 'Elegí el Python con SoapySDR, buscá el equipo y revisá su configuración efectiva en el informe.'}
+                 'hardware': ('Entorno SDR externo seleccionado.' if override else
+                              'Soporte SDR del instalador listo. Conectá el equipo y pulsá Buscar dispositivos.' if managed else
+                              'La edición instalable incluye soporte SDR. También podés elegir un entorno propio en las opciones avanzadas.')}
         monitor_note = (' La vista procesa los bloques y conserva una ventana reciente. '
                         'La recepción termina al detenerla, al agotarse la fuente o si falla el dispositivo.')
         self.config_note.setText(notes[source] + (monitor_note if monitoring else ''))
 
     def detect_devices(self):
-        python=configured_driver_python()
+        python=configured_driver_python(sdr=True)
         def lookup():
             try:
                 return discover_isolated_soapy(python=python),''
@@ -247,10 +266,16 @@ class SdrPanel(QWidget):
         self.window._run_view_operation('Detectando los equipos SDR…',lookup,accepted)
 
     def select_driver(self):
-        if (selected:=choose_driver_python(self)):
-            self.driver_button.setToolTip(selected)
+        if choose_driver_python(self,sdr=True):
             self.devices.clear()
             self.workspace.clear_input_issue()
+            self.update_controls()
+
+    def use_managed_driver(self):
+        reset_sdr_driver_python()
+        self.devices.clear()
+        self.workspace.clear_input_issue()
+        self.update_controls()
 
     def choose_replay(self):
         if self.window._workers:return
@@ -402,6 +427,8 @@ class SdrPanel(QWidget):
         return real_field(field) if field.text().strip() else None
 
     def processor(self):
+        if self.live_workflow is not None:
+            return self.live_workflow
         processing = self.processing.currentData()
         if processing == 'filter':
             transfer = Transfer(real_list(self.numerator.text()), real_list(self.denominator.text()), domain='digital')
@@ -439,13 +466,14 @@ class SdrPanel(QWidget):
             rate = real_field(self.rate, minimum=0, strict=True) if source is None else 1.
             center = real_field(self.center) if source is None else 0.
             hardware = mode == 'hardware'
+            buffer = integer_field(self.buffer, minimum=1, maximum=self.live_workflow.input_limit if self.live_workflow else None)
             request = SdrConfiguration(center, rate,
                                        bandwidth_hz=self.optional(self.bandwidth) if hardware else None,
                                        gain_db=self.optional(self.gain) if hardware and not self.agc.isChecked() else None,
                                        agc=hardware and self.agc.isChecked(),
                                        antenna=(self.antenna.text().strip() or None) if hardware else None,
                                        channel=integer_field(self.channel, minimum=0) if hardware else 0,
-                                       buffer_samples=integer_field(self.buffer, minimum=1))
+                                       buffer_samples=buffer)
             length = integer_field(self.fft, minimum=2, maximum=65_536)
             overlap = int(length*real_field(self.overlap, minimum=0, maximum=99.999)/100)
             spectrum = StreamingSpectrumPlan(length, overlap, length, self.windowing.currentData())
@@ -454,7 +482,7 @@ class SdrPanel(QWidget):
             view = DisplayOptions(spectrum, frames_per_second=fps, average_windows=average,
                                   waterfall_rows=integer_field(self.waterfall, minimum=1), processor=self.processor())
             file_precision = self.datatype.currentData()
-            python=configured_driver_python() if hardware else None
+            python=configured_driver_python(sdr=True) if hardware else None
         except (ValueError, TypeError, MemoryError) as error:
             self.workspace.show_input_issue(str(error))
             return
@@ -494,8 +522,8 @@ class SdrPanel(QWidget):
             except SdrError as error:
                 raise ValueError(str(error)) from error
 
-        self.window._run_operation('Recibiendo muestras SDR…', run,
-                                   lambda value: self.accept(value, path, monitoring=monitoring))
+        launch = self.window._run_view_operation if self.live_workflow is not None else self.window._run_operation
+        launch('Recibiendo muestras SDR…', run, lambda value: self.accept(value, path, monitoring=monitoring))
         self._job = self.window._workers[-1] if self.window._workers else None
         self.timer.start(max(16, round(1000/fps)))
 
@@ -515,7 +543,7 @@ class SdrPanel(QWidget):
         from .execution import ExecutionContext
         self._stop=Event();stop=self._stop
         self._mailbox=None
-        device=VirtualSdr() if draft.descriptor is None else IsolatedSoapySdr(draft.descriptor,python=configured_driver_python())
+        device=VirtualSdr() if draft.descriptor is None else IsolatedSoapySdr(draft.descriptor,python=configured_driver_python(sdr=True))
         self._tx_device=device
         label='Loopback digital' if device.descriptor.virtual else 'TX FÍSICO AUTORIZADO'
         self.status.setText(label+' · preparando ráfaga…')
@@ -615,6 +643,8 @@ class SdrPanel(QWidget):
                 ('Pico de búfer (bytes)', result.queue.peak_bytes), ('Tiempo de recepción (s)', result.elapsed_s)]
         if monitoring:
             rows.append(('Grabación', 'Sin guardar'))
+        if self.live_workflow is not None:
+            rows.append(('Salida del flujo', self.live_workflow.output))
         details = []
         if self.sdr_view.frame is not None:
             values = self.sdr_view.frame.measurements

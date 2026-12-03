@@ -27,6 +27,8 @@ def main():
         subprocess.run([str(binary), '--self-check', str(check)], env=env, check=True, timeout=180)
         proof = json.loads(check.read_text()); assert proof['ok'] and proof['frozen'] and all(proof['checks'].values())
         assert proof['checks']['packaged_update_verification']
+        if tuple(map(int,proof['version'].split('.'))) >= (2,8,1):
+            assert proof['checks']['packaged_sdr_runtime']
         subprocess.run(command, env=env, check=True, timeout=180)
         assert settings.read_text() == '{"theme":"keep"}'
         note = root / 'my-notes.txt'; note.write_text('keep user file')

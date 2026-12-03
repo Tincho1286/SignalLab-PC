@@ -53,9 +53,10 @@
       "summary": "Recibí muestras desde un equipo físico, un tono virtual o un archivo SigMF.",
       "diagram": "Del espectro de banda base al eje de RF",
       "blocks": [
-        ["Adquisición", "La entrada entrega bloques fechados. Para un equipo físico, elegí el intérprete con SoapySDR instalado y buscá el dispositivo antes de iniciar RX. La aplicación distingue los cambios de segmento, las pérdidas y las pausas de la visualización."],
+        ["Adquisición", "La entrada entrega bloques fechados. Para un equipo físico, conectá el dispositivo y pulsá Buscar dispositivos. El instalador incluye el entorno SDR. Si usás un portable, podés elegir un entorno con SoapySDR en las opciones avanzadas. El acceso USB depende de los permisos y controladores de tu sistema."],
         ["Espectro", "El eje de banda base está centrado en 0 Hz. En RF se suma la frecuencia central efectiva. El rango dinámico del waterfall controla los colores y conserva el valor científico de cada celda."],
         ["Registro", "Detener y guardar conserva las muestras que ya llegaron. Cancelar descarta el cálculo. En SigMF verificá la referencia antes de cargar un intervalo para análisis."],
+        ["Monitoreo continuo", "Ver en vivo sin guardar procesa cada bloque y conserva una ventana reciente sin crear una grabación. Para encadenar etapas, abrí Flujos y elegí Ejecutar con SDR. El ejemplo de SDR en vivo lleva un tono virtual de 6 kHz a banda base y divide la tasa por dos."],
         ["Archivos sin metadatos", "Importá el binario con representación, tipo de código, orden de bytes, Fs y escala explícitos. I y Q forman un par por muestra; por ejemplo, ci16_le guarda I y Q como enteros de 16 bits little-endian. La conversión es (código − desplazamiento) × escala. El SigMF de salida conserva los códigos; el centro y el tiempo inicial permanecen desconocidos si no se declararon."],
         ["Intervalos", "Cargá un intervalo [inicio, fin) del archivo para reutilizarlo como señal. Si el archivo fue movido, buscalo desde la referencia del proyecto: se verifican las huellas antes de leerlo. La copia completa conserva también las anotaciones."],
         ["Ráfaga", "Probá un registro temporal con loopback digital como destino inicial. El comprobante registra el origen y la configuración efectiva. Para TX físico se exige una acción independiente de autorización con ganancia manual y límites por ráfaga; no se reanuda al abrir proyectos ni después de una desconexión."]
@@ -63,6 +64,7 @@
       "references": [["Especificación SigMF", "https://sigmf.org/"]],
       "fields": {
         "source": "El tono virtual sirve para probar ajustes sin hardware. La grabación y el equipo conservan su configuración efectiva.",
+        "capture_mode": "Elegí una cantidad de muestras, una duración, grabación hasta detener o monitoreo sin guardar. Solo el monitoreo prescinde del plazo máximo de adquisición.",
         "center_hz": "Frecuencia de RF que se representa en 0 Hz de banda base.",
         "sample_rate_hz": "Muestras por segundo que se solicitan al equipo. El informe indica la tasa realmente aceptada.",
         "duration_s": "Tiempo de señal que se convierte a muestras con la tasa efectiva.",
@@ -74,6 +76,7 @@
       },
       "field_labels": {
         "source": "Fuente",
+        "capture_mode": "Modo de recepción",
         "center_hz": "Frecuencia central",
         "sample_rate_hz": "Tasa de muestreo",
         "duration_s": "Duración",

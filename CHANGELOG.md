@@ -2,6 +2,14 @@
 
 La versión LTS es la [2.0.0](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.0.0). Los objetivos pendientes se consultan en la [hoja de ruta](docs/roadmap.md).
 
+## 2.8.1 · Candidato Preview
+
+- **Flujos** puede usar un SDR como entrada y procesar de forma continua la salida de un filtrado causal o de una conversión DDC/DUC. El monitor recibe y procesa por bloques sin crear una grabación ni imponer un plazo de captura.
+- Los instaladores incluyen los módulos SDR para PlutoSDR, RTL-SDR y HackRF One. El entorno del constructor y el monitor comparten la misma configuración de dispositivos.
+- La tabla de lecturas conserva su espacio al mover el cursor sobre el gráfico. Los informes de correlación, convolución y operaciones entre señales incluyen la expresión del resultado y permiten enviarla al CAS cuando está expandida.
+
+[Novedades del candidato](docs/releases/v2.8.1.md)
+
 ## 2.8.0 · Preview
 
 Ingeniería experimental con generación y mediciones, STFT y wavelets, conversión DDC/DUC, adquisición SDR virtual, grabación SigMF y captura SCPI simulada. Los registros se reutilizan en proyectos y flujos de trabajo.

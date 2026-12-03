@@ -480,6 +480,8 @@ jobs:
             choco install nasm --no-progress -y
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
+      - name: Prepare and smoke-test the SDR runtime before building packages
+        run: python -B tools/stage_sdr_runtime.py work/sdr-runtime
       - name: Audit candidate Windows distribution
         if: runner.os == 'Windows'
         env:
@@ -507,7 +509,7 @@ jobs:
           & $python -B tools/native_sbom.py "outputs/SignalLab-PC-$version.exe" --output work/distribution-audit
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
-          & $python -B tools/build_installers.py windows --iscc $iscc
+          & $python -B tools/build_installers.py windows --iscc $iscc --prepared-sdr work/sdr-runtime
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $upgradeOptions = @('--from-stable')
           if ($env:PHASE_10 -eq 'true') {
@@ -550,7 +552,7 @@ jobs:
             .venv/bin/python -B -X utf8 tools/check_engineering_package.py --portable "outputs/SignalLab-PC-$version-linux-x86_64.tar.gz" --output work/distribution-audit/packaged-smoke.json
           fi
           .venv/bin/python -B tools/native_sbom.py "outputs/SignalLab-PC-$version-linux-x86_64.tar.gz" --output work/distribution-audit
-          .venv/bin/python -B tools/build_installers.py linux
+          .venv/bin/python -B tools/build_installers.py linux --prepared-sdr work/sdr-runtime
           .venv/bin/python -B tests/linux_installation_contract.py
           upgrade=(--from-stable)
           if [[ "$PHASE_10" == true ]]; then

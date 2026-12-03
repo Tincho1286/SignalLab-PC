@@ -135,6 +135,7 @@ class WorkflowBuilder(QDialog):
         example_menu = QMenu(examples)
         for entry in example_sections():
             example_menu.addAction(entry['title'], lambda checked=False, key=entry['study']: self.open_example(key))
+        example_menu.addAction('SDR en vivo · trasladar y diezmar', self.open_live_example)
         examples.setMenu(example_menu)
         _button(toolbar, 'Ayuda del flujo', self.show_help)
         self.help_shortcut = QShortcut(QKeySequence('F1'), self)
@@ -181,6 +182,8 @@ class WorkflowBuilder(QDialog):
         _button(actions, 'Validar', self.validate)
         self.execute = _button(actions, 'Ejecutar flujo', self.run)
         self.execute.setObjectName('primary')
+        self.execute_live = _button(actions, 'Ejecutar con SDR…', self.run_live)
+        self.execute_live.setToolTip('Usá las muestras en vivo como entrada de un flujo de filtrado o conversión.')
         self.back_button = _button(actions, 'Volver al escritorio', self.hide)
         self.back_button.setToolTip('Deja abierto el borrador durante esta sesión.')
 
@@ -585,3 +588,43 @@ class WorkflowBuilder(QDialog):
         if prepared is not None:
             self.hide()
             run_bound_workflow(self.window, self.project, *prepared)
+
+    def open_live_example(self):
+        if self.confirm_replace():
+            self._load(WorkflowDefinition(dict(schema=1,title='SDR en vivo',inputs=['sdr'],outputs=['mezcla'],
+                steps=[dict(id='mezcla',operation='exp_convert',inputs=['sdr'],
+                            parameters={'mode':'ddc','offset_hz':6000.,'up':1,'down':2})])))
+            self.status.setText('El tono virtual está a 6 kHz con Fs = 48 kHz. Pulsá Ejecutar con SDR para llevarlo a banda base.')
+
+    def run_live(self):
+        if self.window._workers:
+            self.status.setText('Ya hay un cálculo en curso.')
+            return
+        try:
+            self.sync_stage()
+            if self.window.project is not self.project:
+                raise ValueError('El proyecto activo cambió. Volvé a abrir el constructor para ese proyecto.')
+            definition = self.draft.definition()
+            if not definition.inputs:
+                raise ValueError('Agregá una entrada externa y conectala a una etapa para recibir el SDR.')
+            unbound = [name for name in definition.inputs if name not in self.draft.bindings]
+            inputs = unbound+[name for name in definition.inputs if name not in unbound]
+            if len(inputs) == 1:
+                source = inputs[0]
+            else:
+                source,ok = QInputDialog.getItem(self,'Entrada del SDR','Entrada que recibe muestras en vivo',inputs,0,False)
+                if not ok:
+                    return
+            if len(definition.outputs) == 1:
+                output = definition.outputs[0]
+            else:
+                output,ok = QInputDialog.getItem(self,'Salida en vivo','Salida para el visor',list(definition.outputs),len(definition.outputs)-1,False)
+                if not ok:
+                    return
+            from .live_workflow import compile_live_workflow
+            plan = compile_live_workflow(self.project,definition,self.draft.bindings,source,output)
+        except (ValueError,TypeError,MemoryError,KeyError,OSError) as error:
+            self.status.setText(str(error))
+            return
+        from .workflow_desktop import open_live_workflow
+        open_live_workflow(self, plan)
