@@ -5,6 +5,7 @@ from fractions import Fraction
 import math
 
 import numpy as np
+from scipy.fft import fft, fftshift
 from scipy.signal import get_window
 
 from .communications_data import immutable_array
@@ -95,7 +96,9 @@ def process_spectrum(plan, block, state=None, *, execution=None):
     frames = 0 if count < plan.length else 1 + (count-plan.length)//plan.hop
     if frames * plan.nfft > MAX_FRAME_CELLS:
         raise ResourceLimitError('El bloque produciría demasiadas celdas espectrales. Reducí el tamaño del bloque.')
-    with ctx.reserve((count + plan.nfft) * 96 + frames * plan.nfft * 64):
+    # Output plus a bounded batch of transient FFT/logarithm arrays.
+    batch_cells = min(MAX_FRAME_CELLS, frames*plan.nfft, max(plan.nfft, 262_144))
+    with ctx.reserve((count + plan.nfft) * 96 + frames * plan.nfft * 32 + batch_cells*128):
         values = np.concatenate((state.tail, block.values))
         batch, running = _compute_frames(state, values, frames, state.next_index-retained, ctx)
         tail = immutable_array(values[frames*plan.hop:], np.complex128)
@@ -114,17 +117,35 @@ def _compute_frames(state, values, frames, first_index, ctx, zero_padding=0):
     densities = np.empty((frames, plan.nfft), dtype=np.float64)
     running = state.mean_density.copy()
     density_offset = math.log(fs) + math.log(plan.energy)
-    for row in range(frames):
+    group = max(1, min(64, 262_144//plan.nfft))
+    windows = np.lib.stride_tricks.sliding_window_view(values, plan.length)[::plan.hop] if frames else None
+    for first in range(0,frames,group):
         ctx.checkpoint()
-        start = row*plan.hop
-        transformed, exponent = window_transform(values[start:start+plan.length], plan.weights, plan.nfft)
-        coefficients[row] = restore_scale(transformed / plan.gain, exponent)
-        logarithm = 2*(logarithmic_magnitude(transformed)+exponent*math.log(2)) - density_offset
-        with np.errstate(over='ignore', under='ignore'):
-            densities[row] = np.exp(logarithm)
-        if not np.isfinite(coefficients[row]).all() or not np.isfinite(densities[row]).all():
+        end = min(first+group,frames)
+        chunk = windows[first:end]
+        # Keep exactly the same binary-amplitude convention as the scalar
+        # transform: ordinary rows need no scaling, extreme rows are handled
+        # by the original overflow/underflow-safe path.
+        peaks = np.maximum(np.max(np.abs(chunk.real),axis=1),np.max(np.abs(chunk.imag),axis=1))
+        _, exponents = np.frexp(peaks)
+        if np.all(np.abs(exponents)<=450):
+            transformed=fftshift(fft(chunk*plan.weights,plan.nfft,axis=-1),axes=-1)
+            coefficients[first:end]=transformed/plan.gain
+            with np.errstate(over='ignore',under='ignore'):
+                densities[first:end]=np.exp(2*logarithmic_magnitude(transformed)-density_offset)
+        else:
+            for row in range(first,end):
+                ctx.checkpoint()
+                transformed, exponent = window_transform(windows[row],plan.weights,plan.nfft)
+                coefficients[row] = restore_scale(transformed/plan.gain,exponent)
+                logarithm = 2*(logarithmic_magnitude(transformed)+exponent*math.log(2))-density_offset
+                with np.errstate(over='ignore',under='ignore'):
+                    densities[row]=np.exp(logarithm)
+        if not np.isfinite(coefficients[first:end]).all() or not np.isfinite(densities[first:end]).all():
             raise FloatingPointError('El módulo o densidad de la ventana excede el rango de float64.')
-        running += (densities[row]-running)/(state.frame_count+row+1)
+        # Do not make the accumulated mean depend on block or FFT batch size.
+        for row in range(first,end):
+            running += (densities[row]-running)/(state.frame_count+row+1)
     batch = SpectrumBatch(starts, coefficients, densities, frequencies, zero_padding)
     return batch, immutable_array(running, np.float64)
 

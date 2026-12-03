@@ -186,7 +186,10 @@ class _LiveAnalyzer:
                 block.values[start:start+size], block.first_index+start, block.context,
                 block.discontinuity if not start else 'continuous', block.lost_before if not start else 0)
             batch, self.state = process_spectrum(spectrum, piece, self.state, execution=self.ctx)
-            for index, density in zip(batch.frame_starts, batch.densities):
+            # Earlier frames already contributed to the running mean. Do
+            # not allocate copies of rows discarded from the bounded view.
+            retain=self.options.retained_rows
+            for index, density in zip(batch.frame_starts[-retain:], batch.densities[-retain:]):
                 self.rows.append((index, density.copy()))
             if batch.frame_starts:
                 self.frequency = batch.frequencies_hz

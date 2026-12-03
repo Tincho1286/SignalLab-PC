@@ -230,6 +230,38 @@ class ExperimentalDspTests(unittest.TestCase):
         with self.assertRaises(FloatingPointError):
             process_spectrum(plan, SampleBlock([1e200]*4, -17, self.context))
 
+    def test_batched_fft_matches_direct_frames_and_is_partition_invariant_at_extreme_scales(self):
+        plan=StreamingSpectrumPlan(8,0,16,window='boxcar')
+        # More than one internal batch; a second group includes extreme
+        # finite values that must use the exponent-safe transform.
+        rng=np.random.default_rng(106)
+        values=(rng.standard_normal((72,8))+1j*rng.standard_normal((72,8)))*.125
+        values[65]*=1e150
+        values[66]*=1e-150
+        values[67]=0
+        all_rows,final=process_spectrum(plan,SampleBlock(values.ravel(),-17,self.context))
+        pieces=chunks(values.ravel(),[0,5,41,511,535,576],-17,self.context)
+        state=None
+        results=[]
+        for piece in pieces:
+            batch,state=process_spectrum(plan,piece,state)
+            results.append(batch)
+        np.testing.assert_array_equal(np.concatenate([item.coefficients for item in results]),all_rows.coefficients)
+        np.testing.assert_array_equal(np.concatenate([item.densities for item in results]),all_rows.densities)
+        np.testing.assert_array_equal(state.mean_density,final.mean_density)
+        # Independent direct DFT matrix, with rowwise comparison so tiny
+        # values cannot be hidden by a large absolute tolerance.
+        matrix=np.exp(-2j*np.pi*np.arange(-8,8)[:,None]*np.arange(8)/16)
+        reference=values@matrix.T
+        for row,oracle in enumerate(reference):
+            scale=float(np.max(np.abs(oracle)))
+            if not scale:
+                np.testing.assert_array_equal(all_rows.densities[row],0.)
+                continue
+            np.testing.assert_allclose(all_rows.coefficients[row]/scale,oracle/scale/8.,atol=1e-14,rtol=0)
+            expected_density=(np.abs(oracle)/scale)**2
+            np.testing.assert_allclose(all_rows.densities[row]/(scale*scale/512),expected_density,atol=1e-12,rtol=0)
+
     def test_stream_statistics_find_boundary_crossings_and_keep_exact_cancellation(self):
         data = [0j, 2j, 0j, .5, 2, 0]
         state = None

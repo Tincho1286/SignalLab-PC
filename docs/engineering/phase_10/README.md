@@ -14,5 +14,8 @@ Objetivo: **SignalLab Engineering 2.8.0 Preview**. La fase conecta los modelos c
 - [Comparación modelo–experimento](MODEL_EXPERIMENT.md)
 - [Grabación incremental y formatos SigMF e I/Q](SIGMF_STORAGE.md)
 - [Requisitos y plan de calificación](PLAN_AND_VALIDATION.md)
+- [Demostradores científicos y archivos reproducibles](DEMONSTRATORS.md)
+- [Perfiles operativos, medición y límites](PERFORMANCE.md)
+- [Matriz de compatibilidad y procedimiento PlutoSDR](DEVICE_QUALIFICATION.md)
 
 La publicación se realizará desde `develop` cuando apruebe la calificación acumulativa. `main` y la LTS 2.0.0 se conservan sin cambios. Las pruebas físicas se registrarán separadamente, sin extrapolar las simulaciones a equipos reales. El cierre y la incorporación a `main` requieren la revisión posterior del propietario.

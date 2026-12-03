@@ -14,7 +14,7 @@ La ejecución conserva el alcance WP-00 a WP-11 y los criterios de [VALIDATION_M
 | WP-07 | Contrato instrumental, perfiles SCPI, adaptadores virtual y opcional físico, timeout, binario/restricciones, salida segura | Perfil de osciloscopio en Python, CLI y escritorio. Proceso de controladores externo aislado probado con VISA de prueba. Calificación física y comprobación de paquetes pendientes |
 | WP-08 | SigMF, formatos intercalados endian, captura atómica, intervalos/acceso incremental, interop externa, referencias y recuperación | Motor y CLI con pruebas dirigidas y contraste SigMF-Python. Integración y perfiles prolongados pendientes |
 | WP-09 | Proyectos, comparación explícita de reloj/frecuencia/calibración, nodo de flujos finitos, API/CLI/Qt, biblioteca temática y F1 | Nodos finitos, wavelets y comparación modelo–experimento integrados. Pendientes los enlaces restantes y la calificación acumulativa |
-| WP-10 | Doce demostradores A–L, seguridad, perfiles y pruebas físicas donde disponibles | Pendiente |
+| WP-10 | Doce demostradores A–L, seguridad, perfiles y pruebas físicas donde disponibles | A–I y L ejecutados con referencias independientes en Windows; J medido en seis perfiles y una captura nominal de 10 s; K pendiente físico. Optimizaciones FFT verificadas. Auditoría y calificación acumulativa pendientes |
 | WP-11 | Quality Gate, Windows y Linux mismo SHA, cobertura, paquetes y actualizador, guía del propietario, 2.8.0 Preview | Pendiente |
 
 ## Oráculos y aceptación
