@@ -36,15 +36,18 @@ class VirtualSdr:
     descriptor = VIRTUAL_DESCRIPTOR
     capabilities = DeviceCapabilities((_VIRTUAL_CHANNEL,), (_VIRTUAL_CHANNEL,))
 
-    def __init__(self, source=None, *, faults=(), playback='accelerated'):
+    def __init__(self, source=None, *, faults=(), playback='accelerated', continuous_tone=False):
         if source is not None and not isinstance(source, (Signal, GeneratorPlan, SigmfRecording)):
             raise TypeError('El SDR virtual requiere un generador o un registro temporal de SignalLab.')
+        if continuous_tone and source is not None:
+            raise ValueError('El tono continuo usa el generador interno del SDR virtual.')
         if playback not in ('accelerated', 'nominal'):
             raise ValueError('Elegí reproducción acelerada o con el reloj nominal.')
         self.playback = playback
         if not isinstance(faults, (list, tuple)) or len(faults)>4096 or any(not isinstance(fault, VirtualFault) for fault in faults):
             raise ValueError('Ingresá hasta 4096 eventos virtuales válidos.')
         self.source = source
+        self._continuous_tone = continuous_tone
         self.faults = {fault.read_number: fault.kind for fault in faults}
         if len(self.faults) != len(faults):
             raise ValueError('Solo se admite un evento por lectura.')
@@ -102,9 +105,24 @@ class VirtualSdr:
                     for start in range(0, len(source.values), settings.buffer_samples))
         if isinstance(source, SigmfRecording):
             return source.iter_blocks(block_size=settings.buffer_samples, execution=ctx)
+        if self._continuous_tone:
+            return self._continuous_blocks(settings, ctx)
         plan = GeneratorPlan('tone', settings.sample_rate_hz, 65536, frequency_hz=settings.sample_rate_hz/8,
                              center_hz=settings.center_hz, amplitude=.5)
         return generate_blocks(plan, settings.buffer_samples, execution=ctx)
+
+    @staticmethod
+    def _continuous_blocks(settings, context):
+        # The tone repeats every eight samples. A chunk containing complete
+        # cycles can be regenerated while the absolute sample clock advances.
+        count = 8 * settings.buffer_samples
+        plan = GeneratorPlan('tone', settings.sample_rate_hz, count, frequency_hz=settings.sample_rate_hz/8,
+                             center_hz=settings.center_hz, amplitude=.5)
+        offset = 0
+        while True:
+            for block in generate_blocks(plan, settings.buffer_samples, execution=context):
+                yield replace(block, first_index=offset + block.first_index)
+            offset += count
 
     def start_rx(self, *, execution=None):
         self._require_idle()

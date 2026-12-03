@@ -146,6 +146,7 @@ class SdrDesktopTests(DesktopSessionFixture):
         launcher.open_default()
         self.app.processEvents()
         self.assertTrue(canvas._signallab_window.isVisible())
+
         for mode in range(view.mode.count()):
             view.mode.setCurrentIndex(mode)
             canvas.draw()
@@ -163,6 +164,37 @@ class SdrDesktopTests(DesktopSessionFixture):
         self.assertEqual(point[:2], (frequency, trace.centers[1][row]))
         self.assertLess(point[2], 10*np.log10(top)-5)
         canvas._signallab_window.close()
+
+    def test_live_monitor_updates_while_running_and_preserves_previous_capture(self):
+        from PySide6.QtTest import QTest
+
+        panel = self.panel
+        panel.samples.setText('512')
+        panel.calculate()
+        self.wait_for_completion()
+        previous = panel.segments.currentData()
+        headers = self.host.project.headers()
+        panel.capture_mode.setCurrentIndex(panel.capture_mode.findData('monitor'))
+        panel.wall.setText('campo no aplicable')
+        panel.rate.setText('8192')
+        panel.buffer.setText('128')
+        panel.calculate()
+        try:
+            for _ in range(30):
+                if panel.sdr_view.frame is not None:
+                    break
+                QTest.qWait(50)
+            self.assertIsNotNone(panel.sdr_view.frame)
+            self.assertIsNotNone(panel._job)
+            self.assertEqual(panel.stop_button.text(), 'Detener recepción')
+            self.assertEqual(self.host.project.headers(), headers)
+        finally:
+            panel.stop()
+            self.wait_for_completion()
+        self.assertEqual(panel.segments.currentData(), previous)
+        self.assertEqual(self.host.project.headers(), headers)
+        self.assertIn('Muestras procesadas', panel.report.toPlainText())
+        self.assertIn('Sin guardar', panel.report.toPlainText())
 
     def test_recording_reference_is_reused_and_revalidated_before_loading_an_interval(self):
         from signallab_pc.sigmf_storage import open_sigmf

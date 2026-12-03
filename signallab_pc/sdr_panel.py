@@ -39,6 +39,7 @@ class SdrPanel(QWidget):
         self.fields = {}
         self._stop = None
         self._job = None
+        self._monitoring = False
         self._mailbox = None
         self._result = None
         self._replay_path = None
@@ -78,8 +79,9 @@ class SdrPanel(QWidget):
         self.replay_speed = self._choice('playback', 'Reproducción', (('Reloj nominal', 'nominal'), ('Acelerada', 'accelerated')))
         self.center = self._field('center_hz', 'Frecuencia central (Hz)', '0')
         self.rate = self._field('sample_rate_hz', 'Tasa solicitada (muestras/s)', '48000')
-        self.capture_mode = self._choice('capture_mode', 'Capturar por', (
-            ('Cantidad de muestras', 'samples'), ('Duración', 'duration'), ('Hasta detener', 'continuous')))
+        self.capture_mode = self._choice('capture_mode', 'Modo de recepción', (
+            ('Capturar cantidad de muestras', 'samples'), ('Capturar duración', 'duration'),
+            ('Grabar hasta detener', 'continuous'), ('Ver en vivo sin guardar', 'monitor')))
         self.samples = self._field('samples', 'Muestras', '65536')
         self.duration = self._field('duration_s', 'Duración de señal (s)', '2')
         self.destination = self._choice('destination', 'Guardar en', (('Proyecto', 'memory'), ('Archivo SigMF', 'archive')))
@@ -193,7 +195,8 @@ class SdrPanel(QWidget):
 
     def update_controls(self, *_):
         source, capture = self.source_mode.currentData(), self.capture_mode.currentData()
-        archive = self.destination.currentData() == 'archive' or capture == 'continuous'
+        monitoring = capture == 'monitor'
+        archive = not monitoring and (self.destination.currentData() == 'archive' or capture == 'continuous')
         for field, visible in ((self.devices, source == 'hardware'), (self.find_devices, source == 'hardware'),
                                (self.driver_button, source=='hardware'),
                                (self.replay_button, source == 'replay'),(self.raw_button,source=='replay'),
@@ -201,12 +204,14 @@ class SdrPanel(QWidget):
                                (self.replay_actions,source=='replay'),(self.replay_speed, source != 'hardware'),
                                (self.center, source != 'replay'), (self.rate, source != 'replay'),
                                (self.samples, capture == 'samples'), (self.duration, capture == 'duration'),
+                               (self.destination, not monitoring),
                                (self.archive_button, archive), (self.datatype, archive)):
             self.form.setRowVisible(field, visible)
         for field in (self.read_replay,self.copy_replay):
             field.setEnabled(self._replay_path is not None)
         self.replay_rate.setEnabled(self._replay_reference is None)
         self.destination.setEnabled(capture != 'continuous')
+        self.advanced.set_relevant(self.wall, not monitoring)
         for field in (self.gain, self.agc, self.bandwidth, self.channel, self.antenna):
             self.advanced.set_relevant(field, source == 'hardware')
         processing = self.processing.currentData()
@@ -217,7 +222,9 @@ class SdrPanel(QWidget):
         notes = {'virtual': 'Genera un tono de prueba I/Q y permite medir sin equipo físico.',
                  'replay': 'Abrí SigMF o importá un binario. Podés cargar un intervalo directamente, copiar el archivo completo o reproducirlo sin cambiar su reloj.',
                  'hardware': 'Elegí el Python con SoapySDR, buscá el equipo y revisá su configuración efectiva en el informe.'}
-        self.config_note.setText(notes[source])
+        monitor_note = (' La vista procesa los bloques y conserva una ventana reciente. '
+                        'La recepción termina al detenerla, al agotarse la fuente o si falla el dispositivo.')
+        self.config_note.setText(notes[source] + (monitor_note if monitoring else ''))
 
     def detect_devices(self):
         python=configured_driver_python()
@@ -420,13 +427,14 @@ class SdrPanel(QWidget):
             if mode=='replay':
                 source,replay_reference,replay_rate=self.replay_settings()
             capture_mode = self.capture_mode.currentData()
-            target = self.destination.currentData() == 'archive' or capture_mode == 'continuous'
+            monitoring = capture_mode == 'monitor'
+            target = not monitoring and (self.destination.currentData() == 'archive' or capture_mode == 'continuous')
             if target and self._archive_path is None:
                 raise ValueError('Elegí el archivo donde querés grabar la recepción.')
             path = self._archive_path if target else None
             n = integer_field(self.samples, minimum=1) if capture_mode == 'samples' else None
             duration = real_field(self.duration, minimum=0, strict=True) if capture_mode == 'duration' else None
-            max_secs = real_field(self.wall, minimum=0, strict=True)
+            max_secs = None if monitoring else real_field(self.wall, minimum=0, strict=True)
             options = AcquisitionOptions(n, duration, max_secs)
             rate = real_field(self.rate, minimum=0, strict=True) if source is None else 1.
             center = real_field(self.center) if source is None else 0.
@@ -452,10 +460,12 @@ class SdrPanel(QWidget):
             return
 
         self._stop = Event()
+        self._monitoring = monitoring
         self._mailbox = DisplayMailbox()
         mailbox, stop = self._mailbox, self._stop
         self.sdr_view.clear_frame()
         self.status.setText('Preparando RX…')
+        self.stop_button.setText('Detener recepción' if monitoring else 'Detener y guardar')
         self.stop_button.setEnabled(True)
         self.calculate_button.setEnabled(False)
         self.tx_button.setEnabled(False)
@@ -479,11 +489,13 @@ class SdrPanel(QWidget):
                 device = virtual_tone_source(request, options, playback=playback)
             encoding = IQEncoding(('c' if representation == 'iq' else 'r')+file_precision) if path is not None else None
             try:
-                return acquire(device,effective,options,path=path,encoding=encoding,display=view,mailbox=mailbox,stop=stop)
+                return acquire(device,effective,options,path=path,encoding=encoding,display=view,
+                               mailbox=mailbox,stop=stop,monitor=monitoring)
             except SdrError as error:
                 raise ValueError(str(error)) from error
 
-        self.window._run_operation('Recibiendo muestras SDR…', run, lambda value: self.accept(value, path))
+        self.window._run_operation('Recibiendo muestras SDR…', run,
+                                   lambda value: self.accept(value, path, monitoring=monitoring))
         self._job = self.window._workers[-1] if self.window._workers else None
         self.timer.start(max(16, round(1000/fps)))
 
@@ -546,7 +558,11 @@ class SdrPanel(QWidget):
         if self._stop is not None:
             self._stop.set()
             self.stop_button.setEnabled(False)
-            self.status.setText('Deteniendo la ráfaga…' if self._tx_device is not None else 'Guardando las muestras recibidas…')
+            if self._tx_device is not None:
+                message = 'Deteniendo la ráfaga…'
+            else:
+                message = 'Deteniendo la recepción…' if self._monitoring else 'Guardando las muestras recibidas…'
+            self.status.setText(message)
 
     def pull_frame(self, *, success=False):
         tx=self._tx_device
@@ -566,6 +582,7 @@ class SdrPanel(QWidget):
             self.timer.stop()
             self._job = None
             self._stop = None
+            self._monitoring = False
             self._tx_device=None
             self.calculate_button.setEnabled(True)
             self.tx_button.setEnabled(True)
@@ -574,8 +591,48 @@ class SdrPanel(QWidget):
             if not success:
                 self.status.setText('Ráfaga interrumpida. Consultá el estado del cálculo.' if tx is not None else 'Recepción interrumpida. Consultá el estado del cálculo.')
 
-    def accept(self, result, path):
+    def accept(self, result, path, *, monitoring=False):
         self.pull_frame(success=True)
+        if monitoring:
+            journal = getattr(self.window, '_result_journal', None)
+            if journal is not None:
+                journal.reported(result, outputs_registered=True)
+        else:
+            self.store_capture(result, path)
+        timing = result.configuration.effective
+        reason = {'source_end': 'Fin de la fuente', 'sample_limit': 'Cantidad solicitada recibida',
+                  'wall_limit': 'Límite de tiempo', 'user_stop': 'Detención manual'}[result.finish_reason]
+        sample_label = 'Muestras procesadas' if monitoring else 'Muestras guardadas'
+        target = 'Monitoreo sin límite de tiempo' if monitoring else 'Según límite de tiempo'
+        rows = [('Estado', reason), (sample_label, result.continuity.received_samples),
+                ('Muestras solicitadas', result.requested_samples if result.requested_samples is not None else target),
+                ('Tasa solicitada (muestras/s)', result.configuration.requested.sample_rate_hz),
+                ('Tasa efectiva (muestras/s)', timing.sample_rate_hz), ('Centro efectivo (Hz)', timing.center_hz if timing.center_hz is not None else 'No declarado en el archivo'),
+                ('Pérdidas conocidas', result.continuity.known_lost_samples),
+                ('Eventos de pérdida sin conteo', result.continuity.unknown_loss_events),
+                ('Desbordamientos del dispositivo', result.telemetry.overflows),
+                ('Cuadros visuales reemplazados', result.display_replacements),
+                ('Pico de búfer (bytes)', result.queue.peak_bytes), ('Tiempo de recepción (s)', result.elapsed_s)]
+        if monitoring:
+            rows.append(('Grabación', 'Sin guardar'))
+        details = []
+        if self.sdr_view.frame is not None:
+            values = self.sdr_view.frame.measurements
+            details = [(label, values[key]) for key, label in (
+                ('peak_offset_hz', 'Pico en banda base (Hz)'), ('peak_rf_hz', 'Pico RF (Hz)'),
+                ('digital_power', 'Potencia digital media'), ('digital_power_dbfs', 'Potencia respecto de escala completa (dBFS)'),
+                ('power_dbm', 'Potencia calibrada (dBm)'), ('fft_bin_spacing_hz', 'Separación de bins (Hz)'),
+                ('occupied_bandwidth_99_hz', 'Ancho ocupado al 99 % (Hz)'),
+                ('average_windows', 'Ventanas promediadas')) if values.get(key) is not None]
+        sections = [Section('Configuración y recepción', rows=rows)]
+        if details:
+            sections.append(Section('Mediciones del visor', rows=details))
+        self.report.set_readable(Summary('Monitoreo SDR en vivo' if monitoring else 'Recepción SDR', sections))
+        samples_state = 'procesadas' if monitoring else 'guardadas'
+        self.status.setText(f'{reason} · {result.continuity.received_samples:,} muestras {samples_state}')
+        self.tabs.setCurrentIndex(1)
+
+    def store_capture(self, result, path):
         self._result = result
         self._last_path = path
         self._reference_id = None
@@ -592,33 +649,6 @@ class SdrPanel(QWidget):
         if result.reference is not None:
             self._reference_id = self.window.publish(result.reference, title='Referencia SigMF de recepción', operation='Grabación SDR',parents=parents)
         self.load_archive.setVisible(path is not None)
-        timing = result.configuration.effective
-        reason = {'source_end': 'Fin de la fuente', 'sample_limit': 'Cantidad solicitada recibida',
-                  'wall_limit': 'Límite de tiempo', 'user_stop': 'Detención manual'}[result.finish_reason]
-        rows = [('Estado', reason), ('Muestras guardadas', result.continuity.received_samples),
-                ('Muestras solicitadas', result.requested_samples if result.requested_samples is not None else 'Según límite de tiempo'),
-                ('Tasa solicitada (muestras/s)', result.configuration.requested.sample_rate_hz),
-                ('Tasa efectiva (muestras/s)', timing.sample_rate_hz), ('Centro efectivo (Hz)', timing.center_hz if timing.center_hz is not None else 'No declarado en el archivo'),
-                ('Pérdidas conocidas', result.continuity.known_lost_samples),
-                ('Eventos de pérdida sin conteo', result.continuity.unknown_loss_events),
-                ('Desbordamientos del dispositivo', result.telemetry.overflows),
-                ('Cuadros visuales reemplazados', result.display_replacements),
-                ('Pico de búfer (bytes)', result.queue.peak_bytes), ('Tiempo de recepción (s)', result.elapsed_s)]
-        details = []
-        if self.sdr_view.frame is not None:
-            values = self.sdr_view.frame.measurements
-            details = [(label, values[key]) for key, label in (
-                ('peak_offset_hz', 'Pico en banda base (Hz)'), ('peak_rf_hz', 'Pico RF (Hz)'),
-                ('digital_power', 'Potencia digital media'), ('digital_power_dbfs', 'Potencia respecto de escala completa (dBFS)'),
-                ('power_dbm', 'Potencia calibrada (dBm)'), ('fft_bin_spacing_hz', 'Separación de bins (Hz)'),
-                ('occupied_bandwidth_99_hz', 'Ancho ocupado al 99 % (Hz)'),
-                ('average_windows', 'Ventanas promediadas')) if values.get(key) is not None]
-        sections = [Section('Configuración y recepción', rows=rows)]
-        if details:
-            sections.append(Section('Mediciones del visor', rows=details))
-        self.report.set_readable(Summary('Recepción SDR', sections))
-        self.status.setText(f'{reason} · {result.continuity.received_samples:,} muestras guardadas')
-        self.tabs.setCurrentIndex(1)
 
     def show_record(self, *_):
         key = self.segments.currentData()

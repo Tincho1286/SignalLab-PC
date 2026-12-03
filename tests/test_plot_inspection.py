@@ -79,6 +79,25 @@ class Interaction(unittest.TestCase):
     def tearDown(self):
         if self.probe.inspector is not None:self.probe.inspector.close()
         self.widget.close();self.widget.deleteLater();self.app.processEvents()
+
+    def test_hover_and_leave_do_not_resize_the_plot_when_readings_are_open(self):
+        self.probe.table_toggle.setChecked(True)
+        self.app.processEvents()
+        self.canvas.draw()
+        size = self.canvas.size()
+        x, y = self.axis.transData.transform((-1, 1))
+
+        for _ in range(3):
+            self.probe.motion(MouseEvent('motion_notify_event', self.canvas, x, y), force=True)
+            self.app.processEvents()
+            self.assertGreater(self.probe.table.rowCount(), 0)
+            self.assertEqual(self.canvas.size(), size)
+
+            self.probe.leave_axis(SimpleNamespace(inaxes=self.axis))
+            self.app.processEvents()
+            self.assertEqual(self.probe.table.rowCount(), 0)
+            self.assertTrue(self.probe.table.isVisible())
+            self.assertEqual(self.canvas.size(), size)
     def test_precise_cursor_position_and_keyboard_keep_other_cursor(self):
         self.probe.focus(self.trace,-1,'a');self.probe.focus(self.trace,1,'b');saved=dict(self.probe.b);self.probe.focus(self.trace,0,'a');self.assertEqual(self.probe.b,saved);self.assertEqual(self.probe.a[self.trace.key][0],0);self.probe.key(SimpleNamespace(key='right'));self.assertEqual(self.probe.b[self.trace.key][0],2)
         self.probe.clear()

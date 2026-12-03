@@ -29,6 +29,48 @@ class AcquisitionTests(unittest.TestCase):
         self.plan = GeneratorPlan('tone', 8192., 1024, amplitude=.5, frequency_hz=1024, center_hz=433e6, first_index=-16)
         self.config = SdrConfiguration(433e6, 8192., buffer_samples=128)
 
+    def test_live_monitor_processes_continuous_blocks_without_recording(self):
+        stop = Event()
+        mailbox = DisplayMailbox()
+        # The DDC must preserve phase across both SDR blocks and regenerated
+        # tone chunks. A block size other than a multiple of eight matters.
+        config = SdrConfiguration(433e6, 8192., buffer_samples=67)
+        options = AcquisitionOptions(maximum_wall_s=None, queue_blocks=2, queue_bytes=4096)
+        device = virtual_tone_source(config, options)
+        view = DisplayOptions(StreamingSpectrumPlan(32, 0, 32, 'boxcar'),
+                              waterfall_rows=3, temporal_samples=5,
+                              processor=ConversionPlan('ddc', 1024., PolyphasePlan(1, 1, [1.])))
+        position = 0
+        def process(block):
+            nonlocal position
+            self.assertEqual(block.first_index, position)
+            expected = .5 * np.exp(2j*np.pi*(np.arange(position, block.next_index) % 8)/8)
+            np.testing.assert_allclose(block.values, expected, atol=2e-13)
+            position = block.next_index
+            if position >= 12 * 67:
+                stop.set()
+
+        with patch('signallab_pc.sdr_acquisition.SigmfWriter') as writer:
+            result = acquire(device, config, options, monitor=True, on_block=process,
+                             display=view, mailbox=mailbox, stop=stop)
+        writer.assert_not_called()
+        self.assertEqual(result.finish_reason, 'user_stop')
+        self.assertEqual(result.records, ())
+        self.assertIsNone(result.reference)
+        self.assertGreaterEqual(result.continuity.received_samples, 12 * 67)
+        self.assertEqual(result.continuity.received_samples, position)
+        self.assertLessEqual(result.queue.peak_bytes, 4096)
+        frame = mailbox.take()
+        np.testing.assert_allclose(frame.values, .5, atol=2e-13)
+        self.assertEqual(frame.waterfall.shape, (3, 32))
+
+    def test_monitor_distinguishes_end_of_source_and_no_recording(self):
+        result = acquire(VirtualSdr(self.plan), self.config, AcquisitionOptions(maximum_wall_s=None),
+                         monitor=True)
+        self.assertEqual(result.finish_reason, 'source_end')
+        self.assertEqual(result.continuity.received_samples, self.plan.samples)
+        self.assertEqual(result.records, ())
+
     def test_capture_duration_and_mailbox_conserve_rate_and_detect_baseband_peak(self):
         device = VirtualSdr(self.plan)
         mailbox = DisplayMailbox()

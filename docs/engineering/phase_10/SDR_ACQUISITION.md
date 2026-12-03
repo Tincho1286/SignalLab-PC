@@ -4,6 +4,8 @@ En **Ingeniería experimental → Recepción SDR y grabación** se puede usar un
 
 La captura termina al alcanzar las muestras solicitadas, al vencer su plazo, al finalizar la fuente o al pulsar **Detener y guardar**. La duración se convierte a muestras con la tasa efectiva. El proyecto guarda cada tramo continuo como una señal con su reloj y procedencia. Para una captura prolongada, elegí un archivo SigMF. Después de grabarlo, podés recuperar un intervalo mediante su referencia verificada. Ese intervalo queda ligado a la grabación en el proyecto.
 
+Para observar y procesar muestras de forma continua, elegí **Ver en vivo sin guardar**. El espectro, la PSD, el waterfall, las componentes I/Q y la constelación se actualizan durante la recepción. El filtro digital o el traslado a banda base configurado se aplica a cada bloque. El modo conserva los búferes del visor en memoria y no crea registros en el proyecto ni archivos de muestras. Funciona hasta pulsar **Detener recepción**, hasta que la fuente finalice o hasta que se interrumpa la conexión. Los plazos de respuesta del dispositivo y los límites de tamaño del búfer siguen vigentes.
+
 Para un dataset binario sin metadata, la fuente **Grabación SigMF** ofrece **Importar binario I/Q**. Podés cargar un intervalo directamente o recuperar una referencia de un proyecto anterior, sin iniciar RX ni requerir hardware. La reproducción no retoca el reloj, los centros ni las amplitudes. Ver el [recorrido de interoperabilidad](SIGMF_STORAGE.md).
 
 ## Visor y mediciones

@@ -30,7 +30,7 @@ MAX_WATERFALL_CELLS = 2_097_152
 class AcquisitionOptions:
     samples: int | None = None
     duration_s: float | None = None
-    maximum_wall_s: float = 10.
+    maximum_wall_s: float | None = 10.
     timeout_ms: int = 100
     queue_blocks: int = 8
     queue_bytes: int = 32*1024**2
@@ -41,10 +41,11 @@ class AcquisitionOptions:
             raise ValueError('La captura requiere una cantidad de muestras válida.')
         if self.duration_s is not None:
             object.__setattr__(self, 'duration_s', _finite(self.duration_s, 'Duración de adquisición', positive=True))
-        maximum = _finite(self.maximum_wall_s, 'Plazo máximo de adquisición', positive=True)
-        if maximum > 86_400:
-            raise ValueError('El tiempo máximo de adquisición es 24 horas.')
-        object.__setattr__(self, 'maximum_wall_s', maximum)
+        if self.maximum_wall_s is not None:
+            maximum = _finite(self.maximum_wall_s, 'Plazo máximo de adquisición', positive=True)
+            if maximum > 86_400:
+                raise ValueError('El tiempo máximo de adquisición es 24 horas.')
+            object.__setattr__(self, 'maximum_wall_s', maximum)
         check_timeout(self.timeout_ms)
         if type(self.data_bytes) is not int or not 1 <= self.data_bytes <= DEFAULT_MAX_BYTES:
             raise ValueError('El límite de grabación debe estar entre 1 byte y 64 GiB.')
@@ -67,6 +68,8 @@ def virtual_tone_source(request, options, *, playback='accelerated'):
     rate = request.sample_rate_hz
     count = options.sample_target(rate)
     if count is None:
+        if options.maximum_wall_s is None:
+            return VirtualSdr(playback=playback, continuous_tone=True)
         count = options.maximum_wall_s*rate
         if not math.isfinite(count) or count > 2**40:
             raise ResourceLimitError('El período solicitado excede los límites de generación virtual.')
@@ -278,12 +281,14 @@ def _run_receiver(device, request, options, queue, stop, ctx, outcome, memory_li
         device.start_rx(execution=ctx)
         while not stop.is_set():
             ctx.checkpoint()
-            remaining_s = options.maximum_wall_s-(monotonic()-began)
-            if remaining_s <= 0:
-                outcome['reason'] = 'wall_limit'
-                break
+            timeout = options.timeout_ms
+            if options.maximum_wall_s is not None:
+                remaining_s = options.maximum_wall_s-(monotonic()-began)
+                if remaining_s <= 0:
+                    outcome['reason'] = 'wall_limit'
+                    break
+                timeout = max(1, min(timeout, math.ceil(1000*remaining_s)))
             try:
-                timeout = max(1, min(options.timeout_ms, math.ceil(1000*remaining_s)))
                 block = device.read(timeout_ms=timeout, execution=ctx)
             except TimeoutError:
                 continue
@@ -318,7 +323,8 @@ def _run_receiver(device, request, options, queue, stop, ctx, outcome, memory_li
 
 
 def _receive(queue, stop, options, ctx):
-    deadline = monotonic()+options.maximum_wall_s+options.timeout_ms/1000+2.
+    deadline = (None if options.maximum_wall_s is None
+                else monotonic()+options.maximum_wall_s+options.timeout_ms/1000+2.)
     stopped = None
     while True:
         try:
@@ -328,7 +334,7 @@ def _receive(queue, stop, options, ctx):
             now = monotonic()
             if stop.is_set() and stopped is None:
                 stopped = now
-            if now >= deadline or stopped is not None and now-stopped >= 2.:
+            if (deadline is not None and now >= deadline) or (stopped is not None and now-stopped >= 2.):
                 raise SdrError('unresponsive_driver', 'El driver excedió su plazo de lectura o de cierre.')
             continue
         if block is None:
@@ -337,17 +343,27 @@ def _receive(queue, stop, options, ctx):
 
 
 def acquire(device, request, options: AcquisitionOptions, *, path=None, encoding=None, display=None,
-            mailbox=None, stop=None, execution=None):
-    """Consume a device via bounded transport. Return or publish only complete records."""
+            mailbox=None, stop=None, execution=None, monitor=False, on_block=None):
+    """Receive through a bounded queue, optionally processing blocks without recording.
+
+    The optional callback receives original SampleBlocks on the consumer's
+    thread. The caller owns any data the callback chooses to keep.
+    """
     if not isinstance(options, AcquisitionOptions):
         raise TypeError('Se requieren los límites de adquisición.')
     if display is not None and not isinstance(display, DisplayOptions):
         raise TypeError('Se requiere la configuración del visor.')
     if mailbox is not None and not isinstance(mailbox, DisplayMailbox):
         raise TypeError('Se requiere un buzón de cuadros de visualización.')
+    if type(monitor) is not bool or (on_block is not None and not callable(on_block)):
+        raise TypeError('Configuración de monitoreo inválida.')
+    if monitor and (path is not None or encoding is not None):
+        raise ValueError('El monitoreo en vivo no se guarda en un archivo.')
+    if not monitor and options.maximum_wall_s is None:
+        raise ValueError('La recepción sin plazo máximo solo se admite en monitoreo.')
     if path is not None and not isinstance(encoding, IQEncoding):
         raise TypeError('Elegí una codificación IQ para la grabación.')
-    memory_limit = MAX_MEMORY_SAMPLES if path is None else None
+    memory_limit = MAX_MEMORY_SAMPLES if path is None and not monitor else None
     if memory_limit is not None and options.duration_s is None and (
             options.samples is None or options.samples > memory_limit):
         raise ResourceLimitError('Para captura en memoria indicá una duración o hasta 4.194.304 muestras.')
@@ -377,7 +393,7 @@ def acquire(device, request, options: AcquisitionOptions, *, path=None, encoding
                 box.update_status(device.telemetry, tracker.progress, queue.progress)
                 if writer is not None:
                     writer.write(block)
-                else:
+                elif not monitor:
                     if capture is None:
                         target = outcome['target']
                         ctx.require(reserved+target*48)
@@ -389,6 +405,8 @@ def acquire(device, request, options: AcquisitionOptions, *, path=None, encoding
                         segments.append((written, block.first_index, block.context, block.discontinuity, block.lost_before))
                     capture[written:written+len(block.values)] = block.values
                     written += len(block.values)
+                if on_block is not None:
+                    on_block(block)
                 if analyzer is not None:
                     analyzer.analyze(block)
         except BaseException:
@@ -400,7 +418,7 @@ def acquire(device, request, options: AcquisitionOptions, *, path=None, encoding
         worker.join()
         if 'error' in outcome:
             raise outcome['error']
-        if not tracker.received_samples:
+        if not tracker.received_samples and not (monitor and outcome['reason'] == 'user_stop'):
             raise ValueError('La adquisición no produjo muestras.')
         if analyzer is not None:
             analyzer.publish(final=True)

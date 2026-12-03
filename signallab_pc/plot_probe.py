@@ -118,6 +118,7 @@ class PlotProbe:
         header.setSectionResizeMode(0,QHeaderView.ResizeMode.ResizeToContents)
         header.setStretchLastSection(True)
         self.table.setToolTip('A y B leen puntos de las trazas, sin interpolar. Los valores completos están en la descripción de cada celda. Δy usa la representación dibujada; una fase principal puede saltar 2π. Seguir libera ambos cursores.');box.addWidget(self.table);layout.addWidget(self.widget)
+        self.set_inline_table_height()
         from PySide6.QtGui import QAction
         self.action=QAction('Cursores',toolbar);self.action.setCheckable(True);self.action.setChecked(True);self.action.setToolTip('Leer puntos y medir diferencias con cursores A/B. Clic fija A; otro clic o Mayús+clic fija B. Esc libera los cursores.');toolbar.addAction(self.action)
         self.inspect_action=QAction('Curvas y medidas',toolbar);self.inspect_action.setCheckable(True);self.inspect_action.setToolTip('Ver la definición de una curva, medir sus extremos y ubicar un punto.');self.inspect_action.toggled.connect(self.set_inspector_visible);toolbar.addAction(self.inspect_action)
@@ -205,16 +206,17 @@ class PlotProbe:
         if opened:
             self.build_readings_table()
         rows = self.table.rowCount() if opened else 0
-        self.table.setVisible(bool(rows))
+        # Cursor enter/leave notifications must never change the space the
+        # table takes from the canvas. Only an explicit toggle changes it.
+        self.table.setVisible(opened)
         if dock is not None:
             dock.readings_hint.setVisible(not rows)
-        elif rows:
-            height = self.table.horizontalHeader().sizeHint().height()
-            height += sum(self.table.rowHeight(row) for row in range(min(rows, 3)))
-            # Keep a complete row visible if the numbers need a horizontal scrollbar.
-            height += self.table.horizontalScrollBar().sizeHint().height() + 4
-            if self.table.minimumHeight()!=height:
-                self.table.setFixedHeight(height)
+
+    def set_inline_table_height(self):
+        height = self.table.horizontalHeader().sizeHint().height()
+        height += 3 * self.table.verticalHeader().defaultSectionSize()
+        height += self.table.horizontalScrollBar().sizeHint().height() + 4
+        self.table.setFixedHeight(height)
 
     def set_readout(self, text):
         if self.hint.text()!=text:
@@ -278,6 +280,7 @@ class PlotProbe:
         self.readings_dock = inspector
         if inspector is None:
             self.widget.layout().addWidget(self.table)
+            self.set_inline_table_height()
             self.table_toggle.setToolTip('Mostrar las lecturas debajo del gráfico.')
         else:
             self.table.setMinimumHeight(0)
