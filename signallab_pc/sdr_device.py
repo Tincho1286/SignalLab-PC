@@ -66,7 +66,7 @@ class DeviceCapabilities:
 
 @dataclass(frozen=True, slots=True)
 class SdrConfiguration:
-    center_hz: float
+    center_hz: float | None
     sample_rate_hz: float
     bandwidth_hz: float | None = None
     gain_db: float | None = None
@@ -83,7 +83,8 @@ class SdrConfiguration:
             raise ValueError(f'El bloque SDR admite entre 1 y {MAX_BLOCK_SAMPLES} muestras.')
         if self.agc and self.gain_db is not None:
             raise ValueError('La ganancia manual requiere desactivar AGC.')
-        object.__setattr__(self, 'center_hz', _finite(self.center_hz, 'Frecuencia central'))
+        if self.center_hz is not None:
+            object.__setattr__(self, 'center_hz', _finite(self.center_hz, 'Frecuencia central'))
         object.__setattr__(self, 'sample_rate_hz', _finite(self.sample_rate_hz, 'Fs', positive=True))
         if self.bandwidth_hz is not None:
             object.__setattr__(self, 'bandwidth_hz', _finite(self.bandwidth_hz, 'Ancho de banda', positive=True))
@@ -113,12 +114,14 @@ class SdrTelemetry:
     transmitted_samples: int = 0
 
 
-def admit_configuration(request, capabilities):
+def admit_configuration(request, capabilities, *, allow_unknown_center=False):
     if not isinstance(request, SdrConfiguration):
         raise TypeError('Se requiere una configuración SDR.')
     channel = next((cap for cap in capabilities if cap.index == request.channel), None)
     if channel is None:
         raise SdrError('configuration', 'El equipo no anuncia ese canal.')
+    if request.center_hz is None and not allow_unknown_center:
+        raise SdrError('configuration','Indicá la frecuencia central del dispositivo físico.')
     checks = ((request.sample_rate_hz, channel.rate_hz, 'tasa de muestreo'),
               (request.center_hz, channel.frequency_hz, 'frecuencia central'),
               (request.bandwidth_hz, channel.bandwidth_hz, 'ancho de banda'),

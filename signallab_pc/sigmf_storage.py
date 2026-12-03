@@ -5,6 +5,7 @@ from dataclasses import dataclass, replace
 from hashlib import sha256, sha512
 from io import BytesIO
 import json
+import math
 import os
 from pathlib import Path, PurePosixPath
 from shutil import disk_usage
@@ -199,9 +200,32 @@ class SigmfRecording:
             raise ValueError('El intervalo de lectura SigMF está fuera del archivo.')
         if stop-start > MAX_RECORD_SAMPLES:
             raise ResourceLimitError('Seleccioná un intervalo más corto para cargarlo como Signal.')
-        result = concatenate_blocks(self.iter_blocks(start=start, stop=stop, execution=execution), name=self.path.stem,
-                                    context=execution, max_samples=stop-start)
-        result.metadata.update(sigmf_reference=self.reference(), sigmf_interval=[start, stop])
+        ctx=execution or ExecutionContext()
+        result = concatenate_blocks(self.iter_blocks(start=start, stop=stop, execution=ctx), name=self.path.stem,
+                                    context=ctx, max_samples=stop-start)
+        # Keep a source-relative metadata projection alongside the interval.
+        # Full-document copying remains a separate operation so that unknown
+        # extension coordinates are never rewritten as new capture metadata.
+        lower,upper=self.index.offset+start,self.index.offset+stop
+        with ctx.reserve(len(self.index.document_json.encode('utf-8'))*12):
+            document=self.index.document
+            active=None
+            captures=[]
+            for capture in document['captures']:
+                position=capture['core:sample_start']
+                if position<=lower:active=capture
+                elif position<upper:captures.append(capture)
+            if active is not None:captures.insert(0,active)
+            annotations=[]
+            for annotation in document['annotations']:
+                position=annotation['core:sample_start']
+                length=annotation.get('core:sample_count')
+                if position<upper and (length is None or position+length>lower):
+                    annotations.append(annotation)
+            result.metadata.update(sigmf_reference=self.reference(),sigmf_interval=[start,stop],
+                sigmf_source_metadata={'global':document['global'],'captures':captures,'annotations':annotations,
+                                       'source_sample_interval':[lower,upper]})
+            ctx.checkpoint()
         return result
 
 
@@ -245,10 +269,24 @@ def open_sigmf(path, *, rate_override=None, max_bytes=DEFAULT_MAX_BYTES, executi
     return SigmfRecording(path, data_path, position, size, identity, index, digest, sha256(meta_bytes).hexdigest(), chunk_digests)
 
 
+def is_sigmf_reference(reference):
+    def digest(value,length):
+        return isinstance(value,str) and len(value)==length and all(c in '0123456789abcdef' for c in value)
+    if not isinstance(reference,dict) or reference.get('format')!='sigmf':
+        return False
+    size,rate,hint=(reference.get(key) for key in ('samples','sample_rate_hz','path_hint'))
+    return (type(size) is int and 1<=size<=DEFAULT_MAX_BYTES and type(rate) in (int,float)
+            and 0<rate<=1e12 and math.isfinite(rate) and isinstance(hint,str) and bool(hint)
+            and len(hint)<=1024 and not any(c in hint for c in '/\\:\x00')
+            and digest(reference.get('dataset_sha512'),128) and digest(reference.get('metadata_sha256'),64)
+            and type(reference.get('hash_declared')) is bool)
+
+
 def verify_sigmf_reference(reference, selected_path, *, rate_override=None, execution=None):
     """Verify a user-selected (possibly moved) file against a saved project reference."""
-    if not isinstance(reference, dict) or reference.get('format') != 'sigmf':
+    if not is_sigmf_reference(reference):
         raise ValueError('El proyecto no contiene una referencia SigMF válida.')
+    if rate_override is None:rate_override=reference['sample_rate_hz']
     recording = open_sigmf(selected_path, rate_override=rate_override, execution=execution)
     if any(reference.get(key) != value for key, value in recording.reference().items() if key != 'path_hint'):
         raise ValueError('El archivo elegido no coincide con las huellas y dimensiones guardadas.')
@@ -268,11 +306,8 @@ def read_raw_iq(path, encoding: IQEncoding, context: ExperimentalContext, *, fir
     ctx = execution or ExecutionContext()
     with regular_binary_file(path, 'Se requiere un archivo I/Q regular.') as (stream, info):
         frame = encoding.frame_bytes
-        if not 1 <= info.st_size <= limit or info.st_size % frame:
-            raise ValueError('Tamaño de archivo incompatible con el presupuesto y la codificación I/Q.')
-        count = info.st_size//frame
+        count = _raw_layout(info,encoding,context,first_index,limit)
         identity = _identity(info)
-        context.clock.validate(first_index, count)
         for position in range(0, count, block_size):
             samples = min(block_size, count-position)
             with ctx.reserve(samples*(64+frame)):
@@ -281,6 +316,93 @@ def read_raw_iq(path, encoding: IQEncoding, context: ExperimentalContext, *, fir
                     raise ValueError('El registro I/Q cambió durante la lectura.')
                 ctx.checkpoint()
             yield block
+
+
+def _raw_layout(info, encoding, context, first_index, limit):
+    frame = encoding.frame_bytes
+    if not 1 <= info.st_size <= limit or info.st_size % frame:
+        raise ValueError('Tamaño de archivo incompatible con el presupuesto y la codificación I/Q.')
+    count = info.st_size//frame
+    context.clock.validate(first_index, count)
+    return count
+
+
+def _verify_dataset_identity(stream, identity):
+    if _identity(os.fstat(stream.fileno()))!=identity:
+        raise ValueError('El archivo de entrada cambió durante la copia.')
+
+
+def _archive_metadata(encoding, captures, size, digest, *, annotations=(), global_metadata=None):
+    global_fields = dict(global_metadata or {})
+    extensions = list(global_fields.get('core:extensions', []))
+    extensions = [entry for entry in extensions if not isinstance(entry, dict) or entry.get('name') != 'signallab']
+    extensions.append({'name': 'signallab', 'version': EXTENSION_VERSION, 'optional': True})
+    original = captures[0]['signallab:context']
+    rate=original['clock']['sample_rate_hz']
+    global_fields.update({'core:version': SIGMF_VERSION, 'core:datatype': encoding.datatype,
+                          'core:num_channels': 1, 'core:offset': 0, 'core:sample_rate': rate,
+                          'core:sha512': digest, 'core:extensions': extensions,
+                          'core:recorder': 'SignalLab PC', 'core:hw': original['device'],
+                          'signallab:amplitude_units': original['amplitude_units'],
+                          'signallab:scale': encoding.scale, 'signallab:code_offset': encoding.code_offset})
+    return validate_metadata({'global': global_fields, 'captures': captures, 'annotations': list(annotations)}, size)
+
+
+def _archive_receipt(path, index, metadata):
+    return {'format':'sigmf', 'path_hint':path.name,'samples':index.count,
+            'sample_rate_hz':index.captures[0].context.clock.sample_rate_hz,
+            'dataset_sha512':index.declared_hash,'metadata_sha256':sha256(metadata).hexdigest(),'hash_declared':True}
+
+
+def import_raw_iq(source, destination, encoding: IQEncoding, context: ExperimentalContext, *,
+                  first_index=None, block_size=8192, max_bytes=DEFAULT_MAX_BYTES, execution=None):
+    """Wrap explicitly described raw I/Q codes in SigMF without requantization.
+
+    Scan every sample for a valid finite decoding, then archive the original
+    bytes from the same open file. The second pass verifies the digest before
+    atomic publication. No stage retains the full record in memory.
+    """
+    source,destination=Path(source),Path(destination)
+    if (destination.suffix.lower()!='.sigmf' or source.resolve()==destination.resolve()
+            or source.exists() and destination.exists() and source.samefile(destination)):
+        raise ValueError('Elegí un destino .sigmf distinto del archivo de entrada.')
+    if not isinstance(encoding,IQEncoding) or not isinstance(context,ExperimentalContext):
+        raise TypeError('Para I/Q sin metadata indicá codificación, escala y reloj explícitos.')
+    if context.representation!=('iq' if encoding.complex else 'real'):
+        raise ValueError('El formato I/Q no coincide con la representación indicada.')
+    if type(block_size) is not int or not 1<=block_size<=MAX_BLOCK_SAMPLES:
+        raise ValueError('El tamaño de bloque I/Q es inválido.')
+    first_index=context.clock.anchor_index if first_index is None else first_index
+    context=replace(context,sample_format=encoding.datatype,scale=encoding.scale)
+    ctx=execution or ExecutionContext()
+    ctx.checkpoint()
+    # Use an unbuffered descriptor so that the second pass cannot reuse
+    # bytes cached by the verification pass after a concurrent edit.
+    with regular_binary_file(source,'Se requiere un archivo I/Q regular.',buffering=0) as (stream,info):
+        count=_raw_layout(info,encoding,context,first_index,_max_bytes(max_bytes))
+        if disk_usage(destination.parent).free<info.st_size+MAX_METADATA+tarfile.RECORDSIZE:
+            raise ResourceLimitError('Espacio insuficiente para importar sin perder el archivo anterior.')
+        identity=_identity(info)
+        digest=sha512()
+        first=None
+        for position in range(0,count,block_size):
+            samples=min(block_size,count-position)
+            with ctx.reserve(samples*(64+encoding.frame_bytes)):
+                payload=_read_exact(stream,samples*encoding.frame_bytes)
+                values=encoding.decode(payload)
+                digest.update(payload)
+                if first is None:
+                    first=capture_document(SampleBlock(values[:1],first_index,context),0)
+                if _identity(os.fstat(stream.fileno()))!=identity:
+                    raise ValueError('El archivo I/Q cambió durante la verificación.')
+                ctx.checkpoint()
+        index=_archive_metadata(encoding,[first],info.st_size,digest.hexdigest(),
+                                global_metadata={'signallab:raw_import':True})
+        meta=index.document_json.encode('utf-8')
+        stream.seek(0)
+        _emit_archive(destination,meta,info.st_size,stream,index.declared_hash,ctx,
+                      verify_source=lambda:_verify_dataset_identity(stream,identity))
+    return _archive_receipt(destination,index,meta)
 
 
 class _CopyWithCheckpoints:
@@ -295,18 +417,19 @@ class _CopyWithCheckpoints:
         return data
 
 
-def _emit_archive(path, metadata, size, dataset, expected_digest, ctx):
+def _emit_archive(path, metadata, size, dataset, expected_digest, ctx, *, verify_source=None):
     # Copy the recorded codes without decoding and verify the bytes before promotion.
     source = _CopyWithCheckpoints(dataset, ctx)
 
     def commit():
         ctx.checkpoint()
+        if verify_source is not None:verify_source()
         if source.digest.hexdigest() != expected_digest:
             raise ValueError('El dataset cambió durante la copia del archivo SigMF.')
 
     with ctx.reserve(len(metadata)*2 + 128*1024), atomic_binary_file(path, before_commit=commit) as output:
         with tarfile.open(mode='w:', fileobj=output, format=tarfile.PAX_FORMAT) as archive:
-            stem = path.stem if ':' not in path.stem and '\\' not in path.stem else 'recording'
+            stem = path.stem if path.stem not in ('','.','..') and ':' not in path.stem and '\\' not in path.stem else 'recording'
             directory = tarfile.TarInfo(stem)
             directory.type = tarfile.DIRTYPE
             directory.mode = 0o755
@@ -394,24 +517,13 @@ class SigmfWriter:
     def finish(self, *, annotations=(), global_metadata=None):
         if self._file is None or self._finished or self._failed or not self._captures:
             raise ValueError('Se necesita una grabación activa con muestras completas.')
-        global_fields = dict(global_metadata or {})
-        extensions = list(global_fields.get('core:extensions', []))
-        extensions = [entry for entry in extensions if not isinstance(entry, dict) or entry.get('name') != 'signallab']
-        extensions.append({'name': 'signallab', 'version': EXTENSION_VERSION, 'optional': True})
-        original = self._captures[0]['signallab:context']
-        global_fields.update({'core:version': SIGMF_VERSION, 'core:datatype': self.encoding.datatype,
-                              'core:num_channels': 1, 'core:offset': 0, 'core:sample_rate': self._rate,
-                              'core:sha512': self._digest.hexdigest(), 'core:extensions': extensions,
-                              'core:recorder': 'SignalLab PC', 'core:hw': original['device'],
-                              'signallab:amplitude_units': original['amplitude_units'],
-                              'signallab:scale': self.encoding.scale, 'signallab:code_offset': self.encoding.code_offset})
-        index = validate_metadata({'global': global_fields, 'captures': self._captures, 'annotations': list(annotations)}, self._size)
+        index = _archive_metadata(self.encoding,self._captures,self._size,self._digest.hexdigest(),
+                                  annotations=annotations,global_metadata=global_metadata)
         meta = index.document_json.encode('utf-8')
         self._file.seek(0)
         _emit_archive(self.path, meta, self._size, self._file, index.declared_hash, self.ctx)
         self._finished = True
-        return {'format': 'sigmf', 'path_hint': self.path.name, 'samples': index.count, 'sample_rate_hz': self._rate,
-                'dataset_sha512': index.declared_hash, 'metadata_sha256': sha256(meta).hexdigest(), 'hash_declared': True}
+        return _archive_receipt(self.path,index,meta)
 
 
 def save_sigmf(source, path, encoding: IQEncoding, *, block_size=8192, execution=None):
@@ -442,5 +554,6 @@ def copy_sigmf(recording: SigmfRecording, path, *, execution=None):
         if _identity(info) != recording.data_identity:
             raise ValueError('El dataset SigMF cambió. Volvé a abrirlo para verificarlo.')
         stream.seek(recording.data_position)
-        _emit_archive(path, meta, recording.data_size, stream, recording.dataset_sha512, ctx)
+        _emit_archive(path, meta, recording.data_size, stream, recording.dataset_sha512, ctx,
+                      verify_source=lambda:_verify_dataset_identity(stream,recording.data_identity))
     return dict(recording.reference(), path_hint=path.name, metadata_sha256=sha256(meta).hexdigest())

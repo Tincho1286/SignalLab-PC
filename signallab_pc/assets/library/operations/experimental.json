@@ -56,6 +56,8 @@
         ["Adquisición", "La entrada entrega bloques fechados. Para un equipo físico, elegí el intérprete con SoapySDR instalado y buscá el dispositivo antes de iniciar RX. La aplicación distingue los cambios de segmento, las pérdidas y las pausas de la visualización."],
         ["Espectro", "El eje de banda base está centrado en 0 Hz. En RF se suma la frecuencia central efectiva. El rango dinámico del waterfall controla los colores y conserva el valor científico de cada celda."],
         ["Registro", "Detener y guardar conserva las muestras que ya llegaron. Cancelar descarta el cálculo. En SigMF verificá la referencia antes de cargar un intervalo para análisis."],
+        ["Archivos sin metadatos", "Importá el binario con representación, tipo de código, orden de bytes, Fs y escala explícitos. I y Q forman un par por muestra; por ejemplo, ci16_le guarda I y Q como enteros de 16 bits little-endian. La conversión es (código − desplazamiento) × escala. El SigMF de salida conserva los códigos; el centro y el tiempo inicial permanecen desconocidos si no se declararon."],
+        ["Intervalos", "Cargá un intervalo [inicio, fin) del archivo para reutilizarlo como señal. Si el archivo fue movido, buscalo desde la referencia del proyecto: se verifican las huellas antes de leerlo. La copia completa conserva también las anotaciones."],
         ["Ráfaga", "Probá un registro temporal con loopback digital como destino inicial. El comprobante registra el origen y la configuración efectiva. Para TX físico se exige una acción independiente de autorización con ganancia manual y límites por ráfaga; no se reanuda al abrir proyectos ni después de una desconexión."]
       ],
       "references": [["Especificación SigMF", "https://sigmf.org/"]],

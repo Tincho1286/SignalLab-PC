@@ -315,6 +315,11 @@ class Project:
             return {'kind':'calculation','data_kind':'rf_network','parameters':data.get('representation'),
                     'ports':data.get('ports'),'count':data.get('frequencies'),
                     'verified':'verified_provenance' in record}
+        if record['kind']=='calculation' and data.get('format')=='sigmf':
+            from .sigmf_storage import is_sigmf_reference
+            if is_sigmf_reference(data):
+                return {'kind':'calculation','data_kind':'sigmf_recording','count':data['samples'],
+                        'sample_rate_hz':data['sample_rate_hz'],'label':'Referencia SigMF'}
         if record['kind']=='calculation' and type(data.get('schema')) is int and data['schema']==1:
             verified='verified_provenance' in record
             if data.get('format')=='signallab-communications':

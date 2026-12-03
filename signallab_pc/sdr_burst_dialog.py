@@ -82,7 +82,7 @@ class SdrBurstDialog(QDialog):
         if self.source is None:return
         descriptor=self.mode.currentData();physical=descriptor is not None
         try:
-            center=real_field(self.center) if physical or self.center.text().strip() else 0.
+            center=real_field(self.center) if physical or self.center.text().strip() else None
             maximum=real_field(self.maximum,minimum=0,strict=True,maximum=1.)
             request=SdrConfiguration(center,self.context.clock.sample_rate_hz,
                 bandwidth_hz=real_field(self.bandwidth,minimum=0,strict=True) if physical and self.bandwidth.text().strip() else None,

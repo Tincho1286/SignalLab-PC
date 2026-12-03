@@ -4,6 +4,8 @@ En **Ingeniería experimental → Recepción SDR y grabación** se puede usar un
 
 La captura termina al alcanzar las muestras solicitadas, al vencer su plazo, al finalizar la fuente o al pulsar **Detener y guardar**. La duración se convierte a muestras con la tasa efectiva. El proyecto guarda cada tramo continuo como una señal con su reloj y procedencia. Para una captura prolongada, elegí un archivo SigMF. Después de grabarlo, podés recuperar un intervalo mediante su referencia verificada. Ese intervalo queda ligado a la grabación en el proyecto.
 
+Para un dataset binario sin metadata, la fuente **Grabación SigMF** ofrece **Importar binario I/Q**. Podés cargar un intervalo directamente o recuperar una referencia de un proyecto anterior, sin iniciar RX ni requerir hardware. La reproducción no retoca el reloj, los centros ni las amplitudes. Ver el [recorrido de interoperabilidad](SIGMF_STORAGE.md).
+
 ## Visor y mediciones
 
 **Abrir gráfico** abre el monitor en una ventana separada con las herramientas científicas transversales. Las opciones de la figura cambian entre FFT, PSD, waterfall, componentes I/Q temporales y constelación. El eje de RF suma la frecuencia central efectiva al desplazamiento de banda base. El visor conserva los niveles originales que lee el cursor del waterfall, incluso cuando el rango de colores los comprime.

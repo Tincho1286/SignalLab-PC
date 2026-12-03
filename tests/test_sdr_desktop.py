@@ -60,6 +60,66 @@ class SdrDesktopTests(DesktopSessionFixture):
         finally:
             dialog.deleteLater()
 
+    def test_raw_binary_form_import_reference_relocation_interval_and_export(self):
+        import struct
+        from signallab_pc.raw_iq_dialog import RawIqDialog
+        from signallab_pc.sigmf_storage import open_sigmf
+        panel=self.panel
+        raw=self.path/'capture.iq';archive=self.path/'capture.sigmf'
+        raw.write_bytes(struct.pack('>8h',1,2,-3,4,5,-6,7,8))
+        dialog=RawIqDialog(self.host)
+        try:
+            dialog.source=raw;dialog.destination=archive
+            dialog.confirm()
+            self.assertIsNone(dialog.draft)
+            self.assertIn('tipo de código',dialog.issue.text())
+            dialog.code.setCurrentIndex(dialog.code.findData('i16'))
+            dialog.rate.setText('48000')
+            dialog.confirm()
+            self.assertIsNone(dialog.draft)
+            self.assertIn('orden de bytes',dialog.issue.text())
+            dialog.endian.setCurrentIndex(dialog.endian.findData('be'))
+            dialog.scale.setText('0.5');dialog.first.setText('-9')
+            dialog.confirm()
+            self.assertIsNotNone(dialog.draft)
+            panel.import_raw(dialog.draft)
+        finally:
+            dialog.deleteLater()
+        self.wait_for_completion()
+        self.assertEqual(panel.source_mode.currentData(),'replay')
+        reference_id=panel._replay_reference_id
+        self.assertEqual(self.host.project.describe(reference_id)['data_kind'],'sigmf_recording')
+        self.assertEqual(panel._replay_reference['samples'],4)
+        self.assertTrue(panel.read_replay.isEnabled())
+        relocated=self.path/'relocated.sigmf'
+        archive.rename(relocated)
+        with patch('PySide6.QtWidgets.QFileDialog.getOpenFileName',return_value=(str(relocated),'')):
+            self.assertIs(self.host.send_sigmf_reference(reference_id),panel)
+        self.wait_for_completion()
+        self.assertEqual(panel._replay_path,relocated)
+        self.assertEqual(panel._replay_reference_id,reference_id)
+        with patch('PySide6.QtWidgets.QInputDialog.getText',return_value=('1:3',True)):
+            panel.read_replay.click()
+            self.wait_for_completion()
+        record_id=panel.segments.currentData()
+        selected=self.host.project.get(record_id)
+        np.testing.assert_array_equal(selected.values,[-1.5+2j,2.5-3j])
+        self.assertEqual(selected.origin,-8)
+        self.assertNotIn('center_frequency_hz',selected.metadata)
+        self.assertEqual(panel.record.result_ids,[record_id])
+        self.assertEqual(self.host.project.headers()[-1]['parents'],[reference_id])
+        copied=self.path/'copy.sigmf'
+        with patch('PySide6.QtWidgets.QFileDialog.getSaveFileName',return_value=(str(copied),'')):
+            panel.copy_replay.click()
+        self.wait_for_completion()
+        self.assertEqual(open_sigmf(relocated).index.document,open_sigmf(copied).index.document)
+        exported=self.path/'interval.sigmf'
+        with patch('PySide6.QtWidgets.QInputDialog.getItem',return_value=('Flotante de 64 bits (preservar precisión)',True)),patch(
+                'PySide6.QtWidgets.QFileDialog.getSaveFileName',return_value=(str(exported),'')):
+            panel.export_record.click()
+        self.wait_for_completion()
+        np.testing.assert_array_equal(open_sigmf(exported).read_signal().values,selected.values)
+
     def test_virtual_record_and_figure_from_the_standard_results_header(self):
         from signallab_pc.grid_probe import grid_trace
         from signallab_pc.plot_actions import PlotLauncher

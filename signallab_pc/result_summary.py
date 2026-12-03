@@ -363,6 +363,14 @@ def fixed_filter_summary(document):
 
 
 def calculation_summary(value):
+    if isinstance(value,dict) and value.get('format')=='sigmf':
+        from .sigmf_storage import is_sigmf_reference
+        if is_sigmf_reference(value):
+            return Summary('Referencia SigMF',[Section('Grabación externa verificada',rows=[
+                ('Nombre del archivo',value['path_hint']),('Muestras',value['samples']),
+                ('Tasa de muestreo (Hz)',value['sample_rate_hz']),('SHA-512 declarado','Sí' if value['hash_declared'] else 'No (calculado por SignalLab)'),
+                ('Huella del dataset',value['dataset_sha512']),('Huella de metadatos',value['metadata_sha256'])],
+                paragraphs=['Para recuperar muestras, seleccioná el archivo en Recepción SDR. Se verifica la referencia antes de leer; al abrir un proyecto no se accede automáticamente al archivo.'])])
     if isinstance(value,dict) and value.get('kind')=='fixed-filter':
         try:
             return fixed_filter_summary(value)

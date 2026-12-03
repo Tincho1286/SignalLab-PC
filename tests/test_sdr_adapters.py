@@ -42,6 +42,25 @@ class VirtualSdrTests(unittest.TestCase):
             self.assertEqual(receiver.telemetry.state, 'idle')
             receiver.close()
 
+    def test_replay_preserves_calibration_and_gain_without_inventing_unknown_center(self):
+        from signallab_pc.experimental_signal import ExperimentalClock,ExperimentalContext,SampleBlock
+        original=ExperimentalContext(ExperimentalClock(64.,-3,.25,'recorded'),amplitude_units='V',
+                                     gain_db=17.,calibrated_watts_per_unit2=.5,device='recorded scope')
+        source=SampleBlock([1,2j],-3,original).to_signal()
+        device=VirtualSdr(source)
+        device.open()
+        with self.assertRaises(SdrError):device.configure(SdrConfiguration(0.,64.))
+        with self.assertRaises(SdrError):device.configure(SdrConfiguration(None,64.,gain_db=6.))
+        device.configure(SdrConfiguration(None,64.))
+        device.start_rx()
+        block=device.read()
+        np.testing.assert_array_equal(block.values,source.values)
+        self.assertIsNone(block.context.center_hz)
+        self.assertEqual(block.context.gain_db,17.)
+        self.assertEqual(block.context.calibrated_watts_per_unit2,.5)
+        self.assertEqual(block.context.configuration['source_gain_db'],17.)
+        device.close()
+
     def test_faults_report_known_unknown_losses_and_reconnect(self):
         receiver = VirtualSdr(self.plan, faults=[VirtualFault(2, 'timeout'), VirtualFault(3, 'drop'),
                                                  VirtualFault(4, 'overflow'), VirtualFault(6, 'disconnect')])

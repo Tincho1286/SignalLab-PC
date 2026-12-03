@@ -155,9 +155,17 @@ def _sigmf_import(args, execution):
         raise ValueError('Usá una salida distinta a los archivos SigMF de entrada.')
     result = recording.read_signal(start=args.start, stop=args.stop, execution=execution)
     project = Project()
-    key = project.add(result, operation='Importar intervalo SigMF')
+    reference_id=project.add(recording.reference(),title='Referencia SigMF',operation='Importar grabación')
+    key = project.add(result, operation='Importar intervalo SigMF',parents=[reference_id])
     session.save(args.output, project, session.empty_workspace(), checkpoint=execution.checkpoint)
-    return {'result_id': key, 'reference': recording.reference()}
+    return {'result_id': key, 'reference_id':reference_id,'reference': recording.reference()}
+
+
+def _raw_import(args,execution):
+    from .raw_iq_application import RawIqRequest,archive_raw_record
+    request=RawIqRequest(args.datatype,args.rate,args.center_hz,args.scale,args.code_offset,
+                         args.first_index,args.start_s,args.units)
+    return archive_raw_record(args.input,args.output,request,max_bytes=args.data_bytes,execution=execution)
 
 
 def _discover(args, execution):
@@ -200,7 +208,7 @@ def _capture(args, execution):
             context = recording.index.captures[0].context
             representation = context.representation
             rate = context.clock.sample_rate_hz
-            center = args.center_hz if args.center_hz is not None else context.center_hz or 0.
+            center = args.center_hz if args.center_hz is not None else context.center_hz
             device = VirtualSdr(recording, playback=args.playback)
         else:
             rate = args.rate if args.rate is not None else 1e6
@@ -220,11 +228,15 @@ def _capture(args, execution):
     except SdrError as error:
         raise ValueError(str(error)) from error
     keys = []
+    source_id=None
     if not archive:
         project = Project()
-        keys = [project.add(record, operation='Captura RX') for record in result.records]
+        if result.source_reference is not None:
+            source_id=project.add(result.source_reference,title='Referencia SigMF de origen',operation='Reproducir grabación')
+        keys = [project.add(record, operation='Captura RX',parents=[source_id] if source_id else []) for record in result.records]
         session.save(args.output, project, session.empty_workspace(), checkpoint=execution.checkpoint)
-    return {'result_ids': keys, 'reference': result.reference, 'configuration': asdict(result.configuration),
+    return {'result_ids': keys, 'reference': result.reference, 'source_reference':result.source_reference,
+            'source_reference_id':source_id,'configuration': asdict(result.configuration),
             'telemetry': asdict(result.telemetry), 'capture': asdict(result.continuity), 'finish': result.finish_reason}
 
 
@@ -258,7 +270,7 @@ def _transmit(args, execution):
     physical=args.device is not None
     if physical and (args.center_hz is None or args.gain is None):
         raise ValueError('Para TX físico indicá explícitamente --center-hz y --gain.')
-    center=args.center_hz if args.center_hz is not None else clock.center_hz or 0.
+    center=args.center_hz if args.center_hz is not None else clock.center_hz
     request=SdrConfiguration(center,clock.clock.sample_rate_hz,bandwidth_hz=args.bandwidth,
                              gain_db=args.gain if physical else 0.,antenna=args.antenna if physical else None,
                              channel=args.channel if physical else 0,buffer_samples=args.buffer_samples)
@@ -380,6 +392,19 @@ def main(argv=None):
             sigmf.add_argument('--stop', type=int, help='Desplazamiento final excluido.')
         add_output_arguments(sigmf)
         sigmf.set_defaults(execute=_sigmf_import)
+    raw=commands.add_parser('raw-import',help='Importá códigos binarios I/Q o reales en un archivo SigMF sin recodificarlos.')
+    raw.add_argument('--input',type=Path,required=True)
+    raw.add_argument('--datatype',required=True,help='Formato explícito, p. ej. ci16_le, cf32_be, cu8 o rf64_le.')
+    raw.add_argument('--rate',type=float,required=True,help='Fs conocida del archivo, en Hz.')
+    raw.add_argument('--center-hz',type=float,help='Frecuencia central conocida; sin este parámetro se conserva desconocida.')
+    raw.add_argument('--scale',type=float,default=1.,help='Factor de conversión: (código - desplazamiento) × escala.')
+    raw.add_argument('--code-offset',type=float,default=0.)
+    raw.add_argument('--first-index',type=int,default=0)
+    raw.add_argument('--start-s',type=float,help='Tiempo de la primera muestra, si está registrado.')
+    raw.add_argument('--units',help='Unidades conocidas de amplitud; por defecto códigos enteros sin escala o arbitrarias.')
+    raw.add_argument('--data-bytes',type=int,default=64*1024**3)
+    add_output_arguments(raw)
+    raw.set_defaults(execute=_raw_import)
     discover = commands.add_parser('sdr-devices', help='Buscá equipos SDR disponibles y consultá el driver.')
     discover.add_argument('--driver')
     discover.add_argument('--driver-python',help='Ruta absoluta al entorno con SoapySDR.')

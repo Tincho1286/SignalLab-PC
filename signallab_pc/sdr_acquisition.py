@@ -258,6 +258,7 @@ class AcquisitionResult:
     display_replacements: int
     records: tuple
     reference: dict | None
+    source_reference: dict | None = None
 
 
 def _run_receiver(device, request, options, queue, stop, ctx, outcome, memory_limit):
@@ -416,5 +417,8 @@ def acquire(device, request, options: AcquisitionOptions, *, path=None, encoding
             metadata = context.signal_metadata(index, discontinuity, lost)
             metadata.update(capture_finish=finish, capture_requested_samples=target, capture_target_reached=extras['signallab:target_reached'])
             records.append(Signal(capture[offset:end], index, name=f'RX · segmento {number+1}', metadata=metadata))
+    from .sigmf_storage import SigmfRecording
+    source=getattr(device,'source',None)
+    source_reference=source.reference() if isinstance(source,SigmfRecording) else None
     return AcquisitionResult(outcome['configuration'], outcome['telemetry'], tracker.progress, queue.progress,
-                             finish, target, outcome['elapsed_s'], box.replaced, tuple(records), reference)
+                             finish, target, outcome['elapsed_s'], box.replaced, tuple(records), reference,source_reference)

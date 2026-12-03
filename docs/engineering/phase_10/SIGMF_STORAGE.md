@@ -8,6 +8,20 @@ La interfaz acepta un par `.sigmf-meta` / `.sigmf-data` y archivos TAR `.sigmf` 
 
 El reloj de un SigMF se toma de `core:sample_rate` o de una tasa explícita pedida al usuario. Un archivo I/Q sin metadatos requiere formato, escala y reloj ingresados. La frecuencia central permanece desconocida cuando falta. Cada captura registra el índice de archivo, el índice original cuando se conoce, frecuencia y marca UTC. El lector separa los cambios de configuración y discontinuidades. Los análisis que exigen un solo registro continuo pueden seleccionar un intervalo contenido en un segmento.
 
+## Recorrido desde el escritorio
+
+En **Ingeniería experimental → Recepción SDR y grabación → Fuente: Grabación SigMF**:
+
+- **Abrir grabación SigMF** selecciona el archivo existente. Si la metadata no declara Fs, completá la tasa registrada en el campo correspondiente. No se inventa una frecuencia central ni un tiempo inicial.
+- **Importar binario I/Q** abre el formulario de representación, tipo de código, orden de bytes, Fs, escala y desplazamiento. El centro, la unidad física y el instante inicial se completan solo cuando se conocen. El índice inicial es editable. La operación valida todos los códigos por bloques y crea un SigMF con exactamente los bytes originales y su SHA-512, sin recodificarlos. El archivo se reemplaza atómicamente solo tras comprobar la segunda lectura.
+- **Cargar intervalo** abre un tramo finito del archivo sin pasar por la recepción. El intervalo se expresa en desplazamientos `inicio:fin` (fin excluido) dentro de un segmento continuo. La señal resultante conserva su reloj, representación y escala; registra la referencia y los metadatos de origen correspondientes al intervalo, incluidas las anotaciones en coordenadas del archivo original.
+- **Copiar grabación** conserva dataset, capturas, anotaciones y campos válidos de extensiones. Es la opción para trasladar un archivo completo sin perder metadatos ni cambiar la codificación. **Exportar intervalo SigMF**, en la sección Registro, genera un nuevo archivo a partir de la señal del proyecto con precisión flotante elegida. No trata metadatos de una medición original como si describieran automáticamente un nuevo cálculo.
+- **Abrir referencia del proyecto** permite ubicar manualmente un archivo renombrado o movido; también está disponible desde **Resultados → Usar resultado en… → Abrir en Recepción SDR**. SignalLab verifica ambas huellas y el tamaño antes de utilizarlo, aunque haya cambiado el nombre. Si falta o no coincide, conserva los resultados anteriores y rechaza la lectura. Al abrir proyectos no se abren archivos externos automáticamente.
+
+Los formatos binarios sin metadata se importan por streaming, con dos pasadas sobre el mismo archivo regular y una sola copia de salida temporal. No se requiere cargar el registro entero ni mapearlo en memoria. El máximo de dataset sigue siendo 64 GiB y la capacidad real depende del espacio disponible. El motor compara la identidad del archivo durante el escaneo y antes de publicar, y contrasta su digest durante la copia. La lectura del intervalo valida sus tramos contra las huellas acumuladas al abrir el archivo.
+
+La reproducción conserva las amplitudes (sin ganancia adicional), la Fs y los centros registrados por segmento. Si falta centro, el eje RF queda deshabilitado y el informe dice «No declarado en el archivo»; el eje en banda base permanece disponible. La referencia verificada se registra como entrada de los segmentos o archivos reproducidos.
+
 ## Extensión opcional `signallab` 1.0.0
 
 Los archivos nuevos declaran esta extensión como opcional en `core:extensions`. Los campos globales `signallab:amplitude_units`, `signallab:scale` y `signallab:code_offset` describen unidades y escala. Cada captura usa `signallab:first_index`, `signallab:context`, `signallab:discontinuity` y `signallab:lost_before` según el contrato experimental. Esto conserva índices científicos negativos, ganancia, calibración, relojes y pérdidas de cantidad desconocida. Las herramientas que leen solo SigMF Core acceden a los mismos códigos y a `core:frequency`, `core:sample_rate`, `core:datetime` y `core:global_index` cuando se representan con Core. [Contrato experimental](EXPERIMENTAL_CONTRACTS.md)
@@ -22,6 +36,7 @@ Los archivos nuevos declaran esta extensión como opcional en `core:extensions`.
 ## Uso por consola
 
 ```text
+python -m signallab_pc experiment raw-import --input captura.iq --datatype ci16_le --rate 2e6 --scale 1 --output captura.sigmf
 python -m signallab_pc experiment sigmf-import --input grabacion.sigmf --start 0 --stop 4096 --output intervalo.slproj
 python -m signallab_pc experiment sigmf-export --session intervalo.slproj --record ID --datatype cf32_le --output intervalo.sigmf
 python -m signallab_pc experiment sigmf-copy --input entrada.sigmf-meta --output copia.sigmf
@@ -34,3 +49,5 @@ python -m signallab_pc experiment sigmf-copy --input entrada.sigmf-meta --output
 `tools/verify_sigmf_interop.py` generó un par con SigMF-Python 1.14.0, comprobó en SignalLab las cuatro muestras I/Q a 4.096 Hz y 433 MHz, y validó con SigMF-Python la copia y un archivo exportado por SignalLab. La comprobación abarcó muestras exactas, marca UTC, frecuencia central, anotaciones e integridad. El SHA-512 del dataset de referencia comienza con `951ea070bdc8a549c`. La biblioteca se usó en el entorno de calificación como referencia independiente. [SigMF-Python 1.14.0](https://pypi.org/project/SigMF/1.14.0/) · [Formato y API](https://sigmf.readthedocs.io/en/latest/quickstart.html)
 
 En Windows también aprobaron 16 pruebas dirigidas con códigos binarios conocidos, segmentación, archivos inconsistentes, límite de recursos, cancelación y conservación de la grabación previa. Cobertura local de líneas y ramas: `iq_encoding` 76/77 y 31/32, `sigmf_metadata` 153/165 y 73/84, `sigmf_storage` 341/358 y 108/126.
+
+El lote posterior de interoperabilidad, recepción, escritorio, ráfagas y flujos aprobó 55 pruebas dirigidas en Windows (4,770 s de ejecución de unittest, con PyWavelets en el entorno). Incluye un binario big-endian con escala y desplazamiento de código, copia byte a byte CF64, rechazo de NaN y archivos incompletos, falta de espacio, cancelación y cambio de los bytes entre la verificación y la escritura. La prueba de escritorio importa y reubica un archivo, lo recupera desde Resultados, carga un intervalo y genera tanto una copia completa como una exportación nueva. El proyecto de CLI conserva el intervalo y puede ejecutar una medición por flujo después de mover el archivo de origen. Se comprobó que una frecuencia central desconocida no se convierte en 0 Hz y que la repetición preserva la calibración y la ganancia de origen.

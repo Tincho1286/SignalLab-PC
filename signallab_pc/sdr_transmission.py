@@ -28,9 +28,12 @@ def validate_burst(source,request,maximum_seconds,*,physical):
     if maximum>1 or not 1<=count<=1_000_000 or count/request.sample_rate_hz>maximum:
         raise ValueError('La ráfaga debe caber en el plazo elegido, hasta 1 s y 1.000.000 de muestras.')
     context=SampleBlock.from_signal(source,stop=1).context
-    if request.sample_rate_hz!=context.clock.sample_rate_hz or (context.center_hz is not None and request.center_hz!=context.center_hz):
+    if request.sample_rate_hz!=context.clock.sample_rate_hz or ((not physical or context.center_hz is not None)
+            and request.center_hz!=context.center_hz):
         raise ValueError('La frecuencia central y Fs deben coincidir con las del registro.')
     if physical:
+        if request.center_hz is None:
+            raise ValueError('Indicá explícitamente la frecuencia central TX.')
         if request.gain_db is None or request.agc:
             raise ValueError('Indicá la ganancia manual TX en dB.')
         if context.amplitude_units not in ('arbitrary','1','normalized','FS'):

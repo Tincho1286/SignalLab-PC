@@ -10,6 +10,7 @@ import struct
 import tarfile
 from tempfile import TemporaryDirectory
 from threading import Event
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -95,6 +96,11 @@ class SigmfTests(unittest.TestCase):
         self.assertEqual(selected.origin, 311)
         self.assertEqual(selected.metadata['amplitude_units'], 'count')
         self.assertIn('sigmf_reference', selected.metadata)
+        original=selected.metadata['sigmf_source_metadata']
+        self.assertEqual(original['source_sample_interval'],[101,103])
+        self.assertEqual(original['annotations'],[{'core:sample_start':101,'core:sample_count':2,'lab:label':'pulse'}])
+        self.assertEqual(original['global']['lab:notes'],['measurements',42])
+        self.assertEqual(original['captures'][0]['core:global_index'],310)
         np.testing.assert_array_equal(selected.values, codes[1:3])
         copied_path = self.directory/'copy.sigmf'
         copied_ref = copy_sigmf(imported, copied_path)
@@ -149,6 +155,7 @@ class SigmfTests(unittest.TestCase):
         file = open_sigmf(meta, rate_override=10.)
         self.assertFalse(file.hash_declared)
         self.assertEqual(file.read_signal().metadata['sample_rate_hz'], 10.)
+        self.assertEqual(verify_sigmf_reference(file.reference(),meta).reference(),file.reference())
         with self.assertRaisesRegex(ValueError, 'huellas y dimensiones'):
             verify_sigmf_reference(file.reference(), meta, rate_override=20.)
         with self.assertRaises(ValueError):
@@ -327,6 +334,136 @@ class SigmfTests(unittest.TestCase):
             list(read_raw_iq(raw, encoding, self.context, max_bytes=1))
         with self.assertRaises(ValueError):
             list(read_raw_iq(raw, encoding, self.context, block_size=0))
+
+    def test_raw_archive_keeps_original_codes_and_missing_center_and_clock(self):
+        from signallab_pc.raw_iq_application import RawIqRequest,archive_raw_record
+        from signallab_pc.sigmf_storage import is_sigmf_reference
+        from signallab_pc.sdr_acquisition import AcquisitionOptions,DisplayMailbox,DisplayOptions,acquire
+        from signallab_pc.sdr_device import SdrConfiguration,SdrError
+        from signallab_pc.sdr_virtual import VirtualSdr
+        from signallab_pc.experimental_stream_analysis import StreamingSpectrumPlan
+        raw=self.directory/'iq.dat';archive=self.directory/'iq.sigmf'
+        payload=struct.pack('>8H',128,132,124,128,136,120,130,126)
+        raw.write_bytes(payload)
+        request=RawIqRequest('cu16_be',8192.,scale=.25,code_offset=128,first_index=-7,amplitude_units='V')
+        reference=archive_raw_record(raw,archive,request)
+        self.assertTrue(is_sigmf_reference(reference))
+        self.assertEqual(reference['dataset_sha512'],sha512(payload).hexdigest())
+        recording=open_sigmf(archive)
+        with archive.open('rb') as file:
+            file.seek(recording.data_position)
+            self.assertEqual(file.read(recording.data_size),payload)
+        self.assertEqual(recording.index.encoding,IQEncoding('cu16_be',.25,128.))
+        signal=recording.read_signal()
+        np.testing.assert_array_equal(signal.values,[1j,-1,2-2j,.5-.5j])
+        self.assertEqual(signal.origin,-7)
+        self.assertNotIn('center_frequency_hz',signal.metadata)
+        self.assertNotIn('time_start_s',signal.metadata)
+        self.assertIsNone(recording.index.captures[0].context.center_hz)
+        self.assertIsNone(recording.index.captures[0].context.clock.anchor_time_s)
+        self.assertEqual(reference,recording.reference())
+        device=VirtualSdr(recording)
+        settings=SdrConfiguration(None,8192.,buffer_samples=2)
+        mailbox=DisplayMailbox();view=DisplayOptions(StreamingSpectrumPlan(2,0,2))
+        captured=acquire(device,settings,AcquisitionOptions(4),display=view,mailbox=mailbox)
+        self.assertIsNone(captured.configuration.effective.center_hz)
+        self.assertEqual(captured.source_reference,reference)
+        self.assertNotIn('center_frequency_hz',captured.records[0].metadata)
+        self.assertNotIn('peak_rf_hz',mailbox.take().measurements)
+        np.testing.assert_array_equal(captured.records[0].values,signal.values)
+        with self.assertRaises(SdrError):
+            acquire(VirtualSdr(recording),SdrConfiguration(0.,8192.),AcquisitionOptions(4))
+        with self.assertRaises(SdrError):
+            acquire(VirtualSdr(recording),SdrConfiguration(None,8192.,gain_db=3.),AcquisitionOptions(4))
+
+    def test_raw_archive_rolls_back_on_invalid_content_disk_and_cancel(self):
+        from signallab_pc.raw_iq_application import RawIqRequest,archive_raw_record
+        from signallab_pc.jobs import OperationCancelled
+        from signallab_pc.execution import ExecutionContext
+        from threading import Event
+        raw=self.directory/'float.dat';archive=self.directory/'float.sigmf'
+        # Non-unit scaling is recorded without a decode-and-reencode pass.
+        payload=struct.pack('<4d',1.2345678901234,-3.2345678901234,.0625,-.01)
+        request=RawIqRequest('cf64_le',2.,scale=.1,code_offset=.3)
+        raw.write_bytes(payload)
+        reference=archive_raw_record(raw,archive,request)
+        self.assertEqual(reference['dataset_sha512'],sha512(payload).hexdigest())
+        before=archive.read_bytes()
+        for malformed in (payload+b'x',struct.pack('<2d',1.,float('nan'))):
+            raw.write_bytes(malformed)
+            with self.assertRaises(ValueError):
+                archive_raw_record(raw,archive,request)
+            self.assertEqual(archive.read_bytes(),before)
+        raw.write_bytes(payload)
+        cancel=Event();cancel.set()
+        with self.assertRaises(OperationCancelled):
+            archive_raw_record(raw,archive,request,execution=ExecutionContext(cancel=cancel))
+        with patch('signallab_pc.sigmf_storage.disk_usage',return_value=SimpleNamespace(free=0)):
+            with self.assertRaises(ResourceLimitError):
+                archive_raw_record(raw,archive,request)
+        self.assertEqual(archive.read_bytes(),before)
+        with self.assertRaises(ValueError):
+            archive_raw_record(archive,archive,request)
+
+    def test_raw_archive_rejects_mutation_between_verification_and_atomic_copy(self):
+        from signallab_pc.raw_iq_application import RawIqRequest,archive_raw_record
+        from signallab_pc import sigmf_storage
+        raw=self.directory/'mutation.iq';archive=self.directory/'mutation.sigmf'
+        before_codes=struct.pack('<4h',1,2,3,4)
+        raw.write_bytes(before_codes)
+        request=RawIqRequest('ci16_le',1000.)
+        archive_raw_record(raw,archive,request)
+        previous=archive.read_bytes()
+        emit=sigmf_storage._emit_archive
+        def mutate(*args,**kwargs):
+            stamp=raw.stat()
+            raw.write_bytes(struct.pack('<4h',2,2,3,4))
+            os.utime(raw,ns=(stamp.st_atime_ns,stamp.st_mtime_ns))
+            return emit(*args,**kwargs)
+        with patch.object(sigmf_storage,'_emit_archive',side_effect=mutate):
+            with self.assertRaisesRegex(ValueError,'cambió'):
+                archive_raw_record(raw,archive,request)
+        self.assertEqual(archive.read_bytes(),previous)
+
+    def test_raw_cli_reference_and_finite_workflow_roundtrip(self):
+        from contextlib import redirect_stdout,redirect_stderr
+        from io import StringIO
+        from signallab_pc.experimental_cli import main
+        from signallab_pc import session
+        from signallab_pc.workflow_application import WorkflowDefinition,run_workflow
+        raw=self.directory/'raw.iq';archive=self.directory/'raw.sigmf';project_path=self.directory/'interval.slproj'
+        raw.write_bytes(struct.pack('<8h',4,0,2,2,0,4,-2,2))
+        args=['raw-import','--input',str(raw),'--datatype','ci16_le','--rate','2000','--scale','.25',
+              '--output',str(archive)]
+        stdout=StringIO()
+        with redirect_stdout(stdout):
+            self.assertEqual(main(args),0)
+        receipt=json.loads(stdout.getvalue())
+        self.assertEqual(receipt['samples'],4)
+        stdout=StringIO()
+        with redirect_stdout(stdout):
+            self.assertEqual(main(['sigmf-import','--input',str(archive),'--start','1','--stop','4',
+                                   '--output',str(project_path)]),0)
+        result=json.loads(stdout.getvalue())
+        project,_=session.load(project_path)
+        signal=project.get(result['result_id'])
+        self.assertEqual(project.describe(result['reference_id'])['data_kind'],'sigmf_recording')
+        self.assertEqual(project.headers()[-1]['parents'],[result['reference_id']])
+        oracle=np.array([.5+.5j,1j,-.5+.5j])
+        np.testing.assert_array_equal(signal.values,oracle)
+        workflow=WorkflowDefinition({'schema':1,'title':'Medida del intervalo I/Q','inputs':['input'],
+            'steps':[{'id':'power','operation':'exp_measure','inputs':['input'],'parameters':{'maximum_peaks':0}}],
+            'outputs':['power']})
+        # The finite input is embedded; repeat the calculation even when the
+        # source archive is no longer located at the original path.
+        archive.rename(self.directory/'moved.sigmf')
+        calculated=run_workflow(project,workflow,{'input':result['result_id']})
+        power=project.get(calculated.outputs['power'])
+        self.assertAlmostEqual(power['average_power']['value'],float(np.mean(abs(oracle)**2)))
+        previous=project_path.read_bytes()
+        with redirect_stderr(StringIO()):
+            self.assertEqual(main(['sigmf-import','--input',str(archive),'--output',str(project_path)]),1)
+        self.assertEqual(project_path.read_bytes(),previous)
 
     def test_real_legacy_signal_can_export_with_explicit_real_encoding(self):
         source = Signal([3, 2, -1], -5, metadata={'sample_rate_hz': 5})

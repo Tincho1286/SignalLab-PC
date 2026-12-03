@@ -79,12 +79,14 @@ class VirtualSdr:
             rate = source_context.clock.sample_rate_hz
             if request.sample_rate_hz != rate:
                 raise SdrError('configuration', 'La reproducción conserva la tasa del registro. Remuestreá antes de cambiarla.')
-            if source_context.center_hz is not None and source_context.center_hz != request.center_hz:
+            if source_context.center_hz != request.center_hz:
                 raise SdrError('configuration', 'La reproducción conserva la frecuencia central registrada.')
+            if request.gain_db not in (None,0.):
+                raise SdrError('configuration','La reproducción conserva las amplitudes. Aplicá una ganancia digital en la herramienta de registros.')
             center = request.center_hz
             channels = (replace(channels[0], rate_hz=(SettingRange(rate, rate),),
-                                frequency_hz=(SettingRange(center, center),)),)
-        accepted = admit_configuration(request, channels)
+                                frequency_hz=() if center is None else (SettingRange(center, center),)),)
+        accepted = admit_configuration(request, channels,allow_unknown_center=True)
         effective = replace(accepted, antenna=accepted.antenna or 'simulated',
                             gain_db=accepted.gain_db if accepted.gain_db is not None else 0.)
         self.configuration = ConfiguredSdr(request, accepted, effective)
@@ -162,8 +164,12 @@ class VirtualSdr:
                       'generator': original.configuration.get('generator')}
         self._base_context = original
         recorded = isinstance(self.source, (Signal, SigmfRecording)) or self._loopback is not None
+        if recorded:
+            provenance['source_gain_db']=original.gain_db
+            if isinstance(self.source,SigmfRecording):
+                provenance['sigmf_reference']=self.source.reference()
         self._context = replace(original, clock=clock, center_hz=original.center_hz if recorded else settings.center_hz,
-                                device=self.descriptor.identity, gain_db=settings.gain_db,
+                                device=self.descriptor.identity, gain_db=original.gain_db if recorded else settings.gain_db,
                                 index_basis='observed' if self._observed else original.index_basis,
                                 configuration_json=_json_document(provenance))
 
@@ -253,7 +259,7 @@ class VirtualSdr:
         first = SampleBlock.from_signal(source, stop=1)
         if first.context.clock.sample_rate_hz != settings.sample_rate_hz:
             raise SdrError('configuration', 'Las tasas de la ráfaga y del dispositivo deben coincidir.')
-        if first.context.center_hz is not None and first.context.center_hz != settings.center_hz:
+        if first.context.center_hz != settings.center_hz:
             raise SdrError('configuration', 'La frecuencia central de la ráfaga debe coincidir con el loopback.')
         ctx = execution or ExecutionContext()
         with ctx.reserve(count * 48):

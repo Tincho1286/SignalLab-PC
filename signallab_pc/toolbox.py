@@ -1554,7 +1554,8 @@ class ToolboxWindow(SignalLabWindow):
         transferable=can_send(value)
         workflow=hasattr(self,'_run_view_operation') and replay_action(value,verified='verified_provenance' in record) is not None
         if hasattr(self,'cas_selection'):self.cas_selection.setEnabled(transferable)
-        self.reuse_selection.setEnabled(workflow or transferable or is_rf_data(value) or isinstance(value,(Signal,Transfer,StateModel)) or self.result_browser.record_info[record['id']].get('expression',False))
+        info=self.result_browser.record_info[record['id']]
+        self.reuse_selection.setEnabled(workflow or transferable or is_rf_data(value) or isinstance(value,(Signal,Transfer,StateModel)) or info.get('expression',False) or info.get('data_kind')=='sigmf_recording')
         if cached is not None:return
         if is_rf_data(value):
             from .result_summary import Summary,Section
@@ -1624,6 +1625,9 @@ class ToolboxWindow(SignalLabWindow):
         row=self.project_list.currentRow()
         if not 0<=row<len(self.visible_records):return
         record=self.visible_records[row];key=record['id'];value=self.project.get(key)
+        if self.project.describe(key).get('data_kind')=='sigmf_recording':
+            self.reuse_actions.append(self.reuse_menu.addAction('Abrir en Recepción SDR…',lambda:self.send_sigmf_reference(key)))
+            return
         from .project_catalog import replay_action
         action=replay_action(value,verified='verified_provenance' in record) if hasattr(self,'_run_view_operation') else None
         if action=='workflow':
@@ -1690,6 +1694,15 @@ class ToolboxWindow(SignalLabWindow):
         panel.mode.setCurrentIndex(panel.mode.findData(operation))
         panel._set_input(0,self.project.get(key).get('name') or 'Red RF',key)
         self.statusBar().showMessage('Red RF cargada. Revisá la operación y calculá.')
+        return panel
+
+    def send_sigmf_reference(self,key):
+        from .workspaces import ROUTES
+        item=ROUTES['sdr_capture',0]
+        self.open_tool(item)
+        panel=self.pages[item].panel
+        panel.source_mode.setCurrentIndex(panel.source_mode.findData('replay'))
+        panel.choose_reference(key)
         return panel
 
     def export_selected(self):

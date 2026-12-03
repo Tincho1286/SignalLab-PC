@@ -25,7 +25,7 @@ from .sdr_isolation import IsolatedSoapySdr, discover_isolated_soapy
 from .driver_settings import choose_driver_python, configured_driver_python
 from .sdr_view import SdrView
 from .sdr_virtual import VirtualSdr
-from .sigmf_storage import open_sigmf, verify_sigmf_reference
+from .sigmf_storage import copy_sigmf,open_sigmf,save_sigmf,verify_sigmf_reference
 from .tool_workspace import ToolWorkspace
 from .wrapping_row import WrappingRow
 
@@ -42,6 +42,8 @@ class SdrPanel(QWidget):
         self._mailbox = None
         self._result = None
         self._replay_path = None
+        self._replay_reference = None
+        self._replay_reference_id = None
         self._archive_path = None
         self._last_path = None
         self._reference_id = None
@@ -61,6 +63,18 @@ class SdrPanel(QWidget):
         self.replay_button = QPushButton('Abrir grabación SigMF…')
         self.form.addRow(self.replay_button)
         self.replay_button.clicked.connect(self.choose_replay)
+        self.raw_button=QPushButton('Importar binario I/Q…')
+        self.raw_button.clicked.connect(self.choose_raw);self.form.addRow(self.raw_button)
+        self.saved_reference=QPushButton('Abrir referencia del proyecto…')
+        self.saved_reference.clicked.connect(self.choose_reference);self.form.addRow(self.saved_reference)
+        self.replay_rate=self._field('replay_rate','Fs si falta en el archivo (Hz)','')
+        self.replay_rate.setPlaceholderText('Usar metadata de SigMF')
+        replay_actions=WrappingRow()
+        self.replay_actions=replay_actions
+        self.read_replay=QPushButton('Cargar intervalo…');self.read_replay.clicked.connect(self.select_replay_interval)
+        self.copy_replay=QPushButton('Copiar grabación…');self.copy_replay.clicked.connect(self.copy_replay_archive)
+        replay_actions.flow.addWidget(self.read_replay);replay_actions.flow.addWidget(self.copy_replay)
+        self.form.addRow(replay_actions)
         self.replay_speed = self._choice('playback', 'Reproducción', (('Reloj nominal', 'nominal'), ('Acelerada', 'accelerated')))
         self.center = self._field('center_hz', 'Frecuencia central (Hz)', '0')
         self.rate = self._field('sample_rate_hz', 'Tasa solicitada (muestras/s)', '48000')
@@ -141,6 +155,9 @@ class SdrPanel(QWidget):
         self.load_archive.hide()
         self.load_archive.clicked.connect(self.select_archived_interval)
         capture_layout.addWidget(self.load_archive)
+        self.export_record=QPushButton('Exportar intervalo SigMF…')
+        self.export_record.setEnabled(False);self.export_record.clicked.connect(self.export_interval)
+        capture_layout.addWidget(self.export_record)
         from .toolbox import ResultView
         self.record = ResultView()
         capture_layout.addWidget(self.record, 1)
@@ -179,11 +196,16 @@ class SdrPanel(QWidget):
         archive = self.destination.currentData() == 'archive' or capture == 'continuous'
         for field, visible in ((self.devices, source == 'hardware'), (self.find_devices, source == 'hardware'),
                                (self.driver_button, source=='hardware'),
-                               (self.replay_button, source == 'replay'), (self.replay_speed, source != 'hardware'),
+                               (self.replay_button, source == 'replay'),(self.raw_button,source=='replay'),
+                               (self.saved_reference,source=='replay'),(self.replay_rate,source=='replay'),
+                               (self.replay_actions,source=='replay'),(self.replay_speed, source != 'hardware'),
                                (self.center, source != 'replay'), (self.rate, source != 'replay'),
                                (self.samples, capture == 'samples'), (self.duration, capture == 'duration'),
                                (self.archive_button, archive), (self.datatype, archive)):
             self.form.setRowVisible(field, visible)
+        for field in (self.read_replay,self.copy_replay):
+            field.setEnabled(self._replay_path is not None)
+        self.replay_rate.setEnabled(self._replay_reference is None)
         self.destination.setEnabled(capture != 'continuous')
         for field in (self.gain, self.agc, self.bandwidth, self.channel, self.antenna):
             self.advanced.set_relevant(field, source == 'hardware')
@@ -193,7 +215,7 @@ class SdrPanel(QWidget):
         for field in (self.numerator, self.denominator):
             self.advanced.set_relevant(field, processing == 'filter')
         notes = {'virtual': 'Genera un tono de prueba I/Q y permite medir sin equipo físico.',
-                 'replay': 'La reproducción conserva Fs, frecuencia central e índices del archivo.',
+                 'replay': 'Abrí SigMF o importá un binario. Podés cargar un intervalo directamente, copiar el archivo completo o reproducirlo sin cambiar su reloj.',
                  'hardware': 'Elegí el Python con SoapySDR, buscá el equipo y revisá su configuración efectiva en el informe.'}
         self.config_note.setText(notes[source])
 
@@ -224,15 +246,148 @@ class SdrPanel(QWidget):
             self.workspace.clear_input_issue()
 
     def choose_replay(self):
+        if self.window._workers:return
         path, _ = QFileDialog.getOpenFileName(self, 'Abrir grabación SigMF', '', 'SigMF (*.sigmf *.sigmf-meta)')
         if path:
-            self._replay_path = Path(path)
-            self.replay_button.setText(self._replay_path.name)
+            self.set_replay_path(Path(path))
+
+    def set_replay_path(self,path,reference=None,reference_id=None):
+        self._replay_path=Path(path)
+        self._replay_reference=reference
+        self._replay_reference_id=reference_id
+        self.replay_rate.clear()
+        self.replay_button.setText(self._replay_path.name)
+        self.source_mode.setCurrentIndex(self.source_mode.findData('replay'))
+        self.update_controls()
+
+    def choose_raw(self):
+        if self.window._workers:return
+        from .raw_iq_dialog import RawIqDialog
+        dialog=RawIqDialog(self.window)
+        try:
+            if dialog.exec() and dialog.draft is not None:
+                self.import_raw(dialog.draft)
+        finally:
+            dialog.deleteLater()
+
+    def import_raw(self,draft):
+        from .raw_iq_application import archive_raw_record
+        def accepted(reference):
+            key=self.window.publish(reference,title='Referencia de archivo I/Q importado',operation='Importar I/Q binario')
+            self.set_replay_path(draft.destination,reference,key)
+            self.status.setText('Archivo binario importado y verificado. Podés cargar un intervalo o reproducirlo.')
+            self.report.set_readable(Summary('Importación binaria I/Q',[Section('Registro SigMF',rows=[
+                ('Archivo',reference['path_hint']),('Muestras',reference['samples']),('Fs (Hz)',reference['sample_rate_hz']),
+                ('Formato',draft.request.datatype),('Escala',draft.request.scale),('Desplazamiento de código',draft.request.code_offset),
+                ('Centro (Hz)',draft.request.center_hz if draft.request.center_hz is not None else 'No declarado')],
+                paragraphs=['Los códigos originales se conservaron y su SHA-512 se verificó.'])]))
+            self.tabs.setCurrentIndex(1)
+        self.window._run_operation('Verificando e importando I/Q binario…',
+                                   lambda:archive_raw_record(draft.source,draft.destination,draft.request),accepted)
+
+    def choose_reference(self,key=None):
+        if self.window._workers:return
+        if key is None or isinstance(key,bool):
+            key=self.window.choose_record('calculation',data_kinds={'sigmf_recording'})
+        if not key:return
+        reference=self.window.project.get(key)
+        path,_=QFileDialog.getOpenFileName(self,'Ubicar la grabación de la referencia','','SigMF (*.sigmf *.sigmf-meta)')
+        if not path:return
+        def accepted(recording):
+            self.set_replay_path(Path(path),recording.reference(),key)
+            self.status.setText('Referencia SigMF verificada. Podés recuperar intervalos o reproducirla.')
+        self.window._run_view_operation('Verificando las huellas de la referencia…',
+                                        lambda:verify_sigmf_reference(reference,path),accepted)
+
+    def replay_settings(self):
+        source=self._replay_path
+        if source is None:raise ValueError('Elegí el archivo SigMF de entrada.')
+        reference=self._replay_reference
+        rate=self.optional(self.replay_rate) if reference is None else None
+        return source,reference,rate
+
+    @staticmethod
+    def open_replay(source,reference,rate):
+        return (verify_sigmf_reference(reference,source) if reference is not None
+                else open_sigmf(source,rate_override=rate))
+
+    def replay_parent(self,reference):
+        key=self._replay_reference_id
+        if key:
+            try:
+                original=self.window.project.get(key)
+                if all(original.get(field)==value for field,value in reference.items() if field!='path_hint'):
+                    return key
+            except (KeyError,AttributeError):pass
+        key=self.window.publish(reference,title='Referencia SigMF de origen',operation='Abrir grabación SigMF')
+        self._replay_reference_id=key
+        return key
+
+    def select_replay_interval(self):
+        if self.window._workers:return
+        try:source,reference,rate=self.replay_settings()
+        except (ValueError,TypeError) as error:self.workspace.show_input_issue(str(error));return
+        def verified(recording):
+            from PySide6.QtWidgets import QInputDialog
+            ref=recording.reference()
+            first_end=recording.index.captures[1].offset if len(recording.index.captures)>1 else ref['samples']
+            value,ok=QInputDialog.getText(self,'Cargar intervalo SigMF',
+                f"{ref['samples']:,} muestras · {len(recording.index.captures)} segmento(s).\n"
+                'Desplazamientos inicio:fin (fin excluido; dentro de un único segmento):',
+                text=f'0:{min(4096,first_end)}')
+            if not ok:return
+            try:start,stop=(int(part.strip()) for part in value.split(':'))
+            except ValueError:
+                self.workspace.show_input_issue('Indicá dos enteros separados por dos puntos.');return
+            def accepted(signal):
+                parent=self.replay_parent(ref)
+                self._replay_reference=ref
+                self.update_controls()
+                key=self.window.publish(signal,operation='Importar intervalo SigMF',parents=[parent])
+                self.segments.addItem(signal.name,key);self.segments.setCurrentIndex(self.segments.count()-1)
+                self.tabs.setCurrentIndex(2)
+                self.status.setText(f'Intervalo verificado · {len(signal.values):,} muestras')
+            self.window._run_operation('Leyendo muestras del intervalo…',
+                                       lambda:recording.read_signal(start=start,stop=stop),accepted)
+        self.window._run_view_operation('Verificando grabación SigMF…',
+                                        lambda:self.open_replay(source,reference,rate),verified)
+
+    def output_sigmf(self,title,suggestion):
+        selected,_=QFileDialog.getSaveFileName(self,title,suggestion,'SigMF (*.sigmf)')
+        if not selected:return None
+        if selected.lower().endswith('.sigmf'):return Path(selected)
+        path=Path(selected+'.sigmf')
+        if path.exists() and QMessageBox.question(self,'Reemplazar archivo SigMF',
+                f'¿Reemplazar {path.name} al finalizar la operación?',
+                QMessageBox.StandardButton.Yes|QMessageBox.StandardButton.No,QMessageBox.StandardButton.No)!=QMessageBox.StandardButton.Yes:
+            return None
+        return path
+
+    def copy_replay_archive(self):
+        if self.window._workers:return
+        try:source,reference,rate=self.replay_settings()
+        except (ValueError,TypeError) as error:self.workspace.show_input_issue(str(error));return
+        output=self.output_sigmf('Copiar grabación sin recodificar',source.stem+'-copia.sigmf')
+        if output is None:return
+        def run():
+            recording=self.open_replay(source,reference,rate)
+            return recording.reference(),copy_sigmf(recording,output)
+        def accepted(result):
+            original,copied=result
+            parent=self.replay_parent(original)
+            self._replay_reference=original
+            self.update_controls()
+            self.window.publish(copied,title='Copia de grabación SigMF',operation='Copiar SigMF',parents=[parent])
+            journal=getattr(self.window,'_result_journal',None)
+            if journal is not None:journal.reported(result,outputs_registered=True)
+            self.status.setText('Grabación copiada con las mismas muestras, capturas y anotaciones.')
+        self.window._run_operation('Copiando SigMF con integridad…',run,accepted)
 
     def choose_archive(self):
-        path, _ = QFileDialog.getSaveFileName(self, 'Grabar recepción SigMF', 'recepcion.sigmf', 'SigMF (*.sigmf)')
+        if self.window._workers:return
+        path=self.output_sigmf('Grabar recepción SigMF','recepcion.sigmf')
         if path:
-            self._archive_path = Path(path if path.lower().endswith('.sigmf') else path+'.sigmf')
+            self._archive_path = path
             self.archive_button.setText(self._archive_path.name)
 
     @staticmethod
@@ -257,10 +412,13 @@ class SdrPanel(QWidget):
             descriptor = self.devices.currentData() if mode == 'hardware' else None
             playback = self.replay_speed.currentData()
             source = self._replay_path if mode == 'replay' else None
+            replay_reference=replay_rate=None
             if mode == 'hardware' and descriptor is None:
                 raise ValueError('Buscá y elegí un equipo SDR.')
             if mode == 'replay' and source is None:
                 raise ValueError('Elegí el archivo SigMF para reproducir.')
+            if mode=='replay':
+                source,replay_reference,replay_rate=self.replay_settings()
             capture_mode = self.capture_mode.currentData()
             target = self.destination.currentData() == 'archive' or capture_mode == 'continuous'
             if target and self._archive_path is None:
@@ -310,12 +468,12 @@ class SdrPanel(QWidget):
             if descriptor is not None:
                 device = IsolatedSoapySdr(descriptor,python=python)
             elif source is not None:
-                recording = open_sigmf(source)
+                recording = self.open_replay(source,replay_reference,replay_rate)
                 if path is not None and path.resolve() in (recording.path, recording.data_path):
                     raise ValueError('Elegí otra salida para conservar el archivo que estás reproduciendo.')
                 context = recording.index.captures[0].context
                 representation = context.representation
-                effective = replace(request, sample_rate_hz=context.clock.sample_rate_hz, center_hz=context.center_hz or 0.)
+                effective = replace(request, sample_rate_hz=context.clock.sample_rate_hz, center_hz=context.center_hz)
                 device = VirtualSdr(recording, playback=playback)
             else:
                 device = virtual_tone_source(request, options, playback=playback)
@@ -423,11 +581,16 @@ class SdrPanel(QWidget):
         self._reference_id = None
         self.record.clear_result()
         self.segments.clear()
+        parents=[]
+        if result.source_reference is not None:
+            parents=[self.replay_parent(result.source_reference)]
+            self._replay_reference=result.source_reference
+            self.update_controls()
         for record in result.records:
-            key = self.window.publish(record, operation='Captura SDR')
+            key = self.window.publish(record, operation='Captura SDR',parents=parents)
             self.segments.addItem(f'{record.name} · {len(record.values):,} muestras', key)
         if result.reference is not None:
-            self._reference_id = self.window.publish(result.reference, title='Referencia SigMF de recepción', operation='Grabación SDR')
+            self._reference_id = self.window.publish(result.reference, title='Referencia SigMF de recepción', operation='Grabación SDR',parents=parents)
         self.load_archive.setVisible(path is not None)
         timing = result.configuration.effective
         reason = {'source_end': 'Fin de la fuente', 'sample_limit': 'Cantidad solicitada recibida',
@@ -435,7 +598,7 @@ class SdrPanel(QWidget):
         rows = [('Estado', reason), ('Muestras guardadas', result.continuity.received_samples),
                 ('Muestras solicitadas', result.requested_samples if result.requested_samples is not None else 'Según límite de tiempo'),
                 ('Tasa solicitada (muestras/s)', result.configuration.requested.sample_rate_hz),
-                ('Tasa efectiva (muestras/s)', timing.sample_rate_hz), ('Centro efectivo (Hz)', timing.center_hz),
+                ('Tasa efectiva (muestras/s)', timing.sample_rate_hz), ('Centro efectivo (Hz)', timing.center_hz if timing.center_hz is not None else 'No declarado en el archivo'),
                 ('Pérdidas conocidas', result.continuity.known_lost_samples),
                 ('Eventos de pérdida sin conteo', result.continuity.unknown_loss_events),
                 ('Desbordamientos del dispositivo', result.telemetry.overflows),
@@ -459,9 +622,32 @@ class SdrPanel(QWidget):
 
     def show_record(self, *_):
         key = self.segments.currentData()
+        self.export_record.setEnabled(bool(key))
         if key:
             self.record.show_result(self.window.project.get(key))
             self.record.result_ids = [key]
+
+    def export_interval(self):
+        if self.window._workers:return
+        key=self.segments.currentData()
+        if not key:return
+        from .experimental_signal import SampleBlock
+        from PySide6.QtWidgets import QInputDialog
+        source=self.window.project.get(key)
+        try:context=SampleBlock.from_signal(source,stop=1).context
+        except (ValueError,TypeError) as error:self.workspace.show_input_issue(str(error));return
+        labels=['Flotante de 64 bits (preservar precisión)','Flotante de 32 bits']
+        choice,ok=QInputDialog.getItem(self,'Exportar un intervalo SigMF','Formato de salida:',labels,0,False)
+        if not ok:return
+        output=self.output_sigmf('Exportar intervalo a SigMF','intervalo.sigmf')
+        if output is None:return
+        if any(output.resolve()==path.resolve() for path in (self._replay_path,self._last_path) if path is not None):
+            self.workspace.show_input_issue('Elegí otro archivo para conservar las grabaciones de origen.');return
+        encoding=IQEncoding(('c' if context.representation=='iq' else 'r')+('f64_le' if choice==labels[0] else 'f32_le'))
+        def accepted(reference):
+            self.window.publish(reference,title='Referencia de intervalo SigMF exportado',operation='Exportar intervalo SigMF',parents=[key])
+            self.status.setText(f'Intervalo guardado · {reference["samples"]:,} muestras · {encoding.datatype}')
+        self.window._run_operation('Guardando intervalo con huella SHA-512…',lambda:save_sigmf(source,output,encoding),accepted)
 
     def select_archived_interval(self):
         if self._last_path is None or self._result is None or self._result.reference is None:
