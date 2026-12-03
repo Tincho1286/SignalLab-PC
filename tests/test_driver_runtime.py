@@ -27,6 +27,16 @@ ROOT=Path(__file__).resolve().parents[1]
 
 
 class DriverRuntimeTests(TestCase):
+    def test_relocated_linux_sdr_runtime_uses_its_own_module_and_library_root(self):
+        from signallab_pc.driver_runtime import sdr_runtime_environment
+        with TemporaryDirectory(prefix='SignalLab installed ') as directory:
+            root=Path(directory).resolve()
+            with patch('signallab_pc.driver_runtime.sys.platform','linux'):
+                environment=sdr_runtime_environment(root)
+        self.assertEqual(environment['CONDA_PREFIX'],str(root))
+        self.assertEqual(environment['LD_LIBRARY_PATH'],str(root/'lib'))
+        self.assertEqual(environment['SOAPY_SDR_PLUGIN_PATH'],'')
+
     def script(self,root,body):
         path=root/'standin.py'
         path.write_text(f'import sys\nsys.path[:0]=[{str(ROOT)!r},{str(ROOT/"tests")!r}]\n'+body,encoding='utf-8')

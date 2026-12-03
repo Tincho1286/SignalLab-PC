@@ -36,6 +36,9 @@ def sdr_runtime_environment(root):
         env['PATH'] = os.pathsep.join(map(str,(prefix/'bin',system/'System32',system)))
     else:
         env['LD_LIBRARY_PATH'] = str(prefix / 'lib')
+        # The pinned Linux SoapySDR build reads CONDA_PREFIX for its install
+        # root. The private runtime is relocated by the per-user installer.
+        env['CONDA_PREFIX'] = str(root)
     return env
 
 
