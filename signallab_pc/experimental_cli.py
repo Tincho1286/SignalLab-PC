@@ -152,6 +152,44 @@ def _capture(args, execution):
             'telemetry': asdict(result.telemetry), 'capture': asdict(result.continuity), 'finish': result.finish_reason}
 
 
+def _capture_instrument(args, execution):
+    from .instrument_scope import capture_scope
+    from .instrument_scpi import InstrumentError
+    from .instrument_virtual import VirtualInstrument
+
+    try:
+        options = dict(channel=args.channel, max_points=args.max_points, timeout_ms=args.timeout_ms, execution=execution)
+        if args.visa_resource is None:
+            result = capture_scope(VirtualInstrument(), **options)
+        else:
+            from .instrument_visa import open_visa
+            with open_visa(args.visa_resource, backend=args.backend, timeout_ms=args.timeout_ms, execution=execution) as transport:
+                result = capture_scope(transport, **options)
+    except InstrumentError as error:
+        raise ValueError(str(error)) from error
+    project = Project()
+    key = project.add(result.signal, operation='Capturar traza instrumental')
+    session.save(args.output, project, session.empty_workspace(), checkpoint=execution.checkpoint)
+    return {'result_id': key, 'device': asdict(result.identity), 'profile': result.profile,
+            'channel': result.channel, 'simulated': result.simulated, 'sample_count': len(result.signal.values),
+            'data_sha256': result.data_sha256}
+
+
+def _instrument_devices(args, execution):
+    from .instrument_virtual import VirtualInstrument
+
+    endpoints = (dict(address=VirtualInstrument.endpoint, simulated=True),)
+    if args.visa:
+        from .instrument_scpi import InstrumentError
+        from .instrument_visa import discover_visa
+        try:
+            devices = discover_visa(backend=args.backend, execution=execution)
+        except InstrumentError as error:
+            raise ValueError(str(error)) from error
+        endpoints += tuple(dict(address=device, simulated=False) for device in devices)
+    return {'devices': endpoints}
+
+
 def main(argv=None):
     parser = ArgumentParser(prog='signallab-pc experiment', description='Generá y medí registros de ingeniería experimental.')
     commands = parser.add_subparsers(dest='operation', required=True)
@@ -231,6 +269,19 @@ def main(argv=None):
     capture.add_argument('--data-bytes', type=int, default=64*1024**3)
     add_output_arguments(capture)
     capture.set_defaults(execute=_capture)
+    instrument = commands.add_parser('instrument-capture', help='Guardá una traza del osciloscopio virtual o un equipo VISA explícito.')
+    instrument.add_argument('--visa-resource', help='Recurso completo de un Tektronix MDO3000 conectado.')
+    instrument.add_argument('--backend', choices=('ivi', 'py'), default='ivi')
+    instrument.add_argument('--channel', choices=('CH1', 'CH2', 'CH3', 'CH4'))
+    instrument.add_argument('--max-points', type=int, default=1_048_576)
+    instrument.add_argument('--timeout-ms', type=int, default=3000)
+    add_output_arguments(instrument)
+    instrument.set_defaults(execute=_capture_instrument)
+    instruments = commands.add_parser('instrument-devices', help='Listá el simulador y, bajo pedido, los recursos VISA.')
+    instruments.add_argument('--visa', action='store_true')
+    instruments.add_argument('--backend', choices=('ivi', 'py'), default='ivi')
+    add_execution_arguments(instruments)
+    instruments.set_defaults(execute=_instrument_devices)
     for command, help_text in (('wavelet-reconstruct', 'Reconstruí una descomposición wavelet.'),
                                ('wavelet-denoise', 'Reducí ruido mediante umbralización wavelet.')):
         wavelet = commands.add_parser(command, help=help_text)
