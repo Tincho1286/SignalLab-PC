@@ -176,6 +176,11 @@ _GENERATOR_SHAPE = dict(
     mls=dict(order=7, seed=1),
 )
 
+_WAVELET_FIELDS = dict(wavelet=choice('db4', db4='Daubechies 4', haar='Haar', db2='Daubechies 2',
+                                       sym4='Symlet 4', coif1='Coiflet 1'),
+                       extension=choice('symmetric', symmetric='Simétrica', periodization='Periódica',
+                                        zero='Ceros', reflect='Reflexión'), level=Optional(3), detail=1)
+
 FIELDS = {
     'dft': dict(length=Optional(1024), centered=True, phase_reference=Choice(DFT_REFERENCES, 'sample_indices')),
     'idft': dict(restore_origin=True),
@@ -197,6 +202,12 @@ FIELDS = {
                         offset_hz=0., up=1, down=2, phase=0, phase_rad=0., output_origin=0, flush=False),
     'exp_measure': dict(maximum_peaks=20, zero_component=Optional(choice('real', real='Real', imag='Imaginaria'))),
     'exp_normalize': dict(mode=choice('peak', peak='Pico', energy='Energía', power='Potencia media'), target=1.),
+    'exp_wavelet': Variant('mode', choice('reconstruct', reconstruct='Reconstruir', denoise='Reducir ruido'), {
+        'reconstruct': dict(_WAVELET_FIELDS, selection=choice('all', all='Todas las bandas',
+                                                            approximation='Solo aproximación', detail='Solo un detalle')),
+        'denoise': dict(_WAVELET_FIELDS, selection=choice('all', all='Todos los detalles', detail='Solo un detalle'),
+                        threshold_mode=choice('soft', soft='Suave', hard='Duro'), threshold=Optional(1.)),
+    }),
     'rf_match': dict(design=dict(method=choice('quarter_wave', quarter_wave='Cuarto de onda', l='Red L', stub='Stub'),
                                  frequency_hz=100e6, source_ohm=50., load_ohm_pairs=_PAIR,
                                  frequencies_hz=Sequence(100e6, (99998000., 100e6, 100002000.)),

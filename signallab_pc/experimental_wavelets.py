@@ -5,7 +5,6 @@ from copy import deepcopy
 import math
 
 import numpy as np
-import pywt
 
 from .distributions import regular_only
 from .communications_data import immutable_array
@@ -104,6 +103,8 @@ def analyze_cwt(source: Signal, scales, *, wavelet='cmor1.5-1.0', execution=None
     if cells > MAX_CWT_CELLS:
         raise ResourceLimitError('La matriz CWT es demasiado grande. Reducí el intervalo o las escalas.')
     ctx = execution or ExecutionContext()
+    import pywt
+
     mother = pywt.ContinuousWavelet(wavelet)
     radius = max(abs(mother.lower_bound), abs(mother.upper_bound))
     work = cells * 32 + (count + math.ceil(2*radius*scales[-1])) * 192
@@ -126,7 +127,7 @@ def analyze_cwt(source: Signal, scales, *, wavelet='cmor1.5-1.0', execution=None
         ctx.checkpoint()
     edges = np.ceil(scales * radius).astype(np.int64)
     metadata = {'wavelet': wavelet, 'extension': 'zero', 'translation_origin': source.origin,
-                'time_units': time_units, 'frequency_units': frequency_units,
+                'time_units': time_units, 'time_step': dt, 'frequency_units': frequency_units,
                 'normalization': 'CWT con factor de escala 1/sqrt(s); escalograma |coeficiente|²',
                 'edge_rule': 'Excluir ceil(escala × radio del soporte numérico) muestras de cada borde.',
                 'calibrated_psd': False, 'amplitude_units': source.metadata.get('amplitude_units', 'arbitrary')}
@@ -137,6 +138,8 @@ def decompose_wavelet(source: Signal, *, wavelet='db4', level=None, extension='s
     _check_signal(source)
     if wavelet not in DWT_FAMILIES or extension not in EXTENSIONS:
         raise ValueError('Elegí una wavelet discreta y un modo de extensión admitidos.')
+    import pywt
+
     basis = pywt.Wavelet(wavelet)
     count = len(source.values)
     max_level = pywt.dwt_max_level(count, basis.dec_len)
@@ -172,6 +175,8 @@ def reconstruct_wavelet(result: WaveletDecomposition, *, approximation=True, lev
 
 
 def _reconstruct(result, approximation, levels, execution, operation, settings):
+    import pywt
+
     ctx = execution or ExecutionContext()
     count = len(result.source.values)
     with ctx.reserve(count * 160):
@@ -190,6 +195,7 @@ def _reconstruct(result, approximation, levels, execution, operation, settings):
                         wavelet_analysis={'wavelet': result.wavelet, 'extension': result.extension,
                                           'decomposition_level': result.level, 'detail_levels': sorted(set(levels)),
                                           'approximation': approximation, **settings})
+        metadata.pop('core_provenance', None)
         signal = result.source.copy_with(values=samples, name='Reconstrucción wavelet', metadata=metadata, expression='')
         ctx.checkpoint()
     return signal

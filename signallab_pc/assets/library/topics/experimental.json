@@ -3,6 +3,15 @@
   "category": "Ingeniería experimental",
   "articles": [
     {
+      "key": ["experimental_wavelet", 0],
+      "blocks": [
+        ["Escalograma", "La CWT compara la señal con una wavelet desplazada y escalada. Las escalas chicas localizan oscilaciones rápidas y las grandes muestran cambios lentos. En el gráfico, seguí la zona de mayor intensidad a lo largo del tiempo."],
+        ["Reconstrucción", "La DWT separa una aproximación y varios detalles. El detalle 1 contiene los cambios más rápidos. Al seleccionar todas las bandas recuperás el registro de entrada, hasta el error de redondeo."],
+        ["Reducción de ruido", "El umbral duro anula coeficientes pequeños. El suave también reduce la magnitud de los que quedan. Si tenés una señal limpia con el mismo eje y escala, compará el RMS del error antes y después."],
+        ["Bordes", "En la zona sombreada, la CWT usa valores extendidos fuera del registro. Cuando el sombreado cubre una escala completa, ampliá el registro o usá escalas menores."]
+      ]
+    },
+    {
       "key": ["experimental_generate", 0],
       "blocks": [
         ["Qué podés hacer", "Generá tonos reales o I/Q, sumas de tonos, chirps, pulsos, ráfagas y secuencias PRBS o MLS. Cada salida tiene un eje discreto y un reloj en segundos."],
@@ -33,6 +42,17 @@
     }
   ],
   "guides": [
+    {
+      "key": ["experimental_wavelet", 0],
+      "flow": ["Registro temporal", "Escalograma, reconstrucción o umbral", "Informe y salida"],
+      "parameters": [
+        ["Primera y última escala", "Son factores sin unidad. Las escalas intermedias siguen una progresión geométrica. La frecuencia equivalente no puede superar Nyquist."],
+        ["Niveles de análisis", "Dejalo vacío para usar el máximo compatible con la longitud de la señal y la familia."],
+        ["Extensión de bordes", "Para la DWT, elegí cómo prolongar la señal antes de aplicar los filtros. Usá periódica solo si tiene sentido unir el final con el comienzo."],
+        ["Umbral", "En unidades del coeficiente wavelet. Si queda vacío, se usa una estimación del ruido del detalle más fino."]
+      ],
+      "reading": "Para un chirp ascendente, la zona de mayor intensidad debería subir en frecuencia con el tiempo. Consultá los valores del centro del registro para reducir el efecto de los bordes."
+    },
     {
       "key": ["experimental_generate", 0],
       "flow": ["Forma, parámetros y reloj", "Evaluar la señal en la rejilla", "Registro temporal y procedencia"],

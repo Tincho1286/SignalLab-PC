@@ -57,16 +57,16 @@ def load_signal_file(path, execution):
     return source
 
 
-def add_session_arguments(parser):
+def add_session_arguments(parser, *, output_help='Ruta de la sesión resultante.'):
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument('--signal', type=Path, help='Señal JSON o SLBIN, o vector NPY indexado desde n=0.')
     source.add_argument('--session', type=Path, help='Proyecto o sesión SignalLab existente.')
     parser.add_argument('--record', help='Identificador de la señal dentro de --session.')
-    add_output_arguments(parser)
+    add_output_arguments(parser, output_help=output_help)
 
 
-def add_output_arguments(parser):
-    parser.add_argument('--output', type=Path, required=True, help='Ruta de la sesión resultante.')
+def add_output_arguments(parser, *, output_help='Ruta de la sesión resultante.'):
+    parser.add_argument('--output', type=Path, required=True, help=output_help)
     add_execution_arguments(parser)
 
 

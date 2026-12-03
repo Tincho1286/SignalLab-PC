@@ -1,5 +1,7 @@
 """Finite experimental nodes for the existing transactional workflow planner."""
 
+from dataclasses import asdict
+
 from .experimental_dsp import ConversionPlan, OscillatorState, convert_record
 from .experimental_comparison import record_reference
 from .experimental_editing import select_interval
@@ -11,6 +13,7 @@ from .operation_provenance import content_digest, encoded_digest
 from .resources import ResourceLimitError
 from .signal_semantics import comparison_traits
 from .system_clock import reindex_clock
+from .wavelet_study import WaveletRequest, study_wavelet
 
 
 NAMES = {
@@ -19,8 +22,10 @@ NAMES = {
     'exp_convert': 'Convertir frecuencia y tasa (DDC/DUC)',
     'exp_measure': 'Medir un registro experimental',
     'exp_normalize': 'Normalizar un registro',
+    'exp_wavelet': 'Reconstruir o reducir ruido con wavelets',
 }
 ARITIES = {name: (0,) if name == 'exp_generate' else (1,) for name in NAMES}
+ARITIES['exp_wavelet'] = (1, 2)
 
 
 def generation_plan(options):
@@ -50,6 +55,11 @@ def conversion_plan(options):
 
 
 def parameters(operation, options):
+    if operation == 'exp_wavelet':
+        try:
+            return asdict(WaveletRequest(**options))
+        except TypeError as error:
+            raise ValueError('Revisá los parámetros del estudio wavelet.') from error
     if operation == 'exp_generate':
         generation_plan(options)
         return options
@@ -81,6 +91,9 @@ def parameters(operation, options):
 
 
 def accepts_source(operation, info, position, options=None):
+    if operation == 'exp_wavelet':
+        return (info['kind'] == 'signal' and info.get('domain') in ('discrete', 'continuous')
+                and info.get('data_kind') == 'temporal' and (position == 0 or (options or {}).get('mode') == 'denoise'))
     temporal = info['kind'] == 'signal' and info.get('domain') == 'discrete' and info.get('data_kind') == 'temporal'
     required = operation in ('exp_interval', 'exp_convert')
     return temporal and (not required or (info.get('physical_clock') or {}).get('sample_rate_hz') is not None)
@@ -110,6 +123,16 @@ def plan_step(operation, options, inputs):
                     physical_clock={'sample_rate_hz': clock.sample_rate_hz, 'time_start_s': clock.anchor_time_s},
                     experimental_reference=record_reference(plan.context.signal_metadata(clock.anchor_index)))
         return data, 4096+64*count, 0
+    if operation == 'exp_wavelet':
+        source = inputs[0]
+        if any(not accepts_source(operation, entry, index, options) for index, entry in enumerate(inputs)):
+            raise ValueError('Elegí una señal temporal. La segunda entrada solo se usa como referencia al reducir ruido.')
+        if len(inputs) == 2:
+            fields = ('domain', 'units', 'origin', 'step', 'count', 'physical_clock', 'comparison_traits')
+            if any(source.get(field) != inputs[1].get(field) for field in fields):
+                raise ValueError('La referencia limpia debe compartir eje, reloj y unidad con la entrada.')
+        count = source['count']
+        return dict(source), 8192+64*count, 4096+16*count*len(inputs)
     source, = inputs
     if not accepts_source(operation, source, 0):
         raise ValueError('Usá un registro temporal discreto. Selección y conversión requieren Fs.')
@@ -157,6 +180,9 @@ def run_step(project, operation, options, keys, context):
         output = convert_record(source, conversion_plan(options), flush=options['flush'], execution=context)
     elif operation == 'exp_measure':
         output = measure_record(source, **options, execution=context)
+    elif operation == 'exp_wavelet':
+        reference = project.get(keys[1]) if len(keys) == 2 else None
+        output = study_wavelet(source, WaveletRequest(**options), reference=reference, execution=context).signal
     else:
         output = normalize_record(source, **options, execution=context)
     digest = (encoded_digest('calculation', output, checkpoint) if isinstance(output, dict)

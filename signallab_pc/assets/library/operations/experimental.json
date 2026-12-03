@@ -2,6 +2,33 @@
   "version": 1,
   "guides": [
     {
+      "route": ["experimental_wavelet", 0],
+      "id": "estudiar-wavelets",
+      "title": "Analizar una señal con wavelets",
+      "summary": "Ubicá oscilaciones en el tiempo, reconstruí bandas o aplicá un umbral a los detalles.",
+      "diagram": "Frecuencia local y efecto de los bordes",
+      "blocks": [
+        ["CWT", "Elegí la wavelet madre y un rango de escalas. El escalograma muestra 10 log₁₀(|CWT|²) y la frecuencia equivalente de cada escala. La zona clara marca las muestras afectadas por la extensión por ceros."],
+        ["DWT", "Elegí la familia, la extensión y los niveles. Podés conservar todas las bandas, solo la aproximación o un detalle. El informe registra la cantidad de coeficientes de cada banda."],
+        ["Umbral", "Elegí umbral duro o suave. Con una referencia limpia, una reducción del RMS indica menor error frente a esa referencia. Revisá el gráfico para detectar detalles de la señal que se hayan atenuado."]
+      ],
+      "references": [["Documentación de PyWavelets", "https://pywavelets.readthedocs.io/en/latest/"]],
+      "fields": {
+        "operation": "Escalograma para localizar frecuencias, reconstrucción para aislar bandas o reducción de ruido para umbralizar detalles.",
+        "domain": "Elegí si el registro proviene de una secuencia discreta o de muestras de una señal continua.",
+        "cwt_family": "Morlet compleja conserva fase. Morlet real y sombrero mexicano emplean núcleos reales.",
+        "dwt_family": "La familia fija la longitud de los filtros de separación y los cambios que se concentran en los detalles.",
+        "selection": "Reconstruí todas las bandas, la aproximación más lenta o un detalle específico. El detalle 1 tiene las oscilaciones más rápidas."
+      },
+      "field_labels": {
+        "operation": "Estudio",
+        "domain": "Tipo de entrada",
+        "cwt_family": "Wavelet madre",
+        "dwt_family": "Familia wavelet",
+        "selection": "Reconstruir"
+      }
+    },
+    {
       "route": ["experimental_generate", 0],
       "id": "generar-registro",
       "title": "Generar una señal con reloj físico",

@@ -27,6 +27,7 @@ def _generate(args, execution):
 
 def _operate(args, execution):
     project, workspace, source = load_input(args, execution)
+    reference_id = getattr(args, 'reference_record', None)
     if args.operation == 'sigmf-export':
         from .iq_encoding import IQEncoding
         from .sigmf_storage import save_sigmf
@@ -56,18 +57,36 @@ def _operate(args, execution):
         result = convert_record(source, plan, flush=args.flush, execution=execution)
         label = f'Conversión digital de frecuencia · {args.mode.upper()}'
     else:
-        from .experimental_wavelets import decompose_wavelet, denoise_wavelet, reconstruct_wavelet
-        decomposition = decompose_wavelet(source, wavelet=args.wavelet, level=args.level, extension=args.extension, execution=execution)
-        if args.operation == 'wavelet-denoise':
-            result = denoise_wavelet(decomposition, mode=args.mode, threshold=args.threshold, execution=execution)
-            label = 'Reducción de ruido por wavelets'
-        else:
-            result = reconstruct_wavelet(decomposition, execution=execution)
-            label = 'Reconstrucción por wavelets'
+        from .wavelet_study import WaveletRequest, study_wavelet
+        denoise = args.operation == 'wavelet-denoise'
+        if reference_id and not args.session:
+            raise ValueError('Usá --reference-record con un proyecto de entrada en --session.')
+        reference = project.get(reference_id) if reference_id else None
+        request = WaveletRequest('denoise' if denoise else 'reconstruct', args.wavelet, args.extension,
+                                 args.level, args.selection, args.detail, args.mode if denoise else 'soft',
+                                 args.threshold if denoise else None)
+        result = study_wavelet(source, request, reference=reference, execution=execution).signal
+        label = 'Reducción de ruido por wavelets' if denoise else 'Reconstrucción por wavelets'
     parent = args.record or project.add(source, operation='Registro de entrada')
-    key = project.add(result, title=label, operation=label, parents=(parent,))
+    parents = (parent, reference_id) if reference_id and reference_id != parent else (parent,)
+    key = project.add(result, title=label, operation=label, parents=parents)
     session.save(args.output, project, workspace, checkpoint=execution.checkpoint)
     return {'source_id': parent, 'result_id': key}
+
+
+def _scalogram(args, execution):
+    from .experimental_wavelets import analyze_cwt
+    from .operation_provenance import content_digest
+    from .wavelet_study import save_scalogram, scalogram_scales
+
+    if args.output.suffix.lower() != '.npz' or args.output.resolve() == (args.session or args.signal).resolve():
+        raise ValueError('Elegí un archivo NPZ de salida distinto de la entrada.')
+    _, _, source = load_input(args, execution)
+    scales = scalogram_scales(args.wavelet, args.min_scale, args.max_scale, args.scales)
+    surface = analyze_cwt(source, scales, wavelet=args.wavelet, execution=execution)
+    save_scalogram(args.output, surface, source_digest=content_digest(source, execution.checkpoint), execution=execution)
+    return {'output': str(args.output), 'samples': len(surface.coordinates), 'scales': len(surface.scales),
+            'frequency_units': surface.metadata['frequency_units']}
 
 
 def _sigmf_import(args, execution):
@@ -276,15 +295,25 @@ def main(argv=None):
     instruments.add_argument('--backend', choices=('ivi', 'py'), default='ivi')
     add_execution_arguments(instruments)
     instruments.set_defaults(execute=_instrument_devices)
+    cwt = commands.add_parser('wavelet-cwt', help='Guardá el escalograma complejo y sus ejes en un NPZ.')
+    cwt.add_argument('--wavelet', choices=('cmor1.5-1.0', 'morl', 'mexh'), default='cmor1.5-1.0')
+    cwt.add_argument('--min-scale', type=float, default=2.)
+    cwt.add_argument('--max-scale', type=float, default=32.)
+    cwt.add_argument('--scales', type=int, default=32)
+    add_session_arguments(cwt, output_help='Archivo NPZ del escalograma.')
+    cwt.set_defaults(execute=_scalogram)
     for command, help_text in (('wavelet-reconstruct', 'Reconstruí una descomposición wavelet.'),
                                ('wavelet-denoise', 'Reducí ruido mediante umbralización wavelet.')):
         wavelet = commands.add_parser(command, help=help_text)
         wavelet.add_argument('--wavelet', choices=('haar', 'db2', 'db4', 'sym4', 'coif1'), default='db4')
         wavelet.add_argument('--level', type=int)
         wavelet.add_argument('--extension', choices=('symmetric', 'periodization', 'zero', 'reflect'), default='symmetric')
+        wavelet.add_argument('--selection', choices=('all','detail') if command == 'wavelet-denoise' else ('all','detail','approximation'), default='all')
+        wavelet.add_argument('--detail', type=int, default=1)
         if command == 'wavelet-denoise':
             wavelet.add_argument('--mode', choices=('hard', 'soft'), default='soft')
             wavelet.add_argument('--threshold', type=float)
+            wavelet.add_argument('--reference-record', help='Identificador de la señal limpia dentro de --session.')
         add_session_arguments(wavelet)
         wavelet.set_defaults(execute=_operate)
     return run_command(parser, argv, lambda args, context: args.execute(args, context), 'No se pudo completar el experimento')

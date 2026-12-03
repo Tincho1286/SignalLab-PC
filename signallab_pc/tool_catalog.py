@@ -149,6 +149,9 @@ add('experimental','Adquirir y grabar',('sdr_capture',0),'Recepción SDR y graba
 add('experimental','Generar',('experimental_generate',0),'Generar registro experimental',
     'Creá tonos, chirps, pulsos y secuencias PRBS o MLS con un reloj definido.',
     'generador iq chirp multitone prbs mls ráfaga pulso gaussiano barrido senal prueba')
+add('experimental','Analizar',('experimental_wavelet',0),'Wavelets y escalograma',
+    'Localizá eventos por escala, reconstruí bandas y reducí ruido.',
+    'cwt dwt morlet haar daubechies umbral tiempo frecuencia')
 add('experimental','Instrumentación',('instrument_scope',0),'Leer traza de osciloscopio',
     'Recuperá una traza analógica desde el simulador o un equipo VISA compatible.',
     'SCPI VISA USB serie TCP instrumentacion osciloscopio tektronix traza disparo voltios')

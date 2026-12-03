@@ -64,7 +64,8 @@ def signal_destinations(value,items):
         items=[item for item in items if item[1:3]!=('fourier',6)]
     if value.domain=='frequency' and kind not in {'frequency_response','frequency_values'}:
         items=[item for item in items if item[1]!='frequency_filter']
-    converters=[item for item in items if item[1:3]==('converter',0) and kind=='temporal' and value.domain in ('continuous','discrete')]
+    converters=[item for item in items if item[1:3] in (('converter',0),('experimental_wavelet',0))
+                and kind=='temporal' and value.domain in ('continuous','discrete')]
     return converters+[item for item in items if (item[1:3]==('basic','idft') and ops.is_centered_dft(value)) or (item[1:3]==('transform_lab','z') and value.domain=='discrete') or (item[1]=='basic' and item[2] in ('generate','measures') and value.domain in {'continuous','discrete'}) or (item[1]=='dsp_extensions' and item[2] in ('hilbert','stft') and value.domain in {'continuous','discrete'}) or (item[1]=='frequency_filter' and value.domain in {'discrete','continuous','frequency'} and (value.domain!='frequency' or value.units in {'rad/s','rad/muestra'})) or item[3] in ({'discrete','pair'} if value.domain=='discrete' else {'continuous','continuous_pair'} if value.domain=='continuous' else set()) or (item[1]=='systems' and item[2]==9 and value.domain in {'discrete','continuous'}) or (item[1]=='course_tools' and item[2]=='band' and value.domain=='frequency' and value.units in {'rad/s','rad/muestra','Hz'}) or (item[1]=='correlation' and value.domain==('continuous' if item[2] else 'discrete')) or (item[1]=='signal_editor' and value.domain in {'discrete','continuous'}) or (item[1]=='rational_resampling' and value.domain=='discrete') or (item[1:3]==('sampling',5) and value.domain=='discrete') or (item[1:3]==('fourier',6) and value.domain in {'discrete','continuous','frequency'}) or (item[1]=='fourier' and item[2] in (3,6) and value.domain=='frequency' and (item[2]!=3 or value.units=='rad/s')) or (item[1]=='inverse_dtft' and value.domain=='frequency' and value.units=='rad/muestra') or ((item[1]=='signal_product' or item[1:3]==('basic','sum')) and value.domain in {'discrete','continuous'}) or (item[1:3]==('state_space','simulation') and value.domain in {'discrete','continuous'})]
 
 def populate_signal_menu(menu,window,value,key):
@@ -763,6 +764,9 @@ class ToolPage(QWidget):
         if kind=='experimental_generate':
             from .experimental_generator_panel import ExperimentalGeneratorPanel
             self.panel=ExperimentalGeneratorPanel(window);root.addWidget(self.panel);return
+        if kind=='experimental_wavelet':
+            from .wavelet_panel import WaveletPanel
+            self.panel=WaveletPanel(window);root.addWidget(self.panel);return
         if kind=='systems' and index==9:
             from .temporal_panel import TemporalPanel
             self.panel=TemporalPanel(window);root.addWidget(self.panel);return
@@ -1429,7 +1433,7 @@ class ToolboxWindow(SignalLabWindow):
             return target
         if item[1:3]==('estimation','wiener'):
             self.stack.currentWidget().panel.mode.setCurrentIndex(0)
-        if item[1]=='dsp_extensions' and item[2] in ('hilbert','stft'):
+        if item[1:3] in (('dsp_extensions','hilbert'),('dsp_extensions','stft'),('experimental_wavelet',0)):
             panel=self.stack.currentWidget().panel
             if key is None:key=self.publish(value,operation='Resultado enviado a '+item[0])
             target=panel.receive(self.project.get(key),key)

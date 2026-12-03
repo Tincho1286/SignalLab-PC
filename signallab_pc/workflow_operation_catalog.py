@@ -51,6 +51,9 @@ CATALOG = {
                              'Calcula energía, potencia media, RMS, factor de cresta, PAPR y picos. La potencia física requiere calibración.'),
     'exp_normalize': Operation(EXPERIMENTAL, 'Normalizar un registro', ('Secuencia temporal discreta',), 'Secuencia adimensional',
                                'Elegí un objetivo positivo para pico, energía o potencia. El registro conserva los índices y su reloj.'),
+    'exp_wavelet': Operation(EXPERIMENTAL, 'Reconstruir o reducir ruido con wavelets',
+                             ('Señal temporal', 'Referencia limpia (opcional)'), 'Señal reconstruida',
+                             'Elegí la familia y las bandas. Al reducir ruido, podés comparar el error frente a una referencia en el mismo eje.'),
     'rf_match': Operation(RF, 'Diseñar una red de adaptación', (), 'Red RF de dos puertos',
                            'La solución se enumera desde 0. Cuarto de onda requiere una carga resistiva. Cargá la rejilla en Hz, estrictamente creciente.'),
     'rf_cascade': Operation(RF, 'Conectar redes en cascada', ('Red RF de entrada', 'Red RF de salida'),
@@ -120,4 +123,5 @@ GUIDE_ROUTES = {
     'bootstrap_uncertainty': ('statistical_experiment', 'bootstrap'),
     'exp_generate': ('experimental_generate', 0), 'exp_interval': ('signal_editor', 0),
     'exp_convert': ('sdr_capture', 0), 'exp_measure': ('basic', 'measures'), 'exp_normalize': ('basic', 'measures'),
+    'exp_wavelet': ('experimental_wavelet', 0),
 }

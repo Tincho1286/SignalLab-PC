@@ -196,6 +196,20 @@ def illustrated_diagrams(section):
             p.drawEllipse(QRectF(x-4,level-4,8,8))
             text(x-9,324,56,35,str(k),blue,14)
         text(60,371,820,39,'Índice relativo a n₀ · cada salto representa 125 μs',ink,15)
+    elif kind=='experimental_wavelet':
+        title='Frecuencia local y efecto de los bordes'
+        caption='Verde muestra la frecuencia local de un chirp. En ámbar, la wavelet se extiende fuera del registro y sus coeficientes dependen de la extensión por ceros.'
+        line(120,328,850,328,C['muted'])
+        line(120,328,120,75,C['muted'])
+        for y,left,right in ((113,160,809),(165,190,779),(218,230,739),(271,288,681),(315,352,617)):
+            line(123,y,left,y,amber,7)
+            line(right,y,847,y,amber,7)
+            line(left,y,right,y,C['muted'],1)
+        curve([(x,307-210*((x-295)/460)**1.3) for x in range(295,756,4)],teal)
+        text(120,25,620,40,'Frecuencia equivalente',blue,17)
+        text(391,105,240,42,'Frecuencia instantánea',teal,15)
+        text(120,350,630,40,'Ámbar · zonas afectadas por el borde',amber,16)
+        text(753,348,130,40,'Tiempo',blue,16)
     elif kind=='instrument_scope':
         title='De códigos binarios a amplitud y tiempo'
         caption='Azul muestra los códigos enteros transferidos. Verde muestra tres muestras de la traza virtual en segundos y voltios.'

@@ -1,6 +1,11 @@
 """Independent STFT integrals, Haar arithmetic and wavelet localization."""
 
+import json
 import math
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
 from threading import Event
 import unittest
 
@@ -91,6 +96,35 @@ class ExperimentalStftTests(unittest.TestCase):
 
 
 class ExperimentalWaveletTests(unittest.TestCase):
+    def test_cli_scalogram_has_exact_arrays_and_no_qt_dependency(self):
+        from signallab_pc.operation_provenance import content_digest
+        from signallab_pc.storage import save_json
+
+        source = Signal(np.cos(2*np.pi*np.arange(128)/8), -4,
+                        metadata={'sample_rate_hz': 512., 'time_start_s': -.125})
+        script = ("import sys; from signallab_pc.experimental_cli import main; code = main(sys.argv[1:]); "
+                  "assert not any(m.startswith('PySide6') for m in sys.modules); sys.exit(code)")
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder)
+            save_json(source, path/'source.json')
+            base = [sys.executable, '-B', '-X', 'utf8', '-c', script, 'wavelet-cwt',
+                    '--signal', str(path/'source.json'), '--output', str(path/'cwt.npz'),
+                    '--min-scale', '4', '--max-scale', '16', '--scales', '3']
+            process = subprocess.run(base, capture_output=True, text=True, encoding='utf-8', timeout=20)
+            self.assertEqual(process.returncode, 0, process.stderr)
+            self.assertEqual(json.loads(process.stdout)['frequency_units'], 'Hz')
+            with np.load(path/'cwt.npz', allow_pickle=False) as archive:
+                np.testing.assert_allclose(archive['frequencies'], [128, 64, 32])
+                np.testing.assert_allclose(archive['time'], -.125 + np.arange(128)/512.)
+                np.testing.assert_array_equal(archive['edge_samples'], [32, 64, 128])
+                np.testing.assert_allclose(archive['coefficients'], analyze_cwt(source, [4,8,16]).coefficients)
+                self.assertEqual(json.loads(archive['metadata'].item())['source_sha256'], content_digest(source, lambda: None))
+            before = (path/'cwt.npz').read_bytes()
+            process = subprocess.run([*base, '--max-work-bytes', '1'], capture_output=True, text=True,
+                                     encoding='utf-8', timeout=20)
+            self.assertEqual(process.returncode, 1, process.stderr)
+            self.assertEqual((path/'cwt.npz').read_bytes(), before)
+
     def test_haar_matches_pair_averages_differences_and_multiresolution_sum(self):
         source = Signal([1, 3, 2, 6, -2, 2, 0, 0], -7, metadata={'sample_rate_hz': 8, 'time_start_s': 1.})
         result = decompose_wavelet(source, wavelet='haar', level=2, extension='periodization')

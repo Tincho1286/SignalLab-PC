@@ -99,3 +99,26 @@ class ExperimentalWorkflowTests(TestCase):
         with self.assertRaises(ValueError):
             definition([stage('out', 'exp_generate', [], kind='tone', sample_rate_hz=32., samples=8,
                               path='unsafe.sigmf')], ['out'])
+
+    def test_wavelet_workflow_retains_reference_and_commits_the_haar_result(self):
+        project = Project()
+        grid = dict(origin=-2, metadata={'sample_rate_hz':8., 'time_start_s':-.25, 'amplitude_units':'V'})
+        clean = np.repeat([2., -.5, 1., -4.], 2)
+        signal_id = project.add(Signal(clean+np.tile([.5, -.5], 4), **grid))
+        clean_id = project.add(Signal(clean, **grid))
+        selection = {'signal':signal_id, 'reference':clean_id}
+        spec = definition([stage('out', 'exp_wavelet', ['signal','reference'], mode='denoise', wavelet='haar',
+                                 level=1, threshold=1.)], ['out'], ['signal','reference'])
+        original = project.headers()
+        cancel = Event()
+        computed = prepare_workflow(project, spec, selection, context=ExecutionContext(cancel=cancel))
+        cancel.set()
+        with self.assertRaises(OperationCancelled):
+            computed.publish(project)
+        self.assertEqual(project.headers(), original)
+        receipt = run_workflow(project, spec, selection)
+        output = project.get(receipt.outputs['out'])
+        np.testing.assert_allclose(output.values, clean, atol=1e-14)
+        self.assertEqual(output.metadata['wavelet_metrics']['reference_errors']['input']['rms'], .5)
+        self.assertEqual(output.metadata['sample_rate_hz'], 8.)
+        self.assertEqual(project.headers('signal')[-1]['parents'], [signal_id, clean_id])

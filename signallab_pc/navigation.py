@@ -60,6 +60,7 @@ MENUS['RF y microondas']=[
 ]
 MENUS['Ingeniería experimental']=[
     ('Generar registro experimental','experimental_generate',0,None),
+    ('Wavelets y escalograma','experimental_wavelet',0,None),
     ('Recepción SDR y grabación','sdr_capture',0,None),
     ('Leer traza de osciloscopio','instrument_scope',0,None),
 ]

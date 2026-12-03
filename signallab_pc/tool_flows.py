@@ -7,6 +7,10 @@ validation, and calculator as editing the form directly.
 
 TOOL_FLOWS = {
     ('experimental_generate', 0): ('Registro e informe', ('Generador y reloj', 'parameters')),
+    ('experimental_wavelet', 0): (
+        'Informe y salida', ('Estudio', 'operation', 'domain'),
+        ('Wavelet y escalas', 'cwt_family', 'dwt_family', 'selection'),
+    ),
     ('instrument_scope', 0): (
         'Traza e informe',
         ('Origen y canal', 'source', 'address', 'channel'),

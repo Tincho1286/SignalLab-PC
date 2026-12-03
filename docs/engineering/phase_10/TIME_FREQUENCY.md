@@ -17,17 +17,26 @@ La reconstrucción usa los coeficientes complejos bilaterales y la misma ventana
 
 [Documentación de CWT](https://pywavelets.readthedocs.io/en/stable/ref/cwt.html) · [Modos de extensión de PyWavelets](https://pywavelets.readthedocs.io/en/stable/ref/signal-extension-modes.html)
 
+## Escritorio y constructor de flujos
+
+En **Ingeniería experimental → Wavelets y escalograma**, elegí un registro temporal discreto o continuo. En el escalograma, la zona sombreada coincide con las celdas afectadas por cada borde. El cursor lee los centros y valores de las celdas sin interpolar. El contraste visible abarca 90 dB. El cursor y la exportación conservan los valores originales por debajo de ese rango. Con **Exportar escalograma…** en el informe podés guardar los coeficientes complejos y sus coordenadas.
+
+En reconstrucción o reducción de ruido, la salida conserva el eje temporal y las unidades de amplitud. El informe enumera las bandas, el RMS del cambio y el umbral aplicado. Para medir el error, agregá una referencia limpia con el mismo eje y escala. El informe muestra el RMS de entrada y salida frente a esa referencia. El constructor ofrece el mismo cálculo con `exp_wavelet`. La segunda entrada se admite en reducción de ruido. La salida guarda la procedencia de ambas entradas y queda disponible para Fourier u otro nodo temporal.
+
 ## Ruta headless y evidencia
 
-Las tres operaciones guardan la salida con su entrada como padre en el proyecto. Usá el `result_id` de la generación para el argumento `--record`.
+La reconstrucción y el filtrado guardan la salida y su procedencia en el proyecto. Usá el `result_id` de la generación para `--record`. Para medir el error del filtrado, `--reference-record` identifica la señal limpia dentro de la misma sesión.
 
 ```text
 python -m signallab_pc experiment stft-reconstruct --session chirp.slproj --record ID --length 64 --overlap 32 --nfft 128 --output stft.slproj
+python -m signallab_pc experiment wavelet-cwt --session chirp.slproj --record ID --min-scale 4 --max-scale 32 --scales 32 --output chirp.npz
 python -m signallab_pc experiment wavelet-reconstruct --session chirp.slproj --record ID --wavelet db4 --level 3 --output dwt.slproj
 python -m signallab_pc experiment wavelet-denoise --session chirp.slproj --record ID --mode soft --output filtrado.slproj
 ```
 
-En Windows se probaron 32 casos experimentales, incluidos los oráculos de Fourier por suma directa, integración de densidades, recuperación I/Q, detalles Haar por pares, transitorios y crestas de CWT, reconstrucción compleja impar y mejora de error cuadrático medio con ruido reproducible. Las coberturas de líneas y ramas alcanzaron 90/94 y 32/36 en tiempo–frecuencia, y 183/189 y 54/60 en wavelets. La cobertura acumulativa y la integración del escritorio permanecen pendientes.
+El NPZ contiene `time`, `scales`, `frequencies`, `coefficients` (escala × tiempo), `edge_samples` y `metadata` (texto JSON con unidades, normalización, revisión del formato y hash de la entrada). La salida se escribe en un archivo temporal y se sustituye al completar el cálculo. Puede leerse con `numpy.load(ruta, allow_pickle=False)`.
+
+La evidencia inicial en Windows incluyó 32 casos experimentales y alcanzó 90/94 líneas y 32/36 ramas en el motor tiempo–frecuencia, y 183/189 líneas y 54/60 ramas en el motor wavelet. Después de integrar wavelets se ejecutaron en Windows 20 comprobaciones dirigidas de los motores, los flujos y el escritorio Qt offscreen. Se verificaron la cresta de un tono de 128 Hz, la lectura de celdas, el reloj y las unidades, el promedio Haar por pares, la exportación sin Qt y la conservación del archivo ante un presupuesto insuficiente. El catálogo de ayuda y el editor de flujos también pasaron sus comprobaciones. Quedan pendientes la integración de las nuevas escalas STFT en escritorio y la calificación acumulativa en ambas plataformas.
 
 ## Dependencia y trazabilidad
 
