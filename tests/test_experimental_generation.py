@@ -65,6 +65,39 @@ class ExperimentalGenerationTests(unittest.TestCase):
             self.assertIn('objeto JSON', stderr.getvalue())
             self.assertEqual(initial.read_bytes(), data)
 
+    def test_cli_envelope_uses_exact_index_alignment_and_both_records_as_parents(self):
+        from contextlib import redirect_stderr, redirect_stdout
+        from io import StringIO
+        from signallab_pc import session
+        from signallab_pc.experimental_cli import main
+        from signallab_pc.project import Project
+
+        project = Project()
+        source = Signal([1, 2j, -3, 4], -3, metadata={'sample_rate_hz':16.,'time_start_s':.25,'amplitude_units':'V'})
+        envelope = [0., .5, .25, 0.]
+        first = project.add(source)
+        aligned = project.add(Signal(envelope, -3, metadata={'amplitude_units':'1'}))
+        shifted = project.add(Signal(envelope, -2, metadata={'amplitude_units':'1'}))
+        with TemporaryDirectory() as folder:
+            input_path, target = (Path(folder)/name for name in ('input.slproj','output.slproj'))
+            session.save(input_path, project, session.empty_workspace())
+            arguments = ['envelope','--session',str(input_path),'--record',first,'--output',str(target),'--second-record']
+            stdout = StringIO()
+            with redirect_stdout(stdout):
+                self.assertEqual(main([*arguments, aligned]),0)
+            saved, _ = session.load(target)
+            key = json.loads(stdout.getvalue())['result_id']
+            result = saved.get(key)
+            np.testing.assert_array_equal(result.values, [0,1j,-.75,0])
+            self.assertEqual((result.origin,result.metadata['time_start_s'],result.metadata['amplitude_units']),(-3,.25,'V'))
+            self.assertEqual(saved.headers()[-1]['parents'],[first,aligned])
+            earlier = target.read_bytes()
+            errors = StringIO()
+            with redirect_stderr(errors):
+                self.assertEqual(main([*arguments, shifted]),1)
+            self.assertIn('mismos índices',errors.getvalue())
+            self.assertEqual(target.read_bytes(),earlier)
+
     def test_tone_phase_signed_frequency_and_existing_dft_clock(self):
         from signallab_pc.operations import dft
         plan = GeneratorPlan('tone', 128, 32, first_index=-24, start_s=4.0, frequency_hz=-20,
@@ -188,6 +221,8 @@ class ExperimentalMeasurementAndEditingTests(unittest.TestCase):
         self.assertAlmostEqual(result['average_power_dbm'], 10*math.log10(27.5))
         self.assertEqual(result['peaks'][0]['index'], -2)
         self.assertEqual([event['start'] for event in result['zero_crossings']], [-2, -1, 0])
+        tied = measure_record(Signal([0,2,0,3,0,2,0,4,0],-10),maximum_peaks=3)
+        self.assertEqual([peak['index'] for peak in tied['peaks']],[-3,-7,-9])
 
     def test_extremes_zeros_and_explicit_normalization_contract(self):
         context = ExperimentalContext(ExperimentalClock(100), amplitude_units='V', full_scale=2,
@@ -281,3 +316,23 @@ class ExperimentalMeasurementAndEditingTests(unittest.TestCase):
             fractional_delay(source, 1, beta=31)
         with self.assertRaises(ValueError):
             measure_record(Signal([1], 0, domain='frequency'))
+
+    def test_gain_and_shift_keep_regular_data_and_consistent_clock_after_restart(self):
+        from signallab_pc.experimental_editing import apply_gain
+
+        clock = ExperimentalClock(16., -4, .5, 'hardware')
+        context = ExperimentalContext(clock, representation='real', sample_format='rf64_le',
+                                      index_basis='observed', calibrated_watts_per_unit2=.5)
+        source = SampleBlock([1., -2., 3.], -4, context, 'restart', None).to_signal()
+        result = apply_gain(source,2.,np.pi)
+        np.testing.assert_array_equal(result.values,[-2.,4.,-6.])
+        self.assertEqual(SampleBlock.from_signal(result).context.representation,'real')
+        rotated = SampleBlock.from_signal(apply_gain(source,2.,np.pi/2))
+        np.testing.assert_array_equal(rotated.values,[2j,-4j,6j])
+        self.assertIsNone(rotated.context.calibrated_watts_per_unit2)
+        delayed = SampleBlock.from_signal(fractional_delay(source,2.))
+        self.assertEqual(delayed.context.clock.time_at(-2),.625)
+        self.assertIsNone(delayed.lost_before)
+        self.assertEqual(delayed.discontinuity,'restart')
+        with self.assertRaisesRegex(ValueError,'Dirac'):
+            apply_gain(source.copy_with(metadata=dict(source.metadata,dirac_at_zero=[1,0])))

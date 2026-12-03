@@ -58,7 +58,11 @@ class SignalEditorPanel(QWidget):
         self.history=History(self);bar=QHBoxLayout();self.undo_button=QPushButton('Deshacer');self.redo_button=QPushButton('Rehacer');self.undo_button.clicked.connect(self.history.stack.undo);self.redo_button.clicked.connect(self.history.stack.redo);self.history.stack.canUndoChanged.connect(self.undo_button.setEnabled);self.history.stack.canRedoChanged.connect(self.redo_button.setEnabled);self.undo_button.setEnabled(False);self.redo_button.setEnabled(False)
         for button in (self.undo_button,self.redo_button):bar.addWidget(button)
         editor.addLayout(bar);bar=QHBoxLayout();self.paste_button=QPushButton('Pegar muestras…');self.paste_button.clicked.connect(self.paste);self.extract_button=QPushButton('Extraer tramo…');self.extract_button.clicked.connect(self.extract_dialog);bar.addWidget(self.paste_button);bar.addWidget(self.extract_button);editor.addLayout(bar)
-        self.median_button=QPushButton('Mediana deslizante…');self.median_button.clicked.connect(self.median_dialog);editor.addWidget(self.median_button)
+        from .wrapping_row import WrappingRow
+        self.median_button=QPushButton('Mediana deslizante…');self.median_button.clicked.connect(self.median_dialog)
+        self.record_operations=QPushButton('Operar registro…');self.record_operations.clicked.connect(self.edit_record)
+        self.record_operations.setToolTip('Concatená registros o ajustá retardo, amplitud y fase. Se usa el reloj de la señal.')
+        actions=WrappingRow();actions.flow.addWidget(self.median_button);actions.flow.addWidget(self.record_operations);editor.addWidget(actions)
         from PySide6.QtGui import QKeySequence
         for action,shortcut in ((self.history.stack.createUndoAction(self,'Deshacer'),QKeySequence.StandardKey.Undo),(self.history.stack.createRedoAction(self,'Rehacer'),QKeySequence.StandardKey.Redo)):
             action.setShortcut(shortcut);action.setShortcutContext(Qt.ShortcutContext.WidgetWithChildrenShortcut);self.addAction(action)
@@ -77,6 +81,8 @@ class SignalEditorPanel(QWidget):
         self.commit_button.setEnabled(active and (self.pending or self.applied is None))
         self.paste_button.setEnabled(active);self.extract_button.setEnabled(active)
         self.median_button.setEnabled(active and self.current.domain=='discrete')
+        self.record_operations.setEnabled(active and self.current.domain=='discrete' and (
+            'sample_rate_hz' in self.current.metadata or 'experimental' in self.current.metadata))
         self.previous.setEnabled(active and self.offset>0);self.next.setEnabled(active and self.offset+self.page_size<self.current.values.size)
         if active:
             domain='discreta' if self.current.domain=='discrete' else 'continua muestreada'
@@ -243,6 +249,20 @@ class SignalEditorPanel(QWidget):
         if self.current is None:raise ValueError('Abrí una señal primero.')
         return self._edited_signal()
 
+    def edit_record(self):
+        from .experimental_edit_dialog import EditRecordDialog
+        if self.current is None or getattr(self.window,'_workers',()):
+            return
+        try:
+            source = self.staged_signal() if self.pending else self.current.copy_with()
+            dialog = EditRecordDialog(self, source)
+            try:
+                dialog.exec()
+            finally:
+                dialog.deleteLater()
+        except (ValueError, MemoryError) as error:
+            QMessageBox.warning(self,'Operar registro',str(error))
+
     def commit(self,*,show=False):
         if self.current is None:return None
         if not self.pending and self.applied is not None:
@@ -263,7 +283,12 @@ class SignalEditorPanel(QWidget):
         axis_changed = (origin, step) != (self.current.origin, self.current.step)
         changed = bool(self.changed_rows) or axis_changed
         metadata = edited_metadata(self.current) if changed else dict(self.current.metadata)
+        metadata.pop('core_provenance',None)
         metadata.update(operation='edit_samples_and_axis', edited_offsets=sorted(self.changed_rows))
+        if changed and self.current.domain=='discrete' and 'experimental' in metadata:
+            from .experimental_editing import relabel_clock
+            metadata.update(relabel_clock(self.current, origin, values_changed=bool(self.changed_rows)))
+            if axis_changed:metadata.pop('time_mapping',None)
         if self.current.domain == 'continuous' and self.current.units == 's' and axis_changed:
             rate=1/abs(step)
             if not np.isfinite(rate):raise ValueError('La tasa del nuevo eje excede el rango numérico.')

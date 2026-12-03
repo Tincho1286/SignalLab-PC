@@ -2,6 +2,24 @@
   "version": 1,
   "guides": [
     {
+      "route": ["signal_editor", 0],
+      "id": "editar-registros",
+      "title": "Editar muestras y combinar registros",
+      "summary": "Editá el eje o calculá una salida a partir de la tabla de muestras.",
+      "diagram": "Índices y reloj al concatenar",
+      "blocks": [
+        ["Tabla", "Abrí una señal discreta o continua. Cada fila representa una muestra y sus partes real e imaginaria. Aplicar edición guarda la tabla y el eje como resultado reutilizable."],
+        ["Concatenar", "Con Fs = 4 Hz, si el último índice del primer tramo es −1 y corresponde a 1,25 s, el segundo tramo empieza en n = 0 a 1,50 s. Elegí Anexar si querés ubicar las muestras del segundo tramo en índices nuevos."],
+        ["Retardo y envolvente", "En Operar registro, el retardo está en muestras y admite decimales. La envolvente requiere una ganancia sin unidad por cada índice de la señal. Ambas operaciones producen un registro nuevo."]
+      ],
+      "fields": {
+        "domain": "Elegí entre una secuencia con índices enteros y un registro continuo con paso temporal.",
+        "source": "Cargá la señal y abrila en la tabla. El menú Operar registro se habilita para secuencias con Fs registrada."
+      },
+      "field_labels": {"domain": "Dominio", "source": "Señal para editar"},
+      "references": []
+    },
+    {
       "route": [
         "transform_lab",
         "z"

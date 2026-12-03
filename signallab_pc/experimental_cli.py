@@ -5,10 +5,12 @@ from dataclasses import asdict
 from pathlib import Path
 
 from . import session
-from .cli_session import add_execution_arguments, add_output_arguments, add_session_arguments, load_input, run_command
+from .cli_session import add_execution_arguments, add_output_arguments, add_session_arguments, load_input, load_signal_file, run_command
+from .experimental_editing import EDIT_TITLES, edit_clocked_record
 from .experimental_generation import GeneratorPlan, generate_signal
 from .experimental_measurements import measure_record, normalize_record
 from .input_files import read_json
+from .model import Signal
 from .project import Project
 
 
@@ -86,6 +88,39 @@ def _scalogram(args, execution):
     save_scalogram(args.output, surface, source_digest=content_digest(source, execution.checkpoint), execution=execution)
     return {'output': str(args.output), 'samples': len(surface.coordinates), 'scales': len(surface.scales),
             'frequency_units': surface.metadata['frequency_units']}
+
+
+def _edit(args, execution):
+    from .operation_provenance import content_digest
+
+    project, workspace, source = load_input(args, execution)
+    operation = args.operation
+    options = {name: getattr(args, name) for name in args.settings}
+    second_id = getattr(args, 'second_record', None)
+    other = None
+    if second_id is not None:
+        if args.session is None:
+            raise ValueError('Usá --second-record con una sesión de entrada.')
+        other = project.get(second_id)
+    if (path := getattr(args, 'secondary_signal', None)) is not None:
+        if path.resolve() == args.output.resolve():
+            raise ValueError('Elegí una sesión de salida distinta de las señales de entrada.')
+        other = load_signal_file(path, execution)
+    if other is not None and not isinstance(other, Signal):
+        raise ValueError('El segundo registro debe ser una señal.')
+    result = edit_clocked_record(operation, source, other=other, execution=execution, **options)
+    title = EDIT_TITLES[operation]
+    result.name = title + ' · ' + source.name
+    checkpoint = execution.checkpoint
+    primary_id = args.record or project.add(source,operation='Registro de entrada')
+    if other is not None and second_id is None:
+        second_id = project.add(other,operation='Segundo registro de entrada')
+    parents = tuple(dict.fromkeys(key for key in (primary_id, second_id) if key))
+    verification = (content_digest(result, checkpoint), tuple(project.record_digest(key, checkpoint) for key in parents),
+                    checkpoint)
+    key = project.add(result, operation=title, parents=parents, verification=verification)
+    session.save(args.output, project, workspace, checkpoint=checkpoint)
+    return {'source_id': primary_id, 'result_id': key, 'sample_count': len(result.values)}
 
 
 def _sigmf_import(args, execution):
@@ -220,6 +255,24 @@ def main(argv=None):
     normalize.add_argument('--target', type=float, default=1.0)
     add_session_arguments(normalize)
     normalize.set_defaults(execute=_operate)
+    edits = {name: commands.add_parser(name, help=EDIT_TITLES[name])
+             for name in ('concatenate','repeat','delay','gain','envelope')}
+    for name in ('concatenate','envelope'):
+        auxiliary = edits[name].add_mutually_exclusive_group(required=True)
+        auxiliary.add_argument('--second-record', help='Identificador de la segunda señal dentro de --session.')
+        auxiliary.add_argument('--secondary-signal', type=Path, help='Archivo de la segunda señal.')
+    edits['concatenate'].add_argument('--placement', choices=('contiguous','append'), default='contiguous')
+    edits['repeat'].add_argument('--repetitions', type=int, required=True)
+    edits['delay'].add_argument('--delay-samples', type=float, required=True)
+    edits['delay'].add_argument('--half-length', type=int, default=32)
+    edits['delay'].add_argument('--beta', type=float, default=8.6)
+    edits['gain'].add_argument('--amplitude', type=float, default=1.)
+    edits['gain'].add_argument('--phase-rad', type=float, default=0.)
+    edit_settings = {'concatenate': ('placement',), 'repeat': ('repetitions',),
+                     'delay': ('delay_samples','half_length','beta'), 'gain': ('amplitude','phase_rad'), 'envelope': ()}
+    for name, command in edits.items():
+        add_session_arguments(command)
+        command.set_defaults(execute=_edit, settings=edit_settings[name])
     stft = commands.add_parser('stft-reconstruct', help='Comprobá síntesis por STFT y solapamiento de ventanas.')
     stft.add_argument('--length', type=int, required=True)
     stft.add_argument('--overlap', type=int, required=True)

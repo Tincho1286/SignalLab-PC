@@ -196,6 +196,21 @@ def illustrated_diagrams(section):
             p.drawEllipse(QRectF(x-4,level-4,8,8))
             text(x-9,324,56,35,str(k),blue,14)
         text(60,371,820,39,'Índice relativo a n₀ · cada salto representa 125 μs',ink,15)
+    elif kind=='signal_editor':
+        title='Índices y reloj al concatenar'
+        caption='Azul corresponde al primer registro y verde al segundo. Para concatenar en continuidad, los índices y tiempos de ambos deben avanzar con el mismo paso.'
+        text(85,45,790,45,'Fs = 4 Hz · separación entre muestras: 0,25 s',blue,18)
+        line(125,235,850,235,C['muted'])
+        for index,time,x,value,color in ((-2,'1,00 s',200,65,blue),(-1,'1,25 s',390,110,blue),
+                                        (0,'1,50 s',580,47,teal),(1,'1,75 s',770,88,teal)):
+            line(x,235,x,235-value,color,4)
+            p.setPen(QColor(color));p.setBrush(QColor(color))
+            p.drawEllipse(QRectF(x-5,230-value,10,10))
+            text(x-32,258,110,35,f'n = {index}',color,16)
+            text(x-37,302,140,35,time,ink,16)
+        line(485,125,485,234,amber,2)
+        text(504,141,345,40,'Unión entre los registros',amber,14)
+        text(128,363,728,37,'El segundo tramo comienza en el índice y tiempo siguientes.',ink,15)
     elif kind=='experimental_wavelet':
         title='Frecuencia local y efecto de los bordes'
         caption='Verde muestra la frecuencia local de un chirp. En ámbar, la wavelet se extiende fuera del registro y sus coeficientes dependen de la extensión por ceros.'

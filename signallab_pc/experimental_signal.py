@@ -243,7 +243,9 @@ class SampleBlock:
 
     @classmethod
     def from_signal(cls, source, *, context=None, start=0, stop=None):
+        from .distributions import regular_only
         require_temporal(source)
+        regular_only(source, 'El registro experimental')
         if source.domain != 'discrete' or source.step != 1 or source.metadata.get('distribution'):
             raise ValueError('Se necesita un registro discreto regular.')
         if type(start) is not int or stop is not None and type(stop) is not int:

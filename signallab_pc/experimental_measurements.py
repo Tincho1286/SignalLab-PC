@@ -7,7 +7,8 @@ import numpy as np
 from scipy.signal import find_peaks
 
 from .execution import ExecutionContext
-from .experimental_signal import ExperimentalContext, _finite
+from .distributions import regular_only
+from .experimental_signal import SampleBlock, _finite
 from .operations import _discrete
 from .record_measurements import _average, _physical, _scaled, crossings
 
@@ -25,6 +26,7 @@ def _power(values, component_scale):
 def measure_record(source, *, maximum_peaks=20, zero_component=None, execution=None):
     """Measure stored samples. Power is the mean squared magnitude of the record."""
     _discrete(source)
+    regular_only(source, 'La medición de un registro')
     if type(maximum_peaks) is not int or not 0 <= maximum_peaks <= 1024:
         raise ValueError('La cantidad máxima de picos debe estar entre 0 y 1024.')
     if zero_component not in (None, 'real', 'imag'):
@@ -49,12 +51,13 @@ def measure_record(source, *, maximum_peaks=20, zero_component=None, execution=N
         else:
             trend = None
         metadata = source.metadata
-        rate = metadata.get('sample_rate_hz')
+        experimental = SampleBlock.from_signal(source, stop=1).context if 'experimental' in metadata else None
+        rate = experimental.clock.sample_rate_hz if experimental is not None else metadata.get('sample_rate_hz')
         if rate is not None:
             rate = _finite(rate, 'Fs', positive=True)
         result = {
             'sample_count': count, 'first_index': source.origin,
-            'amplitude_units': metadata.get('amplitude_units', 'arbitrary'),
+            'amplitude_units': experimental.amplitude_units if experimental is not None else metadata.get('amplitude_units', 'arbitrary'),
             'duration_samples': count, 'sample_rate_hz': rate,
             'mean': [mean.real, mean.imag], 'trend_per_sample': trend,
             'record_energy': _physical(total, scale), 'average_power': _physical(power, scale),
@@ -70,8 +73,7 @@ def measure_record(source, *, maximum_peaks=20, zero_component=None, execution=N
             if not math.isfinite(duration):
                 raise ValueError('La duración física del registro excede el rango numérico.')
             result.update(duration_s=duration, held_record_energy=_physical(total, scale, period))
-        if 'experimental' in metadata:
-            exp = ExperimentalContext.from_document(metadata['experimental'])
+        if (exp := experimental) is not None:
             if exp.calibrated_watts_per_unit2 is not None:
                 watts = _physical(power, scale, exp.calibrated_watts_per_unit2)
                 result['average_power_watts'] = watts
@@ -91,7 +93,14 @@ def _local_peaks(powers, scale, origin, limit):
         return []
     # Match a peak against both neighbors. Endpoints are explicitly excluded.
     positions = find_peaks(powers)[0]
-    ranked = positions[np.argsort(-powers[positions], kind='stable')[:limit]]
+    strengths = powers[positions]
+    if len(positions) > limit:
+        cut = np.partition(strengths, len(positions)-limit)[-limit]
+        stronger = strengths > cut
+        ties = np.flatnonzero(strengths == cut)[:limit-int(stronger.sum())]
+        stronger[ties] = True
+        positions, strengths = positions[stronger], strengths[stronger]
+    ranked = positions[np.argsort(-strengths, kind='stable')]
     return [{'index': int(origin) + int(position), 'amplitude': _physical(math.sqrt(powers[position]), scale, power=1)}
             for position in ranked]
 
@@ -99,6 +108,7 @@ def _local_peaks(powers, scale, origin, limit):
 def normalize_record(source, mode='peak', *, target=1.0, execution=None):
     """Publish a dimensionless Signal with the original index and sample clock."""
     _discrete(source)
+    regular_only(source, 'La normalización')
     if mode not in ('peak', 'energy', 'power'):
         raise ValueError('Elegí normalizar por amplitud de pico, energía o potencia.')
     target = _finite(target, 'Objetivo', positive=True)
@@ -118,10 +128,14 @@ def normalize_record(source, mode='peak', *, target=1.0, execution=None):
         metadata = dict(source.metadata, operation='experimental_normalization', amplitude_units='1',
                         normalization={'mode': mode, 'target': target,
                                        'source_amplitude_units': source.metadata.get('amplitude_units', 'arbitrary')})
+        for key in ('core_provenance', 'calculated_formula', 'period_samples', 'period_s', 'temporal_formula',
+                    'inverse_model', 'derivation', 'derivation_operation'):
+            metadata.pop(key, None)
         if 'experimental' in metadata:
-            exp = ExperimentalContext.from_document(metadata['experimental'])
-            derived = replace(exp, amplitude_units='1', full_scale=None, calibrated_watts_per_unit2=None)
-            metadata['experimental'] = derived.document()
+            first = SampleBlock.from_signal(source, stop=1)
+            derived = replace(first.context, amplitude_units='1', full_scale=None, calibrated_watts_per_unit2=None)
+            metadata.update(derived.signal_metadata(source.origin,first.discontinuity,first.lost_before))
+            metadata['normalization']['source_amplitude_units'] = first.context.amplitude_units
         result = source.copy_with(values=values, expression='', metadata=metadata)
         context.checkpoint()
     return result

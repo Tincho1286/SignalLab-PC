@@ -62,13 +62,14 @@ class RecordMeasurePanel(QWidget):
             def accept(data):
                 parent=register_source()
                 self.accept(data,[parent] if parent else [],snapshot)
-            self.window._run_operation('Midiendo intervalo, energía y cruces…',lambda:calc.analyze(source,**options),accept)
+            self.window._run_operation('Midiendo intervalo, energía y cruces…',lambda:calc.analyze(source,experimental=True,**options),accept)
         except Exception as exc:QMessageBox.warning(self,'Medir un registro',str(exc))
 
     def accept(self,data,parents,snapshot):
         self.result=data;previous=self.choice.currentData();self.signals={key:data[key] for key in ('selected','dc','ac','cumulative') if data[key] is not None}
         self.ids={key:self.window.publish(value,operation='Medidas de registro: '+value.name,parents=parents) for key,value in self.signals.items()}
         report=calc.summary(data);payload={key:data[key] for key in ('mean','measures','distribution','events','level','component','notice','discrete','held','interval','samples','units','scope','duration')};payload.update(report=report.plain_text(),calculated_data={key:{'result_id':value} for key,value in self.ids.items()})
+        if 'experimental_measurements' in data:payload['experimental_measurements']=data['experimental_measurements']
         self.window.publish(payload,title=report.title,operation='Medir un registro',parents=parents+list(self.ids.values()))
         journal=getattr(self.window,'_result_journal',None)
         if journal is not None:journal.reported(data,outputs_registered=True)
