@@ -16,13 +16,13 @@ La captura termina al alcanzar las muestras solicitadas, al vencer su plazo, al 
 
 ## Recursos y recuperación
 
-El adaptador de fuente se lee en un hilo receptor. Otro hilo verifica continuidad, procesa las ventanas y graba. La interfaz consume solo el último cuadro disponible y permite hasta 60 actualizaciones visuales por segundo. Los cuadros descartados por el monitor, los desbordamientos del dispositivo y las pérdidas de muestras aparecen por separado. El monitor reinicia el análisis incremental en cada discontinuidad.
+El adaptador de fuente se lee en un hilo receptor. Otro hilo verifica continuidad, procesa las ventanas y graba. Para un equipo físico, el hilo receptor consulta un proceso separado que carga los controladores del sistema. La interfaz consume solo el último cuadro disponible y permite hasta 60 actualizaciones visuales por segundo. Los cuadros descartados por el monitor, los desbordamientos del dispositivo y las pérdidas de muestras aparecen por separado. El monitor reinicia el análisis incremental en cada discontinuidad.
 
 El búfer predeterminado admite ocho bloques de hasta 32 MiB en conjunto. Para el waterfall y el promedio reciente se admiten hasta 2.097.152 celdas retenidas, con un máximo de 1.024 ventanas. El proyecto recibe hasta 4.194.304 muestras en memoria por adquisición. Si una duración supera ese límite con el reloj efectivo, la recepción solicita usar SigMF. La grabación admite hasta 64 GiB de muestras y comprueba el espacio para la etapa temporal y el archivo final. La reserva de memoria de la aplicación es una estimación de admisión compartida.
 
 La detención manual confirma explícitamente el tramo recibido. Un fallo o una cancelación antes de la confirmación conserva cualquier archivo anterior y retira los datos temporales de la sesión. La salida SigMF contiene la causa de finalización y el estado del objetivo de muestras. La previsualización de bandas funciona con la última FFT completa y distingue registros demasiado cortos para la ventana elegida.
 
-La captura disparada con pretrigger queda pendiente de un contrato de origen y latencia que pueda validarse con el transporte real. La calificación física y la integración de controladores opcionales en los paquetes se registran en WP-05 y WP-10. La lectura nativa depende de que el driver respete sus plazos de respuesta. La sesión declara un error ante un driver sin respuesta y queda pendiente su aislamiento para interrumpir también las llamadas nativas que se bloqueen.
+La captura disparada con pretrigger queda pendiente de un contrato de origen y latencia que pueda validarse con el transporte real. La calificación física y la comprobación del proceso de controladores en los paquetes se registran en WP-05 y WP-10. Si el controlador no responde dentro de su plazo, el proceso aislado termina y se descarta la operación fallida. La lectura en el proceso concede 250 ms adicionales al intercambio entre procesos después del plazo nativo. La cancelación de la adquisición propaga una señal al proceso de controladores para interrumpir una llamada bloqueada.
 
 ## Recorrido reproducible
 

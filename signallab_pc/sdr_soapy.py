@@ -10,6 +10,7 @@ import numpy as np
 from .execution import ExecutionContext
 from .experimental_signal import ExperimentalClock, ExperimentalContext, SampleBlock, _finite, _json_document
 from .model import Signal
+from .jobs import OperationCancelled
 from .operation_provenance import settings_digest
 from .sdr_device import (
     ChannelCapabilities, ConfiguredSdr, DeviceCapabilities, DeviceDescriptor, SdrConfiguration,
@@ -32,6 +33,8 @@ def _binding():
 
 
 def _error(action, error):
+    if isinstance(error,SdrError):
+        return SdrError(error.code,f'{action}: {error}')
     message = str(error)
     lowered = message.casefold()
     if any(token in lowered for token in ('permission', 'access denied', 'eacces')):
@@ -53,6 +56,8 @@ def discover_soapy(driver=None, *, binding=None):
     try:
         found = api.Device.enumerate({} if driver is None else {'driver': driver})
         version = str(api.getLibVersion())
+    except OperationCancelled:
+        raise
     except Exception as error:
         raise _error('No se pudo enumerar SDR', error) from error
     devices = []
@@ -116,6 +121,8 @@ class SoapySdr:
         try:
             device = api.Device(dict(self.descriptor.address))
             capabilities = _capabilities(device, api)
+        except OperationCancelled:
+            raise
         except SdrError:
             raise
         except Exception as error:
@@ -153,6 +160,8 @@ class SoapySdr:
         self.configuration = None
         try:
             self.configuration = self._apply_settings(request, self._api.SOAPY_SDR_RX, self.capabilities.rx)
+        except OperationCancelled:
+            raise
         except SdrError:
             raise
         except Exception as error:
@@ -180,7 +189,7 @@ class SoapySdr:
                     self._release_stream(stream)
                 except Exception as cleanup:
                     error.add_note(f'Falló la limpieza de RX: {cleanup}')
-            if isinstance(error, SdrError):
+            if isinstance(error, (SdrError,OperationCancelled)):
                 raise
             raise _error('No se pudo iniciar RX', error) from error
         self._stream, self._buffer = stream, buffer
@@ -212,6 +221,8 @@ class SoapySdr:
         document = {'driver': self.descriptor.driver, 'driver_version': self.descriptor.driver_version,
                     'requested': asdict(self.configuration.requested), 'effective': asdict(config),
                     'device_time_anchor_ns': time_ns}
+        if (driver_info:=getattr(self._api,'driver_info',None)) is not None:
+            document['driver_runtime']=driver_info
         return ExperimentalContext(clock, center_hz=config.center_hz, bandwidth_hz=config.bandwidth_hz,
                                    gain_db=config.gain_db, sample_format='cf32_le' if np.little_endian else 'cf32_be',
                                    device=self.descriptor.identity, index_basis='observed', configuration_json=_json_document(document))
@@ -224,6 +235,8 @@ class SoapySdr:
         ctx.checkpoint()
         try:
             result = self._device.readStream(self._stream, [self._buffer], len(self._buffer), timeoutUs=timeout_ms*1000)
+        except OperationCancelled:
+            raise
         except Exception as error:
             failure = _error('Falló la lectura del SDR', error)
             self._fail_read(failure)

@@ -6,8 +6,8 @@ from pathlib import Path
 import struct
 import sys
 from tempfile import TemporaryDirectory
-from threading import Event, Timer
-from time import monotonic
+from threading import Event, Timer, Thread
+from time import monotonic, sleep
 from unittest import TestCase
 from unittest.mock import patch
 
@@ -104,3 +104,89 @@ serve(sys.stdin.buffer,sys.stdout.buffer,Host())
                     timer.cancel();timer.join()
                 self.assertLess(monotonic()-start,3.)
                 self.assertIsNotNone(client.process.poll())
+
+    def test_soapy_rx_in_isolated_process_preserves_lost_segments_and_effective_clock(self):
+        from signallab_pc.sdr_acquisition import AcquisitionOptions, acquire
+        from signallab_pc.sdr_device import SdrConfiguration
+        from signallab_pc.sdr_isolation import IsolatedSoapySdr, discover_isolated_soapy
+
+        with TemporaryDirectory() as folder:
+            script=self.script(Path(folder),'''
+from types import SimpleNamespace
+from signallab_pc.assets.driver_host import NativeHost,serve
+from test_sdr_adapters import _FakeSoapyDevice
+class Device(_FakeSoapyDevice):
+    def __init__(self,address):
+        super().__init__(address)
+        self.readings.extend([(4,10**14),(-4,None),(4,10**14+4096)])
+api=SimpleNamespace(Device=Device,SOAPY_SDR_RX=1,SOAPY_SDR_TX=0,SOAPY_SDR_TIMEOUT=-1,
+                    SOAPY_SDR_OVERFLOW=-4,SOAPY_SDR_HAS_TIME=4,getLibVersion=lambda:'fake-0.8')
+serve(sys.stdin.buffer,sys.stdout.buffer,NativeHost(soapy_api=api))
+''')
+            factory=partial(DriverClient,sys.executable,script=script)
+            with patch('signallab_pc.sdr_isolation.DriverClient',side_effect=lambda *_,**options:factory(**options)):
+                descriptor,=discover_isolated_soapy('plutosdr')
+                self.assertEqual(descriptor.driver_version,'fake-0.8')
+                device=IsolatedSoapySdr(descriptor)
+                device.open()
+                with self.assertRaises(DriverError) as denied:
+                    device.client.call('soapy_call',{'method':'setupStream','arguments':[0,'CF32',[0]]})
+                self.assertEqual(denied.exception.code,'query_denied')
+                device.close()
+                result=acquire(device,SdrConfiguration(433e6,2e6,gain_db=6.,buffer_samples=4),
+                               AcquisitionOptions(8,maximum_wall_s=6.))
+            self.assertIsNone(device.client)
+            self.assertEqual(result.configuration.effective.sample_rate_hz,1.92e6)
+            self.assertEqual(result.configuration.effective.center_hz,433000025.)
+            self.assertEqual(len(result.records),2)
+            first,second=result.records
+            np.testing.assert_array_equal(first.values,[1+.25j]*4)
+            np.testing.assert_array_equal(second.values,first.values)
+            self.assertEqual(second.metadata['discontinuity'],'restart')
+            self.assertIsNone(second.metadata['lost_before'])
+            self.assertEqual(first.metadata['experimental']['configuration']['driver_runtime']['soapy'],'fake-0.8')
+            self.assertEqual(result.telemetry.overflows,1)
+
+    def test_acquisition_cancel_terminates_a_stalled_native_soapy_read(self):
+        from signallab_pc.sdr_acquisition import AcquisitionOptions, acquire
+        from signallab_pc.sdr_device import DeviceDescriptor, SdrConfiguration
+        from signallab_pc.sdr_isolation import IsolatedSoapySdr
+
+        with TemporaryDirectory() as folder:
+            root=Path(folder); marker=root/'reading'
+            script=self.script(root,f'''
+from pathlib import Path
+from time import sleep
+from types import SimpleNamespace
+from signallab_pc.assets.driver_host import NativeHost,serve
+from test_sdr_adapters import _FakeSoapyDevice
+class Device(_FakeSoapyDevice):
+    def readStream(self,*args,**kwargs):
+        Path({str(marker)!r}).touch()
+        sleep(60)
+api=SimpleNamespace(Device=Device,SOAPY_SDR_RX=1,SOAPY_SDR_TX=0,SOAPY_SDR_TIMEOUT=-1,
+                    SOAPY_SDR_OVERFLOW=-4,SOAPY_SDR_HAS_TIME=4,getLibVersion=lambda:'fake-0.8')
+serve(sys.stdin.buffer,sys.stdout.buffer,NativeHost(soapy_api=api))
+''')
+            clients=[]
+            def factory(*_,**options):
+                client=DriverClient(sys.executable,script=script,**options);clients.append(client)
+                return client
+            event=Event(); timing=[]
+            def cancel_when_reading():
+                deadline=monotonic()+8.
+                while not marker.exists() and monotonic()<deadline:sleep(.025)
+                timing.append(monotonic());event.set()
+            canceller=Thread(target=cancel_when_reading,daemon=True)
+            canceller.start()
+            descriptor=DeviceDescriptor('soapy','test-device','Stand-in','plutosdr',(('driver','plutosdr'),))
+            with patch('signallab_pc.sdr_isolation.DriverClient',side_effect=factory):
+                with self.assertRaises(OperationCancelled):
+                    acquire(IsolatedSoapySdr(descriptor),SdrConfiguration(433e6,2e6,buffer_samples=4),
+                            AcquisitionOptions(32,maximum_wall_s=12.,timeout_ms=5000),
+                            execution=ExecutionContext(cancel=event))
+            canceller.join(9.)
+            self.assertTrue(marker.exists())
+            self.assertLess(monotonic()-timing[0],3.)
+            self.assertEqual(len(clients),1)
+            self.assertIsNotNone(clients[0].process.poll())

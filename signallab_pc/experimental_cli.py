@@ -162,12 +162,12 @@ def _sigmf_import(args, execution):
 
 def _discover(args, execution):
     from .sdr_device import SdrError
-    from .sdr_soapy import discover_soapy
+    from .sdr_isolation import discover_isolated_soapy
     from .sdr_virtual import VIRTUAL_DESCRIPTOR
     execution.checkpoint()
     status = None
     try:
-        devices = discover_soapy(args.driver)
+        devices = discover_isolated_soapy(args.driver,python=args.driver_python,execution=execution)
     except SdrError as error:
         devices = ()
         status = {'code': error.code, 'message': str(error)}
@@ -179,7 +179,7 @@ def _capture(args, execution):
     from .iq_encoding import IQEncoding
     from .sdr_acquisition import AcquisitionOptions, acquire, virtual_tone_source
     from .sdr_device import SdrConfiguration, SdrError
-    from .sdr_soapy import SoapySdr, discover_soapy
+    from .sdr_isolation import IsolatedSoapySdr, discover_isolated_soapy
     from .sdr_virtual import VirtualSdr
     from .sigmf_storage import open_sigmf
     archive = args.output.suffix.lower() == '.sigmf'
@@ -188,10 +188,10 @@ def _capture(args, execution):
         if args.device is not None:
             if args.rate is None or args.center_hz is None:
                 raise ValueError('Indicá Fs y frecuencia central para la recepción con un equipo físico.')
-            descriptor = next((device for device in discover_soapy(args.driver) if device.identity == args.device), None)
+            descriptor = next((device for device in discover_isolated_soapy(args.driver,python=args.driver_python,execution=execution) if device.identity == args.device), None)
             if descriptor is None:
                 raise ValueError('El identificador ya no está en los dispositivos detectados.')
-            device = SoapySdr(descriptor)
+            device = IsolatedSoapySdr(descriptor,python=args.driver_python,execution=execution)
             rate, center = args.rate, args.center_hz
         elif args.replay is not None:
             recording = open_sigmf(args.replay, rate_override=args.rate, execution=execution)
@@ -346,6 +346,7 @@ def main(argv=None):
         sigmf.set_defaults(execute=_sigmf_import)
     discover = commands.add_parser('sdr-devices', help='Buscá equipos SDR disponibles y consultá el driver.')
     discover.add_argument('--driver')
+    discover.add_argument('--driver-python',help='Ruta absoluta al entorno con SoapySDR.')
     add_execution_arguments(discover)
     discover.set_defaults(execute=_discover)
     capture = commands.add_parser('capture', help='Grabá un tramo RX virtual, SigMF reproducido o un equipo detectado.')
@@ -353,6 +354,7 @@ def main(argv=None):
     source.add_argument('--device', help='Identificador físico obtenido de sdr-devices.')
     source.add_argument('--replay', type=Path, help='Grabación SigMF para reproducir en el dispositivo virtual.')
     capture.add_argument('--driver')
+    capture.add_argument('--driver-python',help='Ruta absoluta al entorno con SoapySDR.')
     capture.add_argument('--playback', choices=('accelerated', 'nominal'), default='accelerated')
     capture.add_argument('--rate', type=float)
     capture.add_argument('--center-hz', type=float)

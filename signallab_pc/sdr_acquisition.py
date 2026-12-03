@@ -349,6 +349,9 @@ def acquire(device, request, options: AcquisitionOptions, *, path=None, encoding
         raise ResourceLimitError('Para captura en memoria indicá una duración o hasta 4.194.304 muestras.')
     ctx = execution or ExecutionContext()
     stop = stop or Event()
+    abort = Event()
+    if (bind_acquisition:=getattr(device,'bind_acquisition',None)) is not None:
+        bind_acquisition(ctx,abort)
     box = mailbox if mailbox is not None else DisplayMailbox()
     analyzer = _LiveAnalyzer(display, box, ctx) if display is not None else None
     queue = BoundedBlockQueue(max_blocks=options.queue_blocks, max_bytes=options.queue_bytes)
@@ -386,6 +389,7 @@ def acquire(device, request, options: AcquisitionOptions, *, path=None, encoding
                     analyzer.analyze(block)
         except BaseException:
             stop.set()
+            abort.set()
             queue.close()
             worker.join(2.)
             raise

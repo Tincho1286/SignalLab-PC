@@ -9,17 +9,20 @@ import sys
 if __package__:
     from .driver_wire import VERSION, DriverError, read_frame, write_frame
     from . import native_visa
+    from .native_soapy import NativeSoapy
 else:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     from driver_wire import VERSION, DriverError, read_frame, write_frame
     import native_visa
+    from native_soapy import NativeSoapy
 
 
 class NativeHost:
-    def __init__(self, visa_api=None):
+    def __init__(self, visa_api=None, soapy_api=None):
         self.visa_api = visa_api
         self.visa = None
         self.resources = ExitStack()
+        self.soapy = NativeSoapy(soapy_api)
 
     def _require_visa(self):
         if self.visa is None:
@@ -32,6 +35,8 @@ class NativeHost:
         return self.visa_api
 
     def dispatch(self, operation, args, binary):
+        if operation.startswith('soapy_'):
+            return self.soapy.dispatch(operation,args,binary)
         if binary:
             raise DriverError('protocol','Esta operación no admite datos binarios de entrada.')
         if operation=='hello' and not args:
@@ -52,7 +57,8 @@ class NativeHost:
         if operation=='visa_read' and args.keys()=={'size','timeout_ms','text'}:
             return None,self._require_visa().read(args['size'],args['timeout_ms'],text=args['text'])
         if operation=='visa_close' and not args:
-            self.close()
+            self.visa=None
+            self.resources.close()
             return None,b''
         if operation=='shutdown' and not args:
             self.close()
@@ -61,7 +67,10 @@ class NativeHost:
 
     def close(self):
         self.visa=None
-        self.resources.close()
+        try:
+            self.resources.close()
+        finally:
+            self.soapy.close()
 
 
 def serve(source, destination, host=None):

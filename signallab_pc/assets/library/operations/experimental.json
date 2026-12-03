@@ -53,7 +53,7 @@
       "summary": "Recibí muestras desde un equipo físico, un tono virtual o un archivo SigMF.",
       "diagram": "Del espectro de banda base al eje de RF",
       "blocks": [
-        ["Adquisición", "La entrada entrega bloques fechados. La aplicación distingue los cambios de segmento, las pérdidas y las pausas de la visualización."],
+        ["Adquisición", "La entrada entrega bloques fechados. Para un equipo físico, elegí el intérprete con SoapySDR instalado y buscá el dispositivo antes de iniciar RX. La aplicación distingue los cambios de segmento, las pérdidas y las pausas de la visualización."],
         ["Espectro", "El eje de banda base está centrado en 0 Hz. En RF se suma la frecuencia central efectiva. El rango dinámico del waterfall controla los colores y conserva el valor científico de cada celda."],
         ["Registro", "Detener y guardar conserva las muestras que ya llegaron. Cancelar descarta el cálculo. En SigMF verificá la referencia antes de cargar un intervalo para análisis."]
       ],

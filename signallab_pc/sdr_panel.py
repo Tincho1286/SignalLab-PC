@@ -6,7 +6,7 @@ from threading import Event
 
 from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import (
-    QComboBox, QFileDialog, QFormLayout, QLabel, QLineEdit, QMessageBox, QPushButton,
+    QCheckBox, QComboBox, QFileDialog, QFormLayout, QLabel, QLineEdit, QMessageBox, QPushButton,
     QTabWidget, QVBoxLayout, QWidget,
 )
 
@@ -20,8 +20,9 @@ from .numeric_input import integer_field, real_field, real_list
 from .report_view import ReportView, report_panel
 from .result_summary import Section, Summary
 from .sdr_acquisition import AcquisitionOptions, DisplayMailbox, DisplayOptions, acquire, virtual_tone_source
-from .sdr_device import SdrConfiguration
-from .sdr_soapy import SoapySdr, discover_soapy
+from .sdr_device import SdrConfiguration, SdrError
+from .sdr_isolation import IsolatedSoapySdr, discover_isolated_soapy
+from .driver_settings import choose_driver_python, configured_driver_python
 from .sdr_view import SdrView
 from .sdr_virtual import VirtualSdr
 from .sigmf_storage import open_sigmf, verify_sigmf_reference
@@ -52,6 +53,10 @@ class SdrPanel(QWidget):
         self.find_devices = QPushButton('Buscar dispositivos…')
         self.form.addRow(self.find_devices)
         self.find_devices.clicked.connect(self.detect_devices)
+        self.driver_button=QPushButton('Elegir Python de controladores…')
+        self.driver_button.setToolTip(configured_driver_python() or 'Elegí el entorno con SoapySDR instalado.')
+        self.driver_button.clicked.connect(self.select_driver)
+        self.form.addRow(self.driver_button)
         self.replay_button = QPushButton('Abrir grabación SigMF…')
         self.form.addRow(self.replay_button)
         self.replay_button.clicked.connect(self.choose_replay)
@@ -73,6 +78,10 @@ class SdrPanel(QWidget):
         self.config_note.setWordWrap(True)
         self.form.addRow(self.config_note)
         self.gain = self._field('gain_db', 'Ganancia manual (dB)', '')
+        self.agc=QCheckBox('Activar ganancia automática (AGC)')
+        self.fields['agc']=self.agc
+        self.form.addRow(self.agc)
+        self.agc.toggled.connect(self.gain.setDisabled)
         self.bandwidth = self._field('bandwidth_hz', 'Ancho de banda solicitado (Hz)', '')
         self.channel = self._field('channel', 'Canal RX', '0')
         self.antenna = self._field('antenna', 'Antena anunciada', '')
@@ -92,7 +101,7 @@ class SdrPanel(QWidget):
         self.decimate = self._field('decimation', 'Factor de diezmado de la vista', '1')
         self.numerator = self._field('numerator', 'Coeficientes del numerador b[k]', '1')
         self.denominator = self._field('denominator', 'Coeficientes del denominador a[k]', '1')
-        advanced = (self.gain, self.bandwidth, self.channel, self.antenna, self.fft, self.windowing,
+        advanced = (self.gain, self.agc, self.bandwidth, self.channel, self.antenna, self.fft, self.windowing,
                     self.overlap, self.waterfall, self.average, self.fps, self.wall, self.buffer, self.processing,
                     self.offset, self.decimate, self.numerator, self.denominator)
         self.advanced = AdvancedOptions(self.form, advanced)
@@ -165,13 +174,14 @@ class SdrPanel(QWidget):
         source, capture = self.source_mode.currentData(), self.capture_mode.currentData()
         archive = self.destination.currentData() == 'archive' or capture == 'continuous'
         for field, visible in ((self.devices, source == 'hardware'), (self.find_devices, source == 'hardware'),
+                               (self.driver_button, source=='hardware'),
                                (self.replay_button, source == 'replay'), (self.replay_speed, source != 'hardware'),
                                (self.center, source != 'replay'), (self.rate, source != 'replay'),
                                (self.samples, capture == 'samples'), (self.duration, capture == 'duration'),
                                (self.archive_button, archive), (self.datatype, archive)):
             self.form.setRowVisible(field, visible)
         self.destination.setEnabled(capture != 'continuous')
-        for field in (self.gain, self.bandwidth, self.channel, self.antenna):
+        for field in (self.gain, self.agc, self.bandwidth, self.channel, self.antenna):
             self.advanced.set_relevant(field, source == 'hardware')
         processing = self.processing.currentData()
         for field in (self.offset, self.decimate):
@@ -180,16 +190,34 @@ class SdrPanel(QWidget):
             self.advanced.set_relevant(field, processing == 'filter')
         notes = {'virtual': 'Genera un tono de prueba I/Q y permite medir sin equipo físico.',
                  'replay': 'La reproducción conserva Fs, frecuencia central e índices del archivo.',
-                 'hardware': 'Buscá el equipo y revisá su configuración efectiva en el informe de recepción.'}
+                 'hardware': 'Elegí el Python con SoapySDR, buscá el equipo y revisá su configuración efectiva en el informe.'}
         self.config_note.setText(notes[source])
 
     def detect_devices(self):
-        def accepted(devices):
+        python=configured_driver_python()
+        def lookup():
+            try:
+                return discover_isolated_soapy(python=python),''
+            except SdrError as error:
+                return (),str(error)
+
+        def accepted(receipt):
+            devices,error=receipt
+            if self.source_mode.currentData()!='hardware':return
             self.devices.clear()
+            if error:
+                self.workspace.show_input_issue(error)
+                return
             for device in devices:
                 self.devices.addItem(device.label, device)
             self.config_note.setText(f'{len(devices)} equipos detectados. Elegí uno y ajustá la recepción.')
-        self.window._run_operation('Detectando los equipos SDR…', discover_soapy, accepted)
+        self.window._run_view_operation('Detectando los equipos SDR…',lookup,accepted)
+
+    def select_driver(self):
+        if (selected:=choose_driver_python(self)):
+            self.driver_button.setToolTip(selected)
+            self.devices.clear()
+            self.workspace.clear_input_issue()
 
     def choose_replay(self):
         path, _ = QFileDialog.getOpenFileName(self, 'Abrir grabación SigMF', '', 'SigMF (*.sigmf *.sigmf-meta)')
@@ -243,7 +271,8 @@ class SdrPanel(QWidget):
             hardware = mode == 'hardware'
             request = SdrConfiguration(center, rate,
                                        bandwidth_hz=self.optional(self.bandwidth) if hardware else None,
-                                       gain_db=self.optional(self.gain) if hardware else None,
+                                       gain_db=self.optional(self.gain) if hardware and not self.agc.isChecked() else None,
+                                       agc=hardware and self.agc.isChecked(),
                                        antenna=(self.antenna.text().strip() or None) if hardware else None,
                                        channel=integer_field(self.channel, minimum=0) if hardware else 0,
                                        buffer_samples=integer_field(self.buffer, minimum=1))
@@ -255,6 +284,7 @@ class SdrPanel(QWidget):
             view = DisplayOptions(spectrum, frames_per_second=fps, average_windows=average,
                                   waterfall_rows=integer_field(self.waterfall, minimum=1), processor=self.processor())
             file_precision = self.datatype.currentData()
+            python=configured_driver_python() if hardware else None
         except (ValueError, TypeError, MemoryError) as error:
             self.workspace.show_input_issue(str(error))
             return
@@ -273,7 +303,7 @@ class SdrPanel(QWidget):
             effective = request
             representation = 'iq'
             if descriptor is not None:
-                device = SoapySdr(descriptor)
+                device = IsolatedSoapySdr(descriptor,python=python)
             elif source is not None:
                 recording = open_sigmf(source)
                 if path is not None and path.resolve() in (recording.path, recording.data_path):
@@ -285,7 +315,10 @@ class SdrPanel(QWidget):
             else:
                 device = virtual_tone_source(request, options, playback=playback)
             encoding = IQEncoding(('c' if representation == 'iq' else 'r')+file_precision) if path is not None else None
-            return acquire(device, effective, options, path=path, encoding=encoding, display=view, mailbox=mailbox, stop=stop)
+            try:
+                return acquire(device,effective,options,path=path,encoding=encoding,display=view,mailbox=mailbox,stop=stop)
+            except SdrError as error:
+                raise ValueError(str(error)) from error
 
         self.window._run_operation('Recibiendo muestras SDR…', run, lambda value: self.accept(value, path))
         self._job = self.window._workers[-1] if self.window._workers else None
