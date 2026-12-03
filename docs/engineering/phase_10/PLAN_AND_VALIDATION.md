@@ -13,7 +13,7 @@ La ejecución conserva el alcance WP-00 a WP-11 y los criterios de [VALIDATION_M
 | WP-06 | Laboratorio SDR integrado, adquisición de fondo, FFT/PSD/waterfall/temporal/IQ/constelación, medidas, cursores, captura/reproducción y pérdidas distinguibles | Escritorio y CLI verificados localmente con fuente virtual y SigMF. Calificación física y aislamiento del driver pendientes |
 | WP-07 | Contrato instrumental, perfiles SCPI, adaptadores virtual y opcional físico, timeout, binario/restricciones, salida segura | Primer perfil de osciloscopio en Python, CLI y escritorio. Pruebas con simulador y adaptador VISA de prueba. Calificación física y controladores en paquetes pendientes |
 | WP-08 | SigMF, formatos intercalados endian, captura atómica, intervalos/acceso incremental, interop externa, referencias y recuperación | Motor y CLI con pruebas dirigidas y contraste SigMF-Python. Integración y perfiles prolongados pendientes |
-| WP-09 | Proyectos, comparación explícita de reloj/frecuencia/calibración, nodo de flujos finitos, API/CLI/Qt, biblioteca temática y F1 | Primeros nodos finitos integrados y contrastados con Python y CLI. Comparación experimental, integraciones restantes y calificación pendientes |
+| WP-09 | Proyectos, comparación explícita de reloj/frecuencia/calibración, nodo de flujos finitos, API/CLI/Qt, biblioteca temática y F1 | Nodos finitos y comparación modelo–experimento en escritorio, Python, CLI y flujos. Wavelets, conexiones restantes y calificación pendientes |
 | WP-10 | Doce demostradores A–L, seguridad, perfiles y pruebas físicas donde disponibles | Pendiente |
 | WP-11 | Quality Gate, Windows y Linux mismo SHA, cobertura, paquetes y actualizador, guía del propietario, 2.8.0 Preview | Pendiente |
 

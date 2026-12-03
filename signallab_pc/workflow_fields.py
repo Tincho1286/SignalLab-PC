@@ -151,6 +151,12 @@ _FIT = Choice({name: _FAMILIES.labels[name] for name in FIT_FAMILIES}, 'normal')
 _FIR = dict(taps=63, f1_rad=pi / 4, window=_WINDOW, beta=8.6, sample_period_s=Optional(.001))
 _PSD = dict(rate=Optional(32.), segment=256, beta=0., remove_mean=False,
             sidedness=Choice({'one-sided': 'Unilateral', 'two-sided': 'Bilateral'}, 'two-sided'))
+_COMPARISON_GRID = dict(start=0., stop=pi, count=2001)
+_COMPARISON_EXPERIMENT = dict(
+    time_shift_s=0., clock_ppm=0., phase_rad=0., frequency_shift_hz=0., gain=1.,
+    frequency_reference=choice('baseband', baseband='Banda base', center='Trasladar B al centro de A'),
+    amplitude_reference=choice('native', native='Amplitud registrada', calibrated='Potencia calibrada'),
+)
 _GENERATOR_MODE = choice('tone', tone='Tono', exponential='Exponencial', multitone='Multitono',
                          chirp_linear='Chirp lineal', chirp_exponential='Chirp exponencial',
                          chirp_quadratic='Chirp cuadrático', gaussian='Pulso gaussiano',
@@ -173,8 +179,9 @@ _GENERATOR_SHAPE = dict(
 FIELDS = {
     'dft': dict(length=Optional(1024), centered=True, phase_reference=Choice(DFT_REFERENCES, 'sample_indices')),
     'idft': dict(restore_origin=True),
-    'compare': dict(alignment=choice('index', index='Por índice', physical='Por reloj físico'), start=0., stop=pi,
-                    count=2001),
+    'compare': Variant('alignment', choice('index', index='Por índice', physical='Por reloj físico', experimental='Modelo–experimento'),
+                       {'index': _COMPARISON_GRID, 'physical': _COMPARISON_GRID,
+                        'experimental': dict(experiment=_COMPARISON_EXPERIMENT)}),
     'design_fir': Variant('kind', _BANDS, {
         kind: ({**_FIR, 'f2_rad': pi / 2} if kind in ('bandpass', 'bandstop') else _FIR)
         for kind in _BANDS.labels

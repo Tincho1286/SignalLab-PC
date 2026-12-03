@@ -290,6 +290,9 @@ class Project:
             if isinstance(dft_provenance,dict) and isinstance(units:=dft_provenance.get('input_units'),str) and units:
                 details['dft_input_units']=units
             data_kind=signal_kind(data['domain'],data['units'],metadata)
+            if data_kind == 'temporal' and data['domain'] == 'discrete' and 'sample_rate_hz' in details:
+                from .experimental_comparison import record_reference
+                details['experimental_reference'] = record_reference(metadata)
             return dict(details,kind='signal',count=len(data['values']),data_kind=data_kind,
                         comparison_traits=comparison_traits(data['domain'],data_kind,metadata),
                         centered_dft=(data['domain']=='frequency' and data['units']=='rad/muestra'

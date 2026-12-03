@@ -70,12 +70,17 @@ def oscillate(state: OscillatorState, count: int, *, execution=None):
         raise ResourceLimitError('El oscilador requiere un bloque con cantidad acotada de muestras.')
     ctx = execution or ExecutionContext()
     with ctx.reserve(count * 72):
-        words = np.arange(count, dtype=np.uint64) * np.uint64(state.increment) + np.uint64(state.phase_word)
-        turns = words.astype(np.float64) * (1 / PHASE_MODULUS)
-        values = np.exp(1j * math.tau * turns)
+        values = oscillator_at(state, np.arange(count, dtype=np.uint64))
         updated = state.advance(count)
         ctx.checkpoint()
     return values, updated
+
+
+def oscillator_at(state: OscillatorState, offsets: np.ndarray):
+    """Evaluate the same phase accumulator at given nonnegative sample offsets."""
+    words = offsets.astype(np.uint64, copy=False) * np.uint64(state.increment) + np.uint64(state.phase_word)
+    turns = words.astype(np.float64) * (1 / PHASE_MODULUS)
+    return np.exp(1j * math.tau * turns)
 
 
 def _pairs(values):

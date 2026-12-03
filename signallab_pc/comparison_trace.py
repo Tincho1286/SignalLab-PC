@@ -20,7 +20,9 @@ def export_csv(path,trace,impulses=None):
     if not any(len(data['coordinates']) for _,data in parts):raise ValueError('No hay coordenadas almacenadas comunes para exportar una diferencia.')
     with atomic_text_file(path,encoding='utf-8-sig',newline='') as stream:
         writer=csv.writer(stream,delimiter=';')
-        writer.writerow(['coordenada ('+trace['units']+')','A real','A imaginaria','B real','B imaginaria','B-A real','B-A imaginaria','parte','estado'])
+        suffix=f" ({trace['amplitude_units']})" if trace.get('amplitude_units') else ''
+        fields=['A real','A imaginaria','B real','B imaginaria','B-A real','B-A imaginaria']
+        writer.writerow(['coordenada ('+trace['units']+')',*[field+suffix for field in fields],'parte','estado'])
         for part,data in parts:
             for x,a,b,e in zip(data['coordinates'],data['a'],data['b'],data['error']):
                 state='finito' if np.isfinite(e) else 'fuera de rango float64' if np.isfinite([a,b]).all() else 'entrada no definida'

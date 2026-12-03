@@ -7,10 +7,17 @@ from sys import float_info
 from . import __version__
 from .comparison_core import compare, compatible_descriptions, summary
 from .execution import ExecutionContext
+from .experimental_comparison import ExperimentAlignment, compare_records, comparison_coordinates
 from .operation_provenance import content_digest, encoded_digest, settings_digest
 
 
 _SETTINGS = {'alignment', 'start', 'stop', 'count'}
+_EXPERIMENTAL_SETTINGS = _SETTINGS | {'experiment'}
+
+
+def comparison_work_bytes(descriptions, count, *, experimental=False):
+    samples = sum(info['count'] for info in descriptions if info['kind']=='signal') or count
+    return 4096+(320 if experimental else 192)*int(samples)
 
 
 @dataclass(frozen=True, slots=True)
@@ -21,12 +28,20 @@ class ComparisonRequest:
     start: float = 0.
     stop: float = math.pi
     count: int = 2001
+    experiment: ExperimentAlignment | None = None
 
     def __post_init__(self):
         if not all(isinstance(key, str) and key for key in self.sources) or self.left==self.right:
             raise ValueError('Elegí dos registros distintos del proyecto.')
-        if self.alignment not in ('index','physical'):
-            raise ValueError('La alineación puede ser por índices o por reloj físico.')
+        if self.alignment not in ('index','physical','experimental'):
+            raise ValueError('La alineación puede ser por índices, por reloj físico o experimental.')
+        if isinstance(self.experiment, dict):
+            object.__setattr__(self, 'experiment', ExperimentAlignment.from_document(self.experiment))
+        if self.alignment == 'experimental':
+            if not isinstance(self.experiment, ExperimentAlignment):
+                raise ValueError('Indicá los ajustes explícitos de la comparación experimental.')
+        elif self.experiment is not None:
+            raise ValueError('Los ajustes experimentales requieren ese modo de alineación.')
         if (type(self.count) is not int or self.count<2
                 or not all(type(bound) in (int,float) and -float_info.max<=bound<=float_info.max
                            for bound in (self.start,self.stop))
@@ -38,13 +53,17 @@ class ComparisonRequest:
         return self.left,self.right
 
     def settings(self):
-        return {'alignment':self.alignment,'start':self.start,'stop':self.stop,'count':self.count}
+        settings = {'alignment':self.alignment,'start':self.start,'stop':self.stop,'count':self.count}
+        if self.experiment is not None:
+            from dataclasses import asdict
+            settings['experiment'] = asdict(self.experiment)
+        return settings
 
     @classmethod
     def from_document(cls, document):
         if (not isinstance(document,dict) or type(document.get('schema')) is not int or document['schema']!=1
                 or not {'left','right'}<=document.keys()
-                or not document.keys()<=_SETTINGS | {'schema','left','right'}):
+                or not document.keys()<=_EXPERIMENTAL_SETTINGS | {'schema','left','right'}):
             raise ValueError('La solicitud de comparación requiere el esquema 1 y dos identificadores, left y right.')
         return cls(**{key:value for key,value in document.items() if key!='schema'})
 
@@ -63,18 +82,20 @@ def run_comparison(project, request, *, context=None):
     ctx.checkpoint(0)
     snapshot=project.snapshot()
     descriptions=tuple(snapshot.describe(key) for key in request.sources)
-    if not compatible_descriptions(*descriptions):
+    if request.experiment is not None:
+        comparison_coordinates(*descriptions, request.experiment)
+    elif not compatible_descriptions(*descriptions):
         raise ValueError('Los registros tienen tipos, dominios, unidades, convenciones o relojes incompatibles.')
     if descriptions[0]['domain']!='discrete' and request.alignment!='index':
         raise ValueError('La alineación por reloj físico requiere dos secuencias discretas.')
-    count=sum(info['count'] for info in descriptions if info['kind']=='signal') or request.count
-    with ctx.reserve(4096+192*int(count)):
+    with ctx.reserve(comparison_work_bytes(descriptions, request.count, experimental=request.experiment is not None)):
         inputs=tuple(snapshot.get(key) for key in request.sources)
         digests=tuple(content_digest(value,ctx.checkpoint) for value in inputs)
-        data=compare(*inputs,**request.settings())
+        data = (compare_records(*inputs, request.experiment, context=ctx) if request.experiment is not None
+                else compare(*inputs,**request.settings()))
         ctx.checkpoint()
         fields=('metrics','alignment','clock_note','impulses','scope','units','domain','frequency_interval',
-                'frequency_count','conditions')
+                'frequency_count','conditions','experimental_basis')
         settings=request.settings()
         document={name:data[name] for name in fields if name in data}
         document.update(operation='result_comparison',schema=1,settings=settings,application_version=__version__,
@@ -97,7 +118,8 @@ def comparison_request(project, key):
     """Restore a request with project-local references, including after import."""
     stored, parents = project.calculation_for_replay(key, 'result_comparison')
     settings = stored.get('settings')
-    if not isinstance(settings, dict) or settings.keys() != _SETTINGS or settings_digest(settings) != stored.get('request_sha256'):
+    if (not isinstance(settings, dict) or settings.keys() not in (_SETTINGS, _EXPERIMENTAL_SETTINGS)
+            or settings_digest(settings) != stored.get('request_sha256')):
         raise ValueError('La configuración de la comparación no coincide con su huella.')
     outputs = stored.get('calculated_data')
     sources = outputs.get('source_ids') if isinstance(outputs, dict) else None

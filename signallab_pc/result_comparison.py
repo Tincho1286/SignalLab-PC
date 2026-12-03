@@ -3,6 +3,8 @@ import numpy as np
 from .model import Signal
 from .filters import Transfer
 from .comparison_core import compare, compatible, compatible_descriptions, errors, physical_axis, summary
+from .experimental_comparison import ExperimentAlignment, compatible_records
+from .form_options import AdvancedOptions
 
 def open_comparison(window):
     dialog=getattr(window,'_result_comparison',None)
@@ -20,15 +22,40 @@ class ComparisonDialog(QDialog):
     def __init__(self,window):
         super().__init__(window);self.owner=window;self.data=None;self.setWindowTitle('Comparar resultados · SignalLab');self.resize(850,660)
         root=QVBoxLayout(self);form=QFormLayout();root.addLayout(form);self.a=QComboBox();self.b=QComboBox();form.addRow('Resultado A',self.a);form.addRow('Resultado B',self.b)
-        self.alignment=QComboBox();self.alignment.addItems(['Índices n','Tiempo físico (s)'])
+        self.alignment=QComboBox()
+        for label, mode in (('Índices n','index'),('Tiempo físico (s)','physical'),('Modelo–experimento','experimental')):
+            self.alignment.addItem(label,mode)
         self.alignment_label=QLabel('Alineación de muestras');form.addRow(self.alignment_label,self.alignment)
         self.alignment.hide();self.alignment_label.hide()
+        self.experimental=QWidget()
+        settings=QFormLayout(self.experimental);settings.setContentsMargins(0,0,0,0)
+        self.frequency_reference=QComboBox()
+        self.frequency_reference.addItem('Banda base de cada registro','baseband')
+        self.frequency_reference.addItem('Trasladar B al centro de A','center')
+        settings.addRow('Referencia de frecuencia',self.frequency_reference)
+        self.amplitude_reference=QComboBox()
+        self.amplitude_reference.addItem('Unidades de amplitud registradas','native')
+        self.amplitude_reference.addItem('Potencia calibrada (W)','calibrated')
+        settings.addRow('Referencia de amplitud',self.amplitude_reference)
+        numeric = (
+            ('time_shift_s','Sumar al tiempo de B (s)','0'), ('clock_ppm','Corregir Fs de B (ppm)','0'),
+            ('frequency_shift_hz','Traslado adicional de B (Hz)','0'), ('phase_rad','Fase inicial de B (rad)','0'),
+            ('gain','Ganancia lineal de B','1'),
+        )
+        self.corrections={}
+        for key,label,default in numeric:
+            field=QLineEdit();field.setAccessibleName(label);field.setPlaceholderText(default)
+            settings.addRow(label,field);self.corrections[key]=field
+        self.experimental_options=AdvancedOptions(settings, self.corrections.values())
+        self.experimental_options.button.setText('Correcciones de B')
+        form.addRow(self.experimental);self.experimental.hide()
         self.frequency_box=QWidget();row=QHBoxLayout(self.frequency_box);row.setContentsMargins(0,0,0,0);self.start=QLineEdit('0');self.stop=QLineEdit('pi');self.count=QLineEdit('2001');self.unit=QLabel()
         for name,field in [('Desde',self.start),('Hasta',self.stop),('Puntos',self.count)]:field.setAccessibleName(name);row.addWidget(QLabel(name));row.addWidget(field)
         row.addWidget(self.unit);form.addRow('Frecuencias comunes',self.frequency_box);self.frequency_label=form.labelForField(self.frequency_box)
         row=QHBoxLayout();self.mode=QComboBox();self.mode.addItems(['Parte real e imaginaria','Módulo y fase']);self.calculate_button=QPushButton('Comparar');self.calculate_button.setObjectName('primary');row.addStretch();row.addWidget(self.calculate_button);root.addLayout(row)
         from .result_state import ResultState
-        self.state=ResultState([self.a,self.b,self.start,self.stop,self.count,self.alignment],self.calculate_button);root.addWidget(self.state)
+        self.state=ResultState([self.a,self.b,self.start,self.stop,self.count,self.alignment,self.frequency_reference,
+                                self.amplitude_reference,*self.corrections.values()],self.calculate_button);root.addWidget(self.state)
         bar=QHBoxLayout();bar.addStretch();self.export_button=QPushButton('Exportar comparación CSV…');self.export_button.setEnabled(False);self.export_button.clicked.connect(self.export_comparison);bar.addWidget(self.export_button);root.addLayout(bar)
         self.tabs=QTabWidget();root.addWidget(self.tabs,1);self.report=ReportView();self.tabs.addTab(report_panel(self.report),'Informe');plot=QWidget();layout=QVBoxLayout(plot);self.figure=Figure();self.canvas=FigureCanvasQTAgg(self.figure);self.toolbar=NavigationToolbar2QT(self.canvas,plot);layout.addWidget(self.toolbar);layout.addWidget(self.canvas,1);self.tabs.addTab(plot,'Gráfico')
         self.trace_mode=QComboBox();self.trace_mode.addItems(['Superponer A y B','Diferencia B−A']);self.trace_mode.currentIndexChanged.connect(self.draw)
@@ -39,6 +66,8 @@ class ComparisonDialog(QDialog):
         from .plot_view import install_enlarge
         install_enlarge(self.toolbar)
         self.a.currentIndexChanged.connect(self.choose_b);self.mode.currentIndexChanged.connect(self.draw);self.calculate_button.clicked.connect(self.calculate)
+        self.alignment.currentIndexChanged.connect(self.choose_b)
+        self.amplitude_reference.currentIndexChanged.connect(self.choose_b)
         self.report.setPlainText('Elegí dos resultados compatibles. Las señales conservan sus índices y los sistemas usan las mismas frecuencias.')
 
     def refresh(self):
@@ -50,12 +79,26 @@ class ComparisonDialog(QDialog):
 
     def choose_b(self,*_):
         selected=self.b.currentData();self.b.clear();key=self.a.currentData();a=self.descriptions.get(key,{})
+        discrete=a.get('domain')=='discrete'
+        clock=a.get('physical_clock') or {}
+        eligible=a.get('data_kind')=='temporal' and {'sample_rate_hz','time_start_s'}<=clock.keys()
+        self.alignment.model().item(2).setEnabled(eligible)
+        if not eligible and self.alignment.currentData()=='experimental':
+            from PySide6.QtCore import QSignalBlocker
+            with QSignalBlocker(self.alignment):
+                self.alignment.setCurrentIndex(0)
+        experimental=discrete and self.alignment.currentData()=='experimental'
+        self.experimental.setVisible(experimental)
+        self.experimental.setProperty('calculationInput',experimental)
         for candidate,b in self.descriptions.items():
-            if candidate!=key and a and compatible_descriptions(a,b):
+            if candidate==key or not a:
+                continue
+            accepted=(compatible_records(a,b,amplitude_reference=self.amplitude_reference.currentData())
+                      if experimental else compatible_descriptions(a,b))
+            if accepted:
                 self.b.addItem(self.titles[candidate],candidate)
         index=self.b.findData(selected)
         if index>=0:self.b.setCurrentIndex(index)
-        discrete=a.get('domain')=='discrete'
         self.alignment.setVisible(discrete);self.alignment_label.setVisible(discrete)
         self.alignment.setProperty('calculationInput',discrete)
         systems=a.get('kind')=='system';self.frequency_box.setVisible(systems);self.frequency_label.setVisible(systems);self.calculate_button.setEnabled(self.b.count()>0)
@@ -63,7 +106,20 @@ class ComparisonDialog(QDialog):
         if systems:
             digital=a['domain']=='digital';self.unit.setText('rad/muestra' if digital else 'rad/s')
             if getattr(self,'_digital',None)!=digital:self.stop.setText('pi' if digital else '10');self._digital=digital
-        if not self.b.count():self.state.setText('Guardá dos resultados con dominio, unidades y convenciones compatibles.')
+        if not self.b.count():
+            if experimental:
+                needed = ('calibración registrada en ambos' if self.amplitude_reference.currentData()=='calibrated'
+                          else 'las mismas unidades de amplitud')
+                self.state.setText(f'Elegí dos registros con reloj físico, representación compatible y {needed}.')
+            else:
+                self.state.setText('Guardá dos resultados con dominio, unidades y convenciones compatibles.')
+
+    def adjustment(self):
+        from .numeric_input import real_field
+
+        numbers={key:real_field(field,default=1. if key=='gain' else 0.) for key,field in self.corrections.items()}
+        return ExperimentAlignment(**numbers,frequency_reference=self.frequency_reference.currentData(),
+                                   amplitude_reference=self.amplitude_reference.currentData())
 
     def calculate(self):
         try:
@@ -78,8 +134,8 @@ class ComparisonDialog(QDialog):
                 ordered_interval(self.start,self.stop,start,stop)
                 request=ComparisonRequest(ka,kb,start=start,stop=stop,count=count)
             else:
-                alignment='physical' if source['domain']=='discrete' and self.alignment.currentIndex()==1 else 'index'
-                request=ComparisonRequest(ka,kb,alignment=alignment)
+                alignment=self.alignment.currentData() if source['domain']=='discrete' else 'index'
+                request=ComparisonRequest(ka,kb,alignment=alignment,experiment=self.adjustment() if alignment=='experimental' else None)
             snapshot=self.state.snapshot()
             def accept(execution):
                 journal=getattr(self.owner,'_result_journal',None)
@@ -120,13 +176,17 @@ class ComparisonDialog(QDialog):
                     plot_samples(axis,coordinates,curve,discrete=True,label=name+' · peso',phase=polar and axis is axes[1])
                     configure_axis(axis,units=trace['units'],label=trace['label'])
             axes[0].set_title('Pesos de Dirac · no son alturas de muestras',fontsize=9)
-        elif self.trace_mode.currentIndex()==1:
-            trace=self.data['trace'];values=trace['error'];coordinates=trace['coordinates']
-            for axis,curve in zip(axes,(abs(values),np.where(abs(values)>0,np.angle(values),np.nan)) if polar else (values.real,values.imag)):
-                plot_samples(axis,coordinates,curve,discrete=trace['discrete'],label='B−A',phase=polar and axis is axes[1])
+        elif self.trace_mode.currentIndex()==1 or 'experimental_basis' in self.data:
+            trace=self.data['trace'];coordinates=trace['coordinates']
+            difference=self.trace_mode.currentIndex()==1
+            curves=[('B−A',trace['error'])] if difference else [('A',trace['a']),('B alineada',trace['b'])]
+            for label,values in curves:
+                for axis,curve in zip(axes,(abs(values),np.where(abs(values)>0,np.angle(values),np.nan)) if polar else (values.real,values.imag)):
+                    plot_samples(axis,coordinates,curve,discrete=trace['discrete'],label=label,phase=polar and axis is axes[1])
+            for axis in axes:
                 configure_axis(axis,discrete_index=trace['index'],units=trace['units'],label=trace['label'],index_symbol='k' if trace['units'] in ('k','bin k') else 'n')
             if not len(coordinates):axes[0].text(.5,.5,'Sin coordenadas almacenadas comunes',ha='center',transform=axes[0].transAxes)
-            elif not np.isfinite(values).all():axes[0].set_title('Sólo diferencias finitas · consultá el informe para los puntos omitidos',fontsize=9)
+            elif difference and trace['overflow_count']:axes[0].set_title('Sólo diferencias finitas · consultá el informe para los puntos omitidos',fontsize=9)
         elif 'signals' in self.data:
             physical=self.data.get('alignment')=='physical'
             for letter,source in zip(('A','B'),self.data['signals']):
@@ -145,5 +205,8 @@ class ComparisonDialog(QDialog):
         if self.data.get('impulse_trace') is not None and not impulse_view:
             axes[0].set_title('Parte ordinaria · elegí Pesos de Dirac para consultar los impulsos',fontsize=9)
         labels=(('Módulo del peso','Ángulo del peso (rad)') if polar else ('Peso real','Peso imaginario')) if impulse_view else ('Módulo','Fase (rad)') if polar else ('Parte real','Parte imaginaria')
+        if basis:=self.data.get('experimental_basis'):
+            units=basis['amplitude_units']
+            labels=(f'{labels[0]} ({units})',labels[1] if polar else f'{labels[1]} ({units})')
         for axis,label in zip(axes,labels):axis.set_ylabel(label);axis.grid(alpha=.25);axis.legend()
         self.canvas.draw_idle()

@@ -1,6 +1,7 @@
 """Finite experimental nodes for the existing transactional workflow planner."""
 
 from .experimental_dsp import ConversionPlan, OscillatorState, convert_record
+from .experimental_comparison import record_reference
 from .experimental_editing import select_interval
 from .experimental_generation import GeneratorPlan, MAX_RECORD_SAMPLES, generate_signal
 from .experimental_measurements import measure_record, normalize_record
@@ -106,7 +107,8 @@ def plan_step(operation, options, inputs):
         clock, count = plan.context.clock, plan.samples
         data = dict(kind='signal', domain='discrete', origin=clock.anchor_index, units='n', count=count,
                     data_kind='temporal', comparison_traits=(plan.units, None, None, None, None),
-                    physical_clock={'sample_rate_hz': clock.sample_rate_hz, 'time_start_s': clock.anchor_time_s})
+                    physical_clock={'sample_rate_hz': clock.sample_rate_hz, 'time_start_s': clock.anchor_time_s},
+                    experimental_reference=record_reference(plan.context.signal_metadata(clock.anchor_index)))
         return data, 4096+64*count, 0
     source, = inputs
     if not accepts_source(operation, source, 0):
@@ -127,12 +129,20 @@ def plan_step(operation, options, inputs):
         clock, origin, size = _plan_conversion(source, options)
         output.update(origin=origin, count=size, units='n', physical_clock=clock)
         output['comparison_traits'] = (source['comparison_traits'][0] or 'arbitrary', None, None, None, None)
+        reference = dict(source.get('experimental_reference', {}))
+        center = reference.get('center_hz')
+        shift = options['offset_hz'] if options['mode'] == 'ddc' else -options['offset_hz']
+        reference.update(representation='iq', bandwidth_hz=None, calibration_watts_per_unit2=None,
+                         amplitude_units=output['comparison_traits'][0], center_hz=None if center is None else center+shift)
+        output['experimental_reference'] = reference
     else:
         traits = comparison_traits('discrete', 'temporal', {
             'amplitude_units': '1', 'normalization': {'mode': options['mode'], 'target': options['target'],
                 'source_amplitude_units': source['comparison_traits'][0] or 'arbitrary'},
         })
         output['comparison_traits'] = traits
+        output['experimental_reference'] = dict(source.get('experimental_reference', {}), amplitude_units='1',
+                                               calibration_watts_per_unit2=None)
     return output, 4096+64*output['count'], decoded
 
 

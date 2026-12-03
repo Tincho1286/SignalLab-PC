@@ -86,6 +86,9 @@ def _label(name):
 
 
 _EXPERIMENTAL_LABELS = {
+    'experiment': 'Ajustes de B', 'frequency_reference': 'Referencia de frecuencia',
+    'amplitude_reference': 'Referencia de amplitud', 'time_shift_s': 'Sumar al tiempo de B (s)',
+    'clock_ppm': 'Corrección de la tasa de B (ppm)', 'frequency_shift_hz': 'Traslado adicional de B (Hz)',
     'sample_rate_hz': 'Tasa de muestreo (Hz)', 'first_index': 'Primer índice n₀', 'start_s': 'Tiempo de n₀ (s)',
     'representation': 'Representación', 'units': 'Unidad de amplitud',
     'first_sample': 'Desplazamiento inicial (muestras)', 'stop_sample': 'Desplazamiento final excluido',

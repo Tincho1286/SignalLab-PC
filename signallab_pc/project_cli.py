@@ -37,7 +37,10 @@ def _compare(args, context):
     result=run_comparison(project,request,context=context)
     key=store_comparison(project,result,context=context)
     session.save(args.output,project,workspace,checkpoint=context.checkpoint)
-    return {'result_id':key,'request_sha256':result.document['request_sha256'],'metrics':result.document['metrics']}
+    receipt = {'result_id':key,'request_sha256':result.document['request_sha256'],'metrics':result.document['metrics']}
+    if 'experimental_basis' in result.document:
+        receipt['experimental_basis'] = result.document['experimental_basis']
+    return receipt
 
 
 def _workflow(args, context):

@@ -9,7 +9,7 @@ from sys import float_info
 from types import MappingProxyType
 
 from . import __version__, embedded_workflow, experimental_workflow, link_workflow, state_workflow, statistics_workflow
-from .comparison_application import ComparisonRequest, run_comparison, store_comparison
+from .comparison_application import ComparisonRequest, comparison_work_bytes, run_comparison, store_comparison
 from .dft_application import DFTRequest, calculate_dft, store_dft
 from .dsp_application import (FIRDesignRequest, FIRRequest, IDFTRequest, accepts_causal_fir, apply_fir, calculate_idft,
                               design_fir, stage_signal, store_fir_design)
@@ -46,7 +46,7 @@ def _parameters(operation, sources, options):
     if operation in _ADAPTERS:
         return _ADAPTERS[operation].parameters(operation,options)
     if operation=='compare':
-        if not options.keys()<={'alignment','start','stop','count'}:
+        if not options.keys()<={'alignment','start','stop','count','experiment'}:
             raise ValueError('La etapa de comparación contiene parámetros desconocidos.')
         return ComparisonRequest(*sources,**options).settings()
     if operation=='design_fir':
@@ -184,6 +184,11 @@ def _check_step(step, descriptions):
                     numerator_count=taps,denominator_count=1),4096+256*taps
     first=sources[0]
     if step.operation=='compare':
+        if step.options['alignment']=='experimental':
+            from .experimental_comparison import ExperimentAlignment, comparison_coordinates
+            adjustment = ExperimentAlignment.from_document(step.options['experiment'])
+            comparison_coordinates(*sources, adjustment)
+            return {'kind':'calculation'}, 16384
         physical = step.options['alignment'] == 'physical'
         if not compatible_descriptions(*sources) or (physical and first['domain'] != 'discrete'):
             raise ValueError('La comparación requiere registros y ejes compatibles con el modo elegido.')
@@ -263,6 +268,9 @@ def _plan(project, definition, bindings, context):
                             4096+160*(entry['numerator_count']+entry['denominator_count']))
             retained+=storage
             estimate=retained+decoded
+            if step.operation=='compare' and step.options['alignment']=='experimental':
+                estimate+=comparison_work_bytes([descriptions[name] for name in step.sources],
+                                                  step.options['count'], experimental=True)
             context.require(estimate)
         except ValueError as exc:
             raise ValueError(f'Etapa {step.label}. {exc}') from exc
