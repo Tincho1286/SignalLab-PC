@@ -760,6 +760,9 @@ class ToolPage(QWidget):
         if kind=='instrument_scope':
             from .instrument_panel import InstrumentPanel
             self.panel=InstrumentPanel(window);root.addWidget(self.panel);return
+        if kind=='experimental_generate':
+            from .experimental_generator_panel import ExperimentalGeneratorPanel
+            self.panel=ExperimentalGeneratorPanel(window);root.addWidget(self.panel);return
         if kind=='systems' and index==9:
             from .temporal_panel import TemporalPanel
             self.panel=TemporalPanel(window);root.addWidget(self.panel);return

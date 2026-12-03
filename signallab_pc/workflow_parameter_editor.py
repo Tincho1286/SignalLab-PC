@@ -69,7 +69,7 @@ _LABELS = {
     'amplitude_units': 'Unidad de amplitud', 'estimator': 'Estimador', 'trials': 'Ensayos por observación',
     'confidence': 'Nivel de confianza (entre 0 y 1)', 'iid': 'Observaciones independientes',
     'rate': 'Frecuencia de muestreo (Hz)', 'segment': 'Longitud del segmento (muestras)', 'overlap': 'Solape (muestras)',
-    'remove_mean': 'Quitar la media', 'sidedness': 'Lateralidad', 'samples': 'Muestras por réplica',
+    'remove_mean': 'Quitar la media', 'sidedness': 'Lateralidad', 'samples': 'Cantidad de muestras',
     'replicas': 'Réplicas', 'batch': 'Réplicas por bloque', 'metric': 'Estadístico', 'block_length': 'Longitud del bloque',
     'low': 'Extremo inferior', 'high': 'Extremo superior', 'probabilities': 'Probabilidades',
     'successes': 'Éxitos', 'population': 'Tamaño poblacional', 'draws': 'Extracciones', 'shape': 'Forma',
@@ -80,7 +80,24 @@ _LABELS = {
 
 
 def _label(name):
+    if name in _EXPERIMENTAL_LABELS:
+        return _EXPERIMENTAL_LABELS[name]
     return _LABELS.get(name, name.replace('_', ' ').capitalize())
+
+
+_EXPERIMENTAL_LABELS = {
+    'sample_rate_hz': 'Tasa de muestreo (Hz)', 'first_index': 'Primer índice n₀', 'start_s': 'Tiempo de n₀ (s)',
+    'representation': 'Representación', 'units': 'Unidad de amplitud',
+    'first_sample': 'Desplazamiento inicial (muestras)', 'stop_sample': 'Desplazamiento final excluido',
+    'end_frequency_hz': 'Frecuencia final (Hz)', 'exponential_rate_per_s': 'Tasa exponencial (1/s)',
+    'gaussian_center_s': 'Centro de la envolvente (s)', 'gaussian_sigma_s': 'Desvío de la envolvente (s)',
+    'pulse_start': 'Inicio del pulso (muestras)', 'pulse_width': 'Ancho de pulso (muestras)',
+    'pulse_period': 'Período de pulsos (muestras)', 'phase_continuous': 'Conservar fase entre pulsos',
+    'offset_hz': 'Frecuencia a trasladar (Hz)', 'up': 'Factor de expansión L', 'down': 'Factor de diezmado M',
+    'phase': 'Fase del cambio de tasa (índice)', 'output_origin': 'Primer índice de salida',
+    'flush': 'Incluir cola FIR', 'maximum_peaks': 'Máximo de picos', 'zero_component': 'Componente para cruces por cero',
+    'target': 'Objetivo de normalización',
+}
 
 
 def _combo(spec, value):

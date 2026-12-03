@@ -1,0 +1,28 @@
+# Registros experimentales y flujos
+
+En **Ingeniería experimental → Generar registro experimental**, elegí la forma de la señal. El formulario muestra los campos de esa forma. Todos los generadores registran el índice inicial, el tiempo de esa muestra, Fs y la unidad de amplitud. El resultado aparece con el reloj físico en la tabla y el gráfico. Desde **Usar señal en…**, otra herramienta recibe la secuencia discreta con su reloj original.
+
+En **Flujos → Añadir operación → Ingeniería experimental**, elegí cómo preparar un registro. Las etapas usan el esquema de proyecto existente y dejan cada salida bajo sus entradas de origen. Podés combinar estas etapas con DFT, PSD, simulación y otros nodos compatibles.
+
+| Etapa | Parámetros y resultado |
+| --- | --- |
+| Generar registro experimental | La forma puede ser un tono, varios tonos, un chirp, una envolvente, un pulso, una ráfaga, PRBS o MLS. Fs y la cantidad de muestras definen el registro |
+| Seleccionar un intervalo | Los límites son desplazamientos desde la primera muestra. El límite final queda excluido. Se conservan el índice, tiempo, unidades y referencia de RF de cada muestra seleccionada |
+| Convertir frecuencia y tasa | DDC mezcla antes del cambio de tasa y DUC mezcla después. La tasa final es Fs·L/M. El informe de procedencia registra el filtro antialias y la fase de la rejilla |
+| Medir un registro | Calcula medidas del registro finito. El control de picos limita la lista de máximos locales. Los cruces por cero se calculan en la componente elegida |
+| Normalizar un registro | Ajusta pico, energía o potencia media a un objetivo positivo. El resultado es adimensional y conserva el mismo reloj |
+
+## Ejemplo reproducible
+
+El [flujo de ejemplo](examples/experimental-ddc.json) genera un tono complejo de 1.024 Hz con Fs de 8.192 Hz. Toma un intervalo de 112 muestras y mueve el tono a banda base mediante DDC. El diezmado por dos deja 56 muestras a 4.096 Hz. Después calcula la PSD y verifica la potencia de la señal normalizada.
+
+Abrí la definición desde el Constructor de flujos o ejecutala en la consola.
+
+```text
+python -m signallab_pc project workflow --definition docs/engineering/phase_10/examples/experimental-ddc.json --validate-only
+python -m signallab_pc project workflow --definition docs/engineering/phase_10/examples/experimental-ddc.json --output experimento.slproj
+```
+
+La prueba matemática contrasta la DDC con un oscilador analítico y la convolución directa con un FIR sinc con ventana Kaiser. También comprueba el centro de RF de la salida y el cambio exacto de tasa. Python y CLI produjeron cuatro señales idénticas y el mismo informe de medidas tras reabrir el proyecto. La prueba de escritorio contrastó todas las muestras de un chirp con la integral analítica de su frecuencia instantánea.
+
+La validación previa detecta relojes faltantes, frecuencias fuera de Nyquist, intervalos inválidos y presupuestos insuficientes. Los flujos procesan registros finitos. Una recepción física se inicia desde su herramienta. Después podés reutilizar el registro adquirido como entrada reproducible.

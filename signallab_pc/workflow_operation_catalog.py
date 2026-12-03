@@ -26,6 +26,7 @@ COMMS = 'Comunicaciones digitales'
 DSP = 'DSP embebido'
 STATES = 'Espacio de estados y control'
 STATS = 'Estadística y estimación'
+EXPERIMENTAL = 'Ingeniería experimental'
 
 CATALOG = {
     'dft': Operation(FOURIER, 'Transformada discreta de Fourier', ('Secuencia temporal discreta',),
@@ -40,6 +41,16 @@ CATALOG = {
                            'Secuencia filtrada', 'El modo de solapamiento completo exige al menos tantas muestras como coeficientes. El período debe ser compatible con la señal.'),
     'measure': Operation('Señales', 'Medir energía, potencia y RMS', ('Señal temporal',), 'Informe de medidas',
                          'La medición usa el registro y su eje guardado. Conservá las unidades y el período de muestreo de la señal.'),
+    'exp_generate': Operation(EXPERIMENTAL, 'Generar un registro experimental', (), 'Secuencia temporal con reloj',
+                              'Fs fija el paso temporal. La frecuencia de un tono I/Q se expresa respecto del centro.'),
+    'exp_interval': Operation(EXPERIMENTAL, 'Seleccionar un intervalo de muestras', ('Secuencia con Fs',), 'Intervalo en su reloj original',
+                              'Los límites cuentan desplazamientos desde la primera muestra. El valor final queda excluido.'),
+    'exp_convert': Operation(EXPERIMENTAL, 'Convertir frecuencia y tasa (DDC/DUC)', ('Secuencia con Fs',),
+                             'Secuencia convertida', 'DDC mezcla antes de cambiar la tasa y DUC después. La fase selecciona el primer punto de la rejilla intermedia.'),
+    'exp_measure': Operation(EXPERIMENTAL, 'Medir un registro experimental', ('Secuencia temporal discreta',), 'Informe de medidas',
+                             'Calcula energía, potencia media, RMS, factor de cresta, PAPR y picos. La potencia física requiere calibración.'),
+    'exp_normalize': Operation(EXPERIMENTAL, 'Normalizar un registro', ('Secuencia temporal discreta',), 'Secuencia adimensional',
+                               'Elegí un objetivo positivo para pico, energía o potencia. El registro conserva los índices y su reloj.'),
     'rf_match': Operation(RF, 'Diseñar una red de adaptación', (), 'Red RF de dos puertos',
                            'La solución se enumera desde 0. Cuarto de onda requiere una carga resistiva. Cargá la rejilla en Hz, estrictamente creciente.'),
     'rf_cascade': Operation(RF, 'Conectar redes en cascada', ('Red RF de entrada', 'Red RF de salida'),
@@ -107,4 +118,6 @@ GUIDE_ROUTES = {
     'random_iid': ('random', 'generate'), 'stat_fit': ('random', 'statistics'), 'psd': ('fourier', 7),
     'monte_carlo_fir': ('statistical_experiment', 'campaign'),
     'bootstrap_uncertainty': ('statistical_experiment', 'bootstrap'),
+    'exp_generate': ('experimental_generate', 0), 'exp_interval': ('signal_editor', 0),
+    'exp_convert': ('sdr_capture', 0), 'exp_measure': ('basic', 'measures'), 'exp_normalize': ('basic', 'measures'),
 }

@@ -3,6 +3,16 @@
   "category": "Ingeniería experimental",
   "articles": [
     {
+      "key": ["experimental_generate", 0],
+      "blocks": [
+        ["Qué podés hacer", "Generá tonos reales o I/Q, sumas de tonos, chirps, pulsos, ráfagas y secuencias PRBS o MLS. Cada salida tiene un eje discreto y un reloj en segundos."],
+        ["Cómo preparar el generador", "Elegí la forma y completá la tasa Fs y la cantidad de muestras. El primer índice n₀ y su tiempo fijan el origen. La fase de los tonos se carga en radianes y las frecuencias en Hz de banda base."],
+        ["Cómo elegir la forma", "Un chirp cambia su frecuencia instantánea durante el registro. El barrido exponencial requiere frecuencias inicial y final no nulas del mismo signo. En trenes de pulsos y ráfagas, el comienzo y ancho se cuentan desde la primera muestra."],
+        ["Qué queda guardado", "Las muestras conservan Fs, origen, unidades y la configuración del generador. El gráfico usa marcadores en segundos. En «Usar señal en…» se conserva el eje discreto para la DFT y otras herramientas."],
+        ["Qué tener en cuenta", "Los tonos de banda base deben caer entre −Fs/2 inclusive y Fs/2 exclusive. La frecuencia central es una referencia de RF del registro I/Q."]
+      ]
+    },
+    {
       "key": ["sdr_capture", 0],
       "blocks": [
         ["Qué podés hacer", "Recibí una señal I/Q desde un SDR compatible, probá el recorrido con un tono virtual o reproducí una grabación SigMF. Durante la recepción podés abrir la FFT, la PSD, el waterfall o las vistas de las muestras."],
@@ -23,6 +33,17 @@
     }
   ],
   "guides": [
+    {
+      "key": ["experimental_generate", 0],
+      "flow": ["Forma, parámetros y reloj", "Evaluar la señal en la rejilla", "Registro temporal y procedencia"],
+      "parameters": [
+        ["Tasa Fs (Hz)", "Fija el intervalo entre muestras. El gráfico usa t = t₀ + (n − n₀)/Fs."],
+        ["Representación", "Real toma el coseno. I/Q genera la exponencial compleja y conserva el signo de la frecuencia de banda base."],
+        ["Amplitud y fase", "Usá la unidad vertical elegida y un ángulo en radianes."],
+        ["Semilla y orden", "En PRBS y MLS, la semilla inicializa el registro binario. MLS elige los taps para un período de 2ᵐ−1."]
+      ],
+      "reading": "Con Fs de 8000 Hz y un tono I/Q de 1000 Hz, la fase aumenta π/4 rad por muestra. En la DFT, el pico queda a 1000 Hz de banda base."
+    },
     {
       "key": ["sdr_capture", 0],
       "flow": ["Fuente y reloj", "Recibir, medir y grabar", "Registro y visualización"],

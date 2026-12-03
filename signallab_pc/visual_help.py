@@ -181,6 +181,21 @@ def illustrated_diagrams(section):
         text(70,36,830,45,'Banda base · desplazamiento respecto de Fc',blue,18)
         text(70,248,520,41,'Eje de RF · frecuencia absoluta',teal,18)
         text(70,365,820,42,'Fs es la tasa efectiva de muestreo. Fc es la frecuencia central efectiva.',ink,15)
+    elif kind=='experimental_generate':
+        title='Ocho muestras por período'
+        caption='Las marcas azules son las muestras reales del tono. La curva verde indica el coseno que se está muestreando en este ejemplo.'
+        text(60,30,820,44,'Tono de 1 kHz · Fs = 8 kHz',blue,18)
+        line(83,213,900,213,C['muted'])
+        curve([(90+97*i/16,213-90*math.cos(math.tau*i/128)) for i in range(129)],teal)
+        for k in range(9):
+            x=90+97*k
+            level=213-90*math.cos(math.tau*k/8)
+            line(x,213,x,level,blue,3)
+            p.setPen(QColor(blue))
+            p.setBrush(QColor(blue))
+            p.drawEllipse(QRectF(x-4,level-4,8,8))
+            text(x-9,324,56,35,str(k),blue,14)
+        text(60,371,820,39,'Índice relativo a n₀ · cada salto representa 125 μs',ink,15)
     elif kind=='instrument_scope':
         title='De códigos binarios a amplitud y tiempo'
         caption='Azul muestra los códigos enteros transferidos. Verde muestra tres muestras de la traza virtual en segundos y voltios.'

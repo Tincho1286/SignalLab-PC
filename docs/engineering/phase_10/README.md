@@ -10,6 +10,7 @@ Objetivo: **SignalLab Engineering 2.8.0 Preview**. La fase conecta los modelos c
 - [Adaptadores SDR, configuración y dispositivos](SDR_ADAPTERS.md)
 - [Recepción SDR, visor y captura](SDR_ACQUISITION.md)
 - [Instrumentación, transportes VISA y captura SCPI](INSTRUMENTATION.md)
+- [Generación en el escritorio y constructor de flujos](EXPERIMENTAL_WORKFLOWS.md)
 - [Grabación incremental y formatos SigMF e I/Q](SIGMF_STORAGE.md)
 - [Requisitos y plan de calificación](PLAN_AND_VALIDATION.md)
 

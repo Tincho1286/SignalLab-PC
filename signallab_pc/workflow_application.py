@@ -8,7 +8,7 @@ import re
 from sys import float_info
 from types import MappingProxyType
 
-from . import __version__, embedded_workflow, link_workflow, state_workflow, statistics_workflow
+from . import __version__, embedded_workflow, experimental_workflow, link_workflow, state_workflow, statistics_workflow
 from .comparison_application import ComparisonRequest, run_comparison, store_comparison
 from .dft_application import DFTRequest, calculate_dft, store_dft
 from .dsp_application import (FIRDesignRequest, FIRRequest, IDFTRequest, accepts_causal_fir, apply_fir, calculate_idft,
@@ -25,7 +25,7 @@ MAX_STEPS = 24
 MAX_DOCUMENT_BYTES = 128 * 1024
 _WORKFLOW_BASE_BYTES = 4096
 _LABEL = re.compile(r'[a-zA-Z][a-zA-Z0-9_]{0,47}')
-_ADAPTER_MODULES = (link_workflow,embedded_workflow,state_workflow,statistics_workflow)
+_ADAPTER_MODULES = (link_workflow,embedded_workflow,state_workflow,statistics_workflow,experimental_workflow)
 _ADAPTERS = {operation:adapter for adapter in _ADAPTER_MODULES for operation in adapter.ARITIES}
 _ARITY = {'dft':(1,), 'idft':(1,), 'compare':(2,), 'design_fir':(0,), 'apply_fir':(2,), 'measure':(1,),
           **{operation:adapter.ARITIES[operation] for operation,adapter in _ADAPTERS.items()}}

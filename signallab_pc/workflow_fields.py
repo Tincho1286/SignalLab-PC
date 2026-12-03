@@ -151,6 +151,24 @@ _FIT = Choice({name: _FAMILIES.labels[name] for name in FIT_FAMILIES}, 'normal')
 _FIR = dict(taps=63, f1_rad=pi / 4, window=_WINDOW, beta=8.6, sample_period_s=Optional(.001))
 _PSD = dict(rate=Optional(32.), segment=256, beta=0., remove_mean=False,
             sidedness=Choice({'one-sided': 'Unilateral', 'two-sided': 'Bilateral'}, 'two-sided'))
+_GENERATOR_MODE = choice('tone', tone='Tono', exponential='Exponencial', multitone='Multitono',
+                         chirp_linear='Chirp lineal', chirp_exponential='Chirp exponencial',
+                         chirp_quadratic='Chirp cuadrático', gaussian='Pulso gaussiano',
+                         pulse_train='Tren de pulsos', burst='Ráfaga', prbs='PRBS', mls='MLS')
+_SAMPLE_GRID = dict(sample_rate_hz=8000., samples=1024, first_index=0, start_s=0.,
+                    representation=choice('iq', iq='I/Q', real='Real'),
+                    amplitude=1., units='arbitrary', center_hz=Optional(433e6))
+_CARRIER = dict(frequency_hz=1000., phase_rad=0.)
+_GENERATOR_SHAPE = dict(
+    tone=_CARRIER, exponential={**_CARRIER, 'exponential_rate_per_s': -1.},
+    multitone=dict(tones=Sequence(_CARRIER | {'amplitude': 1.}, (dict(frequency_hz=1000., phase_rad=0., amplitude=1.),))),
+    **{kind: _CARRIER | {'end_frequency_hz': 2000.} for kind in ('chirp_linear', 'chirp_exponential', 'chirp_quadratic')},
+    gaussian=_CARRIER | dict(gaussian_center_s=.064, gaussian_sigma_s=.01),
+    pulse_train=_CARRIER | dict(pulse_start=0, pulse_width=8, pulse_period=16, phase_continuous=True),
+    burst=_CARRIER | dict(pulse_start=0, pulse_width=32, phase_continuous=True),
+    prbs=dict(order=7, seed=1, taps=Sequence(1)),
+    mls=dict(order=7, seed=1),
+)
 
 FIELDS = {
     'dft': dict(length=Optional(1024), centered=True, phase_reference=Choice(DFT_REFERENCES, 'sample_indices')),
@@ -164,6 +182,14 @@ FIELDS = {
     'apply_fir': dict(mode=choice('same', same='Longitud de entrada', full='Convolución completa',
                                  valid='Solo solapamiento completo')),
     'measure': {},
+    'exp_generate': Variant('kind', _GENERATOR_MODE, {
+        kind: {**_SAMPLE_GRID, **shape} for kind, shape in _GENERATOR_SHAPE.items()
+    }),
+    'exp_interval': dict(first_sample=0, stop_sample=Optional(1024)),
+    'exp_convert': dict(mode=choice('ddc', ddc='DDC · Mezclar y cambiar tasa', duc='DUC · Cambiar tasa y mezclar'),
+                        offset_hz=0., up=1, down=2, phase=0, phase_rad=0., output_origin=0, flush=False),
+    'exp_measure': dict(maximum_peaks=20, zero_component=Optional(choice('real', real='Real', imag='Imaginaria'))),
+    'exp_normalize': dict(mode=choice('peak', peak='Pico', energy='Energía', power='Potencia media'), target=1.),
     'rf_match': dict(design=dict(method=choice('quarter_wave', quarter_wave='Cuarto de onda', l='Red L', stub='Stub'),
                                  frequency_hz=100e6, source_ohm=50., load_ohm_pairs=_PAIR,
                                  frequencies_hz=Sequence(100e6, (99998000., 100e6, 100002000.)),

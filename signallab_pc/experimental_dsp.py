@@ -186,6 +186,18 @@ class ConversionPlan:
         object.__setattr__(self, 'phase_rad', _finite(self.phase_rad, 'Fase inicial'))
         object.__setattr__(self, 'output_origin', _index(self.output_origin, 'Origen de la salida'))
 
+    def output_count(self, count, *, flush=False):
+        if type(count) is not int or count < 1 or type(flush) is not bool:
+            raise ValueError('La conversión necesita un registro finito y un modo de vaciado explícito.')
+        rate = self.rate_plan
+        last = (count-1)*rate.up + (len(rate.taps)-1 if flush else min(rate.up-1, len(rate.taps)-1))
+        output = (last-rate.phase)//rate.down+1
+        if output < 1:
+            raise ValueError('No hay muestras de salida para la fase y el intervalo elegidos.')
+        if output > MAX_RECORD_SAMPLES:
+            raise ResourceLimitError('La conversión excede la capacidad de un registro finito.')
+        return output
+
 
 @dataclass(frozen=True, slots=True)
 class ConversionState:
@@ -288,12 +300,7 @@ def convert_record(source, plan: ConversionPlan, *, block_size=8192, flush=False
         raise ValueError('Se requieren un plan, una cantidad entera de muestras por bloque y el modo de vaciado.')
     count = len(source.values)
     rate = plan.rate_plan
-    last = (count-1)*rate.up + (len(rate.taps)-1 if flush else min(rate.up-1, len(rate.taps)-1))
-    output_count = (last-rate.phase)//rate.down+1
-    if output_count < 1:
-        raise ValueError('No hay muestras de salida para la fase y el intervalo elegidos.')
-    if output_count > MAX_RECORD_SAMPLES:
-        raise ResourceLimitError('La conversión excede la capacidad de un registro finito.')
+    output_count = plan.output_count(count, flush=flush)
     per_sample = (len(rate.taps)+rate.up-1)//rate.up
     per_block = min(MAX_OUTPUT, MAX_PRODUCTS//per_sample)
     block_size = min(MAX_BLOCK, block_size, max(1, (per_block-1)*rate.down//rate.up))

@@ -2,6 +2,24 @@
   "version": 1,
   "guides": [
     {
+      "route": ["experimental_generate", 0],
+      "id": "generar-registro",
+      "title": "Generar una señal con reloj físico",
+      "summary": "Definí la forma, Fs y la referencia temporal de una señal de prueba.",
+      "diagram": "Ocho muestras por período",
+      "blocks": [
+        ["Tono y reloj", "Con n₀ como primer índice, el incremento por muestra es 2π·f/Fs. La amplitud A y la fase inicial definen la parte real y la componente en cuadratura."],
+        ["Ejemplo", "Usá un tono real de 1 kHz con Fs de 8 kHz y fase cero. El primer período ocupa n₀ a n₀+7. Al pasar a I/Q, la parte imaginaria aporta el seno en cuadratura."],
+        ["Procedimiento", "Elegí la forma, completá los parámetros que aparecen y pulsá Generar señal. Podés pasar el registro a Fourier, a un análisis temporal o al constructor de flujos."],
+        ["Límite del modelo", "La cantidad de muestras limita el registro disponible. Una secuencia repetitiva puede contener una fracción del período o varios períodos, según el intervalo elegido."]
+      ],
+      "references": [],
+      "fields": {
+        "parameters": "Elegí la forma en el selector superior. Los campos inferiores se adaptan a la forma elegida."
+      },
+      "field_labels": {"parameters": "Forma y reloj"}
+    },
+    {
       "route": ["sdr_capture", 0],
       "id": "recepcion-sdr",
       "title": "Recibir y grabar una señal",

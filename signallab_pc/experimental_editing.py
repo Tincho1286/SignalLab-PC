@@ -36,6 +36,29 @@ def _synthetic_grid(block):
     return replace(block.context, clock=clock, index_basis='sample_clock')
 
 
+def select_interval(source, start, stop=None, *, execution=None):
+    """Cut out observed samples using offsets and retain their original clock."""
+    count = len(source.values)
+    stop = count if stop is None else stop
+    if type(start) is not int or type(stop) is not int or not 0 <= start < stop <= count:
+        raise ValueError('El intervalo [inicio, fin) debe estar dentro del registro.')
+    _count_ok(stop-start)
+    first = SampleBlock.from_signal(source, start=start, stop=start+1)
+    ctx = execution or ExecutionContext()
+    with ctx.reserve((stop-start)*32):
+        result = _output(source.values[start:stop], source, first.context, first.first_index,
+                         'experimental_interval', {'start': start, 'stop': stop},
+                         lost_before=first.lost_before, discontinuity=first.discontinuity)
+        ctx.checkpoint()
+    # A selection changes the interval, while any sample-wise normalization
+    # already applied to those samples remains part of their measurement basis.
+    result.units = source.units
+    result.metadata.pop('core_provenance', None)
+    if 'normalization' in source.metadata:
+        result.metadata['normalization'] = source.metadata['normalization']
+    return result
+
+
 def concatenate_records(records, *, placement='contiguous', execution=None):
     """Join records on an explicit grid, with stricter default than reindexing."""
     if not isinstance(records, (tuple, list)) or not 1 <= len(records) <= 1024:
