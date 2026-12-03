@@ -41,11 +41,10 @@ def _operate(args, execution):
         result = normalize_record(source, args.mode, target=args.target, execution=execution)
         label = 'Normalizar registro experimental'
     elif args.operation == 'stft-reconstruct':
-        from .experimental_time_frequency import reconstruct_stft, spectrogram
-        surface = spectrogram(source, length=args.length, overlap=args.overlap, nfft=args.nfft,
-                              window=args.window, boundary=args.boundary, frequency_unit='rad',
-                              scale='amplitude', execution=execution)
-        result = reconstruct_stft(surface, execution=execution)
+        from .experimental_time_frequency import analyze_stft, synthesize_stft
+        transform = analyze_stft(source, args.length, args.overlap, args.nfft, args.window, args.beta,
+                                 boundary=args.boundary, execution=execution)
+        result = synthesize_stft(transform, execution=execution)
         label = 'Reconstrucción por STFT'
     elif args.operation == 'convert':
         from .experimental_dsp import ConversionPlan, convert_record
@@ -226,6 +225,7 @@ def main(argv=None):
     stft.add_argument('--overlap', type=int, required=True)
     stft.add_argument('--nfft', type=int, required=True)
     stft.add_argument('--window', choices=('boxcar', 'hann', 'hamming', 'blackman', 'bartlett', 'kaiser'), default='hann')
+    stft.add_argument('--beta', type=float, default=5., help='Parámetro de forma de la ventana Kaiser.')
     stft.add_argument('--boundary', choices=('tail', 'centered'), default='centered')
     add_session_arguments(stft)
     stft.set_defaults(execute=_operate)

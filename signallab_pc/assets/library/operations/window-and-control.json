@@ -36,7 +36,15 @@
         ],
         [
           "Leer el espectrograma",
-          "Usá el selector Ventana temporal o pulsá sobre el mapa para elegir un tramo. En Ventana seleccionada podés inspeccionar sus muestras, su ponderación o su espectro. La escala en segundos y rad/s requiere un reloj conocido."
+          "Usá el selector Ventana temporal o pulsá sobre el mapa para elegir un tramo. En Ventana seleccionada podés inspeccionar sus muestras, su ponderación o su espectro. Para una secuencia con Fs podés usar segundos y expresar la frecuencia en Hz o rad/s."
+        ],
+        [
+          "Elegir qué mide el color",
+          "Amplitud sirve para comparar tonos. Potencia por bin indica el aporte de cada intervalo del espectro. Densidad divide esa potencia por la separación entre bins. La vista unilateral combina las frecuencias positiva y negativa de una señal real."
+        ],
+        [
+          "Verificar la reconstrucción",
+          "En el informe, NOLA indica si la suma de ventanas al cuadrado es distinta de cero en el solapamiento. COLA indica si la suma sin elevar al cuadrado es constante. La inversa ponderada comprueba también la cobertura de la primera y última muestra."
         ]
       ],
       "references": []

@@ -8,6 +8,10 @@ El intervalo de la ventana controla el soporte temporal. Su forma y longitud det
 
 La reconstrucción usa los coeficientes complejos bilaterales y la misma ventana. Divide el resultado de solapamiento y suma por `Σ w²` en cada muestra. Se informan COLA y NOLA como propiedades del salto y la ventana. La síntesis verifica además la cobertura finita de los bordes y conserva índices, unidades y reloj original. [Documentación SciPy de `check_NOLA`](https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.check_NOLA.html)
 
+En **Fourier → STFT y espectrograma**, el gráfico usa los mismos coeficientes y la misma conversión de unidades que la API. Para muestras reales podés plegar las frecuencias conjugadas con la vista unilateral. El cursor lee la celda con su nivel original, incluso si queda por debajo del rango visible. El informe indica NOLA, COLA, separación de bins y ancho de ruido equivalente en las unidades elegidas. La inspección y el CSV conservan los complejos bilaterales para poder reconstruir el registro.
+
+En Windows offscreen se contrastó una columna unilateral con una DFT por suma directa de un tono de 8 Hz. La densidad en el pico fue 0,5 V²/Hz y la suma de potencias por bin fue 2 V². La inversa mantuvo las muestras y su unidad de amplitud al cambiar la presentación del mapa. Se ejecutaron 44 pruebas dirigidas de STFT, biblioteca y mediciones espectrales.
+
 ## CWT, escalograma y análisis multirresolución
 
 - `analyze_cwt` admite Morlet real, sombrero mexicano y Morlet compleja `cmor1.5-1.0`. Recibe un vector de escalas crecientes, produce coeficientes complejos por escala y traslación y entrega frecuencia equivalente `f_c/(s·Δt)`. La frecuencia equivalente debe caer dentro de Nyquist. El ancho de la wavelet y los bordes afectan la interpretación de crestas y transitorios. La banda cerca del borde afectada por la extensión en cero se informa como `ceil(s·radio_del_soporte_numérico)` muestras por lado.
@@ -36,7 +40,7 @@ python -m signallab_pc experiment wavelet-denoise --session chirp.slproj --recor
 
 El NPZ contiene `time`, `scales`, `frequencies`, `coefficients` (escala × tiempo), `edge_samples` y `metadata` (texto JSON con unidades, normalización, revisión del formato y hash de la entrada). La salida se escribe en un archivo temporal y se sustituye al completar el cálculo. Puede leerse con `numpy.load(ruta, allow_pickle=False)`.
 
-La evidencia inicial en Windows incluyó 32 casos experimentales y alcanzó 90/94 líneas y 32/36 ramas en el motor tiempo–frecuencia, y 183/189 líneas y 54/60 ramas en el motor wavelet. Después de integrar wavelets se ejecutaron en Windows 20 comprobaciones dirigidas de los motores, los flujos y el escritorio Qt offscreen. Se verificaron la cresta de un tono de 128 Hz, la lectura de celdas, el reloj y las unidades, el promedio Haar por pares, la exportación sin Qt y la conservación del archivo ante un presupuesto insuficiente. El catálogo de ayuda y el editor de flujos también pasaron sus comprobaciones. Quedan pendientes la integración de las nuevas escalas STFT en escritorio y la calificación acumulativa en ambas plataformas.
+La evidencia inicial en Windows incluyó 32 casos experimentales y alcanzó 90/94 líneas y 32/36 ramas en el motor tiempo–frecuencia, y 183/189 líneas y 54/60 ramas en el motor wavelet. Después de integrar wavelets se ejecutaron en Windows 20 comprobaciones dirigidas de los motores, los flujos y el escritorio Qt offscreen. Se verificaron la cresta de un tono de 128 Hz, la lectura de celdas, el reloj y las unidades, el promedio Haar por pares, la exportación sin Qt y la conservación del archivo ante un presupuesto insuficiente. El catálogo de ayuda y el editor de flujos también pasaron sus comprobaciones. La calificación acumulativa de ambos motores queda para la matriz del candidato.
 
 ## Dependencia y trazabilidad
 

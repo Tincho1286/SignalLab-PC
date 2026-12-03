@@ -1,15 +1,24 @@
 """Time-frequency results: figure controls, frame records and reversible synthesis."""
 import csv,json
+from math import tau
 import numpy as np
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QWidget,QVBoxLayout,QFormLayout,QComboBox,QLineEdit,QSpinBox,QPushButton,QLabel,QTabWidget,QMessageBox,QFileDialog
 from matplotlib.figure import Figure
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg,NavigationToolbar2QT
 from .report_view import ReportView,report_panel
-from .result_summary import Summary,Section
+from .result_summary import Summary,Section,number
 from .atomic_file import atomic_text_file
 from .numeric_input import real_field
 from . import stft_tools as math
+from .experimental_time_frequency import stft_view_data, synthesize_stft, window_constraints
+
+
+_SCALES = (
+    ('Nivel relativo (dB)', 'relative_db'), ('Amplitud lineal', 'amplitude'),
+    ('Densidad de potencia', 'density'), ('Densidad de potencia (dB)', 'density_db'),
+    ('Potencia por bin', 'power'), ('Potencia por bin (dB)', 'power_db'),
+)
 
 
 class StftExplorer(QWidget):
@@ -25,11 +34,13 @@ class StftExplorer(QWidget):
         page=QWidget();plot=QVBoxLayout(page);self.tabs.addTab(page,'Espectrograma')
         controls=QWidget();form=QFormLayout(controls);form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapLongRows)
         self.scale=QComboBox()
-        for name,key in [('Nivel relativo (dB)','relative_db'),('Amplitud lineal','amplitude'),('Densidad bilateral','density'),('Densidad bilateral (dB)','density_db')]:self.scale.addItem(name,key)
-        self.clock=QComboBox();self.clock.addItems(['Índices y rad/muestra','Segundos y rad/s'])
+        for name,key in _SCALES:self.scale.addItem(name,key)
+        self.sides=QComboBox();self.sides.addItem('Bilateral centrado','centered');self.sides.addItem('Unilateral','one-sided')
+        self.clock=QComboBox();self.clock.addItems(['Índices y rad/muestra','Segundos y rad/s','Segundos y Hz'])
         self.range=QLineEdit('100');self.range.setMaximumWidth(160);self.range.setAccessibleName('Rango visible en dB')
         self.phase=QComboBox();self.phase.addItems(['Origen del registro','Inicio local del tramo'])
-        form.addRow('Escala del mapa',self.scale);form.addRow('Ejes',self.clock);form.addRow('Rango visible (dB)',self.range);form.addRow('Fase del espectro exportado',self.phase)
+        form.addRow('Escala del mapa',self.scale);form.addRow('Frecuencias del mapa',self.sides)
+        form.addRow('Ejes',self.clock);form.addRow('Rango visible (dB)',self.range);form.addRow('Fase del espectro exportado',self.phase)
         self.figure=Figure();self.canvas=FigureCanvasQTAgg(self.figure);self.toolbar=NavigationToolbar2QT(self.canvas,self)
         self.canvas._signallab_plot_controls=controls;plot.addWidget(controls);plot.addWidget(self.toolbar);plot.addWidget(self.canvas,1)
         self.canvas._signallab_explicit_plot=True
@@ -44,7 +55,7 @@ class StftExplorer(QWidget):
         self.report=ReportView();self.tabs.addTab(report_panel(self.report),'Informe');self.tabs.currentChanged.connect(lambda index:self.frame_controls.setVisible(index in (0,1)))
         self.export=QPushButton('Exportar STFT completa (CSV)…');self.export.clicked.connect(self.export_matrix);layout.addWidget(self.export)
         self.export.setProperty('resultExport',True)
-        for combo in (self.scale,self.clock):combo.currentIndexChanged.connect(self.redraw)
+        for combo in (self.scale,self.clock,self.sides):combo.currentIndexChanged.connect(self.redraw)
         self.phase.currentIndexChanged.connect(self.show_frame);self.frame.valueChanged.connect(self.show_frame);self.part.currentIndexChanged.connect(self.show_frame);self.range.editingFinished.connect(self.redraw)
 
     def set_data(self,data,parents):
@@ -54,36 +65,73 @@ class StftExplorer(QWidget):
         self.frame_view.clear_result()
         self.frame.blockSignals(True);self.frame.setMaximum(m['frames']);self.frame.setValue(1);self.frame.blockSignals(False)
         self.clock.blockSignals(True);continuous=m['input_domain']=='continuous';self.clock.setCurrentIndex(1 if continuous else 0)
-        self.clock.setEnabled(not continuous and 'sample_rate_hz' in m['input_clock']);self.clock.blockSignals(False)
-        self.clock.setToolTip('El reloj registrado permite convertir los ejes.' if self.clock.isEnabled() or continuous else 'Sin Fs registrada, se utilizan índices y rad/muestra.')
+        self.clock.model().item(0).setEnabled(not continuous)
+        self.clock.setEnabled(continuous or 'sample_rate_hz' in m['input_clock']);self.clock.blockSignals(False)
+        self.clock.setToolTip('El reloj registrado permite convertir los ejes.' if self.clock.isEnabled() else 'Sin Fs registrada, se utilizan índices y rad/muestra.')
+        real = not np.any(data['source'].values.imag != 0)
+        self.sides.blockSignals(True)
+        if not real:self.sides.setCurrentIndex(0)
+        self.sides.setEnabled(real);self.sides.blockSignals(False)
+        self.sides.setToolTip('La vista unilateral combina los pares conjugados.' if real else 'Las señales complejas requieren el eje bilateral.')
         self.inverse_view.clear_result();self.inverse_note.setText('Calculá la inversa para recuperar el registro.')
+        self.redraw()
+
+    def window_report(self, view=None):
+        m=self.data['metadata']
+        nola,cola=window_constraints(self.data) if view is None else (view['nola'],view['cola'])
+        rows = [('NOLA · solapamiento no nulo','Sí' if nola else 'No'),
+                ('COLA · suma constante de ventanas','Sí' if cola else 'No')]
+        if view is not None:
+            units=view['frequency_units']
+            rows.extend([(f'Separación de bins ({units})',number(view['bin_spacing'])),
+                         (f'Ancho de ruido equivalente ({units})',number(view['equivalent_noise_bandwidth']))])
         self.report.set_readable(Summary('STFT y espectrograma',[Section('Ventanas calculadas',rows=[
             ('Ventana periódica',m['window']),('Longitud (muestras)',m['window_length']),
             ('Solapamiento (muestras)',m['overlap']),('Salto (muestras)',m['hop']),
             ('Puntos por FFT',m['nfft']),('Cantidad de ventanas',m['frames']),
             ('Ceros iniciales',m['left_padding']),('Ceros en la última ventana',m['last_frame_zeros']),
+        ]),Section('Resolución y síntesis',rows=rows,paragraphs=[
+            'La separación entre bins depende de NFFT. El ancho de ruido equivalente depende de la ventana.',
+            'La reconstrucción ponderada requiere cobertura en todas las muestras. Se comprueban los extremos del registro al invertir.',
         ])]))
-        self.redraw()
 
     @property
-    def physical(self):return self.clock.currentIndex()==1
+    def physical(self):return self.clock.currentIndex()!=0
+
+    @property
+    def hz(self):return self.clock.currentIndex()==2
 
     def redraw(self,*_):
         if self.data is None:return
         try:
-            frequency,centers,unit,time_unit,_=math.axes(self.data,self.physical)
-            logarithmic=self.scale.currentData() in ('relative_db','density_db');self.range.setEnabled(logarithmic)
-            values,label,limits=math.map_values(self.data,self.scale.currentData(),self.physical,real_field(self.range,minimum=0,strict=True) if logarithmic else 100)
+            mode=self.scale.currentData()
+            logarithmic=mode.endswith('_db');self.range.setEnabled(logarithmic)
+            span=real_field(self.range,minimum=0,strict=True) if logarithmic else None
+            result=stft_view_data(self.data,sides=self.sides.currentData(),scale=mode,
+                                  frequency_unit='hz' if self.hz else 'rad',physical=self.physical)
+            frequency,centers=result.frequencies,result.coordinates
+            unit,time_unit=result.metadata['frequency_units'],result.metadata['time_units']
+            label=f"Densidad ({result.metadata['amplitude_units']}² / {unit})" if mode.startswith('density') else self.scale.currentText()
+            top=float(result.magnitude.max())
+            if logarithmic:
+                top=top if np.isfinite(top) else 0.
+                values=np.maximum(result.magnitude,top-span);limits=(top-span,top)
+                if mode.startswith('density'):label+= ' · dB respecto de 1 unidad de densidad'
+            else:
+                values=result.magnitude;limits=(0,top if top>0 else 1)
             m=self.data['metadata'];spacing=m['input_step'] if m['input_domain']=='continuous' or not self.physical else 1/float(m['input_clock']['sample_rate_hz'])
             half=m['hop']*spacing/2;df=frequency[1]-frequency[0]
             self.figure.clear();self.figure.set_layout_engine('constrained');self.axis=self.figure.add_subplot(111)
-            image=self.axis.imshow(values,extent=(centers[0]-half,centers[-1]+half,frequency[0]-df/2,frequency[-1]+df/2),origin='lower',aspect='auto',interpolation='nearest',cmap='viridis',**(dict(vmin=limits[0],vmax=limits[1]) if limits else {}))
+            image=self.axis.imshow(values,extent=(centers[0]-half,centers[-1]+half,frequency[0]-df/2,frequency[-1]+df/2),origin='lower',aspect='auto',interpolation='nearest',cmap='viridis',vmin=limits[0],vmax=limits[1])
             image._signallab_cell_centers=(centers,frequency)
+            image._signallab_scientific_grid=result.magnitude
             self.axis._signallab_owns_click=True
-            self.axis.set_xlabel('Centro de ventana ('+time_unit+')');self.axis.set_ylabel('ω ('+unit+')');self.axis.set_title('STFT · '+self.scale.currentText());self.figure.colorbar(image,ax=self.axis,label=label)
+            self.axis.set_xlabel('Centro de ventana ('+time_unit+')');self.axis.set_ylabel(('f' if self.hz else 'ω')+' ('+unit+')');self.axis.set_title('STFT · '+self.scale.currentText());self.figure.colorbar(image,ax=self.axis,label=label)
             self.selection=None;self._centers=centers;self._spacing=spacing;self.canvas.draw_idle()
+            self.window_report(result.metadata)
         except Exception as exc:
             self.figure.clear();self.axis=None;self.selection=None;self.canvas._signallab_has_plot_result=False
+            self.window_report()
             axis=self.figure.add_subplot(111);axis.set_axis_off();axis.text(.04,.5,'Vista no disponible.\n'+str(exc),transform=axis.transAxes,wrap=True);self.canvas.draw_idle()
             QMessageBox.warning(self,'Vista del espectrograma',str(exc))
         self.show_frame(notify=False)
@@ -99,7 +147,15 @@ class StftExplorer(QWidget):
         try:
             index=self.frame.value()-1;part=self.part.currentIndex();phase='global' if self.phase.currentIndex()==0 else 'local'
             value=math.spectrum(self.data,index,physical=self.physical,phase=phase) if part==0 else math.density_spectrum(self.data,index,self.physical) if part==4 else math.frame_signals(self.data,index)[part-1]
-            key=(index,part,self.physical,phase)
+            if self.hz and part in (0,4):
+                with np.errstate(over='ignore'):
+                    values=value.values*tau if part==4 else value.values
+                if not np.isfinite(values).all():raise ValueError('La densidad por Hz excede el rango numérico.')
+                metadata=dict(value.metadata,frequency_units='Hz')
+                if part==4:metadata['normalization']='|FFT(x*w)|² / (Fs*sum(w²))'
+                value=value.copy_with(values=values,origin=value.origin/tau,step=value.step/tau,units='Hz',
+                                      metadata=metadata)
+            key=(index,part,self.clock.currentIndex(),phase)
             if key not in self.saved:self.saved[key]=self.owner.publish(value,operation='Inspección STFT · '+value.name,parents=self.parents)
             self.frame_view.show_result(value);self.frame_view.result_ids=[self.saved[key]]
             if getattr(self,'axis',None) is not None:
@@ -119,7 +175,7 @@ class StftExplorer(QWidget):
             peak=max(np.max(abs(data['source'].values.real)),np.max(abs(data['source'].values.imag)))
             error=float(np.max(abs(result.values/peak-data['source'].values/peak))) if peak else float(np.max(abs(result.values)))
             self.inverse_note.setText(f'Registro reconstruido: {len(result.values)} muestras. Error máximo respecto al registro de entrada, dividido por su amplitud máxima de componente: {error:.6g}. Cobertura mínima: {result.metadata["coverage_min"]:.6g}.')
-        self.owner._run_operation('Reconstruyendo registro desde STFT…',lambda:math.synthesize(data),accept)
+        self.owner._run_operation('Reconstruyendo registro desde STFT…',lambda:synthesize_stft(data),accept)
 
     def export_matrix(self):
         if self.data is None:return
@@ -127,8 +183,9 @@ class StftExplorer(QWidget):
         if not path:return
         try:
             data=self.data;m=data['metadata'];phase='global' if self.phase.currentIndex()==0 else 'local';frequency,centers,unit,time_unit,_=math.axes(data,self.physical)
+            if self.hz:frequency=frequency/tau;unit='Hz'
             with atomic_text_file(path,newline='') as stream:
-                stream.write('# '+json.dumps(dict(m,export_phase=phase,export_frequency_units=unit,export_time_units=time_unit),ensure_ascii=False)+'\n');writer=csv.writer(stream);writer.writerow(['ventana','centro','frecuencia_angular','real','imaginaria'])
+                stream.write('# '+json.dumps(dict(m,export_phase=phase,export_frequency_units=unit,export_time_units=time_unit),ensure_ascii=False)+'\n');writer=csv.writer(stream);writer.writerow(['ventana','centro','frecuencia_hz' if self.hz else 'frecuencia_angular','real','imaginaria'])
                 for index,center in enumerate(centers):
                     spectrum=math.spectrum(data,index,physical=self.physical,phase=phase)
                     for omega,value in zip(frequency,spectrum.values):writer.writerow([index+1,float(center),float(omega),float(value.real),float(value.imag)])

@@ -61,8 +61,8 @@ def block_convolution(source,kernel,length,method):
 
 
 def time_frequency(source,length,overlap,nfft,window,beta=5,*,boundary='tail'):
-    from .stft_tools import analyze
-    return analyze(source,length,overlap,nfft,window,beta,boundary=boundary)
+    from .experimental_time_frequency import analyze_stft
+    return analyze_stft(source,length,overlap,nfft,window,beta,boundary=boundary)
 
 
 def spectrum_slice(result,index):
