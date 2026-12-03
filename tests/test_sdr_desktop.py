@@ -31,6 +31,35 @@ class SdrDesktopTests(DesktopSessionFixture):
         self.assertIsNone(self.panel._job)
         self.assertEqual(self.errors, [])
 
+    def test_loopback_dialog_defaults_to_virtual_and_rejects_physical_confirmation(self):
+        from PySide6.QtWidgets import QMessageBox
+        from signallab_pc.experimental_generation import GeneratorPlan,generate_signal
+        from signallab_pc.sdr_burst_dialog import SdrBurstDialog
+        from signallab_pc.sdr_device import DeviceDescriptor
+        source=generate_signal(GeneratorPlan('tone',48000.,16,center_hz=433e6,frequency_hz=6000.,amplitude=.5))
+        key=self.host.project.add(source,operation='Test')
+        dialog=SdrBurstDialog(self.host,DeviceDescriptor('soapy','stand-in','Stand-in','plutosdr'))
+        try:
+            dialog.set_source(key,source)
+            self.assertIsNone(dialog.mode.currentData())
+            dialog.mode.setCurrentIndex(1);dialog.gain.setText('0')
+            with patch.object(QMessageBox,'question',return_value=QMessageBox.StandardButton.No) as confirm:
+                dialog.confirm()
+            confirm.assert_called_once()
+            self.assertIsNone(dialog.draft)
+            dialog.mode.setCurrentIndex(0)
+            dialog.confirm()
+            self.assertIsNotNone(dialog.draft)
+            self.panel.start_burst(dialog.draft)
+            self.wait_for_completion()
+            self.assertEqual(self.panel.segments.count(),1)
+            record=self.host.project.get(self.panel.segments.currentData())
+            np.testing.assert_array_equal(record.values,source.values)
+            self.assertIn('Comprobante',self.panel.report.toPlainText())
+            self.assertTrue(self.panel.tx_button.isEnabled())
+        finally:
+            dialog.deleteLater()
+
     def test_virtual_record_and_figure_from_the_standard_results_header(self):
         from signallab_pc.grid_probe import grid_trace
         from signallab_pc.plot_actions import PlotLauncher

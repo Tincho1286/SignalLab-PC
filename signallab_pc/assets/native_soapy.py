@@ -1,7 +1,8 @@
-"""Explicit native SoapySDR RX operations for the external driver host."""
+"""Explicit SoapySDR RX and one-shot TX operations in the driver host."""
 
 from importlib import import_module
 import math
+from time import monotonic
 
 if __package__:
     from .driver_wire import DriverError
@@ -15,6 +16,10 @@ QUERIES=(*RANGE_LISTS,'getGainRange','listSampleRates','listBandwidths','listAnt
          'hasGainMode','getSampleRate','getFrequency','getBandwidth','getGainMode','getGain','getAntenna')
 SETTERS=('setSampleRate','setFrequency','setBandwidth','setGainMode','setGain','setAntenna')
 MAX_SAMPLES=262144
+
+_TX_FIELDS={'center_hz','sample_rate_hz','bandwidth_hz','gain_db','agc','antenna','channel','format','buffer_samples'}
+_TX_SETTINGS={'setSampleRate':'sample_rate_hz','setFrequency':'center_hz','setBandwidth':'bandwidth_hz',
+              'setGainMode':'agc','setGain':'gain_db','setAntenna':'antenna'}
 
 
 def validate_driver(driver):
@@ -56,6 +61,8 @@ class NativeSoapy:
         self.stream=None
         self.active=False
         self.buffer=None
+        self.direction=None
+        self.tx=None
 
     @property
     def api(self):
@@ -63,11 +70,13 @@ class NativeSoapy:
         return self._api
 
     def dispatch(self,operation,args,binary):
-        if binary:
+        if binary and operation!='soapy_tx_write':
             raise DriverError('protocol','RX no admite muestras de entrada en el canal de control.')
         if operation=='soapy_info' and not args:
+            end_burst=getattr(self.api,'SOAPY_SDR_END_BURST',None)
             return {'constants':{key:int(getattr(self.api,key)) for key in CONSTANTS},
-                    'version':str(self.api.getLibVersion())[:128]},b''
+                    'version':str(self.api.getLibVersion())[:128],
+                    'end_burst':int(end_burst) if end_burst is not None else None},b''
         if operation=='soapy_discover' and args.keys()=={'driver'}:
             driver=args['driver'];validate_driver(driver)
             found=self.api.Device.enumerate({} if driver is None else {'driver':driver})
@@ -84,11 +93,61 @@ class NativeSoapy:
             self.close()
             return None,b''
         if self.device is None:raise DriverError('disconnected','El dispositivo SDR está cerrado.')
+        if operation=='soapy_tx_arm' and args.keys()=={'configuration','samples','maximum_seconds','confirmed'}:
+            self.arm_tx(args)
+            return None,b''
+        if operation=='soapy_tx_write' and args.keys()=={'samples','flags','timeout_us'}:
+            return self.write_tx(args,binary),b''
+        if operation=='soapy_tx_disarm' and not args:
+            try:
+                if self.direction=='tx':self._close_stream()
+            finally:
+                self.tx=None
+            return None,b''
         if operation=='soapy_call' and args.keys()=={'method','arguments'} and isinstance(args['arguments'],list):
             return self.method(args['method'],args['arguments']),b''
         if operation=='soapy_read' and args.keys()=={'samples','timeout_us'}:
             return self.read(args['samples'],args['timeout_us'])
         raise DriverError('protocol','Operación SDR no admitida por el perfil RX.')
+
+    def arm_tx(self,args):
+        configuration=args['configuration'];count=args['samples'];maximum=args['maximum_seconds']
+        if args['confirmed'] is not True or self.stream is not None or self.tx is not None:
+            raise DriverError('confirmation','TX requiere una autorización nueva y un dispositivo detenido.')
+        if not isinstance(configuration,dict) or set(configuration)!=_TX_FIELDS:
+            raise ValueError('La configuración TX debe ser explícita.')
+        def finite(value):return type(value) in (int,float) and math.isfinite(value)
+        channel=configuration['channel'];rate=configuration['sample_rate_hz'];gain=configuration['gain_db']
+        bandwidth=configuration['bandwidth_hz'];antenna=configuration['antenna'];buffer=configuration['buffer_samples']
+        if (type(channel) is not int or not 0<=channel<256 or configuration['format']!='CF32'
+                or type(buffer) is not int or not 1<=buffer<=MAX_SAMPLES
+                or configuration['agc'] is not False or not finite(gain)
+                or not finite(rate) or rate<=0 or not finite(configuration['center_hz'])
+                or bandwidth is not None and (not finite(bandwidth) or bandwidth<=0)
+                or antenna is not None and (not isinstance(antenna,str) or not antenna or len(antenna)>2048)
+                or type(count) is not int or not 1<=count<=1_000_000
+                or not finite(maximum) or not 0<maximum<=1 or count/rate>maximum):
+            raise DriverError('configuration','TX requiere ganancia manual, valores finitos y una sola ráfaga de hasta 1 s y 1.000.000 de muestras.')
+        if (getattr(self.api,'SOAPY_SDR_END_BURST',None) is None
+                or channel>=self.device.getNumChannels(self.api.SOAPY_SDR_TX)):
+            raise DriverError('configuration','El controlador no anuncia el canal TX solicitado.')
+        self.tx={'configuration':dict(configuration),'samples':count,'sent':0,'maximum':maximum,
+                 'setup_used':False,'started':None,'ended':False}
+
+    def _verify_effective_tx(self):
+        settings=self.tx['configuration'];device=self.device;direction=self.api.SOAPY_SDR_TX;channel=settings['channel']
+        if device.getSampleRate(direction,channel)!=settings['sample_rate_hz'] or device.getFrequency(direction,channel)!=settings['center_hz']:
+            raise DriverError('configuration','La frecuencia o tasa efectiva TX difiere de la autorizada.')
+        agc=device.hasGainMode(direction,channel) and device.getGainMode(direction,channel)
+        gain=float(device.getGain(direction,channel))
+        if agc or not math.isfinite(gain) or gain>settings['gain_db']:
+            raise DriverError('configuration','La ganancia efectiva excede la autorizada o el equipo mantiene AGC.')
+        if settings['bandwidth_hz'] is not None:
+            bandwidth=float(device.getBandwidth(direction,channel))
+            if not math.isfinite(bandwidth) or not 0<bandwidth<=settings['bandwidth_hz']:
+                raise DriverError('configuration','El ancho de banda efectivo excede el autorizado.')
+        if settings['antenna'] is not None and device.getAntenna(direction,channel)!=settings['antenna']:
+            raise DriverError('configuration','La selección efectiva de antena difiere de la autorizada.')
 
     def method(self,method,args):
         device,api=self.device,self.api
@@ -101,8 +160,14 @@ class NativeSoapy:
             if direction not in (api.SOAPY_SDR_RX,api.SOAPY_SDR_TX) or type(channel) is not int or not 0<=channel<256:
                 raise ValueError('Canal SDR inválido.')
             if method in SETTERS:
-                if direction!=api.SOAPY_SDR_RX or self.stream is not None:
-                    raise DriverError('query_denied','El perfil RX sólo permite ajustar la recepción detenida.')
+                if self.stream is not None:
+                    raise DriverError('query_denied','Detené el flujo antes de configurar el dispositivo.')
+                if direction==api.SOAPY_SDR_TX:
+                    settings=self.tx['configuration'] if self.tx is not None and not self.tx['setup_used'] else None
+                    if settings is None or channel!=settings['channel'] or args[2]!=settings[_TX_SETTINGS[method]] or args[2] is None:
+                        raise DriverError('query_denied','El ajuste TX no pertenece a la autorización vigente.')
+                elif self.tx is not None:
+                    raise DriverError('query_denied','Finalizá la autorización TX antes de ajustar RX.')
                 value=args[2]
                 if method=='setGainMode':
                     if type(value) is not bool:raise ValueError('Modo AGC inválido.')
@@ -121,26 +186,43 @@ class NativeSoapy:
             return float(result)
         if method=='setupStream' and len(args)==3:
             direction,fmt,channels=args
-            if (direction!=api.SOAPY_SDR_RX or fmt!='CF32' or not isinstance(channels,list) or len(channels)!=1
-                    or type(channels[0]) is not int or self.stream is not None):
-                raise DriverError('query_denied','Sólo se admite un canal RX en formato CF32.')
+            if (fmt!='CF32' or not isinstance(channels,list) or len(channels)!=1 or type(channels[0]) is not int
+                    or not 0<=channels[0]<256 or self.stream is not None):
+                raise DriverError('query_denied','Sólo se admite un canal CF32 y un flujo detenido.')
+            if direction==api.SOAPY_SDR_TX:
+                if self.tx is None or self.tx['setup_used'] or channels!=[self.tx['configuration']['channel']]:
+                    raise DriverError('query_denied','El flujo TX requiere una autorización de una sola ráfaga.')
+                self.tx['setup_used']=True
+                token='tx'
+            elif direction==api.SOAPY_SDR_RX and self.tx is None:
+                token='rx'
+            else:
+                raise DriverError('query_denied','Finalizá el modo activo antes de abrir otro flujo.')
             self.stream=device.setupStream(direction,fmt,channels)
-            return 'rx'
-        if method in ('getStreamMTU','activateStream','deactivateStream','closeStream') and args==['rx'] and self.stream is not None:
+            self.direction=token
+            return token
+        if method in ('getStreamMTU','activateStream','deactivateStream','closeStream') and args==[self.direction] and self.stream is not None:
             if method=='getStreamMTU':return int(device.getStreamMTU(self.stream))
             if method=='activateStream':
-                code=int(device.activateStream(self.stream));self.active=code==0
+                if self.direction=='tx':
+                    if self.tx is None or self.tx['started'] is not None:
+                        raise DriverError('query_denied','La autorización TX ya fue usada.')
+                    self._verify_effective_tx()
+                    self.tx['started']=monotonic()
+                self.active=True
+                code=int(device.activateStream(self.stream))
                 return code
             if method=='deactivateStream':
-                code=int(device.deactivateStream(self.stream));self.active=False
+                code=int(device.deactivateStream(self.stream))
+                if code==0:self.active=False
                 return code
-            device.closeStream(self.stream);self.stream=None;self.active=False;self.buffer=None
+            device.closeStream(self.stream);self.stream=None;self.active=False;self.buffer=None;self.direction=None
             return None
         raise DriverError('query_denied','Método fuera del perfil de recepción SDR.')
 
     def read(self,samples,timeout_us):
         if (type(samples) is not int or not 1<=samples<=MAX_SAMPLES or type(timeout_us) is not int
-                or not 1<=timeout_us<=5_000_000 or self.stream is None or not self.active):
+                or not 1<=timeout_us<=5_000_000 or self.stream is None or not self.active or self.direction!='rx'):
             raise ValueError('Lectura SDR inválida o flujo no activado.')
         import numpy as np
         if self.buffer is None or len(self.buffer)!=samples:
@@ -151,13 +233,46 @@ class NativeSoapy:
         payload=self.buffer[:count].astype('<c8',copy=False).tobytes() if count>0 else b''
         return {'ret':count,'flags':int(result.flags),'timeNs':int(result.timeNs) if result.timeNs is not None else None},payload
 
-    def close(self):
+    def write_tx(self,args,binary):
+        if self.direction!='tx' or not self.active or self.tx is None or self.tx['started'] is None or self.tx['ended']:
+            raise DriverError('query_denied','No hay una ráfaga TX autorizada y activa.')
+        tx=self.tx;count=args['samples'];flags=args['flags'];timeout=args['timeout_us']
+        left=tx['samples']-tx['sent'];last=left==1
+        if (type(count) is not int or not 1<=count<=min(MAX_SAMPLES,tx['configuration']['buffer_samples'],left)
+                or len(binary)!=count*8 or type(flags) is not int
+                or flags!=(self.api.SOAPY_SDR_END_BURST if last else 0) or not last and count==left
+                or type(timeout) is not int or not 1<=timeout<=100_000):
+            raise DriverError('query_denied','La escritura excede el alcance de la ráfaga autorizada.')
+        remaining=tx['maximum']-(monotonic()-tx['started'])
+        if remaining<=0:
+            raise DriverError('timeout','Venció el plazo de la ráfaga TX.')
+        import numpy as np
+        values=np.frombuffer(binary,dtype='<c8').astype(np.complex64,copy=True)
+        if not np.isfinite(values).all() or max(np.abs(values.real).max(),np.abs(values.imag).max())>1.:
+            raise DriverError('configuration','TX requiere componentes I y Q finitas dentro de [−1,1].')
+        result=self.device.writeStream(self.stream,[values],count,flags=flags,timeoutUs=max(1,min(timeout,int(remaining*1e6))))
+        accepted=int(result.ret)
+        if accepted>count:raise DriverError('response','El controlador informó más muestras TX que las solicitadas.')
+        if accepted>0:
+            tx['sent']+=accepted
+            tx['ended']=tx['sent']==tx['samples']
+        return {'ret':accepted}
+
+    def _close_stream(self):
         device,stream=self.device,self.stream
         active=self.active
-        self.device=self.stream=self.buffer=None
+        self.stream=self.buffer=self.direction=None
         self.active=False
         if stream is not None:
             try:
-                if active:device.deactivateStream(stream)
+                if active:
+                    code=int(device.deactivateStream(stream))
+                    if code!=0:raise DriverError('stream',f'El controlador rechazó detener el flujo ({code}).')
             finally:
                 device.closeStream(stream)
+
+    def close(self):
+        try:
+            self._close_stream()
+        finally:
+            self.device=self.tx=None

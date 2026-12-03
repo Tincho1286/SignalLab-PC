@@ -1,5 +1,6 @@
 """Optional SoapySDR receive adapter for RTL-SDR, PlutoSDR, UHD and other drivers."""
 
+from contextlib import contextmanager
 from dataclasses import asdict, dataclass, replace
 from importlib import import_module
 from threading import Event
@@ -294,7 +295,7 @@ class SoapySdr:
             self._telemetry = replace(self.telemetry, state='idle')
 
     def close(self):
-        if self.telemetry.state == 'transmitting':
+        if self.telemetry.state in ('preparing_tx','transmitting'):
             self.stop_tx()
             raise SdrError('busy', 'Se solicitó detener TX. Esperá el cierre de la ráfaga antes de desconectar.')
         try:
@@ -308,38 +309,61 @@ class SoapySdr:
         """Request that the owner of a running burst stop after its current driver call."""
         self._tx_stop.set()
 
-    def transmit_burst(self, request, source, *, confirmed=False, maximum_seconds=.25, execution=None):
+    @contextmanager
+    def _tx_session(self, request, count, maximum, ctx):
+        yield
+
+    def transmit_burst(self, request, source, *, confirmed=False, maximum_seconds=.25, execution=None, stop=None):
         """Run a single user-confirmed TX burst. The RX lifecycle cannot call this method."""
         if confirmed is not True:
             raise SdrError('confirmation', 'Confirmá la transmisión de una sola ráfaga en un entorno autorizado.')
         if not isinstance(request, SdrConfiguration) or self.telemetry.state != 'idle' or not self.capabilities.tx:
             raise SdrError('configuration', 'El equipo debe estar detenido y anunciar un canal TX.')
+        if request.agc or request.gain_db is None or getattr(self._api,'SOAPY_SDR_END_BURST',None) is None:
+            raise SdrError('configuration','TX requiere ganancia manual explícita y finalización de ráfaga.')
         maximum = _finite(maximum_seconds, 'Duración máxima de la ráfaga', positive=True)
         count = len(source.values) if isinstance(source, Signal) else 0
         if maximum > 1 or not 1 <= count <= 1_000_000:
             raise SdrError('configuration', 'La ráfaga admite hasta 1 segundo y 1.000.000 de muestras.')
         first = SampleBlock.from_signal(source, stop=1)
+        if first.context.amplitude_units not in ('arbitrary','1','normalized','FS'):
+            raise SdrError('configuration','Para TX físico, usá muestras I/Q adimensionales normalizadas.')
         if first.context.clock.sample_rate_hz != request.sample_rate_hz:
             raise SdrError('configuration', 'La tasa del registro debe coincidir con la tasa TX solicitada.')
         if count/request.sample_rate_hz > maximum:
             raise SdrError('configuration', 'La duración del registro supera la duración autorizada.')
         if first.context.center_hz is not None and first.context.center_hz != request.center_hz:
             raise SdrError('configuration', 'El centro RF registrado difiere de la frecuencia TX solicitada.')
+        self._tx_stop = Event() if stop is None else stop
         ctx = execution or ExecutionContext()
         with ctx.reserve(count*48):
-            if max(np.abs(source.values.real).max(), np.abs(source.values.imag).max()) > 1.0:
+            if not np.isfinite(source.values).all() or max(np.abs(source.values.real).max(), np.abs(source.values.imag).max()) > 1.0:
                 raise SdrError('configuration', 'Las componentes I y Q deben estar en [−1, 1] antes de TX.')
             values = np.array(source.values, dtype=np.complex64)
+            if self._tx_stop.is_set():
+                raise OperationCancelled('Ráfaga detenida antes de configurar TX.')
+            admit_configuration(request,self.capabilities.tx)
+            self._telemetry=replace(self.telemetry,state='preparing_tx')
             try:
-                config = self._apply_settings(request, self._api.SOAPY_SDR_TX, self.capabilities.tx)
-            except SdrError:
-                raise
-            except Exception as error:
-                raise _error('No se pudo configurar TX', error) from error
-            if config.effective.sample_rate_hz != request.sample_rate_hz or config.effective.center_hz != request.center_hz:
-                raise SdrError('configuration', 'La tasa o la frecuencia TX leídas del equipo difieren de las autorizadas.')
-            ctx.checkpoint()
-            delivered = self._write_burst(config, values, maximum, ctx)
+                with self._tx_session(request,count,maximum,ctx):
+                    try:
+                        config = self._apply_settings(request, self._api.SOAPY_SDR_TX, self.capabilities.tx)
+                    except (SdrError,OperationCancelled):
+                        raise
+                    except Exception as error:
+                        raise _error('No se pudo configurar TX', error) from error
+                    effective=config.effective
+                    if effective.sample_rate_hz != request.sample_rate_hz or effective.center_hz != request.center_hz:
+                        raise SdrError('configuration', 'La tasa o la frecuencia TX leídas del equipo difieren de las autorizadas.')
+                    if (effective.agc or effective.gain_db is None or effective.gain_db>request.gain_db
+                            or request.bandwidth_hz is not None and (effective.bandwidth_hz is None or effective.bandwidth_hz>request.bandwidth_hz)
+                            or request.antenna is not None and effective.antenna!=request.antenna):
+                        raise SdrError('configuration','La ganancia, ancho de banda o antena efectiva TX excede la autorización.')
+                    ctx.checkpoint()
+                    delivered = self._write_burst(config, values, maximum, ctx)
+            finally:
+                if self.telemetry.state=='preparing_tx':
+                    self._telemetry=replace(self.telemetry,state='idle')
         return TransmittedBurst(config, delivered)
 
     def _write_burst(self, config, values, maximum, ctx):
@@ -349,9 +373,9 @@ class SoapySdr:
         activated = False
         sent = 0
         failure = None
-        self._tx_stop.clear()
-        self._telemetry = replace(self.telemetry, state='transmitting')
         try:
+            if self._tx_stop.is_set():
+                return 0
             stream = device.setupStream(api.SOAPY_SDR_TX, settings.format, [settings.channel])
             mtu = int(device.getStreamMTU(stream))
             block_size = min(mtu, settings.buffer_samples) if mtu > 0 else settings.buffer_samples
@@ -363,6 +387,7 @@ class SoapySdr:
             code = device.activateStream(stream)
             if code != 0:
                 raise SdrError('stream', f'El driver rechazó la activación TX ({code}).')
+            self._telemetry=replace(self.telemetry,state='transmitting')
             while sent < len(values) and not self._tx_stop.is_set():
                 ctx.checkpoint()
                 remaining = maximum - (monotonic()-started)

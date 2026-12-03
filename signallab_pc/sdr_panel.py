@@ -45,6 +45,7 @@ class SdrPanel(QWidget):
         self._archive_path = None
         self._last_path = None
         self._reference_id = None
+        self._tx_device = None
         inputs = QWidget()
         self.form = QFormLayout(inputs)
         self.form.setProperty('stackFields', True)
@@ -109,6 +110,9 @@ class SdrPanel(QWidget):
         self.calculate_button.setObjectName('primary')
         self.calculate_button.clicked.connect(self.calculate)
         self.form.addRow(self.calculate_button)
+        self.tx_button=QPushButton('Ráfaga TX / loopback…')
+        self.tx_button.clicked.connect(self.open_burst)
+        self.form.addRow(self.tx_button)
 
         output = QWidget()
         results = QVBoxLayout(output)
@@ -296,6 +300,7 @@ class SdrPanel(QWidget):
         self.status.setText('Preparando RX…')
         self.stop_button.setEnabled(True)
         self.calculate_button.setEnabled(False)
+        self.tx_button.setEnabled(False)
         self.tabs.setCurrentIndex(0)
         self.workspace.show_results()
 
@@ -324,13 +329,72 @@ class SdrPanel(QWidget):
         self._job = self.window._workers[-1] if self.window._workers else None
         self.timer.start(max(16, round(1000/fps)))
 
+    def open_burst(self):
+        if self._job is not None or self.window._workers:return
+        from .sdr_burst_dialog import SdrBurstDialog
+        descriptor=self.devices.currentData() if self.source_mode.currentData()=='hardware' else None
+        dialog=SdrBurstDialog(self.window,descriptor)
+        try:
+            if dialog.exec() and dialog.draft is not None:self.start_burst(dialog.draft)
+        finally:
+            dialog.deleteLater()
+
+    def start_burst(self,draft):
+        if self._job is not None or self.window._workers:return
+        from .sdr_transmission import transmit_record
+        from .execution import ExecutionContext
+        self._stop=Event();stop=self._stop
+        self._mailbox=None
+        device=VirtualSdr() if draft.descriptor is None else IsolatedSoapySdr(draft.descriptor,python=configured_driver_python())
+        self._tx_device=device
+        label='Loopback digital' if device.descriptor.virtual else 'TX FÍSICO AUTORIZADO'
+        self.status.setText(label+' · preparando ráfaga…')
+        self.calculate_button.setEnabled(False);self.tx_button.setEnabled(False)
+        self.stop_button.setText('Detener ráfaga');self.stop_button.setEnabled(True)
+        self.workspace.show_results()
+
+        def run():
+            try:
+                return transmit_record(device,draft.source,draft.request,confirmed=True,
+                                       maximum_seconds=draft.maximum_seconds,stop=stop,execution=ExecutionContext())
+            except SdrError as error:
+                raise ValueError(str(error)) from error
+        self.window._run_operation(label+' · ráfaga en curso…',run,lambda result:self.accept_burst(result,draft.source_id))
+        self._job=self.window._workers[-1] if self.window._workers else None
+        self.timer.start(50)
+
+    def accept_burst(self,result,source_id):
+        self.pull_frame(success=True)
+        receipt=result.receipt
+        key=self.window.publish(receipt,title='Comprobante SDR de ráfaga',operation='Ráfaga SDR',parents=[source_id])
+        if result.loopback is not None:
+            record=self.window.publish(result.loopback,operation='RX de loopback digital',parents=[source_id,key])
+            self.segments.addItem(result.loopback.name,record)
+            self.segments.setCurrentIndex(self.segments.count()-1)
+        journal=getattr(self.window,'_result_journal',None)
+        if journal is not None:journal.reported(result,outputs_registered=True)
+        settings=receipt['configuration']['effective']
+        label='Loopback digital' if receipt['mode']=='digital_loopback' else 'Ráfaga TX física'
+        self.report.set_readable(Summary(label,[Section('Comprobante de la ráfaga',rows=[
+            ('Modo',label),('Estado','Completada' if receipt['finish']=='completed' else 'Detenida'),
+            ('Muestras solicitadas',receipt['requested_samples']),('Muestras aceptadas',receipt['accepted_samples']),
+            ('Frecuencia central (Hz)',settings['center_hz']),('Fs (Hz)',settings['sample_rate_hz']),
+            ('Ganancia efectiva (dB)',settings['gain_db']),('Duración límite (s)',receipt['maximum_seconds'])
+        ],paragraphs=['En TX físico el conteo es el informado por el controlador. La medición de RF requiere una verificación física.'])]))
+        self.status.setText(f"{label} finalizada · {receipt['accepted_samples']:,} muestras aceptadas")
+        self.tabs.setCurrentIndex(1)
+
     def stop(self):
         if self._stop is not None:
             self._stop.set()
             self.stop_button.setEnabled(False)
-            self.status.setText('Guardando las muestras recibidas…')
+            self.status.setText('Deteniendo la ráfaga…' if self._tx_device is not None else 'Guardando las muestras recibidas…')
 
     def pull_frame(self, *, success=False):
+        tx=self._tx_device
+        if tx is not None and tx.telemetry.state=='transmitting' and self._stop is not None and not self._stop.is_set():
+            self.status.setText(('Loopback digital activo' if tx.descriptor.virtual else 'TX FÍSICO ACTIVO')+
+                                f' · {tx.telemetry.transmitted_samples:,} muestras aceptadas')
         frame = self._mailbox.take() if self._mailbox is not None else None
         if frame is not None:
             self.sdr_view.update_frame(frame)
@@ -344,10 +408,13 @@ class SdrPanel(QWidget):
             self.timer.stop()
             self._job = None
             self._stop = None
+            self._tx_device=None
             self.calculate_button.setEnabled(True)
+            self.tx_button.setEnabled(True)
             self.stop_button.setEnabled(False)
+            self.stop_button.setText('Detener y guardar')
             if not success:
-                self.status.setText('Recepción interrumpida. Consultá el estado del cálculo.')
+                self.status.setText('Ráfaga interrumpida. Consultá el estado del cálculo.' if tx is not None else 'Recepción interrumpida. Consultá el estado del cálculo.')
 
     def accept(self, result, path):
         self.pull_frame(success=True)
@@ -392,7 +459,7 @@ class SdrPanel(QWidget):
 
     def show_record(self, *_):
         key = self.segments.currentData()
-        if key and self._result is not None:
+        if key:
             self.record.show_result(self.window.project.get(key))
             self.record.result_ids = [key]
 

@@ -26,9 +26,12 @@ La captura disparada con pretrigger queda pendiente de un contrato de origen y l
 
 ## Recorrido reproducible
 
+**Ráfaga TX / loopback…** permite elegir una señal temporal del proyecto, probar un loopback digital y recuperar el registro recibido. Para TX físico se exige ganancia manual, centro explícito, Fs coincidente, amplitudes I/Q normalizadas, selección de canal y confirmación individual. La ráfaga tiene hasta 1.000.000 de muestras y un segundo nominal; el control de detención interviene entre llamadas del controlador y el proceso limita las llamadas bloqueadas. El indicador distingue loopback digital de TX físico. La herramienta genera un comprobante; solo en modo virtual genera además un registro RX de loopback. No se califica hardware físico mediante este recorrido.
+
 ```text
 python -m signallab_pc experiment capture --rate 8192 --center-hz 433e6 --samples 65573 --output recepcion.sigmf
 python -m signallab_pc experiment capture --replay recepcion.sigmf --samples 257 --output recuperada.slproj
+python -m signallab_pc experiment transmit-burst --session recuperada.slproj --record ID_DEL_REGISTRO --confirm-transmission --output loopback.slproj
 python -m unittest discover -s tests -p "test_sdr_*.py" -v
 ```
 

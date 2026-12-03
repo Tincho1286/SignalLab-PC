@@ -75,13 +75,13 @@ class DriverClient:
                 response.set_exception(error)
                 return
 
-    def call(self, operation, arguments=None, *, payload=b'', timeout_ms=3000):
+    def call(self, operation, arguments=None, *, payload=b'', timeout_ms=3000, cleanup=False):
         if type(timeout_ms) is not int or not 1 <= timeout_ms <= 30000:
             raise ValueError('El plazo de una llamada al controlador admite entre 1 y 30.000 ms.')
         if not self.lock.acquire(blocking=False):
             raise DriverError('busy','Ya hay una llamada al controlador en curso.')
         try:
-            self.execution.checkpoint()
+            if not cleanup:self.execution.checkpoint()
             if self.closed or self.process.poll() is not None:
                 raise DriverError('disconnected','El proceso de controladores terminó.')
             self.sequence+=1
@@ -91,7 +91,7 @@ class DriverClient:
             deadline=monotonic()+timeout_ms/1000
             try:
                 while True:
-                    self.execution.checkpoint()
+                    if not cleanup:self.execution.checkpoint()
                     remaining=deadline-monotonic()
                     if remaining<=0:
                         raise DriverError('timeout','Venció el plazo del controlador aislado. Se cerró su proceso.')
@@ -100,7 +100,7 @@ class DriverClient:
                         break
                     except FutureTimeout:
                         continue
-                self.execution.checkpoint()
+                if not cleanup:self.execution.checkpoint()
                 if (reply.get('version')!=VERSION or reply.get('sequence')!=self.sequence
                         or type(reply.get('ok')) is not bool):
                     raise DriverError('protocol','Respuesta del controlador incompatible.')
@@ -121,7 +121,7 @@ class DriverClient:
         if self.closed:
             return
         try:
-            self.call('shutdown', timeout_ms=1000)
+            self.call('shutdown',timeout_ms=1000,cleanup=True)
         except Exception:
             pass
         finally:

@@ -245,6 +245,42 @@ def _capture_instrument(args, execution):
             'data_sha256': result.data_sha256}
 
 
+def _transmit(args, execution):
+    from .experimental_signal import SampleBlock
+    from .sdr_device import SdrConfiguration,SdrError
+    from .sdr_isolation import IsolatedSoapySdr,discover_isolated_soapy
+    from .sdr_virtual import VirtualSdr
+    from .sdr_transmission import transmit_record,validate_burst
+    if args.confirm_transmission is not True:
+        raise ValueError('La ráfaga requiere --confirm-transmission para cada ejecución.')
+    project,workspace,source=load_input(args,execution)
+    clock=SampleBlock.from_signal(source,stop=1).context
+    physical=args.device is not None
+    if physical and (args.center_hz is None or args.gain is None):
+        raise ValueError('Para TX físico indicá explícitamente --center-hz y --gain.')
+    center=args.center_hz if args.center_hz is not None else clock.center_hz or 0.
+    request=SdrConfiguration(center,clock.clock.sample_rate_hz,bandwidth_hz=args.bandwidth,
+                             gain_db=args.gain if physical else 0.,antenna=args.antenna if physical else None,
+                             channel=args.channel if physical else 0,buffer_samples=args.buffer_samples)
+    validate_burst(source,request,args.maximum_seconds,physical=physical)
+    try:
+        if physical:
+            descriptor=next((item for item in discover_isolated_soapy(args.driver,python=args.driver_python,execution=execution)
+                             if item.identity==args.device),None)
+            if descriptor is None:raise ValueError('El dispositivo TX ya no aparece en el inventario.')
+            device=IsolatedSoapySdr(descriptor,python=args.driver_python,execution=execution)
+        else:
+            device=VirtualSdr()
+        result=transmit_record(device,source,request,confirmed=True,maximum_seconds=args.maximum_seconds,execution=execution)
+    except SdrError as error:
+        raise ValueError(str(error)) from error
+    parent=args.record or project.add(source,operation='Registro de ráfaga TX')
+    key=project.add(result.receipt,title='Comprobante SDR de ráfaga',operation='Ráfaga SDR',parents=[parent])
+    received=project.add(result.loopback,operation='RX de loopback digital',parents=[parent,key]) if result.loopback is not None else None
+    session.save(args.output,project,workspace,checkpoint=execution.checkpoint)
+    return {'result_id':key,'loopback_id':received,**result.receipt}
+
+
 def _instrument_devices(args, execution):
     from .instrument_virtual import VirtualInstrument
 
@@ -372,6 +408,20 @@ def main(argv=None):
     capture.add_argument('--data-bytes', type=int, default=64*1024**3)
     add_output_arguments(capture)
     capture.set_defaults(execute=_capture)
+    burst=commands.add_parser('transmit-burst',help='Ejecutá una sola ráfaga confirmada; por defecto, loopback digital.')
+    burst.add_argument('--confirm-transmission',action='store_true',help='Autoriza una única ráfaga con estos parámetros.')
+    burst.add_argument('--device',help='Identificador físico detectado; requiere autorización explícita de TX.')
+    burst.add_argument('--driver')
+    burst.add_argument('--driver-python',help='Ruta absoluta al entorno con SoapySDR.')
+    burst.add_argument('--center-hz',type=float)
+    burst.add_argument('--gain',type=float,help='Ganancia manual TX en dB, obligatoria para equipo físico.')
+    burst.add_argument('--bandwidth',type=float)
+    burst.add_argument('--channel',type=int,default=0)
+    burst.add_argument('--antenna')
+    burst.add_argument('--buffer-samples',type=int,default=8192)
+    burst.add_argument('--maximum-seconds',type=float,default=.25)
+    add_session_arguments(burst)
+    burst.set_defaults(execute=_transmit)
     instrument = commands.add_parser('instrument-capture', help='Guardá una traza del osciloscopio virtual o un equipo VISA explícito.')
     instrument.add_argument('--visa-resource', help='Recurso completo de un Tektronix MDO3000 conectado.')
     instrument.add_argument('--backend', choices=('ivi', 'py'), default='ivi')

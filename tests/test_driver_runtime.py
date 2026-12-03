@@ -190,3 +190,74 @@ serve(sys.stdin.buffer,sys.stdout.buffer,NativeHost(soapy_api=api))
             self.assertLess(monotonic()-timing[0],3.)
             self.assertEqual(len(clients),1)
             self.assertIsNotNone(clients[0].process.poll())
+
+    def test_one_shot_tx_has_independent_authorization_and_closes_native_stream(self):
+        import json
+        from dataclasses import replace
+        from signallab_pc.experimental_generation import GeneratorPlan,generate_signal
+        from signallab_pc.sdr_device import DeviceDescriptor,SdrConfiguration,SdrError
+        from signallab_pc.sdr_isolation import IsolatedSoapySdr
+        from signallab_pc.sdr_transmission import transmit_record
+
+        with TemporaryDirectory() as folder:
+            root=Path(folder); log=root/'calls.jsonl'
+            script=self.script(root,f'''
+import json
+from pathlib import Path
+from types import SimpleNamespace
+from signallab_pc.assets.driver_host import NativeHost,serve
+from test_sdr_adapters import _FakeSoapyDevice
+class Device(_FakeSoapyDevice):
+    def record(self,data):
+        with Path({str(log)!r}).open('a') as out:out.write(json.dumps(data)+'\\n')
+    def getNumChannels(self,direction):return 1
+    def setSampleRate(self,direction,channel,value):self.rate=value
+    def setFrequency(self,direction,channel,value):self.center=value
+    def setupStream(self,direction,fmt,channels):
+        self.record(['setup',direction]);return super().setupStream(direction,fmt,channels)
+    def activateStream(self,stream):
+        self.record(['activate']);return super().activateStream(stream)
+    def writeStream(self,stream,buffers,count,flags,timeoutUs):
+        accepted=1 if count>1 else count
+        self.record(['write',flags,[[float(x.real),float(x.imag)] for x in buffers[0][:accepted]]])
+        return SimpleNamespace(ret=accepted)
+    def deactivateStream(self,stream):
+        self.record(['deactivate']);return super().deactivateStream(stream)
+    def closeStream(self,stream):
+        self.record(['close']);return super().closeStream(stream)
+api=SimpleNamespace(Device=Device,SOAPY_SDR_RX=1,SOAPY_SDR_TX=0,SOAPY_SDR_TIMEOUT=-1,
+                    SOAPY_SDR_OVERFLOW=-4,SOAPY_SDR_HAS_TIME=4,SOAPY_SDR_END_BURST=2,
+                    getLibVersion=lambda:'fake-0.8')
+serve(sys.stdin.buffer,sys.stdout.buffer,NativeHost(soapy_api=api))
+''')
+            factory=partial(DriverClient,sys.executable,script=script)
+            descriptor=DeviceDescriptor('soapy','test-tx','Stand-in TX','plutosdr',(('driver','plutosdr'),))
+            source=generate_signal(GeneratorPlan('tone',2e6,8,frequency_hz=2e5,center_hz=433e6,amplitude=.5))
+            config=SdrConfiguration(433e6,2e6,gain_db=6.,buffer_samples=3)
+            with patch('signallab_pc.sdr_isolation.DriverClient',side_effect=lambda *_,**options:factory(**options)):
+                device=IsolatedSoapySdr(descriptor)
+                with self.assertRaises(SdrError):
+                    transmit_record(device,source,config)
+                self.assertIsNone(device.client)
+                with self.assertRaises(ValueError):
+                    transmit_record(device,source,replace(config,gain_db=None),confirmed=True)
+                self.assertIsNone(device.client)
+                stopped=Event();stopped.set()
+                with self.assertRaises(OperationCancelled):
+                    transmit_record(device,source,config,confirmed=True,stop=stopped)
+                self.assertIsNone(device.client)
+                device.open()
+                with self.assertRaises(DriverError):
+                    device.client.call('soapy_call',{'method':'setGain','arguments':[0,0,6.]})
+                result=device.transmit_burst(config,source,confirmed=True,maximum_seconds=1.)
+                self.assertEqual(result.accepted_samples,8)
+                with self.assertRaises(DriverError):
+                    device.client.call('soapy_call',{'method':'setupStream','arguments':[0,'CF32',[0]]})
+                device.close()
+            calls=[json.loads(line) for line in log.read_text().splitlines()]
+            self.assertEqual(calls[:2],[['setup',0],['activate']])
+            writes=calls[2:-2]
+            self.assertEqual([item[1] for item in writes],[0]*7+[2])
+            values=[complex(*item[2][0]) for item in writes]
+            np.testing.assert_allclose(values,source.values,atol=1e-7)
+            self.assertEqual(calls[-2:],[['deactivate'],['close']])

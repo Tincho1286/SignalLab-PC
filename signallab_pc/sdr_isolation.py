@@ -1,6 +1,8 @@
-"""Use the established SoapySDR semantics over a bounded external RX channel."""
+"""Use SoapySDR over a bounded external channel with scoped TX authorization."""
 
-from dataclasses import replace
+from contextlib import contextmanager
+from dataclasses import asdict, replace
+from math import ceil
 from functools import partial
 from types import SimpleNamespace
 
@@ -13,9 +15,9 @@ from .sdr_device import SdrError
 from .sdr_soapy import SoapySdr, discover_soapy, _error
 
 
-def _call(client,operation,arguments=None,*,timeout_ms=3000):
+def _call(client,operation,arguments=None,*,timeout_ms=3000,payload=b'',cleanup=False):
     try:
-        return client.call(operation,arguments,timeout_ms=timeout_ms)
+        return client.call(operation,arguments,timeout_ms=timeout_ms,payload=payload,cleanup=cleanup)
     except DriverError as error:
         if client.closed:
             raise SdrError('disconnected',str(error)) from error
@@ -60,6 +62,10 @@ class RemoteBinding:
             raise SdrError('response','La identificación de SoapySDR es inválida.')
         self.version=result['version']
         for key,value in result['constants'].items():setattr(self,key,value)
+        end=result.get('end_burst')
+        if end is not None and type(end) is not int:
+            raise SdrError('response','El indicador de fin de ráfaga del controlador es inválido.')
+        self.SOAPY_SDR_END_BURST=end
         self.Device=_Factory(self)
         self.driver_info=dict(python=client.runtime_version,soapy=self.version,isolated=True)
 
@@ -71,7 +77,7 @@ _METHODS=QUERIES+SETTERS+('getNumChannels','hasHardwareTime','setupStream','getS
 
 
 class _Device:
-    def __init__(self,client):self.client=client
+    def __init__(self,client):self.client=client;self.tx_maximum=None
 
     def __getattr__(self,method):
         if method not in _METHODS:raise AttributeError(method)
@@ -81,7 +87,11 @@ class _Device:
         if self.client.closed:
             if method=='deactivateStream':return 0
             if method=='closeStream':return None
-        result,payload=_call(self.client,'soapy_call',{'method':method,'arguments':list(args)})
+        cleanup=method in ('deactivateStream','closeStream')
+        timeout=1000 if cleanup else 3000
+        if method=='activateStream' and args==('tx',) and self.tx_maximum is not None:
+            timeout=max(1,ceil(1000*self.tx_maximum))
+        result,payload=_call(self.client,'soapy_call',{'method':method,'arguments':list(args)},timeout_ms=timeout,cleanup=cleanup)
         if payload:raise SdrError('response','La consulta devolvió datos binarios inesperados.')
         if method in RANGE_LISTS:return [RemoteRange(item) for item in result]
         if method=='getGainRange':return RemoteRange(result)
@@ -100,6 +110,16 @@ class _Device:
             raise SdrError('response','El controlador devolvió un bloque RX inválido.')
         if result['ret']>0:
             buffers[0][:result['ret']]=np.frombuffer(payload,dtype='<c8')
+        return SimpleNamespace(**result)
+
+    def writeStream(self,stream,buffers,count,flags,timeoutUs):
+        if stream!='tx' or self.tx_maximum is None or len(buffers)!=1 or len(buffers[0])!=count:
+            raise SdrError('configuration','Se requiere un bloque de la ráfaga TX autorizada.')
+        result,payload=_call(self.client,'soapy_tx_write',{'samples':count,'flags':flags,'timeout_us':timeoutUs},
+                             payload=np.asarray(buffers[0],dtype='<c8').tobytes(),
+                             timeout_ms=max(1,(timeoutUs+999)//1000)+50)
+        if payload or not isinstance(result,dict) or result.keys()!={'ret'} or type(result['ret']) is not int:
+            raise SdrError('response','El indicador de escritura TX es inválido.')
         return SimpleNamespace(**result)
 
 
@@ -141,10 +161,50 @@ class IsolatedSoapySdr(SoapySdr):
         if client is not None:client.close()
 
     def close(self):
+        if self.telemetry.state in ('preparing_tx','transmitting'):
+            super().close()
         try:
             super().close()
         finally:
             self._close_client()
 
-    def transmit_burst(self,*args,**kwargs):
-        raise SdrError('unsupported','Este perfil aislado está dedicado a recepción.')
+    @contextmanager
+    def _tx_session(self,request,count,maximum,ctx):
+        if request.agc or request.gain_db is None:
+            raise SdrError('configuration','TX requiere una ganancia manual explícita.')
+        if self._api.SOAPY_SDR_END_BURST is None:
+            raise SdrError('configuration','El controlador no anuncia finalización de ráfagas TX.')
+        client,device=self.client,self._device
+        if client is None or client.closed:
+            raise SdrError('disconnected','Volvé a detectar y abrir el equipo para autorizar TX.')
+        previous=client.execution
+        client.execution=ctx
+        pending=None
+        armed=False
+        try:
+            _call(client,'soapy_tx_arm',{'configuration':asdict(request),'samples':count,
+                                       'maximum_seconds':maximum,'confirmed':True})
+            armed=True
+            device.tx_maximum=maximum
+            yield
+        except BaseException as error:
+            pending=error
+            raise
+        finally:
+            device.tx_maximum=None
+            try:
+                if armed and not client.closed:
+                    _call(client,'soapy_tx_disarm',timeout_ms=1000,cleanup=True)
+            except BaseException as error:
+                self._close_client()
+                self._device=None
+                self.configuration=None
+                self._telemetry=replace(self.telemetry,state='disconnected')
+                if pending is None:raise
+                pending.add_note('No se pudo confirmar el cierre TX: '+str(error))
+            finally:
+                client.execution=previous
+                if client.closed:
+                    self._device=None
+                    self.configuration=None
+                    self._telemetry=replace(self.telemetry,state='disconnected')

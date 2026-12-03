@@ -397,11 +397,17 @@ class SoapySdrTests(unittest.TestCase):
         self.api.SOAPY_SDR_END_BURST = 2
         sdr = SoapySdr(self.descriptor, binding=self.api)
         sdr.open()
-        settings = SdrConfiguration(433e6, 2e6, buffer_samples=3)
+        settings = SdrConfiguration(433e6, 2e6, gain_db=6.,buffer_samples=3)
         source = generate_signal(GeneratorPlan('tone', 2e6, 8, center_hz=433e6, frequency_hz=100e3, amplitude=.5))
         device = sdr._device
         with self.assertRaises(SdrError):
             sdr.transmit_burst(settings, source)
+        self.assertEqual(device.actions, [])
+        with self.assertRaises(SdrError):
+            sdr.transmit_burst(replace(settings,gain_db=None),source,confirmed=True)
+        with patch.object(device,'getGain',return_value=7.):
+            with self.assertRaisesRegex(SdrError,'ganancia'):
+                sdr.transmit_burst(settings,source,confirmed=True)
         self.assertEqual(device.actions, [])
         device.readings.extend([-1, 2])
         receipt = sdr.transmit_burst(settings, source, confirmed=True, maximum_seconds=.25)
