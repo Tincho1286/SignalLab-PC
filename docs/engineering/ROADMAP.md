@@ -124,7 +124,7 @@ Las entregas 2.7.1 a 2.7.4 Preview incorporan el constructor visual, búsqueda p
 
 ## Fase 10 · SDR e ingeniería experimental
 
-**Estado.** Inicio autorizado en `develop` sobre la línea base 2.7.4; objetivo 2.8.0 Preview. [Auditoría y expediente](phase_10/README.md).
+**Estado.** Desarrollo autorizado sobre la línea base 2.7.4. Los motores y recorridos de ingeniería experimental están integrados en `develop`; se prepara la calificación acumulativa de 2.8.0 Preview. El hardware físico continúa pendiente de pruebas específicas por dispositivo y plataforma. [Auditoría y expediente](phase_10/README.md).
 
 Es la última fase de expansión funcional. Reutiliza comunicaciones, canales, estadística, RF, punto fijo y simulación para comparar modelos y mediciones.
 

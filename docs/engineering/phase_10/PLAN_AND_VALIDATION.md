@@ -5,7 +5,7 @@ La ejecución conserva el alcance WP-00 a WP-11 y los criterios de [VALIDATION_M
 | Paquete | Entrega y evidencia exigida | Estado documentado |
 | --- | --- | --- |
 | WP-00 | Estado remoto, candidato, inventario, referencias, riesgos y plan | Auditoría inicial registrada |
-| WP-01 | Bloques, Signal, I/Q, unidades, reloj, índices y pérdida observable; aceptar/rechazar muestras, recuperación, presupuesto y cancelación | Contratos de base implementados; integración pendiente |
+| WP-01 | Bloques, Signal, I/Q, unidades, reloj, índices y pérdida observable; aceptar/rechazar muestras, recuperación, presupuesto y cancelación | Contratos, transporte y procedencia integrados en generación, adquisición, instrumentación, almacenamiento y procesamiento. Calificación acumulativa pendiente |
 | WP-02 | Generación paramétrica y edición/composición; fórmulas analíticas (fase, frecuencia, chirps, PRBS/MLS, pulsos); tasas, medidas y casos no finitos; integración | Generador en CLI, escritorio y flujos. Edición, composición y medidas ampliadas en escritorio y CLI; medida, normalización y selección en flujos. Calificación acumulativa pendiente |
 | WP-03 | STFT, NOLA/COLA, reconstrucción, CWT, DWT, umbralización y señales complejas; oráculos y escalas | STFT y wavelets integradas en escritorio, Python y CLI. Flujos con inversa STFT, espectros de ventana, reconstrucción y umbral wavelet. Calificación acumulativa pendiente |
 | WP-04 | NCO, mezcla, DDC/DUC, FIR/IIR, remuestreo, PSD/STFT incremental, medidas y eventos; particiones irregulares, discontinuidad, saturación y prueba prolongada | Procesadores integrados en captura digital y flujos finitos. Calificación sostenida y física pendiente |
@@ -13,9 +13,9 @@ La ejecución conserva el alcance WP-00 a WP-11 y los criterios de [VALIDATION_M
 | WP-06 | Laboratorio SDR integrado, adquisición de fondo, FFT/PSD/waterfall/temporal/IQ/constelación, medidas, cursores, captura/reproducción y pérdidas distinguibles | Escritorio y CLI verificados localmente con fuente virtual y SigMF. Recepción por proceso aislado. Calificación sostenida y física pendientes |
 | WP-07 | Contrato instrumental, perfiles SCPI, adaptadores virtual y opcional físico, timeout, binario/restricciones, salida segura | Perfil de osciloscopio en Python, CLI y escritorio. Proceso de controladores externo aislado probado con VISA de prueba. Calificación física y comprobación de paquetes pendientes |
 | WP-08 | SigMF, formatos intercalados endian, captura atómica, intervalos/acceso incremental, interop externa, referencias y recuperación | Motor, CLI y escritorio integrados, contraste SigMF-Python y perfiles prolongados locales. Importación binaria sin recodificar, referencias recuperables, exportación y copia. Calificación acumulativa pendiente |
-| WP-09 | Proyectos, comparación explícita de reloj/frecuencia/calibración, nodo de flujos finitos, API/CLI/Qt, biblioteca temática y F1 | Nodos finitos, wavelets y comparación modelo–experimento integrados. Pendientes los enlaces restantes y la calificación acumulativa |
+| WP-09 | Proyectos, comparación explícita de reloj/frecuencia/calibración, nodo de flujos finitos, API/CLI/Qt, biblioteca temática y F1 | Nodos finitos, wavelets, comparación modelo–experimento y señales reutilizables integrados. El flujo usa intervalos SigMF previamente verificados, no accesos externos automáticos. Calificación acumulativa pendiente |
 | WP-10 | Doce demostradores A–L, seguridad, perfiles y pruebas físicas donde disponibles | A–I y L ejecutados con referencias independientes en Windows; J medido en seis perfiles y una captura nominal de 10 s; K pendiente físico. Optimizaciones FFT verificadas. Auditoría y calificación acumulativa pendientes |
-| WP-11 | Quality Gate, Windows y Linux mismo SHA, cobertura, paquetes y actualizador, guía del propietario, 2.8.0 Preview | Pendiente |
+| WP-11 | Quality Gate, Windows y Linux mismo SHA, cobertura, paquetes y actualizador, guía del propietario, 2.8.0 Preview | Control acumulativo implementado y probado con rechazos de evidencia incompleta o alterada. Matriz, paquetes y publicación pendientes |
 
 ## Oráculos y aceptación
 

@@ -50,3 +50,9 @@ python -B -X utf8 -m unittest test_native_soapy test_sdr_isolation_contracts tes
 ```
 
 La cobertura definitiva, SBOM nativo, paquetes, actualización y revisión de vulnerabilidades se acreditarán sobre el candidato limpio Windows y Linux. No se autoriza la publicación por este informe aislado.
+
+## Consulta de dependencias
+
+El 3 de diciembre de 2026 se consultaron 36 pares de nombre y versión de los requisitos de producción, calidad, ingeniería y contraste SigMF. OSV informó cero avisos coincidentes en PyPI. El evaluador comprueba que las versiones consultadas coincidan con los cuatro archivos de requisitos. [API pública de OSV](https://google.github.io/osv.dev/post-v1-querybatch/) · [Consulta y resultados](evidence/osv-pypi-2026-12-03.json)
+
+El inventario del portable comprueba el origen por huella de las extensiones PyWavelets y la revisión nativa de TLS en Linux. Siguen vigentes las restricciones de MAT/HDF5 y las evaluaciones de CPython, TLS, Qt y Pillow. [Evaluación anterior](../phase_09/SECURITY_REVIEW.md)
