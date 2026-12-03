@@ -2,12 +2,13 @@
 
 [← Documentación](../README.md)
 
-La **2.0.0** es la versión LTS. La **2.7.4 Preview** mejora los cursores de gráficos y el aviso de origen en CAS. [Descargas de la LTS](https://github.com/Tincho1286/SignalLab-PC/releases/latest) · [Notas de la LTS](v2.0.0.md) · [Notas de Preview](v2.7.4.md)
+La **2.0.0** es la versión LTS. La **2.8.0 Preview** incorpora ingeniería experimental con SDR virtual, SigMF y wavelets. [Descargas de la LTS](https://github.com/Tincho1286/SignalLab-PC/releases/latest) · [Notas de la LTS](v2.0.0.md) · [Notas de Preview](v2.8.0.md)
 
 Este índice conserva el canal y las notas de cada publicación.
 
 | Versión | Cambios principales | Canal |
 | --- | --- | --- |
+| [2.8.0](v2.8.0.md) | Ingeniería experimental, SDR virtual y grabación SigMF | Preview |
 | [2.7.4](v2.7.4.md) | Cursores, AutoAim y aviso de origen en CAS | Preview |
 | [2.7.3](v2.7.3.md) | Selectores, formularios y ajustes automáticos | Preview |
 | [2.7.2](v2.7.2.md) | Recorridos por herramienta, acceso a Flujos y resolución en la DFT directa | Preview |

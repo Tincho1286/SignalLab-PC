@@ -21,4 +21,4 @@ Objetivo: **SignalLab Engineering 2.8.0 Preview**. La fase conecta los modelos c
 - [Quality Gate, evidencia requerida y distribución](QUALITY_GATE.md)
 - [Guía de aceptación funcional del propietario](OWNER_ACCEPTANCE.md)
 
-La publicación se realizará desde `develop` cuando apruebe la calificación acumulativa. `main` y la LTS 2.0.0 se conservan sin cambios. Las pruebas físicas se registrarán separadamente, sin extrapolar las simulaciones a equipos reales. El cierre y la incorporación a `main` requieren la revisión posterior del propietario.
+La 2.8.0 Preview se publicó desde `develop` tras aprobar la calificación acumulativa. [Informe del candidato](QUALIFICATION_2.8.0.md) `main` y la LTS 2.0.0 se conservan sin cambios. Las pruebas físicas se registrarán separadamente, sin extrapolar las simulaciones a equipos reales. El cierre y la incorporación a `main` requieren la revisión posterior del propietario.

@@ -2,7 +2,9 @@
 
 La ejecución conserva el alcance WP-00 a WP-11 y los criterios de [VALIDATION_MATRIX](../VALIDATION_MATRIX.md). El orden efectivo responde a dependencias: contratos antes de los motores incrementales; almacenamiento y simulación antes de adquisición física; adaptadores y motores antes de exposición integrada. Las comprobaciones dirigidas preceden a una sola matriz integral del candidato limpio; los fallos se diagnostican antes de repetirla.
 
-| Paquete | Entrega y evidencia exigida | Estado documentado |
+En 2.8.0 Preview aprobaron la matriz acumulativa y los controles de distribución. El estado de la tabla registra los hitos anteriores a la publicación. La calificación física sigue su matriz por equipo. [Informe final](QUALIFICATION_2.8.0.md) · [Compatibilidad y pruebas físicas](DEVICE_QUALIFICATION.md)
+
+| Paquete | Entrega y evidencia exigida | Estado previo a la matriz |
 | --- | --- | --- |
 | WP-00 | Estado remoto, candidato, inventario, referencias, riesgos y plan | Auditoría inicial registrada |
 | WP-01 | Bloques, Signal, I/Q, unidades, reloj, índices y pérdida observable; aceptar/rechazar muestras, recuperación, presupuesto y cancelación | Contratos, transporte y procedencia integrados en generación, adquisición, instrumentación, almacenamiento y procesamiento. Calificación acumulativa pendiente |

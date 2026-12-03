@@ -2,6 +2,12 @@
 
 La versión LTS es la [2.0.0](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.0.0). Los objetivos pendientes se consultan en la [hoja de ruta](docs/roadmap.md).
 
+## 2.8.0 · Preview
+
+Ingeniería experimental con generación y mediciones, STFT y wavelets, conversión DDC/DUC, adquisición SDR virtual, grabación SigMF y captura SCPI simulada. Los registros se reutilizan en proyectos y flujos de trabajo.
+
+[Novedades](docs/releases/v2.8.0.md) · [Descargas](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.8.0)
+
 ## 2.7.1 · Preview
 
 - El constructor visual configura 28 operaciones, valida sus dependencias y permite reabrir, editar o repetir los flujos guardados.

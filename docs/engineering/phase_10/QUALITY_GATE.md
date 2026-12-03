@@ -1,6 +1,6 @@
 # Quality Gate · Fase 10
 
-La calificación de **2.8.0 Preview** se evalúa sobre un único SHA limpio de `develop`, con matrices Windows Server 2022 y Ubuntu 22.04. Este documento describe las condiciones y la evidencia de desarrollo disponible; todavía no constituye un informe de aprobación ni de publicación.
+La calificación de **2.8.0 Preview** se evaluó sobre el mismo SHA limpio de `develop` en Windows Server 2022 y Ubuntu 22.04. El procedimiento documentado aquí conserva la evidencia previa a la matriz. [Informe final del candidato](QUALIFICATION_2.8.0.md)
 
 ## Evidencia dirigida
 
@@ -35,4 +35,4 @@ python -B -X utf8 tools/qualify_experimental.py --output work/engineering-baseli
 
 La evaluación final consume los artefactos de ambas plataformas y emite `quality-gate-10.json` y `quality-gate-10.md`. El publicador exige este Gate de Fase 10 para 2.8.x. No se reutiliza el Gate de la versión anterior para publicar nuevos bytes.
 
-**Dictámenes separados:** calificación automática pendiente; distribución Preview pendiente; cierre físico y funcional pendiente de la aceptación expresa del propietario. No se modifica `main` ni la LTS 2.0.0; no se inicia Fase 11.
+La calificación automática y la distribución Preview están verificadas. El cierre de la fase requiere la aceptación funcional del propietario y la revisión de la compatibilidad física. [Informe final](QUALIFICATION_2.8.0.md) · [Guía de aceptación](OWNER_ACCEPTANCE.md)
