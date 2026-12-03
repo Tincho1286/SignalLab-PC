@@ -60,6 +60,8 @@ class SignalProductPanel(QWidget):
             title='Multiplicación punto a punto' if product else 'Suma de señales';compute=multiply_signals if product else sum_signals
             def run():
                 value=compute(x,other)
+                from .continuous_result_formula import attach_combination
+                attach_combination(value,x,other,product=product)
                 try:
                     from .signal_alignment import Alignment
                     return value,Alignment(x,other,value),''
@@ -68,6 +70,8 @@ class SignalProductPanel(QWidget):
                 value,trace,error=pack
                 parents=[key for key in (register_x(),register_other()) if key is not None]
                 self.result=value;key=self.window.publish(value,operation=title,parents=parents);self.output.show_result(value);self.output.result_ids=[key]
+                from .finite_formula import publish as publish_formula
+                self.output.expression_key=publish_formula(self.window,value,parent=key,operation=title)
                 symbol='n' if value.domain=='discrete' else 't';left='y[n]' if symbol=='n' else 'y(t)';a='x[n]' if symbol=='n' else 'x(t)';b=('w[n]' if symbol=='n' else 'w(t)') if product else ('v[n]' if symbol=='n' else 'v(t)');relation=left+' = '+a+('*' if product else '+')+b
                 summary=signal_summary(value,title);summary.sections.insert(0,Section('Producto' if product else 'Suma',paragraphs=[value.metadata['scope']],formulas=[Formula(relation,relation)]));self.report.set_readable(summary);self.state.accept(snapshot);self.alignment.set_trace(trace,error)
                 journal=getattr(self.window,'_result_journal',None)

@@ -64,7 +64,7 @@ def expression_destinations(expression):
     if v in ('n','t'):destinations.append(('DTFT algebraica' if v=='n' else 'Fourier continua algebraica','fourier_direct'))
     if v in ('n','t'):destinations.append(('Transformar esta señal','transform_signal'))
     if v in ('n','t'):destinations.extend([('Sumar con otra señal','sum'),('Multiplicar por otra señal','product')])
-    if v=='tau':destinations.append(('Crear señal continua desde la correlación','signal'))
+    if v in ('k','tau'):destinations.append(('Crear señal '+('discreta' if v=='k' else 'continua')+' desde la correlación','signal'))
     if v=='n':destinations.append(('Enventanar como h[n] de un FIR','fir_window'))
     if v in ('s','z'):destinations += [('Transformada '+('Z inversa' if v=='z' else 'de Laplace inversa'),'inverse'),('Analizar como H('+v+')','system')]
     if v=='w' and expression.units in ('rad/s','rad/muestra') and not expression.distribution:destinations.append(('Analizar como sistema H(w)','system'))
@@ -204,11 +204,12 @@ def send_expression(window,key,destination):
         field.mode.setCurrentIndex(0);field.expression.setText(prepared);field._expression_origin=(field.expression.text(),key)
         if destination!='fir_window':panel.show_source(field)
     elif destination=='signal':
-        if v=='tau':
+        prepared=expression.numerical_source or text
+        if v in ('k','tau'):
             import re
-            text=re.sub(r'\btau\b','t',text)
-        window.open_tool(ROUTES['basic','generate']);page=window.pages[window.current_operation];page.source_domain.setCurrentIndex(0 if v=='n' else 1)
-        field=page.first;prepared=signal_source(expression.numerical_source or text);field.mode.setCurrentIndex(0);field.expression.setText(prepared);field._expression_origin=(field.expression.text(),key)
+            prepared=re.sub(r'\b'+v+r'\b','n' if v=='k' else 't',prepared)
+        window.open_tool(ROUTES['basic','generate']);page=window.pages[window.current_operation];page.source_domain.setCurrentIndex(0 if v in ('n','k') else 1)
+        field=page.first;prepared=signal_source(prepared);field.mode.setCurrentIndex(0);field.expression.setText(prepared);field._expression_origin=(field.expression.text(),key)
     elif destination=='measures':
         window.open_tool(ROUTES['expression_measures','global']);panel=window.pages[window.current_operation].panel;panel.load_expression(expression,key)
     elif destination=='fourier_direct':

@@ -3,6 +3,11 @@ from .jobs import checkpoint
 from .resources import ensure_working_set
 
 
+# Keep expanded source within the CAS parser limits. Large results use the same
+# formula with the complete coefficient vector available in the result table.
+MAX_EXPANDED_LAGS = 256
+
+
 def literal(value):
     z=complex(value)
 
@@ -17,7 +22,8 @@ def literal(value):
 def _difference(variable, offset):
     if not offset:return variable
     sign='-' if offset>0 else '+'
-    return f'({variable}{sign}{literal(abs(offset))})'
+    magnitude=str(abs(offset)) if isinstance(offset,int) else literal(abs(offset))
+    return f'({variable}{sign}{magnitude})'
 
 
 def _weighted_sum(values, basis):
@@ -98,9 +104,52 @@ def reconstruction_formula(values, method, rate, start, *, origin, step, before,
                         ('Muestras v[m]',str(len(values)))])
 
 
+def sequence_formula(signal, *, circular=False, correlation=False, name='y'):
+    """Expresión de una secuencia finita de soporte conocido o de un período."""
+    count = len(signal.values)
+    first = int(signal.origin)
+    variable = 'k' if correlation else 'n'
+    lhs = 'r[k]' if correlation else f'{name}[n]'
+
+    def argument(index):
+        offset = _difference(variable, first + index)
+        return f'Mod({offset},{count})' if circular else offset
+
+    index = _difference(variable, first) + '-m'
+    if circular:
+        index = f'Mod({index},{count})'
+    display = f'Sum(v[m]*KroneckerDelta({index},0),(m,0,{count-1}))'
+    scope = 'Periódica para retardos o índices enteros.' if circular else 'Válida para índices enteros. Fuera del soporte finito vale cero.'
+    parameters = [('Primer índice', str(first)), ('Coeficientes v[m]', str(count))]
+    if count <= MAX_EXPANDED_LAGS:
+        model = _definition(signal.values, lambda index: f'KroneckerDelta({argument(index)},0)',
+                            display, variable, scope, parameters)
+    else:
+        model = dict(source=None, display=display, variable=variable, scope=scope,
+                     parameters=parameters, terms=count, first_coefficients=[literal(v) for v in signal.values[:6]])
+    model['lhs'] = lhs
+    return model
+
+
 def stored(signal):
-    if signal.metadata.get('operation') in ('DTFT','continuous_series_synthesis','discrete_series_synthesis','reconstruction_study'):
-        return signal.metadata.get('calculated_formula')
+    operation=signal.metadata.get('operation')
+    if signal.domain=='discrete' and signal.step==1:
+        if operation in ('correlation','linear_cross_correlation'):
+            return sequence_formula(signal,circular=bool(signal.metadata.get('circular')),correlation=True)
+        if operation in ('linear_convolution','circular_convolution','sum','signal_product'):
+            return sequence_formula(signal,circular=operation=='circular_convolution')
+        if operation in ('windowed_impulse','fir_window'):
+            return sequence_formula(signal,name='h' if operation=='windowed_impulse' else 'w')
+    if operation in ('DTFT','continuous_series_synthesis','discrete_series_synthesis','reconstruction_study',
+                     'continuous_convolution','continuous_correlation','periodic_continuous_correlation','sum','signal_product'):
+        model = signal.metadata.get('calculated_formula')
+        if model is not None and model.get('shape') not in (None,[signal.origin,signal.step,len(signal.values)]):
+            return None
+        if model is not None and model.get('fingerprint') is not None:
+            from hashlib import sha256
+            if model['fingerprint'] != sha256(memoryview(signal.values).cast('B')).hexdigest():
+                return None
+        return model
     return None
 
 
@@ -108,12 +157,18 @@ def sections(signal, title='Fórmula del resultado'):
     model=stored(signal)
     if not model:return []
     from .result_summary import Formula,Section
-    lhs={'w':'X(w)','t':'x(t)','n':'x[n]'}[model['variable']]
-    expanded=model['terms']<=6 and len(model['source'])<=500
-    text=lhs+' = '+(model['source'] if expanded else model['display'])
+    lhs=model.get('lhs') or {'w':'X(w)','t':'x(t)','n':'x[n]'}[model['variable']]
+    source=model['source']
+    expanded=source is not None and model['terms']<=6 and len(source)<=500
+    text=lhs+' = '+(source if expanded else model['display'])
     notes=[model['scope']]
-    if not expanded:
+    if not expanded and source is not None:
         notes.append('Usá la fórmula del resultado para copiar la expresión con todos los coeficientes o enviarla al CAS.')
+    elif source is None:
+        if model['first_coefficients']:
+            notes.append('El vector completo está en Valores. Se muestra la suma compacta para evitar expandir todos los términos.')
+        else:
+            notes.append('La expresión compacta usa los modelos de las entradas. La tabla Valores contiene la evaluación en la rejilla.')
     rows=list(model['parameters'])
     if not expanded:
         name='c' if model['display'].startswith('Sum(c[') else 'v'
@@ -124,7 +179,7 @@ def sections(signal, title='Fórmula del resultado'):
 
 def publish(window, signal, *, parent, operation):
     model=stored(signal)
-    if not model:return None
+    if not model or model['source'] is None:return None
     source=model['source']
     result={'result':source,'output_variable':model['variable'],'evaluated':True,'scope':model['scope'],
             'calculation_status':'approximate','display_numeric':True,'display_result':source}

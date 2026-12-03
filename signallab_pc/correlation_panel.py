@@ -40,13 +40,16 @@ class CorrelationPanel(QWidget):
             periodic=self.model.currentIndex()==1;normalization=['sum','energy','mean'][self.normalization.currentIndex()]
             def compute():
                 if not self.temporal:return operations.correlation(left,right,circular=periodic,normalization=normalization)
-                if periodic:return continuous.periodic_correlation(left,right,normalization=normalization)
-                return continuous.correlation(left,right,normalized=normalization=='energy')
+                from .continuous_result_formula import attach
+                result=(continuous.periodic_correlation(left,right,normalization=normalization) if periodic
+                        else continuous.correlation(left,right,normalized=normalization=='energy'))
+                return attach(result,left,right)
             def accept(result):
                 result.metadata['autocorrelation']=auto
                 magnitudes=abs(result.values);peak=int(np.argmax(magnitudes));lag=float(result.axis[peak]) if self.temporal else int(result.axis[peak]);result.metadata['peak_magnitude_lag']=lag
                 result.metadata['peak_magnitude']=float(magnitudes[peak])
-                self.window.publish(result,operation='Correlación continua' if self.temporal else 'Correlación discreta',parents=parents);self.result.show_result(result)
+                operation='Correlación continua' if self.temporal else 'Correlación discreta'
+                key=self.window.publish(result,operation=operation,parents=parents)
                 from .result_summary import Summary,Section,Formula,number
                 labels={'sum':'Integral' if self.temporal else 'Suma','energy':'Coeficiente normalizado por energía','mean':'Promedio de un período'}
                 sections=[Section('Modelo',rows=[('Entradas','Autocorrelación de x' if auto else 'Señal x y referencia y'),('Soporte','Un período; retardos equivalentes módulo el período' if periodic else 'Registro finito; cero fuera del intervalo'),('Escala',labels[normalization])])]
@@ -63,8 +66,14 @@ class CorrelationPanel(QWidget):
                 if normalization=='energy':scale_note+=' Se divide por √(Ex·Ey); no es el coeficiente de Pearson con medias restadas. Un registro de energía cero no admite esta normalización.'
                 elif normalization=='mean':scale_note+=' Se divide por '+('T, la duración del período.' if self.temporal else 'N, las muestras del período.')
                 sections.append(Section('Convención',paragraphs=[explanation,scale_note],formulas=[formula]))
-                from .temporal_formula import sections as temporal_sections
-                sections.extend(temporal_sections(result))
-                self.result.text.set_readable(Summary('Correlación y retardo',sections));self.result_state.accept(calculated_inputs)
+                from .finite_formula import sections as formula_sections, publish
+                definition=formula_sections(result)
+                if not definition:
+                    from .temporal_formula import sections as temporal_sections
+                    definition=temporal_sections(result)
+                sections[1:1]=definition
+                self.result.show_result(result,summary=Summary('Correlación y retardo',sections))
+                self.result.expression_key=publish(self.window,result,parent=key,operation=operation)
+                self.result_state.accept(calculated_inputs)
             self.window._run_operation('Calculando correlación…',compute,accept)
         except Exception as exc:show_input_error(self,'Revisá las entradas',exc)

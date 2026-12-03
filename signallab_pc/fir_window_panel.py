@@ -52,7 +52,9 @@ class FirWindowPanel(QWidget):
     def show_series(self,*_):
         if self.tabs.currentIndex()!=1:return
         index=self.selector.currentIndex()
-        if 0<=index<len(self.series_values):self.series.show_result(self.series_values[index]);self.series.result_ids=[self.series_keys[index]]
+        if 0<=index<len(self.series_values):
+            self.series.show_result(self.series_values[index]);self.series.result_ids=[self.series_keys[index]]
+            self.series.expression_key=self.series_formula_keys[index]
     def calculate(self):
         try:
             custom=self.w.read() if self.window_type.currentData()=='custom' else None
@@ -77,10 +79,13 @@ class FirWindowPanel(QWidget):
                 result,data,notice=pair;self.result=result;self.system=result.system
                 entries=[('h[n] cargada',result.original,h_key),('Ventana w[n]',result.window,None),('Producto h[n]·w[n]',result.windowed,None)]
                 if result.delay:entries.append(('h[n] retardada para el FIR',result.impulse,None))
-                keys={};self.series_values=[];self.series_keys=[];self.selector.blockSignals(True);self.selector.clear()
+                from .finite_formula import publish as publish_formula
+                keys={};self.series_values=[];self.series_keys=[];self.series_formula_keys=[];self.selector.blockSignals(True);self.selector.clear()
                 for label,value,key in entries:
                     if key is None:key=keys.get(id(value)) or self.window.publish(value,operation='Enventanado de h[n]',parents=parents)
                     keys[id(value)]=key;self.series_values.append(value);self.series_keys.append(key);self.selector.addItem(label)
+                    formula=publish_formula(self.window,value,parent=key,operation='Enventanado de h[n]') if value is not result.original else None
+                    self.series_formula_keys.append(formula)
                 self.selector.setCurrentIndex(len(entries)-1);self.selector.blockSignals(False)
                 impulse_key=keys[id(result.impulse)];system_key=self.window.publish(result.system,operation='FIR desde h[n] enventanada',parents=[impulse_key]);self.actions.set_result(result.system,system_key)
                 if data is not None:self.frequency.set_result(result.system,data,frequency_snapshot)

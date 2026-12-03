@@ -17,7 +17,7 @@ def edited_metadata(source):
     if source.expression:
         metadata['source_expression'] = source.expression
     for key in ('periodic_definition', 'full_axis_definition', 'period_samples',
-                'period_s', 'temporal_formula', 'inverse_model', 'procedure',
+                'period_s', 'temporal_formula', 'calculated_formula', 'inverse_model', 'procedure',
                 'derivation', 'derivation_operation'):
         metadata.pop(key, None)
     return metadata

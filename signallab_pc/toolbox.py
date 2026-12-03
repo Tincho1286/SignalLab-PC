@@ -1240,6 +1240,9 @@ class ToolPage(QWidget):
                     for part in value if isinstance(value,tuple) else (value,):
                         window.publish(part if isinstance(part,Signal) else asdict(part),title=operation_label(operation) if not isinstance(part,Signal) else None,operation=operation_label(operation),parents=parents)
                     result.show_result(value,source=x,operation=operation);self.result_state.accept(calculated_inputs)
+                    if isinstance(value,Signal) and result.result_ids and result.result_ids[0] is not None:
+                        from .finite_formula import publish as publish_formula
+                        result.expression_key=publish_formula(window,value,parent=result.result_ids[0],operation=operation_label(operation))
                     if operation=='generate' and x.full_definition:
                         from .result_expressions import publish_signal_definition
                         recorded=[key for key in result.result_ids if key is not None]
@@ -1248,6 +1251,9 @@ class ToolPage(QWidget):
                 if operation=='convolve':
                     from .convolution_steps import calculate as convolution_with_steps
                     calculate_value=lambda:convolution_with_steps(x,h)
+                if operation in ('continuous_convolve','continuous_correlate','continuous_auto','continuous_normalized'):
+                    from .continuous_result_formula import attach
+                    calculate_value=lambda:attach(functions[operation](),x,h)
                 window._run_operation('Calculando…',calculate_value,accept)
             except Exception as exc:show_input_error(self,'Revisá los datos',exc)
         button.clicked.connect(calculate)
