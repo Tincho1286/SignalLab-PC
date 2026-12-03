@@ -171,7 +171,35 @@ def _processed_context(source, operation, *, representation='iq', clock=None, ce
     return replace(source, clock=source.clock if clock is None else clock, representation=representation,
                    sample_format='rf64_le' if representation == 'real' else 'cf64_le', scale=1.,
                    center_hz=center_hz if changed_center else source.center_hz,
+                   calibrated_watts_per_unit2=(source.calibrated_watts_per_unit2 if representation == source.representation else None),
                    configuration_json=_json_document(settings))
+
+
+def filter_record(source, transfer, *, block_size=8192, execution=None):
+    """Apply a causal filter to a finite clocked record while carrying state across blocks."""
+    if type(block_size) is not int or not 1 <= block_size <= MAX_BLOCK_SAMPLES:
+        raise ValueError('Ingresá una cantidad válida de muestras por bloque.')
+    plan = StreamingFilter(transfer)
+    count = len(source.values)
+    if not 1 <= count <= MAX_RECORD_SAMPLES:
+        raise ResourceLimitError('El registro excede la capacidad finita del filtro.')
+    ctx = execution or ExecutionContext()
+    state = None
+
+    def blocks():
+        nonlocal state
+        for start in range(0,count,block_size):
+            source_block=SampleBlock.from_signal(source,start=start,stop=min(count,start+block_size))
+            output,state=plan.process(source_block,state,execution=ctx)
+            yield output
+
+    result = concatenate_blocks(blocks(),name=f'{transfer.name} · {source.name}',context=ctx,max_samples=count)
+    result.units = source.units
+    result.metadata.update(operation='experimental_filter',experimental_filter={
+        'filter_sha256':plan.digest,'block_size':block_size,'initial_state':'zero',
+        'state_shape':list(plan.state_shape),'final_state':_pairs(state.memory),
+        'boundary':'causal, output length equal to input length'})
+    return result
 
 
 @dataclass(frozen=True, slots=True)

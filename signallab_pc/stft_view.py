@@ -11,7 +11,7 @@ from .result_summary import Summary,Section,number
 from .atomic_file import atomic_text_file
 from .numeric_input import real_field
 from . import stft_tools as math
-from .experimental_time_frequency import stft_view_data, synthesize_stft, window_constraints
+from .experimental_time_frequency import stft_frame_signal, stft_view_data, synthesize_stft, window_constraints
 
 
 _SCALES = (
@@ -146,15 +146,8 @@ class StftExplorer(QWidget):
         if self.data is None:return
         try:
             index=self.frame.value()-1;part=self.part.currentIndex();phase='global' if self.phase.currentIndex()==0 else 'local'
-            value=math.spectrum(self.data,index,physical=self.physical,phase=phase) if part==0 else math.density_spectrum(self.data,index,self.physical) if part==4 else math.frame_signals(self.data,index)[part-1]
-            if self.hz and part in (0,4):
-                with np.errstate(over='ignore'):
-                    values=value.values*tau if part==4 else value.values
-                if not np.isfinite(values).all():raise ValueError('La densidad por Hz excede el rango numérico.')
-                metadata=dict(value.metadata,frequency_units='Hz')
-                if part==4:metadata['normalization']='|FFT(x*w)|² / (Fs*sum(w²))'
-                value=value.copy_with(values=values,origin=value.origin/tau,step=value.step/tau,units='Hz',
-                                      metadata=metadata)
+            value=(stft_frame_signal(self.data,index,physical=self.physical,hz=self.hz,phase=phase,density=part==4)
+                   if part in (0,4) else math.frame_signals(self.data,index)[part-1])
             key=(index,part,self.clock.currentIndex(),phase)
             if key not in self.saved:self.saved[key]=self.owner.publish(value,operation='Inspección STFT · '+value.name,parents=self.parents)
             self.frame_view.show_result(value);self.frame_view.result_ids=[self.saved[key]]

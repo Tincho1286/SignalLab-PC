@@ -100,6 +100,10 @@ _EXPERIMENTAL_LABELS = {
     'phase': 'Fase del cambio de tasa (índice)', 'output_origin': 'Primer índice de salida',
     'flush': 'Incluir cola FIR', 'maximum_peaks': 'Máximo de picos', 'zero_component': 'Componente para cruces por cero',
     'target': 'Objetivo de normalización',
+    'window_length': 'Longitud de ventana (muestras)', 'nfft': 'Puntos de FFT por ventana',
+    'frame': 'Número de ventana (desde 1)', 'boundary': 'Tratamiento de extremos',
+    'frequency_unit': 'Unidad de frecuencia', 'spectral_phase': 'Referencia de fase del espectro',
+    'block_size': 'Muestras por bloque',
 }
 
 

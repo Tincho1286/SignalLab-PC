@@ -14,6 +14,7 @@ from .resources import ResourceLimitError
 
 
 MAX_STFT_CELLS = 8_388_608
+STFT_WINDOWS = ('boxcar', 'hann', 'hamming', 'blackman', 'bartlett', 'kaiser')
 
 
 @dataclass(frozen=True, slots=True)
@@ -45,16 +46,31 @@ def _validate_view(source, sides, scale, frequency_unit):
         raise ValueError('El espectro unilateral requiere muestras reales.')
 
 
-def analyze_stft(source, length, overlap, nfft, window, beta=5., *, boundary='centered', execution=None):
-    """Compute reusable centered coefficients within the experimental cell budget."""
+def stft_frame_count(count, length, overlap, nfft, *, boundary='centered'):
+    """Admit a finite STFT layout and count its padded analysis windows."""
     if any(type(value) is not int for value in (length, overlap, nfft)) or not 0 <= overlap < length <= nfft or length < 2:
         raise ValueError('Ingresá L≥2, 0≤solapamiento<L y NFFT≥L con valores enteros.')
-    count = len(source.values)
+    if length > count or boundary not in ('centered','tail'):
+        raise ValueError('La ventana debe caber en el registro y el tratamiento de bordes debe estar definido.')
     padded = count + 2 * (length // 2) if boundary == 'centered' else count
     hop = length - overlap
     frames = 1 + max(0, (padded - length + hop - 1) // hop)
     if nfft * frames > MAX_STFT_CELLS:
         raise ResourceLimitError('La STFT excede el límite de celdas. Reducí NFFT o aumentá el salto.')
+    return frames
+
+
+def stft_layout(count, *, length=None, overlap=None, nfft=None, boundary='centered'):
+    length = length if length is not None else min(32,count)
+    overlap = overlap if overlap is not None else length//2
+    nfft = nfft if nfft is not None else max(128,length)
+    return length, overlap, nfft, stft_frame_count(count,length,overlap,nfft,boundary=boundary)
+
+
+def analyze_stft(source, length, overlap, nfft, window, beta=5., *, boundary='centered', execution=None):
+    """Compute reusable centered coefficients within the experimental cell budget."""
+    count = len(source.values)
+    frames = stft_frame_count(count, length, overlap, nfft, boundary=boundary)
     ctx = execution or ExecutionContext()
     estimated = nfft * frames * 64 + count * 64 + nfft * 96
     with ctx.reserve(estimated):
@@ -65,6 +81,29 @@ def window_constraints(result):
     weights, metadata = result['weights'], result['metadata']
     length, overlap = metadata['window_length'], metadata['overlap']
     return bool(check_NOLA(weights, length, overlap)), bool(check_COLA(weights, length, overlap))
+
+
+def stft_frame_signal(transform, index, *, physical=False, hz=False, phase='global', density=False):
+    """Extract a centered frame with the requested clock, phase and units."""
+    if hz and transform['metadata']['input_domain']=='discrete' and not physical:
+        raise ValueError('Registrá Fs para expresar las frecuencias de la ventana en Hz.')
+    result = (stft_tools.density_spectrum(transform,index,physical) if density else
+              stft_tools.spectrum(transform,index,physical=physical,phase=phase))
+    amplitude_units = transform['source'].metadata.get('amplitude_units','arbitrary')
+    units = 'Hz' if hz else result.units
+    metadata = dict(result.metadata, amplitude_units=amplitude_units, frequency_units=units)
+    if density:
+        metadata.update(density_units=f'{amplitude_units}² / {units}', sidedness='two-sided')
+    if not hz:
+        result.metadata = metadata
+        return result
+    with np.errstate(over='ignore'):
+        values = result.values*math.tau if density else result.values
+    if not np.isfinite(values).all():
+        raise ValueError('La densidad por Hz excede el rango numérico.')
+    if density:
+        metadata['normalization'] = '|FFT(x*w)|² / (Fs*sum(w²))'
+    return Signal(values,result.origin/math.tau,result.step/math.tau,'Hz',result.name,'frequency',metadata=metadata)
 
 
 def stft_view_data(result, *, sides='centered', scale='density', frequency_unit='hz', physical=None, execution=None):

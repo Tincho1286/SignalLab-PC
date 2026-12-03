@@ -33,6 +33,7 @@ La reconstrucción y el filtrado guardan la salida y su procedencia en el proyec
 
 ```text
 python -m signallab_pc experiment stft-reconstruct --session chirp.slproj --record ID --length 64 --overlap 32 --nfft 128 --output stft.slproj
+python -m signallab_pc experiment stft-frame --session chirp.slproj --record ID --length 64 --frame 2 --frequency-unit hz --output ventana.slproj
 python -m signallab_pc experiment wavelet-cwt --session chirp.slproj --record ID --min-scale 4 --max-scale 32 --scales 32 --output chirp.npz
 python -m signallab_pc experiment wavelet-reconstruct --session chirp.slproj --record ID --wavelet db4 --level 3 --output dwt.slproj
 python -m signallab_pc experiment wavelet-denoise --session chirp.slproj --record ID --mode soft --output filtrado.slproj

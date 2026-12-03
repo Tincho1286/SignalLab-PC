@@ -9,8 +9,12 @@ En **Flujos → Añadir operación → Ingeniería experimental**, elegí cómo 
 | Generar registro experimental | La forma puede ser un tono, varios tonos, un chirp, una envolvente, un pulso, una ráfaga, PRBS o MLS. Fs y la cantidad de muestras definen el registro |
 | Seleccionar un intervalo | Los límites son desplazamientos desde la primera muestra. El límite final queda excluido. Se conservan el índice, tiempo, unidades y referencia de RF de cada muestra seleccionada |
 | Convertir frecuencia y tasa | DDC mezcla antes del cambio de tasa y DUC mezcla después. La tasa final es Fs·L/M. El informe de procedencia registra el filtro antialias y la fase de la rejilla |
+| Filtrar un registro por bloques | Aplica un sistema digital causal guardado en el proyecto. La memoria del filtro se conserva entre bloques. La salida guarda el estado final y el reloj original |
 | Medir un registro | Calcula medidas del registro finito. El control de picos limita la lista de máximos locales. Los cruces por cero se calculan en la componente elegida |
 | Normalizar un registro | Ajusta pico, energía o potencia media a un objetivo positivo. El resultado es adimensional y conserva el mismo reloj |
+| Analizar o reconstruir con STFT | Devuelve la reconstrucción, el espectro complejo o la densidad bilateral de una ventana. La numeración empieza en uno. Dejá longitud, solapamiento y NFFT en automático para adaptarlos al registro |
+| Reconstruir o reducir ruido con wavelets | Produce una señal completa o una banda reconstruida. El modo de reducción de ruido admite una referencia limpia para medir el error |
+| Estimar densidad espectral | El estimador PSD del área de estadística conserva la calibración de la densidad por Hz y la tasa registrada |
 
 ## Ejemplo reproducible
 
@@ -26,3 +30,11 @@ python -m signallab_pc project workflow --definition docs/engineering/phase_10/e
 La prueba matemática contrasta la DDC con un oscilador analítico y la convolución directa con un FIR sinc con ventana Kaiser. También comprueba el centro de RF de la salida y el cambio exacto de tasa. Python y CLI produjeron cuatro señales idénticas y el mismo informe de medidas tras reabrir el proyecto. La prueba de escritorio contrastó todas las muestras de un chirp con la integral analítica de su frecuencia instantánea.
 
 La validación previa detecta relojes faltantes, frecuencias fuera de Nyquist, intervalos inválidos y presupuestos insuficientes. Los flujos procesan registros finitos. Una recepción física se inicia desde su herramienta. Después podés reutilizar el registro adquirido como entrada reproducible.
+
+Para usar sólo el NCO y mezclador, seleccioná DDC o DUC con L=M=1. El filtro polifásico se convierte en la identidad y el oscilador conserva su fase entre bloques. DDC mueve un tono de frecuencia positiva hacia cero; DUC usa el signo opuesto. El filtrado causal por bloques admite realizaciones BA y SOS de un sistema digital del proyecto.
+
+```text
+python -m signallab_pc experiment filter-record --session experimento.slproj --record ID --system-record ID_H --block-size 8192 --output filtrado.slproj
+```
+
+La integración de STFT y filtrado pasó 48 comprobaciones dirigidas de flujo, tiempo–frecuencia, DSP incremental y CLI en Windows. Se verificaron dos ventanas rectangulares de cuatro muestras contra sumas directas usando tiempos físicos, la integral de la densidad y la PSD, y la reconstrucción completa. Para un IIR de primer orden se contrastaron tres bloques de tamaños 3, 3 y 2 contra la recurrencia causal y se comprobó el estado final. El NCO con cambio unitario de tasa se contrastó mediante una exponencial analítica. Los resultados CLI se reabrieron desde proyectos y conservaron los valores y metadatos del flujo.

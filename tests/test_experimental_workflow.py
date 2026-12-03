@@ -122,3 +122,104 @@ class ExperimentalWorkflowTests(TestCase):
         self.assertEqual(output.metadata['wavelet_metrics']['reference_errors']['input']['rms'], .5)
         self.assertEqual(output.metadata['sample_rate_hz'], 8.)
         self.assertEqual(project.headers('signal')[-1]['parents'], [signal_id, clean_id])
+
+    def test_stft_workflow_reconstructs_and_extracts_a_clocked_spectrum_and_density(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        import json
+        from signallab_pc import session
+        from signallab_pc.experimental_cli import main
+
+        project = Project()
+        source = Signal(np.exp(2j*np.pi*np.arange(8)/4), -4,
+                        metadata={'sample_rate_hz':8.,'time_start_s':1.3125,'amplitude_units':'V'})
+        record = project.add(source)
+        settings = dict(length=4,overlap=0,nfft=4,window='boxcar',boundary='tail')
+        nodes = [stage('inverse','exp_stft',['source'],**settings),
+                 stage('frame','exp_stft',['source'],mode='frame',frame=2,frequency_unit='hz',**settings),
+                 stage('density','exp_stft',['source'],mode='density',frame=2,frequency_unit='hz',**settings),
+                 stage('welch','psd',['source'],method='welch',segment=4,overlap=0,window='boxcar')]
+        request = definition(nodes,['inverse','frame','density','welch'],['source'])
+        selected = {'source':record}
+        validate_workflow(project,request,selected)
+        result = run_workflow(project,request,selected)
+        inverse, frame, density, psd = (project.get(result.outputs[name]) for name in request.outputs)
+        np.testing.assert_allclose(inverse.values,source.values,atol=1e-14)
+        self.assertEqual(inverse.metadata['time_start_s'],source.metadata['time_start_s'])
+        frequencies = np.array([-4.,-2.,0.,2.])
+        times = 1.3125 + np.arange(4,8)/8.
+        oracle = np.array([sum(source.values[4:]*np.exp(-2j*np.pi*f*times))/4 for f in frequencies])
+        np.testing.assert_allclose(frame.values,oracle,atol=2e-14)
+        np.testing.assert_allclose(frame.axis,frequencies,atol=1e-14)
+        np.testing.assert_allclose(density.values,abs(oracle)**2/2,atol=2e-14)
+        self.assertAlmostEqual(float(np.sum(density.values.real)*density.step),1.)
+        self.assertAlmostEqual(float(np.sum(psd.values.real)*psd.step),1.)
+        self.assertEqual(density.metadata['density_units'],'V² / Hz')
+
+        with TemporaryDirectory() as folder:
+            src,dst = (Path(folder)/name for name in ('input.slproj','output.slproj'))
+            session.save(src,project,session.empty_workspace())
+            stdout = StringIO()
+            with redirect_stdout(stdout):
+                status = main(['stft-frame','--session',str(src),'--record',record,'--output',str(dst),
+                               '--length','4','--overlap','0','--nfft','4','--window','boxcar','--boundary','tail',
+                               '--frame','2','--frequency-unit','hz'])
+            self.assertEqual(status,0)
+            loaded,_ = session.load(dst)
+            key = json.loads(stdout.getvalue())['result_id']
+            np.testing.assert_array_equal(loaded.get(key).values,frame.values)
+            self.assertEqual(loaded.get(key).metadata,frame.metadata)
+
+        for overrides in ({'frame':3},{'length':9}):
+            invalid = definition([stage('frame','exp_stft',['source'],mode='frame',**{**settings,**overrides})],
+                                 ['frame'],['source'])
+            with self.assertRaises(ValueError):
+                validate_workflow(project,invalid,selected)
+
+    def test_incremental_filter_retains_state_clock_and_nco_mixes_without_rate_change(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        import json
+        from signallab_pc import session
+        from signallab_pc.experimental_cli import main
+        from signallab_pc.filters import Transfer
+
+        project = Project()
+        source = Signal([1,2,-1,3,.5,3,-2,0],-3,
+                        metadata={'sample_rate_hz':8.,'time_start_s':-.375,'amplitude_units':'V'})
+        record = project.add(source)
+        system = project.add(Transfer([1,.5],[1,-.25],sample_period_s=.125))
+        selected={'input':record,'filter':system}
+        spec=definition([stage('filtered','exp_filter',['input','filter'],block_size=3),
+                         stage('mixed','exp_convert',['filtered'],offset_hz=1.,phase_rad=.2,output_origin=-3)],
+                        ['filtered','mixed'],['input','filter'])
+        result=run_workflow(project,spec,selected)
+        filtered,mixed=(project.get(result.outputs[name]) for name in spec.outputs)
+        expected=[]
+        for i,x in enumerate(source.values):
+            expected.append(x + (.5*source.values[i-1]+.25*expected[i-1] if i else 0))
+        np.testing.assert_array_equal(filtered.values,expected)
+        np.testing.assert_allclose(mixed.values,np.asarray(expected)*np.exp(1j*(-2*np.pi*np.arange(8)/8+.2)),atol=1e-13)
+        self.assertEqual(filtered.metadata['experimental_filter']['final_state'][0][0],.25*expected[-1].real)
+        self.assertEqual((filtered.origin,filtered.metadata['time_start_s'],filtered.metadata['sample_rate_hz']),(-3,-.375,8.))
+        parents={row['id']:row['parents'] for row in project.headers()}
+        self.assertEqual(parents[result.outputs['filtered']],[record,system])
+        for invalid in (Transfer([1],[1,-.5],roc={'mode':'left'}),Transfer([1],[1],sample_period_s=.25)):
+            with self.assertRaises(ValueError):
+                validate_workflow(project,spec,dict(selected,filter=project.add(invalid)))
+
+        with TemporaryDirectory() as folder:
+            src,dst=(Path(folder)/name for name in ('input.slproj','out.slproj'))
+            session.save(src,project,session.empty_workspace())
+            stdout=StringIO()
+            with redirect_stdout(stdout):
+                self.assertEqual(main(['filter-record','--session',str(src),'--record',record,'--system-record',system,
+                                       '--output',str(dst),'--block-size','3']),0)
+            loaded,_=session.load(dst)
+            saved=loaded.get(json.loads(stdout.getvalue())['result_id'])
+            np.testing.assert_array_equal(saved.values,filtered.values)
+            self.assertEqual(saved.metadata,filtered.metadata)

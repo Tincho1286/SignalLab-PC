@@ -301,7 +301,9 @@ class Project:
             period=data['sample_period_s'] if 'sample_period_s' in data else self.sample_period(key)
             return {'kind':'system','domain':data['domain'],'name':data['name'],
                     'advance':data.get('advance',0),'sample_period_s':period,
+                    'roc_mode':(data.get('roc') or {}).get('mode'),
                     'numerator_count':len(data['b']),'denominator_count':len(data['a']),
+                    'complex_coefficients':any(imag for coefficients in (data['b'],data['a']) for _,imag in coefficients),
                     'denominator_has_feedback':any(real or imag for real,imag in data['a'][1:]),
                     'sos_count':len(data['sos']) if data.get('sos') is not None else 0}
         if record['kind']=='state_space':

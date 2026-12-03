@@ -1,13 +1,15 @@
 """Finite experimental nodes for the existing transactional workflow planner."""
 
 from dataclasses import asdict
+from math import tau, isclose
 
-from .experimental_dsp import ConversionPlan, OscillatorState, convert_record
+from .experimental_dsp import MAX_FILTER_ORDER, ConversionPlan, OscillatorState, convert_record, filter_record
 from .experimental_comparison import record_reference
 from .experimental_editing import select_interval
 from .experimental_generation import GeneratorPlan, MAX_RECORD_SAMPLES, generate_signal
 from .experimental_measurements import measure_record, normalize_record
-from .experimental_signal import ExperimentalClock, _finite
+from .experimental_signal import ExperimentalClock, MAX_BLOCK_SAMPLES, _finite
+from .experimental_time_frequency import STFT_WINDOWS, analyze_stft, stft_layout, stft_frame_signal, synthesize_stft
 from .multirate_stream import PolyphasePlan
 from .operation_provenance import content_digest, encoded_digest
 from .resources import ResourceLimitError
@@ -23,9 +25,12 @@ NAMES = {
     'exp_measure': 'Medir un registro experimental',
     'exp_normalize': 'Normalizar un registro',
     'exp_wavelet': 'Reconstruir o reducir ruido con wavelets',
+    'exp_stft': 'Analizar o reconstruir con STFT',
+    'exp_filter': 'Filtrar un registro por bloques',
 }
 ARITIES = {name: (0,) if name == 'exp_generate' else (1,) for name in NAMES}
 ARITIES['exp_wavelet'] = (1, 2)
+ARITIES['exp_filter'] = (2,)
 
 
 def generation_plan(options):
@@ -55,6 +60,37 @@ def conversion_plan(options):
 
 
 def parameters(operation, options):
+    if operation == 'exp_filter':
+        block = options.get('block_size',8192)
+        if options.keys()-{'block_size'} or type(block) is not int or not 1 <= block <= MAX_BLOCK_SAMPLES:
+            raise ValueError('Indicá una cantidad de muestras por bloque válida.')
+        return {'block_size':block}
+    if operation == 'exp_stft':
+        values = dict(mode='reconstruct', window_length=None, overlap=None, nfft=None, window='hann', beta=5.,
+                      boundary='centered', frame=1, spectral_phase='global', frequency_unit='angular')
+        options = dict(options)
+        for old, new in (('length','window_length'),('phase','spectral_phase')):
+            if old in options:
+                if new in options:
+                    raise ValueError('Cada parámetro de STFT debe aparecer una sola vez.')
+                options[new] = options.pop(old)
+        if options.keys()-values.keys():
+            raise ValueError('Revisá los parámetros STFT de la etapa.')
+        values.update(options)
+        if (values['mode'] not in ('reconstruct','frame','density') or values['window'] not in STFT_WINDOWS
+                or values['boundary'] not in ('centered','tail') or values['spectral_phase'] not in ('global','local')
+                or values['frequency_unit'] not in ('angular','hz')):
+            raise ValueError('Elegí una salida, ventana, modo de bordes y ejes compatibles con STFT.')
+        for label, minimum in (('window_length',2),('overlap',0),('nfft',2),('frame',1)):
+            value = values[label]
+            if value is None and label!='frame':
+                continue
+            if type(value) is not int or value < minimum:
+                raise ValueError('Longitud, solapamiento, NFFT y ventana seleccionada requieren enteros válidos.')
+        values['beta'] = _finite(values['beta'], 'β de Kaiser')
+        if not 0 <= values['beta'] <= 30:
+            raise ValueError('β de Kaiser debe estar entre 0 y 30.')
+        return values
     if operation == 'exp_wavelet':
         try:
             return asdict(WaveletRequest(**options))
@@ -91,11 +127,16 @@ def parameters(operation, options):
 
 
 def accepts_source(operation, info, position, options=None):
+    if operation == 'exp_filter' and position==1:
+        return (info['kind']=='system' and info.get('domain')=='digital' and not info.get('advance',0)
+                and info.get('roc_mode') in (None,'right'))
+    if operation == 'exp_stft':
+        return info['kind'] == 'signal' and info.get('domain') in ('discrete','continuous') and info.get('data_kind') == 'temporal'
     if operation == 'exp_wavelet':
         return (info['kind'] == 'signal' and info.get('domain') in ('discrete', 'continuous')
                 and info.get('data_kind') == 'temporal' and (position == 0 or (options or {}).get('mode') == 'denoise'))
     temporal = info['kind'] == 'signal' and info.get('domain') == 'discrete' and info.get('data_kind') == 'temporal'
-    required = operation in ('exp_interval', 'exp_convert')
+    required = operation in ('exp_interval', 'exp_convert', 'exp_filter')
     return temporal and (not required or (info.get('physical_clock') or {}).get('sample_rate_hz') is not None)
 
 
@@ -114,15 +155,41 @@ def _plan_conversion(source, options):
     return clock, plan.output_origin, size
 
 
+def _stft_layout(count, options):
+    return stft_layout(count,length=options['window_length'],overlap=options['overlap'],
+                       nfft=options['nfft'],boundary=options['boundary'])
+
+
 def plan_step(operation, options, inputs):
     if operation == 'exp_generate':
         plan = generation_plan(options)
         clock, count = plan.context.clock, plan.samples
-        data = dict(kind='signal', domain='discrete', origin=clock.anchor_index, units='n', count=count,
+        data = dict(kind='signal', domain='discrete', origin=clock.anchor_index, step=1, units='n', count=count,
                     data_kind='temporal', comparison_traits=(plan.units, None, None, None, None),
                     physical_clock={'sample_rate_hz': clock.sample_rate_hz, 'time_start_s': clock.anchor_time_s},
                     experimental_reference=record_reference(plan.context.signal_metadata(clock.anchor_index)))
         return data, 4096+64*count, 0
+    if operation == 'exp_filter':
+        source,system = inputs
+        if not accepts_source(operation,source,0) or not accepts_source(operation,system,1):
+            raise ValueError('El filtrado requiere una secuencia con Fs y un sistema digital causal.')
+        order=max(system['numerator_count'],system['denominator_count'])-1
+        if order>MAX_FILTER_ORDER or source['count']>MAX_RECORD_SAMPLES:
+            raise ResourceLimitError('El orden del filtro o el registro supera el límite finito.')
+        rate = _finite(source['physical_clock']['sample_rate_hz'],'Fs',positive=True)
+        period = system.get('sample_period_s')
+        if period is not None and not isclose(period,1/rate,rel_tol=1e-12):
+            raise ValueError('El período del filtro difiere del reloj del flujo.')
+        output = dict(source)
+        output['comparison_traits'] = (source['comparison_traits'][0] or 'arbitrary',None,None,None,None)
+        reference = dict(source.get('experimental_reference',{}))
+        representation = reference.get('representation') or 'iq'
+        if representation!='iq' and system.get('complex_coefficients') is not False:
+            reference['calibration_watts_per_unit2']=None
+            representation='iq' if system.get('complex_coefficients') else None
+        reference['representation']=representation
+        output['experimental_reference']=reference
+        return output,8192+64*source['count']+128*order,8192+16*source['count']+160*(order+1)
     if operation == 'exp_wavelet':
         source = inputs[0]
         if any(not accepts_source(operation, entry, index, options) for index, entry in enumerate(inputs)):
@@ -138,6 +205,35 @@ def plan_step(operation, options, inputs):
         raise ValueError('Usá un registro temporal discreto. Selección y conversión requieren Fs.')
     count = source['count']
     decoded = 4096+16*count
+    if operation == 'exp_stft':
+        _, _, nfft, frames = _stft_layout(count,options)
+        mode = options['mode']
+        if mode == 'reconstruct':
+            return dict(source), 8192+64*count, decoded
+        if options['frame'] > frames:
+            raise ValueError(f'La ventana seleccionada debe estar entre 1 y {frames}.')
+        clock = source.get('physical_clock') or {}
+        unit = options['frequency_unit']
+        if unit == 'hz' and source['domain'] == 'discrete' and clock.get('sample_rate_hz') is None:
+            raise ValueError('Registrá Fs para expresar las frecuencias de la ventana en Hz.')
+        units = 'Hz' if unit == 'hz' else 'rad/s' if source['domain']=='continuous' else 'rad/muestra'
+        rate = (1/_finite(source.get('step'),'Paso temporal',positive=True) if source['domain']=='continuous' else
+                _finite(clock.get('sample_rate_hz'),'Fs',positive=True) if unit=='hz' else 1.)
+        step = _finite((rate/nfft) * (1. if unit=='hz' else tau),'Separación de bins',positive=True)
+        amplitude = (source.get('comparison_traits') or (None,))[0] or 'arbitrary'
+        data_kind = 'density' if mode=='density' else 'spectrum'
+        meta = dict(operation='spectral_density' if mode=='density' else 'stft', amplitude_units=amplitude,
+                    density_units=f'{amplitude}² / {units}', sidedness='two-sided')
+        if mode=='density':
+            meta['normalization']=('|FFT(x*w)|² / (Fs*sum(w²))' if unit=='hz' else
+                '|FFT(x*w)|² / (2*pi*Fs*sum(w²)); Fs=1 for rad/sample')
+        else:
+            meta['normalization']='FFT(x_segment * window) / sum(window)'
+            meta['phase_reference']=('local segment index starts at zero' if options['spectral_phase']=='local' else
+                'time relative to first input sample' if unit=='hz' and source['domain']=='discrete' and clock.get('time_start_s') is None
+                else 'original temporal coordinates')
+        return dict(kind='signal',domain='frequency',units=units,count=nfft,step=step,origin=-(nfft//2)*step,
+                    data_kind=data_kind,comparison_traits=comparison_traits('frequency',data_kind,meta)), 8192+64*nfft, decoded
     if operation == 'exp_measure':
         return {'kind': 'calculation'}, 8192+320*options['maximum_peaks']+(count*192 if options['zero_component'] else 0), decoded
     output = dict(source)
@@ -155,7 +251,8 @@ def plan_step(operation, options, inputs):
         reference = dict(source.get('experimental_reference', {}))
         center = reference.get('center_hz')
         shift = options['offset_hz'] if options['mode'] == 'ddc' else -options['offset_hz']
-        reference.update(representation='iq', bandwidth_hz=None, calibration_watts_per_unit2=None,
+        calibration=reference.get('calibration_watts_per_unit2') if reference.get('representation')=='iq' else None
+        reference.update(representation='iq', bandwidth_hz=None, calibration_watts_per_unit2=calibration,
                          amplitude_units=output['comparison_traits'][0], center_hz=None if center is None else center+shift)
         output['experimental_reference'] = reference
     else:
@@ -178,15 +275,28 @@ def run_step(project, operation, options, keys, context):
         output = select_interval(source, options['first_sample'], options['stop_sample'], execution=context)
     elif operation == 'exp_convert':
         output = convert_record(source, conversion_plan(options), flush=options['flush'], execution=context)
+    elif operation == 'exp_filter':
+        output = filter_record(source,project.get(keys[1]),execution=context,**options)
     elif operation == 'exp_measure':
         output = measure_record(source, **options, execution=context)
     elif operation == 'exp_wavelet':
         reference = project.get(keys[1]) if len(keys) == 2 else None
         output = study_wavelet(source, WaveletRequest(**options), reference=reference, execution=context).signal
+    elif operation == 'exp_stft':
+        length, overlap, nfft, _ = _stft_layout(len(source.values),options)
+        transform = analyze_stft(source,length,overlap,nfft,options['window'],options['beta'],
+                                 boundary=options['boundary'],execution=context)
+        if options['mode'] == 'reconstruct':
+            output = synthesize_stft(transform,execution=context)
+        else:
+            hz = options['frequency_unit'] == 'hz'
+            output = stft_frame_signal(transform,options['frame']-1,physical=hz,hz=hz,
+                                       phase=options['spectral_phase'],density=options['mode']=='density')
     else:
         output = normalize_record(source, **options, execution=context)
     digest = (encoded_digest('calculation', output, checkpoint) if isinstance(output, dict)
               else content_digest(output, checkpoint))
-    parents = tuple(project.record_digest(key, checkpoint) for key in keys)
-    return (project.add(output, title=NAMES[operation], operation=operation, parents=keys,
+    parent_keys = tuple(dict.fromkeys(keys))
+    parents = tuple(project.record_digest(key, checkpoint) for key in parent_keys)
+    return (project.add(output, title=NAMES[operation], operation=operation, parents=parent_keys,
                         verification=(digest, parents, checkpoint)),)

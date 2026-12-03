@@ -181,6 +181,12 @@ _WAVELET_FIELDS = dict(wavelet=choice('db4', db4='Daubechies 4', haar='Haar', db
                        extension=choice('symmetric', symmetric='Simétrica', periodization='Periódica',
                                         zero='Ceros', reflect='Reflexión'), level=Optional(3), detail=1)
 
+_STFT_FIELDS = dict(window_length=Optional(32), overlap=Optional(16), nfft=Optional(128),
+                    window=choice('hann', hann='Hann', hamming='Hamming', boxcar='Rectangular',
+                                  blackman='Blackman', bartlett='Bartlett', kaiser='Kaiser'), beta=5.,
+                    boundary=choice('centered', centered='Completar ambos extremos', tail='Completar el final'))
+_STFT_FRAME = dict(frame=1, frequency_unit=choice('angular', angular='Frecuencia angular', hz='Hz'))
+
 FIELDS = {
     'dft': dict(length=Optional(1024), centered=True, phase_reference=Choice(DFT_REFERENCES, 'sample_indices')),
     'idft': dict(restore_origin=True),
@@ -208,6 +214,13 @@ FIELDS = {
         'denoise': dict(_WAVELET_FIELDS, selection=choice('all', all='Todos los detalles', detail='Solo un detalle'),
                         threshold_mode=choice('soft', soft='Suave', hard='Duro'), threshold=Optional(1.)),
     }),
+    'exp_stft': Variant('mode', choice('reconstruct', reconstruct='Reconstruir', frame='Espectro de una ventana',
+                                      density='Densidad de una ventana'), {
+        'reconstruct': dict(_STFT_FIELDS),
+        'frame': dict(_STFT_FIELDS, **_STFT_FRAME, spectral_phase=Choice({'global':'Origen del registro', 'local':'Inicio de ventana'}, 'global')),
+        'density': dict(_STFT_FIELDS, **_STFT_FRAME),
+    }),
+    'exp_filter': dict(block_size=8192),
     'rf_match': dict(design=dict(method=choice('quarter_wave', quarter_wave='Cuarto de onda', l='Red L', stub='Stub'),
                                  frequency_hz=100e6, source_ohm=50., load_ohm_pairs=_PAIR,
                                  frequencies_hz=Sequence(100e6, (99998000., 100e6, 100002000.)),

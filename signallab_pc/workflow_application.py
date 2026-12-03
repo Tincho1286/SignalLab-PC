@@ -181,7 +181,7 @@ def _check_step(step, descriptions):
     if step.operation=='design_fir':
         taps=step.options['taps']
         return dict(kind='system',domain='digital',sample_period_s=step.options['sample_period_s'],
-                    numerator_count=taps,denominator_count=1),4096+256*taps
+                    numerator_count=taps,denominator_count=1,complex_coefficients=False),4096+256*taps
     first=sources[0]
     if step.operation=='compare':
         if step.options['alignment']=='experimental':

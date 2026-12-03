@@ -42,12 +42,31 @@ def _operate(args, execution):
     elif args.operation == 'normalize':
         result = normalize_record(source, args.mode, target=args.target, execution=execution)
         label = 'Normalizar registro experimental'
-    elif args.operation == 'stft-reconstruct':
-        from .experimental_time_frequency import analyze_stft, synthesize_stft
-        transform = analyze_stft(source, args.length, args.overlap, args.nfft, args.window, args.beta,
+    elif args.operation in ('stft-reconstruct', 'stft-frame'):
+        from .experimental_time_frequency import analyze_stft, stft_layout, stft_frame_signal, synthesize_stft
+        length, overlap, nfft, frames = stft_layout(len(source.values), length=args.length,
+            overlap=args.overlap, nfft=args.nfft, boundary=args.boundary)
+        if args.operation == 'stft-frame' and not 1 <= args.frame <= frames:
+            raise ValueError(f'Elegí una ventana entre 1 y {frames}.')
+        if (args.operation == 'stft-frame' and args.frequency_unit=='hz' and source.domain=='discrete'
+                and source.metadata.get('sample_rate_hz') is None):
+            raise ValueError('Registrá Fs para expresar las frecuencias de la ventana en Hz.')
+        transform = analyze_stft(source, length, overlap, nfft, args.window, args.beta,
                                  boundary=args.boundary, execution=execution)
-        result = synthesize_stft(transform, execution=execution)
-        label = 'Reconstrucción por STFT'
+        if args.operation == 'stft-reconstruct':
+            result = synthesize_stft(transform, execution=execution)
+            label = 'Reconstrucción por STFT'
+        else:
+            hz = args.frequency_unit == 'hz'
+            result = stft_frame_signal(transform,args.frame-1,physical=hz,hz=hz,phase=args.phase,density=args.density)
+            label = 'Densidad STFT de una ventana' if args.density else 'Espectro STFT de una ventana'
+    elif args.operation == 'filter-record':
+        from .experimental_dsp import filter_record
+        if args.session is None:
+            raise ValueError('Usá una sesión que contenga el registro y el sistema digital.')
+        reference_id = args.system_record
+        result = filter_record(source,project.get(reference_id),block_size=args.block_size,execution=execution)
+        label = 'Filtrado causal de un registro por bloques'
     elif args.operation == 'convert':
         from .experimental_dsp import ConversionPlan, convert_record
         from .multirate_stream import PolyphasePlan
@@ -70,7 +89,11 @@ def _operate(args, execution):
         label = 'Reducción de ruido por wavelets' if denoise else 'Reconstrucción por wavelets'
     parent = args.record or project.add(source, operation='Registro de entrada')
     parents = (parent, reference_id) if reference_id and reference_id != parent else (parent,)
-    key = project.add(result, title=label, operation=label, parents=parents)
+    from .operation_provenance import content_digest, encoded_digest
+    checkpoint = execution.checkpoint
+    digest = encoded_digest('calculation',result,checkpoint) if isinstance(result,dict) else content_digest(result,checkpoint)
+    verification = digest, tuple(project.record_digest(key,checkpoint) for key in parents), checkpoint
+    key = project.add(result, title=label, operation=label, parents=parents, verification=verification)
     session.save(args.output, project, workspace, checkpoint=execution.checkpoint)
     return {'source_id': parent, 'result_id': key}
 
@@ -273,15 +296,22 @@ def main(argv=None):
     for name, command in edits.items():
         add_session_arguments(command)
         command.set_defaults(execute=_edit, settings=edit_settings[name])
-    stft = commands.add_parser('stft-reconstruct', help='Comprobá síntesis por STFT y solapamiento de ventanas.')
-    stft.add_argument('--length', type=int, required=True)
-    stft.add_argument('--overlap', type=int, required=True)
-    stft.add_argument('--nfft', type=int, required=True)
-    stft.add_argument('--window', choices=('boxcar', 'hann', 'hamming', 'blackman', 'bartlett', 'kaiser'), default='hann')
-    stft.add_argument('--beta', type=float, default=5., help='Parámetro de forma de la ventana Kaiser.')
-    stft.add_argument('--boundary', choices=('tail', 'centered'), default='centered')
-    add_session_arguments(stft)
-    stft.set_defaults(execute=_operate)
+    for name, description in (('stft-reconstruct','Comprobá síntesis por STFT y solapamiento de ventanas.'),
+                              ('stft-frame','Extraé un espectro o densidad bilateral de una ventana.')):
+        stft = commands.add_parser(name, help=description)
+        stft.add_argument('--length', type=int, help='Longitud de ventana (automática si se omite).')
+        stft.add_argument('--overlap', type=int, help='Solapamiento (automático si se omite).')
+        stft.add_argument('--nfft', type=int, help='Puntos de FFT (automático si se omite).')
+        stft.add_argument('--window', choices=('boxcar', 'hann', 'hamming', 'blackman', 'bartlett', 'kaiser'), default='hann')
+        stft.add_argument('--beta', type=float, default=5., help='Parámetro de forma de la ventana Kaiser.')
+        stft.add_argument('--boundary', choices=('tail', 'centered'), default='centered')
+        if name == 'stft-frame':
+            stft.add_argument('--frame', type=int, default=1, help='Número de ventana desde 1.')
+            stft.add_argument('--frequency-unit', choices=('angular','hz'), default='angular')
+            stft.add_argument('--phase', choices=('global','local'), default='global')
+            stft.add_argument('--density', action='store_true', help='Devuelve densidad en lugar de los coeficientes complejos.')
+        add_session_arguments(stft)
+        stft.set_defaults(execute=_operate)
     conversion = commands.add_parser('convert', help='Mezclá y cambiá la tasa mediante DDC o DUC.')
     conversion.add_argument('--mode', choices=('ddc', 'duc'), required=True)
     conversion.add_argument('--offset-hz', type=float, required=True)
@@ -294,6 +324,11 @@ def main(argv=None):
     conversion.add_argument('--flush', action='store_true')
     add_session_arguments(conversion)
     conversion.set_defaults(execute=_operate)
+    filtering = commands.add_parser('filter-record', help='Aplicá un sistema digital causal por bloques con memoria.')
+    filtering.add_argument('--system-record', required=True, help='Identificador del sistema guardado en --session.')
+    filtering.add_argument('--block-size', type=int, default=8192, help='Muestras por bloque.')
+    add_session_arguments(filtering)
+    filtering.set_defaults(execute=_operate)
     export = commands.add_parser('sigmf-export', help='Exportá un registro a un archivo .sigmf.')
     export.add_argument('--datatype', default='cf64_le')
     export.add_argument('--scale', type=float, default=1.)
