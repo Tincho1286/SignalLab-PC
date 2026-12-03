@@ -50,6 +50,86 @@ class DriverRuntimeTests(TestCase):
             self.assertEqual(denied.exception.code,'protocol')
         self.assertIsNotNone(client.process.poll())
 
+    def test_driver_interpreter_resolution_and_local_admission(self):
+        from signallab_pc.driver_runtime import driver_python
+        with patch.dict('os.environ',{},clear=True):
+            self.assertEqual(driver_python(),str(Path(sys.executable)))
+            with patch.object(sys,'frozen',True,create=True):
+                with self.assertRaises(DriverError) as missing:driver_python()
+                self.assertEqual(missing.exception.code,'missing_driver_runtime')
+                with self.assertRaises(DriverError):driver_python(sys.executable)
+            for name in ('python.exe','missing-relative.exe'):
+                with self.assertRaises(DriverError):driver_python(name)
+        with patch.dict('os.environ',{'SIGNALLAB_DRIVER_PYTHON':sys.executable}):
+            self.assertEqual(driver_python(),str(Path(sys.executable)))
+        with patch('signallab_pc.driver_runtime.launch_independent',side_effect=OSError('cannot launch')):
+            with self.assertRaises(DriverError) as missing:DriverClient(sys.executable)
+        self.assertEqual(missing.exception.code,'missing_driver_runtime')
+        with DriverClient(sys.executable) as client:
+            for args,kwargs in ((('hello',),{'timeout_ms':True}),(('hello',),{'timeout_ms':30001}),
+                               (('',),{}),(('hello',[]),{}),(('hello',),{'payload':'not bytes'}),
+                               (('hello',),{'payload':b'x'*(8*1024**2+1)})):
+                with self.subTest(args=args,kwargs=list(kwargs)),self.assertRaises(ValueError):
+                    client.call(*args,**kwargs)
+            self.assertFalse(client.closed)
+            with client.lock:
+                with self.assertRaises(DriverError) as busy:client.call('hello')
+            self.assertEqual(busy.exception.code,'busy')
+            self.assertTrue(client.call('hello')[0]['python'])
+        with self.assertRaises(DriverError) as disconnected:
+            client.call('hello')
+        self.assertEqual(disconnected.exception.code,'disconnected')
+
+    def test_malformed_handshake_reply_sequence_and_eof_stop_process(self):
+        with TemporaryDirectory() as folder:
+            root=Path(folder)
+            for scenario in ('bad_handshake','wrong_sequence','error_payload','missing_result','eof'):
+                with self.subTest(scenario=scenario):
+                    script=self.script(root,f'''
+from signallab_pc.assets.driver_wire import read_frame,write_frame,VERSION
+first,_=read_frame(sys.stdin.buffer)
+result={{'version':VERSION,'python':'3.14-fixture'}}
+if {scenario!r}=='bad_handshake':result['python']=None
+write_frame(sys.stdout.buffer,dict(version=VERSION,sequence=first['sequence'],ok=True,result=result))
+if {scenario!r}!='bad_handshake':
+    second,_=read_frame(sys.stdin.buffer)
+    reply=dict(version=VERSION,sequence=second['sequence'],ok=True)
+    if {scenario!r}=='wrong_sequence':reply.update(sequence=True,result=None)
+    elif {scenario!r}=='error_payload':reply.update(ok=False,code='driver',message='failed')
+    if {scenario!r}!='eof':
+        write_frame(sys.stdout.buffer,reply,b'bad' if {scenario!r}=='error_payload' else b'')
+''')
+                    if scenario=='bad_handshake':
+                        with self.assertRaises(DriverError) as bad:DriverClient(sys.executable,script=script)
+                    else:
+                        with DriverClient(sys.executable,script=script) as client:
+                            with self.assertRaises(DriverError) as bad:client.call('request')
+                            self.assertTrue(client.closed)
+                            self.assertIsNotNone(client.process.poll())
+                    expected='disconnected' if scenario=='eof' else 'protocol'
+                    self.assertEqual(bad.exception.code,expected)
+
+    def test_standalone_host_entrypoint_accepts_frames_and_rejects_bad_sequence(self):
+        import subprocess
+        from signallab_pc.assets.driver_wire import VERSION
+        script=ROOT/'signallab_pc'/'assets'/'driver_host.py'
+        def frames(sequence):
+            stream=BytesIO()
+            write_frame(stream,dict(version=VERSION,sequence=1,operation='hello',arguments={}))
+            write_frame(stream,dict(version=VERSION,sequence=sequence,operation='shutdown',arguments={}))
+            return stream.getvalue()
+        with TemporaryDirectory() as folder:
+            good=subprocess.run([sys.executable,'-B','-X','utf8',str(script)],cwd=folder,
+                                input=frames(2),capture_output=True,timeout=10)
+            self.assertEqual(good.returncode,0,good.stderr)
+            stream=BytesIO(good.stdout)
+            self.assertTrue(read_frame(stream)[0]['result']['python'])
+            self.assertTrue(read_frame(stream)[0]['ok'])
+            bad=subprocess.run([sys.executable,'-B','-X','utf8',str(script)],cwd=folder,
+                               input=frames(1),capture_output=True,timeout=10)
+            self.assertEqual(bad.returncode,1,bad.stderr)
+            self.assertTrue(read_frame(BytesIO(bad.stdout))[0]['ok'])
+
     def test_scope_pipeline_through_external_process_with_fake_visa(self):
         with TemporaryDirectory() as folder:
             script=self.script(Path(folder),'''

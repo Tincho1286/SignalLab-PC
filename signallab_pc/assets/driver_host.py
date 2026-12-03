@@ -75,17 +75,19 @@ class NativeHost:
 
 def serve(source, destination, host=None):
     host=host or NativeHost()
+    previous=0
     try:
         while True:
             try:
                 frame,binary=read_frame(source)
             except EOFError:
                 return
-            if (frame.keys()!={'version','sequence','operation','arguments'} or frame['version']!=VERSION
-                    or type(frame['sequence']) is not int or not isinstance(frame['operation'],str)
+            if (frame.keys()!={'version','sequence','operation','arguments'} or type(frame['version']) is not int or frame['version']!=VERSION
+                    or type(frame['sequence']) is not int or frame['sequence']!=previous+1 or not isinstance(frame['operation'],str)
                     or not isinstance(frame['arguments'],dict)):
                 raise ValueError('Mensaje de controladores inválido.')
             sequence,operation=frame['sequence'],frame['operation']
+            previous=sequence
             receipt={'version':VERSION,'sequence':sequence}
             try:
                 result,data=host.dispatch(operation,frame['arguments'],binary)

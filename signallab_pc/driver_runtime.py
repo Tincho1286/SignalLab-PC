@@ -9,7 +9,7 @@ import sys
 from threading import Lock, Thread
 from time import monotonic
 
-from .assets.driver_wire import DriverError, VERSION, read_frame, write_frame
+from .assets.driver_wire import DriverError, MAX_BINARY, VERSION, read_frame, write_frame
 from .execution import ExecutionContext
 from .process_handoff import launch_independent
 
@@ -49,7 +49,9 @@ class DriverClient:
         self.thread.start()
         try:
             hello,binary=self.call('hello',timeout_ms=6000)
-            if binary or not isinstance(hello,dict) or hello.get('version')!=VERSION:
+            if (binary or not isinstance(hello,dict) or set(hello)!={'version','python'}
+                    or type(hello.get('version')) is not int or hello['version']!=VERSION
+                    or not isinstance(hello['python'],str) or not 1<=len(hello['python'])<=128):
                 raise DriverError('protocol','El proceso de controladores usa otro protocolo.')
             self.runtime_version=hello.get('python')
         except BaseException:
@@ -78,6 +80,12 @@ class DriverClient:
     def call(self, operation, arguments=None, *, payload=b'', timeout_ms=3000, cleanup=False):
         if type(timeout_ms) is not int or not 1 <= timeout_ms <= 30000:
             raise ValueError('El plazo de una llamada al controlador admite entre 1 y 30.000 ms.')
+        if (not isinstance(operation,str) or not 1<=len(operation)<=128
+                or arguments is not None and not isinstance(arguments,dict)
+                or not isinstance(payload,(bytes,bytearray,memoryview)) or memoryview(payload).nbytes>MAX_BINARY):
+            raise ValueError('La operación, argumentos o carga del controlador son inválidos.')
+        # Freeze mutable buffers before handing them to the channel thread.
+        payload=bytes(payload)
         if not self.lock.acquire(blocking=False):
             raise DriverError('busy','Ya hay una llamada al controlador en curso.')
         try:
@@ -101,9 +109,18 @@ class DriverClient:
                     except FutureTimeout:
                         continue
                 if not cleanup:self.execution.checkpoint()
-                if (reply.get('version')!=VERSION or reply.get('sequence')!=self.sequence
+                if (type(reply.get('version')) is not int or reply['version']!=VERSION
+                        or type(reply.get('sequence')) is not int or reply['sequence']!=self.sequence
                         or type(reply.get('ok')) is not bool):
                     raise DriverError('protocol','Respuesta del controlador incompatible.')
+                fields={'version','sequence','ok'}
+                if reply['ok']:
+                    if reply.keys()!=fields|{'result'}:
+                        raise DriverError('protocol','Respuesta correcta sin un resultado explícito.')
+                elif (binary or reply.keys()!=fields|{'code','message'}
+                        or not isinstance(reply.get('code'),str) or not 1<=len(reply['code'])<=128
+                        or not isinstance(reply.get('message'),str) or len(reply['message'])>2048):
+                    raise DriverError('protocol','Respuesta de error del controlador inválida.')
             except BaseException as error:
                 self._stop()
                 if isinstance(error,TimeoutError):
@@ -112,7 +129,7 @@ class DriverClient:
                     raise DriverError('disconnected','Falló el canal del controlador aislado: '+str(error)) from error
                 raise
             if not reply['ok']:
-                raise DriverError(str(reply.get('code','driver')),str(reply.get('message','Falló el controlador.')))
+                raise DriverError(reply['code'],reply['message'])
             return reply.get('result'),binary
         finally:
             self.lock.release()

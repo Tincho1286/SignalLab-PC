@@ -3,6 +3,7 @@
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass, replace
 from importlib import import_module
+from operator import index
 from threading import Event
 from time import monotonic
 
@@ -163,10 +164,13 @@ class SoapySdr:
             self.configuration = self._apply_settings(request, self._api.SOAPY_SDR_RX, self.capabilities.rx)
         except OperationCancelled:
             raise
-        except SdrError:
+        except SdrError as error:
+            if error.code in ('disconnected','timeout'):self._mark_disconnected()
             raise
         except Exception as error:
-            raise _error('No se pudo configurar RX', error) from error
+            failure=_error('No se pudo configurar RX', error)
+            if failure.code=='disconnected':self._mark_disconnected()
+            raise failure from error
         return self.configuration
 
     def start_rx(self, *, execution=None):
@@ -190,9 +194,12 @@ class SoapySdr:
                     self._release_stream(stream)
                 except Exception as cleanup:
                     error.add_note(f'Falló la limpieza de RX: {cleanup}')
-            if isinstance(error, (SdrError,OperationCancelled)):
-                raise
-            raise _error('No se pudo iniciar RX', error) from error
+                    self._mark_disconnected()
+            if isinstance(error,OperationCancelled):raise
+            failure=error if isinstance(error,SdrError) else _error('No se pudo iniciar RX',error)
+            if failure.code in ('disconnected','timeout'):self._mark_disconnected()
+            if failure is error:raise
+            raise failure from error
         self._stream, self._buffer = stream, buffer
         self._pending_loss = False
         self._context = None
@@ -235,6 +242,7 @@ class SoapySdr:
         ctx = execution or ExecutionContext()
         ctx.checkpoint()
         try:
+            self._buffer.fill(complex(float('nan'),float('nan')))
             result = self._device.readStream(self._stream, [self._buffer], len(self._buffer), timeoutUs=timeout_ms*1000)
         except OperationCancelled:
             raise
@@ -242,7 +250,13 @@ class SoapySdr:
             failure = _error('Falló la lectura del SDR', error)
             self._fail_read(failure)
             raise failure from error
-        count = result.ret
+        try:
+            if isinstance(result.ret,(bool,np.bool_)):raise TypeError('contador booleano')
+            count=index(result.ret)
+        except (AttributeError,TypeError,ValueError,OverflowError) as error:
+            failure=SdrError('response','El controlador devolvió una cantidad RX no entera.')
+            self._fail_read(failure)
+            raise failure from error
         if count in (0, self._api.SOAPY_SDR_TIMEOUT):
             self._telemetry = replace(self.telemetry, timeouts=self.telemetry.timeouts+1)
             raise TimeoutError('El SDR no entregó muestras dentro del plazo.')
@@ -255,18 +269,28 @@ class SoapySdr:
             failure = SdrError('stream', f'El driver devolvió un estado de lectura inválido ({count}).')
             self._fail_read(failure)
             raise failure
-        time_ns = int(result.timeNs) if result.flags & self._api.SOAPY_SDR_HAS_TIME else None
-        if time_ns is not None and self._anchor_ns is not None and not self._pending_loss:
-            rate = self.configuration.effective.sample_rate_hz
-            ticks = (time_ns-self._anchor_ns)*rate/1e9
-            if abs(ticks-(self._next_index-self._anchor_index))>.5:
-                self._pending_loss = True
-                self._telemetry = replace(self.telemetry, unknown_loss_events=self.telemetry.unknown_loss_events+1)
-        restart = self._restart_next_read or self._pending_loss or self._context is not None and self._anchor_ns is None and time_ns is not None
-        if self._context is None or restart:
-            self._context = self._context_at_read(time_ns)
-        block = SampleBlock(self._buffer[:count], self._next_index, self._context, 'restart' if restart else 'continuous',
-                            None if self._pending_loss else 0)
+        try:
+            flags=index(result.flags)
+            time_ns=index(result.timeNs) if flags & self._api.SOAPY_SDR_HAS_TIME else None
+            if not np.isfinite(self._buffer[:count]).all():
+                raise ValueError('muestras no finitas o buffer incompleto')
+            if time_ns is not None and not -(2**63)<=time_ns<2**63:
+                raise ValueError('marca de tiempo fuera del entero de 64 bits')
+            if time_ns is not None and self._anchor_ns is not None and not self._pending_loss:
+                rate = self.configuration.effective.sample_rate_hz
+                ticks = (time_ns-self._anchor_ns)*rate/1e9
+                if abs(ticks-(self._next_index-self._anchor_index))>.5:
+                    self._pending_loss = True
+                    self._telemetry = replace(self.telemetry, unknown_loss_events=self.telemetry.unknown_loss_events+1)
+            restart = self._restart_next_read or self._pending_loss or self._context is not None and self._anchor_ns is None and time_ns is not None
+            if self._context is None or restart:
+                self._context = self._context_at_read(time_ns)
+            block = SampleBlock(self._buffer[:count], self._next_index, self._context, 'restart' if restart else 'continuous',
+                                None if self._pending_loss else 0)
+        except (AttributeError,TypeError,ValueError,OverflowError) as error:
+            failure=SdrError('response',f'El bloque RX del controlador es inválido: {error}.')
+            self._fail_read(failure)
+            raise failure from error
         self._pending_loss = False
         self._restart_next_read = False
         self._next_index = block.next_index
@@ -280,9 +304,12 @@ class SoapySdr:
         except Exception as error:
             failure.add_note(f'Falló la limpieza del flujo: {error}')
         if failure.code == 'disconnected':
-            self._device = None
-            self.configuration = None
-            self._telemetry = replace(self.telemetry, state='disconnected')
+            self._mark_disconnected()
+
+    def _mark_disconnected(self):
+        self._device=None
+        self.configuration=None
+        self._telemetry=replace(self.telemetry,state='disconnected')
 
     def stop_rx(self):
         stream, self._stream = self._stream, None
@@ -291,7 +318,10 @@ class SoapySdr:
         self._buffer = None
         try:
             self._release_stream(stream)
-        finally:
+        except BaseException:
+            self._mark_disconnected()
+            raise
+        else:
             self._telemetry = replace(self.telemetry, state='idle')
 
     def close(self):
@@ -373,6 +403,7 @@ class SoapySdr:
         activated = False
         sent = 0
         failure = None
+        cleanup_failed=False
         try:
             if self._tx_stop.is_set():
                 return 0
@@ -398,13 +429,16 @@ class SoapySdr:
                 flags = api.SOAPY_SDR_END_BURST if is_last else 0
                 result = device.writeStream(stream, [values[sent:sent+size]], size, flags=flags,
                                             timeoutUs=max(1, min(100_000, int(remaining*1e6))))
-                if result.ret == api.SOAPY_SDR_TIMEOUT:
+                if isinstance(result.ret,(bool,np.bool_)):
+                    raise SdrError('response','El controlador devolvió un conteo TX no entero.')
+                accepted=index(result.ret)
+                if accepted == api.SOAPY_SDR_TIMEOUT:
                     self._telemetry = replace(self.telemetry, timeouts=self.telemetry.timeouts+1)
                     continue
-                if not 0 < result.ret <= size:
-                    raise SdrError('stream', f'El driver devolvió un error de escritura TX ({result.ret}).')
-                sent += result.ret
-                self._telemetry = replace(self.telemetry, transmitted_samples=self.telemetry.transmitted_samples+result.ret)
+                if not 0 < accepted <= size:
+                    raise SdrError('stream', f'El driver devolvió un error de escritura TX ({accepted}).')
+                sent += accepted
+                self._telemetry = replace(self.telemetry, transmitted_samples=self.telemetry.transmitted_samples+accepted)
             return sent
         except (SdrError, TimeoutError) as error:
             failure = error
@@ -420,11 +454,12 @@ class SoapySdr:
                 if stream is not None:
                     self._release_stream(stream, deactivate=activated)
             except Exception as error:
+                cleanup_failed=True
                 if failure is None:
                     raise _error('No se pudo cerrar TX', error) from error
                 failure.add_note(f'Falló la limpieza del flujo TX: {error}')
             finally:
-                disconnected = isinstance(failure, SdrError) and failure.code == 'disconnected'
+                disconnected = cleanup_failed or isinstance(failure, SdrError) and failure.code == 'disconnected'
                 if disconnected:
                     self._device = None
                     self.configuration = None

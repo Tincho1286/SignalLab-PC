@@ -1,6 +1,7 @@
 """Private bounded protocol for the external native-driver process."""
 
 import json
+import math
 import struct
 
 
@@ -31,7 +32,22 @@ def read_frame(stream):
     size, binary_size = struct.unpack('!II', read_exact(stream, 8))
     if not 0 < size <= MAX_HEADER or binary_size > MAX_BINARY:
         raise ValueError('El encabezado o contenido del mensaje excede el protocolo.')
-    document = json.loads(read_exact(stream, size))
+    def pairs(items):
+        result={}
+        for key,value in items:
+            if key in result:raise ValueError('Clave repetida en el mensaje de controladores.')
+            result[key]=value
+        return result
+    def real(value):
+        number=float(value)
+        if not math.isfinite(number):raise ValueError('Número no finito en el mensaje de controladores.')
+        return number
+    def constant(value):
+        raise ValueError('Constante no admitida en el mensaje de controladores: '+value)
+    try:
+        document = json.loads(read_exact(stream, size),object_pairs_hook=pairs,parse_float=real,parse_constant=constant)
+    except RecursionError as error:
+        raise ValueError('El encabezado de controladores tiene demasiados niveles.') from error
     if not isinstance(document, dict):
         raise ValueError('Se esperaba un mensaje de controladores.')
     return document, read_exact(stream, binary_size)

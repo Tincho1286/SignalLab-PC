@@ -157,3 +157,14 @@ class VisaTests(TestCase):
         self.assertEqual(failure.exception.code, 'disconnected')
         self.assertEqual(manager.device.wire.sent, [])
         self.assertTrue(manager.closed)
+
+    def test_direct_open_respects_remaining_execution_deadline(self):
+        from time import monotonic
+        from signallab_pc.execution import ExecutionContext
+        api,manager=fake_api()
+        with open_visa(TCP,api=api,timeout_ms=30000,
+                       execution=ExecutionContext(deadline=monotonic()+.5)):
+            self.assertEqual(manager.opens[0][0],TCP)
+            self.assertGreaterEqual(manager.opens[0][1],1)
+            self.assertLessEqual(manager.opens[0][1],500)
+        self.assertTrue(manager.closed)

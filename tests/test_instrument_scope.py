@@ -16,6 +16,20 @@ from signallab_pc.resources import ResourceLimitError
 
 
 class ScopeTests(TestCase):
+    def test_virtual_transport_does_not_accept_a_second_command_with_unread_bytes(self):
+        with self.assertRaises(ValueError):
+            VirtualInstrument(fragment_size=0)
+        instrument=VirtualInstrument(fragment_size=3)
+        instrument.send('*IDN?',100)
+        self.assertEqual(instrument.read(10,100),b'TEK')
+        with self.assertRaisesRegex(OSError,'sin leer'):
+            instrument.send('HEADER?',100)
+        self.assertEqual(instrument.sent,['*IDN?'])
+        instrument.close()
+        with self.assertRaises(OSError):
+            instrument.send('*IDN?',100)
+        with self.assertRaises(OSError):
+            instrument.read(1,100)
     def test_capture_independent_clock_scale_endian_and_line_separator_bytes(self):
         instrument = VirtualInstrument(fragment_size=3)
         output = capture_scope(instrument, channel='CH1')

@@ -2,16 +2,16 @@
 
 from contextlib import contextmanager
 from dataclasses import asdict, replace
-from math import ceil
+from math import ceil,isfinite
 from functools import partial
 from types import SimpleNamespace
 
 import numpy as np
 
-from .assets.native_soapy import CONSTANTS, QUERIES, SETTERS, RANGE_LISTS, validate_driver
+from .assets.native_soapy import CONSTANTS, QUERIES, SETTERS, RANGE_LISTS, MAX_SAMPLES, validate_driver, _address
 from .driver_runtime import DriverClient, DriverError
 from .execution import ExecutionContext
-from .sdr_device import SdrError
+from .sdr_device import SdrError,SettingRange
 from .sdr_soapy import SoapySdr, discover_soapy, _error
 
 
@@ -19,7 +19,7 @@ def _call(client,operation,arguments=None,*,timeout_ms=3000,payload=b'',cleanup=
     try:
         return client.call(operation,arguments,timeout_ms=timeout_ms,payload=payload,cleanup=cleanup)
     except DriverError as error:
-        if client.closed:
+        if client.closed and error.code not in ('timeout','protocol'):
             raise SdrError('disconnected',str(error)) from error
         if error.code=='driver':
             raise _error('Falló el controlador aislado',error) from error
@@ -30,7 +30,11 @@ class RemoteRange:
     def __init__(self,values):
         if not isinstance(values,list) or len(values)!=3:
             raise SdrError('response','El controlador devolvió un rango inválido.')
-        self.values=values
+        try:
+            bounds=SettingRange(*values)
+        except (ValueError,TypeError,OverflowError) as error:
+            raise SdrError('response','El controlador devolvió un rango inválido.') from error
+        self.values=(bounds.minimum,bounds.maximum,bounds.step)
 
     def minimum(self):return self.values[0]
     def maximum(self):return self.values[1]
@@ -44,7 +48,8 @@ class _Factory:
         result,payload=_call(self.binding.client,'soapy_discover',{'driver':settings.get('driver')},timeout_ms=10000)
         if payload or not isinstance(result,list) or len(result)>4096 or any(not isinstance(item,dict) for item in result):
             raise SdrError('response','Inventario inválido del controlador SDR.')
-        return result
+        try:return [_address(item) for item in result]
+        except ValueError as error:raise SdrError('response','Dirección inválida en el inventario SDR.') from error
 
     def __call__(self,address):
         result,payload=_call(self.binding.client,'soapy_open',{'address':address},timeout_ms=10000)
@@ -56,14 +61,18 @@ class RemoteBinding:
     def __init__(self,client):
         self.client=client
         result,payload=_call(client,'soapy_info',timeout_ms=10000)
-        if (payload or not isinstance(result,dict) or not isinstance(result.get('version'),str)
+        if (payload or not isinstance(result,dict) or not isinstance(result.get('version'),str) or not 1<=len(result['version'])<=128
                 or not isinstance(result.get('constants'),dict) or set(result['constants'])!=set(CONSTANTS)
                 or any(type(value) is not int for value in result['constants'].values())):
             raise SdrError('response','La identificación de SoapySDR es inválida.')
         self.version=result['version']
         for key,value in result['constants'].items():setattr(self,key,value)
         end=result.get('end_burst')
-        if end is not None and type(end) is not int:
+        if (self.SOAPY_SDR_RX<0 or self.SOAPY_SDR_TX<0 or self.SOAPY_SDR_RX==self.SOAPY_SDR_TX
+                or self.SOAPY_SDR_TIMEOUT>=0 or self.SOAPY_SDR_OVERFLOW>=0
+                or self.SOAPY_SDR_TIMEOUT==self.SOAPY_SDR_OVERFLOW or self.SOAPY_SDR_HAS_TIME<=0):
+            raise SdrError('response','Las constantes del controlador SDR son incoherentes.')
+        if end is not None and (type(end) is not int or end<=0 or end==self.SOAPY_SDR_HAS_TIME):
             raise SdrError('response','El indicador de fin de ráfaga del controlador es inválido.')
         self.SOAPY_SDR_END_BURST=end
         self.Device=_Factory(self)
@@ -76,6 +85,15 @@ _METHODS=QUERIES+SETTERS+('getNumChannels','hasHardwareTime','setupStream','getS
                         'activateStream','deactivateStream','closeStream')
 
 
+def _number(value):
+    try:return type(value) in (int,float) and isfinite(value)
+    except OverflowError:return False
+
+
+def _valid_text(value):
+    return isinstance(value,str) and len(value)<=2048 and '\x00' not in value
+
+
 class _Device:
     def __init__(self,client):self.client=client;self.tx_maximum=None
 
@@ -84,28 +102,42 @@ class _Device:
         return partial(self._method,method)
 
     def _method(self,method,*args):
-        if self.client.closed:
-            if method=='deactivateStream':return 0
-            if method=='closeStream':return None
+        if self.client.closed and method in ('deactivateStream','closeStream'):
+            raise SdrError('disconnected','El proceso terminó antes de confirmar el cierre del flujo.')
         cleanup=method in ('deactivateStream','closeStream')
         timeout=1000 if cleanup else 3000
         if method=='activateStream' and args==('tx',) and self.tx_maximum is not None:
             timeout=max(1,ceil(1000*self.tx_maximum))
         result,payload=_call(self.client,'soapy_call',{'method':method,'arguments':list(args)},timeout_ms=timeout,cleanup=cleanup)
         if payload:raise SdrError('response','La consulta devolvió datos binarios inesperados.')
-        if method in RANGE_LISTS:return [RemoteRange(item) for item in result]
+        if method in RANGE_LISTS:
+            if not isinstance(result,list) or len(result)>4096:
+                raise SdrError('response','Lista de rangos SDR inválida.')
+            return [RemoteRange(item) for item in result]
         if method=='getGainRange':return RemoteRange(result)
+        if method in ('listSampleRates','listBandwidths','listAntennas','getStreamFormats'):
+            predicate=_number if method in ('listSampleRates','listBandwidths') else _valid_text
+            valid=isinstance(result,list) and len(result)<=4096 and all(predicate(value) for value in result)
+        elif method in SETTERS or method=='closeStream':valid=result is None
+        elif method in ('getNumChannels','getStreamMTU','activateStream','deactivateStream'):
+            valid=type(result) is int and (method!='getNumChannels' or 0<=result<=256)
+        elif method in ('hasHardwareTime','hasGainMode','getGainMode'):valid=type(result) is bool
+        elif method=='setupStream':valid=result==('tx' if self.tx_maximum is not None else 'rx')
+        elif method=='getAntenna':valid=_valid_text(result)
+        else:valid=_number(result)
+        if not valid:raise SdrError('response','El controlador devolvió un resultado inválido para '+method+'.')
         return result
 
     def readStream(self,stream,buffers,count,timeoutUs):
-        if stream!='rx' or len(buffers)!=1 or len(buffers[0])!=count:
+        if (stream!='rx' or type(count) is not int or not 1<=count<=MAX_SAMPLES or len(buffers)!=1
+                or len(buffers[0])!=count or type(timeoutUs) is not int or not 1<=timeoutUs<=5_000_000):
             raise ValueError('El transporte aislado admite un buffer RX.')
         # The native timeout is unchanged. Allow bounded IPC overhead separately.
         result,payload=_call(self.client,'soapy_read',{'samples':count,'timeout_us':timeoutUs},
                              timeout_ms=max(1,(timeoutUs+999)//1000)+250)
         if (not isinstance(result,dict) or result.keys()!={'ret','flags','timeNs'}
                 or type(result['ret']) is not int or type(result['flags']) is not int
-                or result['timeNs'] is not None and type(result['timeNs']) is not int
+                or result['timeNs'] is not None and (type(result['timeNs']) is not int or not -(2**63)<=result['timeNs']<2**63)
                 or result['ret']>count or len(payload)!=max(0,result['ret'])*8):
             raise SdrError('response','El controlador devolvió un bloque RX inválido.')
         if result['ret']>0:
@@ -113,12 +145,14 @@ class _Device:
         return SimpleNamespace(**result)
 
     def writeStream(self,stream,buffers,count,flags,timeoutUs):
-        if stream!='tx' or self.tx_maximum is None or len(buffers)!=1 or len(buffers[0])!=count:
+        if (stream!='tx' or self.tx_maximum is None or type(count) is not int or not 1<=count<=MAX_SAMPLES
+                or len(buffers)!=1 or len(buffers[0])!=count or type(flags) is not int
+                or type(timeoutUs) is not int or not 1<=timeoutUs<=100_000):
             raise SdrError('configuration','Se requiere un bloque de la ráfaga TX autorizada.')
         result,payload=_call(self.client,'soapy_tx_write',{'samples':count,'flags':flags,'timeout_us':timeoutUs},
                              payload=np.asarray(buffers[0],dtype='<c8').tobytes(),
                              timeout_ms=max(1,(timeoutUs+999)//1000)+50)
-        if payload or not isinstance(result,dict) or result.keys()!={'ret'} or type(result['ret']) is not int:
+        if payload or not isinstance(result,dict) or result.keys()!={'ret'} or type(result['ret']) is not int or result['ret']>count:
             raise SdrError('response','El indicador de escritura TX es inválido.')
         return SimpleNamespace(**result)
 

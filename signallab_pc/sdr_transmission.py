@@ -49,7 +49,8 @@ def transmit_record(device,source,request,*,confirmed=False,maximum_seconds=.25,
     physical=not device.descriptor.virtual
     count,maximum=validate_burst(source,request,maximum_seconds,physical=physical)
     ctx=execution or ExecutionContext();stop=stop or Event()
-    if stop.is_set():raise OperationCancelled('Ráfaga detenida antes de abrir el dispositivo.')
+    if stop.is_set():
+        raise OperationCancelled('Ráfaga detenida antes de abrir el dispositivo.')
     digest=content_digest(source,ctx.checkpoint)
     started=datetime.now(timezone.utc).isoformat()
     loopback=None
@@ -57,26 +58,37 @@ def transmit_record(device,source,request,*,confirmed=False,maximum_seconds=.25,
     device.open()
     failure=None
     try:
-        if stop.is_set():raise OperationCancelled('Ráfaga detenida antes de configurar el dispositivo.')
+        if stop.is_set():
+            raise OperationCancelled('Ráfaga detenida antes de configurar el dispositivo.')
         if physical:
             result=device.transmit_burst(request,source,confirmed=True,maximum_seconds=maximum,execution=ctx,stop=stop)
             configuration=result.configuration
             accepted=result.accepted_samples
         else:
             configuration=device.configure(request)
-            if stop.is_set():raise OperationCancelled('Loopback detenido antes de transmitir.')
+            if stop.is_set():
+                raise OperationCancelled('Loopback detenido antes de transmitir.')
             accepted=device.transmit_loopback(source,confirmed=True,max_seconds=maximum,execution=ctx)
             device.start_rx(execution=ctx)
             def blocks():
-                while not stop.is_set():
+                while True:
+                    if stop.is_set():
+                        raise OperationCancelled('Loopback detenido; no se guardó un registro parcial.')
                     ctx.checkpoint()
                     block=device.read(execution=ctx)
                     if block is None:return
+                    if stop.is_set():
+                        raise OperationCancelled('Loopback detenido; no se guardó un registro parcial.')
                     yield block
-            if stop.is_set():raise OperationCancelled('Loopback detenido antes de recibir.')
+            if stop.is_set():
+                raise OperationCancelled('Loopback detenido antes de recibir.')
             loopback=concatenate_blocks(blocks(),name='Loopback digital · RX',context=ctx,max_samples=count)
-            if stop.is_set() or len(loopback.values)!=count:
+            if stop.is_set():
                 raise OperationCancelled('Loopback detenido; no se guardó un registro parcial.')
+            if len(loopback.values)!=count:
+                raise SdrError('stream','El loopback no entregó la cantidad completa de muestras.')
+        if type(accepted) is not int or not 0<=accepted<=count or not physical and accepted!=count:
+            raise SdrError('response','La cantidad de muestras aceptadas no coincide con la ráfaga autorizada.')
         telemetry=asdict(device.telemetry)
     except BaseException as error:
         failure=error
@@ -85,7 +97,8 @@ def transmit_record(device,source,request,*,confirmed=False,maximum_seconds=.25,
         try:
             device.close()
         except Exception as error:
-            if failure is None:raise
+            if failure is None:
+                raise
             failure.add_note('Falló el cierre del dispositivo: '+str(error))
     receipt={'operation':'sdr_burst_receipt','mode':'physical' if physical else 'digital_loopback',
              'device':asdict(device.descriptor),'source_sha256':digest,'requested_samples':count,

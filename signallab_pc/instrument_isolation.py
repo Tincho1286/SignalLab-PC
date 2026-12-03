@@ -32,7 +32,8 @@ def discover_isolated_visa(*, backend='ivi', python=None, execution=None):
         result,payload=_call(client,'visa_discover',{'backend':backend},timeout_ms=10000)
         if payload or not isinstance(result,list) or len(result)>4096:
             raise InstrumentError('response','El controlador devolvió un inventario VISA inválido.')
-        return tuple(dict.fromkeys(visa_address(address) for address in result))
+        try:return tuple(dict.fromkeys(visa_address(address) for address in result))
+        except ValueError as error:raise InstrumentError('response','Dirección inválida en el inventario VISA.') from error
 
 
 class IsolatedVisa:
@@ -56,7 +57,7 @@ class IsolatedVisa:
         if type(size) is not int or not 1<=size<=READ_CHUNK or type(text) is not bool:
             raise ValueError('La lectura VISA requiere un tamaño de bloque acotado.')
         result,payload=_call(self.client,'visa_read',{'size':size,'timeout_ms':timeout_ms,'text':text},timeout_ms=valid_timeout(timeout_ms))
-        if result is not None or len(payload)>size:
+        if result is not None or not isinstance(payload,bytes) or len(payload)>size:
             raise InstrumentError('response','El controlador VISA devolvió una lectura inválida.')
         return payload
 
@@ -80,10 +81,17 @@ def open_isolated_visa(resource, *, backend='ivi', timeout_ms=3000, python=None,
         result,payload=_call(client,'visa_open',{'resource':address,'backend':backend,'timeout_ms':timeout_ms},
                              timeout_ms=valid_timeout(timeout_ms))
         if (payload or not isinstance(result,dict) or result.keys()!={'backend','python','pyvisa'}
-                or result['backend']!=backend or any(not isinstance(value,str) or len(value)>128 for value in result.values())):
+                or result['backend']!=backend or any(not isinstance(value,str) or not 1<=len(value)<=128 for value in result.values())):
             raise InstrumentError('response','La identificación del controlador VISA es inválida.')
         transport=IsolatedVisa(client,address,dict(result,isolated=True))
+        failure=None
         try:
             yield transport
+        except BaseException as error:
+            failure=error
+            raise
         finally:
-            transport.close()
+            try:transport.close()
+            except Exception as error:
+                if failure is None:raise
+                failure.add_note('No se pudo confirmar el cierre VISA: '+str(error))

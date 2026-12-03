@@ -226,6 +226,31 @@ class SoapySdrTests(unittest.TestCase):
                                    SOAPY_SDR_OVERFLOW=-4, SOAPY_SDR_HAS_TIME=4, getLibVersion=lambda:'0.8.1')
         self.descriptor, = discover_soapy('plutosdr', binding=self.api)
 
+    def test_malformed_rx_frames_are_rejected_before_advancing_clock_or_samples(self):
+        cases=(SimpleNamespace(ret=True,flags=0,timeNs=None),
+               SimpleNamespace(ret=1.5,flags=0,timeNs=None),
+               SimpleNamespace(ret=2,flags=0,timeNs=None),
+               SimpleNamespace(ret=2,flags=4,timeNs=None),
+               SimpleNamespace(ret=2,flags=4,timeNs=2**63))
+        for i,reply in enumerate(cases):
+            with self.subTest(reply=reply):
+                sdr=SoapySdr(self.descriptor,binding=self.api)
+                sdr.open();device=sdr._device
+                with self.assertRaises(SdrError):
+                    sdr.configure(SdrConfiguration(None,2e6))
+                sdr.configure(SdrConfiguration(433e6,2e6,buffer_samples=2))
+                sdr.start_rx()
+                def malformed(stream,buffers,count,timeoutUs):
+                    if i>=3:buffers[0][:]=.25
+                    return reply
+                with patch.object(device,'readStream',side_effect=malformed):
+                    with self.assertRaises(SdrError) as failure:sdr.read()
+                self.assertEqual(failure.exception.code,'response')
+                self.assertEqual(sdr.telemetry.samples,0)
+                self.assertEqual(device.actions[-2:],['deactivate','close'])
+                self.assertEqual(sdr.telemetry.state,'idle')
+                sdr.close()
+
     def test_device_effective_readback_and_loss_timestamp_reanchor(self):
         sdr = SoapySdr(self.descriptor, binding=self.api)
         sdr.open()
@@ -283,6 +308,7 @@ class SoapySdrTests(unittest.TestCase):
         with self.assertRaises(SdrError):
             sdr.configure(SdrConfiguration(433e6, 20e6))
         sdr.configure(SdrConfiguration(433e6, 2e6))
+        device=sdr._device
         sdr.start_rx()
         device = sdr._device
         device.readings.append(OSError('no such device'))
@@ -305,11 +331,13 @@ class SoapySdrTests(unittest.TestCase):
         with self.assertRaisesRegex(SdrError, 'detené|Detené'):
             SoapySdr(self.descriptor, binding=self.api).configure(SdrConfiguration(433e6, 2e6))
         sdr.configure(SdrConfiguration(433e6, 2e6))
+        device=sdr._device
         with self.assertRaisesRegex(SdrError, 'activación') as rejected:
             sdr.start_rx()
         self.assertTrue(rejected.exception.__notes__)
-        self.assertEqual(sdr._device.actions[-1], 'close')
-        self.assertEqual(sdr.telemetry.state, 'idle')
+        self.assertEqual(device.actions[-1], 'close')
+        self.assertEqual(sdr.telemetry.state, 'disconnected')
+        self.assertIsNone(sdr._device)
 
     def test_discovery_and_open_errors_preserve_meaning(self):
         class NoPermission(_FakeSoapyDevice):
@@ -485,7 +513,10 @@ class SoapySdrTests(unittest.TestCase):
             with self.assertRaisesRegex(SdrError, 'cerrar TX'):
                 sdr.transmit_burst(settings, source, confirmed=True)
         self.assertEqual(device.actions[-1], 'close')
-        self.assertEqual(sdr.telemetry.state, 'idle')
+        self.assertEqual(sdr.telemetry.state, 'disconnected')
+        self.assertIsNone(sdr._device)
+        sdr.open()
+        device=sdr._device
         device.readings.append(OSError('disconnected'))
         with self.assertRaises(SdrError):
             sdr.transmit_burst(settings, source, confirmed=True)
