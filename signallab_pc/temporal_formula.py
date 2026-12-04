@@ -93,13 +93,15 @@ def sections(signal):
             cases=', '.join('('+_literal(value)+f', Eq({variable},{first+i}))' for i,value in enumerate(signal.values))
             expression=lhs+' = Piecewise('+cases+')'
         else:
-            index=variable+'-'+str(first) if first>=0 else variable+'+'+str(-first)
+            index=variable if first==0 else variable+'-'+str(first) if first>0 else variable+'+'+str(-first)
             expression=lhs+' = v['+index+']'
         paragraphs=[f'Fórmula del registro entre {variable} = {first} y {variable} = {last}. Fuera de ese intervalo la tabla no determina la señal.']
+        if count>8:
+            paragraphs.append('v[m] es el valor de la fila m de la tabla Valores, contando desde 0 en la primera fila.')
     else:
         first=number(signal.origin);step=number(signal.step)
         expression=f'{symbol}({variable}_k) = v[k]'
-        paragraphs=[f'{variable}_k = {first} + k·({step}), para k = 0…{count-1}. La expresión indica los valores calculados en la rejilla temporal.']
+        paragraphs=[f'{variable}_k = {first} + k·({step}), para k = 0…{count-1}. v[k] es el valor guardado en ese instante, contando desde 0 en la primera fila de Valores.']
     rows=[(f'v[{i}]',number(v)) for i,v in enumerate(signal.values[:8])]
     if count>len(rows):paragraphs.append('El vector v completo está en Valores y en la exportación. Aquí se muestran sus primeras ocho entradas.')
     output.append(Section('Expresión del registro calculado',paragraphs=paragraphs,rows=rows,formulas=[Formula(expression,expression)]))

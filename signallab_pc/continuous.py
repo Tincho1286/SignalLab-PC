@@ -115,6 +115,8 @@ def correlation(x,h=None,*,normalized=False):
                 values=values/np.sqrt(energy)
             return values
         values = _linear_convolution(samples(x),samples(h)[::-1].conj(),1. if normalized else x.step)
+        if not np.any(x.values.imag) and not np.any(h.values.imag):
+            values = values.real
         origin=(x.origin-h.origin)-(len(h.values)-1)*x.step
         result=Signal(_finite_output(values,'La correlación continua'),origin,x.step,'s',f'r({x.name},{h.name})','continuous',metadata={'input_model':'linear interpolation; zero outside finite support','sample_step_s':x.step})
     else:
@@ -151,6 +153,8 @@ def periodic_correlation(x,h=None,*,normalization='sum'):
     values=(2/3)*discrete+(1/6)*np.roll(discrete,1)+(1/6)*np.roll(discrete,-1)
     scale = 1/size if normalization == 'mean' else x.step if normalization == 'sum' else 1.
     values = restore_scale(values,exponent_left+exponent_right,scale)
+    if not np.any(x.values.imag) and not np.any(h.values.imag):
+        values = values.real
     checkpoint()
     return Signal(_finite_output(values,'La correlación periódica continua'),x.origin-h.origin,x.step,'s',f'R({x.name},{h.name})','continuous','',
         {'operation':'periodic_continuous_correlation','period_s':period,'normalization':normalization,

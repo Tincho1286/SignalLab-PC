@@ -225,6 +225,8 @@ def linear_correlation(x: Signal, h: Signal) -> Signal:
     clock = combined_clock(x, h, start, count, mode='correlation')
     a,ea=bounded(x.values);b,eb=bounded(h.values)
     r=restore_scale(scipy_signal.correlate(a,b,mode="full",method="auto"),ea+eb)
+    if not np.any(x.values.imag) and not np.any(h.values.imag):
+        r = r.real
     return Signal(_finite_output(r, "La correlación"), start, 1, x.units,
                   f"r_{x.name}{h.name}", "discrete", "",
                   {**clock,
@@ -392,6 +394,8 @@ def correlation(x: Signal, h: Signal | None = None, *, circular: bool = False,
         factor=1/n if normalization=="mean" else 1.
         values=restore_scale(np.fft.ifft(np.fft.fft(a)*np.conj(np.fft.fft(b))),ea+eb,factor)
         values = np.roll(values, (int(x.origin) - int(h.origin)) % n)
+        if not np.any(x.values.imag) and not np.any(h.values.imag):
+            values = values.real
         result = Signal(_finite_output(values, "La correlación circular"), 0, 1, "retardo",
                         f"r_{x.name}{h.name}", "discrete", metadata=clock)
     else:

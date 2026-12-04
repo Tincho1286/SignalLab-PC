@@ -5,7 +5,7 @@ import numpy as np
 
 from . import continuous
 from .distributions import dirac_terms
-from .finite_formula import _difference, literal
+from .finite_formula import _difference, correlation_formula, literal
 from .model import Signal
 
 
@@ -19,19 +19,23 @@ def attach(result, left, right=None):
     lhs = 'r(tau)' if correlation else 'y(t)'
     count = len(result.values) if periodic else len(result.values)-1
     start, step = result.origin, result.step
-    scope = ('Correlación de los interpolantes lineales periódicos.' if periodic else
-             'Producto integrado de los interpolantes lineales con extensión nula.')
+    period = count*step if periodic else None
     scale = result.metadata.get('normalization')
+    normalized = scale == 'energy' or result.metadata.get('normalized')
+    scope = ('Las señales x(t) e y(t) son las entradas interpoladas linealmente y repetidas cada T segundos.' if periodic else
+             'Se usan los interpolantes lineales de las entradas, con extensión nula.')
     u = f'({_difference(variable, start)}/{literal(step)})'
-    # A continuous correlation or convolution of linear segments is cubic
-    # between consecutive differences or sums of input knots.
-    display = f'P(j, {u}-j), j=floor({u})'
+    if correlation:
+        display, display_text = correlation_formula(continuous=True,periodic=periodic,
+                                                    normalization='energy' if normalized else scale,periodic_span=period)
+    else:
+        display, display_text = 'Integral(x(q)*h(t-q),(q,-oo,oo))', '∫ (−∞ a ∞) x(q) · h(t−q) dq'
     parameters = [('Origen', literal(start)+' s'), ('Ancho de cada tramo', literal(step)+' s')]
     if periodic:
-        display = f'P(Mod(j,{count}), {u}-j), j=floor({u})'
-        parameters.append(('Período', literal(count*step)+' s'))
+        parameters.append(('Período', literal(period)+' s'))
     else:
         scope += f' El término regular es nulo fuera de {literal(start)} ≤ {variable} ≤ {literal(start+count*step)} s.'
+    base_source = None
     if dirac_terms(left) or dirac_terms(right):
         # Shifts by a Dirac may place additional knots between grid points.
         # Display the exact decomposition without fitting across those knots.
@@ -41,7 +45,10 @@ def attach(result, left, right=None):
                    'Conv(x_impulsos,y_impulsos_reflejados)(tau)' if correlation else
                    'Conv(x_regular,h_regular)(t) + Conv(x_regular,h_impulsos)(t) + '
                    'Conv(x_impulsos,h_regular)(t) + Conv(x_impulsos,h_impulsos)(t)')
-        scope = 'Los impulsos desplazan y escalan el término regular. Cada par de impulsos aporta otro en la suma de sus posiciones, con la referencia conjugada y reflejada para correlación.'
+        display_text = display
+        scope = ('Los subíndices regular e impulsos indican las dos partes de cada entrada. '
+                 'Los impulsos desplazan y escalan el término regular. Cada par de impulsos aporta otro en la suma '
+                 'de sus posiciones, con la referencia conjugada y reflejada para correlación.')
         source = None
     elif count <= 48 and step/3 > 0:
         # Reuse the exact integrator on a grid with two extra points between
@@ -81,19 +88,29 @@ def attach(result, left, right=None):
                 if terms:
                     pieces.append(f"({'+'.join(terms)},And({segment}<={coordinate},{coordinate}<{segment+1}))")
             source = 'Piecewise('+','.join([*pieces,'(0,True)'])+')' if pieces else '0'
-            display = source if len(source) <= 1200 else display
+            report_source = source.replace(coordinate,u) if periodic else source
+            if len(report_source) <= 1200:
+                display = report_source
+                display_text = None
+                if periodic:
+                    base_source = report_source
+                    scope += f' La expresión por tramos se lee en {literal(start)} ≤ τ < {literal(start+period)} s.'
     else:
         source = None
-    if scale == 'energy' or result.metadata.get('normalized'):
-        scope += ' La escala divide por la raíz del producto de energías.'
+    if normalized:
+        interval = 'en un período' if periodic else 'en todo su soporte'
+        scope += f' Eₓ y Eᵧ son las energías de las entradas {interval}.'
     elif scale == 'mean':
         scope += ' La escala divide por la duración del período.'
     if source is None and not (dirac_terms(left) or dirac_terms(right)):
-        scope += ' Cada tramo P se obtiene integrando el producto de los segmentos lineales solapados.'
-    result.metadata['calculated_formula'] = dict(source=source, display=display, lhs=lhs,
+        scope += ' El resultado se determina integrando los segmentos lineales que se solapan para cada retardo o instante.'
+    result.metadata['calculated_formula'] = dict(source=source, display=display, display_text=display_text, lhs=lhs,
         variable=variable, scope=scope, parameters=parameters, terms=count,
         first_coefficients=[],shape=[result.origin,result.step,len(result.values)],
         fingerprint=sha256(memoryview(result.values).cast('B')).hexdigest() if source else None)
+    if periodic:
+        result.metadata['calculated_formula'].update(
+            base_source=base_source,repetition=f'r(tau+{literal(period)}) = r(tau)')
     return result
 
 

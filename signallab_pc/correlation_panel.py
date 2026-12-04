@@ -1,4 +1,4 @@
-"""Familias de correlación accesibles sin perder las escalas del modelo HP."""
+"""Correlación discreta y continua con soporte finito o periódico."""
 from PySide6.QtWidgets import QWidget,QHBoxLayout,QVBoxLayout,QFormLayout,QComboBox,QLabel,QPushButton,QScrollArea
 from .validation import show_input_error
 from . import operations,continuous
@@ -27,7 +27,7 @@ class CorrelationPanel(QWidget):
         if not periodic and self.normalization.currentIndex()==2:self.normalization.setCurrentIndex(0)
         if self.temporal:
             self.note.setText('Un periodo contiene N puntos sin repetir el extremo. T = N × paso. Se interpola linealmente, incluido el cierre del periodo.' if periodic else 'Interpolación lineal dentro de cada intervalo y cero fuera. Se requiere el mismo paso temporal en ambas entradas.')
-        else:self.note.setText('Ambas entradas deben tener la misma longitud de periodo. Los orígenes se respetan módulo N.' if periodic else 'Secuencias finitas, cero fuera del soporte. El eje del resultado representa el retardo.')
+        else:self.note.setText('Ambas entradas deben tener la misma longitud de período. El cálculo conserva sus índices iniciales y repite cada secuencia después de N muestras.' if periodic else 'Secuencias finitas, cero fuera del soporte. El eje del resultado representa el retardo.')
         if self.normalization.currentIndex()==1:self.note.setText(self.note.text()+' Escala adimensional por energía; no se restan las medias.')
         elif self.normalization.currentIndex()==2:self.note.setText(self.note.text()+' El promedio divide la correlación por la longitud del período.')
     def calculate(self):
@@ -52,25 +52,34 @@ class CorrelationPanel(QWidget):
                 key=self.window.publish(result,operation=operation,parents=parents)
                 from .result_summary import Summary,Section,Formula,number
                 labels={'sum':'Integral' if self.temporal else 'Suma','energy':'Coeficiente normalizado por energía','mean':'Promedio de un período'}
-                sections=[Section('Modelo',rows=[('Entradas','Autocorrelación de x' if auto else 'Señal x y referencia y'),('Soporte','Un período; retardos equivalentes módulo el período' if periodic else 'Registro finito; cero fuera del intervalo'),('Escala',labels[normalization])])]
+                sections=[Section('Modelo',rows=[('Entradas','Autocorrelación de x' if auto else 'Señal x y referencia y'),('Soporte','Un período del resultado, que se repite en ambos sentidos' if periodic else 'Registro finito, con resultado cero fuera del intervalo'),('Escala',labels[normalization])])]
                 rows=[('Retardo del máximo módulo',number(lag)+(' s' if self.temporal else ' muestras')),('Valor en ese retardo',number(result.values[peak]))]
                 if not np.any(magnitudes):rows=[('Correlación','Nula en todos los retardos calculados')]
                 if auto:
                     zero=int(np.argmin(abs(result.axis)));rows.append(('Rxx en retardo cero',number(result.values[zero])))
                 sections.append(Section('Resultado',rows=rows))
-                formula=Formula('R(l) = Integral(x(t)*conjugate(y(t-l)),(t,-oo,oo))','Rxy(τ) = ∫ x(t)·conj(y(t−τ)) dt') if self.temporal else Formula('R[l] = Sum(x[n]*conjugate(y[n-l]),(n,-oo,oo))','Rxy[l] = Σ x[n]·conj(y[n−l])')
+                from .finite_formula import correlation_formula, sections as formula_sections, publish
+                period=(len(result.values)*result.step if self.temporal else len(result.values)) if periodic else None
+                expression,text=correlation_formula(continuous=self.temporal,periodic=periodic,
+                                                    normalization=normalization,periodic_span=period)
+                formula=Formula(('r(tau)' if self.temporal else 'r[k]')+' = '+expression,
+                                ('r(τ)' if self.temporal else 'r[k]')+' = '+text,numeric=True)
                 explanation='Para un retardo positivo de una señal recibida respecto de una referencia, usá la recibida como x y la referencia como y. Se informa el primer máximo del módulo; máximos repetidos, periodicidad, ecos y ruido pueden hacer ambigua esa estimación.'
                 if auto:explanation='En autocorrelación se usa y=x. Rxx(0) corresponde a la energía o a la potencia por período según la escala elegida; la autocorrelación no identifica por sí sola un retardo absoluto.'
                 if auto and normalization=='energy':explanation='En autocorrelación se usa y=x. La normalización por energía da Rxx(0)=1 para un registro no nulo; no identifica por sí sola un retardo absoluto.'
                 scale_note='No se resta la media ni se aplica una corrección por la cantidad de pares de cada retardo.'
-                if normalization=='energy':scale_note+=' Se divide por √(Ex·Ey); no es el coeficiente de Pearson con medias restadas. Un registro de energía cero no admite esta normalización.'
+                if normalization=='energy':
+                    interval='en un período' if periodic else 'en todo su soporte'
+                    scale_note+=f' Eₓ y Eᵧ son las energías de las dos entradas {interval}. Ambas deben ser positivas.'
                 elif normalization=='mean':scale_note+=' Se divide por '+('T, la duración del período.' if self.temporal else 'N, las muestras del período.')
-                sections.append(Section('Convención',paragraphs=[explanation,scale_note],formulas=[formula]))
-                from .finite_formula import sections as formula_sections, publish
+                if periodic:scale_note+=' Se toma un solo período de las dos entradas extendidas por repetición.'
                 definition=formula_sections(result)
                 if not definition:
                     from .temporal_formula import sections as temporal_sections
                     definition=temporal_sections(result)
+                shown = any(item.expression == formula.expression for section in definition for item in section.formulas)
+                sections.append(Section('Lectura del resultado' if shown else 'Definición usada en el cálculo',
+                                        paragraphs=[explanation,scale_note],formulas=[] if shown else [formula]))
                 sections[1:1]=definition
                 self.result.show_result(result,summary=Summary('Correlación y retardo',sections))
                 self.result.expression_key=publish(self.window,result,parent=key,operation=operation)

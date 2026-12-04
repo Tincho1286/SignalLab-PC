@@ -6,7 +6,7 @@ from signallab_pc import continuous, operations
 from signallab_pc.cas_import import import_result
 from signallab_pc.cas_transfer import payload
 from signallab_pc.continuous_result_formula import attach
-from signallab_pc.finite_formula import stored
+from signallab_pc.finite_formula import sections, stored
 from signallab_pc.model import Signal
 
 
@@ -32,6 +32,17 @@ class CorrelationFormulaTests(unittest.TestCase):
                 expected = points.get(lag%len(points) if circular else lag,0)
                 self.assertAlmostEqual(complex(value.subs(k,lag)),expected)
 
+    def test_report_defines_the_coefficients_and_repeats_one_full_period(self):
+        result = operations.correlation(Signal(list(range(1,65)), -4), circular=True)
+        definition, details = sections(result)
+        self.assertEqual(len(definition.formulas), 2)
+        self.assertIn('r₀[m]', definition.formulas[0].text)
+        self.assertNotIn('Mod', definition.formulas[0].expression)
+        self.assertEqual(definition.formulas[1].expression, 'r[k+64] = r[k]')
+        self.assertIn('r[-1] = r[63]', details.paragraphs[0])
+        self.assertIn('r₀[m] es el valor', details.paragraphs[1])
+        self.assertAlmostEqual(float(dict(details.rows)['r₀[0]']), result.values[0].real)
+
     def test_continuous_formula_matches_analytic_triangle_autocorrelation_off_grid(self):
         triangle = Signal([0,1,0],origin=0,step=1,units='s',domain='continuous')
         model = stored(attach(continuous.correlation(triangle),triangle))
@@ -47,7 +58,11 @@ class CorrelationFormulaTests(unittest.TestCase):
         x = Signal([0,1],origin=2,step=1,units='s',domain='continuous')
         y = Signal([0,2],origin=1,step=1,units='s',domain='continuous')
         result = continuous.periodic_correlation(x,y,normalization='mean')
-        expression,tau = cas_model(stored(attach(result,x,y)))
+        attach(result,x,y)
+        expression,tau = cas_model(stored(result))
+        report = sections(result)[0]
+        self.assertNotIn('Mod(',report.formulas[0].expression)
+        self.assertEqual(report.formulas[1].expression,'r(tau+2) = r(tau)')
         for lag in (sp.Rational(3,2),sp.Rational(-1,2),sp.Rational(5,2)):
             u = (float(lag)-1)%2
             def pulse(z):

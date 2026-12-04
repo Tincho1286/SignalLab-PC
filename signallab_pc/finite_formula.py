@@ -50,6 +50,28 @@ def _definition(values,basis,display,variable,scope,parameters=()):
             'parameters':list(parameters),'terms':count,'first_coefficients':[literal(v) for v in values[:6]]}
 
 
+def correlation_formula(*, continuous, periodic, normalization, periodic_span=None):
+    """Formula for the same lag convention, support and scale as the engine."""
+    if continuous:
+        integrand = 'x(t)*conjugate(y(t-tau))'
+        bounds = f'0,{literal(periodic_span)}' if periodic else '-oo,oo'
+        operation = f'Integral({integrand},(t,{bounds}))'
+        interval = f'0 a {literal(periodic_span)}' if periodic else '−∞ a ∞'
+        text = f'∫ ({interval}) x(t) · conj(y(t−τ)) dt'
+    else:
+        summand = 'x[n]*conjugate(y[n-k])'
+        bounds = f'0,{periodic_span-1}' if periodic else '-oo,oo'
+        operation = f'Sum({summand},(n,{bounds}))'
+        interval = f'0…{periodic_span-1}' if periodic else '−∞…∞'
+        text = f'Σ (n = {interval}) x[n] · conj(y[n−k])'
+    if normalization == 'energy':
+        return f'({operation})/sqrt(E_x*E_y)', f'[{text}] / √(Eₓ·Eᵧ)'
+    if normalization == 'mean':
+        period = literal(periodic_span)
+        return f'({operation})/{period}', f'[{text}] / {period}'
+    return operation, text
+
+
 def dtft_formula(values, first):
     def basis(index):
         n=first+index
@@ -110,24 +132,38 @@ def sequence_formula(signal, *, circular=False, correlation=False, name='y'):
     first = int(signal.origin)
     variable = 'k' if correlation else 'n'
     lhs = 'r[k]' if correlation else f'{name}[n]'
+    coefficient = 'r_0' if correlation else 'v'
+    last = first + count - 1
 
     def argument(index):
         offset = _difference(variable, first + index)
         return f'Mod({offset},{count})' if circular else offset
 
     index = _difference(variable, first) + '-m'
-    if circular:
-        index = f'Mod({index},{count})'
-    display = f'Sum(v[m]*KroneckerDelta({index},0),(m,0,{count-1}))'
-    scope = 'Periódica para retardos o índices enteros.' if circular else 'Válida para índices enteros. Fuera del soporte finito vale cero.'
-    parameters = [('Primer índice', str(first)), ('Coeficientes v[m]', str(count))]
+    display = f'Sum({coefficient}[m]*KroneckerDelta({index},0),(m,0,{count-1}))'
+    span = f'{first} ≤ {variable} ≤ {last}'
+    scope = (f'La primera fórmula describe un período completo, para {span}. La segunda indica cómo se repite.'
+             if circular else f'Válida para {variable} entero. El resultado vale cero fuera de {span}.')
+    parameters = [('Primer retardo' if correlation else 'Primer índice', str(first)),
+                  ('Muestras del resultado', str(count))]
     if count <= MAX_EXPANDED_LAGS:
         model = _definition(signal.values, lambda index: f'KroneckerDelta({argument(index)},0)',
                             display, variable, scope, parameters)
     else:
         model = dict(source=None, display=display, variable=variable, scope=scope,
                      parameters=parameters, terms=count, first_coefficients=[literal(v) for v in signal.values[:6]])
-    model['lhs'] = lhs
+    index_text = index.replace('-', '−')
+    offset_text = _difference('m', -first).strip('()').replace('-', '−')
+    model.update(lhs=lhs, coefficient=coefficient,
+                 display_text=f'Σ (m = 0…{count-1}) {coefficient.replace("_0","₀")}[m] · δ[{index_text}]',
+                 coefficient_note=f'{coefficient.replace("_0", "₀")}[m] es el valor de {lhs} en '
+                                  f'el {"retardo" if correlation else "índice"} {offset_text}.')
+    if circular:
+        model['repetition'] = lhs.replace(f'[{variable}]', f'[{variable}+{count}]')+' = '+lhs
+        model['scope'] += f' Por ejemplo, {lhs.replace(variable,str(first-1))} = {lhs.replace(variable,str(last))}.'
+        if model['source'] is not None and model['terms'] <= 6:
+            model['base_source'], _ = _weighted_sum(
+                signal.values, lambda index: f'KroneckerDelta({_difference(variable,first+index)},0)')
     return model
 
 
@@ -159,9 +195,16 @@ def sections(signal, title='Fórmula del resultado'):
     from .result_summary import Formula,Section
     lhs=model.get('lhs') or {'w':'X(w)','t':'x(t)','n':'x[n]'}[model['variable']]
     source=model['source']
-    expanded=source is not None and model['terms']<=6 and len(source)<=500
-    text=lhs+' = '+(source if expanded else model['display'])
+    shown_source = model.get('base_source') if 'repetition' in model else source
+    expanded=shown_source is not None and model['terms']<=6 and len(shown_source)<=500
+    text=lhs+' = '+(shown_source if expanded else model['display'])
+    plain_text = lhs.replace('tau','τ')+' = '+model['display_text'] if not expanded and model.get('display_text') else text
+    formulas = [Formula(text,plain_text,numeric=True)]
+    if repetition := model.get('repetition'):
+        formulas.append(Formula(repetition,repetition))
     notes=[model['scope']]
+    if not expanded and model.get('coefficient_note'):
+        notes.append(model['coefficient_note']+' El impulso δ vale 1 cuando su argumento es cero y vale 0 en los demás índices.')
     if not expanded and source is not None:
         notes.append('Usá la fórmula del resultado para copiar la expresión con todos los coeficientes o enviarla al CAS.')
     elif source is None:
@@ -171,9 +214,9 @@ def sections(signal, title='Fórmula del resultado'):
             notes.append('La expresión compacta usa los modelos de las entradas. La tabla Valores contiene la evaluación en la rejilla.')
     rows=list(model['parameters'])
     if not expanded:
-        name='c' if model['display'].startswith('Sum(c[') else 'v'
-        rows.extend((f'{name}[{index}]',value) for index,value in enumerate(model['first_coefficients']))
-    return [Section(title,formulas=[Formula(text,text,numeric=True)]),
+        name=model.get('coefficient','c' if model['display'].startswith('Sum(c[') else 'v')
+        rows.extend((f'{name.replace("_0","₀")}[{index}]',value) for index,value in enumerate(model['first_coefficients']))
+    return [Section(title,formulas=formulas),
             Section('Coeficientes y alcance',paragraphs=notes,rows=rows)]
 
 

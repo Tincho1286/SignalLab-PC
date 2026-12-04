@@ -138,6 +138,10 @@ class ToolboxTests(unittest.TestCase):
         panel.calculate_button.click();self.finish()
         record=self.window.project.headers('signal')[-1];result=self.window.project.get(record['id'])
         self.assertEqual(list(result.values.real),[5.5,5]);self.assertEqual(len(record['parents']),2)
+        text=panel.result.text.toPlainText()
+        self.assertIn('r[k+2] = r[k]',text)
+        self.assertIn('Σ (n = 0…1) x[n] · conj(y[n−k])',text)
+        self.assertNotIn('Mod(',text)
         panel.model.setCurrentIndex(0);self.assertEqual(panel.normalization.currentIndex(),0)
     def test_periodic_continuous_auto_options(self):
         panel=self.open('Operaciones','Correlación continua y periódica').panel
