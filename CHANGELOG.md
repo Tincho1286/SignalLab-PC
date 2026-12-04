@@ -2,13 +2,13 @@
 
 La versión LTS es la [2.0.0](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.0.0). Los objetivos pendientes se consultan en la [hoja de ruta](docs/roadmap.md).
 
-## 2.8.3 · Candidato Preview
+## 2.8.3 · Preview
 
 - **Recepción SDR** conserva los argumentos de detección y apertura al pasarlos al enlace nativo de SoapySDR. **Red** incorpora perfiles PlutoSDR y SoapyRemote. **Formato I/Q** ofrece Automático, CS8, CS16 y CS32 según lo que admita el controlador.
 - **Flujos** permite asignar un SDR por USB o red a una entrada. El recorrido hasta el monitor muestra la fuente, las etapas y la salida seleccionada.
 - Los informes incorporan fórmulas de Fourier numérica, densidades espectrales, convolución por bloques, Hilbert, cambio racional de tasa y aproximaciones de EDO y EDP. La guía de cada herramienta presenta los datos de entrada, el método, la lectura del resultado y sus condiciones.
 
-[Notas del candidato](docs/releases/v2.8.3.md)
+[Novedades](docs/releases/v2.8.3.md) · [Descargas](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.8.3)
 
 ## 2.8.2 · Preview
 

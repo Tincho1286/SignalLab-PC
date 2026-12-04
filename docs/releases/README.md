@@ -2,12 +2,13 @@
 
 [← Documentación](../README.md)
 
-La **2.0.0** es la versión LTS. La **2.8.2 Preview** corrige el cierre al actualizar e incorpora Pluto por red y recepción Tezuka CS8. [Descargas de la LTS](https://github.com/Tincho1286/SignalLab-PC/releases/latest) · [Notas de la LTS](v2.0.0.md) · [Notas de Preview](v2.8.2.md)
+La **2.0.0** es la versión LTS. La **2.8.3 Preview** mejora la apertura de SDR por USB y red, la asignación de receptores en Flujos y las fórmulas de los informes. [Descargas de la LTS](https://github.com/Tincho1286/SignalLab-PC/releases/latest) · [Notas de la LTS](v2.0.0.md) · [Notas de Preview](v2.8.3.md)
 
 Este índice conserva el canal y las notas de cada publicación.
 
 | Versión | Cambios principales | Canal |
 | --- | --- | --- |
+| [2.8.3](v2.8.3.md) | SDR por USB y red, fuentes en Flujos y fórmulas en los informes | Preview |
 | [2.8.2](v2.8.2.md) | Confirmación única al actualizar, Pluto por red y Tezuka CS8 | Preview |
 | [2.8.1](v2.8.1.md) | SDR en vivo, soporte SDR incluido y fórmulas de correlación | Preview |
 | [2.8.0](v2.8.0.md) | Ingeniería experimental, SDR virtual y grabación SigMF | Preview |

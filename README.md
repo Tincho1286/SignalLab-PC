@@ -13,7 +13,7 @@ SignalLab PC es un laboratorio de escritorio en español para **Sistemas y Seña
 | Canal | Cuándo elegirlo | Descarga |
 | --- | --- | --- |
 | **Estable / LTS** | Para clases, ejercicios y uso habitual. La versión estable vigente es **2.0.0**. | [Descargar estable](https://github.com/Tincho1286/SignalLab-PC/releases/latest) |
-| **Preview** | **2.8.2** corrige el cierre al actualizar y añade recepción Pluto por red con soporte Tezuka CS8. | [Descargar Preview](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.8.2) |
+| **Preview** | **2.8.3** mejora la apertura de receptores SDR por USB y red y permite asignarlos desde Flujos. | [Descargar Preview](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.8.3) |
 
 Cada versión ofrece un **instalador** y un **portable** para **Windows x64** y **Linux x86_64**. Ambos incluyen Python y las dependencias. Elegí el instalador para actualizar desde **Ayuda → Buscar actualizaciones**, o el portable para ejecutar la aplicación desde una carpeta. El canal estable es el predeterminado. Podés habilitar las preliminares desde el actualizador. [Instalación y requisitos](docs/installation.md) · [Cómo actualizar](docs/installed-updates.md)
 
@@ -51,7 +51,7 @@ La guía de inicio muestra cómo generar una ventana Hann, ver sus muestras y en
 
 - **Uso diario** · Entradas, teclas rápidas, gráficos y mediciones. [Biblioteca de guías](docs/README.md) · [Gráficos y cursores](docs/cursors.md)
 - **Datos y cálculo** · Formatos de intercambio, sesiones y criterios para interpretar resultados. [Archivos y sesiones](docs/file-formats.md) · [Convenciones matemáticas](docs/conventions.md)
-- **Versiones** · Cambios y correcciones de cada entrega. [Historial de versiones](docs/releases/README.md) · [Novedades de 2.8.2](docs/releases/v2.8.2.md)
+- **Versiones** · Cambios y correcciones de cada entrega. [Historial de versiones](docs/releases/README.md) · [Novedades de 2.8.3](docs/releases/v2.8.3.md)
 
 ## Desarrollo y contribuciones
 
@@ -63,7 +63,7 @@ La Fase 09 y su consolidación de escritorio (09B) están cerradas e integradas 
 
 En `develop`, la Fase 10 amplía SignalLab hacia la **ingeniería experimental**. Sus herramientas enlazan el modelo, la generación de señales, el procesamiento por bloques, la adquisición y la comparación de resultados. Incluyen chirps y secuencias PRBS/MLS, STFT y wavelets, conversión digital de frecuencia, recepción SDR, grabación interoperable SigMF y lectura de trazas SCPI. Los recorridos virtuales no requieren hardware. Los adaptadores físicos son opcionales y aún requieren calificación por equipo y plataforma. La **2.8.0 Preview** reúne la entrega calificada de esta fase. [Expediente de Fase 10](docs/engineering/phase_10/README.md) · [Demostradores](docs/engineering/phase_10/DEMONSTRATORS.md) · [Compatibilidad física](docs/engineering/phase_10/DEVICE_QUALIFICATION.md)
 
-La Preview conecta la recepción SDR con el constructor de flujos para aplicar filtros causales o conversiones de frecuencia y tasa mientras se actualiza el visor. La **2.8.2** permite abrir un Pluto por dirección de red y recibir I/Q en formato CS8 con firmware Tezuka. También corrige el cierre de la aplicación al confirmar una actualización. [Novedades de la Preview](docs/releases/v2.8.2.md)
+En la **2.8.3 Preview** podés asignar un receptor USB o de red a una entrada de Flujos y observar una salida mientras se aplican filtros causales o conversiones de frecuencia y tasa. El selector de I/Q muestra los formatos compatibles con el receptor. Los informes de Fourier numérica, densidad espectral, remuestreo y otras herramientas incluyen sus fórmulas. [Guía de recepción SDR](docs/engineering/phase_10/SDR_ACQUISITION.md) · [Novedades de la Preview](docs/releases/v2.8.3.md)
 
 El laboratorio estadístico de la Preview ofrece generación, inferencia y experimentos reproducibles desde el escritorio, Python y la consola. El expediente incluye ejemplos de generación, ajuste y análisis de señales de canal. [Fase 05](docs/engineering/phase_05/README.md)
 
