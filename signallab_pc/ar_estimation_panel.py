@@ -136,7 +136,7 @@ class ARFitPanel(QWidget):
         def generation_fields(*_):
             for field in (self.count,self.seed,self.origin):form.setRowVisible(field,self.generate.isChecked());field.setProperty('calculationInput',self.generate.isChecked())
         self.generate.toggled.connect(generation_fields);generation_fields()
-        self.note=QLabel('La comparación usa mínimos cuadrados, constante y el mismo intervalo para todos los órdenes. La reserva no se utiliza para ajustar. Predecir un paso usa datos observados; pronosticar varios pasos reutiliza predicciones.');self.note.setWordWrap(True);left.addWidget(self.note)
+        self.note=QLabel('Reservá las últimas muestras si querés evaluar el ajuste con datos separados.');self.note.setWordWrap(True);left.addWidget(self.note)
         self.calculate_button=QPushButton('Estimar modelo');self.calculate_button.setObjectName('primary');self.calculate_button.clicked.connect(self.calculate);left.addWidget(self.calculate_button);left.addStretch()
         def configure(*_):
             family=self.family.currentData()
@@ -158,7 +158,7 @@ class ARFitPanel(QWidget):
         for title,model,kind in [('Órdenes',self.order_rows,'orders'),('Residuos',self.diagnostic_rows,'diagnostics')]:
             page=QWidget();layout=QVBoxLayout(page);table=QTableView();table.setModel(model);table.setSelectionBehavior(QTableView.SelectionBehavior.SelectRows);table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents);layout.addWidget(table,1)
             if kind=='orders':
-                self.order_table=table;table.clicked.connect(lambda index:self.choose_order(index.row()));note=QLabel('Elegí una fila para consultar ese ajuste. Las filas fallidas conservan su motivo y no ofrecen un modelo anterior.');note.setWordWrap(True);layout.addWidget(note)
+                self.order_table=table;table.clicked.connect(lambda index:self.choose_order(index.row()));note=QLabel('Seleccioná un orden para abrir su modelo o ver el motivo del fallo.');note.setWordWrap(True);layout.addWidget(note)
             else:
                 note=QLabel('Sólo residuos de entrenamiento. Un valor p grande no demuestra blancura ni independencia. Con k≤p, el valor p no está definido.');note.setWordWrap(True);layout.addWidget(note)
             export=QPushButton('Exportar tabla (CSV)…');export.clicked.connect(lambda checked=False,k=kind:self.export(k));layout.addWidget(export);self.tabs.addTab(page,title)

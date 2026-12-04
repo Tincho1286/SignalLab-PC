@@ -257,7 +257,7 @@ def install_enlarge(toolbar, *, standalone=False):
     canvas=toolbar.canvas;parent=canvas.parentWidget();layout=parent.layout()
     if layout is None:return
     launcher=QWidget(parent);box=QVBoxLayout(launcher);box.setContentsMargins(0,4,0,4)
-    note=QLabel('Usá «Abrir gráfico» en la cabecera de resultados. La figura se abre en una ventana independiente.');note.setWordWrap(True);box.addWidget(note);box.addStretch()
+    note=QLabel('Abrí la figura con «Abrir gráfico», arriba del resultado.');note.setWordWrap(True);box.addWidget(note);box.addStretch()
     launcher.setSizePolicy(QSizePolicy.Policy.Expanding,QSizePolicy.Policy.Preferred)
     item=layout.replaceWidget(canvas,launcher);del item
     toolbar_parent=toolbar.parentWidget()

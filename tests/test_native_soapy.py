@@ -1,6 +1,7 @@
 """Inspect the actual native-host contract with a deterministic device double."""
 
 from dataclasses import asdict
+import ctypes as ct
 from io import BytesIO
 import struct
 from types import SimpleNamespace
@@ -147,6 +148,45 @@ class NativeSoapyTests(TestCase):
                 self.host.dispatch('soapy_open',{'address':{'driver':driver,'uri':'ip:192.168.2.1'}},b'')
         with self.assertRaisesRegex(ValueError,'Formato I/Q'):
             self.host.dispatch('soapy_open',{'address':{'driver':'fixture','signallab_rx_format':'other'}},b'')
+
+    def test_native_scale_query_supports_the_packaged_output_parameter(self):
+        from unittest.mock import Mock
+
+        class SwigDevice:
+            this = 1234
+
+            def getNativeStreamFormat(self,direction,channel,fullScale):
+                raise AssertionError('The SWIG method must not be called with a Python scalar.')
+
+        pcm=ct.create_string_buffer(b'CS16')
+
+        def query(handle,direction,channel,scale):
+            self.assertEqual((handle,direction,channel),(1234,1,2))
+            ct.cast(scale,ct.POINTER(ct.c_double))[0]=2048.
+            return ct.addressof(pcm)
+
+        library=SimpleNamespace(SoapySDRDevice_getNativeStreamFormat=Mock(side_effect=query),
+                                SoapySDR_free=Mock())
+        for platform in ('win32','linux'):
+            with (self.subTest(platform=platform),
+                  patch.object(native_soapy.sys,'platform',platform),
+                  patch.object(native_soapy.os,'RTLD_NOLOAD',4,create=True),
+                  patch.object(ct,'WinDLL',return_value=SimpleNamespace(GetModuleHandleW=Mock(return_value=456)),create=True),
+                  patch.object(ct,'CDLL',return_value=library)):
+                self.assertEqual(native_soapy.native_stream_format(SwigDevice(),1,2),('CS16',2048.))
+                library.SoapySDR_free.assert_called_with(ct.addressof(pcm))
+
+    def test_detected_rtl_reports_usb_claim_and_serial_problems_at_open(self):
+        self.host.close()
+        for detail,code in (('Unable to open RTL-SDR device','usb_access'),
+                            ('rtlsdr_get_index_by_serial(00000001) - -3','connection')):
+            with self.subTest(detail=detail), patch.object(self.api,'Device',side_effect=RuntimeError(detail)) as opener:
+                address={'driver':'RTLSDR','serial':'00000001','tuner':'unavailable','label':'Generic RTL2832U'}
+                with self.assertRaises(DriverError) as caught:
+                    self.host.dispatch('soapy_open',{'address':address},b'')
+                self.assertEqual(caught.exception.code,code)
+                self.assertIn('00000001',str(caught.exception))
+                opener.assert_called_once_with({'driver':'rtlsdr','serial':'00000001'})
 
     def tearDown(self):
         self.host.close()

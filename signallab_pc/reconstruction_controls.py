@@ -19,7 +19,7 @@ class ReconstructionControls(QWidget):
         self.drafts={};self.last_kind='magnitude';self.source.expression.setText(self.defaults['magnitude'])
         form.addRow(self.source)
         self.real_half=QCheckBox('Completar 0…π por simetría real');self.real_half.setToolTip('Para archivos de un sistema real: se completa el módulo par o la fase impar después de quitar el desplazamiento. No se supone esa simetría para un sistema complejo.');form.addRow(self.real_half)
-        note=QLabel('Fórmulas y listas cubren −π…π, con ambos extremos. Archivos: un período completo o 0…π si indicás simetría real.');note.setWordWrap(True);note.setObjectName('muted');form.addRow(note)
+        note=QLabel('En fórmulas y listas, cubrí −π a π. Para un archivo de 0 a π, activá simetría real.');note.setWordWrap(True);note.setObjectName('muted');form.addRow(note)
         self.delay=QLineEdit('0');form.addRow('Desplazamiento d · positivo retrasa, negativo adelanta',self.delay)
         self.constant_phase=QLineEdit('0');form.addRow('Fase constante elegida (rad)',self.constant_phase)
         self.reference_gain=QLineEdit('2');form.addRow('Módulo conocido en ω=0',self.reference_gain)

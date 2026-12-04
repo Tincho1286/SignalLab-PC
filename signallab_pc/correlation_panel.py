@@ -26,7 +26,7 @@ class CorrelationPanel(QWidget):
         self.normalization.model().item(2).setEnabled(periodic)
         if not periodic and self.normalization.currentIndex()==2:self.normalization.setCurrentIndex(0)
         if self.temporal:
-            self.note.setText('Un periodo contiene N puntos sin repetir el extremo. T = N × paso. Se interpola linealmente, incluido el cierre del periodo.' if periodic else 'Interpolación lineal dentro de cada intervalo y cero fuera. Se requiere el mismo paso temporal en ambas entradas.')
+            self.note.setText('Por período, ingresá N puntos sin repetir el extremo. T = N × paso. Se interpola también entre la última y la primera muestra.' if periodic else 'Usá el mismo paso en ambas entradas. Se interpola entre puntos y se usa cero fuera del registro.')
         else:self.note.setText('Ambas entradas deben tener la misma longitud de período. El cálculo conserva sus índices iniciales y repite cada secuencia después de N muestras.' if periodic else 'Secuencias finitas, cero fuera del soporte. El eje del resultado representa el retardo.')
         if self.normalization.currentIndex()==1:self.note.setText(self.note.text()+' Escala adimensional por energía; no se restan las medias.')
         elif self.normalization.currentIndex()==2:self.note.setText(self.note.text()+' El promedio divide la correlación por la longitud del período.')

@@ -38,9 +38,9 @@ class LiveWorkflow:
 
 
 def compile_live_workflow(project, definition, bindings, source, output):
-    if source not in definition.inputs or output not in definition.outputs:
-        raise ValueError('Elegí una entrada externa y una salida del flujo para el SDR.')
     steps = {step.label:step for step in definition.steps}
+    if source not in definition.inputs or output != source and output not in steps:
+        raise ValueError('Elegí una entrada externa y una salida del flujo para el SDR.')
     transfers = {}
     stages = []
     rate = {source:Fraction(1)}

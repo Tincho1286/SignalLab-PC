@@ -97,6 +97,8 @@ def install_tasks(form, tasks, common=()):
         active=set(fields)|set(common)
         for field in task_fields:field.setProperty('calculationInput',field in active)
         description.setText(text)
+        form.setRowVisible(description, bool(text) and not description.property('compactTool'))
+        selector.setToolTip(text)
         primary=next((title for title in actions if not title.startswith(('Guardar','Cargar','Exportar','Leer','Usar'))),None)
         for row,widgets in rows:
             visible=any(widget in fields or widget in common or (isinstance(widget,QPushButton) and " ".join(action_title(widget).split()) in actions) for widget in widgets)

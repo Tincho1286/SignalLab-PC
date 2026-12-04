@@ -3,6 +3,7 @@
 from dataclasses import replace
 from pathlib import Path
 from threading import Event
+from time import monotonic
 
 from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import (
@@ -19,7 +20,7 @@ from .multirate_stream import PolyphasePlan
 from .numeric_input import integer_field, real_field, real_list
 from .report_view import ReportView, report_panel
 from .result_summary import Section, Summary
-from .sdr_acquisition import AcquisitionOptions, DisplayMailbox, DisplayOptions, acquire, virtual_tone_source
+from .sdr_acquisition import AcquisitionOptions, DisplayMailbox, DisplayOptions, WIDEBAND_MONITOR_RATE, acquire, virtual_tone_source
 from .sdr_device import SdrConfiguration, SdrError
 from .sdr_isolation import IsolatedSoapySdr, discover_isolated_soapy
 from .sdr_soapy import pluto_network_descriptor, remote_network_descriptor
@@ -46,6 +47,8 @@ class SdrPanel(QWidget):
         self._stop = None
         self._job = None
         self._monitoring = False
+        self._rx_rate_anchor = None
+        self._display_rate = None
         self._mailbox = None
         self._result = None
         self._replay_path = None
@@ -136,6 +139,9 @@ class SdrPanel(QWidget):
         self.average = self._field('average_windows', 'Ventanas para promediar PSD', '')
         self.average.setPlaceholderText('Todo el segmento')
         self.fps = self._field('fps', 'Actualización visual (Hz)', '15')
+        self.live_spectrum = self._choice('live_spectrum','Ventanas del análisis en vivo',(
+            ('Por intervalos · menor carga',False),('Todas · mayor carga',True)))
+        self.live_spectrum.setToolTip('Por intervalos conserva el ancho completo de la FFT y evalúa menos ventanas por segundo.')
         self.wall = self._field('wall_s', 'Límite de tiempo de captura (s)', '15')
         self.buffer = self._field('buffer_samples', 'Muestras por bloque', '')
         self.buffer.setPlaceholderText('Automático')
@@ -146,7 +152,7 @@ class SdrPanel(QWidget):
         self.numerator = self._field('numerator', 'Coeficientes del numerador b[k]', '1')
         self.denominator = self._field('denominator', 'Coeficientes del denominador a[k]', '1')
         advanced = (self.gain, self.agc, self.bandwidth, self.channel, self.antenna, self.fft, self.windowing,
-                    self.overlap, self.waterfall, self.average, self.fps, self.wall, self.buffer, self.processing,
+                    self.overlap, self.waterfall, self.average, self.fps, self.live_spectrum, self.wall, self.buffer, self.processing,
                     self.offset, self.decimate, self.numerator, self.denominator,
                     self.driver_button, self.reset_driver_button)
         self.advanced = AdvancedOptions(self.form, advanced)
@@ -257,6 +263,7 @@ class SdrPanel(QWidget):
         self.replay_rate.setEnabled(self._replay_reference is None)
         self.destination.setEnabled(capture != 'continuous')
         self.advanced.set_relevant(self.wall, not monitoring)
+        self.advanced.set_relevant(self.live_spectrum,monitoring and physical)
         override = configured_driver_python(sdr=True)
         managed = managed_sdr_root() is not None
         self.form.setRowVisible(self.tx_button,self.live_workflow is None and not network)
@@ -271,17 +278,16 @@ class SdrPanel(QWidget):
             self.advanced.set_relevant(field, processing == 'ddc')
         for field in (self.numerator, self.denominator):
             self.advanced.set_relevant(field, processing == 'filter')
-        notes = {'virtual': 'Genera un tono de prueba I/Q y permite medir sin equipo físico.',
-                 'replay': 'Abrí SigMF o importá un binario. Podés cargar un intervalo directamente, copiar el archivo completo o reproducirlo sin cambiar su reloj.',
-                 'network': ('Ingresá la dirección del servidor SoapyRemote y el puerto. El controlador remoto permite elegir un tipo de SDR cuando el servidor tiene varios.'
-                             if remote else 'Ingresá la IP o el nombre del Pluto. La conexión usa libiio.'),
-                 'hardware': ('Entorno SDR externo seleccionado.' if override else
-                              'Soporte SDR del instalador listo. Conectá el equipo y pulsá Buscar dispositivos.' if managed else
-                              'La edición instalable incluye soporte SDR. También podés elegir un entorno propio en las opciones avanzadas.')}
-        monitor_note = (' La vista procesa los bloques y conserva una ventana reciente. '
-                        'La recepción termina al detenerla, al agotarse la fuente o si falla el dispositivo.')
-        format_note = ' CS16 es común. Los formatos admitidos dependen del receptor y su controlador.' if physical else ''
-        self.config_note.setText(notes[source] + format_note + (monitor_note if monitoring else ''))
+        note = ''
+        if source == 'hardware' and not self.devices.count():
+            note = ('Conectá el receptor y pulsá Buscar dispositivos.' if managed or override else
+                    'Para detectar equipos, elegí un entorno SoapySDR en Opciones avanzadas o usá la edición instalable.')
+        elif network and not remote and self.pluto_transport.currentData() == 'CS8':
+            note = 'Para tasas altas con PlutoSky y Tezuka, conectá el puerto Ethernet gigabit y usá su IP.'
+        elif source == 'replay' and self._replay_path is not None:
+            note = 'La reproducción usa el reloj del archivo.'
+        self.config_note.setText(note)
+        self.form.setRowVisible(self.config_note,bool(note))
 
     @staticmethod
     def default_hardware_rate(descriptor):
@@ -305,7 +311,9 @@ class SdrPanel(QWidget):
                 return
             for device in devices:
                 self.devices.addItem(device.label, device)
-            self.config_note.setText(f'{len(devices)} equipos detectados. Elegí uno y ajustá la recepción.')
+            self.update_controls()
+            if not devices:
+                self.config_note.setText('No se encontraron receptores. Revisá la conexión USB y volvé a buscar.')
         self.window._run_view_operation('Detectando los equipos SDR…',lookup,accepted)
 
     def select_driver(self):
@@ -523,7 +531,8 @@ class SdrPanel(QWidget):
             else:
                 rate = real_field(self.rate, minimum=0, strict=True) if source is None else 1.
                 center = real_field(self.center) if source is None else 0.
-            block_size = 32_768 if hardware else 4096
+            block_size = (262_144 if hardware and encoding=='CS8' and rate>=WIDEBAND_MONITOR_RATE
+                          else 32_768 if hardware else 4096)
             flow_limit = self.live_workflow.input_limit if self.live_workflow else None
             buffer = integer_field(self.buffer, minimum=1, maximum=flow_limit,
                                    default=min(block_size, flow_limit) if flow_limit is not None else block_size)
@@ -540,7 +549,8 @@ class SdrPanel(QWidget):
             fps = real_field(self.fps, minimum=1, maximum=60)
             average = integer_field(self.average, minimum=1) if self.average.text().strip() else None
             view = DisplayOptions(spectrum, frames_per_second=fps, average_windows=average,
-                                  waterfall_rows=integer_field(self.waterfall, minimum=1), processor=self.processor())
+                                  waterfall_rows=integer_field(self.waterfall, minimum=1),processor=self.processor(),
+                                  full_live_spectrum=self.live_spectrum.currentData())
             file_precision = self.datatype.currentData()
             python=configured_driver_python(sdr=True) if hardware else None
         except (ValueError, TypeError, MemoryError) as error:
@@ -548,6 +558,7 @@ class SdrPanel(QWidget):
             return
 
         self._stop = Event()
+        self._rx_rate_anchor = self._display_rate = None
         self._monitoring = monitoring
         self._mailbox = DisplayMailbox()
         mailbox, stop = self._mailbox, self._stop
@@ -665,7 +676,15 @@ class SdrPanel(QWidget):
         status = self._mailbox.status if self._mailbox is not None else None
         if status is not None and self._stop is not None and not self._stop.is_set():
             telemetry, continuity, queue = status
-            self.status.setText(f'RX activo · {telemetry.samples:,} recibidas · {continuity.received_samples:,} procesadas · '
+            now = monotonic()
+            if self._rx_rate_anchor is None:
+                self._rx_rate_anchor = (now,telemetry.samples)
+            elif now-self._rx_rate_anchor[0] >= .5:
+                then,previous = self._rx_rate_anchor
+                self._display_rate = (telemetry.samples-previous)/(now-then)
+                self._rx_rate_anchor = (now,telemetry.samples)
+            rate = f' · {self._display_rate/1e6:.2f} MS/s' if self._display_rate is not None else ''
+            self.status.setText(f'RX activo{rate} · {telemetry.samples:,} recibidas · {continuity.received_samples:,} procesadas · '
                                 f'{queue.rejected_samples:,} omitidas en vivo · '
                                 f'{telemetry.unknown_loss_events} eventos de pérdida del receptor')
         if self._job is not None and self._job not in self.window._workers:
@@ -725,7 +744,9 @@ class SdrPanel(QWidget):
                 ('average_windows', 'Ventanas promediadas')) if values.get(key) is not None]
         sections = [Section('Configuración y recepción', rows=rows)]
         if details:
-            sections.append(Section('Mediciones del visor', rows=details))
+            paragraphs = (['La PSD y el waterfall usan ventanas tomadas a intervalos del flujo.']
+                          if values.get('sampled_spectrum') else [])
+            sections.append(Section('Mediciones del visor', rows=details, paragraphs=paragraphs))
         self.report.set_readable(Summary('Monitoreo SDR en vivo' if monitoring else 'Recepción SDR', sections))
         samples_state = 'procesadas' if monitoring else 'guardadas'
         self.status.setText(f'{reason} · {result.continuity.received_samples:,} muestras {samples_state}')

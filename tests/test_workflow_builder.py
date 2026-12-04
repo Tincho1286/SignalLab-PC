@@ -1,4 +1,5 @@
 import cmath
+from copy import deepcopy
 import json
 import math
 import os
@@ -109,6 +110,29 @@ class WorkflowBuilderTests(unittest.TestCase):
             self.editor.execute_live.click()
         self.assertEqual(opened.call_args.args[1].input,'sdr')
         self.assertFalse(self.project.headers())
+
+    def test_canvas_ports_reorder_dependencies_and_reject_a_cycle_atomically(self):
+        from PySide6.QtCore import QPointF
+
+        self.inputs()
+        self.editor=WorkflowBuilder(self.host)
+        self.editor.title.setText('Dos salidas de Fourier')
+        self.editor.add_input()
+        self.editor.assign('entrada_1',self.record)
+        self.editor.insert_operation('idft',QPointF(720,90))
+        self.editor.insert_operation('dft',QPointF(420,90))
+        canvas=self.editor.canvas
+        canvas.connectPorts.emit('entrada_1','dft_1',0)
+        canvas.connectPorts.emit('dft_1','idft_1',0)
+        self.assertEqual([step['id'] for step in self.editor.draft.steps],['dft_1','idft_1'])
+        self.assertEqual(canvas.nodes['idft_1'].pos(),QPointF(610,65))
+        saved=deepcopy(self.editor.draft.document)
+        canvas.connectPorts.emit('idft_1','dft_1',0)
+        self.assertEqual(self.editor.draft.document,saved)
+        self.assertIn('ciclo',self.editor.status.text())
+        canvas.removeConnection.emit('idft_1',0)
+        self.assertEqual(self.editor.draft.steps[-1]['inputs'],[''])
+        self.assertIn('entrada_1',canvas.nodes)
 
     def click(self, title):
         button = next(button for button in self.editor.findChildren(QPushButton)

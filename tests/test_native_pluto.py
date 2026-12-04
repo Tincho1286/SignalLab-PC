@@ -29,6 +29,8 @@ class IioFixture:
         self.streams_closed=0
         self.stride=2
         self.dma_buffer=7
+        self.dma_samples=0
+        self.dma_buffers=0
 
     def iio_create_context_from_uri(self,uri):self.uri=uri;return 1
     def iio_context_get_attr_value(self,context,attr):return self.firmware
@@ -40,10 +42,12 @@ class IioFixture:
     def iio_channel_enable(self,channel):self.enabled.add(channel)
     def iio_channel_disable(self,channel):self.enabled.discard(channel)
     def iio_device_get_sample_size(self,device):return self.stride
-    def iio_device_create_buffer(self,device,count,cyclic):return self.dma_buffer
+    def iio_device_create_buffer(self,device,count,cyclic):self.dma_samples=count;return self.dma_buffer
+    def iio_device_set_kernel_buffers_count(self,device,count):self.dma_buffers=count;return 0
     def iio_buffer_refill(self,buffer):return self.refills.pop(0)
     def iio_buffer_start(self,buffer):return ct.addressof(self.payload)
     def iio_buffer_step(self,buffer):return self.stride
+    def iio_buffer_cancel(self,buffer):pass
     def iio_buffer_destroy(self,buffer):self.streams_closed+=1
     def iio_context_destroy(self,context):self.destroyed.append(context)
     def ad9361_set_bb_rate(self,device,rate):self.attributes[b'sampling_frequency']=str(rate);return 0
@@ -95,6 +99,29 @@ class TezukaReceiveTests(TestCase):
         self.assertEqual(self.iio.enabled,set())
         self.assertEqual(self.iio.destroyed,[1])
         self.assertEqual(self.iio.streams_closed,1)
+
+    def test_45_msps_network_uses_a_bounded_dma_ring_and_packed_ipc(self):
+        self.device.open()
+        configuration = self.device.configure(SdrConfiguration(101e6,45e6,buffer_samples=262_144))
+        self.assertEqual(configuration.effective.sample_rate_hz,45e6)
+        self.device.start_rx()
+        self.assertEqual(self.iio.dma_buffers,8)
+        self.assertEqual(self.iio.dma_samples,1_126_400)
+        client=self.device.client
+        native_read=client.host.dispatch
+        with patch.object(client.host,'dispatch',wraps=native_read) as dispatch:
+            block=self.device.read()
+        self.assertEqual(dispatch.call_args.args[0],'soapy_read_packed')
+        np.testing.assert_array_equal(block.values,[-1+127j/128,.5-.5j,(-1+1j)/128])
+        self.assertEqual(block.context.clock.sample_rate_hz,45e6)
+
+    def test_usb_rejects_45_msps_before_writing_the_device_clock(self):
+        api=fake_api()
+        packed=PackedPlutoRx('usb:1.16.5',api,libraries=(self.iio,self.iio))
+        self.addCleanup(packed.close)
+        with self.assertRaisesRegex(DriverError,'Ethernet gigabit'):
+            packed.setSampleRate(api.SOAPY_SDR_RX,0,45e6)
+        self.assertEqual(self.iio.attributes[b'sampling_frequency'],'2500000')
 
     def test_requires_matching_firmware_and_packing(self):
         self.iio.firmware=b'v0.39'

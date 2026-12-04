@@ -118,6 +118,30 @@ class AcquisitionTests(unittest.TestCase):
         self.assertEqual(outcome.continuity.restarts,1)
         self.assertEqual([item.next_index for item in checkpoints],[112,240,496])
 
+    def test_snapshot_monitor_keeps_iq_bandwidth_and_skips_irrelevant_fft_work(self):
+        from signallab_pc.sdr_acquisition import _LiveAnalyzer
+
+        for rate in (2.4e6,45e6):
+            with self.subTest(rate=rate):
+                mailbox=DisplayMailbox()
+                context=ExperimentalContext(ExperimentalClock(rate),center_hz=433e6)
+                plan=StreamingSpectrumPlan(256,128,256,'boxcar')
+                analyzer=_LiveAnalyzer(DisplayOptions(plan,waterfall_rows=8),mailbox,ExecutionContext(),snapshot_monitor=True)
+                start=0
+                for _ in range(18):
+                    indices=start+np.arange(65_536)
+                    values=.5*np.exp(2j*np.pi*(indices%4)/4)
+                    analyzer.analyze(SampleBlock(values,start,context))
+                    start+=len(values)
+                analyzer.publish(final=True)
+                result=mailbox.take()
+                self.assertTrue(result.measurements['sampled_spectrum'])
+                self.assertEqual(result.measurements['peak_offset_hz'],rate/4)
+                self.assertEqual(result.frequencies_hz[0],-rate/2)
+                self.assertAlmostEqual(result.measurements['digital_power'],.25)
+                self.assertGreaterEqual(result.measurements['average_windows'],4)
+                self.assertLessEqual(result.measurements['average_windows'],4*(1+18*65_536/(rate/15)))
+
     def test_capture_duration_and_mailbox_conserve_rate_and_detect_baseband_peak(self):
         device = VirtualSdr(self.plan)
         mailbox = DisplayMailbox()

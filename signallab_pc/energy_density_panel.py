@@ -35,7 +35,7 @@ class EnergyDensityPanel(QWidget):
         unit='rad/muestra' if index==0 else 'rad/s'
         self.grid_options.form.labelForField(self.w0).setText('Frecuencia inicial ('+unit+')')
         self.grid_options.form.labelForField(self.w1).setText('Frecuencia final ('+unit+')')
-        self.note.setText('Se calcula la transformada y luego |X|² en una sola operación. No necesitás un espectro previo.' if index!=2 else 'Definí el espectro complejo y su eje. No cargues una PSD ni una densidad ya elevada al cuadrado.')
+        self.note.setText('Ingresá la señal temporal para calcular X y su densidad |X|².' if index!=2 else 'Ingresá X con su eje de frecuencia. La herramienta calcula |X|².')
     def receive(self,value,key=None):
         index={'discrete':0,'continuous':1,'frequency':2}[value.domain];self.input_kind.setCurrentIndex(index);self.inputs[index].set_source(value,key)
         return self.inputs[index]

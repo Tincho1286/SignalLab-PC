@@ -74,7 +74,7 @@ class MatrixEditor(QWidget):
         if self.fixed_columns:
             self.model.column_defaults=dict.fromkeys(range(len(self.fixed_columns)),'')
             self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
-        note=QLabel(hint or 'Una celda por coeficiente. Se admiten números complejos, por ejemplo 1+2i. Las celdas nuevas valen cero. Podés pegar un bloque de una planilla (Ctrl+V).');note.setWordWrap(True);box.addWidget(note)
+        note=QLabel(hint or 'Escribí complejos como 1+2i. Ctrl+V pega un bloque de la planilla desde la celda seleccionada.');note.setWordWrap(True);box.addWidget(note)
         self.rows.setToolTip('Reducir la matriz oculta celdas; al ampliar se recuperan hasta cargar otro modelo.');self.columns.setToolTip(self.rows.toolTip())
         self.rows.valueChanged.connect(self.resize_matrix);self.columns.valueChanged.connect(self.resize_matrix);self.setText(value)
         if not value and initial_rows:self.rows.setValue(initial_rows)

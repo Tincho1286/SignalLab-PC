@@ -28,7 +28,7 @@ class KalmanPanel(QWidget):
         controls = QWidget()
         form = QFormLayout(controls)
         form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapAllRows)
-        note = QLabel('Cada fila de las mediciones es un instante. En la máscara opcional, 1 indica un dato presente y 0 un dato ausente. Dejá vacíos los controles si la entrada aplicada es cero.')
+        note = QLabel('Usá una fila de mediciones por instante. En la máscara, 0 indica un dato ausente. Dejá el control vacío para usar entrada cero.')
         note.setWordWrap(True)
         form.addRow(note)
         load = QPushButton('Cargar modelo…')

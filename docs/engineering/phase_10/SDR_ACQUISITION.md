@@ -10,7 +10,7 @@ Para observar y procesar muestras de forma continua, elegí **Ver en vivo sin gu
 
 Para probar el recorrido completo, abrí **Flujos → SDR en vivo → Probar con un tono virtual**. Después elegí **Abrir monitor SDR** e iniciá el monitoreo. El ejemplo traslada un tono virtual de 6 kHz a 0 Hz y reduce Fs de 48 a 24 kHz.
 
-En un flujo propio, conectá una entrada externa a la primera etapa que recibe las muestras. En **Entradas**, asignale **SDR por USB** o **SDR por red**. Después elegí **Configurar y ver en vivo**, seleccioná la salida y abrí el monitor. Ahí seleccionás el receptor y la sintonía. El visor analiza la salida elegida.
+En un flujo propio, agregá una entrada externa al diagrama y uní su puerto de salida al primer bloque de procesamiento. Seleccioná la entrada para asignarle **SDR por USB** o **SDR por red**. En **SDR en vivo**, elegí qué observar y abrí el monitor. Podés mirar la señal de entrada o la salida de una etapa compatible, aunque esa etapa figure como intermedia en el flujo finito.
 
 Admiten ejecución continua el filtrado digital causal, la aplicación FIR con longitud igual a la entrada y la conversión DDC/DUC sin vaciar la cola. Un filtro puede venir del proyecto o de una etapa de diseño FIR del mismo flujo. Si se produce una discontinuidad, se reinicia el estado de los filtros y de la conversión. Las operaciones que necesitan un registro completo se ejecutan mediante **Ejecutar flujo** con una entrada finita.
 
@@ -29,6 +29,8 @@ Para un dataset binario sin metadata, la fuente **Grabación SigMF** ofrece **Im
 3. Elegí **Ver en vivo sin guardar** e iniciá la recepción. Si el flujo abre pero no entrega muestras en el plazo de arranque, SignalLab informa el problema y libera el equipo. [Manual de PlutoSky R2 con Tezuka](https://blog.opensourcesdrlab.com/archives/plutosky-r2-tezuka-firmware-user-manual)
 
 El informe **CS8 por libiio (Tezuka)** confirma IQ8 en el transporte del Pluto. El equipo entrega dos bytes por muestra compleja, uno por I y otro por Q. SignalLab divide los códigos con signo por 128 antes de procesarlos. Este modo está disponible por USB e IP tanto en recepción directa como en Flujos. [Implementación de referencia de Tezuka](https://github.com/F5OEO/SoapyPlutoPAPR/blob/master/PlutoSDR_Streaming.cpp)
+
+Para intentar **45 MS/s**, conectá el puerto Ethernet gigabit, elegí **Red → PlutoSDR / PlutoSky**, ingresá la IP de ese puerto y seleccioná CS8. Esa tasa requiere 90 MB/s de datos I/Q. Tezuka publica hasta 45 MS/s en IQ8 por Ethernet gigabit y hasta 14 MS/s por USB en configuraciones compatibles. La lectura mostrada por SignalLab permite comparar la tasa realmente recibida con Fs. [Firmware Tezuka](https://github.com/F5OEO/tezuka_fw) · [Puertos del PlutoSky R2](https://opensourcesdrlab.com/products/plutosky-r2)
 
 ### Otros receptores por red
 
@@ -50,7 +52,9 @@ El **ancho de banda del filtro RF** se aplica al iniciar RX y se confirma con la
 
 ## Recursos y recuperación
 
-El adaptador de fuente se lee en un hilo receptor. Otro hilo verifica continuidad, procesa las ventanas y graba. Para un equipo físico se solicita un bloque automático de 32.768 muestras, limitado por el tamaño del controlador y la entrada de Flujos. Cuando el visor físico sin grabación se satura, la lectura del receptor continúa y el informe contabiliza los bloques omitidos. El análisis y los filtros se reinician en la siguiente discontinuidad. El informe distingue muestras omitidas por el visor, desbordamientos del equipo y cuadros visuales reemplazados.
+El adaptador de fuente se lee en un hilo receptor. Otro hilo verifica continuidad, procesa las ventanas y graba. Para un equipo físico se solicitan automáticamente 32.768 muestras por bloque, o hasta 262.144 en CS8 a partir de 10 MS/s, según el controlador y los límites de Flujos. Tezuka por red prepara un bloque DMA por adelantado para solapar la transferencia del receptor con el procesamiento en la computadora.
+
+El visor físico usa ventanas espaciadas por omisión. La FFT conserva la misma resolución y ancho de banda, mientras que el promedio abarca las ventanas elegidas. Si el procesamiento se satura, RX continúa y el informe contabiliza las muestras omitidas por el visor. Los filtros reinician su estado en la próxima discontinuidad. La grabación usa su propia cola para conservar las muestras entregadas por el controlador.
 
 El búfer predeterminado admite ocho bloques de hasta 32 MiB en conjunto. Para el waterfall y el promedio reciente se admiten hasta 2.097.152 celdas retenidas, con un máximo de 1.024 ventanas. El proyecto recibe hasta 4.194.304 muestras en memoria por adquisición. Si una duración supera ese límite con el reloj efectivo, la recepción solicita usar SigMF. La grabación admite hasta 64 GiB de muestras y comprueba el espacio para la etapa temporal y el archivo final. La reserva de memoria de la aplicación es una estimación de admisión compartida.
 

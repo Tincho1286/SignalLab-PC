@@ -200,7 +200,7 @@ class LocalInput(QGroupBox):
     def refresh_source_note(self):
         if not hasattr(self,'file_note'):return
         if self.loaded is None:
-            self.file_note.setText('Elegí una señal compatible en la lista o explorá los resultados calculados.' if self.entry_modes.view==3 else 'Abrí CSV, JSON o MATLAB (.mat / .m). Podés elegir las columnas, variables y el eje.');name='muted'
+            self.file_note.setText('Sólo se ofrecen registros compatibles con esta entrada.' if self.entry_modes.view==3 else 'Formatos de entrada: CSV, JSON y MATLAB (.mat o .m).');name='muted'
         else:
             from .result_summary import signal_record_rows
             value=self.loaded;origin='Resultado' if self.entry_modes.view==3 else 'Archivo'
@@ -1053,7 +1053,7 @@ class ToolPage(QWidget):
                 form.insertRow(entry_row,self.root_entry)
                 for key in ('zeros','poles'):form.setRowVisible(self.panel.fields[key],False)
                 def ready_roots(system):
-                    selected=self.result_tabs.currentWidget();designed(system);self.result_tabs.setCurrentWidget(selected);self.pole_editor.redraw();self.pole_editor.note.setText('Sistema actualizado. Respuesta en frecuencia muestra módulo, fase y retardo; Usar filtro en permite llevarlo a Análisis de sistemas.')
+                    selected=self.result_tabs.currentWidget();designed(system);self.result_tabs.setCurrentWidget(selected);self.pole_editor.redraw()
                 def dirty_roots():
                     self.system_actions.setEnabled(False);send_filter.setEnabled(False);export_filter.setEnabled(False);result_note.setText('Diseño editado: calculá para usar la nueva definición.')
                     self.design_frequency.mark_dirty()
@@ -1063,15 +1063,8 @@ class ToolPage(QWidget):
                 self.context.on_system_designed=ready_roots;self.context.on_design_dirty=dirty_roots
         if kind=='sampling':
             from .tool_guide import ToolGuide
-            descriptions={
-                0:('Tomá muestras de una expresión continua. Fs determina la separación temporal y N la cantidad de valores.',('Expresión x(t)','Muestrear','Secuencia x[n]')),
-                1:('Compará la frecuencia de un tono con Fs para conocer su frecuencia aparente después del muestreo.',('Tono','Muestreo Fs','Alias')),
-                2:('Cambiá la cantidad de muestras de una secuencia con el método indicado.',('Secuencia','Cambio de tasa','Nueva secuencia')),
-                3:('Estimá valores entre muestras. La reconstrucción usa el registro finito y no recupera información perdida por aliasing.',('Muestras','Interpolación','Señal estimada')),
-                4:('Aproximá las amplitudes a niveles discretos y medí el error de cuantización.',('Amplitudes','Cuantizar','Niveles y SNR')),
-                5:('Distribuí los bits entre signo, parte entera y fraccionaria para representar un número.',('Número','Formato IQ','Valor y error')),
-            }
-            purpose,stages=descriptions[index];form.insertRow(0,ToolGuide(purpose,stages))
+            if index==4:
+                form.insertRow(0,ToolGuide('Los límites de amplitud definen el rango del cuantizador. Los valores exteriores se saturan.'))
             if index==0:
                 form.labelForField(self.panel.rate).setText('Frecuencia de muestreo Fs (muestras/s)')
                 timing=QLabel();timing.setWordWrap(True);form.addRow(timing)
@@ -1082,7 +1075,7 @@ class ToolPage(QWidget):
                         if rate<=0 or count<1 or not np.isfinite([rate,start]).all():raise ValueError()
                         end=start+(count-1)/rate
                         if not np.isfinite(end):raise ValueError()
-                        timing.setText(f'Intervalo entre muestras: {1/rate:.6g} s.\nPrimera muestra: {start:.6g} s · última: {end:.6g} s.\nEl intervalo entre la primera y la última muestra es (N − 1) / Fs.')
+                        timing.setText(f'Intervalo entre muestras: {1/rate:.6g} s.\nPrimera muestra: {start:.6g} s · última: {end:.6g} s.')
                     except (ValueError,OverflowError):timing.setText('Ingresá Fs positiva, un inicio finito y una cantidad entera de muestras mayor que cero.')
                 for field in (self.panel.rate,self.panel.count,self.panel.start):field.textChanged.connect(update_timing)
                 update_timing()
@@ -1313,7 +1306,6 @@ class ToolboxWindow(SignalLabWindow):
     def build_home_page(self):
         page=QWidget();layout=QVBoxLayout(page);layout.setContentsMargins(0,16,0,0)
         heading=QLabel('¿Qué querés hacer?');heading.setObjectName('cardTitle');layout.addWidget(heading)
-        note=QLabel('Abrí directamente el cálculo que necesitás. Cada herramienta incluye sus propias entradas.');note.setWordWrap(True);note.setObjectName('muted');layout.addWidget(note)
         search=QLineEdit();self.tool_search=search;search.setPlaceholderText('Buscar herramienta · Ctrl+K · FFT, respuesta temporal, condiciones iniciales…');search.setClearButtonEnabled(True);layout.addWidget(search)
         content=QWidget();grid=QGridLayout(content);grid.setContentsMargins(0,12,0,0);grid.setSpacing(12)
         descriptions={

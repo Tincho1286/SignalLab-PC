@@ -205,16 +205,17 @@ class SampleBlock:
         if isinstance(self.values, (list, tuple)) and any(not isinstance(value, Number) or isinstance(value, (bool, np.bool_)) for value in self.values):
             raise ValueError('El bloque requiere muestras escalares numéricas.')
         values = np.asarray(self.values)
-        if values.ndim != 1 or values.dtype.kind not in 'iufc' or not np.isfinite(values).all():
+        if values.ndim != 1 or values.dtype.kind not in 'iufc':
             raise ValueError('El bloque requiere un vector de muestras numéricas finitas.')
         if self.context.representation == 'real' and np.iscomplexobj(values):
             if np.any(values.imag != 0):
                 raise ValueError('Un flujo real no admite componente Q.')
             values = values.real
         dtype = np.float64 if self.context.representation == 'real' else np.complex128
-        values = np.array(values, dtype=dtype, copy=True, order='C')
+        from .communications_data import immutable_array
+        values = immutable_array(values,dtype)
         if not np.isfinite(values).all():
-            raise ValueError('Las muestras exceden el formato interno.')
+            raise ValueError('El bloque requiere muestras finitas en el formato interno.')
         if self.discontinuity not in DISCONTINUITIES:
             raise ValueError('Discontinuidad experimental desconocida.')
         lost = self.lost_before
@@ -227,8 +228,6 @@ class SampleBlock:
         if lost is None and self.context.clock.anchor_time_s is not None and (self.discontinuity != 'restart' or self.context.clock.anchor_index != self.first_index):
             raise ValueError('La pérdida desconocida requiere descartar el anclaje temporal o registrar uno nuevo.')
         self.context.clock.validate(self.first_index, len(values))
-        from .communications_data import immutable_array
-        values = immutable_array(values, dtype)
         object.__setattr__(self, 'values', values)
 
     @property

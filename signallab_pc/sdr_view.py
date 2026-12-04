@@ -109,6 +109,8 @@ class SdrView(QWidget):
                 span.append(f'Ancho de banda RF · {receiver.bandwidth_hz/1e6:g} MHz')
         if encoding:
             span.append(f'I/Q · {encoding}')
+        if frame.measurements.get('sampled_spectrum') and selected in ('fft','psd','waterfall'):
+            span.append('FFT en ventanas espaciadas')
         caption = '   |   '.join(span)
         if self.spectral_span.text() != caption:
             self.spectral_span.setText(caption)

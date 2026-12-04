@@ -25,6 +25,7 @@ from .sigmf_storage import DEFAULT_MAX_BYTES, SigmfWriter
 
 MAX_MEMORY_SAMPLES = 4_194_304
 MAX_WATERFALL_CELLS = 2_097_152
+WIDEBAND_MONITOR_RATE = 10_000_000
 
 
 @dataclass(frozen=True, slots=True)
@@ -91,10 +92,13 @@ class DisplayOptions:
     temporal_samples: int = 2048
     processor: StreamingFilter | ConversionPlan | LiveWorkflow | None = None
     average_windows: int | None = None
+    full_live_spectrum: bool = False
 
     def __post_init__(self):
         if not isinstance(self.spectrum, StreamingSpectrumPlan):
             raise TypeError('Se requiere el plan FFT del visor.')
+        if type(self.full_live_spectrum) is not bool:
+            raise TypeError('Elegí el modo de análisis del visor.')
         fps = _finite(self.frames_per_second, 'Frecuencia de dibujo', positive=True)
         if self.average_windows is not None and (type(self.average_windows) is not int or not 1 <= self.average_windows <= 1024):
             raise ValueError('Indicá hasta 1024 ventanas para el promedio reciente.')
@@ -159,7 +163,7 @@ class DisplayMailbox:
 
 
 class _LiveAnalyzer:
-    def __init__(self, options, mailbox, ctx):
+    def __init__(self, options, mailbox, ctx, *, snapshot_monitor=False):
         self.options = options
         self.mailbox = mailbox
         self.ctx = ctx
@@ -171,6 +175,9 @@ class _LiveAnalyzer:
         self.fft = np.empty(0, dtype=complex)
         self.block = None
         self.receiver_context = None
+        self.sampled_spectrum = snapshot_monitor
+        self.snapshot_tail = np.empty(0,dtype=complex)
+        self.snapshot_index = None
 
     def analyze(self, block):
         receiver_context = block.context
@@ -179,6 +186,8 @@ class _LiveAnalyzer:
             self.rows.clear()
             self.frequency = np.empty(0)
             self.fft = np.empty(0, dtype=complex)
+            self.snapshot_tail = np.empty(0,dtype=complex)
+            self.snapshot_index = None
         processor = self.options.processor
         if isinstance(processor, (StreamingFilter, LiveWorkflow)):
             block, self.dsp_state = processor.process(block, self.dsp_state, execution=self.ctx)
@@ -186,6 +195,34 @@ class _LiveAnalyzer:
             block, self.dsp_state = convert_frequency(processor, block, self.dsp_state, execution=self.ctx)
         if block is None:
             return
+        self.block, self.receiver_context = block, receiver_context
+        if self.sampled_spectrum:
+            self.analyze_snapshot(block)
+        else:
+            self.analyze_contiguous(block)
+        self.publish()
+
+    def analyze_snapshot(self, block):
+        plan = self.options.spectrum
+        width = plan.length + 3*plan.hop
+        values = block.values[-width:]
+        if len(values) < width:
+            values = np.concatenate((self.snapshot_tail[-(width-len(values)):], values))
+        self.snapshot_tail = values.copy() if len(block.values) < width else np.empty(0,dtype=complex)
+        if len(values) < plan.length or (self.snapshot_index is not None and block.next_index < self.snapshot_index):
+            return
+        interval = math.ceil(block.context.clock.sample_rate_hz/self.options.frames_per_second)
+        self.snapshot_index = block.next_index + interval
+        piece = SampleBlock(values,block.next_index-len(values),block.context)
+        batch, state = process_spectrum(plan,piece,execution=self.ctx)
+        if self.state is not None:
+            total = self.state.frame_count + state.frame_count
+            mean = self.state.mean_density + (state.mean_density-self.state.mean_density)*(state.frame_count/total)
+            state = replace(state,frame_count=total,mean_density=mean)
+        self.state = state
+        self.add_frames(batch)
+
+    def analyze_contiguous(self, block):
         spectrum = self.options.spectrum
         # A block produced by a higher-rate DUC can be much larger than the
         # optimum for a high-overlap FFT. Keep each call below its cell budget.
@@ -197,17 +234,15 @@ class _LiveAnalyzer:
                 block.values[start:start+size], block.first_index+start, block.context,
                 block.discontinuity if not start else 'continuous', block.lost_before if not start else 0)
             batch, self.state = process_spectrum(spectrum, piece, self.state, execution=self.ctx)
-            # Earlier frames already contributed to the running mean. Do
-            # not allocate copies of rows discarded from the bounded view.
-            retain=self.options.retained_rows
-            for index, density in zip(batch.frame_starts[-retain:], batch.densities[-retain:]):
-                self.rows.append((index, density.copy()))
-            if batch.frame_starts:
-                self.frequency = batch.frequencies_hz
-                self.fft = batch.coefficients[-1].copy()
-        self.block = block
-        self.receiver_context = receiver_context
-        self.publish()
+            self.add_frames(batch)
+
+    def add_frames(self, batch):
+        retain = self.options.retained_rows
+        for index, density in zip(batch.frame_starts[-retain:], batch.densities[-retain:]):
+            self.rows.append((index,density.copy()))
+        if batch.frame_starts:
+            self.frequency = batch.frequencies_hz
+            self.fft = batch.coefficients[-1].copy()
 
     def publish(self, *, final=False):
         if self.block is None:
@@ -236,6 +271,8 @@ class _LiveAnalyzer:
             power = 0.
             log_power = None
             measurement = {'peak_offset_hz': offset, 'fft_bin_spacing_hz': bandwidth, 'average_windows': average_count}
+            if self.sampled_spectrum:
+                measurement['sampled_spectrum'] = True
             if peak_density:
                 cumulative = np.cumsum(mean/peak_density)
                 log_power = math.log(float(cumulative[-1])) + math.log(peak_density) + math.log(bandwidth)
@@ -397,7 +434,9 @@ def acquire(device, request, options: AcquisitionOptions, *, path=None, encoding
     if (bind_acquisition:=getattr(device,'bind_acquisition',None)) is not None:
         bind_acquisition(ctx,abort)
     box = mailbox if mailbox is not None else DisplayMailbox()
-    analyzer = _LiveAnalyzer(display, box, ctx) if display is not None else None
+    analyzer = (_LiveAnalyzer(display,box,ctx,snapshot_monitor=monitor and not device.descriptor.virtual
+                              and not display.full_live_spectrum)
+                if display is not None else None)
     queue = BoundedBlockQueue(max_blocks=options.queue_blocks, max_bytes=options.queue_bytes)
     tracker = StreamContinuity()
     sink = SigmfWriter(path, encoding, max_bytes=options.data_bytes, execution=ctx) if path is not None else nullcontext()

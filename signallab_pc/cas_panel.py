@@ -90,7 +90,7 @@ class CasWorksheet(QWidget):
         right.addWidget(self.history)
         right.addWidget(self.selection_note);self.report.setMinimumHeight(136);right.addWidget(self.report,1)
         from .tool_workspace import ToolWorkspace
-        self.workspace=ToolWorkspace(controls,output,self,titles=('Expresión','Hoja CAS'),captions=('Ingresá una expresión o insertá un comando.','Resultados exactos y condiciones de cada cálculo.'));root.setContentsMargins(0,0,0,0);root.addWidget(self.workspace)
+        self.workspace=ToolWorkspace(controls,output,self,titles=('Expresión','Hoja CAS'),captions=('', ''));root.setContentsMargins(0,0,0,0);root.addWidget(self.workspace)
         self.timer=QTimer(self);self.timer.setInterval(200);self.timer.timeout.connect(self.check_pending);self.timer.start();self.render()
 
     def open_commands(self):

@@ -135,7 +135,7 @@ class EstimationPanel(QWidget):
         return widget
 
     def _gaussian_controls(self):
-        description = QLabel('Cada fila de A relaciona los parámetros con una observación de y. R es la covarianza conocida del ruido. Para estimación bayesiana, ingresá además la media previa y su covarianza P.')
+        description = QLabel('Poné una fila de A por observación de y. R es la covarianza del ruido. En modo bayesiano, completá la media previa y su covarianza P.')
         description.setWordWrap(True)
         self.form.addRow(description)
         self.data = self._field('Observaciones y', 'Separadas por comas')

@@ -260,29 +260,46 @@ class _SequenceEditor(QWidget):
         return deepcopy(self.values)
 
 
-def _mapping(spec, value):
+_ADVANCED_FIELDS = {'phase_reference','renormalize_internal','keep_sections','trace_states',
+                    'flush','output_origin','maximum_peaks','search_first','search_last',
+                    'minimum_score','minimum_margin','allow_padding','block_size'}
+
+
+def _mapping(spec, value, *, compact=False):
     widget = QWidget()
     grid = QFormLayout(widget)
     grid.setContentsMargins(0, 0, 0, 0)
     grid.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapLongRows)
+    advanced = QWidget()
+    advanced_rows = QFormLayout(advanced)
+    advanced_rows.setContentsMargins(0,0,0,0)
+    advanced_rows.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapLongRows)
     readers = {}
     for name, field in spec.items():
         if name in ('schema', 'external_input') or name == 'operation' and field == 'simulate':
             continue
         label = _label(name)
+        rows = advanced_rows if compact and name in _ADVANCED_FIELDS else grid
         control, reader = _build(field, value.get(name, initial(field)), label)
         control.setAccessibleName(label)
         if isinstance(field, (dict, Variant, Optional, Sequence)) or isinstance(field, ComplexGrid) and field.mode != 'scalar':
             group = QGroupBox(label)
             layout = QVBoxLayout(group)
             layout.addWidget(control)
-            grid.addRow(group)
+            rows.addRow(group)
         else:
-            grid.addRow(label, control)
-            grid.labelForField(control).setBuddy(control)
+            rows.addRow(label, control)
+            rows.labelForField(control).setBuddy(control)
         readers[name] = (field, reader)
-    if not readers:
-        grid.addRow(QLabel('Esta operación usa los datos de sus entradas.'))
+    if advanced_rows.rowCount():
+        toggle = QPushButton('Opciones avanzadas')
+        toggle.setCheckable(True)
+        toggle.toggled.connect(advanced.setVisible)
+        advanced.hide()
+        grid.addRow(toggle)
+        grid.addRow(advanced)
+    else:
+        advanced.deleteLater()
 
     def read():
         result = deepcopy(value)
@@ -388,6 +405,6 @@ def _build(spec, value, label):
     return widget, lambda: widget.text()
 
 
-def parameter_editor(spec, values):
+def parameter_editor(spec, values, *, compact=False):
     """Return a widget and a reader that keeps untouched optional document fields."""
-    return _build(spec, values, 'Parámetros de la etapa')
+    return _mapping(spec,values,compact=compact) if isinstance(spec,dict) else _build(spec,values,'Parámetros de la etapa')

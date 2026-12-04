@@ -28,7 +28,7 @@ class RawIqDialog(QDialog):
         self.destination=None
         self.draft=None
         layout=QVBoxLayout(self)
-        introduction=QLabel('El archivo no incluye metadatos. Indicá cómo están guardadas las muestras.')
+        introduction=QLabel('Ingresá la codificación, el orden de bytes y Fs del archivo.')
         introduction.setWordWrap(True);layout.addWidget(introduction)
         form_page=QWidget()
         form=QFormLayout(form_page);self.form=form

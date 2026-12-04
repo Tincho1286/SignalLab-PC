@@ -97,6 +97,7 @@ def _valid_text(value):
 
 class _Device:
     def __init__(self,client,*,legacy_iio=False):
+        self.packed_rx=False
         self.client=client;self.tx_maximum=None;self.legacy_iio=legacy_iio
 
     def __getattr__(self,method):
@@ -138,15 +139,23 @@ class _Device:
         deadline = max(1,(timeoutUs+999)//1000)+250
         if self.legacy_iio:
             deadline=max(deadline,5500)
-        result,payload=_call(self.client,'soapy_read',{'samples':count,'timeout_us':timeoutUs},
+        operation = 'soapy_read_packed' if self.packed_rx else 'soapy_read'
+        bytes_per_sample = 2 if self.packed_rx else 8
+        result,payload=_call(self.client,operation,{'samples':count,'timeout_us':timeoutUs},
                              timeout_ms=deadline)
         if (not isinstance(result,dict) or result.keys()!={'ret','flags','timeNs'}
                 or type(result['ret']) is not int or type(result['flags']) is not int
                 or result['timeNs'] is not None and (type(result['timeNs']) is not int or not -(2**63)<=result['timeNs']<2**63)
-                or result['ret']>count or len(payload)!=max(0,result['ret'])*8):
+                or result['ret']>count or len(payload)!=max(0,result['ret'])*bytes_per_sample):
             raise SdrError('response','El controlador devolvió un bloque RX inválido.')
         if result['ret']>0:
-            buffers[0][:result['ret']]=np.frombuffer(payload,dtype='<c8')
+            output = buffers[0][:result['ret']]
+            if self.packed_rx:
+                pairs = np.frombuffer(payload,dtype=np.int8).reshape(-1,2)
+                np.multiply(pairs[:,0], np.float32(1/128), out=output.real)
+                np.multiply(pairs[:,1], np.float32(1/128), out=output.imag)
+            else:
+                output[:]=np.frombuffer(payload,dtype='<c8')
         return SimpleNamespace(**result)
 
     def writeStream(self,stream,buffers,count,flags,timeoutUs):
@@ -215,6 +224,7 @@ class IsolatedSoapySdr(SoapySdr):
             self._fail_read(error)
             raise
         self.input_encoding = result
+        self._device.packed_rx = result == 'CS8 por libiio (Tezuka)'
 
     def close(self):
         if self.telemetry.state in ('preparing_tx','transmitting'):

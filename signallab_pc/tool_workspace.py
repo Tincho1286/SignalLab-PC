@@ -255,6 +255,13 @@ def install(page):
 
 def configure_surfaces(page,panel,workspace):
     page.workspace=workspace;panel.setMinimumWidth(0)
+    for description in workspace.inputs.findChildren(QLabel, 'taskDescription'):
+        description.setProperty('compactTool',True)
+        form=description.parentWidget().layout()
+        if isinstance(form,QFormLayout):
+            form.setRowVisible(description,False)
+        else:
+            description.hide()
     from .tool_flow import install as install_input_sections
     install_input_sections(page)
     context=getattr(page,'context',None)

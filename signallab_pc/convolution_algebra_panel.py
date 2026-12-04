@@ -32,7 +32,7 @@ class ConvolutionAlgebraPanel(QWidget):
                 self.period.setProperty('calculationInput',index!=2)
             self.model.currentIndexChanged.connect(show_period)
             inputs.append(self.model)
-        note=QLabel('En Automática se usa el período común si está disponible. Con el campo vacío se integra en toda la recta. En Periódica, el período es obligatorio. La integral se entrega sin normalizar.' if correlation else 'En modo causal, las fórmulas valen para t ≥ 0. En modo bilateral, incluí los escalones o tramos que definan el soporte.');note.setWordWrap(True);form.addRow(note)
+        note=QLabel('En Periódica, indicá T. Automática usa el período común si logra determinarlo; en el caso aperiódico se integra sobre todo t.' if correlation else 'En causal, las entradas empiezan en t = 0. En bilateral, definí su soporte con escalones o tramos.');note.setWordWrap(True);form.addRow(note)
         self.calculate_button=QPushButton('Calcular correlación algebraica' if correlation else 'Calcular convolución algebraica');self.calculate_button.setObjectName('primary');self.calculate_button.clicked.connect(self.calculate);form.addRow(self.calculate_button)
         scroll=QScrollArea();scroll.setWidgetResizable(True);scroll.setWidget(controls);root.addWidget(scroll,1)
         from .result_toolbar import ResultActionBar

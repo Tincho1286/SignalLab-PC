@@ -257,6 +257,8 @@ class NativeSoapy:
             return self.method(args['method'],args['arguments']),b''
         if operation=='soapy_read' and args.keys()=={'samples','timeout_us'}:
             return self.read(args['samples'],args['timeout_us'])
+        if operation=='soapy_read_packed' and args.keys()=={'samples','timeout_us'} and self._packed_pluto is not None:
+            return self.read(args['samples'],args['timeout_us'],packed=True)
         raise DriverError('protocol','Operación SDR no admitida por el perfil RX.')
 
     def arm_tx(self,args):
@@ -398,10 +400,13 @@ class NativeSoapy:
             return None
         raise DriverError('query_denied','Método fuera del perfil de recepción SDR.')
 
-    def read(self,samples,timeout_us):
+    def read(self,samples,timeout_us,*,packed=False):
         if (type(samples) is not int or not 1<=samples<=MAX_SAMPLES or type(timeout_us) is not int
                 or not 1<=timeout_us<=5_000_000 or self.stream is None or not self.active or self.direction!='rx'):
             raise ValueError('Lectura SDR inválida o flujo no activado.')
+        if packed:
+            result,payload = self._packed_pluto.read_packed(samples,timeout_us)
+            return vars(result),payload
         import numpy as np
         if self.buffer is None or len(self.buffer)!=samples:
             self.buffer=np.empty(samples,dtype=np.complex64)

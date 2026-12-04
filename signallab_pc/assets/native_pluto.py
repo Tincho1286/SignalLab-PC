@@ -1,4 +1,5 @@
 """Receive Tezuka's packed I/Q through a single libiio 0.x context."""
+from concurrent.futures import ThreadPoolExecutor, TimeoutError as FutureTimeout
 import ctypes as ct
 import errno
 from math import ceil
@@ -15,6 +16,7 @@ else:
 
 
 BLOCK_SAMPLES = 32_768
+WIDEBAND_RATE = 10_000_000
 _P, _S, _I, _N = ct.c_void_p, ct.c_char_p, ct.c_int, ct.c_size_t
 
 
@@ -45,7 +47,9 @@ def _libraries():
             ('iio_channel_attr_read',ct.c_ssize_t,(_P,_S,_P,_N)), ('iio_channel_attr_write',ct.c_ssize_t,(_P,_S,_S)),
             ('iio_channel_enable',None,(_P,)), ('iio_channel_disable',None,(_P,)),
             ('iio_device_get_sample_size',ct.c_ssize_t,(_P,)), ('iio_device_create_buffer',_P,(_P,_N,ct.c_bool)),
+            ('iio_device_set_kernel_buffers_count',_I,(_P,ct.c_uint)),
             ('iio_buffer_refill',ct.c_ssize_t,(_P,)), ('iio_buffer_step',ct.c_ssize_t,(_P,)),
+            ('iio_buffer_cancel',None,(_P,)),
             ('iio_buffer_start',_P,(_P,)), ('iio_buffer_destroy',None,(_P,)),
         ))
         _bind(ad9361,(('ad9361_set_bb_rate',_I,(_P,ct.c_ulong)),))
@@ -74,9 +78,13 @@ class PackedPlutoRx:
         if not self.context:
             raise DriverError('connection',f'No se pudo abrir el Pluto mediante {uri}.')
         self.buffer = None
+        self.buffer_samples = BLOCK_SAMPLES
+        self.network = uri.startswith('ip:')
         self.pending = b''
         self.offset = 0
         self.timeout_ms = None
+        self.reader = None
+        self.refill = None
         try:
             version = self.iio.iio_context_get_attr_value(self.context,b'fw_version') or b''
             if not version.lower().startswith(b'tezuka'):
@@ -146,17 +154,23 @@ class PackedPlutoRx:
     def setBandwidth(self,direction,channel,value):self._write(self.rf,b'rf_bandwidth',round(value))
 
     def setSampleRate(self,direction,channel,value):
+        if not self.network and value > 30e6:
+            raise DriverError('configuration','Esta tasa en IQ8 supera la capacidad de USB 2.0. Conectá el puerto Ethernet gigabit, elegí Red y usá su IP.')
         self._check(self.ad9361.ad9361_set_bb_rate(self.phy,round(value)),'Ajustar la tasa del AD9361')
         rate = int(self._read(self.rf,b'sampling_frequency'))
         if self.getSampleRate()!=rate:
             self._write(self.packed,b'sampling_frequency',rate)
+        # About 25 ms per network refill at high rates. Keep the DMA ring
+        # bounded and slice it into smaller host blocks for processing.
+        self.buffer_samples = (4096*ceil(rate/(40*4096)) if self.network and rate>=WIDEBAND_RATE
+                               else BLOCK_SAMPLES)
 
     def setupStream(self,direction,fmt,channels):
         if direction!=self.soapy.SOAPY_SDR_RX or fmt!='CF32' or channels!=[0]:
             raise DriverError('configuration','Tezuka CS8 admite una entrada RX en el canal 0.')
         return 'packed_rx'
 
-    def getStreamMTU(self,stream):return BLOCK_SAMPLES
+    def getStreamMTU(self,stream):return self.buffer_samples
 
     def activateStream(self,stream):
         for index in range(self.iio.iio_device_get_channels_count(self.rx)):
@@ -164,37 +178,66 @@ class PackedPlutoRx:
         self.iio.iio_channel_enable(self.packed)
         if self.iio.iio_device_get_sample_size(self.rx)!=2:
             raise DriverError('configuration','El dispositivo no expone el escaneo de dos bytes por muestra requerido por Tezuka CS8.')
-        self.buffer = self.iio.iio_device_create_buffer(self.rx,BLOCK_SAMPLES,False)
+        if self.buffer_samples > BLOCK_SAMPLES:
+            self._check(self.iio.iio_device_set_kernel_buffers_count(self.rx,8),'Preparar los búferes DMA del Pluto')
+        self.buffer = self.iio.iio_device_create_buffer(self.rx,self.buffer_samples,False)
         if not self.buffer:
             raise DriverError('stream','No se pudo activar el búfer RX de Tezuka CS8.')
+        if self.buffer_samples > BLOCK_SAMPLES:
+            self.reader = ThreadPoolExecutor(1,thread_name_prefix='Pluto IQ8')
         return 0
 
     def readStream(self, stream, buffers, count, *, timeoutUs):
         import numpy as np
+        result, packed = self.read_packed(count, timeoutUs)
+        if result.ret > 0:
+            pairs = np.frombuffer(packed,dtype=np.int8).reshape(-1,2)
+            scale = np.float32(1 / 128)
+            np.multiply(pairs[:,0], scale, out=buffers[0].real[:result.ret])
+            np.multiply(pairs[:,1], scale, out=buffers[0].imag[:result.ret])
+        return result
 
+    def read_packed(self, count, timeout_us):
         if self.offset==len(self.pending):
-            self._timeout(max(1,ceil(timeoutUs/1000)))
-            size = self.iio.iio_buffer_refill(self.buffer)
-            if size in (0,-errno.ETIMEDOUT,-errno.EAGAIN,-errno.EINTR):
-                return SimpleNamespace(ret=self.soapy.SOAPY_SDR_TIMEOUT,flags=0,timeNs=None)
-            if size==-errno.EOVERFLOW:
-                return SimpleNamespace(ret=self.soapy.SOAPY_SDR_OVERFLOW,flags=0,timeNs=None)
-            self._check(size,'Leer el búfer RX del Pluto')
-            address = self.iio.iio_buffer_start(self.buffer)
-            if not address or size%2 or size>2*BLOCK_SAMPLES or self.iio.iio_buffer_step(self.buffer)!=2:
-                raise DriverError('response','El Pluto devolvió un bloque CS8 con empaquetado inválido.')
-            self.pending=ct.string_at(address,size)
+            if self.reader is None:
+                status, data = self._refill(timeout_us)
+            else:
+                if self.refill is None:
+                    self.refill = self.reader.submit(self._refill,timeout_us)
+                try:
+                    status, data = self.refill.result(timeout=timeout_us/1e6)
+                except FutureTimeout:
+                    return SimpleNamespace(ret=self.soapy.SOAPY_SDR_TIMEOUT,flags=0,timeNs=None),b''
+                # Start the next libiio read as soon as this block is in host memory.
+                self.refill = self.reader.submit(self._refill,timeout_us)
+            if status:
+                return SimpleNamespace(ret=status,flags=0,timeNs=None),b''
+            self.pending=data
             self.offset=0
         available = min(count,(len(self.pending)-self.offset)//2)
-        pairs=np.frombuffer(self.pending,dtype=np.int8,count=available*2,offset=self.offset).reshape(-1,2)
-        scale = np.float32(1 / 128)
-        np.multiply(pairs[:,0], scale, out=buffers[0].real[:available])
-        np.multiply(pairs[:,1], scale, out=buffers[0].imag[:available])
+        start = self.offset
         self.offset+=available*2
-        return SimpleNamespace(ret=available,flags=0,timeNs=None)
+        return SimpleNamespace(ret=available,flags=0,timeNs=None),self.pending[start:self.offset]
+
+    def _refill(self, timeout_us):
+        self._timeout(max(1,ceil(timeout_us/1000)))
+        size = self.iio.iio_buffer_refill(self.buffer)
+        if size in (0,-errno.ETIMEDOUT,-errno.EAGAIN,-errno.EINTR):
+            return self.soapy.SOAPY_SDR_TIMEOUT,b''
+        if size==-errno.EOVERFLOW:
+            return self.soapy.SOAPY_SDR_OVERFLOW,b''
+        self._check(size,'Leer el búfer RX del Pluto')
+        address = self.iio.iio_buffer_start(self.buffer)
+        if not address or size%2 or size>2*self.buffer_samples or self.iio.iio_buffer_step(self.buffer)!=2:
+            raise DriverError('response','El Pluto devolvió un bloque CS8 con empaquetado inválido.')
+        return 0,ct.string_at(address,size)
 
     def deactivateStream(self,stream):
         if self.buffer:
+            if self.reader is not None:
+                self.iio.iio_buffer_cancel(self.buffer)
+                self.reader.shutdown(wait=True,cancel_futures=True)
+                self.reader = self.refill = None
             self.iio.iio_buffer_destroy(self.buffer)
             self.buffer=None
         self.pending=b''

@@ -116,7 +116,7 @@ def _run(window, project, definition, previous, *, example_network=False):
         run_bound_workflow(window, project, definition, bindings)
 
 
-def run_bound_workflow(window, project, definition, bindings):
+def run_bound_workflow(window, project, definition, bindings, *, on_complete=None, on_progress=None):
     def prepare():
         ctx = _context()
         if _REFERENCE_NETWORK in bindings.values():
@@ -127,15 +127,22 @@ def run_bound_workflow(window, project, definition, bindings):
         if window.project is project:
             receipt=publish(project)
             window.refresh_project()
-            window.focus_result(receipt.result_id)
+            if on_complete is None:
+                window.focus_result(receipt.result_id)
+            else:
+                on_complete(receipt)
 
     def progress(percentage):
         size = len(definition.steps)
         index = min(size - 1, ((percentage + 1) * size - 1) // 100)
         step = definition.steps[index]
-        return f'Etapa {index + 1}/{size} · {step.label} · {CATALOG[step.operation].name}'
+        label=f'Bloque {index + 1}/{size} · {step.label} · {CATALOG[step.operation].name}'
+        if on_progress is not None:
+            on_progress(f'{label} · {percentage} %')
+        return label
 
     window._run_view_operation(progress(0), prepare, complete, progress_label=progress)
+    return window._workers[-1] if window._workers else None
 
 
 def preflight_bound_workflow(project, definition, bindings):

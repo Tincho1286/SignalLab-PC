@@ -108,10 +108,6 @@ class RFPanel(QWidget):
         self.form=QFormLayout(controls)
         self.form.setProperty('stackFields',True)
         self.mode=self._choice('operation','Operación',MODES[task])
-        self.operation_note = QLabel()
-        self.operation_note.setObjectName('muted')
-        self.operation_note.setWordWrap(True)
-        self.form.addRow(self.operation_note)
         if task=='network':
             self._network_fields()
         elif task=='line':
@@ -353,9 +349,7 @@ class RFPanel(QWidget):
                 if key in controls:
                     visible=visible and self.editors['window'].currentData()==controls[key]
             self.options.set_relevant(widget,visible)
-        guide = update_field_help(('rf', self.task), self)
-        self.operation_note.setText(guide.summary if guide is not None else '')
-        self.operation_note.setVisible(guide is not None)
+        update_field_help(('rf', self.task), self)
         self.state.refresh()
 
     def _select_file(self,index):

@@ -52,7 +52,7 @@ class RecordMeasurePanel(QWidget):
         self._limits[self._domain_index]=(self.low.text(),self.high.text());self._domain_index=index
         self.low.setText(self._limits[index][0]);self.high.setText(self._limits[index][1]);self.discrete_source.setVisible(index==0);self.continuous_source.setVisible(index==1)
         for field,label in [(self.low,'Desde'),(self.high,'Hasta')]:form.labelForField(field).setText(label+(' · índice n' if index==0 else ' · tiempo en la unidad de entrada'))
-        self.note.setText('Los límites incluyen ambos índices. Energía = suma |x[n]|²; potencia = energía / cantidad de muestras. Los cruces se ubican en muestras, sin interpolar.' if index==0 else 'Se usan los puntos guardados incluidos en el intervalo, con al menos dos puntos. Energía y media integran el modelo lineal entre ellos; no se reevalúa la fórmula original. El informe muestra los límites realmente utilizados.')
+        self.note.setText('Ambos índices son inclusivos. Los cruces se informan en la muestra donde cambia el nivel.' if index==0 else 'El intervalo debe incluir al menos dos puntos del registro. Se integra la interpolación lineal entre ellos.')
 
     def calculate(self):
         try:
