@@ -241,7 +241,6 @@ def advanced_density(source, *, method, rate=None, nfft=None, max_lag=None,
             return _weighted_sum(samples,lambda index:kernel(first+index))[0]
 
         formula_source = None
-        formula_terms = bins
         if method=='ar':
             from .ar_estimation import fit
             fitted=ctx.run(lambda:fit(source,order,method='burg'))
@@ -255,9 +254,9 @@ def advanced_density(source, *, method, rate=None, nfft=None, max_lag=None,
             variance = literal(fitted['innovation_variance']['log_value'])
             display = f'exp({variance})/({rate_text}*abs(Sum(a[m]*exp(-2*pi*i*f*m/({rate_text})),(m,0,{order})))**2)'
             scope = 'a[m] son los coeficientes del modelo AR ajustado, con a[0] = 1. La frecuencia f se mide en Hz.'
-            if order<MAX_EXPANDED_LAGS:
+            formula_terms = order+1
+            if formula_terms <= MAX_EXPANDED_LAGS:
                 formula_source = f'exp({variance})/({rate_text}*abs({transform(fitted["a"])})**2)'
-                formula_terms = order+1
             formula_parameters = [('Orden AR',str(order))]
         else:
             values,exponent=(centered_bounded(source.values) if remove_mean else bounded(source.values,normalize=True))
@@ -266,27 +265,27 @@ def advanced_density(source, *, method, rate=None, nfft=None, max_lag=None,
                 normalized,covariance=_lag_density(values,lag,bins,ctx)
                 display = f're(Sum(c[m]*exp(-2*pi*i*f*m/({rate_text})),(m,{-lag},{lag})))/({rate_text})'
                 scope = 'c[m] es la covarianza por retardo, con divisor N y ponderación de Bartlett. f se mide en Hz.'
-                if 2*lag+1 <= MAX_EXPANDED_LAGS:
+                formula_terms = 2*lag+1
+                if formula_terms <= MAX_EXPANDED_LAGS:
                     coefficients = np.r_[covariance[:0:-1].conj(),covariance]
                     formula_source = f'({factor})*Max(0,re({transform(coefficients,-lag)}))'
-                    formula_terms = 2*lag+1
                 formula_parameters = [('Retardo máximo',str(lag))]
             else:
                 taperset,concentration=dpss(n,nw,Kmax=k,norm=2,return_ratios=True)
                 ctx.checkpoint(15)
                 normalized=np.zeros(bins)
                 pieces = []
+                formula_terms = n*k
                 for index,taper in enumerate(taperset):
                     ctx.checkpoint(15+80*index//k)
                     energy=float(np.dot(taper,taper))
                     candidate=abs(np.fft.fft(values*taper,bins))**2/energy
                     normalized += (candidate-normalized)/(index+1)
-                    if n*k<=MAX_EXPANDED_LAGS:
+                    if formula_terms <= MAX_EXPANDED_LAGS:
                         pieces.append(f'abs({transform(values*taper)})**2/({literal(energy)})')
                 settings['spectral_concentration']=np.asarray(concentration).tolist()
                 if pieces:
                     formula_source = f"({factor})*({'+'.join(pieces)})/{k}"
-                    formula_terms = n*k
                 display = (f'Sum(abs(Sum(b[j,m]*exp(-2*pi*i*f*m/({rate_text})),(m,0,{n-1})))**2/'
                            f'E[j],(j,0,{k-1}))/({rate_text}*{k})')
                 scope = 'b[j,m] es la muestra m multiplicada por la ventana DPSS j. E[j] es la energía de esa ventana y f se mide en Hz.'

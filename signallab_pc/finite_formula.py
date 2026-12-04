@@ -286,6 +286,8 @@ def sections(signal, title='Fórmula del resultado'):
     text=lhs+' = '+(shown_source if expanded else model['display'])
     plain_text = lhs.replace('tau','τ')+' = '+model['display_text'] if not expanded and model.get('display_text') else text
     formulas = [Formula(text,plain_text,numeric=True)]
+    if not expanded and (definition := model.get('definition')):
+        formulas.append(Formula(definition,definition,numeric=True))
     if repetition := model.get('repetition'):
         formulas.append(Formula(repetition,repetition))
     notes=[model['scope']]

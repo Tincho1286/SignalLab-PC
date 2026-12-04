@@ -382,7 +382,8 @@ def _fold_density(result):
         result.metadata['calculated_formula'] = dict(
             model,source=source if source and len(source)<=MAX_ALGEBRA_SOURCE else None,
             display=fold('P_b(f)'),scope=model['scope']+' P_b es el estimador bilateral.',
-            compact_note='P_b(f) = '+model['display']+'. Los bins interiores se duplican; se conserva DC y, cuando existe, Nyquist.')
+            definition='P_b(f) = '+model['display'],
+            compact_note='Los bins interiores se duplican. Se conserva DC y, si existe, el bin de Nyquist.')
     return Signal(bins,0.,result.step,result.units,result.name,'frequency',metadata=result.metadata)
 
 
