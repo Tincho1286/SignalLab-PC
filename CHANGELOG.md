@@ -2,13 +2,13 @@
 
 La versión LTS es la [2.0.0](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.0.0). Los objetivos pendientes se consultan en la [hoja de ruta](docs/roadmap.md).
 
-## 2.8.2 · Candidato Preview
+## 2.8.2 · Preview
 
 - **Instalar y reiniciar** solicita una única confirmación. Luego cancela los cálculos abiertos y cierra la aplicación aunque haya cambios sin guardar.
 - **PlutoSDR por red** abre el receptor por dirección IP o nombre. La conexión USB mantiene la búsqueda de equipos y los campos físicos proponen valores de sintonía adecuados. El monitor informa si el equipo abre el flujo pero no entrega muestras.
 - **Tezuka CS8** recibe I/Q de ocho bits por componente para el visor y para Flujos. La procedencia conserva el formato usado.
 
-[Novedades](docs/releases/v2.8.2.md)
+[Novedades](docs/releases/v2.8.2.md) · [Descargas](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.8.2)
 
 ## 2.8.1 · Preview
 
