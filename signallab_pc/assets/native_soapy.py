@@ -203,25 +203,24 @@ class NativeSoapy:
                 raise ValueError('Formato I/Q de recepción inválido.')
             packed = address.get('tezuka_format')=='CS8'
             second = address.pop('signallab_second_rx',None)
+            prefer_iio = address.pop('signallab_pluto_iio',None)=='1'
             pluto = address.get('driver') in ('plutosdr','tezuka') and address.get('uri','').startswith(('usb:','ip:'))
             if second is not None and (second!='1' or not pluto):
                 raise ValueError('RX2 por libiio requiere un Pluto identificado mediante USB o IP.')
-            if pluto and (second or packed or self.requested_rx_format=='CS8'):
+            regular = self.requested_rx_format in (None,'CF32','CS16')
+            if pluto and (second or packed or self.requested_rx_format=='CS8' or prefer_iio and regular):
                 if __package__:
                     from .native_pluto import PackedPlutoRx
                 else:
                     from native_pluto import PackedPlutoRx
                 format_8 = packed or self.requested_rx_format=='CS8'
-                if second and not format_8 and self.requested_rx_format not in (None,'CF32','CS16'):
-                    raise DriverError('configuration','Para RX2 elegí Automático, CS16 o CF32. Tezuka en 1R1T también admite CS8.')
+                if second and not format_8 and not regular:
+                    raise DriverError('configuration','Para RX2 elegí Automático, CS16, CF32 o CS8 con Tezuka.')
                 try:
-                    if second:
-                        adapter=PackedPlutoRx(address['uri'],self.api,packed=format_8,second_input=True)
-                    else:
-                        adapter=PackedPlutoRx(address['uri'],self.api)
+                    adapter=PackedPlutoRx(address['uri'],self.api,packed=format_8,second_input=bool(second))
                     self.device=self._pluto_iio=adapter
                 except DriverError as error:
-                    if second or packed or error.code!='unsupported_firmware':
+                    if second or packed or error.code not in ('unsupported_firmware','missing_driver','connection'):
                         raise
             if self.device is None:
                 rtl = address.get('driver','').casefold() == 'rtlsdr'
@@ -253,6 +252,8 @@ class NativeSoapy:
         if self.device is None:raise DriverError('disconnected','El dispositivo SDR está cerrado.')
         if operation=='soapy_rx_encoding' and not args and self.active and self.direction=='rx':
             return self.rx_encoding,b''
+        if operation=='soapy_rx_route' and not args and self.active and self.direction=='rx' and self._pluto_iio is not None:
+            return self._pluto_iio.active_route(),b''
         if operation=='soapy_tx_arm' and args.keys()=={'configuration','samples','maximum_seconds','confirmed'}:
             self.arm_tx(args)
             return None,b''
@@ -268,12 +269,14 @@ class NativeSoapy:
             return self.method(args['method'],args['arguments']),b''
         if operation=='soapy_read' and args.keys()=={'samples','timeout_us'}:
             return self.read(args['samples'],args['timeout_us'])
-        if operation=='soapy_read_packed' and args.keys()=={'samples','timeout_us'} and self._pluto_iio is not None and self._pluto_iio.packed_format:
+        if operation=='soapy_read_packed' and args.keys()=={'samples','timeout_us'} and self._pluto_iio is not None:
             return self.read(args['samples'],args['timeout_us'],packed=True)
         raise DriverError('protocol','Operación SDR no admitida por el perfil RX.')
 
     def arm_tx(self,args):
         configuration=args['configuration'];count=args['samples'];maximum=args['maximum_seconds']
+        if isinstance(configuration,dict) and configuration.get('agc_mode') is None:
+            configuration={k:v for k,v in configuration.items() if k!='agc_mode'}
         if args['confirmed'] is not True or self.stream is not None or self.tx is not None:
             raise DriverError('confirmation','TX requiere una autorización nueva y un dispositivo detenido.')
         if not isinstance(configuration,dict) or set(configuration)!=_TX_FIELDS:
@@ -315,6 +318,15 @@ class NativeSoapy:
 
     def method(self,method,args):
         device,api=self.device,self.api
+        if method=='setRxGainControlMode' and len(args)==3:
+            direction,channel,mode=args
+            if (type(direction) is not int or direction!=api.SOAPY_SDR_RX or type(channel) is not int
+                    or not 0<=channel<device.getNumChannels(direction) or self.stream is not None or self.tx is not None):
+                raise DriverError('query_denied','El modo AGC se cambia con RX detenido.')
+            if self._pluto_iio is None or mode not in ('slow_attack','fast_attack','hybrid'):
+                raise DriverError('configuration','El controlador RX no admite ese ajuste de AGC.')
+            self._pluto_iio.setRxGainControlMode(direction,channel,mode)
+            return None
         if method=='hasHardwareTime' and not args:
             return bool(device.hasHardwareTime())
         if method=='getNumChannels' and len(args)==1 and type(args[0]) is int and args[0] in (api.SOAPY_SDR_RX,api.SOAPY_SDR_TX):

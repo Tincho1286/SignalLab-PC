@@ -205,15 +205,30 @@ class _LiveAnalyzer:
     def analyze_snapshot(self, block):
         plan = self.options.spectrum
         width = plan.length + 3*plan.hop
-        values = block.values[-width:]
-        if len(values) < width:
-            values = np.concatenate((self.snapshot_tail[-(width-len(values)):], values))
-        self.snapshot_tail = values.copy() if len(block.values) < width else np.empty(0,dtype=complex)
-        if len(values) < plan.length or (self.snapshot_index is not None and block.next_index < self.snapshot_index):
-            return
+        tail = self.snapshot_tail
         interval = math.ceil(block.context.clock.sample_rate_hz/self.options.frames_per_second)
-        self.snapshot_index = block.next_index + interval
-        piece = SampleBlock(values,block.next_index-len(values),block.context)
+        first = self.snapshot_index if self.snapshot_index is not None else max(
+            block.first_index+plan.length-len(tail),block.next_index-width//2)
+        # Keep the newest eight intervals if a slow display consumes a long burst.
+        previous = max(0,(block.next_index-first)//interval-7)
+        first += previous*interval
+        for end in range(first,block.next_index+1,interval):
+            offset = end-block.first_index
+            start = max(0,offset-width)
+            values = block.values[start:offset]
+            if len(values) < width:
+                values = np.concatenate((tail[-(width-len(values)):],values))
+            if len(values) >= plan.length:
+                self.snapshot_spectrum(SampleBlock(values,end-len(values),block.context))
+            self.snapshot_index = end+interval
+        current = block.values[-width:]
+        if current.size==width:
+            self.snapshot_tail = current.copy()
+        else:
+            self.snapshot_tail = np.concatenate((tail[-(width-current.size):],current))
+
+    def snapshot_spectrum(self, piece):
+        plan = self.options.spectrum
         batch, state = process_spectrum(plan,piece,execution=self.ctx)
         if self.state is not None:
             total = self.state.frame_count + state.frame_count
@@ -481,6 +496,7 @@ def acquire(device, request, options: AcquisitionOptions, *, path=None, encoding
             worker.join(2.)
             raise
         worker.join()
+        ctx.checkpoint()
         if 'error' in outcome:
             raise outcome['error']
         if not tracker.received_samples and not (monitor and outcome['reason'] == 'user_stop'):

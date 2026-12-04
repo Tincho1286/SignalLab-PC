@@ -82,7 +82,7 @@ class RemoteBinding:
     def getLibVersion(self):return self.version
 
 
-_METHODS=QUERIES+SETTERS+('getNumChannels','hasHardwareTime','setupStream','getStreamMTU',
+_METHODS=QUERIES+SETTERS+('setRxGainControlMode','getNumChannels','hasHardwareTime','setupStream','getStreamMTU',
                         'activateStream','deactivateStream','closeStream')
 
 
@@ -96,8 +96,10 @@ def _valid_text(value):
 
 
 class _Device:
+    complete_rx_payload = True
+
     def __init__(self,client,*,legacy_iio=False,rtl=False):
-        self.packed_rx=False
+        self.wire_rx=None
         self.client=client;self.tx_maximum=None;self.legacy_iio=legacy_iio;self.rtl=rtl
 
     def __getattr__(self,method):
@@ -121,7 +123,7 @@ class _Device:
         if method in ('listSampleRates','listBandwidths','listAntennas','getStreamFormats'):
             predicate=_number if method in ('listSampleRates','listBandwidths') else _valid_text
             valid=isinstance(result,list) and len(result)<=4096 and all(predicate(value) for value in result)
-        elif method in SETTERS or method=='closeStream':valid=result is None
+        elif method in SETTERS or method in ('setRxGainControlMode','closeStream'):valid=result is None
         elif method in ('getNumChannels','getStreamMTU','activateStream','deactivateStream'):
             valid=type(result) is int and (method!='getNumChannels' or 0<=result<=256)
         elif method in ('hasHardwareTime','hasGainMode','getGainMode'):valid=type(result) is bool
@@ -137,12 +139,12 @@ class _Device:
             raise ValueError('El transporte aislado admite un buffer RX.')
         # The stock Pluto plugin can wait for libiio's refill despite timeoutUs.
         deadline = max(1,(timeoutUs+999)//1000)+250
-        if self.legacy_iio:
+        if self.legacy_iio and not self.wire_rx:
             deadline=max(deadline,5500)
         if self.rtl:
             deadline=max(deadline,1500)
-        operation = 'soapy_read_packed' if self.packed_rx else 'soapy_read'
-        bytes_per_sample = 2 if self.packed_rx else 8
+        operation = 'soapy_read_packed' if self.wire_rx else 'soapy_read'
+        bytes_per_sample = {'CS8':2,'CS16':4}.get(self.wire_rx,8)
         try:
             result,payload=_call(self.client,operation,{'samples':count,'timeout_us':timeoutUs},
                                  timeout_ms=deadline)
@@ -158,10 +160,10 @@ class _Device:
             raise SdrError('response','El controlador devolvió un bloque RX inválido.')
         if result['ret']>0:
             output = buffers[0][:result['ret']]
-            if self.packed_rx:
-                pairs = np.frombuffer(payload,dtype=np.int8).reshape(-1,2)
-                np.multiply(pairs[:,0], np.float32(1/128), out=output.real)
-                np.multiply(pairs[:,1], np.float32(1/128), out=output.imag)
+            if self.wire_rx:
+                pairs = np.frombuffer(payload,dtype='i1' if self.wire_rx=='CS8' else '<i2')
+                factor = np.float32(1/128 if self.wire_rx=='CS8' else 1/2048)
+                np.multiply(pairs, factor, out=output.view(np.float32))
             else:
                 output[:]=np.frombuffer(payload,dtype='<c8')
         return SimpleNamespace(**result)
@@ -200,6 +202,7 @@ class IsolatedSoapySdr(SoapySdr):
         self.execution=execution or ExecutionContext()
         self.client=None
         self.input_encoding=None
+        self.rx_route=None
 
     def bind_acquisition(self,execution,abort):
         self.execution=replace(execution,cancel=abort)
@@ -228,11 +231,20 @@ class IsolatedSoapySdr(SoapySdr):
             result, payload = _call(self.client,'soapy_rx_encoding',{})
             if payload or not isinstance(result,str) or not result or len(result)>64:
                 raise SdrError('response','El controlador devolvió una codificación I/Q inválida.')
+            encoding = {'CS8 por libiio (Tezuka)':'CS8','CS16 por libiio':'CS16'}.get(result)
+            route = None
+            if encoding:
+                route,payload = _call(self.client,'soapy_rx_route',{})
+                if (payload or not isinstance(route,dict) or route.keys()!={'channel','mode'}
+                        or type(route['channel']) is not int or route['channel']!=self.configuration.effective.channel
+                        or route['mode'] not in (None,'1R1T','2R2T')):
+                    raise SdrError('response','El Pluto no confirmó el canal de recepción seleccionado.')
         except SdrError as error:
             self._fail_read(error)
             raise
         self.input_encoding = result
-        self._device.packed_rx = result == 'CS8 por libiio (Tezuka)'
+        self.rx_route = route
+        self._device.wire_rx = encoding
 
     def close(self):
         if self.telemetry.state in ('preparing_tx','transmitting'):

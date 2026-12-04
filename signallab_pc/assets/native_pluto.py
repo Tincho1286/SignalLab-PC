@@ -1,5 +1,4 @@
 """Receive I/Q and select the physical RX input in a libiio 0.x context."""
-from concurrent.futures import ThreadPoolExecutor, TimeoutError as FutureTimeout
 import ctypes as ct
 import errno
 from math import ceil
@@ -7,6 +6,8 @@ import os
 from pathlib import Path
 import re
 import sys
+from queue import Empty, Full, Queue
+from threading import Event, Thread
 from types import SimpleNamespace
 
 if __package__:
@@ -16,7 +17,8 @@ else:
 
 
 BLOCK_SAMPLES = 32_768
-WIDEBAND_RATE = 10_000_000
+DMA_BUFFERS = 8
+HOST_BUFFERS = 8
 RX_MODE = b'adi,2rx-2tx-mode-enable'
 RX_INPUT = b'adi,1rx-1tx-mode-use-rx-num'
 RX_ENABLE_REGISTER = 0x003
@@ -96,7 +98,8 @@ class PackedPlutoRx:
         self.offset = 0
         self.timeout_ms = None
         self.reader = None
-        self.refill = None
+        self.refill_queue = None
+        self.refill_stop = None
         try:
             version = self.iio.iio_context_get_attr_value(self.context,b'fw_version') or b''
             tezuka = version.lower().startswith(b'tezuka')
@@ -113,8 +116,10 @@ class PackedPlutoRx:
             self.rf_channels = (first,)
             self.lanes = ((self.clock_channel,),) if packed else ((self.clock_channel,self._channel(self.rx,b'voltage1')),)
             self.selected_channel = 0
-            if second_input:
-                self._enable_second_input(first, tezuka)
+            model = (self.iio.iio_context_get_attr_value(self.context,b'hw_model') or b'').lower().replace(b' ',b'')
+            sky = tezuka and (b'plutosky' in model or b'fishball' in model)
+            if second_input or sky:
+                self._enable_second_input(first, sky, required=second_input)
         except BaseException:
             self.close()
             raise
@@ -125,22 +130,25 @@ class PackedPlutoRx:
             raise DriverError('configuration','Falta el canal IIO '+name.decode('ascii')+' del Pluto.')
         return found
 
-    def _enable_second_input(self, first, tezuka):
+    def _enable_second_input(self, first, sky, *, required):
         names = (b'voltage2', b'voltage3')
         lanes = tuple(self.iio.iio_device_find_channel(self.rx,name,False) for name in names)
         second = self.iio.iio_device_find_channel(self.phy,b'voltage1',False)
-        model = (self.iio.iio_context_get_attr_value(self.context,b'hw_model') or b'').lower().replace(b' ',b'')
-        switchable = tezuka and (b'plutosky' in model or b'fishball' in model)
-        if switchable and self._read_debug(RX_MODE) == 0:
+        mode = None
+        if sky:
+            try:
+                mode = self._read_debug(RX_MODE)
+            except DriverError:
+                if required and not (second and all(lanes)):
+                    raise
+        if mode == 0:
             self.switch_input = True
             self.lanes += self.lanes[:1]
             self.rf_channels += (first,)
         elif second and all(lanes):
-            if self.packed_format:
-                raise DriverError('configuration','Para RX2 en modo 2R2T elegí Automático, CS16 o CF32. Usá 1R1T para conmutar RX2 con IQ8.')
-            self.lanes += (lanes,)
+            self.lanes += (lanes[:1] if self.packed_format else lanes,)
             self.rf_channels += (second,)
-        else:
+        elif required:
             raise DriverError('configuration','El firmware del Pluto no expone RX2. Revisá el modo de recepción del equipo.')
 
     def _read_debug(self, name):
@@ -161,7 +169,7 @@ class PackedPlutoRx:
         value = (self._read_rx_register() & ~RX_ENABLE_MASK) | bits
         self._check(self.iio.iio_device_reg_write(self.phy,RX_ENABLE_REGISTER,value),
                     'Aplicar la entrada RF del Pluto')
-        if self._read_rx_register() & RX_ENABLE_MASK != bits:
+        if self._read_rx_register() & RX_ENABLE_MASK != bits or self._read_debug(RX_INPUT) != input_number:
             raise DriverError('configuration','El Pluto no confirmó la conmutación de entrada RF.')
 
     def _select_route(self, channel):
@@ -214,6 +222,14 @@ class PackedPlutoRx:
 
     def setAntenna(self,direction,channel,value):self._write(self.rf_channels[channel],b'rf_port_select',value)
     def setGainMode(self,direction,channel,enabled):self._write(self.rf_channels[channel],b'gain_control_mode','slow_attack' if enabled else 'manual')
+    def setRxGainControlMode(self, direction, channel, mode):
+        rf = self.rf_channels[channel]
+        available = self._read(rf,b'gain_control_mode_available').split()
+        if mode not in available:
+            raise DriverError('configuration',f'El Pluto no admite AGC {mode}. Modos disponibles: {", ".join(available)}.')
+        self._write(rf,b'gain_control_mode',mode)
+        if self._read(rf,b'gain_control_mode')!=mode:
+            raise DriverError('configuration','El Pluto no confirmó el modo AGC solicitado.')
     def setGain(self,direction,channel,value):self._write(self.rf_channels[channel],b'hardwaregain',value)
     def setFrequency(self,direction,channel,value):self._write(self.lo,b'frequency',round(value))
     def setBandwidth(self,direction,channel,value):self._write(self.rf_channels[0],b'rf_bandwidth',round(value))
@@ -226,10 +242,8 @@ class PackedPlutoRx:
         if self.getSampleRate()!=rate:
             self._write(self.clock_channel,b'sampling_frequency',rate)
         self._select_route(channel)
-        # About 25 ms per network refill at high rates. Keep the DMA ring
-        # bounded and slice it into smaller host blocks for processing.
-        self.buffer_samples = (4096*ceil(rate/(40*4096)) if self.network and rate>=WIDEBAND_RATE
-                               else BLOCK_SAMPLES)
+        # The radio and host queues absorb stalls while each refill covers about 25 ms.
+        self.buffer_samples = max(BLOCK_SAMPLES,4096*ceil(rate/(40*4096)))
 
     def setupStream(self,direction,fmt,channels):
         if direction!=self.soapy.SOAPY_SDR_RX or fmt!='CF32' or len(channels)!=1 or not 0<=channels[0]<len(self.lanes):
@@ -239,6 +253,10 @@ class PackedPlutoRx:
 
     def getStreamMTU(self,stream):return self.buffer_samples
 
+    def active_route(self):
+        mode = '1R1T' if self.switch_input else '2R2T' if len(self.lanes)>1 else None
+        return dict(channel=self.selected_channel,mode=mode)
+
     def activateStream(self,stream):
         for index in range(self.iio.iio_device_get_channels_count(self.rx)):
             self.iio.iio_channel_disable(self.iio.iio_device_get_channel(self.rx,index))
@@ -247,13 +265,12 @@ class PackedPlutoRx:
             self.iio.iio_channel_enable(lane)
         if self.iio.iio_device_get_sample_size(self.rx)!=self.stride:
             raise DriverError('configuration','El dispositivo no expone el tamaño de muestra requerido para el formato RX.')
-        if self.buffer_samples > BLOCK_SAMPLES:
-            self._check(self.iio.iio_device_set_kernel_buffers_count(self.rx,8),'Preparar los búferes DMA del Pluto')
+        result = self.iio.iio_device_set_kernel_buffers_count(self.rx,DMA_BUFFERS)
+        if result not in (-errno.ENOSYS,-errno.EOPNOTSUPP):
+            self._check(result,'Preparar los búferes DMA del Pluto')
         self.buffer = self.iio.iio_device_create_buffer(self.rx,self.buffer_samples,False)
         if not self.buffer:
-            raise DriverError('stream','No se pudo activar el búfer RX de Tezuka CS8.')
-        if self.buffer_samples > BLOCK_SAMPLES:
-            self.reader = ThreadPoolExecutor(1,thread_name_prefix='Pluto IQ8')
+            raise DriverError('stream','No se pudo activar el búfer RX del Pluto.')
         return 0
 
     def readStream(self, stream, buffers, count, *, timeoutUs):
@@ -269,16 +286,17 @@ class PackedPlutoRx:
     def read_packed(self, count, timeout_us):
         if self.offset==len(self.pending):
             if self.reader is None:
-                status, data = self._refill(timeout_us)
-            else:
-                if self.refill is None:
-                    self.refill = self.reader.submit(self._refill,timeout_us)
-                try:
-                    status, data = self.refill.result(timeout=timeout_us/1e6)
-                except FutureTimeout:
-                    return SimpleNamespace(ret=self.soapy.SOAPY_SDR_TIMEOUT,flags=0,timeNs=None),b''
-                # Start the next libiio read as soon as this block is in host memory.
-                self.refill = self.reader.submit(self._refill,timeout_us)
+                self.refill_queue = Queue(maxsize=HOST_BUFFERS)
+                self.refill_stop = Event()
+                self.reader = Thread(target=self._pump,args=(max(100_000,timeout_us),),name='Pluto IIO RX',daemon=True)
+                self.reader.start()
+            try:
+                item = self.refill_queue.get(timeout=timeout_us/1e6)
+            except Empty:
+                return SimpleNamespace(ret=self.soapy.SOAPY_SDR_TIMEOUT,flags=0,timeNs=None),b''
+            if isinstance(item, Exception):
+                raise item
+            status, data = item
             if status:
                 return SimpleNamespace(ret=status,flags=0,timeNs=None),b''
             self.pending=data
@@ -287,6 +305,21 @@ class PackedPlutoRx:
         start = self.offset
         self.offset+=available*self.stride
         return SimpleNamespace(ret=available,flags=0,timeNs=None),self.pending[start:self.offset]
+
+    def _pump(self, timeout_us):
+        while not self.refill_stop.is_set():
+            try:
+                item = self._refill(timeout_us)
+            except Exception as error:
+                item = error
+            while not self.refill_stop.is_set():
+                try:
+                    self.refill_queue.put(item, timeout=.05)
+                    break
+                except Full:
+                    continue
+            if isinstance(item, Exception):
+                return
 
     def _refill(self, timeout_us):
         self._timeout(max(1,ceil(timeout_us/1000)))
@@ -304,9 +337,10 @@ class PackedPlutoRx:
     def deactivateStream(self,stream):
         if self.buffer:
             if self.reader is not None:
+                self.refill_stop.set()
                 self.iio.iio_buffer_cancel(self.buffer)
-                self.reader.shutdown(wait=True,cancel_futures=True)
-                self.reader = self.refill = None
+                self.reader.join()
+                self.reader = self.refill_queue = self.refill_stop = None
             self.iio.iio_buffer_destroy(self.buffer)
             self.buffer=None
         self.pending=b''

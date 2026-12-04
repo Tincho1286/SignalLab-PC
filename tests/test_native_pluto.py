@@ -1,13 +1,14 @@
 """Observe the Tezuka receive contract through the isolated-driver dispatch."""
 import ctypes as ct
 import errno
+from threading import Event
 from unittest import TestCase
 from unittest.mock import patch
 
 import numpy as np
 
 from signallab_pc.assets.driver_wire import DriverError
-from signallab_pc.assets.native_pluto import PackedPlutoRx, RX_ENABLE_REGISTER, RX_INPUT, RX_MODE
+from signallab_pc.assets.native_pluto import DMA_BUFFERS, HOST_BUFFERS, PackedPlutoRx, RX_ENABLE_REGISTER, RX_INPUT, RX_MODE
 from signallab_pc.sdr_device import SdrConfiguration, SdrError
 from signallab_pc.sdr_isolation import IsolatedSoapySdr
 from signallab_pc.sdr_soapy import pluto_network_descriptor, pluto_packed_rx
@@ -25,7 +26,8 @@ class IioFixture:
         self.channels={(2,b'voltage0'):4,(2,b'altvoltage0'):5,(3,b'voltage0'):6,(3,b'voltage1'):7}
         self.attributes={b'rf_port_select_available':'A_BALANCED B_BALANCED',b'rf_port_select':'A_BALANCED',
                          b'sampling_frequency':'2500000',b'frequency':'100000000',b'hardwaregain':'20.0 dB',
-                         b'rf_bandwidth':'1500000',b'gain_control_mode':'manual'}
+                         b'rf_bandwidth':'1500000',b'gain_control_mode':'manual',
+                         b'gain_control_mode_available':'manual slow_attack fast_attack hybrid'}
         self.payload=ct.create_string_buffer(bytes.fromhex('80 7f 40 c0 ff 01'),6)
         self.refills=[6,-errno.ETIMEDOUT]
         self.enabled=set()
@@ -106,21 +108,22 @@ class TezukaReceiveTests(TestCase):
     def test_rx2_on_one_lane_uses_tezuka_switch_and_restores_the_original_port(self):
         device=self.open_rx2('CS8')
         self.assertEqual(tuple(cap.index for cap in device.capabilities.rx),(0,1))
-        device.configure(SdrConfiguration(101e6,2.4e6,channel=1))
+        device.configure(SdrConfiguration(101e6,2.4e6,channel=1,agc=True,agc_mode='fast_attack'))
         self.assertEqual((self.iio.debug[RX_INPUT],self.iio.reg),(2,0x85))
+        self.assertEqual(self.iio.attributes[b'gain_control_mode'],'fast_attack')
         device.start_rx()
         self.assertEqual(self.iio.enabled,{6})
         block=device.read()
         np.testing.assert_array_equal(block.values,[-1+127j/128,.5-.5j,(-1+1j)/128])
+        self.assertEqual(block.context.configuration['rx_route'],{'channel':1,'mode':'1R1T'})
         self.assertEqual(device.configuration.effective.channel,1)
+        self.assertEqual(device.configuration.effective.agc_mode,'fast_attack')
         device.close()
         self.assertEqual((self.iio.debug[RX_INPUT],self.iio.reg),(1,0x45))
 
     def test_rx2_on_two_lanes_reads_its_iq_pair_as_lsb_aligned_cs16(self):
         self.iio.debug[RX_MODE]=1
         self.iio.channels.update({(2,b'voltage1'):10,(3,b'voltage2'):8,(3,b'voltage3'):9})
-        with self.assertRaisesRegex(SdrError,'Automático, CS16 o CF32'):
-            self.open_rx2('CS8')
         self.iio.stride=4
         codes=np.array([-2048,2047,64,-1024],dtype='<i2').tobytes()
         self.iio.payload=ct.create_string_buffer(codes,len(codes))
@@ -130,8 +133,62 @@ class TezukaReceiveTests(TestCase):
         device.start_rx()
         self.assertEqual(self.iio.enabled,{8,9})
         self.assertEqual(device.input_encoding,'CS16 por libiio')
-        np.testing.assert_array_equal(device.read().values,np.array([-2048+2047j,64-1024j])/2048)
+        block=device.read()
+        np.testing.assert_array_equal(block.values,np.array([-2048+2047j,64-1024j])/2048)
+        self.assertEqual(block.context.configuration['rx_route'],{'channel':1,'mode':'2R2T'})
         self.assertEqual(self.iio.reg_writes,[])
+
+    def test_rx2_can_enable_only_its_packed_lane_in_2r2t(self):
+        self.iio.debug[RX_MODE]=1
+        self.iio.channels.update({(2,b'voltage1'):10,(3,b'voltage2'):8,(3,b'voltage3'):9})
+        device=self.open_rx2('CS8')
+        device.configure(SdrConfiguration(101e6,2.5e6,channel=1))
+        device.start_rx()
+        self.assertEqual(self.iio.enabled,{8})
+        np.testing.assert_array_equal(device.read().values,[-1+127j/128,.5-.5j,(-1+1j)/128])
+        self.assertEqual(self.iio.reg_writes,[])
+
+    def test_automatic_pluto_reception_uses_raw_cs16_on_the_isolated_channel(self):
+        from dataclasses import replace
+        descriptor=pluto_network_descriptor('192.168.2.1')
+        address=dict(descriptor.address,signallab_pluto_iio='1')
+        device=IsolatedSoapySdr(replace(descriptor,address=tuple(sorted(address.items()))))
+        self.addCleanup(device.close)
+        self.iio.stride=4
+        codes=np.array([2047,-2048],dtype='<i2').tobytes()
+        self.iio.payload=ct.create_string_buffer(codes,len(codes))
+        self.iio.refills=[len(codes)]
+        device.open();device.configure(SdrConfiguration(101e6,2.5e6));device.start_rx()
+        block=device.read()
+        self.assertEqual(block.context.configuration['transport_iq_format'],'CS16')
+        self.assertTrue(any(row[0]=='soapy_read_packed' for row in device.client.calls))
+        np.testing.assert_array_equal(block.values,[2047/2048-1j])
+
+    def test_pluto_verifies_selected_modes_and_pumps_usb_without_an_ipc_request_per_read(self):
+        api=fake_api()
+        device=PackedPlutoRx('usb:1.16.5',api,libraries=(self.iio,self.iio))
+        self.addCleanup(device.close)
+        device.setSampleRate(api.SOAPY_SDR_RX,0,2.5e6)
+        for mode in ('slow_attack','fast_attack','hybrid'):
+            device.setRxGainControlMode(api.SOAPY_SDR_RX,0,mode)
+            self.assertEqual(self.iio.attributes[b'gain_control_mode'],mode)
+        stream=device.setupStream(api.SOAPY_SDR_RX,'CF32',[0])
+        device.activateStream(stream)
+        self.assertEqual((self.iio.dma_samples,self.iio.dma_buffers),(65_536,DMA_BUFFERS))
+        filled=Event()
+        calls=[]
+        def refill(_):
+            calls.append(1)
+            if len(calls)==HOST_BUFFERS+1:
+                filled.set()
+            return 6
+        with patch.object(self.iio,'iio_buffer_refill',side_effect=refill):
+            result,_=device.read_packed(3,100_000)
+            self.assertEqual(result.ret,3)
+            self.assertTrue(filled.wait(1.))
+            self.assertLessEqual(device.refill_queue.qsize(),HOST_BUFFERS)
+            device.closeStream(stream)
+        self.assertIsNone(device.reader)
 
     def test_network_descriptor_is_explicit_and_validates_the_destination(self):
         self.assertEqual(dict(pluto_network_descriptor('ip:192.168.2.1').address),

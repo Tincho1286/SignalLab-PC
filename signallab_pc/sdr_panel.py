@@ -5,7 +5,7 @@ from pathlib import Path
 from threading import Event
 from time import monotonic
 
-from PySide6.QtCore import QTimer
+from PySide6.QtCore import QTimer, Qt
 from PySide6.QtWidgets import (
     QCheckBox, QComboBox, QFileDialog, QFormLayout, QLabel, QLineEdit, QMessageBox, QPushButton,
     QTabWidget, QVBoxLayout, QWidget,
@@ -47,6 +47,7 @@ class SdrPanel(QWidget):
         self._stop = None
         self._job = None
         self._monitoring = False
+        self._cancelling_rx = False
         self._rx_rate_anchor = None
         self._display_rate = None
         self._mailbox = None
@@ -126,6 +127,11 @@ class SdrPanel(QWidget):
         self.fields['agc']=self.agc
         self.form.addRow(self.agc)
         self.agc.toggled.connect(self.gain.setDisabled)
+        self.agc_mode = self._choice('agc_mode','Modo AGC del Pluto',(
+            ('Predeterminado del equipo',None),('Lento · Slow','slow_attack'),
+            ('Rápido · Fast','fast_attack'),('Híbrido · Hybrid','hybrid')))
+        self.agc_mode.setToolTip('Se aplica al iniciar la recepción. Los modos disponibles dependen del equipo.')
+        self.agc.toggled.connect(self.update_controls)
         self.bandwidth = self._field('bandwidth_hz', 'Ancho de banda del filtro RF (Hz)', '')
         self.bandwidth.setPlaceholderText('Automático · ajuste del receptor')
         self.bandwidth.setToolTip('Se aplica al iniciar RX. La ventana del espectro depende de la tasa de muestreo efectiva.')
@@ -139,7 +145,7 @@ class SdrPanel(QWidget):
         self.waterfall = self._field('waterfall_rows', 'Filas del waterfall', '64')
         self.average = self._field('average_windows', 'Ventanas para promediar PSD', '')
         self.average.setPlaceholderText('Todo el segmento')
-        self.fps = self._field('fps', 'Actualización visual (Hz)', '15')
+        self.fps = self._field('fps', 'Actualización visual (Hz)', '30')
         self.live_spectrum = self._choice('live_spectrum','Ventanas del análisis en vivo',(
             ('Por intervalos · menor carga',False),('Todas · mayor carga',True)))
         self.live_spectrum.setToolTip('Por intervalos conserva el ancho completo de la FFT y evalúa menos ventanas por segundo.')
@@ -152,7 +158,7 @@ class SdrPanel(QWidget):
         self.decimate = self._field('decimation', 'Factor de diezmado de la vista', '1')
         self.numerator = self._field('numerator', 'Coeficientes del numerador b[k]', '1')
         self.denominator = self._field('denominator', 'Coeficientes del denominador a[k]', '1')
-        advanced = (self.gain, self.agc, self.bandwidth, self.antenna, self.fft, self.windowing,
+        advanced = (self.gain, self.bandwidth, self.antenna, self.fft, self.windowing,
                     self.overlap, self.waterfall, self.average, self.fps, self.live_spectrum, self.wall, self.buffer, self.processing,
                     self.offset, self.decimate, self.numerator, self.denominator,
                     self.driver_button, self.reset_driver_button)
@@ -176,6 +182,11 @@ class SdrPanel(QWidget):
         self.stop_button.setEnabled(False)
         self.stop_button.clicked.connect(self.stop)
         actions.flow.addWidget(self.stop_button)
+        self.cancel_rx_button = QPushButton('Cancelar recepción')
+        self.cancel_rx_button.setToolTip('Descarta esta recepción y conserva el resultado anterior.')
+        self.cancel_rx_button.setEnabled(False)
+        self.cancel_rx_button.clicked.connect(self.cancel_reception)
+        actions.flow.addWidget(self.cancel_rx_button)
         results.addWidget(actions)
         self.tabs = QTabWidget()
         results.addWidget(self.tabs, 1)
@@ -206,6 +217,7 @@ class SdrPanel(QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.addWidget(self.workspace)
         self.timer = QTimer(self)
+        self.timer.setTimerType(Qt.TimerType.PreciseTimer)
         self.timer.timeout.connect(self.pull_frame)
         self.source_mode.currentIndexChanged.connect(self.update_controls)
         self.network_device.currentIndexChanged.connect(self.update_controls)
@@ -243,6 +255,8 @@ class SdrPanel(QWidget):
         physical = source == 'hardware' or network
         remote = network and self.network_device.currentData() == 'remote'
         selected = self.devices.currentData() if source=='hardware' else None
+        direct_pluto = network and not remote or (selected is not None and selected.driver in ('plutosdr','tezuka')
+                                                  and dict(selected.address).get('uri','').startswith(('usb:','ip:')))
         self.rf_rate.setPlaceholderText(f'{self.default_hardware_rate(selected):.4g} muestras/s si lo dejás vacío')
         monitoring = capture == 'monitor'
         archive = not monitoring and (self.destination.currentData() == 'archive' or capture == 'continuous')
@@ -255,6 +269,7 @@ class SdrPanel(QWidget):
                                (self.network_device,network),(self.pluto_host,network and not remote),
                                (self.remote_host,remote),(self.remote_port,remote),(self.remote_driver,remote),
                                (self.pluto_transport,physical),(self.channel,physical),
+                               (self.agc,physical),(self.agc_mode,direct_pluto and self.agc.isChecked()),
                                (self.samples, capture == 'samples'), (self.duration, capture == 'duration'),
                                (self.destination, not monitoring),
                                (self.archive_button, archive), (self.datatype, archive)):
@@ -271,7 +286,7 @@ class SdrPanel(QWidget):
         self.advanced.set_relevant(self.driver_button, physical)
         self.advanced.set_relevant(self.reset_driver_button, physical and bool(override) and managed)
         self.driver_button.setToolTip(override or 'Opción avanzada para un entorno propio con SoapySDR.')
-        for field in (self.gain, self.agc, self.bandwidth, self.antenna):
+        for field in (self.gain, self.bandwidth, self.antenna):
             self.advanced.set_relevant(field, physical)
         processing = self.processing.currentData()
         self.advanced.set_relevant(self.processing, self.live_workflow is None)
@@ -532,7 +547,9 @@ class SdrPanel(QWidget):
             else:
                 rate = real_field(self.rate, minimum=0, strict=True) if source is None else 1.
                 center = real_field(self.center) if source is None else 0.
-            block_size = (262_144 if hardware and encoding=='CS8' and rate>=WIDEBAND_MONITOR_RATE
+            pluto_iio = bool(hardware and descriptor.driver in ('plutosdr','tezuka')
+                             and dict(descriptor.address).get('uri','').startswith(('usb:','ip:')))
+            block_size = (262_144 if pluto_iio and rate>=WIDEBAND_MONITOR_RATE else 65_536 if pluto_iio
                           else 32_768 if hardware else 4096)
             flow_limit = self.live_workflow.input_limit if self.live_workflow else None
             buffer = integer_field(self.buffer, minimum=1, maximum=flow_limit,
@@ -543,12 +560,15 @@ class SdrPanel(QWidget):
                                        agc=hardware and self.agc.isChecked(),
                                        antenna=(self.antenna.text().strip() or None) if hardware else None,
                                        channel=integer_field(self.channel, minimum=0) if hardware else 0,
-                                       buffer_samples=buffer)
-            if hardware and request.channel==1 and descriptor.driver in ('plutosdr','tezuka'):
+                                       buffer_samples=buffer,
+                                       agc_mode=self.agc_mode.currentData() if pluto_iio and self.agc.isChecked() else None)
+            if pluto_iio:
                 address = dict(descriptor.address)
-                if address.get('uri','').startswith(('usb:','ip:')):
+                if encoding in (None,'CF32','CS16'):
+                    address['signallab_pluto_iio'] = '1'
+                if request.channel==1:
                     address['signallab_second_rx'] = '1'
-                    descriptor = replace(descriptor,address=tuple(sorted(address.items())))
+                descriptor = replace(descriptor,address=tuple(sorted(address.items())))
             length = integer_field(self.fft, minimum=2, maximum=65_536)
             overlap = int(length*real_field(self.overlap, minimum=0, maximum=99.999)/100)
             spectrum = StreamingSpectrumPlan(length, overlap, length, self.windowing.currentData())
@@ -566,16 +586,20 @@ class SdrPanel(QWidget):
         self._stop = Event()
         self._rx_rate_anchor = self._display_rate = None
         self._monitoring = monitoring
+        self._cancelling_rx = False
         self._mailbox = DisplayMailbox()
         mailbox, stop = self._mailbox, self._stop
         self.sdr_view.clear_frame()
         self.status.setText('Preparando RX…')
         self.stop_button.setText('Detener recepción' if monitoring else 'Detener y guardar')
         self.stop_button.setEnabled(True)
+        self.cancel_rx_button.setEnabled(True)
         self.calculate_button.setEnabled(False)
         self.tx_button.setEnabled(False)
         self.bandwidth.setEnabled(False)
         self.channel.setEnabled(False)
+        self.agc.setEnabled(False)
+        self.agc_mode.setEnabled(False)
         self.tabs.setCurrentIndex(0)
         self.workspace.show_results()
 
@@ -672,18 +696,28 @@ class SdrPanel(QWidget):
                 message = 'Deteniendo la recepción…' if self._monitoring else 'Guardando las muestras recibidas…'
             self.status.setText(message)
 
+    def cancel_reception(self):
+        if self._job not in self.window._workers or self._tx_device is not None:
+            return
+        self._cancelling_rx = True
+        self._job.cancel_event.set()
+        self.stop_button.setEnabled(False)
+        self.cancel_rx_button.setEnabled(False)
+        self.status.setText('Cancelando recepción…')
+
     def pull_frame(self, *, success=False):
         tx=self._tx_device
         if tx is not None and tx.telemetry.state=='transmitting' and self._stop is not None and not self._stop.is_set():
             self.status.setText(('Loopback digital activo' if tx.descriptor.virtual else 'TX FÍSICO ACTIVO')+
                                 f' · {tx.telemetry.transmitted_samples:,} muestras aceptadas')
         frame = self._mailbox.take() if self._mailbox is not None else None
-        if frame is not None:
+        if frame is not None and not self._cancelling_rx:
             self.sdr_view.update_frame(frame)
         status = self._mailbox.status if self._mailbox is not None else None
-        if status is not None and self._stop is not None and not self._stop.is_set():
+        if status is not None and not self._cancelling_rx and self._stop is not None and not self._stop.is_set():
             telemetry, continuity, queue = status
             now = monotonic()
+            refresh_status = self._rx_rate_anchor is None or now-self._rx_rate_anchor[0]>=.5
             if self._rx_rate_anchor is None:
                 self._rx_rate_anchor = (now,telemetry.samples)
             elif now-self._rx_rate_anchor[0] >= .5:
@@ -691,11 +725,14 @@ class SdrPanel(QWidget):
                 self._display_rate = (telemetry.samples-previous)/(now-then)
                 self._rx_rate_anchor = (now,telemetry.samples)
             rate = f' · {self._display_rate/1e6:.2f} MS/s' if self._display_rate is not None else ''
-            self.status.setText(f'RX activo{rate} · {telemetry.samples:,} recibidas · {continuity.received_samples:,} procesadas · '
-                                f'{queue.rejected_samples:,} omitidas en vivo · '
-                                f'{telemetry.unknown_loss_events} eventos de pérdida del receptor')
+            if refresh_status:
+                self.status.setText(f'RX activo{rate} · {telemetry.samples:,} recibidas · {continuity.received_samples:,} procesadas · '
+                                    f'{queue.rejected_samples:,} omitidas en vivo · '
+                                    f'{telemetry.unknown_loss_events} eventos de pérdida del receptor')
         if self._job is not None and self._job not in self.window._workers:
             self.timer.stop()
+            cancelled = self._cancelling_rx
+            self._cancelling_rx = False
             self._job = None
             self._stop = None
             self._monitoring = False
@@ -704,9 +741,14 @@ class SdrPanel(QWidget):
             self.tx_button.setEnabled(True)
             self.bandwidth.setEnabled(True)
             self.channel.setEnabled(True)
+            self.agc.setEnabled(True)
+            self.agc_mode.setEnabled(True)
             self.stop_button.setEnabled(False)
+            self.cancel_rx_button.setEnabled(False)
             self.stop_button.setText('Detener y guardar')
-            if not success:
+            if cancelled:
+                self.status.setText('Recepción cancelada. Se conservó la captura anterior.')
+            elif not success:
                 self.status.setText('Ráfaga interrumpida. Consultá el estado del cálculo.' if tx is not None else 'Recepción interrumpida. Consultá el estado del cálculo.')
 
     def accept(self, result, path, *, monitoring=False):
@@ -740,6 +782,8 @@ class SdrPanel(QWidget):
         if result.input_encoding:
             rows.append(('Canal RX efectivo',timing.channel))
             rows.append(('Formato I/Q de recepción',result.input_encoding))
+        if timing.agc_mode:
+            rows.append(('Modo AGC efectivo',timing.agc_mode))
         if self.live_workflow is not None:
             rows.append(('Salida del flujo', self.live_workflow.output))
         details = []

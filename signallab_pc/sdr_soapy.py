@@ -201,7 +201,12 @@ class SoapySdr:
         device.setFrequency(direction, channel, accepted.center_hz)
         if accepted.bandwidth_hz is not None:
             device.setBandwidth(direction, channel, accepted.bandwidth_hz)
-        if device.hasGainMode(direction, channel):
+        if accepted.agc_mode is not None:
+            select_mode = getattr(device,'setRxGainControlMode',None)
+            if direction!=self._api.SOAPY_SDR_RX or select_mode is None:
+                raise SdrError('configuration','El controlador no permite seleccionar el modo AGC de recepción.')
+            select_mode(direction,channel,accepted.agc_mode)
+        elif device.hasGainMode(direction, channel):
             device.setGainMode(direction, channel, accepted.agc)
         if accepted.gain_db is not None:
             device.setGain(direction, channel, accepted.gain_db)
@@ -300,6 +305,10 @@ class SoapySdr:
             document['driver_iq_format'] = encoding
         if encoding == 'CS8 por libiio (Tezuka)' or address.get('tezuka_format')=='CS8':
             document['transport_iq_format']='CS8'
+        elif encoding == 'CS16 por libiio':
+            document['transport_iq_format']='CS16'
+        if (route:=getattr(self,'rx_route',None)) is not None:
+            document['rx_route']=route
         if (driver_info:=getattr(self._api,'driver_info',None)) is not None:
             document['driver_runtime']=driver_info
         return ExperimentalContext(clock, center_hz=config.center_hz, bandwidth_hz=config.bandwidth_hz,
@@ -312,8 +321,10 @@ class SoapySdr:
             raise SdrError('state', 'Iniciá RX antes de leer muestras.')
         ctx = execution or ExecutionContext()
         ctx.checkpoint()
+        complete_payload = getattr(self._device,'complete_rx_payload',False) is True
         try:
-            self._buffer.fill(complex(float('nan'),float('nan')))
+            if not complete_payload:
+                self._buffer.fill(complex(float('nan'),float('nan')))
             result = self._device.readStream(self._stream, [self._buffer], len(self._buffer), timeoutUs=timeout_ms*1000)
         except OperationCancelled:
             raise
@@ -343,7 +354,7 @@ class SoapySdr:
         try:
             flags=index(result.flags)
             time_ns=index(result.timeNs) if flags & self._api.SOAPY_SDR_HAS_TIME else None
-            if not np.isfinite(self._buffer[:count]).all():
+            if not complete_payload and not np.isfinite(self._buffer[:count]).all():
                 raise ValueError('muestras no finitas o buffer incompleto')
             if time_ns is not None and not -(2**63)<=time_ns<2**63:
                 raise ValueError('marca de tiempo fuera del entero de 64 bits')

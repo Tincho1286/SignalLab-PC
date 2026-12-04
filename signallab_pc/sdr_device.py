@@ -6,6 +6,9 @@ from typing import Protocol, runtime_checkable
 from .experimental_signal import MAX_BLOCK_SAMPLES, SampleBlock, _finite, _text
 
 
+RX_AGC_MODES = ('slow_attack','fast_attack','hybrid')
+
+
 class SdrError(RuntimeError):
     def __init__(self, code, message):
         super().__init__(message)
@@ -75,6 +78,7 @@ class SdrConfiguration:
     channel: int = 0
     format: str = 'CF32'
     buffer_samples: int = 8192
+    agc_mode: str | None = None
 
     def __post_init__(self):
         if type(self.channel) is not int or self.channel < 0 or type(self.agc) is not bool:
@@ -83,6 +87,8 @@ class SdrConfiguration:
             raise ValueError(f'El bloque SDR admite entre 1 y {MAX_BLOCK_SAMPLES} muestras.')
         if self.agc and self.gain_db is not None:
             raise ValueError('La ganancia manual requiere desactivar AGC.')
+        if self.agc_mode is not None and (not self.agc or not isinstance(self.agc_mode,str) or self.agc_mode not in RX_AGC_MODES):
+            raise ValueError('Seleccioná un modo AGC válido con ganancia automática activada.')
         if self.center_hz is not None:
             object.__setattr__(self, 'center_hz', _finite(self.center_hz, 'Frecuencia central'))
         object.__setattr__(self, 'sample_rate_hz', _finite(self.sample_rate_hz, 'Fs', positive=True))

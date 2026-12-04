@@ -30,7 +30,7 @@ Para un dataset binario sin metadata, la fuente **Grabación SigMF** ofrece **Im
 
 El informe **CS8 por libiio (Tezuka)** confirma IQ8 en el transporte del Pluto. El equipo entrega dos bytes por muestra compleja, uno por I y otro por Q. SignalLab divide los códigos con signo por 128 antes de procesarlos. Este modo está disponible por USB e IP tanto en recepción directa como en Flujos. [Implementación de referencia de Tezuka](https://github.com/F5OEO/SoapyPlutoPAPR/blob/master/PlutoSDR_Streaming.cpp)
 
-En **Canal RX**, el PlutoSky usa `0` para RX1 y `1` para RX2. Con Tezuka en 1R1T, la aplicación selecciona la entrada física manteniendo un solo flujo. En 2R2T, reconoce la segunda pareja I/Q a través de libiio. Para RX2 en 2R2T, elegí Automático, CS16 o CF32. La recepción continua muestra una entrada a la vez. [Conmutación de entradas de Tezuka](https://github.com/F5OEO/tezuka_fw/blob/main/board/tezuka/common/overlay_tezuka/root/switch_rfinput.sh)
+En **Canal RX**, el PlutoSky usa `0` para RX1 y `1` para RX2. Con Tezuka en 1R1T, SignalLab conmuta la entrada física y verifica el selector que consulta el Dashboard. En 2R2T, SignalLab selecciona una pareja I/Q del flujo y confirma su canal en el visor. El campo `rx/rfinput` del Dashboard corresponde al selector 1R1T del firmware. Si activás la ganancia automática, podés elegir Lento, Rápido o Híbrido según los modos que anuncie el AD936x. [Conmutación de entradas de Tezuka](https://github.com/F5OEO/tezuka_fw/blob/main/board/tezuka/common/overlay_tezuka/root/switch_rfinput.sh) · [Variables del Dashboard](https://github.com/F5OEO/tezuka_fw/blob/main/board/tezuka/common/overlay_tezuka/root/api_controller.sh)
 
 Para intentar **45 MS/s**, conectá el puerto Ethernet gigabit, elegí **Red → PlutoSDR / PlutoSky**, ingresá la IP de ese puerto y seleccioná CS8. Esa tasa requiere 90 MB/s de datos I/Q. Tezuka publica hasta 45 MS/s en IQ8 por Ethernet gigabit y hasta 14 MS/s por USB en configuraciones compatibles. La lectura mostrada por SignalLab permite comparar la tasa realmente recibida con Fs. [Firmware Tezuka](https://github.com/F5OEO/tezuka_fw) · [Puertos del PlutoSky R2](https://opensourcesdrlab.com/products/plutosky-r2)
 
@@ -54,7 +54,9 @@ El **ancho de banda del filtro RF** se aplica al iniciar RX y se confirma con la
 
 ## Recursos y recuperación
 
-El adaptador de fuente se lee en un hilo receptor. Otro hilo verifica continuidad, procesa las ventanas y graba. Para un equipo físico se solicitan automáticamente 32.768 muestras por bloque, o hasta 262.144 en CS8 a partir de 10 MS/s, según el controlador y los límites de Flujos. Tezuka por red prepara un bloque DMA por adelantado para solapar la transferencia del receptor con el procesamiento en la computadora.
+El Pluto usa un hilo dedicado para drenar el DMA a través de libiio por USB o IP. Puede mantener hasta ocho bloques I/Q preparados en la PC y solicita ocho búferes de DMA al equipo. Cada transferencia cubre aproximadamente 25 ms. La recepción, el análisis y el dibujo trabajan a sus propias cadencias. En el visor combinado, las filas del waterfall se cuentan desde la última ventana. El waterfall temporal usa segundos relativos a la última ventana e indica su índice en el visor.
+
+**Detener y guardar** finaliza la adquisición y conserva las muestras recibidas. **Cancelar recepción** descarta la captura en curso y conserva los registros previos.
 
 El visor físico usa ventanas espaciadas por omisión. La FFT conserva la misma resolución y ancho de banda, mientras que el promedio abarca las ventanas elegidas. Si el procesamiento se satura, RX continúa y el informe contabiliza las muestras omitidas por el visor. Los filtros reinician su estado en la próxima discontinuidad. La grabación usa su propia cola para conservar las muestras entregadas por el controlador.
 

@@ -58,6 +58,28 @@ class SdrDesktopTests(DesktopSessionFixture):
         self.assertEqual((self.panel.rf_center.text(),self.panel.rf_rate.text()),('433e6','2e6'))
         self.assertIsNone(self.panel.devices.currentData())
 
+    def test_cancel_reception_discards_an_open_sigmf_transaction(self):
+        from PySide6.QtTest import QTest
+
+        panel = self.panel
+        panel.source_mode.setCurrentIndex(panel.source_mode.findData('virtual'))
+        panel.capture_mode.setCurrentIndex(panel.capture_mode.findData('continuous'))
+        panel.replay_speed.setCurrentIndex(panel.replay_speed.findData('nominal'))
+        panel._archive_path = self.path/'cancelled.sigmf'
+        before = self.host.project.headers()
+        panel.calculate()
+        for _ in range(100):
+            QTest.qWait(20)
+            if panel.sdr_view.frame is not None:
+                break
+        self.assertIsNotNone(panel.sdr_view.frame)
+        self.assertTrue(panel.cancel_rx_button.isEnabled())
+        panel.cancel_rx_button.click()
+        self.wait_for_completion()
+        self.assertIn('Recepción cancelada',panel.status.text())
+        self.assertFalse(panel._archive_path.exists())
+        self.assertEqual(self.host.project.headers(),before)
+
     def test_loopback_dialog_defaults_to_virtual_and_rejects_physical_confirmation(self):
         from PySide6.QtWidgets import QMessageBox
         from signallab_pc.experimental_generation import GeneratorPlan,generate_signal

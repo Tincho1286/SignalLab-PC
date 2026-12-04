@@ -695,7 +695,10 @@ class PlotProbe:
             self.inspect_action.setChecked(False)
         self.action.setVisible(cursor_visible);self.widget.setVisible(self.enabled and cursor_visible)
         self.table_toggle.setEnabled(bool(traces));self.refresh_reading_panel()
-        try:self.background=np.asarray(event.renderer.buffer_rgba()).copy()
+        self.paint_over_frame(getattr(event,'renderer',None))
+
+    def paint_over_frame(self,renderer):
+        try:self.background=np.asarray(renderer.buffer_rgba()).copy()
         except (AttributeError,RuntimeError):self.background=None
         # The backend is already painting this draw event. Draw overlays into
         # its renderer without calling QWidget.repaint recursively via blit.
