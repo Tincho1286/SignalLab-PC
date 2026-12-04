@@ -25,20 +25,22 @@ Para un dataset binario sin metadata, la fuente **Grabación SigMF** ofrece **Im
 ### PlutoSDR y PlutoSky R2
 
 1. Para acceso USB directo, elegí **Equipo detectado**, pulsá **Buscar dispositivos** y seleccioná el Pluto. Para acceso por red, elegí **Red → PlutoSDR / PlutoSky** e ingresá la IPv4 o el nombre del equipo. El formulario propone `192.168.2.1`. La computadora tiene que poder alcanzar esa dirección.
-2. Elegí **Automático, CS8, CS16 o CS32**. El Pluto con firmware Tezuka puede recibir CS8 mediante el canal empaquetado. Si los campos de sintonía están vacíos, el Pluto arranca con 433,92 MHz de centro y 2,5 millones de muestras por segundo.
+2. Elegí **Automático** o un formato admitido por el controlador entre **CS8, CS12, CS16, CS32 y CF32**. Si los campos de sintonía están vacíos, el Pluto arranca con 433,92 MHz de centro y 2,5 millones de muestras por segundo.
 3. Elegí **Ver en vivo sin guardar** e iniciá la recepción. Si el flujo abre pero no entrega muestras en el plazo de arranque, SignalLab informa el problema y libera el equipo. [Manual de PlutoSky R2 con Tezuka](https://blog.opensourcesdrlab.com/archives/plutosky-r2-tezuka-firmware-user-manual)
 
-El modo CS8 recibe dos bytes por muestra compleja mediante libiio, uno por I y otro por Q. SignalLab divide los códigos con signo por 128 para procesarlos en su escala digital habitual. El informe y la procedencia identifican el transporte. La opción está disponible para RX directo y en el monitor de Flujos. [Implementación de referencia de Tezuka](https://github.com/F5OEO/SoapyPlutoPAPR/blob/master/PlutoSDR_Streaming.cpp)
+El informe **CS8 por libiio (Tezuka)** confirma IQ8 en el transporte del Pluto. El equipo entrega dos bytes por muestra compleja, uno por I y otro por Q. SignalLab divide los códigos con signo por 128 antes de procesarlos. Este modo está disponible por USB e IP tanto en recepción directa como en Flujos. [Implementación de referencia de Tezuka](https://github.com/F5OEO/SoapyPlutoPAPR/blob/master/PlutoSDR_Streaming.cpp)
 
 ### Otros receptores por red
 
 En **Red → Servidor SoapyRemote**, escribí el host y puerto del servidor. Si el servidor tiene varios módulos, indicá la clave del receptor como `rtlsdr`, `hackrf` o `uhd`. El equipo remoto debe ejecutar SoapySDRServer.
 
-Muchos controladores usan CS16 o lo ofrecen como formato de lectura. El hardware puede adquirir con otra resolución. **Automático** establece CF32 en la interfaz entre SignalLab y el controlador. Las opciones CS8, CS16 y CS32 solicitan enteros con signo para I y Q y requieren soporte del canal elegido. SignalLab usa la escala declarada cuando solicita el mismo formato que el controlador anuncia como nativo. [Documentación de SoapyRemote](https://github.com/pothosware/SoapyRemote/wiki)
+**Automático** solicita CF32 al controlador. Podés elegir CF32 explícitamente o solicitar enteros con signo en CS8, CS12, CS16 y CS32. CS12 empaqueta I y Q en tres bytes por muestra compleja. Cada opción depende de los formatos anunciados por el canal. Fuera del modo IQ8 de Tezuka, esta selección define el formato entregado por el controlador a SignalLab. El enlace USB o IP usa el transporte propio del equipo. [Formatos SoapySDR](https://github.com/pothosware/SoapySDR/blob/soapy-sdr-0.8.1/include/SoapySDR/Formats.h) · [Documentación de SoapyRemote](https://github.com/pothosware/SoapyRemote/wiki)
 
 ## Visor y mediciones
 
 **Abrir gráfico** abre el monitor en una ventana separada con las herramientas científicas transversales. Las opciones de la figura cambian entre FFT, PSD, waterfall, componentes I/Q temporales y constelación. El eje de RF suma la frecuencia central efectiva al desplazamiento de banda base. El visor conserva los niveles originales que lee el cursor del waterfall, incluso cuando el rango de colores los comprime.
+
+El **ancho de banda del filtro RF** se aplica al iniciar RX y se confirma con la lectura del receptor. **Fs** determina el ancho del espectro digital. A 2,4 MS/s, la FFT muestra aproximadamente ±1,2 MHz alrededor del centro. El receptor puede admitir otros anchos del filtro RF según el modelo y el firmware. [Especificaciones de Pluto](https://developer.analog.com/docs/system-level/solutions/platforms/pluto/index.html)
 
 - La FFT muestra amplitud lineal, dB relativos al pico o dBFS si la fuente declara una escala completa.
 - La PSD se expresa en unidades de amplitud al cuadrado por Hz. Podés promediar todas las ventanas de un segmento continuo o indicar cuántas ventanas recientes incluir.
@@ -48,7 +50,7 @@ Muchos controladores usan CS16 o lo ofrecen como formato de lectura. El hardware
 
 ## Recursos y recuperación
 
-El adaptador de fuente se lee en un hilo receptor. Otro hilo verifica continuidad, procesa las ventanas y graba. Para un equipo físico, el hilo receptor consulta un proceso separado que carga los controladores del sistema. La interfaz consume solo el último cuadro disponible y permite hasta 60 actualizaciones visuales por segundo. Los cuadros descartados por el monitor, los desbordamientos del dispositivo y las pérdidas de muestras aparecen por separado. El monitor reinicia el análisis incremental en cada discontinuidad.
+El adaptador de fuente se lee en un hilo receptor. Otro hilo verifica continuidad, procesa las ventanas y graba. Para un equipo físico se solicita un bloque automático de 32.768 muestras, limitado por el tamaño del controlador y la entrada de Flujos. Cuando el visor físico sin grabación se satura, la lectura del receptor continúa y el informe contabiliza los bloques omitidos. El análisis y los filtros se reinician en la siguiente discontinuidad. El informe distingue muestras omitidas por el visor, desbordamientos del equipo y cuadros visuales reemplazados.
 
 El búfer predeterminado admite ocho bloques de hasta 32 MiB en conjunto. Para el waterfall y el promedio reciente se admiten hasta 2.097.152 celdas retenidas, con un máximo de 1.024 ventanas. El proyecto recibe hasta 4.194.304 muestras en memoria por adquisición. Si una duración supera ese límite con el reloj efectivo, la recepción solicita usar SigMF. La grabación admite hasta 64 GiB de muestras y comprueba el espacio para la etapa temporal y el archivo final. La reserva de memoria de la aplicación es una estimación de admisión compartida.
 

@@ -14,7 +14,7 @@ else:
     from driver_wire import DriverError
 
 
-BLOCK_SAMPLES = 16_384
+BLOCK_SAMPLES = 32_768
 _P, _S, _I, _N = ct.c_void_p, ct.c_char_p, ct.c_int, ct.c_size_t
 
 
@@ -124,7 +124,9 @@ class PackedPlutoRx:
     def getNumChannels(self,direction):return int(direction==self.soapy.SOAPY_SDR_RX)
     def hasHardwareTime(self):return False
     def getStreamFormats(self,*_):return ['CF32']
-    def getSampleRateRange(self,*_):return [_Range(2.5e6,61.44e6)]
+    def getSampleRateRange(self,*_):
+        # libad9361 supplies the x4 FIR below the unfiltered 25 MHz / 12 floor.
+        return [_Range(ceil(25e6/48),61.44e6)]
     def getFrequencyRange(self,*_):return [_Range(47.5e6,6e9)]
     def getBandwidthRange(self,*_):return [_Range(200e3,56e6)]
     def getGainRange(self,*_):return _Range(0.,73.)

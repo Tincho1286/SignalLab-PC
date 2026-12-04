@@ -122,6 +122,7 @@ class DisplayFrame:
     waterfall: np.ndarray
     waterfall_indices: tuple[int, ...]
     measurements: dict
+    receiver_context: ExperimentalContext | None = None
 
 
 class DisplayMailbox:
@@ -169,8 +170,10 @@ class _LiveAnalyzer:
         self.frequency = np.empty(0)
         self.fft = np.empty(0, dtype=complex)
         self.block = None
+        self.receiver_context = None
 
     def analyze(self, block):
+        receiver_context = block.context
         if block.discontinuity != 'continuous':
             self.state = self.dsp_state = None
             self.rows.clear()
@@ -203,6 +206,7 @@ class _LiveAnalyzer:
                 self.frequency = batch.frequencies_hz
                 self.fft = batch.coefficients[-1].copy()
         self.block = block
+        self.receiver_context = receiver_context
         self.publish()
 
     def publish(self, *, final=False):
@@ -250,7 +254,8 @@ class _LiveAnalyzer:
         waterfall = np.stack(tuple(row[1] for row in waterfall_rows)) if waterfall_rows else np.empty((0, len(self.frequency)))
         self.mailbox.publish(DisplayFrame(block.next_index-length, block.values[-length:].copy(), block.context,
                                           self.frequency.copy(), self.fft.copy(), mean,
-                                          waterfall, tuple(row[0] for row in waterfall_rows), measurement))
+                                          waterfall, tuple(row[0] for row in waterfall_rows), measurement,
+                                          self.receiver_context))
         self.last_published = now
 
 
@@ -270,9 +275,10 @@ class AcquisitionResult:
     input_encoding: str | None = None
 
 
-def _run_receiver(device, request, options, queue, stop, ctx, outcome, memory_limit):
+def _run_receiver(device, request, options, queue, stop, ctx, outcome, memory_limit, overflow_policy):
     began = monotonic()
     count = 0
+    unqueued = 0
     opened = False
     try:
         ctx.checkpoint()
@@ -314,8 +320,15 @@ def _run_receiver(device, request, options, queue, stop, ctx, outcome, memory_li
                 break
             if target is not None and len(block.values)>target-count:
                 block = SampleBlock(block.values[:target-count], block.first_index, block.context, block.discontinuity, block.lost_before)
-            queue.put(block, context=ctx)
-            count += len(block.values)
+            size = len(block.values)
+            lost = block.lost_before
+            if unqueued:
+                block = replace(block, discontinuity='restart', lost_before=None if lost is None else unqueued+lost)
+            if queue.put(block, context=ctx, policy=overflow_policy):
+                unqueued = 0
+            else:
+                unqueued += size + (lost or 0)
+            count += size
             if target is not None and count == target:
                 outcome['reason'] = 'sample_limit'
                 break
@@ -389,7 +402,9 @@ def acquire(device, request, options: AcquisitionOptions, *, path=None, encoding
     tracker = StreamContinuity()
     sink = SigmfWriter(path, encoding, max_bytes=options.data_bytes, execution=ctx) if path is not None else nullcontext()
     outcome = {}
-    worker = Thread(target=_run_receiver, args=(device, request, options, queue, stop, ctx, outcome, memory_limit),
+    overflow_policy = 'reject' if monitor and not device.descriptor.virtual and on_block is None else 'wait'
+    worker = Thread(target=_run_receiver, args=(device, request, options, queue, stop, ctx, outcome, memory_limit,
+                                               overflow_policy),
                     name='SignalLab SDR RX', daemon=True)
     retained = 0 if display is None else display.retained_rows*display.spectrum.nfft*24
     reserved = options.queue_bytes + retained

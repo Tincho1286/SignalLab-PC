@@ -55,7 +55,7 @@
       "blocks": [
         ["Equipo USB", "Elegí Equipo detectado, pulsá Buscar dispositivos y seleccioná el receptor. El número de serie o la dirección USB identifica cuál se abre. El acceso USB depende de los permisos y controladores del sistema."],
         ["Red", "Elegí PlutoSDR / PlutoSky para usar libiio, o Servidor SoapyRemote para un equipo que ofrece ese servicio. Usá una dirección IPv4 o un nombre de red que tu computadora pueda alcanzar. El perfil SoapyRemote puede seleccionar el módulo del SDR en el servidor."],
-        ["Formato de recepción", "Automático usa CF32 en el enlace con el controlador. Muchos equipos adquieren en CS16 o convierten a CS16, y algunos entregan otros formatos nativos. CS8, CS16 y CS32 solicitan componentes I/Q enteras con signo. En un Pluto con Tezuka, CS8 recibe un byte para I y otro para Q a través de libiio. El informe identifica el formato usado."],
+        ["Formato de recepción", "Elegí Automático, CF32 explícito o CS8, CS12, CS16 y CS32 según el controlador. CS12 entrega I y Q en tres bytes. El informe CS8 por libiio (Tezuka) confirma que el Pluto usa IQ8 en el transporte. Para los demás modos, el formato indica las muestras que el controlador entrega a SignalLab."],
         ["Espectro", "El eje de banda base está centrado en 0 Hz. En RF se suma la frecuencia central efectiva. El rango dinámico del waterfall controla los colores y conserva el valor científico de cada celda."],
         ["Registro", "Detener y guardar conserva las muestras que ya llegaron. Cancelar descarta el cálculo. En SigMF verificá la referencia antes de cargar un intervalo para análisis."],
         ["Monitoreo continuo", "Ver en vivo sin guardar analiza una ventana reciente. Para encadenar etapas, abrí Flujos y asigná SDR por USB o SDR por red a una entrada. En SDR en vivo, elegí la salida y abrí el monitor."],
@@ -65,7 +65,7 @@
       ],
       "references": [["Especificación SigMF", "https://sigmf.org/"], ["Manual PlutoSky R2 con Tezuka", "https://blog.opensourcesdrlab.com/archives/plutosky-r2-tezuka-firmware-user-manual"], ["Documentación de SoapyRemote", "https://github.com/pothosware/SoapyRemote/wiki"]],
       "reading": "La pantalla indica la Fs efectiva en muestras/s. El cursor en RF muestra la frecuencia central más el desplazamiento de banda base. Los desbordamientos del equipo y los cuadros omitidos por el visor aparecen por separado. Si guardás la recepción, podés reutilizar un intervalo de la grabación como señal.",
-      "limits": "El instalador incluye los módulos PlutoSDR, RTL-SDR, HackRF y SoapyRemote. En el portable se selecciona un entorno SDR instalado en el sistema. La disponibilidad de CS8, CS16 o CS32 depende del controlador y el canal. SoapyRemote requiere que el receptor remoto tenga el servidor en ejecución.",
+      "limits": "El instalador incluye los módulos PlutoSDR, RTL-SDR, HackRF y SoapyRemote. En el portable se selecciona un entorno SDR instalado en el sistema. Cada formato depende del controlador y el canal. SoapyRemote requiere que el receptor remoto tenga el servidor en ejecución.",
       "example": "Elegí SDR virtual, Fs de 48 000 muestras/s y Ver en vivo sin guardar. El tono ocupa una posición de 6 000 Hz en banda base. En Flujos, Probar con un tono virtual lleva ese tono a 0 Hz y muestra una Fs de salida de 24 000 muestras/s.",
       "fields": {
         "source": "Elegí un tono virtual, una grabación SigMF, un equipo detectado o Red.",
@@ -74,7 +74,7 @@
         "remote_host": "Dirección IPv4 o nombre del servidor SoapyRemote.",
         "remote_port": "Puerto TCP del servidor, normalmente 55132.",
         "remote_driver": "Tipo de dispositivo del servidor. Por ejemplo rtlsdr para un RTL-SDR. Dejalo vacío si el servidor ofrece un solo receptor.",
-        "pluto_transport": "Automático, CS8, CS16 o CS32. Muchos equipos usan CS16. El informe indica la codificación usada y el diagnóstico lista los formatos admitidos.",
+        "pluto_transport": "Automático, CS8, CS12, CS16, CS32 o CF32. El informe indica la codificación usada y el diagnóstico lista los formatos admitidos.",
         "capture_mode": "Elegí una cantidad de muestras, una duración, grabación hasta detener o monitoreo sin guardar. Solo el monitoreo prescinde del plazo máximo de adquisición.",
         "center_hz": "Frecuencia central de referencia para el tono virtual.",
         "sample_rate_hz": "Muestras por segundo del tono virtual.",

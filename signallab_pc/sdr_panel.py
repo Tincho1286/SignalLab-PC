@@ -73,8 +73,9 @@ class SdrPanel(QWidget):
         self.remote_driver = self._field('remote_driver', 'Controlador del SDR remoto (opcional)', '')
         self.remote_driver.setPlaceholderText('Por ejemplo rtlsdr, hackrf o uhd')
         self.pluto_transport = self._choice('pluto_transport', 'Formato I/Q de recepción', (
-            ('Automático', None), ('CS8', 'CS8'), ('CS16', 'CS16'), ('CS32', 'CS32')))
-        self.pluto_transport.setToolTip('Muchos equipos usan CS16 de forma nativa. Elegí Automático si el controlador no admite el formato solicitado. El Pluto con Tezuka puede usar CS8 en el transporte.')
+            ('Automático', None), ('CS8', 'CS8'), ('CS12', 'CS12'), ('CS16', 'CS16'),
+            ('CS32', 'CS32'), ('CF32', 'CF32')))
+        self.pluto_transport.setToolTip('El controlador indica qué formatos admite. En Pluto con Tezuka, «CS8 por libiio (Tezuka)» confirma IQ8 en el transporte. En los demás casos, el formato describe las muestras que entrega el controlador a la aplicación.')
         self.driver_button=QPushButton('Usar un entorno SDR externo…')
         self.driver_button.clicked.connect(self.select_driver)
         self.form.addRow(self.driver_button)
@@ -122,7 +123,9 @@ class SdrPanel(QWidget):
         self.fields['agc']=self.agc
         self.form.addRow(self.agc)
         self.agc.toggled.connect(self.gain.setDisabled)
-        self.bandwidth = self._field('bandwidth_hz', 'Ancho de banda solicitado (Hz)', '')
+        self.bandwidth = self._field('bandwidth_hz', 'Ancho de banda del filtro RF (Hz)', '')
+        self.bandwidth.setPlaceholderText('Automático · ajuste del receptor')
+        self.bandwidth.setToolTip('Se aplica al iniciar RX. La ventana del espectro depende de la tasa de muestreo efectiva.')
         self.channel = self._field('channel', 'Canal RX', '0')
         self.antenna = self._field('antenna', 'Antena anunciada', '')
         self.fft = self._field('nfft', 'Longitud FFT', '1024')
@@ -134,9 +137,8 @@ class SdrPanel(QWidget):
         self.average.setPlaceholderText('Todo el segmento')
         self.fps = self._field('fps', 'Actualización visual (Hz)', '15')
         self.wall = self._field('wall_s', 'Límite de tiempo de captura (s)', '15')
-        self.buffer = self._field('buffer_samples', 'Muestras por bloque', '4096')
-        if live_workflow is not None:
-            self.buffer.setText(str(min(4096,live_workflow.input_limit)))
+        self.buffer = self._field('buffer_samples', 'Muestras por bloque', '')
+        self.buffer.setPlaceholderText('Automático')
         self.processing = self._choice('processing', 'Procesamiento de la vista', (
             ('Sin procesar', 'raw'), ('Mezcla y diezmado (DDC)', 'ddc'), ('Filtro digital causal', 'filter')))
         self.offset = self._field('offset_hz', 'Trasladar a banda base el tono en (Hz)', '')
@@ -521,7 +523,10 @@ class SdrPanel(QWidget):
             else:
                 rate = real_field(self.rate, minimum=0, strict=True) if source is None else 1.
                 center = real_field(self.center) if source is None else 0.
-            buffer = integer_field(self.buffer, minimum=1, maximum=self.live_workflow.input_limit if self.live_workflow else None)
+            block_size = 32_768 if hardware else 4096
+            flow_limit = self.live_workflow.input_limit if self.live_workflow else None
+            buffer = integer_field(self.buffer, minimum=1, maximum=flow_limit,
+                                   default=min(block_size, flow_limit) if flow_limit is not None else block_size)
             request = SdrConfiguration(center, rate,
                                        bandwidth_hz=self.optional(self.bandwidth) if hardware else None,
                                        gain_db=self.optional(self.gain) if hardware and not self.agc.isChecked() else None,
@@ -552,6 +557,7 @@ class SdrPanel(QWidget):
         self.stop_button.setEnabled(True)
         self.calculate_button.setEnabled(False)
         self.tx_button.setEnabled(False)
+        self.bandwidth.setEnabled(False)
         self.tabs.setCurrentIndex(0)
         self.workspace.show_results()
 
@@ -659,9 +665,9 @@ class SdrPanel(QWidget):
         status = self._mailbox.status if self._mailbox is not None else None
         if status is not None and self._stop is not None and not self._stop.is_set():
             telemetry, continuity, queue = status
-            self.status.setText(f'RX activo · {continuity.received_samples:,} muestras · '
-                                f'{telemetry.known_lost_samples:,} pérdidas conocidas · '
-                                f'{telemetry.unknown_loss_events} pérdidas sin conteo · {queue.queued_blocks} bloques en búfer')
+            self.status.setText(f'RX activo · {telemetry.samples:,} recibidas · {continuity.received_samples:,} procesadas · '
+                                f'{queue.rejected_samples:,} omitidas en vivo · '
+                                f'{telemetry.unknown_loss_events} eventos de pérdida del receptor')
         if self._job is not None and self._job not in self.window._workers:
             self.timer.stop()
             self._job = None
@@ -670,6 +676,7 @@ class SdrPanel(QWidget):
             self._tx_device=None
             self.calculate_button.setEnabled(True)
             self.tx_button.setEnabled(True)
+            self.bandwidth.setEnabled(True)
             self.stop_button.setEnabled(False)
             self.stop_button.setText('Detener y guardar')
             if not success:
@@ -688,17 +695,21 @@ class SdrPanel(QWidget):
                   'wall_limit': 'Límite de tiempo', 'user_stop': 'Detención manual'}[result.finish_reason]
         sample_label = 'Muestras procesadas' if monitoring else 'Muestras guardadas'
         target = 'Monitoreo sin límite de tiempo' if monitoring else 'Según límite de tiempo'
-        rows = [('Estado', reason), (sample_label, result.continuity.received_samples),
+        rows = [('Estado', reason), ('Muestras recibidas del controlador', result.telemetry.samples),
+                (sample_label, result.continuity.received_samples),
                 ('Muestras solicitadas', result.requested_samples if result.requested_samples is not None else target),
                 ('Tasa solicitada (muestras/s)', result.configuration.requested.sample_rate_hz),
                 ('Tasa efectiva (muestras/s)', timing.sample_rate_hz), ('Centro efectivo (Hz)', timing.center_hz if timing.center_hz is not None else 'No declarado en el archivo'),
+                ('Filtro RF solicitado (Hz)', result.configuration.requested.bandwidth_hz or 'Automático'),
+                ('Filtro RF efectivo (Hz)', timing.bandwidth_hz or 'Sin lectura del equipo'),
                 ('Pérdidas conocidas', result.continuity.known_lost_samples),
                 ('Eventos de pérdida sin conteo', result.continuity.unknown_loss_events),
                 ('Desbordamientos del dispositivo', result.telemetry.overflows),
                 ('Cuadros visuales reemplazados', result.display_replacements),
                 ('Pico de búfer (bytes)', result.queue.peak_bytes), ('Tiempo de recepción (s)', result.elapsed_s)]
         if monitoring:
-            rows.append(('Grabación', 'Sin guardar'))
+            rows.extend([('Muestras omitidas por saturación del visor', result.queue.rejected_samples),
+                         ('Grabación', 'Sin guardar')])
         if result.input_encoding:
             rows.append(('Formato I/Q de recepción',result.input_encoding))
         if self.live_workflow is not None:

@@ -142,6 +142,18 @@ def _capabilities(device, api):
                               tuple(_channel(device, tx, ch) for ch in range(counts[1])), bool(device.hasHardwareTime()))
 
 
+def _admit_pluto_rx(request, capabilities):
+    channel = next((item for item in capabilities if item.index == request.channel), None)
+    bandwidth = channel.bandwidth_hz if channel is not None else ()
+    # Legacy SoapyPluto maps its example bandwidths to singleton ranges.
+    # Let the firmware decide when those entries contain no continuous range.
+    if (request.bandwidth_hz is not None and 200e3 <= request.bandwidth_hz <= 56e6
+            and len(bandwidth) > 1 and all(item.minimum == item.maximum for item in bandwidth)):
+        admit_configuration(replace(request, bandwidth_hz=None), capabilities)
+        return request
+    return admit_configuration(request, capabilities)
+
+
 class SoapySdr:
     def __init__(self, descriptor, *, binding=None):
         if not isinstance(descriptor, DeviceDescriptor) or descriptor.provider != 'soapy':
@@ -180,7 +192,8 @@ class SoapySdr:
         self._telemetry = replace(self.telemetry, state='idle', reconnects=self.telemetry.reconnects+(self.telemetry.state == 'disconnected'))
 
     def _apply_settings(self, request, direction, capabilities):
-        accepted = admit_configuration(request, capabilities)
+        pluto_rx = direction == self._api.SOAPY_SDR_RX and self.descriptor.driver.casefold() in ('plutosdr', 'tezuka')
+        accepted = _admit_pluto_rx(request, capabilities) if pluto_rx else admit_configuration(request, capabilities)
         if accepted.format != 'CF32':
             raise SdrError('configuration', 'Este adaptador requiere CF32 para intercambiar muestras I/Q.')
         device, channel = self._device, accepted.channel
@@ -195,6 +208,11 @@ class SoapySdr:
         if accepted.antenna is not None:
             device.setAntenna(direction, channel, accepted.antenna)
         bandwidth = float(device.getBandwidth(direction, channel))
+        if pluto_rx and accepted.bandwidth_hz is not None and not np.isclose(
+                bandwidth, accepted.bandwidth_hz, rtol=.01, atol=1.):
+            effective_bw = f'{bandwidth/1e6:g} MHz' if bandwidth > 0 else 'sin lectura disponible'
+            raise SdrError('configuration', f'El Pluto no confirmó el ancho de banda RF de {accepted.bandwidth_hz/1e6:g} MHz. '
+                           f'Lectura del equipo: {effective_bw}. Probá un ancho menor o dejá el ajuste en automático.')
         agc = bool(device.getGainMode(direction, channel)) if device.hasGainMode(direction, channel) else False
         effective = replace(accepted, sample_rate_hz=device.getSampleRate(direction, channel),
                             center_hz=device.getFrequency(direction, channel), agc=agc,

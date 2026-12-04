@@ -1,5 +1,6 @@
 """Capture lifecycle, bounded previews, replay and destination recovery."""
 
+from dataclasses import replace
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Event
@@ -81,6 +82,41 @@ class AcquisitionTests(unittest.TestCase):
         self.assertEqual(result.finish_reason, 'source_end')
         self.assertEqual(result.continuity.received_samples, self.plan.samples)
         self.assertEqual(result.records, ())
+
+    def test_slow_physical_monitor_drains_rx_and_restarts_after_a_local_gap(self):
+        processing_first, dropped_third, processing_second = Event(), Event(), Event()
+        checkpoints = []
+
+        class Receiver(VirtualSdr):
+            descriptor = replace(VirtualSdr.descriptor, virtual=False)
+
+            def read(self, **options):
+                if self.telemetry.samples == 128 and not processing_first.wait(2):
+                    raise RuntimeError('El visor no recibió el primer bloque.')
+                if self.telemetry.samples == 384:
+                    dropped_third.set()
+                    if not processing_second.wait(2):
+                        raise RuntimeError('El visor no liberó el segundo bloque.')
+                return super().read(**options)
+
+        class SlowMailbox(DisplayMailbox):
+            def update_status(self, telemetry, continuity, queue):
+                checkpoints.append(continuity)
+                if continuity.blocks == 1:
+                    processing_first.set()
+                    if not dropped_third.wait(2):
+                        raise RuntimeError('El SDR quedó esperando al visor.')
+                elif continuity.blocks == 2:
+                    processing_second.set()
+
+        settings = AcquisitionOptions(samples=512,maximum_wall_s=None,queue_blocks=1)
+        outcome = acquire(Receiver(self.plan),self.config,settings,monitor=True,mailbox=SlowMailbox())
+        self.assertEqual(outcome.telemetry.samples,512)
+        self.assertEqual(outcome.queue.rejected_samples,128)
+        self.assertEqual(outcome.continuity.received_samples,384)
+        self.assertEqual(outcome.continuity.known_lost_samples,128)
+        self.assertEqual(outcome.continuity.restarts,1)
+        self.assertEqual([item.next_index for item in checkpoints],[112,240,496])
 
     def test_capture_duration_and_mailbox_conserve_rate_and_detect_baseband_peak(self):
         device = VirtualSdr(self.plan)

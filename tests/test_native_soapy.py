@@ -107,6 +107,34 @@ class NativeSoapyTests(TestCase):
                     np.testing.assert_array_equal(np.frombuffer(payload,dtype='<c8'),[-1+.5j])
                 self.host.close()
 
+    def test_cs12_sign_extension_and_explicit_cf32_use_the_declared_layout(self):
+        self.host.close()
+        class DeviceWithPackedIQ(Device):
+            def getStreamFormats(self,*_):return ['CS12','CF32']
+            def getNativeStreamFormat(self,*_):return 'CS12',2048.
+            def setupStream(self,direction,fmt,channels):
+                self.format=fmt
+                return super().setupStream(direction,fmt,channels)
+            def readStream(self,stream,buffers,count,timeoutUs):
+                if self.format == 'CS12':
+                    # (-2048, 2047), (0x5a3, -0x16c), (0, -1)
+                    buffers[0][:9] = [0x00,0xf8,0x7f, 0xa3,0x45,0xe9, 0x00,0xf0,0xff]
+                else:
+                    buffers[0][:3] = [-1+.5j,.25-.75j,0]
+                return SimpleNamespace(ret=3,flags=0,timeNs=None)
+        self.api.Device=DeviceWithPackedIQ
+        for fmt, expected in (('CS12',np.array([-2048+2047j,0x5a3-0x16c*1j,-1j])/2048),
+                              ('CF32',[-1+.5j,.25-.75j,0])):
+            with self.subTest(fmt=fmt):
+                self.host.dispatch('soapy_open',{'address':{'driver':'fixture','signallab_rx_format':fmt}},b'')
+                self.host.method('setupStream',[1,'CF32',[0]])
+                self.host.method('activateStream',['rx'])
+                self.assertEqual(self.host.dispatch('soapy_rx_encoding',{},b'')[0],fmt)
+                result,payload=self.host.read(4,100_000)
+                self.assertEqual(result['ret'],3)
+                np.testing.assert_array_equal(np.frombuffer(payload,dtype='<c8'),expected)
+                self.host.close()
+
     def test_open_reports_module_and_address_failures_separately(self):
         self.host.close()
         for driver,message,expected in (

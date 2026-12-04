@@ -117,6 +117,7 @@ def _compute_frames(state, values, frames, first_index, ctx, zero_padding=0):
     densities = np.empty((frames, plan.nfft), dtype=np.float64)
     running = state.mean_density.copy()
     density_offset = math.log(fs) + math.log(plan.energy)
+    density_scale = math.sqrt(fs) * math.sqrt(plan.energy)
     group = max(1, min(64, 262_144//plan.nfft))
     windows = np.lib.stride_tricks.sliding_window_view(values, plan.length)[::plan.hop] if frames else None
     for first in range(0,frames,group):
@@ -128,19 +129,23 @@ def _compute_frames(state, values, frames, first_index, ctx, zero_padding=0):
         # by the original overflow/underflow-safe path.
         peaks = np.maximum(np.max(np.abs(chunk.real),axis=1),np.max(np.abs(chunk.imag),axis=1))
         _, exponents = np.frexp(peaks)
-        if np.all(np.abs(exponents)<=450):
-            transformed=fftshift(fft(chunk*plan.weights,plan.nfft,axis=-1),axes=-1)
-            coefficients[first:end]=transformed/plan.gain
+        ordinary = np.abs(exponents) <= 450
+        if np.any(ordinary):
+            full_group = np.all(ordinary)
+            slots = slice(first,end) if full_group else first+np.flatnonzero(ordinary)
+            samples = chunk if full_group else chunk[ordinary]
+            transformed=fftshift(fft(samples*plan.weights,plan.nfft,axis=-1),axes=-1)
+            coefficients[slots]=transformed/plan.gain
             with np.errstate(over='ignore',under='ignore'):
-                densities[first:end]=np.exp(2*logarithmic_magnitude(transformed)-density_offset)
-        else:
-            for row in range(first,end):
-                ctx.checkpoint()
-                transformed, exponent = window_transform(windows[row],plan.weights,plan.nfft)
-                coefficients[row] = restore_scale(transformed/plan.gain,exponent)
-                logarithm = 2*(logarithmic_magnitude(transformed)+exponent*math.log(2))-density_offset
-                with np.errstate(over='ignore',under='ignore'):
-                    densities[row]=np.exp(logarithm)
+                densities[slots]=np.square(np.abs(transformed)/density_scale)
+        for offset in np.flatnonzero(~ordinary):
+            row = first+offset
+            ctx.checkpoint()
+            transformed, exponent = window_transform(windows[row],plan.weights,plan.nfft)
+            coefficients[row] = restore_scale(transformed/plan.gain,exponent)
+            logarithm = 2*(logarithmic_magnitude(transformed)+exponent*math.log(2))-density_offset
+            with np.errstate(over='ignore',under='ignore'):
+                densities[row]=np.exp(logarithm)
         if not np.isfinite(coefficients[first:end]).all() or not np.isfinite(densities[first:end]).all():
             raise FloatingPointError('El módulo o densidad de la ventana excede el rango de float64.')
         # Do not make the accumulated mean depend on block or FFT batch size.

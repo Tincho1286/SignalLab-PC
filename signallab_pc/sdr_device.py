@@ -122,13 +122,16 @@ def admit_configuration(request, capabilities, *, allow_unknown_center=False):
         raise SdrError('configuration', 'El equipo no anuncia ese canal.')
     if request.center_hz is None and not allow_unknown_center:
         raise SdrError('configuration','Indicá la frecuencia central del dispositivo físico.')
-    checks = ((request.sample_rate_hz, channel.rate_hz, 'tasa de muestreo'),
-              (request.center_hz, channel.frequency_hz, 'frecuencia central'),
-              (request.bandwidth_hz, channel.bandwidth_hz, 'ancho de banda'),
-              (request.gain_db, channel.gain_db, 'ganancia'))
-    for value, ranges, name in checks:
+    checks = ((request.sample_rate_hz, channel.rate_hz, 'Tasa de muestreo', 'muestras/s'),
+              (request.center_hz, channel.frequency_hz, 'Frecuencia central', 'Hz'),
+              (request.bandwidth_hz, channel.bandwidth_hz, 'Ancho de banda RF', 'Hz'),
+              (request.gain_db, channel.gain_db, 'Ganancia', 'dB'))
+    for value, ranges, name, unit in checks:
         if value is not None and not any(bounds.admits(value) for bounds in ranges):
-            raise SdrError('configuration', f'La {name} no está en un rango anunciado por el canal.')
+            allowed = ', '.join(f'{r.minimum:g}' if r.minimum == r.maximum else f'{r.minimum:g} a {r.maximum:g}'
+                                for r in ranges[:8])
+            hint = f' Valores anunciados ({unit}): {allowed}{"…" if len(ranges)>8 else ""}.' if allowed else ' El canal no anuncia ajustes para este campo.'
+            raise SdrError('configuration', f'{name}: {value:g} {unit} fuera del rango admitido.{hint}')
     if (request.antenna is not None and request.antenna not in channel.antennas
             or request.format not in channel.formats or request.agc and not channel.agc):
         raise SdrError('configuration', 'El canal no anuncia esa antena, formato o modo AGC.')

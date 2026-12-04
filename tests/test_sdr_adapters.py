@@ -226,6 +226,19 @@ class SoapySdrTests(unittest.TestCase):
                                    SOAPY_SDR_OVERFLOW=-4, SOAPY_SDR_HAS_TIME=4, getLibVersion=lambda:'0.8.1')
         self.descriptor, = discover_soapy('plutosdr', binding=self.api)
 
+    def test_pluto_bandwidth_presets_defer_to_firmware_and_verify_the_readback(self):
+        sdr = SoapySdr(self.descriptor, binding=self.api)
+        with patch.object(_FakeSoapyDevice,'listBandwidths',return_value=[200e3,1e6,10e6]):
+            sdr.open()
+        self.addCleanup(sdr.close)
+        request = SdrConfiguration(433e6,2e6,bandwidth_hz=40e6)
+        self.assertEqual(sdr.configure(request).effective.bandwidth_hz,40e6)
+        with patch.object(sdr._device,'getBandwidth',return_value=20e6):
+            with self.assertRaisesRegex(SdrError,'no confirmó.*40 MHz.*20 MHz'):
+                sdr.configure(request)
+        with self.assertRaisesRegex(SdrError,'fuera del rango'):
+            sdr.configure(SdrConfiguration(433e6,2e6,bandwidth_hz=57e6))
+
     def test_malformed_rx_frames_are_rejected_before_advancing_clock_or_samples(self):
         cases=(SimpleNamespace(ret=True,flags=0,timeNs=None),
                SimpleNamespace(ret=1.5,flags=0,timeNs=None),

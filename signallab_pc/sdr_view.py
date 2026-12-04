@@ -5,7 +5,7 @@ import math
 import numpy as np
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg, NavigationToolbar2QT
 from matplotlib.figure import Figure
-from PySide6.QtWidgets import QComboBox, QFormLayout, QLineEdit, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QComboBox, QFormLayout, QLabel, QLineEdit, QVBoxLayout, QWidget
 
 from .numeric_input import real_field
 from .signal_plot import configure_axis
@@ -44,6 +44,11 @@ class SdrView(QWidget):
         form.addRow('Frecuencia', self.frequency)
         form.addRow('Escala de amplitud', self.scale)
         form.addRow('Rango del waterfall (dB)', self.range_db)
+        self.spectral_span = QLabel()
+        self.spectral_span.setObjectName('muted')
+        self.spectral_span.setWordWrap(True)
+        self.spectral_span.hide()
+        form.addRow(self.spectral_span)
         self.canvas._signallab_plot_controls = options
         layout.insertWidget(0, options)
         self.mode.currentIndexChanged.connect(self.reset_layout)
@@ -59,6 +64,7 @@ class SdrView(QWidget):
     def clear_frame(self):
         self.frame = None
         self._last_layout = None
+        self.spectral_span.hide()
         self.figure.clear()
         self.canvas.draw_idle()
 
@@ -94,6 +100,19 @@ class SdrView(QWidget):
         self.scale.model().item(2).setEnabled(context.full_scale is not None)
         if spectral and not frame.frequencies_hz.size:
             selected = 'time'
+        receiver = frame.receiver_context or context
+        encoding = receiver.configuration.get('driver_iq_format')
+        span = []
+        if selected in ('fft','psd','waterfall') and context.center_hz is not None:
+            span.append(f'Ancho del espectro · {context.clock.sample_rate_hz/1e6:g} MHz (Fs)')
+            if receiver.bandwidth_hz is not None:
+                span.append(f'Ancho de banda RF · {receiver.bandwidth_hz/1e6:g} MHz')
+        if encoding:
+            span.append(f'I/Q · {encoding}')
+        caption = '   |   '.join(span)
+        if self.spectral_span.text() != caption:
+            self.spectral_span.setText(caption)
+        self.spectral_span.setVisible(bool(caption))
         absolute = self.frequency.currentData() == 'absolute' and resolved_rf
         spectrum = absolute_axis if absolute else frame.frequencies_hz
         frequency_label = 'Frecuencia RF (Hz)' if absolute else 'Frecuencia de banda base (Hz)'
