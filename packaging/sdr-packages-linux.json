@@ -352,6 +352,14 @@
     "size": 58623
   },
   {
+    "name": "soapysdr-module-remote",
+    "version": "0.5.4",
+    "license": "BSL-1.0",
+    "url": "https://conda.anaconda.org/conda-forge/linux-64/soapysdr-module-remote-0.5.4-h527209f_0.conda",
+    "sha256": "0244afba27af3f82a3a92de3e8e05d5efc7cb5557876149814aff4b667b6550f",
+    "size": 217214
+  },
+  {
     "name": "pip",
     "version": "26.3",
     "license": "MIT",

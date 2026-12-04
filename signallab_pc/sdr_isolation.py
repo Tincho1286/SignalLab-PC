@@ -182,6 +182,7 @@ class IsolatedSoapySdr(SoapySdr):
         self.python=python
         self.execution=execution or ExecutionContext()
         self.client=None
+        self.input_encoding=None
 
     def bind_acquisition(self,execution,abort):
         self.execution=replace(execution,cancel=abort)
@@ -203,6 +204,17 @@ class IsolatedSoapySdr(SoapySdr):
     def _close_client(self):
         client,self.client=self.client,None
         if client is not None:client.close()
+
+    def start_rx(self, *, execution=None):
+        super().start_rx(execution=execution)
+        try:
+            result, payload = _call(self.client,'soapy_rx_encoding',{})
+            if payload or not isinstance(result,str) or not result or len(result)>64:
+                raise SdrError('response','El controlador devolvió una codificación I/Q inválida.')
+        except SdrError as error:
+            self._fail_read(error)
+            raise
+        self.input_encoding = result
 
     def close(self):
         if self.telemetry.state in ('preparing_tx','transmitting'):

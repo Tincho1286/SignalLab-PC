@@ -342,7 +342,6 @@ class TheoryPanel(QWidget):
                 '<h1>'+html.escape(section['title'])+'</h1>']
         if operation is not None:
             body.append(f'<p style="color:{C["blue"]}"><b>'+html.escape(operation.title)+'</b></p>')
-            body.append('<p>'+html.escape(operation.summary)+'</p>')
         elif context is not None:
             body.append(f'<p style="color:{C["blue"]}"><b>'+html.escape(context.label)+'</b></p>')
             body.append('<p>'+html.escape(context.instructions)+'</p>')
@@ -417,14 +416,38 @@ class TheoryPanel(QWidget):
                     if paragraph:body.append('<p>'+html.escape(paragraph).replace('\n','<br>')+'</p>')
         if is_guide:
             from .library_fields import field_rows
-            intro=blocks[:1] if operation is None else []
-            for title,content in intro:append_block(title,content)
-            append_illustrations(range(min(1,len(illustrations))))
+            general = section['blocks']
+            purpose = operation.summary if operation is not None else general[0][1]
+            usage = general[1][1]
+            reading = (operation.reading if operation is not None else '') or general[2][1]
+            limits = (operation.limits if operation is not None else '') or (general[3][1] if len(general)>3 else '')
+            append_block('Qué calcula',purpose)
             append_fields((operation.field_rows() if operation is not None else []) or field_rows(self.selected_route))
-            for title,content in blocks[len(intro):]:
-                if operation is None or content!=operation.summary:append_block(title,content)
-            append_illustrations(range(1,len(illustrations)))
-            blocks[len(intro):len(intro)]=form_blocks
+            append_block('Cómo preparar el cálculo',usage)
+            details = [(title,content) for title,content in (blocks if operation is not None else blocks[4:])
+                       if content not in (purpose,usage,reading,limits)]
+            if details:
+                add_heading('Método y convenciones')
+                for title,content in details:
+                    body.append('<h3>'+html.escape(title)+'</h3>')
+                    if title=='Relación matemática':
+                        for line in content.splitlines():
+                            if line.strip():body.append(self.text._render_formula(line) or '<p>'+html.escape(line)+'</p>')
+                    else:
+                        body.append('<p>'+html.escape(content).replace('\n','<br>')+'</p>')
+            append_illustrations(range(len(illustrations)))
+            append_block('Cómo interpretar la salida',reading)
+            if limits:
+                append_block('Condiciones de validez',limits)
+            example = operation.example if operation is not None else ''
+            if example:
+                append_block('Ejemplo reproducible',example)
+            blocks = [('Qué calcula',purpose),*form_blocks,('Cómo preparar el cálculo',usage),*details,
+                      ('Cómo interpretar la salida',reading)]
+            if limits:
+                blocks.append(('Condiciones de validez',limits))
+            if example:
+                blocks.append(('Ejemplo reproducible',example))
         else:
             for index,(title,content) in enumerate(blocks):
                 append_block(title,content)

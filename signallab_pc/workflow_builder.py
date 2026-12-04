@@ -2,7 +2,7 @@
 
 from copy import deepcopy
 
-from PySide6.QtCore import QSignalBlocker, Qt
+from PySide6.QtCore import QSignalBlocker, QTimer, Qt
 from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QFileDialog, QFormLayout, QInputDialog, QLabel,
                                QLineEdit, QListWidget, QMenu, QMessageBox, QPushButton, QScrollArea, QSpinBox,
@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QFileDialog, QForm
 from .atomic_file import write_text
 from .figure_controls import WrappedControls
 from .input_files import read_json
+from .live_workflow import LIVE_OPERATIONS
 from .workflow_application import MAX_DOCUMENT_BYTES, WorkflowDefinition, _accepts_source, _ARITY, _parameters
 from .workflow_operation_catalog import CATALOG, GUIDE_ROUTES
 from .workflow_desktop import _REFERENCE_NETWORK, preflight_bound_workflow, run_bound_workflow
@@ -19,6 +20,9 @@ from .workflow_examples import RF_STUDY, definition as example_definition, secti
 from .workflow_fields import FIELDS, initial
 from .workflow_parameter_editor import parameter_editor
 from .workspaces import ROUTES
+
+
+LIVE_SOURCES = {'hardware':'SDR por USB','network':'SDR por red','virtual':'Tono virtual'}
 
 
 def _note(text):
@@ -117,6 +121,7 @@ class WorkflowBuilder(QDialog):
         self.draft = WorkflowDraft(definition, bindings)
         self.saved_document = deepcopy(self.draft.document)
         self.saved_bindings = dict(self.draft.bindings)
+        self.live_source = None
         self.reference_network = None
         self.stage_index = -1
         self.stage_reader = None
@@ -170,10 +175,29 @@ class WorkflowBuilder(QDialog):
         _button(input_bar, 'Actualizar registros', self.refresh_inputs)
         self.inputs_scroll = _scroll()
         input_area.addWidget(self.inputs_scroll, 1)
-        self.tabs.addTab(self.inputs_page, 'Entradas del proyecto')
+        self.tabs.addTab(self.inputs_page, 'Entradas')
 
         self.output_page = _scroll()
         self.tabs.addTab(self.output_page, 'Salidas')
+        self.live_page = QWidget()
+        live = QVBoxLayout(self.live_page)
+        live.addWidget(_note('Conectá un receptor a una entrada del flujo y elegí qué salida ver en el monitor. Las muestras se procesan en vivo.'))
+        live_form = QFormLayout()
+        self.live_input = _note('')
+        self.live_output = _picker('Salida que se muestra en el monitor')
+        live_form.addRow('Entrada para SDR',self.live_input)
+        live_form.addRow('Salida para observar',self.live_output)
+        live.addLayout(live_form)
+        self.live_path = _note('')
+        live.addWidget(self.live_path)
+        _button(_bar(live),'Cambiar fuente…',lambda:self.tabs.setCurrentWidget(self.inputs_page))
+        live_bar = _bar(live)
+        self.execute_live = _button(live_bar, 'Abrir monitor SDR', self.run_live)
+        self.execute_live.setObjectName('primary')
+        _button(live_bar, 'Probar con un tono virtual', self.open_live_example)
+        self.live_output.currentIndexChanged.connect(self.show_live_path)
+        live.addStretch(1)
+        self.tabs.addTab(self.live_page,'SDR en vivo')
         root.addWidget(self.tabs, 1)
         self.status = _note('Agregá una operación o abrí una definición para editarla.')
         self.status.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
@@ -182,8 +206,7 @@ class WorkflowBuilder(QDialog):
         _button(actions, 'Validar', self.validate)
         self.execute = _button(actions, 'Ejecutar flujo', self.run)
         self.execute.setObjectName('primary')
-        self.execute_live = _button(actions, 'Ejecutar con SDR…', self.run_live)
-        self.execute_live.setToolTip('Usá las muestras en vivo como entrada de un flujo de filtrado o conversión.')
+        _button(actions, 'Configurar SDR en vivo', lambda: self.tabs.setCurrentWidget(self.live_page))
         self.back_button = _button(actions, 'Volver al escritorio', self.hide)
         self.back_button.setToolTip('Deja abierto el borrador durante esta sesión.')
 
@@ -239,6 +262,8 @@ class WorkflowBuilder(QDialog):
         self.draft = WorkflowDraft(definition, bindings)
         self.saved_document = deepcopy(self.draft.document)
         self.saved_bindings = dict(self.draft.bindings)
+        self.live_source = None
+        self.execute.setEnabled(True)
         self.reference_network = reference
         self.title.setText(definition.title)
         self.tabs.setCurrentWidget(self.stage_page)
@@ -459,6 +484,8 @@ class WorkflowBuilder(QDialog):
     def _edit_input(self, name, *, remove=False):
         if remove:
             self.draft.remove_input(name)
+            if self.live_source and self.live_source[0]==name:
+                self.set_live_source(name,None,refresh=False)
             if self.reference_network == name:
                 self.reference_network = None
         else:
@@ -467,6 +494,8 @@ class WorkflowBuilder(QDialog):
                 return
             if self.reference_network == name:
                 self.reference_network = self.draft.inputs[old]
+            if self.live_source and self.live_source[0]==name:
+                self.live_source = (self.draft.inputs[old],self.live_source[1])
         self.refresh_inputs()
         self.mount_stage(self.stage_index)
 
@@ -487,13 +516,23 @@ class WorkflowBuilder(QDialog):
     def refresh_inputs(self):
         view = QWidget()
         box = QVBoxLayout(view)
-        box.addWidget(_note('Asigná registros compatibles del proyecto. En Etapas, elegí qué cálculo usa cada entrada.'))
+        box.addWidget(_note('Asigná la fuente a cada entrada. Podés usar un registro del proyecto o conectar un SDR para procesar en vivo.'))
         headers = self.project.headers() if self.draft.inputs else ()
         bound = set(self.draft.bindings.values())
         available = [(row, self.project.describe(row['id'])) for row in reversed(headers)
                      if row['id'] in bound or not row.get('organization', {}).get('archived', False)]
         for name in self.draft.inputs:
-            box.addWidget(_note(name))
+            fields = QFormLayout()
+            box.addLayout(fields)
+            source = _picker('Fuente para '+name)
+            source.addItem('Registro del proyecto',None)
+            for kind,label in LIVE_SOURCES.items():
+                source.addItem(label,kind)
+            assigned = self.live_source[1] if self.live_source and self.live_source[0]==name else None
+            source.setCurrentIndex(max(0,source.findData(assigned)))
+            fields.addRow(name,source)
+            source.currentIndexChanged.connect(lambda _idx,label=name,control=source:
+                                               self.set_live_source(label,control.currentData()))
             combo = _picker('Registro para ' + name)
             combo.addItem('Elegí un registro…')
             if name == self.reference_network:
@@ -513,12 +552,30 @@ class WorkflowBuilder(QDialog):
             combo.setCurrentIndex(max(0, index))
             combo.currentIndexChanged.connect(lambda _idx, label=name, control=combo:
                                               self.assign(label, control.currentData()))
-            box.addWidget(combo)
+            if assigned is None:
+                fields.addRow('Registro',combo)
+            else:
+                combo.deleteLater()
             bar = _bar(box)
+            if assigned:
+                _button(bar,'Configurar y ver en vivo',lambda:self.tabs.setCurrentWidget(self.live_page))
             _button(bar, 'Renombrar…', lambda checked=False, label=name: self._edit_input(label))
             _button(bar, 'Quitar entrada', lambda checked=False, label=name: self._edit_input(label, remove=True))
         box.addStretch()
         self.inputs_scroll.setWidget(view)
+
+    def set_live_source(self,name,kind,*,refresh=True):
+        if kind is None:
+            if self.live_source and self.live_source[0]==name:
+                self.live_source = None
+        else:
+            self.live_source = (name,kind)
+        self.execute.setEnabled(self.live_source is None)
+        self.execute.setToolTip('La fuente asignada se ejecuta desde SDR en vivo.' if self.live_source else '')
+        if refresh:
+            QTimer.singleShot(0,self,self.refresh_inputs)
+            self.status.setText('Fuente en vivo asignada. Configurá el receptor y elegí la salida en la pestaña SDR en vivo.'
+                                if self.live_source else 'La entrada usa un registro del proyecto.')
 
     def assign(self, name, record):
         if record is None:
@@ -556,6 +613,55 @@ class WorkflowBuilder(QDialog):
             return
         if self.tabs.widget(index) is self.inputs_page:
             self.refresh_inputs()
+        elif self.tabs.widget(index) is self.live_page:
+            self.refresh_live_inputs()
+
+    def refresh_live_inputs(self):
+        self.live_input.setText((self.live_source[0]+' · '+LIVE_SOURCES[self.live_source[1]])
+                                if self.live_source else 'Sin fuente asignada')
+        current = self.live_output.currentText()
+        with QSignalBlocker(self.live_output):
+            self.live_output.clear()
+            self.live_output.addItems(self.draft.outputs)
+            if current in self.draft.outputs:
+                self.live_output.setCurrentText(current)
+            elif self.live_source:
+                for name in reversed(self.draft.outputs):
+                    path = self.live_chain(self.live_source[0],name)
+                    if path and all(step['operation'] in LIVE_OPERATIONS for step in path):
+                        self.live_output.setCurrentText(name)
+                        break
+        self.show_live_path()
+
+    def live_chain(self,source,output):
+        steps = {step['id']:step for step in self.draft.steps}
+        chain = []
+        visited = set()
+        name = output
+        while name!=source and name in steps and name not in visited and steps[name]['inputs']:
+            visited.add(name)
+            chain.append(steps[name])
+            name = steps[name]['inputs'][0]
+        return list(reversed(chain)) if name==source else None
+
+    def show_live_path(self,*_):
+        source = self.live_source[0] if self.live_source else ''
+        output = self.live_output.currentText()
+        self.execute_live.setEnabled(bool(source and output))
+        if not source or not output:
+            self.live_path.setText('Asigná un SDR o un tono virtual en Entradas y marcá una salida para observar.')
+            return
+        chain = self.live_chain(source,output)
+        if chain is None:
+            self.live_path.setText(f'La salida «{output}» no recibe muestras de «{source}». Elegí otra entrada o salida.')
+            self.execute_live.setEnabled(False)
+            return
+        path = ' → '.join([f'{LIVE_SOURCES[self.live_source[1]]} ({source})',*(step['id'] for step in chain),'Monitor'])
+        unsupported = next((item for item in chain if item['operation'] not in LIVE_OPERATIONS),None)
+        if unsupported:
+            path += f'\n«{unsupported["id"]}» necesita un registro completo. Elegí una salida anterior o ejecutá el cálculo sobre un registro.'
+            self.execute_live.setEnabled(False)
+        self.live_path.setText(path)
 
     def _preflight(self):
         self.sync_stage()
@@ -564,7 +670,7 @@ class WorkflowBuilder(QDialog):
         definition = self.draft.definition()
         for label in definition.inputs:
             if label not in self.draft.bindings:
-                raise ValueError(f'Asigná un registro en Entradas del proyecto para {label}.')
+                raise ValueError(f'Asigná un registro en Entradas para {label}.')
         bindings = dict(self.draft.bindings)
         receipt = preflight_bound_workflow(self.project, definition, bindings)
         estimate = max(row['estimated_retained_and_decoded_bytes'] for row in receipt['steps'])
@@ -575,12 +681,19 @@ class WorkflowBuilder(QDialog):
 
     def validate(self):
         try:
+            if self.live_source:
+                plan = self.prepare_live_plan()
+                self.status.setText(f'Flujo en vivo preparado. Se observará «{plan.output}».')
+                return plan
             return self._preflight()
-        except (ValueError, MemoryError, KeyError, OSError) as exc:
+        except (ValueError, TypeError, MemoryError, KeyError, OSError) as exc:
             self.status.setText(str(exc))
         return None
 
     def run(self):
+        if self.live_source:
+            self.tabs.setCurrentWidget(self.live_page)
+            return
         if self.window._workers:
             self.status.setText('Ya hay un cálculo en curso.')
             return
@@ -594,37 +707,31 @@ class WorkflowBuilder(QDialog):
             self._load(WorkflowDefinition(dict(schema=1,title='SDR en vivo',inputs=['sdr'],outputs=['mezcla'],
                 steps=[dict(id='mezcla',operation='exp_convert',inputs=['sdr'],
                             parameters={'mode':'ddc','offset_hz':6000.,'up':1,'down':2})])))
-            self.status.setText('El tono virtual está a 6 kHz con Fs = 48 kHz. Pulsá Ejecutar con SDR para llevarlo a banda base.')
+            self.set_live_source('sdr','virtual',refresh=False)
+            self.tabs.setCurrentWidget(self.live_page)
+            self.refresh_live_inputs()
+            self.status.setText('Abrí el monitor y usá SDR virtual. El flujo traslada el tono de 6 kHz a banda base y reduce la tasa a 24 kHz.')
 
     def run_live(self):
         if self.window._workers:
             self.status.setText('Ya hay un cálculo en curso.')
             return
         try:
-            self.sync_stage()
-            if self.window.project is not self.project:
-                raise ValueError('El proyecto activo cambió. Volvé a abrir el constructor para ese proyecto.')
-            definition = self.draft.definition()
-            if not definition.inputs:
-                raise ValueError('Agregá una entrada externa y conectala a una etapa para recibir el SDR.')
-            unbound = [name for name in definition.inputs if name not in self.draft.bindings]
-            inputs = unbound+[name for name in definition.inputs if name not in unbound]
-            if len(inputs) == 1:
-                source = inputs[0]
-            else:
-                source,ok = QInputDialog.getItem(self,'Entrada del SDR','Entrada que recibe muestras en vivo',inputs,0,False)
-                if not ok:
-                    return
-            if len(definition.outputs) == 1:
-                output = definition.outputs[0]
-            else:
-                output,ok = QInputDialog.getItem(self,'Salida en vivo','Salida para el visor',list(definition.outputs),len(definition.outputs)-1,False)
-                if not ok:
-                    return
-            from .live_workflow import compile_live_workflow
-            plan = compile_live_workflow(self.project,definition,self.draft.bindings,source,output)
+            plan = self.prepare_live_plan()
         except (ValueError,TypeError,MemoryError,KeyError,OSError) as error:
             self.status.setText(str(error))
             return
         from .workflow_desktop import open_live_workflow
         open_live_workflow(self, plan)
+
+    def prepare_live_plan(self):
+        self.sync_stage()
+        if self.window.project is not self.project:
+            raise ValueError('El proyecto activo cambió. Volvé a abrir el constructor para ese proyecto.')
+        if self.live_source is None:
+            raise ValueError('Elegí una fuente SDR o un tono virtual en Entradas.')
+        definition = self.draft.definition()
+        self.refresh_live_inputs()
+        from .live_workflow import compile_live_workflow
+        return compile_live_workflow(self.project,definition,self.draft.bindings,
+                                     self.live_source[0],self.live_output.currentText())

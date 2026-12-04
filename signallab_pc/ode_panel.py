@@ -3,8 +3,8 @@
 import numpy as np
 from matplotlib.figure import Figure
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg, NavigationToolbar2QT
-from PySide6.QtWidgets import (QCheckBox, QComboBox, QFormLayout, QLabel, QLineEdit, QMenu,
-                               QPlainTextEdit, QPushButton, QToolButton, QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QCheckBox, QComboBox, QFormLayout, QHBoxLayout, QLabel, QLineEdit, QMenu,
+                               QPlainTextEdit, QPushButton, QSpinBox, QToolButton, QVBoxLayout, QWidget)
 
 from .active_stack import ActiveTabs
 from .jobs import checkpoint
@@ -86,13 +86,32 @@ class OdePanel(QWidget):
         self.reuse.setVisible(False)
         actions = ResultActionBar()
         actions.add_action(self.reuse,'reuse')
+        self.formula_cas = QPushButton('Fórmula al CAS')
+        self.formula_cas.setEnabled(False)
+        self.formula_cas.clicked.connect(self.send_formula)
+        actions.add_action(self.formula_cas,'cas')
         output_layout.addWidget(actions)
         self.tabs = ActiveTabs()
         output_layout.addWidget(self.tabs)
         self.report = ReportView()
         self.report.setReadOnly(True)
         self.report.setPlainText('Calculá la trayectoria desde el estado inicial.')
-        self.tabs.addTab(report_panel(self.report),'Informe')
+        formula_output = QWidget()
+        output_form = QVBoxLayout(formula_output)
+        selectors = QHBoxLayout()
+        self.formula_state = QComboBox()
+        self.formula_state.setProperty('sessionTransient',True)
+        self.formula_segment = QSpinBox()
+        self.formula_segment.setProperty('sessionTransient',True)
+        self.formula_segment.setAccessibleName('Tramo de la interpolación')
+        self.formula_segment.setPrefix('Tramo ')
+        selectors.addWidget(self.formula_state,1)
+        selectors.addWidget(self.formula_segment)
+        output_form.addLayout(selectors)
+        output_form.addWidget(report_panel(self.report),1)
+        self.tabs.addTab(formula_output,'Informe')
+        self.formula_state.currentIndexChanged.connect(self.show_formula)
+        self.formula_segment.valueChanged.connect(self.show_formula)
         self.plots = []
         for title in ('Estados en el tiempo','Plano de fase','Tamaño de paso'):
             page = QWidget()
@@ -184,7 +203,9 @@ class OdePanel(QWidget):
                     return
                 project.publish_prepared(prepared,before_commit=checkpoint)
                 self.set_reuse(project,receipt['signal_ids'])
-                self.report.setPlainText(execution.document['report'])
+                self.formula_key = receipt['result_id']
+                self.formula_diagnostic = execution.document['report']
+                self.set_formula_trajectory(execution.trajectory)
                 self.draw(execution.trajectory)
                 self.state.accept(draft)
                 self.workspace.show_results()
@@ -192,6 +213,43 @@ class OdePanel(QWidget):
             self.window._run_operation('Integrando ecuaciones…',work,accept)
         except Exception as error:
             show_input_error(self,'Revisá las ecuaciones y su intervalo',error)
+
+    def set_formula_trajectory(self,trajectory):
+        times,states = trajectory.time,trajectory.states
+        self.formula_times,self.formula_states = (times,states) if times[-1]>=times[0] else (times[::-1],states[::-1])
+        self.formula_state.blockSignals(True)
+        self.formula_state.clear()
+        self.formula_state.addItems([f'Estado y{i+1}(t)' for i in range(states.shape[1])])
+        self.formula_state.blockSignals(False)
+        self.formula_segment.blockSignals(True)
+        self.formula_segment.setRange(1,max(1,len(times)-1))
+        self.formula_segment.setValue(1)
+        self.formula_segment.setVisible(len(times)>13)
+        self.formula_segment.blockSignals(False)
+        self.show_formula()
+
+    def show_formula(self,*_):
+        if not hasattr(self,'formula_times'):
+            return
+        from .sampled_formulas import linear_record
+        from .result_summary import Formula,Section,Summary
+        index = self.formula_state.currentIndex()
+        segment = self.formula_segment.value()-1 if len(self.formula_times)>13 else None
+        self.formula_source = linear_record(self.formula_times,self.formula_states[:,index],variable='t',only_segment=segment)
+        label = f'y{index+1}(t)'
+        text = label+' = '+self.formula_source
+        scope = 'Interpolación lineal de los estados calculados. La fórmula vale en los intervalos indicados.'
+        self.report.set_readable(Summary('Integración numérica de EDO',[
+            Section('Estado calculado',paragraphs=[scope],formulas=[Formula(text,text,numeric=True)]),
+            Section('Diagnóstico',paragraphs=self.formula_diagnostic.split('\n\n'))]))
+        self.formula_cas.setEnabled(True)
+
+    def send_formula(self):
+        from .cas_transfer import send_to_cas
+        send_to_cas(self.window,self.formula_key,value={'result':{
+            'result':self.formula_source,'output_variable':'t','evaluated':True,'display_numeric':True,
+            'calculation_status':'approximate','scope':'Interpolación de la trayectoria numérica en el intervalo mostrado.'}},
+            label=self.formula_state.currentText())
 
     def set_reuse(self,project,keys):
         from .workspaces import ROUTES

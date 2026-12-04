@@ -6,6 +6,7 @@ from .resources import ensure_working_set
 # Keep expanded source within the CAS parser limits. Large results use the same
 # formula with the complete coefficient vector available in the result table.
 MAX_EXPANDED_LAGS = 256
+MAX_ALGEBRA_SOURCE = 12000
 
 
 def literal(value):
@@ -80,6 +81,88 @@ def dtft_formula(values, first):
     return _definition(values,basis,f'Sum(v[m]*exp(-i*w*({first}+m)),(m,0,{len(values)-1}))','w',
                        'DTFT del registro extendido con ceros. La expresión es periódica en ω con período 2π.',
                        [('Primer índice n₀',str(first)),('Muestras v[m]',str(len(values)))])
+
+
+def ctft_formula(signal, impulses):
+    count = len(signal.values)
+    dt, start = literal(signal.step), literal(signal.origin)
+    display = f'{dt}*Sum(x_r[m]*exp(-i*w*(({start})+m*{dt})),(m,0,{count-1}))'
+    scope = ('xᵣ[m] es la parte regular de la entrada en el instante t₀ + m·Δt. '
+             'Se usa la cuadratura rectangular del registro.')
+    parameters = [('Primer instante t₀',start+' s'), ('Paso Δt',dt+' s'), ('Muestras de entrada',str(count))]
+    if impulses:
+        display += f'+Sum(a[j]*exp(-i*w*t[j]),(j,0,{len(impulses)-1}))'
+        scope += ' a[j] y t[j] son el peso y el instante de cada impulso Dirac de la entrada.'
+        parameters.append(('Impulsos de entrada',str(len(impulses))))
+    source = None
+    terms = count+len(impulses)
+    if terms <= MAX_EXPANDED_LAGS:
+        def basis(time):
+            return f'exp(-i*w*({literal(time)}))' if time else '1'
+        axis = signal.axis
+        regular, n_regular = _weighted_sum(signal.values,lambda index:basis(axis[index]))
+        positions, weights = zip(*impulses) if impulses else ((),())
+        singular, n_singular = _weighted_sum(weights,lambda index:basis(positions[index]))
+        source = f'({dt})*({regular})' if n_regular else '0'
+        if n_singular:
+            source = f'{source}+({singular})' if n_regular else singular
+        terms = n_regular+n_singular
+    if source is not None and len(source)>MAX_ALGEBRA_SOURCE:
+        source = None
+    return dict(source=source,display=display,lhs='X(w)',scope=scope,variable='w',
+                parameters=parameters,terms=terms,first_coefficients=[],
+                compact_note='Las muestras y los impulsos se consultan en la señal de entrada.')
+
+
+def energy_density_formula(spectrum):
+    model = stored(spectrum)
+    original = (model.get('source') if model else None) or spectrum.expression
+    options = dict(lhs='E(w)',variable='w',display='abs(X(w))**2',parameters=[],
+                   first_coefficients=[],terms=1)
+    if original and original != 'lista ingresada':
+        from .expression_dialects import to_symbolic
+        expression = f'abs(({to_symbolic(original)}))**2'
+        if len(expression) <= MAX_ALGEBRA_SOURCE:
+            options.update(source=expression,scope='Densidad de energía del espectro de entrada, en su dominio de validez.',
+                           frequency_condition=spectrum.metadata.get('source_frequency_condition','True'))
+            return options
+    return dict(options,source=None,scope='X(ω) es el espectro complejo de entrada. E(ω) se obtiene en las mismas frecuencias.',
+                compact_note='La tabla Valores contiene la densidad calculada para las frecuencias de la entrada.')
+
+
+def periodogram_formula(samples, weights, *, rate, power_divisor, segment, hop, blocks, remove_mean):
+    """The same averaged windowed DTFT squared as the FFT estimator at its bins."""
+    rate_text = literal(rate)
+    span = segment-1
+    transform = f'Sum(b[j,m]*exp(-2*pi*i*f*m/({rate_text})),(m,0,{span}))'
+    display = f'Sum(abs({transform})**2,(j,0,{blocks-1}))/({blocks}*({power_divisor}))'
+    scope = ('b[j,m] es la muestra m del bloque j multiplicada por la ventana. '
+             f'Cada bloque empieza {hop} muestras después del anterior. f se mide en Hz.')
+    if remove_mean:
+        scope += ' La media de cada bloque se resta antes de aplicar la ventana.'
+    source = None
+    if blocks*segment <= MAX_EXPANDED_LAGS:
+        import numpy as np
+
+        parts = []
+        with np.errstate(over='ignore',invalid='ignore'):
+            for block in range(blocks):
+                values = samples[block*hop:block*hop+segment]
+                if remove_mean:
+                    values = values-np.mean(values)
+                data = values*weights
+                if not np.isfinite(data).all():
+                    break
+                expression,_ = _weighted_sum(data,lambda m:f'exp(-2*pi*i*f*{m}/({rate_text}))' if m else '1')
+                parts.append(f'abs({expression})**2')
+        if len(parts)==blocks:
+            expression = f"({'+'.join(parts)})/({blocks}*({power_divisor}))"
+            if len(expression)<=MAX_ALGEBRA_SOURCE:
+                source = expression
+    return dict(source=source,display=display,lhs='P(f)',variable='f',scope=scope,terms=blocks*segment,
+                compact_note='El espectro se calculó en los bins mostrados. Los bloques se forman a partir de la señal de entrada.',
+                parameters=[('Bloques',str(blocks)),('Muestras por bloque',str(segment)),
+                            ('Divisor de potencia por bloque',power_divisor)],first_coefficients=[])
 
 
 def synthesis_formula(values, first, *, period=None):
@@ -172,12 +255,15 @@ def stored(signal):
     if signal.domain=='discrete' and signal.step==1:
         if operation in ('correlation','linear_cross_correlation'):
             return sequence_formula(signal,circular=bool(signal.metadata.get('circular')),correlation=True)
-        if operation in ('linear_convolution','circular_convolution','sum','signal_product'):
-            return sequence_formula(signal,circular=operation=='circular_convolution')
+        if operation in ('linear_convolution','circular_convolution','block_convolution','sum','signal_product',
+                         'hilbert_fft','resample_rational'):
+            return sequence_formula(signal,circular=operation in ('circular_convolution','hilbert_fft'),
+                                    name=signal.metadata.get('hilbert_symbol','y') if operation=='hilbert_fft' else 'y')
         if operation in ('windowed_impulse','fir_window'):
             return sequence_formula(signal,name='h' if operation=='windowed_impulse' else 'w')
-    if operation in ('DTFT','continuous_series_synthesis','discrete_series_synthesis','reconstruction_study',
-                     'continuous_convolution','continuous_correlation','periodic_continuous_correlation','sum','signal_product'):
+    if operation in ('DTFT','CTFT_rectangle','energy_density','spectral_density','continuous_series_synthesis',
+                     'discrete_series_synthesis','reconstruction_study','continuous_convolution','continuous_correlation',
+                     'periodic_continuous_correlation','sum','signal_product','hilbert_fft'):
         model = signal.metadata.get('calculated_formula')
         if model is not None and model.get('shape') not in (None,[signal.origin,signal.step,len(signal.values)]):
             return None
@@ -208,7 +294,9 @@ def sections(signal, title='Fórmula del resultado'):
     if not expanded and source is not None:
         notes.append('Usá la fórmula del resultado para copiar la expresión con todos los coeficientes o enviarla al CAS.')
     elif source is None:
-        if model['first_coefficients']:
+        if model.get('compact_note'):
+            notes.append(model['compact_note'])
+        elif model['first_coefficients']:
             notes.append('El vector completo está en Valores. Se muestra la suma compacta para evitar expandir todos los términos.')
         else:
             notes.append('La expresión compacta usa los modelos de las entradas. La tabla Valores contiene la evaluación en la rejilla.')
@@ -226,5 +314,7 @@ def publish(window, signal, *, parent, operation):
     source=model['source']
     result={'result':source,'output_variable':model['variable'],'evaluated':True,'scope':model['scope'],
             'calculation_status':'approximate','display_numeric':True,'display_result':source}
-    if model['variable']=='w':result['frequency_units']='rad/muestra'
+    if model['variable']=='w':result['frequency_units']=signal.units
+    if model.get('frequency_condition') not in (None,'True'):
+        result['frequency_condition']=model['frequency_condition']
     return window.publish({'result':result},title='Fórmula · '+signal.name,operation=operation,parents=[parent])

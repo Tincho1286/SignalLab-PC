@@ -52,18 +52,86 @@ class NativeSoapyTests(TestCase):
         self.device=self.host.device
         self.config=asdict(SdrConfiguration(433e6,2e6,bandwidth_hz=1e6,gain_db=6.,antenna='A',buffer_samples=3))
 
+    def test_detected_and_network_addresses_use_the_native_kwargs_overload(self):
+        self.host.close()
+        class Kwargs(dict):
+            pass
+        opened=[]
+        discovered=[]
+        class TypedDevice(Device):
+            def __init__(self,address):
+                if not isinstance(address,Kwargs):
+                    raise RuntimeError('SoapySDR::Device::make() no match')
+                opened.append(dict(address))
+                super().__init__(address)
+            @staticmethod
+            def enumerate(address):
+                discovered.append(dict(address))
+                return []
+        self.api.KwargsFromString=lambda _:Kwargs()
+        self.api.Device=TypedDevice
+        self.host.dispatch('soapy_discover',{'driver':'rtlsdr'},b'')
+        self.assertEqual(discovered,[{'driver':'rtlsdr'}])
+        for address in ({'driver':'rtlsdr','serial':'00000001'},
+                        {'driver':'plutosdr','uri':'usb:1.16.5'},
+                        {'driver':'plutosdr','uri':'ip:192.168.2.1'}):
+            self.host.dispatch('soapy_open',{'address':address},b'')
+            self.assertEqual(opened[-1],address)
+            self.host.close()
+
+    def test_signed_iq_selection_converts_to_complex_and_rejects_unsupported_format(self):
+        self.host.close()
+        class IntegerDevice(Device):
+            def getStreamFormats(self,*_):return ['CF32','CS16','CS32']
+            def getNativeStreamFormat(self,*_):return 'CS16',2048.
+            def setupStream(self,direction,fmt,channels):
+                self.format=fmt
+                return super().setupStream(direction,fmt,channels)
+            def readStream(self,stream,buffers,count,timeoutUs):
+                codes = [-2048,1024] if self.format=='CS16' else [-2**31,2**30]
+                buffers[0][:2] = codes
+                return SimpleNamespace(ret=1,flags=0,timeNs=None)
+        self.api.Device=IntegerDevice
+        for encoding in ('CS16','CS32','CS8'):
+            with self.subTest(format=encoding):
+                self.host.dispatch('soapy_open',{'address':{'driver':'fixture','signallab_rx_format':encoding}},b'')
+                if encoding=='CS8':
+                    with self.assertRaisesRegex(DriverError,'no admite CS8'):
+                        self.host.method('setupStream',[1,'CF32',[0]])
+                else:
+                    self.host.method('setupStream',[1,'CF32',[0]])
+                    self.host.method('activateStream',['rx'])
+                    self.assertEqual(self.host.dispatch('soapy_rx_encoding',{},b''),(encoding,b''))
+                    result,payload=self.host.read(2,100_000)
+                    self.assertEqual(result['ret'],1)
+                    np.testing.assert_array_equal(np.frombuffer(payload,dtype='<c8'),[-1+.5j])
+                self.host.close()
+
+    def test_open_reports_module_and_address_failures_separately(self):
+        self.host.close()
+        for driver,message,expected in (
+            ('rtlsdr','SoapySDR::Device::make() no match','módulo «rtlsdr»'),
+            ('plutosdr','no device context found','ip:192.168.2.1'),
+        ):
+            with (self.subTest(driver=driver),
+                  patch.object(self.api,'Device',side_effect=RuntimeError(message)),
+                  self.assertRaisesRegex(DriverError,expected)):
+                self.host.dispatch('soapy_open',{'address':{'driver':driver,'uri':'ip:192.168.2.1'}},b'')
+        with self.assertRaisesRegex(ValueError,'Formato I/Q'):
+            self.host.dispatch('soapy_open',{'address':{'driver':'fixture','signallab_rx_format':'other'}},b'')
+
     def tearDown(self):
         self.host.close()
 
     def test_installer_probe_verifies_loaded_modules_and_tezuka_bindings(self):
         api=self.api
-        modules={'rtl.dll':{'rtlsdr':''},'hackrf.dll':{'hackrf':''},'pluto.dll':{'plutosdr':''}}
+        modules={'rtl.dll':{'rtlsdr':''},'hackrf.dll':{'hackrf':''},'pluto.dll':{'plutosdr':''},'remote.dll':{'remote':''}}
         api.listModules=lambda: list(modules)
         api.loadModule=lambda path:''
         api.getLoaderResult=modules.__getitem__
         with patch('signallab_pc.assets.native_pluto._libraries') as iio:
             probe,binary=self.host.dispatch('soapy_runtime_probe',{},b'')
-            self.assertEqual(probe['drivers'],['hackrf','plutosdr','rtlsdr'])
+            self.assertEqual(probe['drivers'],['hackrf','plutosdr','remote','rtlsdr'])
             self.assertTrue(probe['pluto_iio_rx'])
             self.assertEqual((probe['buffer_bytes'],binary),(32768,b''))
             iio.assert_called_once()

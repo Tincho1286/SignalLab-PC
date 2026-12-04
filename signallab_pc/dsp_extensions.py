@@ -24,8 +24,23 @@ def analytic_signal(source):
     checkpoint(.8)
     metadata=dict(source.metadata,operation='hilbert_fft',extension='periodic',input_length=int(source.values.size))
     outputs=[]
-    for values,name in [(analytic,'Señal analítica x + jH{x}'),(analytic.imag,'Transformada de Hilbert'),(abs(analytic),'Envolvente |x + jH{x}|')]:
-        outputs.append(Signal(values,source.origin,source.step,source.units,name,source.domain,metadata=metadata.copy()))
+    for values,name,symbol in [(analytic,'Señal analítica x + jH{x}','z'),
+                               (analytic.imag,'Transformada de Hilbert','h'),(abs(analytic),'Envolvente |x + jH{x}|','a')]:
+        output = Signal(values,source.origin,source.step,source.units,name,source.domain,
+                        metadata=dict(metadata,hilbert_symbol=symbol))
+        if source.domain=='continuous':
+            from .sampled_formulas import linear_record
+            from hashlib import sha256
+            count = len(output.values)
+            expression = linear_record(output.axis,output.values,variable='t') if count<=24 else None
+            output.metadata['calculated_formula'] = dict(
+                source=expression,display=expression or '(1-u)*v[k]+u*v[k+1]',lhs=f'{symbol}(t)',variable='t',
+                scope='Interpolación del resultado en la rejilla temporal. v[k] es la muestra guardada en el instante tₖ.',
+                compact_note='En cada tramo, u = (t − tₖ)/Δt, con 0 ≤ u ≤ 1. Los valores v están en la tabla Valores.',
+                parameters=[('Paso temporal Δt',repr(output.step)),('Primer instante',repr(output.origin))],
+                terms=0 if expression else count,first_coefficients=[],shape=[output.origin,output.step,count],
+                fingerprint=sha256(memoryview(output.values).cast('B')).hexdigest())
+        outputs.append(output)
     return outputs
 
 

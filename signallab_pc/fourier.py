@@ -132,6 +132,8 @@ def ctft_on_grid(x, omega, step):
         {"operation": "CTFT_rectangle", "input_start": x.origin, "input_step": x.step,
          "input_dirac_terms": [[t,[float(w.real),float(w.imag)]] for t,w in impulses],
          "convention": "dt*sum regular(tk) exp(-j*w*tk) plus exact Fourier terms of Dirac impulses, when present; finite regular window quadrature"})
+    from .finite_formula import ctft_formula
+    result.metadata['calculated_formula'] = ctft_formula(x,impulses)
     from .quality_steps import numeric_fourier
     result.metadata['derivation']=numeric_fourier(x,result)
     result.metadata['derivation_operation']=result.metadata['operation']
@@ -270,13 +272,18 @@ def spectral_density(x, rate, *, method="welch", segment=256, overlap=128,
     checkpoint(1)
     # Work from Fs directly. Its reciprocal can overflow even with resolvable bins.
     origin = -(segment // 2) / segment * rate
+    from .finite_formula import literal, periodogram_formula
+    divisor = str(segment) if method=='legacy' else f'{literal(rate)}*{literal(energy)}'
+    formula = periodogram_formula(x.values,weights,rate=rate,power_divisor=divisor,segment=segment,hop=hop,
+                                  blocks=blocks,remove_mean=remove_mean)
     return Signal(np.fft.fftshift(power), origin, step, "Hz", f"PSD_{method}_{x.name}", "frequency", "",
                   {"operation": "spectral_density", "estimator": method, "density_units": "amplitude²/Hz" if method != "legacy" else "amplitude²",
                    "sample_rate_hz": rate, "window": window, "segment": segment, "overlap": overlap,
                    "real_input": not bool(np.any(x.values.imag)),
                    "segments_used": int(blocks), "unused_tail": int(x.values.size-((blocks-1)*hop+segment)),
                    "remove_segment_mean": bool(remove_mean), "sidedness": "two-sided, FFT-shifted",
-                   "convention": "Symmetric window; mean of |FFT(window*x)|²/(Fs*sum(window²)); legacy uses /N"})
+                   "convention": "Symmetric window; mean of |FFT(window*x)|²/(Fs*sum(window²)); legacy uses /N",
+                   "calculated_formula":formula})
 
 
 def energy_density(spectrum):
@@ -291,8 +298,10 @@ def energy_density(spectrum):
     if spectrum.data_kind=='frequency_response':
         raise ValueError('H describe la respuesta de un filtro. Para obtener densidad de energía, cargá una señal o su espectro X.')
     values = _finite_output(abs(spectrum.values)**2, "La densidad de energía")
+    from .finite_formula import energy_density_formula
     return Signal(values, spectrum.origin, spectrum.step, spectrum.units, "Densidad_energía", "frequency", "",
-                  {"operation": "energy_density", "discrete_spectrum": bool(spectrum.metadata.get("discrete_spectrum")) or spectrum.metadata.get("operation") in {"DFT","stft"}, "convention": "|X|²; integral dω/(2π) over shown band is partial energy"})
+                  {"operation": "energy_density", "discrete_spectrum": bool(spectrum.metadata.get("discrete_spectrum")) or spectrum.metadata.get("operation") in {"DFT","stft"}, "convention": "|X|²; integral dω/(2π) over shown band is partial energy",
+                   "calculated_formula":energy_density_formula(spectrum)})
 
 
 def is_complete_dft(spectrum):

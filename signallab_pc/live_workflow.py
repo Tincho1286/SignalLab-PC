@@ -11,6 +11,9 @@ from .filters import Transfer
 from .multirate_stream import MAX_BLOCK, MAX_OUTPUT, MAX_PRODUCTS
 
 
+LIVE_OPERATIONS = frozenset(('exp_filter','apply_fir','exp_convert'))
+
+
 @dataclass(frozen=True, slots=True)
 class LiveWorkflow:
     stages: tuple
@@ -73,7 +76,7 @@ def compile_live_workflow(project, definition, bindings, source, output):
         if label in definition.inputs:
             raise ValueError(f'La salida elegida requiere el flujo de muestras de {label}. Seleccionala como entrada SDR.')
         step = steps[label]
-        if step.operation not in ('exp_filter','apply_fir','exp_convert'):
+        if step.operation not in LIVE_OPERATIONS:
             raise ValueError(f'La etapa {label} requiere un registro completo. Para RX en vivo usá filtrado causal o conversión de frecuencia y tasa.')
         previous = step.sources[0]
         visit(previous)

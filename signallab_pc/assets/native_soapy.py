@@ -20,6 +20,7 @@ QUERIES=(*RANGE_LISTS,'getGainRange','listSampleRates','listBandwidths','listAnt
          'hasGainMode','getSampleRate','getFrequency','getBandwidth','getGainMode','getGain','getAntenna')
 SETTERS=('setSampleRate','setFrequency','setBandwidth','setGainMode','setGain','setAntenna')
 MAX_SAMPLES=262144
+IQ_INTEGER_BITS = {'CS8': 8, 'CS16': 16, 'CS32': 32}
 
 _TX_FIELDS={'center_hz','sample_rate_hz','bandwidth_hz','gain_db','agc','antenna','channel','format','buffer_samples'}
 _TX_SETTINGS={'setSampleRate':'sample_rate_hz','setFrequency':'center_hz','setBandwidth':'bandwidth_hz',
@@ -62,7 +63,7 @@ def load_api():
 
 def runtime_probe(api):
     """Load the drivers without scanning, opening or transmitting on hardware."""
-    expected = {'plutosdr', 'rtlsdr', 'hackrf'}
+    expected = {'plutosdr', 'rtlsdr', 'hackrf', 'remote'}
     loaded = set()
     for path in api.listModules():
         error = api.loadModule(path)
@@ -71,6 +72,12 @@ def runtime_probe(api):
         loaded.update(name for name,error in dict(api.getLoaderResult(path)).items() if not error)
     if not expected <= loaded:
         raise DriverError('missing_driver','Controladores SDR faltantes: '+', '.join(sorted(expected-loaded)))
+    if hasattr(api, 'KwargsFromString'):
+        # Exercise the same overload as opening a physical device, without
+        # reserving hardware or relying on discovery.
+        device = api.Device(device_arguments(api, {'driver':'null'}))
+        if device.getDriverKey() != 'null':
+            raise DriverError('incompatible_driver','SoapySDR no respetó la clave del controlador al abrir el dispositivo.')
     import numpy
     if __package__:
         from .native_pluto import _libraries
@@ -94,6 +101,16 @@ def _address(value):
     return value
 
 
+def device_arguments(api, address):
+    """Select the native Kwargs overload on SWIG builds of SoapySDR."""
+    if not hasattr(api, 'KwargsFromString'):
+        return address
+    native = api.KwargsFromString('')
+    for key, value in address.items():
+        native[key] = value
+    return native
+
+
 class NativeSoapy:
     def __init__(self,api=None):
         self._api=api
@@ -106,6 +123,10 @@ class NativeSoapy:
         self.direction=None
         self.tx=None
         self._packed_pluto=None
+        self.requested_rx_format = None
+        self.rx_encoding = None
+        self.rx_scale = None
+        self.rx_codes = None
 
     @property
     def api(self):
@@ -124,7 +145,7 @@ class NativeSoapy:
             return runtime_probe(self.api),b''
         if operation=='soapy_discover' and args.keys()=={'driver'}:
             driver=args['driver'];validate_driver(driver)
-            found=self.api.Device.enumerate({} if driver is None else {'driver':driver})
+            found=self.api.Device.enumerate(device_arguments(self.api, {} if driver is None else {'driver':driver}))
             devices=[]
             for item in found:
                 if len(devices)>=4096:raise DriverError('resources','La búsqueda SDR excedió 4096 dispositivos.')
@@ -133,20 +154,38 @@ class NativeSoapy:
         if operation=='soapy_open' and args.keys()=={'address'}:
             if self.poisoned:raise DriverError('disconnected','El cierre anterior del flujo falló; reiniciá el proceso de controladores.')
             if self.device is not None:raise DriverError('busy','Ya existe un equipo SDR abierto.')
-            address=_address(args['address'])
-            if address.get('tezuka_format')=='CS8' and address.get('driver') in ('plutosdr','tezuka'):
+            address=dict(_address(args['address']))
+            self.requested_rx_format = address.pop('signallab_rx_format',None)
+            if self.requested_rx_format is not None and self.requested_rx_format not in IQ_INTEGER_BITS:
+                raise ValueError('Formato I/Q de recepción inválido.')
+            packed = address.get('tezuka_format')=='CS8'
+            if (packed or self.requested_rx_format=='CS8') and address.get('driver') in ('plutosdr','tezuka') and address.get('uri','').startswith(('usb:','ip:')):
                 if __package__:
                     from .native_pluto import PackedPlutoRx
                 else:
                     from native_pluto import PackedPlutoRx
-                self.device=self._packed_pluto=PackedPlutoRx(address.get('uri',''),self.api)
-            else:
-                self.device=self.api.Device(address)
+                try:
+                    self.device=self._packed_pluto=PackedPlutoRx(address['uri'],self.api)
+                except DriverError as error:
+                    if packed or error.code!='unsupported_firmware':
+                        raise
+            if self.device is None:
+                try:
+                    self.device=self.api.Device(device_arguments(self.api,address))
+                except RuntimeError as error:
+                    if 'no match' in str(error):
+                        driver = address.get('driver','seleccionado')
+                        raise DriverError('missing_driver',f'El entorno SDR no tiene el módulo «{driver}» para este dispositivo.') from error
+                    if address.get('driver')=='plutosdr' and 'no device context' in str(error):
+                        raise DriverError('connection',f'libiio no pudo abrir el Pluto en {address.get("uri","la dirección seleccionada")}. Revisá la conexión y cerrá otros programas que lo usen.') from error
+                    raise
             return None,b''
         if operation=='soapy_close' and not args:
             self.close()
             return None,b''
         if self.device is None:raise DriverError('disconnected','El dispositivo SDR está cerrado.')
+        if operation=='soapy_rx_encoding' and not args and self.active and self.direction=='rx':
+            return self.rx_encoding,b''
         if operation=='soapy_tx_arm' and args.keys()=={'configuration','samples','maximum_seconds','confirmed'}:
             self.arm_tx(args)
             return None,b''
@@ -258,6 +297,23 @@ class NativeSoapy:
                 token='rx'
             else:
                 raise DriverError('query_denied','Finalizá el modo activo antes de abrir otro flujo.')
+            if token=='rx':
+                if self._packed_pluto is not None:
+                    self.rx_encoding = 'CS8 por libiio (Tezuka)'
+                elif self.requested_rx_format is not None:
+                    fmt = self.requested_rx_format
+                    supported = tuple(device.getStreamFormats(direction,channels[0]))
+                    if fmt not in supported:
+                        options = ', '.join(supported) or 'ninguno'
+                        raise DriverError('configuration',f'El controlador no admite {fmt} en este canal. Formatos disponibles: {options}. Elegí Automático u otro formato admitido.')
+                    native, full_scale = device.getNativeStreamFormat(direction,channels[0])
+                    scale = float(full_scale) if native==fmt else float(1 << (IQ_INTEGER_BITS[fmt]-1))
+                    if not math.isfinite(scale) or scale<=0:
+                        raise DriverError('configuration','El controlador devolvió una escala I/Q inválida.')
+                    self.rx_scale = scale
+                    self.rx_encoding = fmt
+                else:
+                    self.rx_encoding = 'CF32 (automático)'
             self.stream=device.setupStream(direction,fmt,channels)
             self.direction=token
             return token
@@ -292,12 +348,19 @@ class NativeSoapy:
         import numpy as np
         if self.buffer is None or len(self.buffer)!=samples:
             self.buffer=np.empty(samples,dtype=np.complex64)
+            if self.rx_scale is not None:
+                self.rx_codes = np.empty((samples,2),dtype=f'int{IQ_INTEGER_BITS[self.requested_rx_format]}')
         self.buffer.fill(complex(float('nan'),float('nan')))
-        result=self.device.readStream(self.stream,[self.buffer],samples,timeoutUs=timeout_us)
+        target = self.buffer if self.rx_codes is None else self.rx_codes.reshape(-1)
+        result=self.device.readStream(self.stream,[target],samples,timeoutUs=timeout_us)
         if isinstance(result.ret,(bool,np.bool_)):
             raise DriverError('response','Conteo RX no entero.')
         count=index(result.ret)
         if count>samples:raise DriverError('response','El controlador informó más muestras que las solicitadas.')
+        if count>0 and self.rx_codes is not None:
+            scale = 1/self.rx_scale
+            np.multiply(self.rx_codes[:count,0],scale,out=self.buffer.real[:count])
+            np.multiply(self.rx_codes[:count,1],scale,out=self.buffer.imag[:count])
         if count>0 and not np.isfinite(self.buffer[:count]).all():
             raise DriverError('response','El controlador no entregó todas las muestras finitas declaradas.')
         payload=self.buffer[:count].astype('<c8',copy=False).tobytes() if count>0 else b''
@@ -337,6 +400,7 @@ class NativeSoapy:
         device,stream=self.device,self.stream
         active=self.activation_attempted
         self.stream=self.buffer=self.direction=None
+        self.rx_encoding=self.rx_scale=self.rx_codes=None
         self.active=False
         self.activation_attempted=False
         if stream is not None:

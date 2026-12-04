@@ -267,6 +267,7 @@ class AcquisitionResult:
     records: tuple
     reference: dict | None
     source_reference: dict | None = None
+    input_encoding: str | None = None
 
 
 def _run_receiver(device, request, options, queue, stop, ctx, outcome, memory_limit):
@@ -284,6 +285,7 @@ def _run_receiver(device, request, options, queue, stop, ctx, outcome, memory_li
         if memory_limit is not None and target > memory_limit:
             raise ResourceLimitError('La adquisición supera 4.194.304 muestras. Elegí grabación en SigMF.')
         device.start_rx(execution=ctx)
+        outcome['input_encoding'] = getattr(device,'input_encoding',None)
         first_sample_deadline = (None if options.first_sample_timeout_s is None
                                  else monotonic()+options.first_sample_timeout_s)
         while not stop.is_set():
@@ -448,4 +450,5 @@ def acquire(device, request, options: AcquisitionOptions, *, path=None, encoding
     source=getattr(device,'source',None)
     source_reference=source.reference() if isinstance(source,SigmfRecording) else None
     return AcquisitionResult(outcome['configuration'], outcome['telemetry'], tracker.progress, queue.progress,
-                             finish, target, outcome['elapsed_s'], box.replaced, tuple(records), reference,source_reference)
+                             finish, target, outcome['elapsed_s'], box.replaced, tuple(records), reference,source_reference,
+                             outcome.get('input_encoding'))

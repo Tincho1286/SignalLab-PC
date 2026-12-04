@@ -20,6 +20,9 @@ class OperationGuide:
     fields: dict
     field_labels: dict
     diagram: str
+    reading: str = ''
+    limits: str = ''
+    example: str = ''
 
     def field_rows(self):
         return [(self.field_labels[key],text) for key,text in self.fields.items() if key in self.field_labels]
@@ -46,7 +49,8 @@ def operation_guides():
                 raise ValueError(f'Una referencia no tiene una dirección HTTPS válida en {path.name}.')
             guide_list.append(OperationGuide(key, row['title'], row['summary'], row.get('when', {}),
                                              blocks, references, row.get('fields', {}),
-                                             row.get('field_labels', {}), row.get('diagram', '')))
+                                             row.get('field_labels', {}), row.get('diagram', ''),
+                                             row.get('reading',''),row.get('limits',''),row.get('example','')))
     return {key: tuple(values) for key, values in catalog.items()}
 
 

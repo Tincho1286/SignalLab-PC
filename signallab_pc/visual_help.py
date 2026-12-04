@@ -23,7 +23,10 @@ FLOWS={
 
 def flow_image(route,purpose):
     title,kind,task,_=route
-    texts=GUIDES[kind,task]['flow']
+    return _draw_flow(GUIDES[kind,task]['flow'])
+
+
+def _draw_flow(texts):
     image=QImage(960,230,QImage.Format.Format_ARGB32);image.fill(QColor(C['report']));p=QPainter(image);p.setRenderHint(QPainter.RenderHint.Antialiasing);p.setFont(QFont('Segoe UI',14))
     for i,text in enumerate(texts):
         x=15+i*320;p.setPen(QPen(QColor(C['muted']),1));p.setBrush(QColor(C['panel']));p.drawRoundedRect(QRectF(x,30,285,170),8,8)
@@ -33,6 +36,11 @@ def flow_image(route,purpose):
     p.end();return image
 
 def _diagrams_for(section):
+    from .workflow_examples import HELP_ARTICLE
+    if section.get('article_id') == HELP_ARTICLE:
+        return [('Fuente, etapas y salida',
+                 _draw_flow(('Entrada\nRegistro · SDR USB · SDR por red','Etapas\nFiltrar · mezclar · cambiar Fs','Salida\nResultado guardado o visor en vivo')),
+                 'Asigná la fuente en Entradas. El visor del modo en vivo muestra la última etapa que seleccionaste como salida. Una entrada auxiliar puede aportar un filtro guardado.')]
     if section.get('illustration'):
         from .function_reference import reference_diagram
         caption=section.get('illustration_caption')

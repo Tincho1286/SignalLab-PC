@@ -13,6 +13,7 @@ from signallab_pc.execution import ExecutionContext
 from signallab_pc.experimental_generation import GeneratorPlan,generate_signal
 from signallab_pc.sdr_device import SdrConfiguration,SdrError
 from signallab_pc.sdr_isolation import IsolatedSoapySdr,RemoteBinding,_Device,discover_isolated_soapy
+from signallab_pc.sdr_soapy import discover_soapy, remote_network_descriptor
 from test_native_soapy import fake_api
 
 
@@ -48,6 +49,40 @@ class LocalClient:
 
 
 class IsolatedContractTests(TestCase):
+    def test_invalid_format_receipt_releases_the_activated_stream(self):
+        client = LocalClient()
+        with patch('signallab_pc.sdr_isolation.DriverClient',return_value=client):
+            (descriptor,) = discover_soapy(binding=RemoteBinding(client))
+            device = IsolatedSoapySdr(descriptor)
+            self.addCleanup(device.close)
+            device.open()
+            device.configure(SdrConfiguration(433e6,2e6,buffer_samples=4))
+            client.faults['soapy_rx_encoding'] = (None,b'')
+            with self.assertRaisesRegex(SdrError,'codificación I/Q inválida'):
+                device.start_rx()
+            self.assertEqual(device.telemetry.state,'idle')
+            self.assertIsNone(client.host.soapy.stream)
+
+    def test_remote_profiles_keep_host_port_and_optional_server_driver(self):
+        endpoint = remote_network_descriptor('lab-sdr.local',55132,'hackrf')
+        address = dict(endpoint.address)
+        self.assertEqual((address['driver'],address['remote'],address['remote:driver']),
+                         ('remote','lab-sdr.local:55132','hackrf'))
+        self.assertNotIn('remote:driver',dict(remote_network_descriptor('192.168.1.12',55132).address))
+        for host,port,driver in (('http://lab',55132,None),('lab',0,None),
+                                 ('lab',65536,None),('lab',55132,'bad,driver')):
+            with self.subTest(host=host,port=port,driver=driver),self.assertRaises(ValueError):
+                remote_network_descriptor(host,port,driver)
+
+    def test_filtered_discovery_retains_the_driver_when_a_module_omits_it(self):
+        device = SimpleNamespace(enumerate=lambda settings:[{'serial':'00000001'}])
+        binding = SimpleNamespace(Device=device,getLibVersion=lambda:'fixture')
+        (explicit,) = discover_soapy('rtlsdr',binding=binding)
+        (unknown,) = discover_soapy(binding=binding)
+        self.assertEqual(dict(explicit.address),{'driver':'rtlsdr','serial':'00000001'})
+        self.assertEqual(unknown.driver,'unknown')
+        self.assertNotIn('driver',dict(unknown.address))
+
     def test_binding_rejects_corrupt_identity_and_inventory(self):
         client=LocalClient()
         info,_=client.host.dispatch('soapy_info',{},b'')

@@ -35,18 +35,20 @@ class SdrDesktopTests(DesktopSessionFixture):
         from signallab_pc.sdr_virtual import VirtualSdr
 
         panel=self.panel
-        panel.source_mode.setCurrentIndex(panel.source_mode.findData('pluto_network'))
+        panel.source_mode.setCurrentIndex(panel.source_mode.findData('network'))
         panel.samples.setText('64')
-        panel.pluto_transport.setCurrentIndex(panel.pluto_transport.findData('cs8'))
-        with (patch('signallab_pc.sdr_panel.IsolatedSoapySdr',return_value=VirtualSdr()) as open_device,
+        panel.pluto_transport.setCurrentIndex(panel.pluto_transport.findData('CS8'))
+        device = VirtualSdr()
+        device.input_encoding = 'CS8 por libiio (Tezuka)'
+        with (patch('signallab_pc.sdr_panel.IsolatedSoapySdr',return_value=device) as open_device,
               patch('signallab_pc.sdr_panel.discover_isolated_soapy') as discover):
             panel.calculate()
             self.wait_for_completion()
         descriptor=open_device.call_args.args[0]
-        self.assertEqual(dict(descriptor.address),{'driver':'plutosdr','uri':'ip:192.168.2.1','tezuka_format':'CS8'})
+        self.assertEqual(dict(descriptor.address),{'driver':'plutosdr','uri':'ip:192.168.2.1','signallab_rx_format':'CS8'})
         self.assertEqual(panel._result.configuration.effective.sample_rate_hz,2.5e6)
         self.assertEqual(panel._result.configuration.effective.center_hz,433.92e6)
-        self.assertIn('Tezuka CS8',panel.report.toPlainText())
+        self.assertIn('CS8 por libiio (Tezuka)',panel.report.toPlainText())
         discover.assert_not_called()
 
     def test_historical_physical_settings_restore_without_reusing_a_discovery_index(self):

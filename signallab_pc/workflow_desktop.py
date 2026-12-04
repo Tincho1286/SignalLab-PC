@@ -216,13 +216,27 @@ def open_live_workflow(builder, plan):
     dialog.setWindowTitle('Flujo SDR en vivo')
     dialog.closing = False
     layout = QVBoxLayout(dialog)
-    stages = ' → '.join([plan.input,*(label for label,_,_ in plan.stages)])
+    from .experimental_dsp import ConversionPlan
+    stages = ' → '.join([f'SDR ({plan.input})',
+                        *(f'{label} · {"Conversión de frecuencia y tasa" if isinstance(processor,ConversionPlan) else "Filtro causal"}'
+                          for label,_,processor in plan.stages),
+                        f'Monitor ({plan.output})'])
     label = QLabel(stages)
     label.setTextFormat(Qt.TextFormat.PlainText)
     label.setWordWrap(True)
     layout.addWidget(label)
     dialog.panel = SdrPanel(builder.window,live_workflow=plan)
+    source,kind = builder.live_source
+    if source == plan.input:
+        dialog.panel.source_mode.setCurrentIndex(dialog.panel.source_mode.findData(kind))
+        dialog.panel.source_mode.setEnabled(False)
+        if kind=='hardware':
+            QTimer.singleShot(0,dialog.panel,dialog.panel.detect_devices)
     layout.addWidget(dialog.panel,1)
+    from PySide6.QtWidgets import QPushButton
+    back = QPushButton('Volver al flujo')
+    back.clicked.connect(dialog.reject)
+    layout.addWidget(back,alignment=Qt.AlignmentFlag.AlignRight)
     screen = dialog.screen().availableGeometry()
     dialog.resize(min(1050,screen.width()-44),min(800,screen.height()-56))
     dialog.exec()

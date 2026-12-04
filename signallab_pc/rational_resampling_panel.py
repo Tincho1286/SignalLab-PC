@@ -157,6 +157,8 @@ class RationalResamplingPanel(QWidget):
                 filter_key=self.window.publish(system,operation='Filtro antialias de conversión',parents=parents) if system is not None else None
                 key=self.window.publish(result,operation='Cambio racional de tasa con antialias',parents=parents+([filter_key] if filter_key else []))
                 self.result.show_result(result);self.result.result_ids=[key]
+                from .finite_formula import publish
+                self.result.expression_key=publish(self.window,result,parent=key,operation='Cambio racional de tasa con antialias')
                 from .resampling_tools import summary
                 self.result.text.set_readable(summary(result,system,calculated['filter_note']))
                 self.filter_actions.set_result(system,filter_key);self.result.views.setTabVisible(self.filter_index,system is not None)

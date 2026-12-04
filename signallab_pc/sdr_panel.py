@@ -22,7 +22,7 @@ from .result_summary import Section, Summary
 from .sdr_acquisition import AcquisitionOptions, DisplayMailbox, DisplayOptions, acquire, virtual_tone_source
 from .sdr_device import SdrConfiguration, SdrError
 from .sdr_isolation import IsolatedSoapySdr, discover_isolated_soapy
-from .sdr_soapy import pluto_network_descriptor, pluto_packed_rx
+from .sdr_soapy import pluto_network_descriptor, remote_network_descriptor
 from .driver_runtime import managed_sdr_root
 from .driver_settings import choose_driver_python, configured_driver_python, reset_sdr_driver_python
 from .sdr_view import SdrView
@@ -59,15 +59,22 @@ class SdrPanel(QWidget):
         self.form = QFormLayout(inputs)
         self.form.setProperty('stackFields', True)
         self.source_mode = self._choice('source', 'Fuente', (('SDR virtual', 'virtual'), ('Grabación SigMF', 'replay'),
-                                            ('Equipo detectado', 'hardware'), ('PlutoSDR por red', 'pluto_network')))
+                                            ('Equipo detectado', 'hardware'), ('Red', 'network')))
         self.devices = self._choice('device', 'Dispositivo detectado', ())
         self.devices.setProperty('sessionTransient',True)
         self.find_devices = QPushButton('Buscar dispositivos…')
         self.form.addRow(self.find_devices)
         self.find_devices.clicked.connect(self.detect_devices)
-        self.pluto_host = self._field('pluto_host', 'Dirección del Pluto', '192.168.2.1')
-        self.pluto_transport = self._choice('pluto_transport', 'Transporte de muestras del Pluto', (
-            ('Estándar', 'standard'), ('Tezuka · I/Q de 8 bits (CS8)', 'cs8')))
+        self.network_device = self._choice('network_device', 'Dispositivo por red', (
+            ('PlutoSDR / PlutoSky', 'pluto'), ('Servidor SoapyRemote', 'remote')))
+        self.pluto_host = self._field('pluto_host', 'Dirección IP o nombre', '192.168.2.1')
+        self.remote_host = self._field('remote_host', 'Dirección IP o nombre del servidor', '')
+        self.remote_port = self._field('remote_port', 'Puerto del servidor', '55132')
+        self.remote_driver = self._field('remote_driver', 'Controlador del SDR remoto (opcional)', '')
+        self.remote_driver.setPlaceholderText('Por ejemplo rtlsdr, hackrf o uhd')
+        self.pluto_transport = self._choice('pluto_transport', 'Formato I/Q de recepción', (
+            ('Automático', None), ('CS8', 'CS8'), ('CS16', 'CS16'), ('CS32', 'CS32')))
+        self.pluto_transport.setToolTip('Muchos equipos usan CS16 de forma nativa. Elegí Automático si el controlador no admite el formato solicitado. El Pluto con Tezuka puede usar CS8 en el transporte.')
         self.driver_button=QPushButton('Usar un entorno SDR externo…')
         self.driver_button.clicked.connect(self.select_driver)
         self.form.addRow(self.driver_button)
@@ -141,7 +148,7 @@ class SdrPanel(QWidget):
                     self.offset, self.decimate, self.numerator, self.denominator,
                     self.driver_button, self.reset_driver_button)
         self.advanced = AdvancedOptions(self.form, advanced)
-        self.calculate_button = QPushButton('Iniciar recepción')
+        self.calculate_button = QPushButton('Iniciar monitoreo' if live_workflow is not None else 'Iniciar recepción')
         self.calculate_button.setObjectName('primary')
         self.calculate_button.clicked.connect(self.calculate)
         self.form.addRow(self.calculate_button)
@@ -151,7 +158,7 @@ class SdrPanel(QWidget):
 
         output = QWidget()
         results = QVBoxLayout(output)
-        self.status = QLabel('Configurá la fuente e iniciá la recepción.')
+        self.status = QLabel('Elegí la fuente y pulsá Iniciar monitoreo.' if live_workflow is not None else 'Configurá la fuente e iniciá la recepción.')
         self.status.setObjectName('muted')
         self.status.setWordWrap(True)
         results.addWidget(self.status)
@@ -184,13 +191,15 @@ class SdrPanel(QWidget):
         capture_layout.addWidget(self.record, 1)
         self.tabs.addTab(capture, 'Registro')
         self.segments.currentIndexChanged.connect(self.show_record)
-        self.workspace = ToolWorkspace(inputs, output, self, titles=('Recepción', 'Monitor y registros'))
+        titles = ('Fuente SDR','Salida del flujo') if live_workflow is not None else ('Recepción','Monitor y registros')
+        self.workspace = ToolWorkspace(inputs, output, self, titles=titles)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.addWidget(self.workspace)
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.pull_frame)
         self.source_mode.currentIndexChanged.connect(self.update_controls)
+        self.network_device.currentIndexChanged.connect(self.update_controls)
         self.devices.currentIndexChanged.connect(self.update_controls)
         self.pluto_transport.currentIndexChanged.connect(self.update_controls)
         self.capture_mode.currentIndexChanged.connect(self.update_controls)
@@ -221,10 +230,10 @@ class SdrPanel(QWidget):
 
     def update_controls(self, *_):
         source, capture = self.source_mode.currentData(), self.capture_mode.currentData()
-        physical = source in ('hardware','pluto_network')
+        network = source == 'network'
+        physical = source == 'hardware' or network
+        remote = network and self.network_device.currentData() == 'remote'
         selected = self.devices.currentData() if source=='hardware' else None
-        pluto = source=='pluto_network' or selected is not None and selected.driver in ('plutosdr','tezuka')
-        packed = pluto and self.pluto_transport.currentData()=='cs8'
         self.rf_rate.setPlaceholderText(f'{self.default_hardware_rate(selected):.4g} muestras/s si lo dejás vacío')
         monitoring = capture == 'monitor'
         archive = not monitoring and (self.destination.currentData() == 'archive' or capture == 'continuous')
@@ -234,7 +243,9 @@ class SdrPanel(QWidget):
                                (self.replay_actions,source=='replay' and self.live_workflow is None),(self.replay_speed, not physical),
                                (self.center, source == 'virtual'), (self.rate, source == 'virtual'),
                                (self.rf_center, physical), (self.rf_rate, physical),
-                               (self.pluto_host, source=='pluto_network'),(self.pluto_transport, pluto),
+                               (self.network_device,network),(self.pluto_host,network and not remote),
+                               (self.remote_host,remote),(self.remote_port,remote),(self.remote_driver,remote),
+                               (self.pluto_transport,physical),
                                (self.samples, capture == 'samples'), (self.duration, capture == 'duration'),
                                (self.destination, not monitoring),
                                (self.archive_button, archive), (self.datatype, archive)):
@@ -246,7 +257,7 @@ class SdrPanel(QWidget):
         self.advanced.set_relevant(self.wall, not monitoring)
         override = configured_driver_python(sdr=True)
         managed = managed_sdr_root() is not None
-        self.form.setRowVisible(self.tx_button,self.live_workflow is None and source!='pluto_network' and not packed)
+        self.form.setRowVisible(self.tx_button,self.live_workflow is None and not network)
         self.advanced.set_relevant(self.driver_button, physical)
         self.advanced.set_relevant(self.reset_driver_button, physical and bool(override) and managed)
         self.driver_button.setToolTip(override or 'Opción avanzada para un entorno propio con SoapySDR.')
@@ -260,13 +271,15 @@ class SdrPanel(QWidget):
             self.advanced.set_relevant(field, processing == 'filter')
         notes = {'virtual': 'Genera un tono de prueba I/Q y permite medir sin equipo físico.',
                  'replay': 'Abrí SigMF o importá un binario. Podés cargar un intervalo directamente, copiar el archivo completo o reproducirlo sin cambiar su reloj.',
-                 'pluto_network': 'Ingresá la IP o el nombre del Pluto. Se abre directamente mediante libiio.',
+                 'network': ('Ingresá la dirección del servidor SoapyRemote y el puerto. El controlador remoto permite elegir un tipo de SDR cuando el servidor tiene varios.'
+                             if remote else 'Ingresá la IP o el nombre del Pluto. La conexión usa libiio.'),
                  'hardware': ('Entorno SDR externo seleccionado.' if override else
                               'Soporte SDR del instalador listo. Conectá el equipo y pulsá Buscar dispositivos.' if managed else
                               'La edición instalable incluye soporte SDR. También podés elegir un entorno propio en las opciones avanzadas.')}
         monitor_note = (' La vista procesa los bloques y conserva una ventana reciente. '
                         'La recepción termina al detenerla, al agotarse la fuente o si falla el dispositivo.')
-        self.config_note.setText(notes[source] + (monitor_note if monitoring else ''))
+        format_note = ' CS16 es común. Los formatos admitidos dependen del receptor y su controlador.' if physical else ''
+        self.config_note.setText(notes[source] + format_note + (monitor_note if monitoring else ''))
 
     @staticmethod
     def default_hardware_rate(descriptor):
@@ -472,17 +485,21 @@ class SdrPanel(QWidget):
         try:
             mode = self.source_mode.currentData()
             descriptor = self.devices.currentData() if mode == 'hardware' else None
-            if mode=='pluto_network':
-                descriptor=pluto_network_descriptor(self.pluto_host.text())
+            if mode=='network':
+                if self.network_device.currentData()=='pluto':
+                    descriptor=pluto_network_descriptor(self.pluto_host.text())
+                else:
+                    descriptor=remote_network_descriptor(self.remote_host.text(),
+                        integer_field(self.remote_port,minimum=1,maximum=65535,default=55132),
+                        self.remote_driver.text().strip() or None)
             playback = self.replay_speed.currentData()
             source = self._replay_path if mode == 'replay' else None
             replay_reference=replay_rate=None
             if mode == 'hardware' and descriptor is None:
                 raise ValueError('Buscá y elegí un equipo SDR.')
-            packed=(descriptor is not None and descriptor.driver in ('plutosdr','tezuka')
-                    and self.pluto_transport.currentData()=='cs8')
-            if packed:
-                descriptor=pluto_packed_rx(descriptor)
+            encoding=self.pluto_transport.currentData()
+            if descriptor is not None and encoding:
+                descriptor=replace(descriptor,address=tuple(sorted({**dict(descriptor.address),'signallab_rx_format':encoding}.items())))
             if mode == 'replay' and source is None:
                 raise ValueError('Elegí el archivo SigMF para reproducir.')
             if mode=='replay':
@@ -562,7 +579,7 @@ class SdrPanel(QWidget):
 
         launch = self.window._run_view_operation if self.live_workflow is not None else self.window._run_operation
         launch('Recibiendo muestras SDR…',run,
-               lambda value: self.accept(value,path,monitoring=monitoring,packed=packed))
+               lambda value: self.accept(value,path,monitoring=monitoring))
         self._job = self.window._workers[-1] if self.window._workers else None
         self.timer.start(max(16, round(1000/fps)))
 
@@ -658,7 +675,7 @@ class SdrPanel(QWidget):
             if not success:
                 self.status.setText('Ráfaga interrumpida. Consultá el estado del cálculo.' if tx is not None else 'Recepción interrumpida. Consultá el estado del cálculo.')
 
-    def accept(self, result, path, *, monitoring=False, packed=False):
+    def accept(self, result, path, *, monitoring=False):
         self.pull_frame(success=True)
         if monitoring:
             journal = getattr(self.window, '_result_journal', None)
@@ -682,8 +699,8 @@ class SdrPanel(QWidget):
                 ('Pico de búfer (bytes)', result.queue.peak_bytes), ('Tiempo de recepción (s)', result.elapsed_s)]
         if monitoring:
             rows.append(('Grabación', 'Sin guardar'))
-        if packed:
-            rows.append(('Transporte RX', 'Tezuka CS8 · 8 bits por componente I y Q'))
+        if result.input_encoding:
+            rows.append(('Formato I/Q de recepción',result.input_encoding))
         if self.live_workflow is not None:
             rows.append(('Salida del flujo', self.live_workflow.output))
         details = []

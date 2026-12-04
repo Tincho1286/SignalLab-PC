@@ -84,12 +84,30 @@ class WorkflowBuilderTests(unittest.TestCase):
     def test_live_sdr_example_opens_a_stream_plan_without_a_project_record(self):
         self.editor = WorkflowBuilder(self.host)
         self.editor.open_live_example()
+        self.assertIs(self.editor.tabs.currentWidget(),self.editor.live_page)
+        self.assertEqual(self.editor.live_path.text(),'Tono virtual (sdr) → mezcla → Monitor')
         with patch('signallab_pc.workflow_desktop.open_live_workflow') as opened:
             self.editor.execute_live.click()
         opened.assert_called_once()
         _, plan = opened.call_args.args
         self.assertEqual((plan.input,plan.output),('sdr','mezcla'))
         self.assertEqual(plan.stages[0][-1].rate_plan.down,2)
+        self.assertFalse(self.project.headers())
+
+    def test_sdr_is_assigned_from_an_input_and_used_by_the_selected_output(self):
+        self.editor = WorkflowBuilder(self.host)
+        self.editor.open_live_example()
+        self.editor.tabs.setCurrentWidget(self.editor.inputs_page)
+        source = next(widget for widget in self.editor.inputs_page.findChildren(QComboBox)
+                      if widget.accessibleName()=='Fuente para sdr')
+        source.setCurrentIndex(source.findData('network'))
+        self.app.processEvents()
+        self.editor.tabs.setCurrentWidget(self.editor.live_page)
+        self.assertEqual(self.editor.live_source,('sdr','network'))
+        self.assertEqual(self.editor.live_path.text(),'SDR por red (sdr) → mezcla → Monitor')
+        with patch('signallab_pc.workflow_desktop.open_live_workflow') as opened:
+            self.editor.execute_live.click()
+        self.assertEqual(opened.call_args.args[1].input,'sdr')
         self.assertFalse(self.project.headers())
 
     def click(self, title):

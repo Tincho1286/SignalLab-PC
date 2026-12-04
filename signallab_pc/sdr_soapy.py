@@ -10,6 +10,7 @@ from time import monotonic
 
 import numpy as np
 
+from .assets.native_soapy import device_arguments
 from .execution import ExecutionContext
 from .experimental_signal import ExperimentalClock, ExperimentalContext, SampleBlock, _finite, _json_document
 from .model import Signal
@@ -57,7 +58,7 @@ def discover_soapy(driver=None, *, binding=None):
         raise ValueError('Ingresá una clave de driver válida.')
     api = binding if binding is not None else _binding()
     try:
-        found = api.Device.enumerate({} if driver is None else {'driver': driver})
+        found = api.Device.enumerate(device_arguments(api, {} if driver is None else {'driver': driver}))
         version = str(api.getLibVersion())
     except OperationCancelled:
         raise
@@ -67,25 +68,45 @@ def discover_soapy(driver=None, *, binding=None):
     for item in found:
         data = {str(key): str(value) for key, value in dict(item).items()}
         drive = data.get('driver', driver or 'unknown')
+        if drive != 'unknown':
+            data['driver'] = drive
         label = data.get('label', f'{drive} · {data.get("serial", "SDR")}')
         identity = settings_digest(data)
         devices.append(DeviceDescriptor('soapy', identity, label, drive, tuple(sorted(data.items())), driver_version=version))
     return tuple(devices)
 
 
-def pluto_network_descriptor(host):
-    """Select an explicit libiio URI without using the device list."""
+def _network_host(host):
     from ipaddress import IPv4Address
-    host = host.strip().removeprefix('ip:')
+    host = host.strip()
     try:
         host = str(IPv4Address(host))
     except ValueError:
         labels = host.removesuffix('.').split('.')
         if (not 1 <= len(host) <= 253 or all(label.isdecimal() for label in labels)
                 or not all(re.fullmatch(r'[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?',label) for label in labels)):
-            raise ValueError('Ingresá la dirección IPv4 o el nombre de red del Pluto. Ejemplo: 192.168.2.1.') from None
+            raise ValueError('Ingresá la dirección IPv4 o el nombre de red del dispositivo.') from None
+    return host
+
+
+def pluto_network_descriptor(host):
+    """Select an explicit libiio URI without using the device list."""
+    host = _network_host(host.strip().removeprefix('ip:'))
     address = {'driver':'plutosdr','uri':'ip:'+host}
     return DeviceDescriptor('soapy',settings_digest(address),'PlutoSDR · '+host,'plutosdr',tuple(sorted(address.items())))
+
+
+def remote_network_descriptor(host, port, driver=None):
+    from .assets.native_soapy import validate_driver
+    host = _network_host(host)
+    validate_driver(driver)
+    if type(port) is not int or not 1 <= port <= 65535:
+        raise ValueError('El puerto del servidor debe estar entre 1 y 65535.')
+    address = {'driver':'remote','remote':f'{host}:{port}','remote:timeout':'1000000'}
+    if driver:
+        address['remote:driver'] = driver
+    label = 'SoapyRemote · '+host+(' · '+driver if driver else '')
+    return DeviceDescriptor('soapy',settings_digest(address),label,'remote',tuple(sorted(address.items())))
 
 
 def pluto_packed_rx(descriptor):
@@ -144,7 +165,10 @@ class SoapySdr:
             raise SdrError('busy', 'El dispositivo ya se encuentra abierto.')
         api = self._api if self._api is not None else _binding()
         try:
-            device = api.Device(dict(self.descriptor.address))
+            address = dict(self.descriptor.address)
+            if self.descriptor.driver != 'unknown':
+                address.setdefault('driver', self.descriptor.driver)
+            device = api.Device(device_arguments(api, address))
             capabilities = _capabilities(device, api)
         except OperationCancelled:
             raise
@@ -253,7 +277,10 @@ class SoapySdr:
                     'requested': asdict(self.configuration.requested), 'effective': asdict(config),
                     'device_time_anchor_ns': time_ns}
         address = dict(self.descriptor.address)
-        if address.get('tezuka_format')=='CS8':
+        encoding = getattr(self,'input_encoding',None)
+        if encoding is not None:
+            document['driver_iq_format'] = encoding
+        if encoding == 'CS8 por libiio (Tezuka)' or address.get('tezuka_format')=='CS8':
             document['transport_iq_format']='CS8'
         if (driver_info:=getattr(self._api,'driver_info',None)) is not None:
             document['driver_runtime']=driver_info

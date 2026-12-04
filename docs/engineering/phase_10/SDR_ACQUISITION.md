@@ -8,13 +8,15 @@ Para observar y procesar muestras de forma continua, elegí **Ver en vivo sin gu
 
 ## Usar SDR en el constructor de flujos
 
-Abrí **Flujos → Ejemplos → SDR en vivo · trasladar y diezmar** y pulsá **Ejecutar con SDR…**. El ejemplo traslada un tono virtual de 6 kHz a 0 Hz y reduce Fs de 48 a 24 kHz. Para usar un equipo, elegí **Equipo detectado** o **PlutoSDR por red** en el mismo formulario.
+Para probar el recorrido completo, abrí **Flujos → SDR en vivo → Probar con un tono virtual**. Después elegí **Abrir monitor SDR** e iniciá el monitoreo. El ejemplo traslada un tono virtual de 6 kHz a 0 Hz y reduce Fs de 48 a 24 kHz.
 
-En un flujo propio, conectá una entrada externa a las etapas que van a recibir muestras. Admiten ejecución continua el filtrado digital causal, la aplicación FIR con longitud igual a la entrada y la conversión DDC/DUC sin vaciar la cola. Un filtro puede venir del proyecto o de una etapa de diseño FIR del mismo flujo. Si hay varias entradas o salidas, indicá qué entrada ocupa el SDR y qué salida querés observar. El visor analiza la salida de ese recorrido. Si se produce una discontinuidad, se reinicia el estado de los filtros y de la conversión. Las operaciones que necesitan un registro completo se ejecutan mediante **Ejecutar flujo** con una entrada finita.
+En un flujo propio, conectá una entrada externa a la primera etapa que recibe las muestras. En **Entradas**, asignale **SDR por USB** o **SDR por red**. Después elegí **Configurar y ver en vivo**, seleccioná la salida y abrí el monitor. Ahí seleccionás el receptor y la sintonía. El visor analiza la salida elegida.
+
+Admiten ejecución continua el filtrado digital causal, la aplicación FIR con longitud igual a la entrada y la conversión DDC/DUC sin vaciar la cola. Un filtro puede venir del proyecto o de una etapa de diseño FIR del mismo flujo. Si se produce una discontinuidad, se reinicia el estado de los filtros y de la conversión. Las operaciones que necesitan un registro completo se ejecutan mediante **Ejecutar flujo** con una entrada finita.
 
 ## Preparar un equipo físico
 
-Desde la 2.8.1, los instaladores x86-64 de Windows y Linux incluyen un entorno privado con Python, NumPy, SoapySDR y los módulos de PlutoSDR, RTL-SDR y HackRF One. SignalLab lo selecciona al buscar el equipo. La opción avanzada para usar un entorno externo sigue disponible, también en el portable. El entorno empaquetado carga los módulos en un proceso separado. Su inventario contiene las versiones, las huellas SHA-256 y los avisos de licencia correspondientes.
+Los instaladores x86-64 de Windows y Linux incluyen un entorno privado con Python, NumPy y SoapySDR. La 2.8.3 incluye los módulos de PlutoSDR, RTL-SDR, HackRF One y SoapyRemote. SignalLab selecciona ese entorno al abrir el receptor. En el portable se puede elegir un entorno externo. El entorno empaquetado carga los módulos en un proceso separado y conserva su inventario de versiones, huellas SHA-256 y licencias.
 
 El acceso USB depende del sistema operativo. En Windows, PlutoSDR puede requerir el controlador de Analog Devices. RTL-SDR y HackRF pueden requerir que su interfaz USB esté asociada a WinUSB. En Linux, la cuenta necesita permiso sobre el dispositivo USB mediante las reglas de la distribución o del fabricante. La instalación de SignalLab es por usuario y no cambia esos permisos ni reemplaza controladores del sistema. [Analog Devices](https://developer.analog.com/docs/system-level/solutions/platforms/pluto/get-started/drivers.html) · [RTL-SDR Blog](https://www.rtl-sdr.com/rtl-sdr.quick.start.guide/) · [HackRF y permisos USB](https://github.com/greatscottgadgets/hackrf/blob/main/host/README.md)
 
@@ -22,11 +24,17 @@ Para un dataset binario sin metadata, la fuente **Grabación SigMF** ofrece **Im
 
 ### PlutoSDR y PlutoSky R2
 
-1. Para acceso USB directo, elegí **Equipo detectado**, pulsá **Buscar dispositivos** y seleccioná el Pluto. Para acceso por red, elegí **PlutoSDR por red** e ingresá la IPv4 o el nombre del equipo. El formulario propone `192.168.2.1`. La computadora tiene que poder alcanzar esa dirección.
-2. Elegí **Estándar** o **Tezuka · I/Q de 8 bits (CS8)**. Usá CS8 para un Pluto con Tezuka que exponga el canal empaquetado de RX. Si los campos de sintonía están vacíos, el Pluto arranca con 433,92 MHz de centro y 2,5 millones de muestras por segundo.
+1. Para acceso USB directo, elegí **Equipo detectado**, pulsá **Buscar dispositivos** y seleccioná el Pluto. Para acceso por red, elegí **Red → PlutoSDR / PlutoSky** e ingresá la IPv4 o el nombre del equipo. El formulario propone `192.168.2.1`. La computadora tiene que poder alcanzar esa dirección.
+2. Elegí **Automático, CS8, CS16 o CS32**. El Pluto con firmware Tezuka puede recibir CS8 mediante el canal empaquetado. Si los campos de sintonía están vacíos, el Pluto arranca con 433,92 MHz de centro y 2,5 millones de muestras por segundo.
 3. Elegí **Ver en vivo sin guardar** e iniciá la recepción. Si el flujo abre pero no entrega muestras en el plazo de arranque, SignalLab informa el problema y libera el equipo. [Manual de PlutoSky R2 con Tezuka](https://blog.opensourcesdrlab.com/archives/plutosky-r2-tezuka-firmware-user-manual)
 
-El modo CS8 recibe dos bytes por muestra compleja mediante libiio, uno por I y otro por Q. SignalLab divide los códigos con signo por 128 para procesarlos en su escala digital habitual. El informe y la procedencia identifican el transporte. La opción está disponible para RX directo y para **Ejecutar con SDR…** en Flujos. [Implementación de referencia de Tezuka](https://github.com/F5OEO/SoapyPlutoPAPR/blob/master/PlutoSDR_Streaming.cpp)
+El modo CS8 recibe dos bytes por muestra compleja mediante libiio, uno por I y otro por Q. SignalLab divide los códigos con signo por 128 para procesarlos en su escala digital habitual. El informe y la procedencia identifican el transporte. La opción está disponible para RX directo y en el monitor de Flujos. [Implementación de referencia de Tezuka](https://github.com/F5OEO/SoapyPlutoPAPR/blob/master/PlutoSDR_Streaming.cpp)
+
+### Otros receptores por red
+
+En **Red → Servidor SoapyRemote**, escribí el host y puerto del servidor. Si el servidor tiene varios módulos, indicá la clave del receptor como `rtlsdr`, `hackrf` o `uhd`. El equipo remoto debe ejecutar SoapySDRServer.
+
+Muchos controladores usan CS16 o lo ofrecen como formato de lectura. El hardware puede adquirir con otra resolución. **Automático** establece CF32 en la interfaz entre SignalLab y el controlador. Las opciones CS8, CS16 y CS32 solicitan enteros con signo para I y Q y requieren soporte del canal elegido. SignalLab usa la escala declarada cuando solicita el mismo formato que el controlador anuncia como nativo. [Documentación de SoapyRemote](https://github.com/pothosware/SoapyRemote/wiki)
 
 ## Visor y mediciones
 

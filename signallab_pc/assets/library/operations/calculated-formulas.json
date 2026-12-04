@@ -1,0 +1,126 @@
+{
+  "version": 1,
+  "guides": [
+    {
+      "route": ["correlation", 0],
+      "id": "correlacion-secuencias",
+      "title": "Correlación de secuencias",
+      "summary": "Calculá la similitud entre dos secuencias al desplazar la referencia un retardo entero k.",
+      "blocks": [
+        ["Relación matemática", "r[k] = Sum(x[n]*conjugate(y[n-k]),(n,-oo,oo))"],
+        ["Modelo circular", "Se repiten ambas entradas cada N muestras y se suma sobre un solo período. Los índices iniciales de x e y se tienen en cuenta."],
+        ["Normalización", "Suma conserva la escala original. Coeficiente por energía divide por la raíz del producto de las energías. Promedio por período divide la suma circular por N."]
+      ],
+      "fields": {
+        "kind": "En autocorrelación se usa x como referencia. En correlación cruzada se cargan x e y.",
+        "model": "Registro finito usa extensión con ceros. Circular requiere el mismo número de muestras por período en ambas entradas.",
+        "normalization": "Elegí la escala de acuerdo con la magnitud que querés interpretar."
+      },
+      "field_labels": {"kind":"Entradas", "model":"Modelo", "normalization":"Escala"},
+      "reading": "Un retardo positivo indica que x se parece a una versión atrasada de la referencia y. En la fórmula compacta, r₀[m] es una muestra calculada del resultado. Si el cálculo es circular, la segunda ecuación indica cómo se repite ese período.",
+      "limits": "La normalización por energía requiere dos energías positivas. Picos repetidos pueden corresponder a más de un retardo.",
+      "example": "En modo finito, cargá x = [0, 1] e y = [1], con índice inicial cero. La correlación alcanza 1 en k = 1.",
+      "references": []
+    },
+    {
+      "route": ["correlation", 1],
+      "id": "correlacion-interpolantes",
+      "title": "Correlación de registros continuos",
+      "summary": "Integra el producto de dos señales interpoladas linealmente, con la referencia conjugada y desplazada.",
+      "blocks": [
+        ["Relación matemática", "r(tau) = Integral(x(t)*conjugate(y(t-tau)),(t,-oo,oo))"],
+        ["Período", "Si el registro contiene N puntos y su paso es Δt, el período es T = N·Δt. Cargá los puntos sin repetir el extremo. La integral se toma sobre un solo período en ese modo."]
+      ],
+      "fields": {
+        "kind": "Elegí obtención con una referencia independiente o autocorrelación.",
+        "model": "Para un registro finito el intérprete completa con ceros. Para un período interpola también el cierre de la señal.",
+        "normalization": "Integral, coeficiente normalizado por energía o integral dividida por la duración del período."
+      },
+      "field_labels": {"kind":"Entradas", "model":"Modelo", "normalization":"Escala"},
+      "reading": "El eje horizontal es el retardo τ en segundos. La fórmula por tramos representa el modelo interpolado entre retardos. En modo periódico se indica la repetición.",
+      "limits": "Los registros deben compartir el paso temporal. La interpolación describe el modelo entre las muestras ingresadas.",
+      "example": "Cargá un período de [1, 1] con paso 0,5 s. La autocorrelación por energía vale 1 en todo el período.",
+      "references": []
+    },
+    {
+      "route": ["fourier", 1],
+      "id": "ctft-rectangular",
+      "title": "Fourier de un registro continuo",
+      "summary": "Aproxima la transformada continua mediante una suma de exponenciales sobre los puntos del registro.",
+      "blocks": [
+        ["Relación matemática", "X(w) = dt*Sum(x[m]*exp(-i*w*(t0+m*dt)),(m,0,N-1))"],
+        ["Impulsos Dirac", "Cada impulso de peso a en el instante tᵢ aporta a·exp(−jωtᵢ). Ese término se incluye por separado de la cuadratura."]
+      ],
+      "fields": {},
+      "field_labels": {},
+      "reading": "El informe da la fórmula de la cuadratura que genera los valores de X(ω), en rad/s. Con un registro corto se puede enviar la suma expandida al CAS.",
+      "limits": "El intervalo de la señal y el paso temporal determinan la aproximación. Cambiar el rango de frecuencias solo cambia dónde se evalúa esa fórmula.",
+      "example": "Cargá una lista real [1, 1] con inicio 0 s y paso 1 s. La suma calculada es 1 + exp(−jω), y X(0) = 2.",
+      "references": []
+    },
+    {
+      "route": ["fourier", 6],
+      "id": "energia-por-frecuencia",
+      "title": "Densidad espectral de energía",
+      "summary": "Calcula la energía por frecuencia a partir del espectro complejo de una señal.",
+      "blocks": [
+        ["Relación matemática", "E(w) = abs(X(w))^2"],
+        ["Energía acumulada", "Con ω en rad/s o rad/muestra, una integral de esa densidad se divide por 2π. Si integrás una parte del eje, obtenés solo la energía de esa banda."]
+      ],
+      "fields": {},
+      "field_labels": {},
+      "reading": "La fórmula conserva la definición de X(ω) cuando se conoce. Si cargaste muestras aisladas, el informe indica los valores de energía en esas frecuencias.",
+      "limits": "Para espectros de señales periódicas con deltas, la energía por frecuencia no se obtiene elevando las deltas al cuadrado. Usá potencia periódica y líneas espectrales.",
+      "example": "Ingresá X(ω) = exp(−ω²), seleccioná rad/s y calculá. La expresión de salida equivale a exp(−2ω²).",
+      "references": []
+    },
+    {
+      "route": ["fourier", 7],
+      "id": "densidad-potencia",
+      "title": "Periodograma y Welch",
+      "summary": "Estima cómo se reparte la potencia del registro, con frecuencia expresada en Hz.",
+      "blocks": [
+        ["Relación matemática", "P(f) = Sum(abs(B[j,f])^2,(j,0,J-1))/(J*Fs*Ew)"],
+        ["Bloques y ventana", "B[j,f] representa la transformada del bloque j ponderado por la ventana. J es la cantidad de bloques completos. Ew es la suma de los cuadrados de la ventana. Si activás Quitar media, se resta en cada bloque antes de aplicar la ventana."]
+      ],
+      "fields": {},
+      "field_labels": {},
+      "reading": "La tabla muestra los bins realmente evaluados. La fórmula del estimador permite interpretar su normalización. En amplitud al cuadrado por Hz, el área de la PSD representa potencia.",
+      "limits": "Cada bloque debe caber en el registro, y el solape debe ser menor que el largo del bloque.",
+      "example": "Con [1, 1, 1, 1], Fs = 4 Hz, ventana rectangular y sin quitar la media, el periodograma vale 1 en el bin de 0 Hz y 0 en los demás.",
+      "references": []
+    },
+    {
+      "route": ["dsp_extensions", "blocks"],
+      "id": "convolucion-por-bloques",
+      "title": "Convolución por bloques",
+      "summary": "Calcula la convolución lineal de dos secuencias mediante FFT de bloques cortos.",
+      "blocks": [
+        ["Relación matemática", "y[n] = Sum(x[m]*h[n-m],(m,-oo,oo))"],
+        ["Métodos", "Overlap-add suma los extremos que coinciden. Overlap-save agrega M−1 muestras de historial por bloque y descarta la parte circular contaminada."]
+      ],
+      "fields": {},
+      "field_labels": {},
+      "reading": "El inspector muestra cómo participa cada bloque. La fórmula describe la salida completa, con origen igual a la suma de los índices iniciales.",
+      "limits": "Ambas entradas son registros discretos de extensión nula. Si usan reloj físico, las tasas deben coincidir.",
+      "example": "Con x = [1, 2], h = [1, −1], ambos desde n = 0, y L = 1, los dos métodos dan [1, 1, −2].",
+      "references": []
+    },
+    {
+      "route": ["dsp_extensions", "hilbert"],
+      "id": "hilbert-numerica",
+      "title": "Hilbert de un registro real",
+      "summary": "Calcula por FFT la transformada de Hilbert, la señal analítica y la envolvente.",
+      "blocks": [
+        ["Relación matemática", "z[n] = x[n]+i*h[n]\na[n] = abs(z[n])"],
+        ["Convención", "h representa la transformada de Hilbert de x. La FFT interpreta el registro como un período, así que la transición entre su última y primera muestra afecta la salida."]
+      ],
+      "fields": {},
+      "field_labels": {},
+      "reading": "Elegí una de las tres salidas para ver su expresión. Para una entrada continua muestreada, la fórmula temporal describe la interpolación de los valores calculados.",
+      "limits": "La entrada debe ser real. En continuo se opera sobre el registro muestreado.",
+      "example": "Cargá una vuelta de [1, 0, −1, 0]. La transformada de Hilbert vale [0, 1, 0, −1] y la envolvente es constante e igual a 1.",
+      "references": []
+    }
+  ]
+}

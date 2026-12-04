@@ -80,7 +80,7 @@ class PackedPlutoRx:
         try:
             version = self.iio.iio_context_get_attr_value(self.context,b'fw_version') or b''
             if not version.lower().startswith(b'tezuka'):
-                raise DriverError('configuration','El equipo no anuncia firmware Tezuka. Elegí transporte estándar para este Pluto.')
+                raise DriverError('unsupported_firmware','El equipo no anuncia firmware Tezuka para el transporte CS8.')
             self._timeout(2000)
             self.phy = self.iio.iio_context_find_device(self.context,b'ad9361-phy')
             self.rx = self.iio.iio_context_find_device(self.context,b'cf-ad9361-lpc')
