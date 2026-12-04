@@ -2,13 +2,13 @@
 
 La versión LTS es la [2.0.0](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.0.0). Los objetivos pendientes se consultan en la [hoja de ruta](docs/roadmap.md).
 
-## 2.8.4 · Candidato Preview
+## 2.8.4 · Preview
 
 - **Flujos** incorpora catálogo, diagrama con puertos y un inspector para editar bloques y asignar fuentes. La ejecución finita muestra resultados por bloque y el monitor SDR permite observar la entrada o una etapa compatible.
 - **Recepción SDR** corrige la consulta de escala del RTL-SDR, admite CS12 y CF32 explícito y separa el filtro RF del ancho del espectro. El visor por intervalos reduce el trabajo de FFT en recepciones físicas. El camino IQ8 de Tezuka incorpora lectura anticipada para Ethernet gigabit.
 - Los formularios muestran restricciones, unidades y convenciones donde se aplican. Los diagramas explicativos y el contexto extenso están en la ayuda.
 
-[Notas del candidato](docs/releases/v2.8.4.md)
+[Novedades](docs/releases/v2.8.4.md) · [Descargas](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.8.4)
 
 ## 2.8.3 · Preview
 
