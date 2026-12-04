@@ -2,13 +2,13 @@
 
 La versión LTS es la [2.0.0](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.0.0). Los objetivos pendientes se consultan en la [hoja de ruta](docs/roadmap.md).
 
-## 2.8.5 · Candidato Preview
+## 2.8.5 · Preview
 
 - **Vista → Escala de la interfaz** guarda el tamaño general de los controles y el texto. La escala se aplica al volver a abrir SignalLab.
 - **Flujos** ajusta su ventana al espacio disponible del monitor y permite desplazar el contenido cuando la pantalla es pequeña.
 - **SDR** permite seleccionar RX2 en PlutoSky. El adaptador aislado prepara las dependencias numéricas antes de abrir el flujo RTL-SDR y distingue la falta de muestras de un controlador bloqueado.
 
-[Notas del candidato](docs/releases/v2.8.5.md)
+[Novedades](docs/releases/v2.8.5.md) · [Descargas](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.8.5)
 
 ## 2.8.4 · Preview
 

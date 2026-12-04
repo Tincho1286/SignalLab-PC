@@ -2,12 +2,13 @@
 
 [← Documentación](../README.md)
 
-La **2.0.0** es la versión LTS. La **2.8.4 Preview** incorpora el constructor visual de Flujos y mejora el rendimiento de recepción y visualización SDR. [Descargas de la LTS](https://github.com/Tincho1286/SignalLab-PC/releases/latest) · [Notas de la LTS](v2.0.0.md) · [Notas de Preview](v2.8.4.md)
+La **2.0.0** es la versión LTS. La **2.8.5 Preview** agrega un ajuste de escala para el escritorio, adapta Flujos al área útil del monitor y corrige la recepción con PlutoSky y RTL-SDR. [Descargas de la LTS](https://github.com/Tincho1286/SignalLab-PC/releases/latest) · [Notas de la LTS](v2.0.0.md) · [Notas de Preview](v2.8.5.md)
 
 Este índice conserva el canal y las notas de cada publicación.
 
 | Versión | Cambios principales | Canal |
 | --- | --- | --- |
+| [2.8.5](v2.8.5.md) | Escala de escritorio, Flujos en pantallas pequeñas y recepción SDR | Preview |
 | [2.8.4](v2.8.4.md) | Constructor visual de Flujos, rendimiento SDR y formatos I/Q | Preview |
 | [2.8.3](v2.8.3.md) | SDR por USB y red, fuentes en Flujos y fórmulas en los informes | Preview |
 | [2.8.2](v2.8.2.md) | Confirmación única al actualizar, Pluto por red y Tezuka CS8 | Preview |
