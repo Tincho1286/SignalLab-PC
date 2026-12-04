@@ -36,6 +36,7 @@ class AcquisitionOptions:
     queue_blocks: int = 8
     queue_bytes: int = 32*1024**2
     data_bytes: int = DEFAULT_MAX_BYTES
+    first_sample_timeout_s: float | None = None
 
     def __post_init__(self):
         if self.samples is not None and (type(self.samples) is not int or not 1 <= self.samples <= 2**40):
@@ -48,6 +49,9 @@ class AcquisitionOptions:
                 raise ValueError('El tiempo máximo de adquisición es 24 horas.')
             object.__setattr__(self, 'maximum_wall_s', maximum)
         check_timeout(self.timeout_ms)
+        if self.first_sample_timeout_s is not None:
+            object.__setattr__(self,'first_sample_timeout_s',
+                               _finite(self.first_sample_timeout_s,'Espera de la primera muestra',positive=True))
         if type(self.data_bytes) is not int or not 1 <= self.data_bytes <= DEFAULT_MAX_BYTES:
             raise ValueError('El límite de grabación debe estar entre 1 byte y 64 GiB.')
 
@@ -280,8 +284,12 @@ def _run_receiver(device, request, options, queue, stop, ctx, outcome, memory_li
         if memory_limit is not None and target > memory_limit:
             raise ResourceLimitError('La adquisición supera 4.194.304 muestras. Elegí grabación en SigMF.')
         device.start_rx(execution=ctx)
+        first_sample_deadline = (None if options.first_sample_timeout_s is None
+                                 else monotonic()+options.first_sample_timeout_s)
         while not stop.is_set():
             ctx.checkpoint()
+            if count == 0 and first_sample_deadline is not None and monotonic() >= first_sample_deadline:
+                raise SdrError('no_samples','El equipo abrió el flujo RX pero no entregó muestras. Verificá la conexión, Fs y que ninguna otra aplicación esté usando el receptor.')
             timeout = options.timeout_ms
             if options.maximum_wall_s is not None:
                 remaining_s = options.maximum_wall_s-(monotonic()-began)

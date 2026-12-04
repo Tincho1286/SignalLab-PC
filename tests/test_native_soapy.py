@@ -55,6 +55,22 @@ class NativeSoapyTests(TestCase):
     def tearDown(self):
         self.host.close()
 
+    def test_installer_probe_verifies_loaded_modules_and_tezuka_bindings(self):
+        api=self.api
+        modules={'rtl.dll':{'rtlsdr':''},'hackrf.dll':{'hackrf':''},'pluto.dll':{'plutosdr':''}}
+        api.listModules=lambda: list(modules)
+        api.loadModule=lambda path:''
+        api.getLoaderResult=modules.__getitem__
+        with patch('signallab_pc.assets.native_pluto._libraries') as iio:
+            probe,binary=self.host.dispatch('soapy_runtime_probe',{},b'')
+            self.assertEqual(probe['drivers'],['hackrf','plutosdr','rtlsdr'])
+            self.assertTrue(probe['pluto_iio_rx'])
+            self.assertEqual((probe['buffer_bytes'],binary),(32768,b''))
+            iio.assert_called_once()
+        modules['pluto.dll']['plutosdr']='missing dependency'
+        with self.assertRaisesRegex(DriverError,'plutosdr'):
+            self.host.dispatch('soapy_runtime_probe',{},b'')
+
     def call(self,name,*args):
         return self.host.dispatch('soapy_call',{'method':name,'arguments':list(args)},b'')[0]
 

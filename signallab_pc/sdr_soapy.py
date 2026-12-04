@@ -4,6 +4,7 @@ from contextlib import contextmanager
 from dataclasses import asdict, dataclass, replace
 from importlib import import_module
 from operator import index
+import re
 from threading import Event
 from time import monotonic
 
@@ -70,6 +71,28 @@ def discover_soapy(driver=None, *, binding=None):
         identity = settings_digest(data)
         devices.append(DeviceDescriptor('soapy', identity, label, drive, tuple(sorted(data.items())), driver_version=version))
     return tuple(devices)
+
+
+def pluto_network_descriptor(host):
+    """Select an explicit libiio URI without using the device list."""
+    from ipaddress import IPv4Address
+    host = host.strip().removeprefix('ip:')
+    try:
+        host = str(IPv4Address(host))
+    except ValueError:
+        labels = host.removesuffix('.').split('.')
+        if (not 1 <= len(host) <= 253 or all(label.isdecimal() for label in labels)
+                or not all(re.fullmatch(r'[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?',label) for label in labels)):
+            raise ValueError('Ingresá la dirección IPv4 o el nombre de red del Pluto. Ejemplo: 192.168.2.1.') from None
+    address = {'driver':'plutosdr','uri':'ip:'+host}
+    return DeviceDescriptor('soapy',settings_digest(address),'PlutoSDR · '+host,'plutosdr',tuple(sorted(address.items())))
+
+
+def pluto_packed_rx(descriptor):
+    address = dict(descriptor.address)
+    if descriptor.driver not in ('plutosdr','tezuka') or not address.get('uri','').startswith(('usb:','ip:')):
+        raise ValueError('Tezuka CS8 requiere un Pluto con una dirección USB o IP explícita.')
+    return replace(descriptor,address=tuple(sorted({**address,'tezuka_format':'CS8'}.items())))
 
 
 def _ranges(values):
@@ -229,6 +252,9 @@ class SoapySdr:
         document = {'driver': self.descriptor.driver, 'driver_version': self.descriptor.driver_version,
                     'requested': asdict(self.configuration.requested), 'effective': asdict(config),
                     'device_time_anchor_ns': time_ns}
+        address = dict(self.descriptor.address)
+        if address.get('tezuka_format')=='CS8':
+            document['transport_iq_format']='CS8'
         if (driver_info:=getattr(self._api,'driver_info',None)) is not None:
             document['driver_runtime']=driver_info
         return ExperimentalContext(clock, center_hz=config.center_hz, bandwidth_hz=config.bandwidth_hz,

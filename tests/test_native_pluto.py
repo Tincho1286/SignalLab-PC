@@ -1,0 +1,140 @@
+"""Observe the Tezuka receive contract through the isolated-driver dispatch."""
+import ctypes as ct
+import errno
+from unittest import TestCase
+from unittest.mock import patch
+
+import numpy as np
+
+from signallab_pc.assets.driver_wire import DriverError
+from signallab_pc.assets.native_pluto import PackedPlutoRx
+from signallab_pc.sdr_device import SdrConfiguration, SdrError
+from signallab_pc.sdr_isolation import IsolatedSoapySdr
+from signallab_pc.sdr_soapy import pluto_network_descriptor, pluto_packed_rx
+from test_native_soapy import fake_api
+from test_sdr_isolation_contracts import LocalClient
+
+
+class IioFixture:
+    def __init__(self):
+        self.firmware=b'tezuka-v0.3.17'
+        self.attributes={b'rf_port_select_available':'A_BALANCED B_BALANCED',b'rf_port_select':'A_BALANCED',
+                         b'sampling_frequency':'2500000',b'frequency':'100000000',b'hardwaregain':'20.0 dB',
+                         b'rf_bandwidth':'1500000',b'gain_control_mode':'manual'}
+        self.payload=ct.create_string_buffer(bytes.fromhex('80 7f 40 c0 ff 01'),6)
+        self.refills=[6,-errno.ETIMEDOUT]
+        self.enabled=set()
+        self.timeouts=[]
+        self.destroyed=[]
+        self.streams_closed=0
+        self.stride=2
+        self.dma_buffer=7
+
+    def iio_create_context_from_uri(self,uri):self.uri=uri;return 1
+    def iio_context_get_attr_value(self,context,attr):return self.firmware
+    def iio_context_set_timeout(self,context,timeout):self.timeouts.append(timeout);return 0
+    def iio_context_find_device(self,context,name):return {b'ad9361-phy':2,b'cf-ad9361-lpc':3}[name]
+    def iio_device_find_channel(self,device,name,output):return {(2,b'voltage0'):4,(2,b'altvoltage0'):5,(3,b'voltage0'):6}.get((device,name))
+    def iio_device_get_channels_count(self,device):return 2
+    def iio_device_get_channel(self,device,index):return 6+index
+    def iio_channel_enable(self,channel):self.enabled.add(channel)
+    def iio_channel_disable(self,channel):self.enabled.discard(channel)
+    def iio_device_get_sample_size(self,device):return self.stride
+    def iio_device_create_buffer(self,device,count,cyclic):return self.dma_buffer
+    def iio_buffer_refill(self,buffer):return self.refills.pop(0)
+    def iio_buffer_start(self,buffer):return ct.addressof(self.payload)
+    def iio_buffer_step(self,buffer):return self.stride
+    def iio_buffer_destroy(self,buffer):self.streams_closed+=1
+    def iio_context_destroy(self,context):self.destroyed.append(context)
+    def ad9361_set_bb_rate(self,device,rate):self.attributes[b'sampling_frequency']=str(rate);return 0
+
+    def iio_channel_attr_read(self,channel,attr,buffer,length):
+        result=self.attributes[attr].encode('ascii')
+        ct.memmove(buffer,result,len(result))
+        return len(result)
+
+    def iio_channel_attr_write(self,channel,attr,value):
+        self.attributes[attr]=value.decode('ascii')
+        return len(value)
+
+
+class TezukaReceiveTests(TestCase):
+    def setUp(self):
+        self.iio=IioFixture()
+        self.enterContext(patch('signallab_pc.assets.native_pluto._libraries',return_value=(self.iio,self.iio)))
+        self.enterContext(patch('signallab_pc.sdr_isolation.DriverClient',side_effect=LocalClient))
+        self.device=IsolatedSoapySdr(pluto_packed_rx(pluto_network_descriptor('192.168.2.1')))
+        self.addCleanup(self.device.close)
+
+    def test_network_descriptor_is_explicit_and_validates_the_destination(self):
+        self.assertEqual(dict(pluto_network_descriptor('ip:192.168.2.1').address),
+                         {'driver':'plutosdr','uri':'ip:192.168.2.1'})
+        self.assertEqual(dict(pluto_network_descriptor('pluto.local').address)['uri'],'ip:pluto.local')
+        for invalid in ('','999.168.2.1','http://192.168.2.1','name;extra'):
+            with self.subTest(invalid=invalid),self.assertRaises(ValueError):pluto_network_descriptor(invalid)
+
+    def test_cs8_consumes_signed_pairs_in_order_over_partial_reads(self):
+        self.device.open()
+        self.assertEqual(self.iio.uri,b'ip:192.168.2.1')
+        self.assertFalse(self.device.capabilities.tx)
+        request=SdrConfiguration(101e6,3e6,bandwidth_hz=2e6,gain_db=15.,antenna='B_BALANCED',buffer_samples=2)
+        configuration=self.device.configure(request)
+        self.assertEqual(configuration.effective,request)
+        self.iio.enabled.add(7)
+        self.device.start_rx()
+        self.assertEqual(self.iio.enabled,{6})
+        a,b=self.device.read(),self.device.read()
+        np.testing.assert_array_equal(a.values,[-1+127j/128,.5-.5j])
+        np.testing.assert_array_equal(b.values,[(-1+1j)/128])
+        self.assertEqual(b.first_index,2)
+        self.assertEqual(b.context.configuration['transport_iq_format'],'CS8')
+        self.assertEqual(b.context.clock.sample_rate_hz,3e6)
+        with self.assertRaises(TimeoutError):self.device.read()
+        self.assertEqual(self.iio.timeouts,[2000,100])
+        self.device.close()
+        self.assertEqual(self.iio.enabled,set())
+        self.assertEqual(self.iio.destroyed,[1])
+        self.assertEqual(self.iio.streams_closed,1)
+
+    def test_requires_matching_firmware_and_packing(self):
+        self.iio.firmware=b'v0.39'
+        with self.assertRaisesRegex(SdrError,'firmware Tezuka'):self.device.open()
+        self.assertEqual(self.iio.destroyed,[1])
+        self.iio.firmware=b'tezuka-v0.3.17'
+        self.device.open()
+        self.device.configure(SdrConfiguration(100e6,2.5e6))
+        self.iio.stride=4
+        with self.assertRaisesRegex(SdrError,'dos bytes'):self.device.start_rx()
+        self.assertFalse(self.iio.enabled)
+
+    def test_malformed_iq_and_disconnect_discard_the_native_stream(self):
+        for data, message in ((3,'empaquetado inválido'),(-errno.ENODEV,'Leer el búfer')):
+            with self.subTest(refill=data):
+                self.device.open()
+                self.device.configure(SdrConfiguration(100e6,2.5e6))
+                self.device.start_rx()
+                self.iio.refills=[data]
+                with self.assertRaisesRegex(SdrError,message):
+                    self.device.read()
+                self.device.close()
+                self.assertFalse(self.iio.enabled)
+        self.assertEqual(self.iio.streams_closed,2)
+
+    def test_network_connection_failure_and_usb_buffer_failure_release_resources(self):
+        with patch.object(self.iio,'iio_create_context_from_uri',return_value=None):
+            with self.assertRaisesRegex(SdrError,'ip:192.168.2.1'):
+                self.device.open()
+        self.assertFalse(self.iio.destroyed)
+        api = fake_api()
+        device = PackedPlutoRx('usb:1.16.5',api,libraries=(self.iio,self.iio))
+        self.assertEqual(self.iio.uri,b'usb:1.16.5')
+        self.iio.dma_buffer=None
+        try:
+            stream=device.setupStream(api.SOAPY_SDR_RX,'CF32',[0])
+            with self.assertRaisesRegex(DriverError,'activar el búfer'):
+                device.activateStream(stream)
+            device.closeStream(stream)
+        finally:
+            device.close()
+        self.assertFalse(self.iio.enabled)
+        self.assertEqual(self.iio.destroyed,[1])

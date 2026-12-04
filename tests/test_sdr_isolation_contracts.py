@@ -148,6 +148,17 @@ class IsolatedContractTests(TestCase):
         client.call('soapy_tx_disarm')
         client.close()
 
+    def test_standard_pluto_may_wait_for_libiio_while_other_drivers_keep_the_short_deadline(self):
+        samples = np.zeros(4, dtype=np.complex64)
+        for address, expected_deadline in (({'driver':'plutosdr','uri':'ip:192.168.2.1'},5500),
+                                           ({'driver':'fixture'},350)):
+            with self.subTest(address=address), LocalClient() as client:
+                device = RemoteBinding(client).Device(address)
+                device.setupStream(1,'CF32',[0])
+                device.activateStream('rx')
+                self.assertEqual(device.readStream('rx',[samples],4,100_000).ret,4)
+                self.assertIn(('soapy_read','soapy_read',expected_deadline,False),client.calls)
+
     def test_failed_discovery_and_open_release_the_client(self):
         with patch('signallab_pc.sdr_isolation.DriverClient',side_effect=DriverError('missing_driver_runtime','no interpreter')):
             with self.assertRaises(SdrError) as failure:discover_isolated_soapy()

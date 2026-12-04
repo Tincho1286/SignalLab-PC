@@ -29,6 +29,17 @@ class AcquisitionTests(unittest.TestCase):
         self.plan = GeneratorPlan('tone', 8192., 1024, amplitude=.5, frequency_hz=1024, center_hz=433e6, first_index=-16)
         self.config = SdrConfiguration(433e6, 8192., buffer_samples=128)
 
+    def test_monitor_that_never_receives_a_first_block_reports_startup_failure(self):
+        device=VirtualSdr()
+        clock=iter((0.,0.,0.,.1,.2,.3,.4,.5,1.,2.))
+        options=AcquisitionOptions(maximum_wall_s=None,first_sample_timeout_s=.25)
+        with (patch.object(device,'read',side_effect=TimeoutError),
+              patch('signallab_pc.sdr_acquisition.monotonic',side_effect=lambda:next(clock,3.))):
+            with self.assertRaises(SdrError) as failure:
+                acquire(device,self.config,options,monitor=True)
+        self.assertEqual(failure.exception.code,'no_samples')
+        self.assertEqual(device.telemetry.state,'closed')
+
     def test_live_monitor_processes_continuous_blocks_without_recording(self):
         stop = Event()
         mailbox = DisplayMailbox()

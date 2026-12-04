@@ -72,9 +72,14 @@ def runtime_probe(api):
     if not expected <= loaded:
         raise DriverError('missing_driver','Controladores SDR faltantes: '+', '.join(sorted(expected-loaded)))
     import numpy
+    if __package__:
+        from .native_pluto import _libraries
+    else:
+        from native_pluto import _libraries
+    _libraries()
     buffer = numpy.empty(4096,dtype=numpy.complex64)
     return {'drivers':sorted(loaded),'soapy':api.getLibVersion(),'numpy':numpy.__version__,
-            'python':sys.version.split()[0],'buffer_bytes':buffer.nbytes}
+            'python':sys.version.split()[0],'buffer_bytes':buffer.nbytes,'pluto_iio_rx':True}
 
 
 def _range(value):
@@ -100,6 +105,7 @@ class NativeSoapy:
         self.buffer=None
         self.direction=None
         self.tx=None
+        self._packed_pluto=None
 
     @property
     def api(self):
@@ -127,7 +133,15 @@ class NativeSoapy:
         if operation=='soapy_open' and args.keys()=={'address'}:
             if self.poisoned:raise DriverError('disconnected','El cierre anterior del flujo falló; reiniciá el proceso de controladores.')
             if self.device is not None:raise DriverError('busy','Ya existe un equipo SDR abierto.')
-            self.device=self.api.Device(_address(args['address']))
+            address=_address(args['address'])
+            if address.get('tezuka_format')=='CS8' and address.get('driver') in ('plutosdr','tezuka'):
+                if __package__:
+                    from .native_pluto import PackedPlutoRx
+                else:
+                    from native_pluto import PackedPlutoRx
+                self.device=self._packed_pluto=PackedPlutoRx(address.get('uri',''),self.api)
+            else:
+                self.device=self.api.Device(address)
             return None,b''
         if operation=='soapy_close' and not args:
             self.close()
@@ -343,3 +357,6 @@ class NativeSoapy:
             self._close_stream()
         finally:
             self.device=self.tx=None
+            if self._packed_pluto is not None:
+                packed,self._packed_pluto=self._packed_pluto,None
+                packed.close()

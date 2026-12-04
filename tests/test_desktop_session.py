@@ -732,6 +732,61 @@ class DesktopSessionTests(DesktopSessionFixture):
         self.info.assert_called_once()
         self.question.return_value = QMessageBox.StandardButton.Discard
 
+    def test_confirmed_update_waits_for_cleanup_then_closes_dirty_workspace_once(self):
+        from threading import Event
+        from types import SimpleNamespace
+
+        window=self.window()
+        window.show()
+        window.publish(Signal([2]),operation='Resultado aún sin guardar')
+        controller=window.updates
+        controller.asset,controller.path,controller.installation=SimpleNamespace(version='2.8.2'),self.path/'setup.exe',object()
+        builder=SimpleNamespace(confirm_replace=lambda: self.fail('Se volvió a preguntar por el borrador'),discard=lambda:None)
+        window._workflow_builder=builder
+        worker=SimpleNamespace(cancel_event=Event())
+        window._workers.append(worker)
+        self.question.return_value=QMessageBox.StandardButton.Yes
+        with (patch('signallab_pc.update_ui.start_update') as launch,
+              patch('signallab_pc.workbench.QCoreApplication.exit') as exit_app,
+              patch.object(window.sessions,'prepare_close',side_effect=[False,True]) as prepare):
+            controller.apply()
+            self.assertTrue(worker.cancel_event.is_set())
+            launch.assert_not_called()
+            window._workers.clear()
+            controller._close_when_idle()
+            self.assertTrue(window.isVisible())
+            self.assertTrue(controller.install_pending)
+            launch.assert_not_called()
+            self.assertTrue(window.close())
+            self.app.processEvents()
+            launch.assert_called_once_with(controller.asset,controller.path,controller.installation)
+            exit_app.assert_called_once()
+        window._workflow_builder=None
+        self.question.assert_called_once()
+        self.assertEqual(prepare.call_count,2)
+        self.assertFalse(window.isVisible())
+        self.question.return_value=QMessageBox.StandardButton.Discard
+
+    def test_failed_update_handoff_leaves_the_unsaved_workspace_open(self):
+        from types import SimpleNamespace
+
+        window=self.window()
+        window.show()
+        record=window.publish(Signal([4]),operation='Resultado pendiente')
+        controller=window.updates
+        controller.asset,controller.path,controller.installation=SimpleNamespace(version='2.8.2'),self.path/'setup.exe',object()
+        self.question.return_value=QMessageBox.StandardButton.Yes
+        with patch('signallab_pc.update_ui.start_update',side_effect=OSError('instalador no accesible')) as launch:
+            controller.apply()
+        launch.assert_called_once()
+        self.question.assert_called_once()
+        self.warning.assert_called_once()
+        self.assertFalse(controller.install_pending)
+        self.assertTrue(controller.dialog.apply.isEnabled())
+        self.assertTrue(window.isVisible())
+        self.assertEqual(window.project.get(record).values[0],4.)
+        self.question.return_value=QMessageBox.StandardButton.Discard
+
     def test_cancelled_close_keeps_last_checkpoint_of_session_being_edited(self):
         from threading import Event
         from PySide6.QtTest import QTest

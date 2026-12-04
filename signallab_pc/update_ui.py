@@ -72,6 +72,10 @@ class UpdateController(QObject):
         self.channel=preference if preference in ('stable','preview') else 'stable'
         self.dialog = UpdateDialog(self); self.job = None; self.release = None; self.asset = None
         self.path = None; self.manual = False; self.close_when_done = False
+        self.install_pending = False
+        self._install_wait = QTimer(self)
+        self._install_wait.setInterval(50)
+        self._install_wait.timeout.connect(self._close_when_idle)
         self._startup_notice = False
         self._announced_version = None
         if self.installation is not None:
@@ -124,7 +128,7 @@ class UpdateController(QObject):
         self._check(True)
 
     def _check(self, manual):
-        if self.busy:
+        if self.busy or self.install_pending:
             return
         self._startup_notice = False
         self.manual = manual; self.path = None; self.asset = None; self.release = None
@@ -183,7 +187,7 @@ class UpdateController(QObject):
         self.window.statusBar().showMessage('SignalLab ' + release.version + ' disponible · Ayuda → Buscar actualizaciones', 30000)
 
     def apply(self):
-        if self.busy or self.asset is None or self.installation is None:
+        if self.busy or self.install_pending or self.asset is None or self.installation is None:
             return
         if self.path is None:
             self.manual = True; self.dialog.status.setText('Descargando y comprobando integridad…')
@@ -191,18 +195,41 @@ class UpdateController(QObject):
             asset=self.asset
             self._start(lambda cancel, progress: download(asset, cache, cancel=cancel, progress=progress), self._downloaded)
             return
-        if self.window._workers:
-            QMessageBox.information(self.dialog, 'Cálculo en curso', 'Terminá o cancelá el cálculo antes de instalar. La descarga ya está preparada.'); return
         answer = QMessageBox.question(self.dialog, 'Instalar actualización',
-            'Versión '+self.asset.version+(' · Preliminar. ' if self.release is not None and self.release.channel=='preview' else ' · Estable. ')+'SignalLab se cerrará para instalar la versión nueva y volver a abrirse. Guardá o exportá los resultados que quieras conservar: los resultados de esta sesión no se recuperan automáticamente. Los temas y la configuración se conservan.\n\n¿Instalar ahora?',
+            'Versión '+self.asset.version+'. SignalLab detendrá los cálculos, descartará los cambios sin guardar y se cerrará para instalar la actualización. Los proyectos guardados y la configuración se conservan.\n\n¿Instalar y reiniciar?',
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No, QMessageBox.StandardButton.No)
         if answer != QMessageBox.StandardButton.Yes:
             return
+        self.install_pending = True
+        self.dialog.check.setEnabled(False)
+        self.dialog.channel.setEnabled(False)
+        self.dialog.apply.setEnabled(False)
+        self.dialog.status.setText('Cerrando SignalLab para instalar la actualización…')
+        self._close_when_idle()
+
+    def _close_when_idle(self):
+        if self.window._workers:
+            if not self._install_wait.isActive():
+                self.window._cancel_operations()
+                self._install_wait.start()
+            return
+        self._install_wait.stop()
+        self.window.close()
+
+    def launch_install(self):
+        """Handoff only after the workbench has approved the confirmed close."""
+        self.install_pending = False
         try:
             start_update(self.asset, self.path, self.installation)
         except Exception as exc:
-            QMessageBox.warning(self.dialog, 'No se pudo iniciar la actualización', str(exc)); return
-        self.dialog.hide(); self.window.close()
+            self.dialog.check.setEnabled(True)
+            self.dialog.channel.setEnabled(True)
+            self.dialog.apply.setEnabled(True)
+            self.dialog.status.setText('La instalación no se inició. Podés volver a intentarlo.')
+            QMessageBox.warning(self.dialog, 'No se pudo iniciar la actualización', str(exc))
+            return False
+        self.dialog.hide()
+        return True
 
     def _downloaded(self, path):
         self.path = path; self.dialog.status.setText('Descarga verificada. Podés instalar cuando termines de trabajar.')

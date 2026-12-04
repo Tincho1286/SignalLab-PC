@@ -317,7 +317,9 @@ class SessionController(QObject):
             self.window.statusBar().showMessage('No se pudo abrir la recuperación. '+str(exc))
 
     def autosave(self):
-        if self.protected or self.writing is not None or self.window._workers or not self.window.isVisible():
+        updates = getattr(self.window, 'updates', None)
+        if (self.protected or self.closing or self.writing is not None or self.window._workers
+                or not self.window.isVisible() or (updates is not None and updates.install_pending)):
             return
         try:
             current = capture(self.window)
@@ -376,13 +378,13 @@ class SessionController(QObject):
         self.window.statusBar().showMessage('Terminando el guardado de recuperación antes de cerrar…')
         return False
 
-    def finish(self):
+    def finish(self, *, warn_on_error=True):
         self.timer.stop()
         self.writer_timer.stop()
         self.writer.shutdown(wait=False)
         if self.lock is not None and self.lock.isLocked():
             try:
-                self.remove_owned_checkpoint(warn_on_error=True)
+                self.remove_owned_checkpoint(warn_on_error=warn_on_error)
             finally:
                 self.lock.unlock()
 

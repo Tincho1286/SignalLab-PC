@@ -54,7 +54,8 @@ class _Factory:
     def __call__(self,address):
         result,payload=_call(self.binding.client,'soapy_open',{'address':address},timeout_ms=10000)
         if result is not None or payload:raise SdrError('response','El controlador devolvió una apertura inválida.')
-        return _Device(self.binding.client)
+        legacy_iio = address.get('driver') in ('plutosdr','tezuka') and address.get('tezuka_format') != 'CS8'
+        return _Device(self.binding.client,legacy_iio=legacy_iio)
 
 
 class RemoteBinding:
@@ -95,7 +96,8 @@ def _valid_text(value):
 
 
 class _Device:
-    def __init__(self,client):self.client=client;self.tx_maximum=None
+    def __init__(self,client,*,legacy_iio=False):
+        self.client=client;self.tx_maximum=None;self.legacy_iio=legacy_iio
 
     def __getattr__(self,method):
         if method not in _METHODS:raise AttributeError(method)
@@ -132,9 +134,12 @@ class _Device:
         if (stream!='rx' or type(count) is not int or not 1<=count<=MAX_SAMPLES or len(buffers)!=1
                 or len(buffers[0])!=count or type(timeoutUs) is not int or not 1<=timeoutUs<=5_000_000):
             raise ValueError('El transporte aislado admite un buffer RX.')
-        # The native timeout is unchanged. Allow bounded IPC overhead separately.
+        # The stock Pluto plugin can wait for libiio's refill despite timeoutUs.
+        deadline = max(1,(timeoutUs+999)//1000)+250
+        if self.legacy_iio:
+            deadline=max(deadline,5500)
         result,payload=_call(self.client,'soapy_read',{'samples':count,'timeout_us':timeoutUs},
-                             timeout_ms=max(1,(timeoutUs+999)//1000)+250)
+                             timeout_ms=deadline)
         if (not isinstance(result,dict) or result.keys()!={'ret','flags','timeNs'}
                 or type(result['ret']) is not int or type(result['flags']) is not int
                 or result['timeNs'] is not None and (type(result['timeNs']) is not int or not -(2**63)<=result['timeNs']<2**63)

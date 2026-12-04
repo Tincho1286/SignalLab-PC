@@ -2,7 +2,7 @@
 from pathlib import Path
 import json
 import unicodedata
-from PySide6.QtCore import Qt,QThreadPool,QSize,QTimer
+from PySide6.QtCore import QCoreApplication,Qt,QThreadPool,QSize,QTimer
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (QApplication,QHeaderView,QComboBox,QMainWindow,QWidget,QHBoxLayout,QVBoxLayout,QLabel,QLineEdit,
     QPushButton,QStackedWidget,QSplitter,QTabBar,QToolButton,QScrollArea,QFrame,QDockWidget,QTreeWidget,QTreeWidgetItem,QStyle,QButtonGroup,QSizePolicy)
@@ -831,19 +831,32 @@ class WorkbenchWindow(ToolboxWindow):
 
     def closeEvent(self,event):
         builder = getattr(self, '_workflow_builder', None)
-        if builder is not None and not builder.confirm_replace():
+        updates = getattr(self, 'updates', None)
+        installing = updates is not None and updates.install_pending
+        if installing and self._workers:
+            updates._close_when_idle()
+            event.ignore();return
+        if not installing and builder is not None and not builder.confirm_replace():
             event.ignore();return
         if not self.sessions.prepare_close():
             event.ignore();return
-        if hasattr(self,'updates') and not self.updates.prepare_close():
+        if updates is not None and not updates.prepare_close():
             event.ignore();return
-        super().closeEvent(event)
+        if installing:
+            event.setAccepted(updates.launch_install())
+        else:
+            super().closeEvent(event)
         if event.isAccepted():
             if builder is not None:
                 builder.discard()
-            self.sessions.finish()
+            self.sessions.finish(warn_on_error=not installing)
             self.settings.setValue('geometry',self.saveGeometry())
             self.settings.setValue('studio/panels',self.saveState())
+            if installing:
+                self.settings.sync()
+                # An auxiliary window must not keep the process alive while
+                # the verified installer waits for this PID to exit.
+                QTimer.singleShot(0,QApplication.instance(),QCoreApplication.exit)
     def _configure_readable_layouts(self, page=None, view=None):
         """Prepare one document when its workspace is created."""
         from PySide6.QtWidgets import QAbstractSpinBox,QFormLayout,QScrollArea,QSizePolicy,QTabWidget

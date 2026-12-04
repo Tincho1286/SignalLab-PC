@@ -8,7 +8,7 @@ Para observar y procesar muestras de forma continua, elegí **Ver en vivo sin gu
 
 ## Usar SDR en el constructor de flujos
 
-Abrí **Flujos → Ejemplos → SDR en vivo · trasladar y diezmar** y pulsá **Ejecutar con SDR…**. El ejemplo traslada un tono virtual de 6 kHz a 0 Hz y reduce Fs de 48 a 24 kHz. Para usar un equipo elegí **Equipo físico**, buscá el dispositivo e iniciá la recepción.
+Abrí **Flujos → Ejemplos → SDR en vivo · trasladar y diezmar** y pulsá **Ejecutar con SDR…**. El ejemplo traslada un tono virtual de 6 kHz a 0 Hz y reduce Fs de 48 a 24 kHz. Para usar un equipo, elegí **Equipo detectado** o **PlutoSDR por red** en el mismo formulario.
 
 En un flujo propio, conectá una entrada externa a las etapas que van a recibir muestras. Admiten ejecución continua el filtrado digital causal, la aplicación FIR con longitud igual a la entrada y la conversión DDC/DUC sin vaciar la cola. Un filtro puede venir del proyecto o de una etapa de diseño FIR del mismo flujo. Si hay varias entradas o salidas, indicá qué entrada ocupa el SDR y qué salida querés observar. El visor analiza la salida de ese recorrido. Si se produce una discontinuidad, se reinicia el estado de los filtros y de la conversión. Las operaciones que necesitan un registro completo se ejecutan mediante **Ejecutar flujo** con una entrada finita.
 
@@ -19,6 +19,14 @@ Desde la 2.8.1, los instaladores x86-64 de Windows y Linux incluyen un entorno p
 El acceso USB depende del sistema operativo. En Windows, PlutoSDR puede requerir el controlador de Analog Devices. RTL-SDR y HackRF pueden requerir que su interfaz USB esté asociada a WinUSB. En Linux, la cuenta necesita permiso sobre el dispositivo USB mediante las reglas de la distribución o del fabricante. La instalación de SignalLab es por usuario y no cambia esos permisos ni reemplaza controladores del sistema. [Analog Devices](https://developer.analog.com/docs/system-level/solutions/platforms/pluto/get-started/drivers.html) · [RTL-SDR Blog](https://www.rtl-sdr.com/rtl-sdr.quick.start.guide/) · [HackRF y permisos USB](https://github.com/greatscottgadgets/hackrf/blob/main/host/README.md)
 
 Para un dataset binario sin metadata, la fuente **Grabación SigMF** ofrece **Importar binario I/Q**. Podés cargar un intervalo directamente o recuperar una referencia de un proyecto anterior, sin iniciar RX ni requerir hardware. La reproducción no retoca el reloj, los centros ni las amplitudes. Ver el [recorrido de interoperabilidad](SIGMF_STORAGE.md).
+
+### PlutoSDR y PlutoSky R2
+
+1. Para acceso USB directo, elegí **Equipo detectado**, pulsá **Buscar dispositivos** y seleccioná el Pluto. Para acceso por red, elegí **PlutoSDR por red** e ingresá la IPv4 o el nombre del equipo. El formulario propone `192.168.2.1`. La computadora tiene que poder alcanzar esa dirección.
+2. Elegí **Estándar** o **Tezuka · I/Q de 8 bits (CS8)**. Usá CS8 para un Pluto con Tezuka que exponga el canal empaquetado de RX. Si los campos de sintonía están vacíos, el Pluto arranca con 433,92 MHz de centro y 2,5 millones de muestras por segundo.
+3. Elegí **Ver en vivo sin guardar** e iniciá la recepción. Si el flujo abre pero no entrega muestras en el plazo de arranque, SignalLab informa el problema y libera el equipo. [Manual de PlutoSky R2 con Tezuka](https://blog.opensourcesdrlab.com/archives/plutosky-r2-tezuka-firmware-user-manual)
+
+El modo CS8 recibe dos bytes por muestra compleja mediante libiio, uno por I y otro por Q. SignalLab divide los códigos con signo por 128 para procesarlos en su escala digital habitual. El informe y la procedencia identifican el transporte. La opción está disponible para RX directo y para **Ejecutar con SDR…** en Flujos. [Implementación de referencia de Tezuka](https://github.com/F5OEO/SoapyPlutoPAPR/blob/master/PlutoSDR_Streaming.cpp)
 
 ## Visor y mediciones
 
@@ -38,7 +46,7 @@ El búfer predeterminado admite ocho bloques de hasta 32 MiB en conjunto. Para e
 
 La detención manual confirma explícitamente el tramo recibido. Un fallo o una cancelación antes de la confirmación conserva cualquier archivo anterior y retira los datos temporales de la sesión. La salida SigMF contiene la causa de finalización y el estado del objetivo de muestras. La previsualización de bandas funciona con la última FFT completa y distingue registros demasiado cortos para la ventana elegida.
 
-La captura disparada con pretrigger queda pendiente de un contrato de origen y latencia que pueda validarse con el transporte real. La calificación física y la comprobación del proceso de controladores en los paquetes se registran en WP-05 y WP-10. Si el controlador no responde dentro de su plazo, el proceso aislado termina y se descarta la operación fallida. La lectura en el proceso concede 250 ms adicionales al intercambio entre procesos después del plazo nativo. La cancelación de la adquisición propaga una señal al proceso de controladores para interrumpir una llamada bloqueada.
+La captura disparada con pretrigger queda pendiente de un contrato de origen y latencia que pueda validarse con el transporte real. La calificación física y la comprobación del proceso de controladores en los paquetes se registran en WP-05 y WP-10. Si el controlador no responde dentro de su plazo, el proceso aislado termina y se descarta la operación fallida. Se conceden 250 ms adicionales al intercambio entre procesos después del plazo nativo. El controlador estándar de Pluto dispone de al menos 5,5 s por bloque porque la espera interna de libiio puede superar el tiempo solicitado a SoapySDR. La cancelación interrumpe la espera por el proceso de controladores.
 
 ## Recorrido reproducible
 

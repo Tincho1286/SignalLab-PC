@@ -31,6 +31,31 @@ class SdrDesktopTests(DesktopSessionFixture):
         self.assertIsNone(self.panel._job)
         self.assertEqual(self.errors, [])
 
+    def test_pluto_network_reception_opens_the_entered_uri_with_rf_defaults(self):
+        from signallab_pc.sdr_virtual import VirtualSdr
+
+        panel=self.panel
+        panel.source_mode.setCurrentIndex(panel.source_mode.findData('pluto_network'))
+        panel.samples.setText('64')
+        panel.pluto_transport.setCurrentIndex(panel.pluto_transport.findData('cs8'))
+        with (patch('signallab_pc.sdr_panel.IsolatedSoapySdr',return_value=VirtualSdr()) as open_device,
+              patch('signallab_pc.sdr_panel.discover_isolated_soapy') as discover):
+            panel.calculate()
+            self.wait_for_completion()
+        descriptor=open_device.call_args.args[0]
+        self.assertEqual(dict(descriptor.address),{'driver':'plutosdr','uri':'ip:192.168.2.1','tezuka_format':'CS8'})
+        self.assertEqual(panel._result.configuration.effective.sample_rate_hz,2.5e6)
+        self.assertEqual(panel._result.configuration.effective.center_hz,433.92e6)
+        self.assertIn('Tezuka CS8',panel.report.toPlainText())
+        discover.assert_not_called()
+
+    def test_historical_physical_settings_restore_without_reusing_a_discovery_index(self):
+        from signallab_pc.session_fields import restore_page
+
+        restore_page(self.page,{'fields':{'source_mode':2,'center':'433e6','rate':'2e6','devices':0}},self.host.project)
+        self.assertEqual((self.panel.rf_center.text(),self.panel.rf_rate.text()),('433e6','2e6'))
+        self.assertIsNone(self.panel.devices.currentData())
+
     def test_loopback_dialog_defaults_to_virtual_and_rejects_physical_confirmation(self):
         from PySide6.QtWidgets import QMessageBox
         from signallab_pc.experimental_generation import GeneratorPlan,generate_signal
