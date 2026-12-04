@@ -55,7 +55,7 @@ class _Factory:
         result,payload=_call(self.binding.client,'soapy_open',{'address':address},timeout_ms=10000)
         if result is not None or payload:raise SdrError('response','El controlador devolvió una apertura inválida.')
         legacy_iio = address.get('driver') in ('plutosdr','tezuka') and address.get('tezuka_format') != 'CS8'
-        return _Device(self.binding.client,legacy_iio=legacy_iio)
+        return _Device(self.binding.client,legacy_iio=legacy_iio, rtl=address.get('driver','').casefold()=='rtlsdr')
 
 
 class RemoteBinding:
@@ -96,9 +96,9 @@ def _valid_text(value):
 
 
 class _Device:
-    def __init__(self,client,*,legacy_iio=False):
+    def __init__(self,client,*,legacy_iio=False,rtl=False):
         self.packed_rx=False
-        self.client=client;self.tx_maximum=None;self.legacy_iio=legacy_iio
+        self.client=client;self.tx_maximum=None;self.legacy_iio=legacy_iio;self.rtl=rtl
 
     def __getattr__(self,method):
         if method not in _METHODS:raise AttributeError(method)
@@ -139,10 +139,18 @@ class _Device:
         deadline = max(1,(timeoutUs+999)//1000)+250
         if self.legacy_iio:
             deadline=max(deadline,5500)
+        if self.rtl:
+            deadline=max(deadline,1500)
         operation = 'soapy_read_packed' if self.packed_rx else 'soapy_read'
         bytes_per_sample = 2 if self.packed_rx else 8
-        result,payload=_call(self.client,operation,{'samples':count,'timeout_us':timeoutUs},
-                             timeout_ms=deadline)
+        try:
+            result,payload=_call(self.client,operation,{'samples':count,'timeout_us':timeoutUs},
+                                 timeout_ms=deadline)
+        except SdrError as error:
+            if self.rtl and error.code=='timeout':
+                raise SdrError('timeout','El RTL-SDR abrió su interfaz USB, pero el controlador dejó de responder al leer. '
+                               'Cerrá otros programas SDR y probá otra vez con el receptor conectado directamente al USB.') from error
+            raise
         if (not isinstance(result,dict) or result.keys()!={'ret','flags','timeNs'}
                 or type(result['ret']) is not int or type(result['flags']) is not int
                 or result['timeNs'] is not None and (type(result['timeNs']) is not int or not -(2**63)<=result['timeNs']<2**63)

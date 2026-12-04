@@ -130,6 +130,7 @@ class SdrPanel(QWidget):
         self.bandwidth.setPlaceholderText('Automático · ajuste del receptor')
         self.bandwidth.setToolTip('Se aplica al iniciar RX. La ventana del espectro depende de la tasa de muestreo efectiva.')
         self.channel = self._field('channel', 'Canal RX', '0')
+        self.channel.setToolTip('En Pluto, 0 selecciona RX1 y 1 selecciona RX2. Cambiá el canal con la recepción detenida.')
         self.antenna = self._field('antenna', 'Antena anunciada', '')
         self.fft = self._field('nfft', 'Longitud FFT', '1024')
         self.windowing = self._choice('window', 'Ventana', (
@@ -151,7 +152,7 @@ class SdrPanel(QWidget):
         self.decimate = self._field('decimation', 'Factor de diezmado de la vista', '1')
         self.numerator = self._field('numerator', 'Coeficientes del numerador b[k]', '1')
         self.denominator = self._field('denominator', 'Coeficientes del denominador a[k]', '1')
-        advanced = (self.gain, self.agc, self.bandwidth, self.channel, self.antenna, self.fft, self.windowing,
+        advanced = (self.gain, self.agc, self.bandwidth, self.antenna, self.fft, self.windowing,
                     self.overlap, self.waterfall, self.average, self.fps, self.live_spectrum, self.wall, self.buffer, self.processing,
                     self.offset, self.decimate, self.numerator, self.denominator,
                     self.driver_button, self.reset_driver_button)
@@ -253,7 +254,7 @@ class SdrPanel(QWidget):
                                (self.rf_center, physical), (self.rf_rate, physical),
                                (self.network_device,network),(self.pluto_host,network and not remote),
                                (self.remote_host,remote),(self.remote_port,remote),(self.remote_driver,remote),
-                               (self.pluto_transport,physical),
+                               (self.pluto_transport,physical),(self.channel,physical),
                                (self.samples, capture == 'samples'), (self.duration, capture == 'duration'),
                                (self.destination, not monitoring),
                                (self.archive_button, archive), (self.datatype, archive)):
@@ -270,7 +271,7 @@ class SdrPanel(QWidget):
         self.advanced.set_relevant(self.driver_button, physical)
         self.advanced.set_relevant(self.reset_driver_button, physical and bool(override) and managed)
         self.driver_button.setToolTip(override or 'Opción avanzada para un entorno propio con SoapySDR.')
-        for field in (self.gain, self.agc, self.bandwidth, self.channel, self.antenna):
+        for field in (self.gain, self.agc, self.bandwidth, self.antenna):
             self.advanced.set_relevant(field, physical)
         processing = self.processing.currentData()
         self.advanced.set_relevant(self.processing, self.live_workflow is None)
@@ -543,6 +544,11 @@ class SdrPanel(QWidget):
                                        antenna=(self.antenna.text().strip() or None) if hardware else None,
                                        channel=integer_field(self.channel, minimum=0) if hardware else 0,
                                        buffer_samples=buffer)
+            if hardware and request.channel==1 and descriptor.driver in ('plutosdr','tezuka'):
+                address = dict(descriptor.address)
+                if address.get('uri','').startswith(('usb:','ip:')):
+                    address['signallab_second_rx'] = '1'
+                    descriptor = replace(descriptor,address=tuple(sorted(address.items())))
             length = integer_field(self.fft, minimum=2, maximum=65_536)
             overlap = int(length*real_field(self.overlap, minimum=0, maximum=99.999)/100)
             spectrum = StreamingSpectrumPlan(length, overlap, length, self.windowing.currentData())
@@ -569,6 +575,7 @@ class SdrPanel(QWidget):
         self.calculate_button.setEnabled(False)
         self.tx_button.setEnabled(False)
         self.bandwidth.setEnabled(False)
+        self.channel.setEnabled(False)
         self.tabs.setCurrentIndex(0)
         self.workspace.show_results()
 
@@ -696,6 +703,7 @@ class SdrPanel(QWidget):
             self.calculate_button.setEnabled(True)
             self.tx_button.setEnabled(True)
             self.bandwidth.setEnabled(True)
+            self.channel.setEnabled(True)
             self.stop_button.setEnabled(False)
             self.stop_button.setText('Detener y guardar')
             if not success:
@@ -730,6 +738,7 @@ class SdrPanel(QWidget):
             rows.extend([('Muestras omitidas por saturación del visor', result.queue.rejected_samples),
                          ('Grabación', 'Sin guardar')])
         if result.input_encoding:
+            rows.append(('Canal RX efectivo',timing.channel))
             rows.append(('Formato I/Q de recepción',result.input_encoding))
         if self.live_workflow is not None:
             rows.append(('Salida del flujo', self.live_workflow.output))

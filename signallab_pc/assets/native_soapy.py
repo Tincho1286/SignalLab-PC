@@ -165,7 +165,7 @@ class NativeSoapy:
         self.buffer=None
         self.direction=None
         self.tx=None
-        self._packed_pluto=None
+        self._pluto_iio=None
         self.requested_rx_format = None
         self.rx_encoding = None
         self.rx_scale = None
@@ -202,15 +202,26 @@ class NativeSoapy:
             if self.requested_rx_format is not None and self.requested_rx_format not in RX_FORMATS:
                 raise ValueError('Formato I/Q de recepción inválido.')
             packed = address.get('tezuka_format')=='CS8'
-            if (packed or self.requested_rx_format=='CS8') and address.get('driver') in ('plutosdr','tezuka') and address.get('uri','').startswith(('usb:','ip:')):
+            second = address.pop('signallab_second_rx',None)
+            pluto = address.get('driver') in ('plutosdr','tezuka') and address.get('uri','').startswith(('usb:','ip:'))
+            if second is not None and (second!='1' or not pluto):
+                raise ValueError('RX2 por libiio requiere un Pluto identificado mediante USB o IP.')
+            if pluto and (second or packed or self.requested_rx_format=='CS8'):
                 if __package__:
                     from .native_pluto import PackedPlutoRx
                 else:
                     from native_pluto import PackedPlutoRx
+                format_8 = packed or self.requested_rx_format=='CS8'
+                if second and not format_8 and self.requested_rx_format not in (None,'CF32','CS16'):
+                    raise DriverError('configuration','Para RX2 elegí Automático, CS16 o CF32. Tezuka en 1R1T también admite CS8.')
                 try:
-                    self.device=self._packed_pluto=PackedPlutoRx(address['uri'],self.api)
+                    if second:
+                        adapter=PackedPlutoRx(address['uri'],self.api,packed=format_8,second_input=True)
+                    else:
+                        adapter=PackedPlutoRx(address['uri'],self.api)
+                    self.device=self._pluto_iio=adapter
                 except DriverError as error:
-                    if packed or error.code!='unsupported_firmware':
+                    if second or packed or error.code!='unsupported_firmware':
                         raise
             if self.device is None:
                 rtl = address.get('driver','').casefold() == 'rtlsdr'
@@ -257,7 +268,7 @@ class NativeSoapy:
             return self.method(args['method'],args['arguments']),b''
         if operation=='soapy_read' and args.keys()=={'samples','timeout_us'}:
             return self.read(args['samples'],args['timeout_us'])
-        if operation=='soapy_read_packed' and args.keys()=={'samples','timeout_us'} and self._packed_pluto is not None:
+        if operation=='soapy_read_packed' and args.keys()=={'samples','timeout_us'} and self._pluto_iio is not None and self._pluto_iio.packed_format:
             return self.read(args['samples'],args['timeout_us'],packed=True)
         raise DriverError('protocol','Operación SDR no admitida por el perfil RX.')
 
@@ -356,8 +367,8 @@ class NativeSoapy:
             else:
                 raise DriverError('query_denied','Finalizá el modo activo antes de abrir otro flujo.')
             if token=='rx':
-                if self._packed_pluto is not None:
-                    self.rx_encoding = 'CS8 por libiio (Tezuka)'
+                if self._pluto_iio is not None:
+                    self.rx_encoding = 'CS8 por libiio (Tezuka)' if self._pluto_iio.packed_format else 'CS16 por libiio'
                 elif self.requested_rx_format is not None:
                     fmt = self.requested_rx_format
                     supported = tuple(device.getStreamFormats(direction,channels[0]))
@@ -373,6 +384,9 @@ class NativeSoapy:
                     self.rx_encoding = fmt
                 else:
                     self.rx_encoding = 'CF32 (automático)'
+                if self._pluto_iio is None or not self._pluto_iio.packed_format:
+                    # Import native NumPy dependencies during setup, before the short RX deadline.
+                    import_module('numpy')
             self.stream=device.setupStream(direction,fmt,channels)
             self.direction=token
             return token
@@ -405,7 +419,7 @@ class NativeSoapy:
                 or not 1<=timeout_us<=5_000_000 or self.stream is None or not self.active or self.direction!='rx'):
             raise ValueError('Lectura SDR inválida o flujo no activado.')
         if packed:
-            result,payload = self._packed_pluto.read_packed(samples,timeout_us)
+            result,payload = self._pluto_iio.read_packed(samples,timeout_us)
             return vars(result),payload
         import numpy as np
         if self.buffer is None or len(self.buffer)!=samples:
@@ -496,6 +510,6 @@ class NativeSoapy:
             self._close_stream()
         finally:
             self.device=self.tx=None
-            if self._packed_pluto is not None:
-                packed,self._packed_pluto=self._packed_pluto,None
-                packed.close()
+            if self._pluto_iio is not None:
+                adapter,self._pluto_iio=self._pluto_iio,None
+                adapter.close()

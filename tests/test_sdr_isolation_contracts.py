@@ -49,6 +49,18 @@ class LocalClient:
 
 
 class IsolatedContractTests(TestCase):
+    def test_rtl_transport_budget_does_not_change_native_no_sample_timeout(self):
+        client=LocalClient()
+        self.addCleanup(client.close)
+        device=RemoteBinding(client).Device({'driver':'rtlsdr','serial':'00000001'})
+        buffers=[np.empty(2,dtype=np.complex64)]
+        client.faults['soapy_read']=({'ret':-1,'flags':0,'timeNs':None},b'')
+        self.assertEqual(device.readStream('rx',buffers,2,100_000).ret,-1)
+        self.assertEqual(client.calls[-1][2],1500)
+        client.faults['soapy_read']=DriverError('timeout','process stopped')
+        with self.assertRaisesRegex(SdrError,'controlador dejó de responder al leer'):
+            device.readStream('rx',buffers,2,100_000)
+
     def test_invalid_format_receipt_releases_the_activated_stream(self):
         client = LocalClient()
         with patch('signallab_pc.sdr_isolation.DriverClient',return_value=client):

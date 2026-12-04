@@ -89,12 +89,13 @@ class WorkbenchWindow(ToolboxWindow):
         self.stack=QStackedWidget();body.addWidget(self.stack,1);self.setCentralWidget(root)
         self.build_explorer();self.build_workspace()
         from .studio_shell import install_toolbar
+        self.settings=desktop_settings()
         self.build_menus();install_toolbar(self)
         from .desktop_keys import DesktopKeys
         self.desktop_keys=DesktopKeys(self)
         self.cancel_button=QPushButton('Cancelar cálculo');self.cancel_button.clicked.connect(self._cancel_operations);self.cancel_button.hide();self.statusBar().addPermanentWidget(self.cancel_button)
         self._primary_timer=QTimer(self);self._primary_timer.setInterval(300);self._primary_timer.timeout.connect(self._refresh_primary_action);self._primary_timer.start()
-        self.settings=desktop_settings();geometry=self.settings.value('geometry');state=self.settings.value('studio/panels')
+        geometry=self.settings.value('geometry');state=self.settings.value('studio/panels')
         self.recent_tools = self._load_tool_keys('studio/recent-tools')[:4]
         self.favorite_tools = self._load_tool_keys('studio/favorite-tools')
         if geometry:self.restoreGeometry(geometry)
@@ -227,6 +228,8 @@ class WorkbenchWindow(ToolboxWindow):
         view=self.menuBar().addMenu('Vista');view.addAction(self.explorer_dock.toggleViewAction());view.addAction(self.workspace_dock.toggleViewAction());view.addSeparator();view.addAction('Concentrarse en el documento',self.focus_document,'F11');view.addAction('Restablecer distribución',self.reset_layout)
         from .appearance import install_menu
         install_menu(self,view.addMenu('Tema'))
+        from .desktop_settings import install_scale_menu
+        install_scale_menu(self,view.addMenu('Escala de la interfaz'))
         help_menu=self.menuBar().addMenu('Ayuda');help_menu.addAction('Ayuda de la herramienta',self.open_help,'F1');help_menu.addAction('Biblioteca',lambda:self.show_menu('Biblioteca'));help_menu.addAction('Funciones de las fórmulas…',self.show_function_help)
         help_menu.addAction('Interfaz de trabajo',self.show_interface_help);help_menu.addAction('Atajos de teclado…',lambda:self.desktop_keys.show_help())
         help_menu.addSeparator();help_menu.addAction('Buscar actualizaciones…',lambda:self.updates.show());help_menu.addAction('Acerca de SignalLab…',self.about)

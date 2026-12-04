@@ -7,7 +7,7 @@ from unittest.mock import patch
 import numpy as np
 
 from signallab_pc.assets.driver_wire import DriverError
-from signallab_pc.assets.native_pluto import PackedPlutoRx
+from signallab_pc.assets.native_pluto import PackedPlutoRx, RX_ENABLE_REGISTER, RX_INPUT, RX_MODE
 from signallab_pc.sdr_device import SdrConfiguration, SdrError
 from signallab_pc.sdr_isolation import IsolatedSoapySdr
 from signallab_pc.sdr_soapy import pluto_network_descriptor, pluto_packed_rx
@@ -18,6 +18,11 @@ from test_sdr_isolation_contracts import LocalClient
 class IioFixture:
     def __init__(self):
         self.firmware=b'tezuka-v0.3.17'
+        self.model=b'PlutoSky Rev.2 (Z7020/AD9361)'
+        self.debug={RX_MODE:0,RX_INPUT:1}
+        self.reg=0x45
+        self.reg_writes=[]
+        self.channels={(2,b'voltage0'):4,(2,b'altvoltage0'):5,(3,b'voltage0'):6,(3,b'voltage1'):7}
         self.attributes={b'rf_port_select_available':'A_BALANCED B_BALANCED',b'rf_port_select':'A_BALANCED',
                          b'sampling_frequency':'2500000',b'frequency':'100000000',b'hardwaregain':'20.0 dB',
                          b'rf_bandwidth':'1500000',b'gain_control_mode':'manual'}
@@ -33,11 +38,11 @@ class IioFixture:
         self.dma_buffers=0
 
     def iio_create_context_from_uri(self,uri):self.uri=uri;return 1
-    def iio_context_get_attr_value(self,context,attr):return self.firmware
+    def iio_context_get_attr_value(self,context,attr):return {b'fw_version':self.firmware,b'hw_model':self.model}.get(attr)
     def iio_context_set_timeout(self,context,timeout):self.timeouts.append(timeout);return 0
     def iio_context_find_device(self,context,name):return {b'ad9361-phy':2,b'cf-ad9361-lpc':3}[name]
-    def iio_device_find_channel(self,device,name,output):return {(2,b'voltage0'):4,(2,b'altvoltage0'):5,(3,b'voltage0'):6}.get((device,name))
-    def iio_device_get_channels_count(self,device):return 2
+    def iio_device_find_channel(self,device,name,output):return self.channels.get((device,name))
+    def iio_device_get_channels_count(self,device):return sum(key[0]==device for key in self.channels)
     def iio_device_get_channel(self,device,index):return 6+index
     def iio_channel_enable(self,channel):self.enabled.add(channel)
     def iio_channel_disable(self,channel):self.enabled.discard(channel)
@@ -51,6 +56,25 @@ class IioFixture:
     def iio_buffer_destroy(self,buffer):self.streams_closed+=1
     def iio_context_destroy(self,context):self.destroyed.append(context)
     def ad9361_set_bb_rate(self,device,rate):self.attributes[b'sampling_frequency']=str(rate);return 0
+
+    def iio_device_debug_attr_read_longlong(self,device,name,output):
+        ct.cast(output,ct.POINTER(ct.c_longlong))[0]=self.debug[name]
+        return 0
+
+    def iio_device_debug_attr_write_longlong(self,device,name,value):
+        self.debug[name]=value
+        return 0
+
+    def iio_device_reg_read(self,device,register,output):
+        assert register==RX_ENABLE_REGISTER
+        ct.cast(output,ct.POINTER(ct.c_uint32))[0]=self.reg
+        return 0
+
+    def iio_device_reg_write(self,device,register,value):
+        assert register==RX_ENABLE_REGISTER
+        self.reg=value
+        self.reg_writes.append(value)
+        return 0
 
     def iio_channel_attr_read(self,channel,attr,buffer,length):
         result=self.attributes[attr].encode('ascii')
@@ -69,6 +93,45 @@ class TezukaReceiveTests(TestCase):
         self.enterContext(patch('signallab_pc.sdr_isolation.DriverClient',side_effect=LocalClient))
         self.device=IsolatedSoapySdr(pluto_packed_rx(pluto_network_descriptor('192.168.2.1')))
         self.addCleanup(self.device.close)
+
+    def open_rx2(self, fmt):
+        from dataclasses import replace
+        descriptor=pluto_network_descriptor('192.168.2.1')
+        address=dict(descriptor.address,signallab_second_rx='1',signallab_rx_format=fmt)
+        device=IsolatedSoapySdr(replace(descriptor,address=tuple(sorted(address.items()))))
+        self.addCleanup(device.close)
+        device.open()
+        return device
+
+    def test_rx2_on_one_lane_uses_tezuka_switch_and_restores_the_original_port(self):
+        device=self.open_rx2('CS8')
+        self.assertEqual(tuple(cap.index for cap in device.capabilities.rx),(0,1))
+        device.configure(SdrConfiguration(101e6,2.4e6,channel=1))
+        self.assertEqual((self.iio.debug[RX_INPUT],self.iio.reg),(2,0x85))
+        device.start_rx()
+        self.assertEqual(self.iio.enabled,{6})
+        block=device.read()
+        np.testing.assert_array_equal(block.values,[-1+127j/128,.5-.5j,(-1+1j)/128])
+        self.assertEqual(device.configuration.effective.channel,1)
+        device.close()
+        self.assertEqual((self.iio.debug[RX_INPUT],self.iio.reg),(1,0x45))
+
+    def test_rx2_on_two_lanes_reads_its_iq_pair_as_lsb_aligned_cs16(self):
+        self.iio.debug[RX_MODE]=1
+        self.iio.channels.update({(2,b'voltage1'):10,(3,b'voltage2'):8,(3,b'voltage3'):9})
+        with self.assertRaisesRegex(SdrError,'Automático, CS16 o CF32'):
+            self.open_rx2('CS8')
+        self.iio.stride=4
+        codes=np.array([-2048,2047,64,-1024],dtype='<i2').tobytes()
+        self.iio.payload=ct.create_string_buffer(codes,len(codes))
+        self.iio.refills=[len(codes)]
+        device=self.open_rx2('CS16')
+        device.configure(SdrConfiguration(101e6,2.4e6,channel=1))
+        device.start_rx()
+        self.assertEqual(self.iio.enabled,{8,9})
+        self.assertEqual(device.input_encoding,'CS16 por libiio')
+        np.testing.assert_array_equal(device.read().values,np.array([-2048+2047j,64-1024j])/2048)
+        self.assertEqual(self.iio.reg_writes,[])
 
     def test_network_descriptor_is_explicit_and_validates_the_destination(self):
         self.assertEqual(dict(pluto_network_descriptor('ip:192.168.2.1').address),
@@ -131,7 +194,7 @@ class TezukaReceiveTests(TestCase):
         self.device.open()
         self.device.configure(SdrConfiguration(100e6,2.5e6))
         self.iio.stride=4
-        with self.assertRaisesRegex(SdrError,'dos bytes'):self.device.start_rx()
+        with self.assertRaisesRegex(SdrError,'tamaño de muestra'):self.device.start_rx()
         self.assertFalse(self.iio.enabled)
 
     def test_malformed_iq_and_disconnect_discard_the_native_stream(self):

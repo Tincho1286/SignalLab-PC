@@ -3,7 +3,7 @@
 from copy import deepcopy
 import re
 
-from PySide6.QtCore import QPointF, QSignalBlocker, QTimer, Qt
+from PySide6.QtCore import QPointF, QSignalBlocker, QSize, QTimer, Qt
 from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QFileDialog, QFormLayout, QInputDialog, QLabel,
                                QLineEdit, QListWidget, QMenu, QMessageBox, QPushButton, QScrollArea, QSpinBox,
@@ -21,6 +21,7 @@ from .workflow_draft import WorkflowDraft, definition_text
 from .workflow_examples import RF_STUDY, definition as example_definition, sections as example_sections
 from .workflow_fields import FIELDS, initial
 from .workflow_parameter_editor import parameter_editor
+from .window_fit import WatchWorkArea, fit_window
 from .workspaces import ROUTES
 
 
@@ -131,7 +132,14 @@ class WorkflowBuilder(QDialog):
         self._active_job = None
         self._run_records = {}
         self._receipt_key = None
-        root = QVBoxLayout(self)
+        frame = QVBoxLayout(self)
+        frame.setContentsMargins(0,0,0,0)
+        scroll = _scroll()
+        scroll.setFrameShape(QScrollArea.Shape.NoFrame)
+        frame.addWidget(scroll)
+        content = QWidget()
+        scroll.setWidget(content)
+        root = QVBoxLayout(content)
         self.title = QLineEdit(self.draft.document['title'])
         self.title.setPlaceholderText('Ej. Análisis de una señal filtrada')
         self.title.setAccessibleName('Nombre del flujo')
@@ -251,7 +259,11 @@ class WorkflowBuilder(QDialog):
         self.rebuild_stages(0)
         self.render_run_results()
         rect = self.screen().availableGeometry()
-        self.resize(min(1280, rect.width() - 42), min(820, rect.height() - 52))
+        self.resize(min(1280, rect.width() - 24), min(820, rect.height() - 36))
+        self._work_area_watch = WatchWorkArea(self, self._fit_to_screen)
+
+    def _fit_to_screen(self):
+        fit_window(self, QSize(500, 320))
 
     def operation_catalog(self):
         panel=QWidget()

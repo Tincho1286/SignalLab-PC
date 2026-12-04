@@ -188,6 +188,17 @@ class NativeSoapyTests(TestCase):
                 self.assertIn('00000001',str(caught.exception))
                 opener.assert_called_once_with({'driver':'rtlsdr','serial':'00000001'})
 
+    def test_rtl_loads_numerical_dependencies_in_setup_before_activating_usb(self):
+        self.host.close()
+        self.host.dispatch('soapy_open',{'address':{'driver':'rtlsdr','serial':'00000001'}},b'')
+        with patch('signallab_pc.assets.native_soapy.import_module',return_value=np) as imported:
+            self.call('setupStream',1,'CF32',[0])
+            imported.assert_called_once_with('numpy')
+            self.assertFalse(self.host.active)
+            self.call('activateStream','rx')
+            self.host.read(4,100_000)
+            imported.assert_called_once_with('numpy')
+
     def tearDown(self):
         self.host.close()
 

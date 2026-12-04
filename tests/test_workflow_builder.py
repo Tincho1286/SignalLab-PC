@@ -9,12 +9,14 @@ from threading import Event
 import time
 import unittest
 from unittest.mock import patch
+from types import SimpleNamespace
 
 import numpy as np
 
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 
 from PySide6.QtWidgets import QApplication, QComboBox, QLineEdit, QPushButton, QWidget
+from PySide6.QtCore import QRect
 
 from signallab_pc import session
 from signallab_pc.input_files import read_json
@@ -57,6 +59,22 @@ class WorkflowBuilderTests(unittest.TestCase):
             self.editor.discard()
         self.host.deleteLater()
         self.app.processEvents()
+
+    def test_constructor_stays_inside_normal_and_small_monitor_work_areas(self):
+        self.editor = WorkflowBuilder(self.host)
+        self.editor.show()
+        self.app.processEvents()
+        scroll = self.editor.layout().itemAt(0).widget()
+        for area in (QRect(0, 0, 1366, 720), QRect(-620, 0, 620, 350)):
+            with self.subTest(area=area.getRect()):
+                self.editor.resize(1280,820)
+                self.editor.move(875,360)
+                with patch.object(self.editor,'screen',return_value=SimpleNamespace(availableGeometry=lambda:area)):
+                    self.editor._fit_to_screen()
+                self.assertTrue(area.contains(self.editor.frameGeometry()), self.editor.frameGeometry())
+        scroll.ensureWidgetVisible(self.editor.execute)
+        position = self.editor.execute.mapTo(scroll.viewport(), self.editor.execute.rect().center())
+        self.assertTrue(scroll.viewport().rect().contains(position))
 
     def test_catalog_controls_cover_every_operation_and_preserve_existing_documents(self):
         self.assertEqual(CATALOG.keys(), _ARITY.keys())
