@@ -352,6 +352,8 @@ class TheoryPanel(QWidget):
                 '<h1>'+html.escape(section['title'])+'</h1>']
         if operation is not None:
             body.append(f'<p style="color:{C["blue"]}"><b>'+html.escape(operation.title)+'</b></p>')
+            if context is not None and context.operation is operation and context.instructions != operation.summary:
+                body.append('<p>'+html.escape(context.label+' · '+context.instructions)+'</p>')
         elif context is not None:
             body.append(f'<p style="color:{C["blue"]}"><b>'+html.escape(context.label)+'</b></p>')
             body.append('<p>'+html.escape(context.instructions)+'</p>')
@@ -512,6 +514,8 @@ class TheoryPanel(QWidget):
         exported = [section['title']]
         if operation is not None:
             exported.append(operation.title+'\n'+operation.summary)
+            if context is not None and context.operation is operation and context.instructions != operation.summary:
+                exported.append(context.label+'\n'+context.instructions)
         elif context is not None:
             exported.append(context.label+'\n'+context.instructions)
         exported.extend(title+'\n'+text for title,text in blocks)

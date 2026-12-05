@@ -609,7 +609,7 @@
       "title": "Convolucionar secuencias discretas",
       "blocks": [
         ["Qué calcula", "Combina dos secuencias finitas mediante convolución. Usá el modo lineal para calcular la salida completa ante una respuesta al impulso finita."],
-        ["Relación matemática", "y[n]=Σₖ x[k]·h[n−k]. En modo circular se usan desplazamientos módulo N con N igual al mayor largo de las entradas rellenas con ceros."],
+        ["Relación matemática", "y[n]=Σₖ x[k]·h[n−k]. En modo circular se usan desplazamientos módulo N desde el comienzo de los registros, independientemente de los índices originales; N es el mayor largo de las entradas rellenas con ceros."],
         ["Parámetros de entrada", "Conectá x y h. Elegí lineal para conservar los índices de ambas secuencias, o circular para trabajar con un período de valores en su orden almacenado."],
         ["Cómo usarlo", "Para calcular un registro completo, conectá ambas entradas y ejecutá el flujo finito. Para usar un FIR causal en vivo, conectá sus coeficientes como sistema al bloque de filtrado."],
         ["Cómo interpretar la salida", "La convolución lineal tiene Nx+Nh−1 muestras y comienza en n₀,x+n₀,h. La circular devuelve un período con origen cero."],

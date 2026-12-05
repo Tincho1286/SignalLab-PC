@@ -232,12 +232,16 @@ class RFWorkbenchTests(DesktopSessionFixture):
                     panel.mode.setCurrentIndex(panel.mode.findData(mode))
                     guide=configured_guide(ROUTES['rf',task],panel).operation
                     self.assertEqual(guide.when['mode'],mode)
-                    self.assertIn('Resultados',dict(guide.blocks))
+                    self.assertTrue(guide.reading)
+                    self.assertTrue(guide.procedure)
+                    self.assertTrue(guide.example)
         panel=self.panel(window,'network')
         panel.mode.setCurrentIndex(panel.mode.findData('define'))
         window.open_help()
         library=window.pages['menu','Biblioteca']
         self.assertIn('cargá una matriz por frecuencia',library.text.toPlainText())
+        self.assertIn('Cómo interpretar la salida',library.text.toPlainText())
+        self.assertIn(library.guide_context.operation.reading,library.text.toPlainText())
         library.follow_reference(QUrl('library:operation/terminar'))
         self.assertIn('Terminá el puerto 2',library.text.toPlainText())
 

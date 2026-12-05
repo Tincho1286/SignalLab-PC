@@ -24,6 +24,10 @@ def configured_guide(route, page):
     operation = panel_guide(route[1:3], scope)
     if operation is not None:
         diagram = operation.diagram or (context.diagram if context is not None else '')
+        if context is not None and route[1]=='course_tools':
+            # The authored method guide is shared by the band shapes and units;
+            # retain the actual choices of this form as well.
+            return GuideContext(context.label, context.instructions, diagram, operation)
         return GuideContext(operation.title, operation.summary, diagram, operation)
     return context
 
