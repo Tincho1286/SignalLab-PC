@@ -9,6 +9,29 @@ from matplotlib import rc_context
 from matplotlib.font_manager import FontProperties
 from PySide6.QtGui import QImage
 
+
+def _interval_chain(values):
+    """Render two inequalities on the same variable as a single interval."""
+    if len(values) != 2:
+        return None
+    ascending = []
+    reversed_ops = {ast.Gt: ast.Lt, ast.GtE: ast.LtE}
+    for value in values:
+        if not isinstance(value, ast.Compare) or len(value.ops) != 1:
+            return None
+        left, op, right = value.left, value.ops[0], value.comparators[0]
+        if isinstance(op, (ast.Gt, ast.GtE)):
+            left, op, right = right, reversed_ops[type(op)](), left
+        if not isinstance(op, (ast.Lt, ast.LtE)):
+            return None
+        ascending.append((left, op, right))
+    first, second = ascending
+    for (lower, lo, center), (middle, hi, upper) in ((first, second), (second, first)):
+        if isinstance(center, ast.Name) and isinstance(middle, ast.Name) and center.id == middle.id:
+            return ast.Compare(left=lower, ops=[lo, hi], comparators=[center, upper])
+    return None
+
+
 def numeric_presentation(source,digits=6):
     """Round only displayed decimal literals; stored/copied formulas stay intact."""
     from decimal import Decimal
@@ -82,6 +105,8 @@ def latex(source):
                 left,comparators=comparators[0],[left]
             result=visit(left,6)+''.join(ops[type(op)]+visit(v,6) for op,v in zip(n.ops,comparators))
         elif isinstance(n,ast.BoolOp):
+            if isinstance(n.op, ast.And) and (chain := _interval_chain(n.values)) is not None:
+                return visit(chain, parent)
             priority=2 if isinstance(n.op,ast.And) else 1
             result=(r'\ \mathrm{y}\ ' if isinstance(n.op,ast.And) else r'\ \mathrm{o}\ ').join(visit(v,priority) for v in n.values)
         elif isinstance(n,ast.Call) and isinstance(n.func,ast.Name) and n.func.id in ('Integral','Sum') and len(n.args)==2 and isinstance(n.args[1],ast.Tuple) and len(n.args[1].elts)==3:

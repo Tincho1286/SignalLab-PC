@@ -45,8 +45,37 @@ class TransformReuseContracts(DesktopSessionFixture):
         formula = window.project.get(view.expression_key)['result']
         self.assertEqual(formula['output_variable'], 'tau')
         self.assertIn('Max(', formula['result'])
+        self.assertIn(formula['display_result'], view.text.toPlainText())
+        self.assertNotIn('Max(', view.text.toPlainText())
+        self.assertNotIn('Min(', view.text.toPlainText())
+        self.assertIn('R(tau) = Integral(x(v)*conjugate(y(v-tau)),(v,-oo,oo))', view.text.toPlainText())
         self.assertTrue(view.cas_button.isEnabled())
         self.assertTrue(view.send.isEnabled())
+
+    def test_manual_plot_interval_keeps_the_equation_and_reveals_an_incomplete_bound(self):
+        window = self.window()
+        window.show()
+        route = ROUTES['convolution_algebra', 0]
+        window.open_tool(route)
+        page = window.pages[route]
+        panel = page.panel
+        self.assertFalse(panel.plot_options.button.isChecked())
+        panel.plot_options.button.setChecked(True)
+        panel.plot_start.setText('1/2')
+        panel.plot_options.button.setChecked(False)
+        window.calculate_active()
+        self.assertFalse(window._workers)
+        self.assertIs(page.workspace.input_issue.field(), panel.plot_stop)
+        self.assertTrue(panel.plot_options.button.isChecked())
+        self.assertEqual(panel.plot_start.text(), '1/2')
+        panel.plot_stop.setText('2')
+        self.assertFalse(panel.plot_stop.property('inputError'))
+        window.calculate_active()
+        self.wait_for_calculation(window, timeout_ms=20000)
+        signal = panel.result.result
+        self.assertAlmostEqual(signal.axis[0], 0.5)
+        self.assertAlmostEqual(signal.axis[-1], 2)
+        np.testing.assert_allclose(signal.values, np.exp(-signal.axis)-np.exp(-2*signal.axis), atol=1e-12)
 
     def test_loading_library_transform_examples_replaces_stale_input_mode_and_bounds(self):
         from signallab_pc.library_catalog import example_records

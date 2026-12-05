@@ -44,6 +44,8 @@ class AdvancedOptions:
         else:
             self.form.addRow(row.labelItem.widget(), field)
         self.rows[field] = shown
+        if shown and field.property('calculationInput') is None:
+            field.setProperty('calculationInput', True)
         self.form.setRowVisible(field, shown)
 
     def set_relevant(self, field, shown):

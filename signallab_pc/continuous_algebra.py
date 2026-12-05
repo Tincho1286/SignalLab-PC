@@ -155,15 +155,22 @@ def convolution(left, right, variable, *, causal=False, correlation=False, lag=N
 
 
 def plot_preview(result, value, variable, window):
-    """Sample the exact result through the same isolated path as expression grids."""
-    if window is None or not result['evaluated']:
+    """Attach equivalent interval notation and sample it when a plot is requested."""
+    if not result['evaluated']:
         return result
-    from .auxiliary import optional
+    from .auxiliary import optional, presentation
+    from .affine_piecewise import explicit_intervals
+
+    shown, _ = presentation('Notación por intervalos', lambda: explicit_intervals(value, variable), lambda: value)
+    if shown != value:
+        result = {**result, 'display_result': str(shown)}
+    if window is None:
+        return result
     from .symbolic import T, execute
 
     def sample():
         start, stop = window or _preview_interval(value, variable, result.get('period'))
-        return execute(dict(operation='expression_grid', expression=str(value.xreplace({variable: T})),
+        return execute(dict(operation='expression_grid', expression=str(shown.xreplace({variable: T})),
                             variable='t', start=start, stop=stop, count=1001, allow_distribution=True))
 
     grid, notice = optional('No se pudo graficar la fórmula', sample)

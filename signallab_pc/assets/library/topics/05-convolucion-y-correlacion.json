@@ -381,7 +381,7 @@
         ],
         [
           "Intervalo del gráfico",
-          "Dejá los dos extremos vacíos para elegir la vista automáticamente. Para cambiarla, indicá ambos tiempos en segundos. La fórmula y la integral conservan su soporte."
+          "El gráfico elige su intervalo automáticamente. Para cambiarlo, abrí Opciones avanzadas e indicá ambos tiempos en segundos. La fórmula y la integral conservan su soporte."
         ],
         [
           "Levantamiento de indeterminaciones",
@@ -415,7 +415,7 @@
         ],
         [
           "Intervalo del gráfico",
-          "La vista automática usa un período cuando corresponde o el soporte que puede determinar. Podés ingresar ambos retardos en segundos para revisar otra zona."
+          "La vista automática usa un período cuando corresponde o el soporte que puede determinar. Para revisar otra zona, abrí Opciones avanzadas e ingresá ambos retardos en segundos."
         ],
         [
           "Levantamiento de indeterminaciones",

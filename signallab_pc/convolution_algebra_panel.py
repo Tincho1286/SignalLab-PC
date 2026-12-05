@@ -40,6 +40,8 @@ class ConvolutionAlgebraPanel(QWidget):
             field.setToolTip('Para elegir el intervalo, completá ambos extremos. Estos límites solo afectan el gráfico.')
             form.addRow(f'{axis} {edge} del gráfico (s)', field)
             inputs.append(field)
+        from .form_options import AdvancedOptions
+        self.plot_options = AdvancedOptions(form, (self.plot_start, self.plot_stop))
         self.calculate_button=QPushButton('Calcular correlación algebraica' if correlation else 'Calcular convolución algebraica');self.calculate_button.setObjectName('primary');self.calculate_button.clicked.connect(self.calculate);form.addRow(self.calculate_button)
         scroll=QScrollArea();scroll.setWidgetResizable(True);scroll.setWidget(controls);root.addWidget(scroll,1)
         from .toolbox import ResultView
@@ -60,9 +62,13 @@ class ConvolutionAlgebraPanel(QWidget):
                 request['period']=self.period_input.text(required=self.model.currentIndex()==1)
             request['plot_window'] = []
             if self.plot_start.text().strip() or self.plot_stop.text().strip():
+                for field in (self.plot_start, self.plot_stop):
+                    if not field.text().strip():
+                        invalid(field, 'falta este extremo del intervalo.',
+                                'Completá ambos límites o dejalos vacíos para usar el intervalo automático.')
                 start, stop = real_field(self.plot_start), real_field(self.plot_stop)
                 if stop <= start:
-                    invalid(self.plot_stop, 'debe ser mayor que el extremo inicial.')
+                    invalid(self.plot_stop, f'{self.plot_stop.text()} debe ser mayor que {self.plot_start.text()}.')
                 request['plot_window'] = [start, stop]
         except FieldError as exc:
             show_input_error(self, 'Revisá los datos', exc)
@@ -86,7 +92,8 @@ class ConvolutionAlgebraPanel(QWidget):
         payload = {'request': request, 'result': value}
         key = self.window.publish(payload, title=title, operation=request['operation'], parents=parents)
         left = 'R(tau)' if self.correlation else 'y(t)'
-        formula = Formula(left + ' = ' + value['result'], label + ' = ' + value['result'])
+        expression = value.get('display_result', value['result'])
+        formula = Formula(left + ' = ' + expression, label + ' = ' + expression)
         sections = [Section('Expresión obtenida', formulas=[formula]),
                     Section('Condiciones', paragraphs=[value['scope']])]
         output = payload
@@ -102,6 +109,14 @@ class ConvolutionAlgebraPanel(QWidget):
             sections.append(Section('Gráfico', paragraphs=['La integral quedó pendiente de evaluación. Para aproximarla a partir de muestras, usá la variante numérica.']))
         elif notice := value.get('plot_notice'):
             sections.append(Section('Gráfico', paragraphs=[notice]))
+        if self.correlation:
+            lower, upper = ('0', value['period']) if value.get('period') else ('-oo', 'oo')
+            integrand = 'x(v)*conjugate(y(v-tau))'
+        else:
+            lower, upper = '-oo', 'oo'
+            integrand = 'x(v)*h(t-v)'
+        definition = f'{left} = Integral({integrand},(v,{lower},{upper}))'
+        sections.append(Section('Definición integral', formulas=[Formula(definition, definition)]))
         self.result.show_result(output, summary=Summary(title, sections))
         if value['evaluated']:
             self.result.expression_key = key

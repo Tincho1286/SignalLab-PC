@@ -37,6 +37,11 @@ def _step_info(gate,variable):
 def normalize(expression):
     """Keep hypotheses, integer support and step endpoint values intact."""
     if not isinstance(expression,sp.Expr) or expression.has(sp.CRootOf) or sum(1 for _ in sp.preorder_traversal(expression))>500:return expression
+    if expression.has(sp.Piecewise) and expression.has(sp.Min, sp.Max):
+        variables = expression.free_symbols
+        if len(variables) == 1:
+            from .affine_piecewise import explicit_intervals
+            expression = explicit_intervals(expression, next(iter(variables)))
     integers=[symbol for symbol in expression.free_symbols if symbol.is_integer is True]
     def visit(value):
         if not isinstance(value,sp.Basic) or not value.args:return value
