@@ -40,21 +40,39 @@ class PhaseTenGateTests(TestCase):
         self.assertFalse(assess_demonstrators(self.science,'windows-2022')['K_physical_not_claimed'])
 
     def test_profile_gate_rejects_missing_rates_lost_samples_and_unfounded_realtime_claims(self):
-        self.assertTrue(all(assess_performance(self.performance,'windows-2022').values()))
+        self.assertTrue(all(assess_performance(self.performance,'windows-2022','2.8.0').values()))
         study=deepcopy(self.performance)
         study['profiles'].pop()
-        self.assertFalse(assess_performance(study,'windows-2022')['J_six_rates_three_modes'])
+        self.assertFalse(assess_performance(study,'windows-2022','2.8.0')['J_six_rates_three_modes'])
         for field,value in (('known_lost_samples',1),('sustained_realtime_proven',True),
                             ('throughput_samples_per_s',2.),('peak_rss_bytes',2**31)):
             study=deepcopy(self.performance)
             study['profiles'][0][field]=value
-            self.assertFalse(assess_performance(study,'windows-2022')['J_six_rates_three_modes'])
+            self.assertFalse(assess_performance(study,'windows-2022','2.8.0')['J_six_rates_three_modes'])
         study=deepcopy(self.performance)
         study['recovery']['previous_archive_unchanged']=False
-        self.assertFalse(assess_performance(study,'windows-2022')['J_loss_cancel_recovery'])
+        self.assertFalse(assess_performance(study,'windows-2022','2.8.0')['J_loss_cancel_recovery'])
         study=deepcopy(self.performance)
         study['long_profile']['received_samples']=1024
-        self.assertFalse(assess_performance(study,'windows-2022')['J_long_profile'])
+        self.assertFalse(assess_performance(study,'windows-2022','2.8.0')['J_long_profile'])
+
+    def test_live_radio_view_is_required_and_all_rendering_measurements_are_checked(self):
+        study=deepcopy(self.performance)
+        check='J_offscreen_rendering'
+        self.assertTrue(assess_performance(study,'windows-2022','2.8.5')[check])
+        self.assertFalse(assess_performance(study,'windows-2022','2.8.6')[check])
+        views=study['rendering']['views']
+        views['radio']=deepcopy(views['fft'])
+        self.assertTrue(assess_performance(study,'windows-2022','2.8.6')[check])
+        views['radio']['max_ms']=2001
+        self.assertFalse(assess_performance(study,'windows-2022','2.8.6')[check])
+        views['radio']=deepcopy(views['fft'])
+        views['future']=dict(views['fft'],count=11)
+        self.assertFalse(assess_performance(study,'windows-2022','2.8.6')[check])
+        views['future']=deepcopy(views['fft'])
+        self.assertTrue(assess_performance(study,'windows-2022','2.8.6')[check])
+        del views['iq']
+        self.assertFalse(assess_performance(study,'windows-2022','2.8.6')[check])
 
     def test_all_required_test_suites_and_critical_modules_are_mandatory(self):
         records=[{'id':suite+'.Case.test_oracle','passed':True} for suites in REQUIREMENTS.values() for suite in suites]

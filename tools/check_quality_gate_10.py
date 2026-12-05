@@ -151,7 +151,12 @@ def _profile(row, rate, mode, duration):
     )
 
 
-def assess_performance(report, platform):
+def assess_performance(report, platform, version):
+    if not phase_ten_version(version):
+        raise ValueError('Se requiere una versión Preview 2.8.x.')
+    required_views={'fft','psd','waterfall','time','iq'}
+    if int(version.rsplit('.',1)[1]) >= 6:
+        required_views.add('radio')
     profiles=report.get('profiles',[])
     recovery=report.get('recovery',{})
     continuity=recovery.get('observed_continuity',{})
@@ -172,7 +177,7 @@ def assess_performance(report, platform):
         and _error(recovery,'cancel_latency_s',3.)
         and recovery.get('previous_archive_unchanged') is True and recovery.get('recovery_samples')==1024,
         'J_offscreen_rendering': rendering.get('platform')=='Qt offscreen, CPU rendering only'
-        and set(views)=={'fft','psd','waterfall','time','iq'}
+        and isinstance(views,dict) and required_views <= views.keys()
         and all(row.get('count')==12 and _error(row,'max_ms',2000)
                 and _number(row.get('median_ms')) and _number(row.get('p95_ms'))
                 and 0<=row['median_ms']<=row['p95_ms']<=row['max_ms'] for row in views.values()),
@@ -266,7 +271,7 @@ def evaluate(folder,candidate,version):
                 'wavelet_native_wheel_origins':qualified_wavelet_wheels(native,platform),
                 **coverage.pop('checks'),
                 **assess_demonstrators(qualification.get('demonstrators',{}),platform),
-                **assess_performance(qualification.get('performance',{}),platform)}
+                **assess_performance(qualification.get('performance',{}),platform,version)}
         platforms[platform]={'checks':checks,**coverage,'requirements':requirements,
                              'demonstrators':qualification.get('demonstrators',{}),
                              'performance':qualification.get('performance',{}),

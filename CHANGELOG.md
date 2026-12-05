@@ -2,13 +2,13 @@
 
 La versión LTS es la [2.0.0](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.0.0). Los objetivos pendientes se consultan en la [hoja de ruta](docs/roadmap.md).
 
-## 2.8.6 · Candidato Preview
+## 2.8.6 · Preview
 
 - **Recepción SDR.** Pluto drena el DMA en un hilo dedicado, con colas acotadas y transporte I/Q nativo por USB o IP. La app confirma y muestra la entrada RX seleccionada y permite elegir AGC lento, rápido o híbrido cuando el equipo lo admite.
 - **Monitor.** La vista combinada de espectro y waterfall actualiza los datos sobre ejes reutilizados. El visor empieza a 30 actualizaciones por segundo, con análisis espectral independiente de la cadencia de los bloques.
 - **Cancelar recepción** descarta la captura en curso. **Detener y guardar** permite terminar antes y conservar lo recibido.
 
-[Notas del candidato](docs/releases/v2.8.6.md)
+[Novedades](docs/releases/v2.8.6.md) · [Descargas](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.8.6)
 
 ## 2.8.5 · Preview
 
