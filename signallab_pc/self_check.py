@@ -107,6 +107,8 @@ def _check_experimental_support(directory):
 
 def check_update_transport(destination):
     """Exercise the packaged updater against the public signed channels."""
+    from time import sleep
+
     from . import __version__
     from .installations import platform_tag
     from .update_download import fetch_release
@@ -114,16 +116,29 @@ def check_update_transport(destination):
 
     target = platform_tag()
     report = {'version': __version__, 'target': target, 'frozen': bool(getattr(sys, 'frozen', False))}
-    try:
-        for channel in ('stable', 'preview'):
-            release = fetch_release(channel=channel, target=target)
-            if not release.verified or release.channel != channel or target not in release.assets:
-                raise UpdateError(f'El canal {channel} no ofreció un instalador firmado para {target}.')
-            report[channel] = release.version
+    report['passed'] = False
+    attempts = []
+    report['failed_queries'] = attempts
+    for channel in ('stable', 'preview'):
+        for attempt in range(1, 4):
+            notices = ()
+            try:
+                release = fetch_release(channel=channel, target=target)
+                notices = release.notices
+                if not release.verified or release.channel != channel or target not in release.assets:
+                    raise UpdateError(f'El canal {channel} no ofreció un instalador firmado para {target}.')
+            except UpdateError as error:
+                attempts.append(dict(channel=channel, attempt=attempt, error=str(error), notices=notices))
+                if attempt<3:
+                    sleep(attempt)
+            else:
+                report[channel] = release.version
+                break
+        else:
+            report['error'] = attempts[-1]['error']
+            break
+    else:
         report['passed'] = True
-    except UpdateError as exc:
-        report['passed'] = False
-        report['error'] = str(exc)
     Path(destination).write_text(json.dumps(report, indent=2)+'\n', encoding='utf-8')
     return 0 if report['passed'] else 1
 
