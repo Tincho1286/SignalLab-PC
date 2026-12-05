@@ -24,6 +24,8 @@ GROUPS = (
     )),
     ('Ecuaciones', (
         ('Resolver en complejos', 'solve(expr,x)'), ('Resolver en reales', 'solve_real(expr,x)'),
+        ('Raíces en un intervalo real', 'solve_in(expr,x,a,b)'),
+        ('Raíces y multiplicidades', 'poly_roots(expr,x)'),
         ('Sistema de ecuaciones', 'solve([ecuacion1,ecuacion2],[x,y])'),
         ('Sistema lineal', 'linsolve([ecuacion1,ecuacion2],[x,y])'),
         ('Raíz numérica local', 'nsolve(expr,x,1)'), ('Ecuación diferencial', 'dsolve(expr,y(x))'),

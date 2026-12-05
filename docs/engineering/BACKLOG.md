@@ -4,8 +4,7 @@
 
 | Momento | Trabajo de planificación o seguimiento | Evidencia esperada |
 | --- | --- | --- |
-| Decisión pendiente | Autorizar el inicio de Fase 11 en `develop`. | Aprobación expresa sobre el [plan de 2.9.x](phase_11/README.md). |
-| Al iniciar Fase 11 con autorización | Ejecutar WP00. Inventariar herramientas y CAS, cotejar las mejoras de Fase 10 y medir la línea base antes de fijar objetivos cuantitativos. | Inventario por operación, recorridos y perfiles reproducibles, hallazgos priorizados y criterios verificables. [Paquetes](phase_11/README.md#paquetes-de-trabajo-y-dependencias) |
+| Durante Fase 11 | Completar WP00 y ejecutar las mejoras de los demás paquetes. Contrastar la matemática, ergonomía y desempeño de cada recorrido. | Inventario por operación, recorridos y perfiles reproducibles, hallazgos priorizados y criterios verificables. [Paquetes](phase_11/README.md#paquetes-de-trabajo-y-dependencias) · [Estado](phase_11/AUDIT_AND_BASELINE.md) |
 | Tras la Fase 11 | Tramitar la autorización de Fase 12 y fijar el universo de calificación antes de medir el 99 %. | Expediente acumulativo, alcance de medición auditable y dictámenes finales independientes. [Plan](phase_12/README.md) |
 | Durante fases autorizadas | Revisar solapamientos, rendimientos y riesgos del dominio antes de añadir métodos, motores o dependencias. | Trazabilidad, reutilización o justificación de una herramienta independiente, y validación con oráculos. [Roadmap](ROADMAP.md) · [Catálogo de integración](INTEGRATION_CATALOG.md) |
 | Seguimiento | MAT confiable, perfiles operativos medidos, dependencias nativas, Authenticode y límites científicos de Fase 05. | Registro de condiciones vigentes, evidencia por artefacto y criterios de resolución. [Riesgos actuales](RISK_REGISTER.md#situación-posterior-a-fase-05) · [Deuda técnica](TECHNICAL_DEBT.md#prioridades-activas-posteriores-a-fase-05) |

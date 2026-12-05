@@ -25,6 +25,28 @@ class CasWorksheetTests(unittest.TestCase):
         self.assertEqual(self.run_cas('solve([x+y=3,x-y=1],[x,y])'),sp.FiniteSet((2,1)))
         interval=self.run_cas('solve_real(x>1,x)');self.assertEqual(self.run_cas('ans'),interval)
         self.assertEqual(self.run_cas('solve(sin(x)=0,x)'),self.run_cas('ans'))
+
+    def test_exact_interval_search_checks_closed_endpoints_and_the_original_domain(self):
+        self.assertEqual(self.run_cas('solve_in(sin(x),x,0,2*pi)'), sp.FiniteSet(0, sp.pi, 2*sp.pi))
+        self.assertEqual(self.run_cas('solve_in((x-1)^2/(x-1),x,0,2)'), sp.EmptySet)
+        self.run_cas('assume(x>1)')
+        self.assertEqual(self.run_cas('solve_in(x^2=1,x,0,2)'), sp.EmptySet)
+        self.assertIsInstance(self.run_cas('solve_in(cos(t)=t,t,0,1)'), sp.ConditionSet)
+        with self.assertRaisesRegex(ValueError, 'extremos reales finitos'):
+            self.run_cas('solve_in(t,t,2,0)')
+
+    def test_polynomial_root_multiplicities_reconstruct_the_monic_polynomial(self):
+        z = sp.Symbol('z')
+        roots = self.run_cas('poly_roots((z^2+1)^2*(z-sqrt(2))^3,z)')
+        self.assertEqual(roots, {sp.I: 2, -sp.I: 2, sp.sqrt(2): 3})
+        reconstructed = sp.expand(sp.prod((z-root)**power for root, power in roots.items()))
+        self.assertEqual(reconstructed, sp.expand((z*z+1)**2*(z-sp.sqrt(2))**3))
+        self.assertEqual(self.run_cas('poly_roots((pi*z-1)^2,z)'), {1/sp.pi: 2})
+        self.assertEqual(self.run_cas('poly_roots((z-1)^2/(z-1),z)'), {})
+        with self.assertRaisesRegex(ValueError, 'infinitas raíces'):
+            self.run_cas('poly_roots(0,z)')
+        with self.assertRaisesRegex(ValueError, 'debe ser un polinomio'):
+            self.run_cas('poly_roots(sin(z),z)')
     def test_matrices_and_nested_outputs(self):
         matrix=self.run_cas('A:=matrix([[1,2],[3,4]])');self.assertEqual(matrix,sp.Matrix([[1,2],[3,4]]))
         self.assertEqual(self.run_cas('det(A)'),-2);self.assertEqual(self.run_cas('A[0,1]'),2)

@@ -71,7 +71,11 @@
     ],
     [
       "Resolver ecuaciones",
-      "Abrí Raíces en el CAS, ingresá la ecuación y elegí la incógnita. También podés elegir Operar resultado → Buscar raíces para usar una fórmula o ecuación anterior. Si ingresás una expresión, el CAS la iguala a cero.\n\nSoluciones reales usa solve_real y entrega, por ejemplo, ±√2 para x² = 2. Soluciones complejas usa solve y obtiene ±i para z² + 1 = 0. Ambos modos respetan el dominio de la fórmula y los supuestos declarados. Un conjunto vacío indica que no hay soluciones en ese dominio. Un conjunto condicional conserva lo que queda por resolver.\n\nAproximación numérica usa nsolve y pide un valor inicial. Con cos(x) = x y valor inicial 1 se obtiene x ≈ 0,7390851332. Cada búsqueda numérica devuelve una raíz local. Para varias ecuaciones usá solve([x+y=3,x-y=1],[x,y]) o linsolve si el sistema es lineal."
+      "Escribí la búsqueda en una celda o insertá su plantilla desde Comandos. Una expresión sola se iguala a cero. Para usar una ecuación anterior, pasá su referencia como primer argumento, por ejemplo solve(r2,z).\n\nsolve_real(x^2=2,x) devuelve ±√2. solve(z^2+1=0,z) devuelve ±i. Ambos respetan el dominio de la fórmula y los supuestos declarados. Un conjunto vacío indica que no hay soluciones en ese dominio. Un conjunto condicional conserva lo que queda por resolver.\n\nnsolve(cos(x)=x,x,1) obtiene una raíz numérica local, x ≈ 0,7390851332, a partir del valor inicial 1. Para varias ecuaciones usá solve([x+y=3,x-y=1],[x,y]) o linsolve si el sistema es lineal."
+    ],
+    [
+      "Intervalo real y multiplicidades",
+      "solve_in busca soluciones exactas entre dos extremos incluidos. Por ejemplo, solve_in(sin(x),x,0,2*pi) devuelve 0, π y 2π. Si el motor deja un conjunto condicionado, la ecuación sigue pendiente dentro de ese intervalo.\n\npoly_roots((x-2)^3*(x+1)^2,x) muestra 2 con multiplicidad 3 y −1 con multiplicidad 2. Los coeficientes deben ser exactos y finitos. Se conservan las restricciones de la expresión y los supuestos de la hoja."
     ],
     [
       "Trabajar con matrices",
@@ -250,6 +254,35 @@
           "Devuelve las soluciones −2 y 2."
         ]
       ]
+    },
+    {
+      "title": "Aproximar una raíz local",
+      "syntax": "nsolve(ecuación, variable, valor_inicial)",
+      "arguments": [
+        ["ecuación", "Igualdad o expresión escalar igualada a cero."],
+        ["variable", "Incógnita libre."],
+        ["valor_inicial", "Número real o complejo finito desde el cual comienza la búsqueda. Cambiarlo puede dar otra raíz."]
+      ],
+      "examples": [["nsolve(cos(x)=x,x,pi/4)", "Devuelve aproximadamente 0,7390851332. Es una solución local."]]
+    },
+    {
+      "title": "Raíces en un intervalo real",
+      "syntax": "solve_in(ecuación, variable, inicio, fin)",
+      "arguments": [
+        ["ecuación", "Igualdad o expresión escalar igualada a cero."],
+        ["variable", "Incógnita libre."],
+        ["inicio, fin", "Extremos reales finitos en orden creciente. Ambos se incluyen si satisfacen la ecuación."]
+      ],
+      "examples": [["solve_in(sin(x),x,0,2*pi)", "Devuelve 0, π y 2π."]]
+    },
+    {
+      "title": "Multiplicidad de raíces",
+      "syntax": "poly_roots(polinomio, variable)",
+      "arguments": [
+        ["polinomio", "Expresión con coeficientes exactos y finitos. Asigná valores a otros parámetros."],
+        ["variable", "Incógnita libre. La hoja conserva los supuestos de dominio."]
+      ],
+      "examples": [["poly_roots((x-2)^3*(x+1)^2,x)", "Devuelve −1 → 2 y 2 → 3, la multiplicidad de cada raíz."]]
     },
     {
       "title": "Declarar un supuesto",

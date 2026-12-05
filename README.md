@@ -57,7 +57,7 @@ La guía de inicio muestra cómo generar una ventana Hann, ver sus muestras y en
 
 Engineering Core ofrece operaciones DSP desde Python y la consola. La documentación de desarrollo incluye ejemplos de DFT, FIR y cambio de tasa, además del trabajo en comunicaciones digitales y modelos de canal. [Guía de desarrollo](docs/development/README.md) · [Ejemplos de Python y CLI](docs/engineering/phase_02b/ENGINEERING_CORE_EXAMPLES.md)
 
-La próxima fase prevista, **2.9.x**, se centrará en el uso diario de las herramientas, el rendimiento, la presentación matemática y el CAS. Su inicio requiere autorización. La Fase 12 queda dedicada a la calificación definitiva del producto, con versión por definir. [Roadmap público](docs/roadmap.md) · [Roadmap de Engineering](docs/engineering/ROADMAP.md) · [Política de entregas](docs/engineering/RELEASE_POLICY.md)
+La fase en desarrollo, **2.9.x**, se centra en el uso diario de las herramientas, el rendimiento, la presentación matemática y el CAS. La Fase 12 queda dedicada a la calificación definitiva del producto, con versión por definir. [Roadmap público](docs/roadmap.md) · [Roadmap de Engineering](docs/engineering/ROADMAP.md) · [Política de entregas](docs/engineering/RELEASE_POLICY.md)
 
 La Fase 09 y su consolidación de escritorio (09B) están cerradas e integradas en `main`. La entrega 2.7.4 permanece en Preview. [Expediente de integración](docs/engineering/phase_09/PHASE_09_INTEGRATION.md)
 

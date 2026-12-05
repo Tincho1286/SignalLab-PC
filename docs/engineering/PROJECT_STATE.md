@@ -8,7 +8,7 @@
 
 ## Próximas fases
 
-**Fase 11 · Scientific Usability & Performance.** Planificada para 2.9.x Preview y pendiente de autorización de inicio. El expediente fija el alcance de auditoría, interfaz, presentación matemática, CAS, rendimiento e integración. Las mejoras se medirán a partir de la línea base que se establezca en WP00. [Plan de Fase 11](phase_11/README.md)
+**Fase 11 · Scientific Usability & Performance.** En ejecución en `develop` con objetivo 2.9.0 Preview. El expediente registra el inventario inicial, la línea base medida, las mejoras entregadas y la evidencia pendiente. [Plan de Fase 11](phase_11/README.md) · [Auditoría y estado](phase_11/AUDIT_AND_BASELINE.md)
 
 **Fase 12 · Final Engineering Consolidation & Qualification.** Versión por definir. Recibe el mandato de consolidación final de la antigua Fase 11, con cinco umbrales de cobertura del 99 % y dictámenes independientes. [Plan de Fase 12](phase_12/README.md)
 

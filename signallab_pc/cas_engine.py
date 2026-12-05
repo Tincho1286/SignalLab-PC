@@ -44,7 +44,7 @@ FUNCTIONS.update(symbolic_functions())
 FUNCTIONS.update({name.lower():getattr(sp,name) for name in ('Ei','Si','Ci')})
 from .periodic_signals import ImpulseTrain, PVCot, SYMBOLIC_FUNCTIONS as periodic_functions
 FUNCTIONS.update(periodic_functions)
-SPECIAL={'assume','solve','solve_real','linsolve','approx','evalf','exact','subst','purge','ans'}
+SPECIAL={'assume','solve','solve_real','linsolve','solve_in','poly_roots','approx','evalf','exact','subst','purge','ans'}
 NAME=re.compile(r'[A-Za-z][A-Za-z0-9_]*\Z')
 
 
@@ -429,6 +429,20 @@ class Calculator:
         return visit(tree.body)
 
     def special(self,name,args,domains):
+        if name in {'solve_in','poly_roots'}:
+            from .cas_assumptions import solution_domain
+            from .cas_roots import in_interval, polynomial_roots
+
+            required = 4 if name == 'solve_in' else 2
+            if len(args) != required or not isinstance(args[1], sp.Symbol):
+                syntax = 'solve_in(ecuación, incógnita, inicio, fin)' if name == 'solve_in' else 'poly_roots(polinomio, incógnita)'
+                raise ValueError('Usá '+syntax+' con una incógnita libre.')
+            expression, variable = args[:2]
+            domain = solution_domain(variable, self.assumptions)
+            condition = sp.And(*domains)
+            if name == 'solve_in':
+                return in_interval(expression, variable, *args[2:], domain, condition)
+            return polynomial_roots(expression, variable, domain, condition)
         if name not in {'subst','solve','solve_real','linsolve'}:self.domain_restrictions.extend(domains)
         if name in {'approx','evalf'}:
             if not 1<=len(args)<=2:raise ValueError('Usá approx(expr) o approx(expr,dígitos).')

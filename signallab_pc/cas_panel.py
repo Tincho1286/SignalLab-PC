@@ -37,12 +37,10 @@ class CasWorksheet(QWidget):
         root=QVBoxLayout(self);root.setContentsMargins(10,8,10,8);root.setSpacing(6)
         from .wrapping_row import WrappingRow
         self.command_dialog = None
-        self.root_dialog = None
         button=QPushButton('Operar resultado');menu=QMenu(button);button.setMenu(menu);self.result_tools=button
         self.result_operations=[]
         for title,command in [('Simplificar resultado','simplify'),('Desarrollar resultado','expand'),('Factorizar resultado','factor'),('Fracciones parciales del resultado','apart'),('Aproximar resultado','approx')]:
             self.result_operations.append(menu.addAction(title,lambda checked=False,key=command:self.operate_result(key)))
-        self.root_from_result = menu.addAction('Buscar raíces…', lambda: self.open_root_search(from_result=True))
         precision=QWidgetAction(menu);precision_row=QWidget();precision_layout=QHBoxLayout(precision_row);precision_layout.addWidget(QLabel('Cifras significativas'))
         self.result_digits=QLineEdit('15');self.result_digits.setAccessibleName('Cifras significativas');self.result_digits.setMaximumWidth(100);self.result_digits.setToolTip('Precisión de Aproximar resultado; no es la cantidad de decimales después de la coma.')
         settings=getattr(window,'settings',None)
@@ -62,13 +60,11 @@ class CasWorksheet(QWidget):
         hint=QLabel('Enter evalúa · Mayús+Enter agrega una línea · Ctrl+↑/↓ recorre entradas');hint.setObjectName('muted');hint.setWordWrap(True)
         load=QPushButton('Cargar resultado…');load.clicked.connect(self.choose_source)
         self.command_button=QPushButton('Comandos…');self.command_button.clicked.connect(self.open_commands)
-        self.root_button = QPushButton('Raíces…')
-        self.root_button.clicked.connect(self.open_root_search)
         self.variables_button=QPushButton('Variables y supuestos…');self.variables_button.clicked.connect(self.variables_dialog.show)
         self.calculate_button=QPushButton('Evaluar');self.calculate_button.setObjectName('primary');self.calculate_button.clicked.connect(self.calculate)
         controls=QWidget();left=QVBoxLayout(controls);left.setContentsMargins(0,0,0,0);left.setSpacing(12)
         input_actions=WrappingRow()
-        for action in (self.command_button, self.root_button, load, self.variables_button):
+        for action in (self.command_button, load, self.variables_button):
             input_actions.flow.addWidget(action)
         left.addWidget(input_actions);left.addWidget(self.input);left.addWidget(hint);left.addWidget(self.calculate_button);left.addStretch()
         output=QWidget();right=QVBoxLayout(output);right.setContentsMargins(0,0,0,0);right.setSpacing(10)
@@ -104,38 +100,6 @@ class CasWorksheet(QWidget):
             help_callback = (lambda: library('reference:cas-arguments')) if library is not None else None
             self.command_dialog = CasCommandDialog(self, self.insert_template, help_callback)
         self.command_dialog.open()
-
-    def open_root_search(self, checked=False, *, from_result=False):
-        if not self._ready():
-            return
-        if self.root_dialog is None:
-            from .cas_root_dialog import CasRootDialog
-            self.root_dialog = CasRootDialog(self, self.evaluate_root_search)
-        draft = self.input.textCursor().selectedText().replace('\u2029', '\n') or self.input.toPlainText()
-        equation = '' if from_result else draft.strip()
-        variables = set(re.findall(r'\b[xnstwz]\b', equation)) - self.state['variables'].keys()
-        variable = next(iter(variables)) if len(variables) == 1 else 'x'
-        entry = self.selected_entry()
-        if not equation and self.can_find_roots(entry):
-            equation = f"r{entry['cell']}"
-            symbols = entry['answer'].get('symbols', [])
-            if len(symbols) == 1:
-                variable = symbols[0]
-        self.root_dialog.start(equation, variable)
-
-    @staticmethod
-    def can_find_roots(entry):
-        if entry is None:
-            return False
-        answer = entry['answer']
-        return bool(answer.get('expression') or
-                    (answer.get('symbols') and (answer.get('presentation') or {}).get('kind') == 'scalar'))
-
-    def evaluate_root_search(self, source):
-        if not self._ready():
-            return False
-        self.evaluate_source(source)
-        return True
 
     def choose_source(self):
         if not self._ready():return
@@ -327,7 +291,6 @@ class CasWorksheet(QWidget):
 
     def update_selection(self):
         for action in self.result_operations:action.setEnabled(self.selected_entry() is not None and self.pending is None)
-        self.root_from_result.setEnabled(self.pending is None and self.can_find_roots(self.selected_entry()))
         if hasattr(self,'result_actions'):
             entry=self.selected_entry();ready=entry is not None and self.pending is None
             answer=entry['answer'] if ready else {}

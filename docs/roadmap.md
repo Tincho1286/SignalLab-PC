@@ -5,7 +5,7 @@ SignalLab PC ofrece un laboratorio para estudiar señales y sistemas, comprobar 
 | Fase | Familia | Objetivo |
 | --- | --- | --- |
 | 10 · SDR e ingeniería experimental | 2.8.x | Cerrada con 2.8.8 Preview. Reúne procesamiento experimental, SDR, SigMF, instrumentación y Flujos. |
-| 11 · Usabilidad científica y desempeño | 2.9.x | Planificada. Mejorar la organización, los formularios, el rendimiento, la legibilidad matemática y el CAS. |
+| 11 · Usabilidad científica y desempeño | 2.9.x | En desarrollo. Mejorar la organización, los formularios, el rendimiento, la legibilidad matemática y el CAS. |
 | 12 · Consolidación y calificación definitiva | Por definir | Planificada. Verificar el producto completo, con la calidad y cobertura finales necesarias para su mantenimiento. |
 
 ## Carga de datos y unidades

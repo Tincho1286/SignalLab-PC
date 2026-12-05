@@ -1,0 +1,360 @@
+{
+  "registered_engine_names": [
+    "abs",
+    "acos",
+    "acosh",
+    "acoth",
+    "acsch",
+    "and",
+    "ans",
+    "apart",
+    "approx",
+    "arccosh",
+    "arccoth",
+    "arccsch",
+    "arcsech",
+    "arcsenh",
+    "arcsinh",
+    "arctanh",
+    "arg",
+    "asech",
+    "asin",
+    "asinh",
+    "assume",
+    "atan",
+    "atan2",
+    "atanh",
+    "binomial",
+    "cancel",
+    "ceil",
+    "ceiling",
+    "charpoly",
+    "chebyshevt",
+    "ci",
+    "compare",
+    "conj",
+    "conjugate",
+    "cos",
+    "cosh",
+    "coth",
+    "csch",
+    "derivative",
+    "derive",
+    "det",
+    "diag",
+    "diff",
+    "dirac",
+    "diracdelta",
+    "div",
+    "dsolve",
+    "ei",
+    "eigenvalues",
+    "eq",
+    "erf",
+    "erfc",
+    "evalf",
+    "exact",
+    "exp",
+    "exp2trig",
+    "expand",
+    "expand_trig",
+    "expint",
+    "eye",
+    "factor",
+    "factorial",
+    "factorint",
+    "floor",
+    "gamma",
+    "gcd",
+    "gradient",
+    "heaviside",
+    "hessian",
+    "im",
+    "impulse",
+    "impulsetrain",
+    "int",
+    "integral",
+    "integrate",
+    "inv",
+    "inverse_laplace_transform",
+    "jacobian",
+    "kroneckerdelta",
+    "laplace_transform",
+    "lcm",
+    "lerchphi",
+    "limit",
+    "linear_solve",
+    "linsolve",
+    "ln",
+    "log",
+    "matrix",
+    "max",
+    "min",
+    "mod",
+    "ne",
+    "not",
+    "nsolve",
+    "nullspace",
+    "ones",
+    "or",
+    "piecewise",
+    "poly_roots",
+    "polylog",
+    "powsimp",
+    "prod",
+    "product",
+    "pulsetrain",
+    "purge",
+    "pvcot",
+    "rank",
+    "re",
+    "rem",
+    "repeat",
+    "repeatsamples",
+    "rref",
+    "sech",
+    "senh",
+    "series",
+    "si",
+    "sign",
+    "simplify",
+    "sin",
+    "sinc",
+    "sinh",
+    "solve",
+    "solve_in",
+    "solve_real",
+    "sqrt",
+    "step",
+    "subst",
+    "sum",
+    "summation",
+    "tan",
+    "tanh",
+    "together",
+    "trace",
+    "transpose",
+    "trig2exp",
+    "trigsimp",
+    "vector",
+    "where",
+    "zeros"
+  ],
+  "documented_templates": {
+    "Álgebra": [
+      {
+        "title": "Simplificar",
+        "syntax": "simplify(expr)"
+      },
+      {
+        "title": "Desarrollar",
+        "syntax": "expand(expr)"
+      },
+      {
+        "title": "Factorizar",
+        "syntax": "factor(expr)"
+      },
+      {
+        "title": "Unificar fracción",
+        "syntax": "together(expr)"
+      },
+      {
+        "title": "Fracciones parciales",
+        "syntax": "apart(expr,x)"
+      },
+      {
+        "title": "Sustituir",
+        "syntax": "subst(expr,x,valor)"
+      },
+      {
+        "title": "Aproximar",
+        "syntax": "approx(expr,15)"
+      },
+      {
+        "title": "Proponer forma exacta",
+        "syntax": "exact(expr)"
+      },
+      {
+        "title": "Declarar supuesto",
+        "syntax": "assume(x>0)"
+      },
+      {
+        "title": "Exponenciales a trigonometría",
+        "syntax": "exp2trig(expr)"
+      },
+      {
+        "title": "Trigonometría a exponenciales",
+        "syntax": "trig2exp(expr)"
+      },
+      {
+        "title": "Comparar expresiones",
+        "syntax": "compare(expr,referencia)"
+      }
+    ],
+    "Cálculo": [
+      {
+        "title": "Derivar",
+        "syntax": "diff(expr,x)"
+      },
+      {
+        "title": "Integral",
+        "syntax": "integrate(expr,x)"
+      },
+      {
+        "title": "Integral definida",
+        "syntax": "integrate(expr,x,a,b)"
+      },
+      {
+        "title": "Límite",
+        "syntax": "limit(expr,x,0)"
+      },
+      {
+        "title": "Serie",
+        "syntax": "series(expr,x,0,6)"
+      },
+      {
+        "title": "Sumatoria",
+        "syntax": "sum(expr,n,a,b)"
+      },
+      {
+        "title": "Producto",
+        "syntax": "prod(expr,n,a,b)"
+      },
+      {
+        "title": "Gradiente",
+        "syntax": "gradient(expr,[x,y])"
+      },
+      {
+        "title": "Jacobiano",
+        "syntax": "jacobian([expr,g],[x,y])"
+      },
+      {
+        "title": "Hessiana",
+        "syntax": "hessian(expr,[x,y])"
+      }
+    ],
+    "Ecuaciones": [
+      {
+        "title": "Resolver en complejos",
+        "syntax": "solve(expr,x)"
+      },
+      {
+        "title": "Resolver en reales",
+        "syntax": "solve_real(expr,x)"
+      },
+      {
+        "title": "Raíces en un intervalo real",
+        "syntax": "solve_in(expr,x,a,b)"
+      },
+      {
+        "title": "Raíces y multiplicidades",
+        "syntax": "poly_roots(expr,x)"
+      },
+      {
+        "title": "Sistema de ecuaciones",
+        "syntax": "solve([ecuacion1,ecuacion2],[x,y])"
+      },
+      {
+        "title": "Sistema lineal",
+        "syntax": "linsolve([ecuacion1,ecuacion2],[x,y])"
+      },
+      {
+        "title": "Raíz numérica local",
+        "syntax": "nsolve(expr,x,1)"
+      },
+      {
+        "title": "Ecuación diferencial",
+        "syntax": "dsolve(expr,y(x))"
+      }
+    ],
+    "Matrices": [
+      {
+        "title": "Crear matriz",
+        "syntax": "matrix([[a,b],[c,d]])"
+      },
+      {
+        "title": "Determinante",
+        "syntax": "det(expr)"
+      },
+      {
+        "title": "Inversa",
+        "syntax": "inv(expr)"
+      },
+      {
+        "title": "Transpuesta",
+        "syntax": "transpose(expr)"
+      },
+      {
+        "title": "Rango",
+        "syntax": "rank(expr)"
+      },
+      {
+        "title": "Autovalores",
+        "syntax": "eigenvalues(expr)"
+      },
+      {
+        "title": "Forma escalonada reducida",
+        "syntax": "rref(expr)"
+      },
+      {
+        "title": "Polinomio característico",
+        "syntax": "charpoly(expr,s)"
+      },
+      {
+        "title": "Resolver sistema matricial",
+        "syntax": "linear_solve(expr,vector([a,b]))"
+      }
+    ],
+    "Hiperbólicas": [
+      {
+        "title": "sinh",
+        "syntax": "sinh(x)"
+      },
+      {
+        "title": "cosh",
+        "syntax": "cosh(x)"
+      },
+      {
+        "title": "tanh",
+        "syntax": "tanh(x)"
+      },
+      {
+        "title": "sech",
+        "syntax": "sech(x)"
+      },
+      {
+        "title": "csch",
+        "syntax": "csch(x)"
+      },
+      {
+        "title": "coth",
+        "syntax": "coth(x)"
+      },
+      {
+        "title": "asinh",
+        "syntax": "asinh(x)"
+      },
+      {
+        "title": "acosh",
+        "syntax": "acosh(x)"
+      },
+      {
+        "title": "atanh",
+        "syntax": "atanh(x)"
+      },
+      {
+        "title": "asech",
+        "syntax": "asech(x)"
+      },
+      {
+        "title": "acsch",
+        "syntax": "acsch(x)"
+      },
+      {
+        "title": "acoth",
+        "syntax": "acoth(x)"
+      }
+    ]
+  },
+  "scope": "Inventario del motor y buscador en el primer lote. Los alias se cuentan por nombre. La acreditación por comando requiere casos, condiciones y oráculos."
+}
