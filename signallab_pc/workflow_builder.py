@@ -7,16 +7,18 @@ from PySide6.QtCore import QPointF, QSignalBlocker, QSize, QTimer, Qt
 from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QFileDialog, QFormLayout, QInputDialog, QLabel,
                                QLineEdit, QListWidget, QMenu, QMessageBox, QPushButton, QScrollArea, QSpinBox,
-                               QSplitter, QTabWidget, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
+                               QSplitter, QTabWidget, QVBoxLayout, QWidget)
 
 from .atomic_file import write_text
 from .figure_controls import WrappedControls
 from .input_files import read_json
-from .live_workflow import (LIVE_OPERATIONS, LIVE_RESOURCES, REPLAY_SOURCES, terminal_analysis, temporal_dependencies)
+from .live_workflow import LIVE_OPERATIONS, terminal_analysis, temporal_dependencies
 from .workflow_live_source import RxBlockEditor, default_settings
 from .workflow_application import MAX_DOCUMENT_BYTES, WorkflowDefinition, _accepts_source, _ARITY, _parameters
-from .workflow_canvas import OperationTree, WorkflowCanvas
-from .workflow_operation_catalog import CATALOG, GUIDE_ROUTES
+from .workflow_browser import WorkflowOperationBrowser
+from .workflow_canvas import WorkflowCanvas
+from .workflow_connections import draft_descriptions, validate_inlet
+from .workflow_operation_catalog import CATALOG, GUIDE_ROUTES, live_role
 from .workflow_desktop import _REFERENCE_NETWORK, preflight_bound_workflow, run_bound_workflow
 from .workflow_draft import WorkflowDraft, definition_text
 from .workflow_examples import RF_STUDY, definition as example_definition, sections as example_sections
@@ -28,16 +30,6 @@ from .workspaces import ROUTES
 
 LIVE_SOURCES = {'hardware':'SDR por USB','network':'SDR por red','virtual':'Tono virtual',
                 'record':'Reproducir señal del proyecto','sigmf':'Reproducir grabación SigMF','generator':'Generador del diagrama'}
-
-
-def live_role(operation):
-    if operation in LIVE_OPERATIONS:
-        return 'En vivo · procesa muestras o analiza ventanas'
-    if operation in LIVE_RESOURCES:
-        return 'Preparación · entrega un recurso para un bloque en vivo'
-    if operation in REPLAY_SOURCES:
-        return 'Reproducción · la señal calculada puede usarse como entrada en vivo'
-    return 'Estudio de registro · ejecutá el cálculo con entradas finitas'
 
 
 def _note(text):
@@ -85,37 +77,23 @@ class _OperationPicker(QDialog):
         super().__init__(parent)
         self.setWindowTitle('Añadir operación')
         box = QVBoxLayout(self)
-        box.addWidget(_note('Elegí un cálculo. Sus entradas y parámetros se configuran en el flujo.'))
-        self.tree = QTreeWidget()
-        self.tree.setHeaderHidden(True)
-        self.tree.setAccessibleName('Operaciones de flujo por área')
-        box.addWidget(self.tree, 1)
+        self.browser = WorkflowOperationBrowser()
+        self.tree = self.browser.tree
+        box.addWidget(self.browser, 1)
         self.details = _note('')
         box.addWidget(self.details)
         self.add = _button(_bar(box), 'Añadir etapa', self.accept)
         self.add.setEnabled(False)
-        categories = {}
-        for key, operation in sorted(CATALOG.items(), key=lambda item: (item[1].area, item[1].name)):
-            if operation.area not in categories:
-                area = QTreeWidgetItem([operation.area])
-                area.setFlags(Qt.ItemFlag.ItemIsEnabled)
-                self.tree.addTopLevelItem(area)
-                categories[operation.area] = area
-            node = QTreeWidgetItem([operation.name])
-            node.setData(0, Qt.ItemDataRole.UserRole, key)
-            node.setToolTip(0, operation.hint)
-            categories[operation.area].addChild(node)
-        self.tree.expandAll()
         self.tree.currentItemChanged.connect(self.show_details)
-        self.tree.itemDoubleClicked.connect(lambda item, _column: self.accept() if self.operation else None)
+        self.browser.activated.connect(lambda _key: self.accept())
+        self.browser.search.setFocus()
         width = min(620, self.screen().availableGeometry().width() - 36)
         height = min(530, self.screen().availableGeometry().height() - 48)
         self.resize(width, height)
 
     @property
     def operation(self):
-        item = self.tree.currentItem()
-        return item.data(0, Qt.ItemDataRole.UserRole) if item is not None else None
+        return self.browser.selected_key
 
     def show_details(self):
         self.add.setEnabled(self.operation is not None)
@@ -123,7 +101,7 @@ class _OperationPicker(QDialog):
             self.details.clear()
             return
         row = CATALOG[self.operation]
-        self.details.setText(row.hint + '\nResultado · ' + row.result)
+        self.details.setText(f'{row.hint}\nSalida · {row.result}\n{live_role(self.operation)}')
 
 
 class WorkflowBuilder(QDialog):
@@ -238,19 +216,19 @@ class WorkflowBuilder(QDialog):
         live_form = QFormLayout()
         self.live_input = _note('')
         self.live_output = _picker('Salida que se muestra en el monitor')
-        live_form.addRow('Entrada para SDR',self.live_input)
+        live_form.addRow('Fuente en vivo',self.live_input)
         live_form.addRow('Salida para observar',self.live_output)
         live.addLayout(live_form)
         self.live_path = _note('')
         live.addWidget(self.live_path)
-        _button(_bar(live),'Cambiar fuente…',lambda:self.tabs.setCurrentWidget(self.inputs_page))
+        _button(_bar(live),'Configurar fuente…',self.focus_live_source)
         live_bar = _bar(live)
-        self.execute_live = _button(live_bar, 'Abrir monitor SDR', self.run_live)
+        self.execute_live = _button(live_bar, 'Abrir monitor en vivo', self.run_live)
         self.execute_live.setObjectName('primary')
         _button(live_bar, 'Probar con un tono virtual', self.open_live_example)
         self.live_output.currentIndexChanged.connect(self.select_live_output)
         live.addStretch(1)
-        self.tabs.addTab(self.live_page,'SDR en vivo')
+        self.tabs.addTab(self.live_page,'Monitor en vivo')
         self.run_page = _scroll()
         self.tabs.addTab(self.run_page,'Resultados')
         root.addWidget(self.tabs, 1)
@@ -259,6 +237,9 @@ class WorkflowBuilder(QDialog):
         root.addWidget(self.status)
         actions = _bar(root)
         _button(actions, 'Validar', self.validate)
+        self.issue_block = ''
+        self.jump_issue = _button(actions, 'Ir al bloque con el aviso', lambda: self.focus_block(self.issue_block))
+        self.jump_issue.hide()
         self.execute = _button(actions, 'Ejecutar flujo', self.run)
         self.execute.setObjectName('primary')
         self.stop_execution = _button(actions,'Cancelar ejecución',self.cancel_execution)
@@ -285,57 +266,9 @@ class WorkflowBuilder(QDialog):
         panel=QWidget()
         box=QVBoxLayout(panel)
         box.setContentsMargins(0,0,0,0)
-        search=QLineEdit()
-        search.setPlaceholderText('Buscar un bloque…')
-        search.setAccessibleName('Buscar en el catálogo de bloques')
-        box.addWidget(search)
-        role=_picker('Filtrar bloques por uso en vivo')
-        role.addItems(('Todo el catálogo','En vivo','Preparación','Reproducción','Estudio de registro'))
-        box.addWidget(role)
-        tree=OperationTree()
-        tree.setHeaderHidden(True)
-        tree.setAccessibleName('Catálogo de operaciones')
-        tree.setDragEnabled(True)
-        tree.setMinimumWidth(145)
-        tree.setWordWrap(True)
-        categories={}
-        for key,op in sorted(CATALOG.items(),key=lambda pair:(pair[1].area,pair[1].name)):
-            if op.area not in categories:
-                group=QTreeWidgetItem([op.area])
-                group.setFlags(Qt.ItemFlag.ItemIsEnabled)
-                tree.addTopLevelItem(group)
-                categories[op.area]=group
-            item=QTreeWidgetItem(categories[op.area],[op.name])
-            item.setData(0,Qt.ItemDataRole.UserRole,key)
-            mode=live_role(key)
-            item.setToolTip(0,op.hint+'\n'+mode)
-        box.addWidget(tree,1)
-        from .tool_catalog import normalize
-
-        def filter_blocks(*_):
-            query=normalize(search.text())
-            purpose=role.currentText() if role.currentIndex() else ''
-            for area,group in categories.items():
-                matches=0
-                for i in range(group.childCount()):
-                    child=group.child(i)
-                    key=child.data(0,Qt.ItemDataRole.UserRole)
-                    visible=(query in normalize(f'{area} {child.text(0)} {child.toolTip(0)}')
-                             and (not purpose or live_role(key).startswith(purpose)))
-                    child.setHidden(not visible)
-                    matches+=visible
-                group.setHidden(not matches)
-                if (query or purpose) and matches:
-                    group.setExpanded(True)
-
-        def add_selected(item,*_):
-            key=item.data(0,Qt.ItemDataRole.UserRole) if item is not None else None
-            if key:
-                self.insert_operation(key)
-
-        search.textChanged.connect(filter_blocks)
-        role.currentIndexChanged.connect(filter_blocks)
-        tree.itemActivated.connect(add_selected)
+        self.block_browser = WorkflowOperationBrowser(draggable=True)
+        self.block_browser.activated.connect(self.insert_operation)
+        box.addWidget(self.block_browser, 1)
         source_bar=_bar(box)
         _button(source_bar,'Añadir entrada externa',self.add_input)
         _button(source_bar,'Añadir SDR RX',lambda:self.add_live_input('hardware'))
@@ -370,12 +303,18 @@ class WorkflowBuilder(QDialog):
             self.discard()
 
     def show_help(self):
-        self.window.show_workflow_help()
+        self.window.show_workflow_help(from_builder=True)
         self.reveal_library()
 
     def show_stage_help(self):
-        key = (GUIDE_ROUTES[self.draft.steps[self.stage_index]['operation']]
-               if self.tabs.currentWidget() in (self.stage_page,self.run_page) and self.stage_index >= 0 else None)
+        from .workflow_help import guides
+        operation = (self.draft.steps[self.stage_index]['operation']
+                     if self.tabs.currentWidget() in (self.stage_page,self.run_page) and self.stage_index >= 0 else None)
+        if operation in guides():
+            self.window.show_workflow_help(operation,from_builder=True)
+            self.reveal_library()
+            return
+        key = GUIDE_ROUTES.get(operation)
         if key is None:
             self.show_help()
         else:
@@ -499,6 +438,9 @@ class WorkflowBuilder(QDialog):
                 info = self.project.describe(key)
             except KeyError:
                 return 'Registro ausente'
+            if info.get('kind') == 'system':
+                form = 'H(z)' if info['domain']=='digital' else 'H(s)'
+                return f'{form} · {info["name"]}'
             rate = info.get('sample_rate_hz')
             if rate is None and isinstance(info.get('physical_clock'),dict):
                 rate = info['physical_clock'].get('sample_rate_hz')
@@ -528,24 +470,46 @@ class WorkflowBuilder(QDialog):
     def stage_index_for(self, name):
         return next((i for i,step in enumerate(self.draft.steps) if step['id']==name),-1)
 
+    def focus_block(self, name):
+        if name not in self.canvas.nodes:
+            return
+        self.tabs.setCurrentWidget(self.stage_page)
+        self.select_canvas_block(name)
+        self.canvas.select(self.selection_name())
+        self.canvas.ensureVisible(self.canvas.nodes[name], 24, 24)
+
+    def focus_live_source(self):
+        if self.live_source:
+            self.focus_block(self.live_source[0])
+        else:
+            self.tabs.setCurrentWidget(self.stage_page)
+            self.status.setText('Añadí una fuente SDR RX o de reproducción en el catálogo.')
+
+    def mark_issues(self, issues):
+        self.canvas.set_issues(issues)
+        self.issue_block = next(iter(issues), '')
+        self.jump_issue.setVisible(bool(self.issue_block))
+
+    def _connect(self, row, source, position):
+        sources = row['inputs'].copy()
+        if source and 0 <= position < len(sources):
+            sources[position] = source
+            streaming = self.live_source is not None
+            known = draft_descriptions(self.project, self.draft, live=streaming)
+            validate_inlet(row, sources, position, known, live=streaming)
+        self.draft.connect(source, row['id'], position)
+
     def connect_blocks(self, source, target, position):
         if self._active_job is not None or not self.try_sync():
             return
         index = self.stage_index_for(target)
         if index < 0:
             return
-        step = self.draft.steps[index]
         try:
-            if source in self.draft.bindings and self.draft.bindings[source] != _REFERENCE_NETWORK:
-                info = self.project.describe(self.draft.bindings[source])
-                options = _parameters(step['operation'],tuple(f'in_{i}' for i in range(len(step['inputs']))),step['parameters'])
-                if not _accepts_source(step['operation'],info,position,options):
-                    inlet = CATALOG[step['operation']].input_name(position)
-                    raise ValueError(f'«{target}» requiere {inlet.lower()} en esa entrada.')
-            self.draft.connect(source,target,position)
-        except (ValueError,KeyError) as exc:
+            self._connect(self.draft.steps[index], source, position)
+        except (ValueError, TypeError, KeyError, MemoryError) as exc:
             self.status.setText(str(exc))
-            self.canvas.set_issues({target})
+            self.mark_issues({target: str(exc)})
             return
         self.selected_input = None
         self.rebuild_stages(self.stage_index_for(target))
@@ -606,7 +570,7 @@ class WorkflowBuilder(QDialog):
                     chooser.addItem(f'{prior["id"]} · {CATALOG[prior["operation"]].result}', prior['id'])
                 chooser.setCurrentIndex(max(0, chooser.findData(source)))
                 chooser.currentIndexChanged.connect(lambda _idx, control=chooser, pos=position:
-                                                    self.set_source(stage, pos, control.currentData()))
+                                                    self.set_source(stage, pos, control))
                 form.addRow(item.input_name(position), chooser)
             try:
                 params, self.stage_reader = parameter_editor(FIELDS[stage['operation']],stage['parameters'],compact=True)
@@ -626,12 +590,19 @@ class WorkflowBuilder(QDialog):
         layout.addStretch()
         self.stage_detail.setWidget(detail)
 
-    def set_source(self, stage, position, name):
+    def set_source(self, stage, position, control):
+        prior = max(0, control.findData(stage['inputs'][position]))
+        if self._active_job is not None or not self.try_sync():
+            with QSignalBlocker(control):
+                control.setCurrentIndex(prior)
+            return
         try:
-            self.draft.connect(name,stage['id'],position)
-        except ValueError as error:
+            self._connect(stage, control.currentData(), position)
+        except (ValueError, TypeError, KeyError, MemoryError) as error:
             self.status.setText(str(error))
-            QTimer.singleShot(0,self,lambda:self.mount_stage(self.stage_index))
+            self.mark_issues({stage['id']: str(error)})
+            with QSignalBlocker(control):
+                control.setCurrentIndex(prior)
             return
         self.refresh_canvas()
 
@@ -862,6 +833,60 @@ class WorkflowBuilder(QDialog):
         self.refresh_canvas()
         self.status.setText('Entrada añadida. Conectá su puerto al bloque que va a usar el resultado.')
 
+    def filter_input(self, known):
+        selected = self.selection_name()
+        if self.live_source:
+            source = self.live_source[0]
+            chain = self.live_chain(source, selected)
+            if chain and self.unsupported_live_step(chain) is None and not terminal_analysis(chain[-1]):
+                return selected
+            return source
+        if selected in self.draft.inputs and selected not in self.draft.bindings:
+            return selected
+        if selected in known and _accepts_source('exp_filter', known[selected], 0):
+            return selected
+        candidates = [name for name in self.draft.inputs
+                      if name in known and _accepts_source('exp_filter', known[name], 0)]
+        return candidates[0] if len(candidates)==1 else None
+
+    def add_filter_record(self, key):
+        """Bind a saved filter and wire a processing block into the selected branch."""
+        if self._active_job is not None or not self.try_sync():
+            return
+        try:
+            info = self.project.describe(key)
+            if not _accepts_source('exp_filter', info, 1):
+                raise ValueError('Para filtrar muestras en vivo, elegí un H(z) causal del proyecto. Si parte de un ideal, obtené primero un FIR por ventana.')
+            known = draft_descriptions(self.project, self.draft, live=self.live_source is not None)
+            source = self.filter_input(known)
+            draft = WorkflowDraft(bindings=self.draft.bindings)
+            draft.document = deepcopy(self.draft.document)
+            index = draft.add_step('exp_filter', initial(FIELDS['exp_filter']))
+            row = draft.steps[index]
+            filter_name = next((name for name, record in draft.bindings.items() if record==key), None)
+            if filter_name is None:
+                filter_name = draft.add_input('h')
+                draft.bindings[filter_name] = key
+            source = source or draft.add_input()
+            known[filter_name] = info
+            validate_inlet(row, [source,filter_name], 1, known, live=self.live_source is not None)
+            draft.connect(filter_name, row['id'], 1)
+            draft.connect(source, row['id'], 0)
+        except (ValueError, TypeError, KeyError, MemoryError) as error:
+            self.status.setText(str(error))
+            return
+        self.draft = draft
+        if not self.title.text().strip():
+            self.title.setText('Filtrado por bloques')
+        self.selected_input = None
+        self.tabs.setCurrentWidget(self.stage_page)
+        self.rebuild_stages(self.stage_index_for(row['id']))
+        if self.live_source:
+            self.refresh_live_inputs()
+            self.live_output.setCurrentText(row['id'])
+        self.status.setText(f'«{source}» → «{row["id"]}». El bloque usa el filtro «{info["name"]}» del proyecto.'
+                            + (' Configurá la fuente en su bloque.' if not self.live_source and source not in known else ''))
+
     def add_live_input(self,kind):
         if self.live_source:
             self.status.setText('Ya hay una fuente en vivo. Seleccioná ese bloque para cambiar su equipo y configuración.')
@@ -914,19 +939,29 @@ class WorkflowBuilder(QDialog):
         self.refresh_canvas()
 
     def validate_diagram(self):
-        if self._active_job is not None or not self.draft.steps:
+        if self._active_job is not None:
+            return
+        if not self.draft.steps:
+            self.mark_issues({})
             return
         if not self.try_sync():
-            self.canvas.set_issues({self.selection_name()})
-            return
-        missing = {step['id'] for step in self.draft.steps if not all(step['inputs'])}
-        if not self.live_source:
-            missing.update(set(self.draft.inputs)-self.draft.bindings.keys())
-        self.canvas.set_issues(missing)
-        if missing:
+            self.mark_issues({self.selection_name(): self.status.text()})
             return
         if self.live_source:
+            self.mark_issues({})
             self.refresh_live_inputs()
+            return
+        missing = {}
+        for step in self.draft.steps:
+            absent = [CATALOG[step['operation']].input_name(i) for i, name in enumerate(step['inputs']) if not name]
+            if absent:
+                missing[step['id']] = f'En «{step["id"]}» falta conectar {", ".join(absent).lower()}.'
+        for name in self.draft.inputs:
+            if name not in self.draft.bindings:
+                missing[name] = f'Asigná un registro del proyecto a «{name}».'
+        self.mark_issues(missing)
+        if missing:
+            self.status.setText(next(iter(missing.values())))
             return
         try:
             definition = self.draft.definition()
@@ -936,7 +971,7 @@ class WorkflowBuilder(QDialog):
             self.status.setText(message)
             steps = re.match(r'Etapa ([A-Za-z_0-9]+)\.',message)
             if steps:
-                self.canvas.set_issues({steps[1]})
+                self.mark_issues({steps[1]: message})
         else:
             self.status.setText(f'Listo para ejecutar · {len(definition.steps)} bloques · {len(definition.outputs)} salidas.')
 
@@ -1114,7 +1149,7 @@ class WorkflowBuilder(QDialog):
             if failed:
                 self.tabs.setCurrentWidget(self.stage_page)
                 self.select_canvas_block(failed[1])
-                self.canvas.set_issues({failed[1]})
+                self.mark_issues({failed[1]: message})
 
     def accept_run(self, receipt):
         self._receipt_key = receipt.result_id
@@ -1141,8 +1176,9 @@ class WorkflowBuilder(QDialog):
                 _button(bar,'Abrir resultado',lambda checked=False,key=record:self.open_run_record(key))
                 info=self.project.describe(record)
                 if info.get('kind')=='signal' and info.get('data_kind')=='temporal' and info.get('domain')=='discrete':
-                    _button(bar,'Reproducir en vivo',lambda checked=False,key=record:self.play_run_record(key))
-                    _button(bar,'Transmitir resultado (TX)…',lambda checked=False,key=record:self.transmit_record(key))
+                    if (info.get('physical_clock') or {}).get('sample_rate_hz') is not None:
+                        _button(bar,'Reproducir en vivo',lambda checked=False,key=record:self.play_run_record(key))
+                        _button(bar,'Transmitir resultado (TX)…',lambda checked=False,key=record:self.transmit_record(key))
                 for number, detail in enumerate(details.get(name,()),1):
                     key=detail['result_id']
                     _button(_bar(layout),f'{name} · Resultado complementario {number}',

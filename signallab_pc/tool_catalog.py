@@ -121,7 +121,7 @@ add('random','Experimentos',('statistical_experiment','bootstrap'),'Incertidumbr
 add('spectra','Fourier discreta',('inverse_dtft',0),'DTFT inversa numérica','Obtener x[n] desde un período de X(ω) en rad/muestra.','inversa idtft periodo bilateral muestras')
 add('spectra','Fourier discreta',('dtft_symbolic',1),'DTFT inversa algebraica','Recuperar la expresión de x[n] por propiedades o integración.','inversa idtft expresion propiedades bilateral')
 add('signals','Transformar',('signal_product',0),'Multiplicar señales','Producto punto a punto para enventanar señales discretas o continuas.','multiplicacion producto ventana enventanado dos señales')
-add('filters','Diseñar',('fir_window',0),'FIR desde h[n] propia y ventana','Cargar h[n], aplicar una ventana y obtener el FIR.','enventanar respuesta impulso propia coeficientes ventana')
+add('filters','Diseñar',('fir_window',0),'FIR por ventana desde h[n] o H(ω)','Diseñá un FIR causal desde la respuesta al impulso o una respuesta discreta en frecuencia.','enventanar ideal por tramos respuesta impulso propia coeficientes ventana')
 for mode, group, title, description in (
     ('link','Experimentos','Enlace digital','Cadena PSK o QAM, pulso, AWGN y recuperación.'),
     ('sweep','Experimentos','Barridos y comparación','Variá parámetros, retomá corridas y compará BER, SER y EVM.'),

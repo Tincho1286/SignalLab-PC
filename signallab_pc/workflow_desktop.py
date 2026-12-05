@@ -200,10 +200,24 @@ def open_workflow_builder(window, key=None):
     return editor
 
 
-def send_record_to_workflow(window,key,*,replay=False):
+def send_record_to_workflow(window,key,*,replay=False,apply_filter=False):
     editor=open_workflow_builder(window)
     if editor is not None:
-        editor.add_project_record(key,replay=replay)
+        if apply_filter:
+            editor.add_filter_record(key)
+        else:
+            editor.add_project_record(key,replay=replay)
+
+
+def workflow_record_action(window, key):
+    from .experimental_workflow import accepts_source
+
+    try:
+        as_filter = accepts_source('exp_filter', window.project.describe(key), 1)
+    except KeyError:
+        return None
+    title = 'Aplicar en Flujos…' if as_filter else 'Añadir a Flujos…'
+    return title, lambda:send_record_to_workflow(window,key,apply_filter=as_filter)
 
 
 def open_live_workflow(builder, plan, *, record=None):

@@ -57,7 +57,7 @@ def default_content():return read_content()
 
 @lru_cache(maxsize=None)
 def read_data(filename,field):
-    if filename not in {'concepts.json','functions.json','cas.json','glossary.json','relations.json'}:raise ValueError('Documento de biblioteca no reconocido.')
+    if filename not in {'concepts.json','functions.json','cas.json','glossary.json','relations.json','workflow-blocks.json'}:raise ValueError('Documento de biblioteca no reconocido.')
     document=json.loads((data_root()/filename).read_text(encoding='utf-8'))
     if document.get('version')!=1 or field not in document:raise ValueError('Documento de biblioteca incompatible: '+filename)
     return document[field]

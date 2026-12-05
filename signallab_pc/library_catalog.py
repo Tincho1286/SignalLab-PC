@@ -3,7 +3,7 @@ from pathlib import Path
 import json,re,unicodedata
 from functools import lru_cache
 
-CATEGORIES=('Fundamentos de señales','Señales continuas y discretas','Operaciones y transformaciones de señales','Sistemas LTI','Convolución y correlación','Series y transformadas de Fourier','Transformadas de Laplace y Z','Muestreo y reconstrucción','Análisis de sistemas','Diseño de filtros FIR e IIR','Ecuaciones diferenciales y en diferencias','Procesamiento digital de señales','Señales aleatorias','Herramientas matemáticas complementarias','RF y microondas','Comunicaciones digitales','Estadística y estimación','Ingeniería experimental')
+CATEGORIES=('Fundamentos de señales','Señales continuas y discretas','Operaciones y transformaciones de señales','Sistemas LTI','Convolución y correlación','Series y transformadas de Fourier','Transformadas de Laplace y Z','Muestreo y reconstrucción','Análisis de sistemas','Diseño de filtros FIR e IIR','Ecuaciones diferenciales y en diferencias','Procesamiento digital de señales','Señales aleatorias','Herramientas matemáticas complementarias','RF y microondas','Comunicaciones digitales','Estadística y estimación','Ingeniería experimental','Flujos')
 
 from .library_content import data_root
 
@@ -120,6 +120,8 @@ def sections():
             if section.get('content_kind')=='tool' and section.get('route')==route:section.setdefault('examples',[]).append((example['id'],example['title']))
     from .workflow_examples import sections as studies
     values.extend(studies())
+    from .workflow_help import sections as workflow_guides
+    values.extend(workflow_guides())
     for section in values:
         section['purpose']=section.get('purpose') or section['blocks'][0][1]
         section['usage']=section.get('usage') or (section['blocks'][1][1] if len(section['blocks'])>1 else section['purpose'])

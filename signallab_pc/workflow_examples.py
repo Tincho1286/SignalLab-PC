@@ -43,6 +43,16 @@ def sections():
             ('Cómo interpretar Monte Carlo', 'Los datos simulados siguen la marginal gaussiana obtenida del ajuste y del FIR. El intervalo es condicional a ese ajuste.'),
             ('Cómo interpretar bootstrap', 'Se remuestrean tramos contiguos de las observaciones filtradas para conservar parte de su dependencia temporal. El intervalo depende del registro y de la longitud de bloque.'),
         ),
+        'rc-filter-spectrum': (
+            'De un circuito RC a un espectro discreto', 'Diseño de filtros FIR e IIR', False,
+            (('systems',2),('course_tools','convert'),('basic','dft'),('basic','measures')),
+            ('Qué se calcula', 'Discretizá un pasabajos RC, aplicalo a un tono complejo y medí la salida tanto en el tiempo como en frecuencia. El ejemplo no requiere una entrada externa.'),
+            ('Datos', 'R = 1000 Ω, C = 0,5 µF y T = 1 ms. El tono tiene 64 muestras, amplitud 0,5 y frecuencia 125 Hz. El filtro trabaja con bloques de 11 muestras.'),
+            ('Relación matemática', 'H(s) = 1/(1 + RCs)\nH(z) = (1 + z^(-1))/2\ny[n] = (x[n] + x[n-1])/2'),
+            ('Cómo usar el flujo', 'Ejecutá el ejemplo y abrí «y» y «spectrum» en Resultados. En el diagrama, «rc» y «digital» son los resultados intermedios que determinan el filtro.'),
+            ('Qué debería aparecer', 'La salida tiene 64 muestras a 1000 Hz. Al comenzar con memoria cero, la primera muestra vale 0,25. El pico cae en k = 8, o π/4 rad/muestra. Pasada la primera muestra, el módulo se mantiene en 0,5·cos(π/8).'),
+            ('Condiciones de validez', 'La conversión usa la bilineal sin predeformación y el filtro empieza en reposo. El pequeño aporte de la primera muestra a los otros bins corresponde al transitorio inicial.'),
+        ),
     }
     return [dict(title=title, article_id='study:'+key, route=None, category=category, content_kind='example', tools=tools,
                  study=key, study_bindings=bindings, blocks=list(blocks), related=[(HELP_ARTICLE, 'Flujos de proyecto')])

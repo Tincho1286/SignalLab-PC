@@ -12,6 +12,26 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class HelpCatalogContracts(DesktopSessionFixture):
+    def test_workflow_help_opens_the_selected_block_guide_and_returns_to_the_same_diagram(self):
+        from signallab_pc.workflow_desktop import open_workflow_builder
+
+        window = self.window()
+        builder = open_workflow_builder(window)
+        builder.insert_operation('exp_filter')
+        builder.show_stage_help()
+        library = window.pages['menu','Biblioteca']
+        self.assertEqual(library.selected_article_id,'workflow-block:exp_filter')
+        body = library.text.toPlainText()
+        self.assertIn('Parámetros de entrada',body)
+        self.assertIn('Condiciones de validez',body)
+        self.assertIn('Cómo interpretar la salida',body)
+        self.assertTrue(library.diagram_descriptions)
+        self.assertEqual(library.return_button.text(),'Volver al diagrama')
+        library.return_button.click()
+        self.assertIs(window._workflow_builder,builder)
+        self.assertEqual(builder.selection_name(),'exp_filter_1')
+        builder.discard()
+
     def test_catalog_refreshes_drawn_diagrams_in_every_theme_and_keeps_context(self):
         from signallab_pc import theme_presets
         from signallab_pc.appearance import apply

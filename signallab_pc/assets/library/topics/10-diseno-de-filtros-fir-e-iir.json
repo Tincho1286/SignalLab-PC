@@ -22,7 +22,7 @@
         ],
         [
           "Qué tener en cuenta",
-          "Un corte ideal puede exigir una respuesta temporal infinita y no causal. La inversión numérica y el tramo de h mostrado no convierten ese modelo en un FIR o IIR finito exacto."
+          "Un corte ideal puede exigir una respuesta temporal infinita y no causal. Para aproximar la respuesta discreta con coeficientes causales, elegí Diseñar FIR por ventana. La longitud y la ventana del FIR determinan la transición y el retardo que vas a aplicar en Flujos."
         ],
         [
           "Indeterminaciones y valores por continuidad",
@@ -172,19 +172,23 @@
       "blocks": [
         [
           "Qué podés hacer",
-          "Multiplicá tu respuesta al impulso h[n] por una ventana de longitud y posición elegidas. El resultado es un FIR que podés analizar o reutilizar."
+          "Diseñá un FIR por ventana desde h[n] o desde una H(ω) discreta. En el segundo caso SignalLab invierte un período de 2π rad/muestra para obtener los valores de h[n] sobre el intervalo que elegiste."
         ],
         [
           "Cómo preparar el cálculo",
-          "Elegí la ventana y su longitud L en muestras; es independiente del tamaño del registro de h[n]. Podés centrarla o fijar su primer índice n_w. Si h es una fórmula se evalúa en n_w…n_w+L−1; si son datos cargados, se usa cero fuera de su registro. Una ventana propia define su longitud y ubicación mediante sus datos."
+          "Elegí la definición, la ventana y su longitud L en muestras. Podés centrar la ventana o fijar el primer índice n_w. La fórmula de h se evalúa en n_w…n_w+L−1. Un registro de h se extiende con cero. Si partís de H(ω), cargá un período sobre una rejilla uniforme. Una ventana propia fija su longitud y ubicación mediante sus datos."
         ],
         [
           "Cómo interpretar la salida",
-          "Por ejemplo, un registro h[n] de 101 muestras puede enventanarse con una Hann de L=31 para obtener 31 muestras. El orden nominal es M=L−1=30. El retardo opcional lleva el comienzo negativo a cero. El informe muestra el intervalo, la longitud y el retardo; la respuesta incluye módulo, fase y retardo de grupo. Las salidas quedan en Resultados."
+          "Para un pasabajos ideal, cargá H=1 cuando abs(w) ≤ pi/3 y H=0 en el resto del período. Usá Hann, L=31 y Retardar si empieza antes de n=0. La ventana abarca −15…15, el orden nominal es 30 y el retardo agregado es 15 muestras. Comprobá módulo, fase y retardo de grupo. Desde Usar filtro en… → Aplicar en Flujos… podés conectar la salida al SDR o a una grabación."
         ],
         [
           "Qué tener en cuenta",
-          "El producto ocupa el intervalo de la ventana. Si h[n] es una fórmula, se evalúa en esos índices. Si es un registro, se toma cero fuera de sus datos. El orden efectivo puede cambiar si hay ceros en los extremos. Cuando pedís mover el inicio a n=0, el retardo se calcula desde el primer índice del registro."
+          "La ventana limita el soporte temporal y altera la respuesta en frecuencia. Refiná la rejilla de H(ω) para comprobar la inversión, especialmente cerca de los saltos. Si h es par y querés una ventana simétrica respecto de cero, usá L impar con ventana centrada. Los valores nulos en los extremos pueden cambiar el orden efectivo. Para una cadena con reloj, un FIR que tenga Fs propia debe coincidir con la tasa del bloque que lo usa."
+        ],
+        [
+          "Relación matemática",
+          "h[n] = (1/(2*pi))*Integral(H(w)*exp(i*w*n),(w,-pi,pi))\nh_w[n] = h[n]*v[n]\nh_F[n] = h_w[n-D]"
         ],
         [
           "Indeterminaciones y valores por continuidad",
@@ -424,7 +428,7 @@
         0
       ],
       "flow": [
-        "h[n] propia",
+        "h[n] o H(ω) discreta",
         "Longitud L y ubicación de la ventana",
         "FIR y respuesta"
       ],
@@ -432,6 +436,10 @@
         [
           "h[n]",
           "Fórmula/tramos o registro de muestras, archivo o resultado."
+        ],
+        [
+          "H(ω)",
+          "Respuesta discreta sobre un período completo de 2π rad/muestra. La rejilla debe tener al menos L frecuencias independientes, sin contar un extremo repetido."
         ],
         [
           "Longitud L",

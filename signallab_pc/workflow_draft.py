@@ -42,10 +42,10 @@ class WorkflowDraft:
         taken = set(self.inputs) | {step['id'] for step in self.steps}
         return next(f'{prefix}_{i}' for i in range(1, len(taken) + 2) if f'{prefix}_{i}' not in taken)
 
-    def add_input(self):
+    def add_input(self, prefix='entrada'):
         if len(self.inputs) == MAX_STEPS:
             raise ValueError(f'El flujo admite hasta {MAX_STEPS} entradas externas.')
-        name = self._next_name('entrada')
+        name = self._next_name(prefix)
         self.inputs.append(name)
         return name
 

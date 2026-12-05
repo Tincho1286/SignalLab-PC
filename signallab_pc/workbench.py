@@ -589,10 +589,15 @@ class WorkbenchWindow(ToolboxWindow):
     def show_interface_help(self):
         from .desktop_help import ARTICLE_ID
         self.show_menu('Biblioteca', browse=False);self.pages['menu','Biblioteca'].select_article(ARTICLE_ID)
-    def show_workflow_help(self):
+    def show_workflow_help(self, block=None, *, from_builder=False):
         from .workflow_examples import HELP_ARTICLE
+        from .workflow_help import article_id, guides
         self.show_menu('Biblioteca', browse=False)
-        self.pages['menu','Biblioteca'].select_article(HELP_ARTICLE)
+        library = self.pages['menu','Biblioteca']
+        library.select_article(article_id(block) if block in guides() else HELP_ARTICLE)
+        if from_builder:
+            from .workflow_desktop import open_workflow_builder
+            library.set_return_workflow(lambda:open_workflow_builder(self))
     def open_help(self):
         if self.category == 'Proyecto':self.show_workflow_help()
         elif self.current_operation and self.category not in ('Inicio','Biblioteca'):self.show_tool_help(self.current_operation)
@@ -804,7 +809,8 @@ class WorkbenchWindow(ToolboxWindow):
             field=panel.inputs.field(index);field.set_source(self.project.get(key) if key else value,key)
             return field
         if item[1]=='fir_window':
-            self.open_tool(item);field=self.pages[tuple(item)].panel.h;field.set_source(self.project.get(key) if key else value,key);return field
+            self.open_tool(item)
+            return self.pages[tuple(item)].panel.receive_definition(self.project.get(key) if key else value,key)
         if item[1]=='signal_product' or item[1:3]==('basic','sum'):
             self.open_tool(item);self.pages[tuple(item)].panel.domain.setCurrentIndex(0 if value.domain=='discrete' else 1)
         if item[1]=='signal_editor':

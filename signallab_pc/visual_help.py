@@ -41,6 +41,9 @@ def _diagrams_for(section):
         return [('Fuente, etapas y salida',
                  _draw_flow(('Entrada\nRegistro · SDR USB · SDR por red','Etapas\nFiltrar · mezclar · cambiar Fs','Salida\nResultado guardado o visor en vivo')),
                  'Asigná la fuente en Entradas. El visor del modo en vivo muestra la última etapa que seleccionaste como salida. Una entrada auxiliar puede aportar un filtro guardado.')]
+    if stages := section.get('workflow_diagram'):
+        return [('Puertos y recorrido de la señal',_draw_flow(stages),
+                 'Las flechas indican el sentido de las conexiones. Seleccioná un bloque para editar sus parámetros y observar el tipo de salida.')]
     if section.get('illustration'):
         from .function_reference import reference_diagram
         caption=section.get('illustration_caption')

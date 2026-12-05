@@ -79,7 +79,8 @@ class Block(QGraphicsRectItem):
             y = 62+i*ROW_HEIGHT
             self.inputs.append(Port(self,i,label,QPointF(0,y+5),COLORS['green']))
             self.text(label,13,y-5,'text')
-        self.setToolTip(f'{key}\n{title}\n{result}')
+        self.description = f'{key}\n{title}\n{result}'
+        self.setToolTip(self.description)
 
     def text(self, text, x, y, token, *, bold=False):
         item = QGraphicsSimpleTextItem(self)
@@ -252,6 +253,8 @@ class WorkflowCanvas(DiagramView):
     def set_issues(self, names):
         for name,node in self.nodes.items():
             node.issue = name in names
+            message = names.get(name, '')
+            node.setToolTip(f'{node.description}\n\n{message}' if message else node.description)
             node.apply_border()
 
     def mousePressEvent(self, event):

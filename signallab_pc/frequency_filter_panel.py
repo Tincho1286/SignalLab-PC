@@ -38,6 +38,11 @@ class FrequencyFilterPanel(QWidget):
         self.selector.setAccessibleName('Datos para el gráfico, la tabla y la reutilización')
         self.selector.setToolTip('Elegí la respuesta que querés ver en el gráfico y la tabla, o reutilizar como muestras.')
         self.tabs=QTabWidget();self.view=ResultView();self.report=ReportView()
+        self.fir_button=QPushButton('Diseñar FIR por ventana…')
+        self.fir_button.setToolTip('Usá H(ω) para diseñar un filtro causal que se pueda aplicar a muestras en vivo.')
+        self.fir_button.clicked.connect(self.send_to_fir)
+        self.fir_button.hide()
+        self.view.actions.layout().addWidget(self.fir_button)
         right.addWidget(self.view.actions)
         right.addWidget(self.selector)
         self.tabs.addTab(self.view,'Valores');self.tabs.addTab(report_panel(self.report),'Informe')
@@ -170,8 +175,14 @@ class FrequencyFilterPanel(QWidget):
         self.cas_impulse.setEnabled(self.impulse_key is not None)
         self.cas_samples.setEnabled(0<=index<len(self.result_keys))
         self.cas_button.setEnabled(bool(self.result_keys));self.cas_button.setVisible(bool(self.result_keys))
+        self.fir_button.setVisible(bool(self.results) and self.results[0].units=='rad/muestra')
         if index==0:
             self.reuse_button.setText('Usar filtro en…')
+
+    def send_to_fir(self):
+        if self.results and self.results[0].units=='rad/muestra':
+            from .workspaces import ROUTES
+            self.window.send_signal(self.results[0], self.result_keys[0], ROUTES['fir_window',0])
 
     def send_to_cas(self,key):
         if key is not None:

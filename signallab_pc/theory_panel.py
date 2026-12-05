@@ -28,6 +28,7 @@ class TheoryPanel(QWidget):
     def __init__(self,on_open=None,on_example=None,on_study=None):
         super().__init__();self.on_example=on_example;self.on_study=on_study;self.sections=library_sections();self.filtered=[];self.on_open=on_open;self.selected_route=None;self.return_route=None
         self.selected_study=None
+        self.return_workflow = None
         self.study_bindings=False
         self.guide_context = None
         self.operation_selection = None
@@ -214,7 +215,7 @@ class TheoryPanel(QWidget):
         for key, button in self.guide_buttons.items():
             button.setVisible(key in self.guide_anchors)
         self.export_button.setVisible(reading and bool(self.filtered))
-        self.return_button.setVisible(self.on_open is not None and self.return_route is not None)
+        self.return_button.setVisible(self.return_workflow is not None or (self.on_open is not None and self.return_route is not None))
         example = getattr(self, 'selected_example', None)
         if self.selected_study is not None:
             self.open_button.setText('Elegir entradas y ejecutar…' if self.study_bindings else 'Ejecutar ejemplo')
@@ -294,9 +295,16 @@ class TheoryPanel(QWidget):
         self.guide_context = None
         self.operation_selection = None
         self.return_route = tuple(route) if route else None
+        self.return_workflow = None
+        self.return_button.setText('Volver al cálculo')
         self.return_button.setToolTip(route[0] if route else '')
         if had_context and route is None:
             self.show_section(self.selected_index())
+        self.refresh_actions()
+
+    def set_return_workflow(self, callback):
+        self.return_workflow = callback
+        self.return_button.setText('Volver al diagrama')
         self.refresh_actions()
 
     def select_tool(self,item, *, context=None, focused_field=''):
@@ -462,7 +470,7 @@ class TheoryPanel(QWidget):
                     body.append(f'<p><a href="library:operation/{guide.key}">{html.escape(guide.title)}</a></p>')
             if operation is not None:
                 body.append('<p><a href="library:operation/overview">Ver la guía general</a></p>')
-        references = operation.references if operation is not None else ()
+        references = operation.references if operation is not None else section.get('references', ())
         self.external_references = {url for _, url in references}
         if references:
             add_heading('Referencias técnicas')
@@ -530,4 +538,5 @@ class TheoryPanel(QWidget):
                 route = ROUTES['basic','dft']
             self.on_open(route)
     def return_to_tool(self):
-        if self.on_open and self.return_route:self.on_open(self.return_route)
+        if self.return_workflow is not None:self.return_workflow()
+        elif self.on_open and self.return_route:self.on_open(self.return_route)

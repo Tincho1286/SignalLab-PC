@@ -41,5 +41,6 @@ class SystemResultActions(ResultActionBar):
             self.reuse_menu, items, lambda route: self.owner.send_system(self.system, self.key, route))
 
         if self.key is not None:
-            from .workflow_desktop import send_record_to_workflow
-            self.reuse_menu.addAction('Añadir a Flujos…',lambda:send_record_to_workflow(self.owner,self.key))
+            from .workflow_desktop import workflow_record_action
+            if action := workflow_record_action(self.owner,self.key):
+                self.reuse_menu.addAction(*action)

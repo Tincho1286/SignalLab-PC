@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "title": "Del circuito RC al espectro discreto",
+  "inputs": [],
+  "steps": [
+    {"id": "x", "operation": "exp_generate", "inputs": [], "parameters": {
+      "kind": "tone", "sample_rate_hz": 1000, "samples": 64, "frequency_hz": 125, "amplitude": 0.5
+    }},
+    {"id": "rc", "operation": "design_rc", "inputs": [], "parameters": {
+      "kind": "lowpass", "resistance_ohm": 1000, "capacitance_f": 5e-7
+    }},
+    {"id": "digital", "operation": "discretize_bilinear", "inputs": ["rc"], "parameters": {"period_s": 0.001}},
+    {"id": "y", "operation": "exp_filter", "inputs": ["x", "digital"], "parameters": {"block_size": 11}},
+    {"id": "spectrum", "operation": "dft", "inputs": ["y"], "parameters": {"length": 64, "centered": true}},
+    {"id": "measurement", "operation": "exp_measure", "inputs": ["y"], "parameters": {"maximum_peaks": 4}}
+  ],
+  "outputs": ["y", "spectrum", "measurement"]
+}

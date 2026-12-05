@@ -234,6 +234,21 @@ def _check_step(step, descriptions):
                 inverse_clock=first.get('physical_clock')),4096+64*count
 
 
+def _describe_step(step, descriptions):
+    """Describe an output and its allocations without evaluating the operation."""
+    adapter = _ADAPTERS.get(step.operation)
+    if adapter is not None:
+        return adapter.plan_step(step.operation, step.options, [descriptions[name] for name in step.sources])
+    info, storage = _check_step(step, descriptions)
+    decoded = 0
+    if step.operation != 'compare':
+        for source in step.sources:
+            entry = descriptions[source]
+            decoded += (4096+16*entry['count'] if entry['kind']=='signal' else
+                        4096+160*(entry['numerator_count']+entry['denominator_count']))
+    return info, storage, decoded
+
+
 def _plan(project, definition, bindings, context):
     if (not isinstance(bindings,dict) or bindings.keys()!=set(definition.inputs)
             or any(not isinstance(key,str) or not key for key in bindings.values())):
@@ -253,23 +268,13 @@ def _plan(project, definition, bindings, context):
     for step in definition.steps:
         context.checkpoint()
         try:
+            info, storage, decoded = _describe_step(step, descriptions)
             workspace=0
-            if step.operation in _ADAPTERS:
-                adapter=_ADAPTERS[step.operation]
+            if _ADAPTERS.get(step.operation) is experimental_workflow:
                 inputs=[descriptions[name] for name in step.sources]
-                info,storage,decoded=adapter.plan_step(step.operation,step.options,inputs)
-                if adapter is experimental_workflow:
-                    workspace=adapter.work_bytes(step.operation,step.options,inputs,info)
-                if step.operation=='monte_carlo_fir':
-                    statistics_workflow.validate_marginal_workflow(project,step.sources,bindings,planned)
-            else:
-                info,storage=_check_step(step,descriptions)
-                decoded=0
-                if step.operation!='compare':
-                    for source in step.sources:
-                        entry=descriptions[source]
-                        decoded+=4096+16*entry['count'] if entry['kind']=='signal' else (
-                            4096+160*(entry['numerator_count']+entry['denominator_count']))
+                workspace=experimental_workflow.work_bytes(step.operation,step.options,inputs,info)
+            if step.operation=='monte_carlo_fir':
+                statistics_workflow.validate_marginal_workflow(project,step.sources,bindings,planned)
             retained+=storage
             estimate=retained+decoded+workspace
             if step.operation=='compare' and step.options['alignment']=='experimental':

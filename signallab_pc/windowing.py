@@ -46,6 +46,24 @@ class WindowedFir:
     delay:int
     window_name:str
 
+
+def window_frequency_response(response, window='hamming', beta=8.6, retard=True, custom=None, *, length, start):
+    """Approximate one period of a digital H by the selected finite impulse window."""
+    from .frequency_filter import analyze
+
+    if response.domain != 'frequency' or response.units != 'rad/muestra':
+        raise ValueError('Para diseñar el FIR, cargá una H(ω) discreta en rad/muestra.')
+    closed = math.isclose((response.values.size-1)*response.step, math.tau, rel_tol=1e-12)
+    independent = response.values.size-int(closed)
+    if length > independent:
+        raise ValueError(f'La ventana pide {length} coeficientes y H(ω) tiene {independent} frecuencias independientes. Refiná la rejilla de H(ω).')
+    entries, _ = analyze(response, 'discrete', start, max(2,length), 1.)
+    impulse = entries[1]
+    if length == 1:
+        impulse = impulse.copy_with(values=impulse.values[:1])
+    return window_impulse(impulse, window, beta, retard, custom, length=length, start=start)
+
+
 def window_impulse(h,window='hamming',beta=8.6,retard=True,custom=None,*,length=None,start=None):
     if h.domain!='discrete':raise ValueError('La respuesta h[n] debe ser una secuencia discreta.')
     from .signal_semantics import require_temporal

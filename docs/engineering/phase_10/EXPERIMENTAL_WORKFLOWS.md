@@ -29,7 +29,15 @@ python -m signallab_pc project workflow --definition docs/engineering/phase_10/e
 
 La prueba matemática contrasta la DDC con un oscilador analítico y la convolución directa con un FIR sinc con ventana Kaiser. También comprueba el centro de RF de la salida y el cambio exacto de tasa. Python y CLI produjeron cuatro señales idénticas y el mismo informe de medidas tras reabrir el proyecto. La prueba de escritorio contrastó todas las muestras de un chirp con la integral analítica de su frecuencia instantánea.
 
-La validación previa detecta relojes faltantes, frecuencias fuera de Nyquist, intervalos inválidos y presupuestos insuficientes. Los flujos procesan registros finitos. Una recepción física se inicia desde su herramienta. Después podés reutilizar el registro adquirido como entrada reproducible.
+La validación previa detecta relojes faltantes, frecuencias fuera de Nyquist, intervalos inválidos y presupuestos insuficientes. Un flujo finito guarda cada resultado para repetir el estudio. El monitor en vivo recibe muestras de un SDR, un generador o una grabación y observa una rama del diagrama. La fuente se configura en su bloque.
+
+## De un diseño de filtro a muestras en vivo
+
+1. Diseñá el FIR o IIR en su herramienta y elegí **Usar filtro en… → Aplicar en Flujos…**. El constructor inserta **Filtrar por bloques** y conecta el filtro guardado. Si hay una fuente temporal seleccionada, la conecta a la entrada de muestras.
+2. Para partir de una **H(ω) discreta por tramos**, elegí **Diseñar FIR por ventana…** desde el resultado. La herramienta invierte un período de H(ω) en los índices elegidos. Indicá L, la ventana y el retardo para obtener H(z). El período, si se declaró en el origen, debe coincidir con la Fs de la entrada que llegue al filtro.
+3. Seleccioná la fuente en el diagrama y elegí SDR o reproducción con Fs. Marcá el bloque de filtrado como salida del monitor para ver muestras o conectá una DFT para consultar el espectro.
+
+El estado del filtro se conserva entre bloques contiguos. El enventanado limita la duración de la respuesta y cambia la transición del ideal. La Biblioteca incluye las convenciones de cada parámetro desde **Ayuda de la etapa (F1)**. Podés repetir el recorrido con el tono virtual antes de conectar un equipo. [Prueba de referencia con RTL-SDR](USABILITY_CONSOLIDATION.md#prueba-de-recepción-en-windows)
 
 La admisión de un flujo experimental estima también el espacio transitorio de sus motores (ventanas STFT, coeficientes wavelet, memoria del filtro, NCO y remuestreador), además de las señales retenidas y entradas decodificadas. El campo histórico `estimated_retained_and_decoded_bytes` del recibo conserva su nombre por compatibilidad e incluye esta estimación adicional en los nodos experimentales. Las reservas exteriores contabilizan solamente sus propias asignaciones; el motor controla su espacio de trabajo sin descontarlo dos veces. La comparación independiente utiliza el mismo estimador que la comparación dentro del proyecto. No se trata de una cuota de memoria del proceso.
 

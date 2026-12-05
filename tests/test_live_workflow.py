@@ -44,6 +44,58 @@ class LiveWorkflowTests(unittest.TestCase):
         np.testing.assert_allclose(restarted.values,expected,atol=2e-14)
         self.assertEqual(self.project.headers(),initial)
 
+    def test_windowed_frequency_response_runs_on_live_samples_with_the_original_clock(self):
+        from signallab_pc.model import Signal
+        from signallab_pc.windowing import window_frequency_response
+
+        points = 2048
+        dw = 2*np.pi/points
+        omega = -np.pi+dw/2+dw*np.arange(points)
+        sampled = (np.abs(omega)<np.pi/2).astype(float)
+        response = Signal(sampled,omega[0],dw,'rad/muestra','Pasabajos ideal','frequency',
+                          metadata={'operation':'frequency_filter'})
+        result = window_frequency_response(response,'hann',length=31,start=-15)
+        n = np.arange(-15,16)
+        kernel = (np.exp(1j*n[:,None]*omega[None,:]) @ sampled)/points
+        taps = kernel*np.hanning(31)
+        self.assertEqual(result.delay,15)
+        self.assertEqual(result.system.advance,0)
+        self.assertEqual(result.original.origin,-15)
+        self.assertAlmostEqual(result.original.values[15].real,.5)
+        np.testing.assert_allclose(result.system.b,taps,atol=1e-14)
+        with self.assertRaisesRegex(ValueError,'frecuencias independientes'):
+            window_frequency_response(response,length=points+1,start=0)
+
+        key = self.project.add(result.system)
+        doc = WorkflowDefinition(dict(schema=1,title='FIR de H en vivo',inputs=['sdr','h'],outputs=['y'],steps=[
+            dict(id='y',operation='exp_filter',inputs=['sdr','h'],parameters={})]))
+        plan = compile_live_workflow(self.project,doc,{'h':key},'sdr','y')
+        x = np.exp(.2j*np.arange(73)) + np.exp(2.4j*np.arange(73))
+        context = ExperimentalContext(ExperimentalClock(2500.,-4,.2),center_hz=100e6)
+        pieces, state = [], None
+        for i,j in ((0,5),(5,34),(34,73)):
+            y,state = plan.process(SampleBlock(x[i:j],i-4,context),state)
+            self.assertEqual(y.first_index,i-4)
+            self.assertEqual(y.context.clock,context.clock)
+            pieces.append(y.values)
+        np.testing.assert_allclose(np.concatenate(pieces),np.convolve(x,taps)[:len(x)],atol=2e-14)
+
+    def test_rc_workflow_example_matches_the_two_tap_recurrence_and_dft(self):
+        from signallab_pc.workflow_application import run_workflow
+        from signallab_pc.workflow_examples import definition
+
+        example = definition('rc-filter-spectrum')
+        result = run_workflow(self.project,example,{})
+        n = np.arange(64)
+        original = .5*np.exp(2j*np.pi*n/8)
+        expected = (original+np.r_[0j,original[:-1]])/2
+        output = self.project.get(result.outputs['y'])
+        spectrum = self.project.get(result.outputs['spectrum'])
+        self.assertEqual(output.metadata['sample_rate_hz'],1000.)
+        self.assertEqual(output.origin,0)
+        np.testing.assert_allclose(output.values,expected,atol=3e-14)
+        np.testing.assert_allclose(spectrum.values,np.fft.fftshift(np.fft.fft(expected)),atol=3e-13)
+
     def test_rejects_finite_tail_and_non_streaming_operations(self):
         self.document['steps'][-1]['parameters']['flush'] = True
         with self.assertRaisesRegex(ValueError,'vaciado'):

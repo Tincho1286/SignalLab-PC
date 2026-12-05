@@ -188,6 +188,59 @@ class WorkflowBuilderTests(unittest.TestCase):
         self.assertEqual(self.editor.draft.steps[-1]['inputs'],[''])
         self.assertIn('entrada_1',canvas.nodes)
 
+    def test_filter_from_the_project_wires_to_the_selected_live_branch(self):
+        from signallab_pc.filters import Transfer
+
+        key = self.project.add(Transfer([.25,.5,.25],[1],sample_period_s=1/24000))
+        self.editor = WorkflowBuilder(self.host)
+        self.editor.open_live_example()
+        self.editor.focus_block('mezcla')
+        before = self.project.document()
+        self.editor.add_filter_record(key)
+        stage = self.editor.draft.steps[-1]
+        self.assertEqual(stage['operation'],'exp_filter')
+        self.assertEqual(stage['inputs'][0],'mezcla')
+        self.assertEqual(self.editor.draft.bindings[stage['inputs'][1]],key)
+        self.assertEqual(self.editor.live_output.currentText(),stage['id'])
+        self.assertEqual(self.editor.prepare_live_plan().output,stage['id'])
+        self.assertEqual(self.project.document(),before)
+
+    def test_drag_and_inspector_reject_a_spectral_output_in_a_temporal_port(self):
+        self.inputs()
+        self.editor = WorkflowBuilder(self.host)
+        self.editor.title.setText('Puertos compatibles')
+        self.editor.add_project_record(self.record)
+        self.editor.insert_operation('dft')
+        self.editor.connect_blocks('entrada_1','dft_1',0)
+        self.editor.insert_operation('measure')
+        before = deepcopy(self.editor.draft.document)
+        self.editor.connect_blocks('dft_1','measure_1',0)
+        self.assertIn('otro tipo de dato',self.editor.status.text())
+        self.assertEqual(self.editor.draft.document,before)
+        self.assertTrue(self.editor.canvas.nodes['measure_1'].issue)
+        picker = self.choose('Señal temporal','dft_1')
+        self.assertEqual(picker.currentData(),'')
+        self.assertEqual(self.editor.draft.document,before)
+        self.assertIn('otro tipo de dato',self.editor.canvas.nodes['measure_1'].toolTip())
+        self.editor.focus_block('dft_1')
+        self.editor.jump_issue.click()
+        self.assertEqual(self.editor.selection_name(),'measure_1')
+
+    def test_block_search_combines_aliases_and_execution_mode(self):
+        from PySide6.QtTest import QSignalSpy
+
+        self.editor = WorkflowBuilder(self.host)
+        for browser in (self.editor.block_browser,_OperationPicker(self.editor).browser):
+            events = QSignalSpy(browser.activated)
+            browser.mode.setCurrentIndex(browser.mode.findData('stream'))
+            browser.search.setText('Welch poténcia')
+            self.assertEqual([key for key,node,_ in browser.entries if not node.isHidden()],['psd'])
+            browser.search.returnPressed.emit()
+            self.assertEqual(events.at(0),['psd'])
+            browser.mode.setCurrentIndex(browser.mode.findData('resource'))
+            self.assertEqual(browser.selected_key,None)
+            self.assertFalse(browser.empty.isHidden())
+
     def click(self, title):
         button = next(button for button in self.editor.findChildren(QPushButton)
                       if button.text() == title and button.isVisibleTo(self.editor))
@@ -330,7 +383,9 @@ class WorkflowBuilderTests(unittest.TestCase):
         self.assertIs(window._workflow_builder, self.editor)
         self.editor.stages.setCurrentRow(0)
         self.editor.show_stage_help()
-        self.assertEqual(window.pages['menu', 'Biblioteca'].selected_article_id, 'tool:basic:dft')
+        library = window.pages['menu', 'Biblioteca']
+        self.assertEqual(library.selected_article_id, 'workflow-block:dft')
+        self.assertIn('library:article/tool:basic:dft', library.text.toHtml())
 
     def wait_for_workbench(self, window):
         end = time.monotonic() + 12

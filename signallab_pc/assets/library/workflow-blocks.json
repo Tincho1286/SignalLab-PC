@@ -1,0 +1,106 @@
+{
+  "version": 1,
+  "references": [
+    ["A. V. Oppenheim · Procesamiento digital de señales, notas de MIT 6.341", "https://ocw.mit.edu/courses/6-341-discrete-time-signal-processing-fall-2005/pages/lecture-notes/"]
+  ],
+  "guides": [
+    {
+      "block": "exp_filter",
+      "title": "Filtrar muestras en Flujos",
+      "study": "rc-filter-spectrum",
+      "diagram": ["Fuente\nSDR o registro con Fs", "Filtrar por bloques\nx[n] + H(z) causal", "Salida temporal\nVisor, DFT o siguiente etapa"],
+      "blocks": [
+        ["Qué calcula", "Aplica un filtro digital causal a una secuencia con reloj. Conserva el estado entre bloques contiguos, tanto con lecturas de un SDR como con un registro reproducido."],
+        ["Relación matemática", "Para un FIR de L coeficientes, y[n] = Σ b[k]·x[n−k] con k entre 0 y L−1. Para un IIR se agregan los términos realimentados del denominador. El estado inicial es cero y una discontinuidad inicia un segmento nuevo."],
+        ["Parámetros de entrada", "Conectá la señal al primer puerto y el filtro digital al segundo. Si el diseño tiene un período T en segundos, tiene que coincidir con 1/Fs de la señal que llega al bloque. El tamaño de bloque del formulario divide el registro en ejecución finita. En vivo se usan los bloques recibidos por la cadena."],
+        ["Cómo usarlo", "Desde el diseño del filtro, elegí Usar filtro en… → Aplicar en Flujos… para crear el bloque y asignar el filtro guardado. En Diagrama elegí la fuente SDR RX o Reproducción. Podés observar la salida temporal o conectarla a una DFT."],
+        ["Cómo interpretar la salida", "Las muestras filtradas conservan índices y Fs. El retardo del filtro se ve en el desplazamiento de sus transitorios, aunque el reloj de las muestras siga siendo el mismo. El período del filtro se compara con el reloj después de cualquier DDC o DUC."],
+        ["Ejemplo reproducible", "En «De un circuito RC a un espectro discreto», H(z) = (1 + z⁻¹)/2. La primera salida vale 0,25, porque la primera entrada vale 0,5 y el filtro empieza en reposo. El pico de la DFT aparece en k=8."],
+        ["Condiciones de validez", "Se necesita un sistema H(z) causal. Para partir de una respuesta ideal por tramos, diseñá primero un FIR por ventana. La salida en vivo no agrega una cola artificial al detener la fuente."]
+      ]
+    },
+    {
+      "block": "design_fir",
+      "title": "Diseñar un FIR en Flujos",
+      "diagram": ["Cortes\nω en rad/muestra", "Ventana simétrica\nL coeficientes", "H(z) causal\nPuerto del filtro"],
+      "blocks": [
+        ["Qué calcula", "Construye un FIR de fase lineal por ventana para usar sus coeficientes en otra etapa. El diseño se prepara antes de procesar muestras en vivo."],
+        ["Relación matemática", "Se toma un tramo de h ideal, se multiplica por una ventana simétrica y se traslada para expresarlo con coeficientes causales. La simetría da un retardo de grupo (L−1)/2 muestras donde el módulo es distinto de cero."],
+        ["Parámetros de entrada", "L cuenta coeficientes. M=L−1 es el orden nominal. Los cortes usan rad/muestra entre 0 y π. Pasabanda y rechazabanda requieren dos cortes crecientes. β ajusta la ventana Kaiser. Con un período declarado, el diseño se liga a esa Fs."],
+        ["Cómo usarlo", "Elegí el tipo, la longitud, los cortes y la ventana. Conectá la salida del diseñador al puerto de filtro de Filtrar por bloques. Si ya tenés un diseño por especificaciones, reutilizalo desde sus Resultados."],
+        ["Cómo interpretar la salida", "Cada coeficiente multiplica una muestra de entrada con el retardo de su índice. La ventana y L determinan la pendiente de transición y el nivel de los lóbulos secundarios."],
+        ["Ejemplo reproducible", "Abrí «En vivo · filtrar un tono y observar la DFT». Se diseña un pasabajos de 63 coeficientes con corte π/3 rad/muestra. El tono de 6 kHz a 48 kHz se encuentra dentro de su banda de paso."],
+        ["Condiciones de validez", "Verificá la respuesta real para comprobar tolerancias. Para aplicar especificaciones de bandas o usar una H(ω) arbitraria, usá las herramientas de diseño antes de enviarlo a Flujos."]
+      ]
+    },
+    {
+      "block": "apply_fir",
+      "title": "Aplicar un FIR a un registro",
+      "blocks": [
+        ["Qué calcula", "Convoluciona una secuencia finita con los coeficientes de un FIR causal. Podés elegir qué tramo de la salida guardar."],
+        ["Relación matemática", "y[n] = Σ h[k]·x[n−k], con x igual a cero fuera del registro. Los índices k del FIR empiezan en cero."],
+        ["Parámetros de entrada", "Conectá una secuencia temporal discreta y un FIR causal. Elegí Longitud de entrada, Convolución completa o Solo solapamiento completo."],
+        ["Cómo usarlo", "Asigná la secuencia y el filtro, marcá la salida y ejecutá. En modo completo, el registro incluye la cola del FIR. Con solapamiento completo, empieza L−1 muestras después del índice original."],
+        ["Cómo interpretar la salida", "Para N muestras y L coeficientes, las longitudes son N, N+L−1 y N−L+1 respectivamente. Si se conoce Fs y el filtro tiene un período, deben coincidir."],
+        ["Ejemplo reproducible", "Usá las muestras [1, 2, 3] y un FIR con b=[0,5; 0,5], a=[1]. La salida completa es [0,5; 1,5; 2,5; 1,5]. En modo de longitud de entrada quedan las primeras tres muestras."],
+        ["Condiciones de validez", "Solo solapamiento completo requiere N≥L. En vivo se admite Longitud de entrada. Para usar un FIR o IIR causal con un SDR o con una secuencia con Fs, también podés elegir Filtrar por bloques."]
+      ]
+    },
+    {
+      "block": "dft",
+      "title": "DFT en el diagrama",
+      "study": "rc-filter-spectrum",
+      "blocks": [
+        ["Qué calcula", "Devuelve los coeficientes complejos de una secuencia finita o de una ventana rectangular en vivo. Sirve para observar tonos o comparar espectros después de procesar una señal."],
+        ["Relación matemática", "La convención directa es X[k] = Σ x[n]·exp(−j·2πkn/N), sin factor 1/N. La opción de fase respecto de la primera muestra usa su desplazamiento m desde el comienzo del registro en lugar de n."],
+        ["Parámetros de entrada", "N cuenta bins. En un registro se puede dejar automático para usar su longitud. Un N mayor agrega ceros y uno menor recorta el final. En vivo automático usa N=1024. El eje centrado usa ω=2πk/N rad/muestra. Con Fs en Hz, la distancia entre bins es Fs/N."],
+        ["Cómo usarlo", "Conectá una secuencia, elegí si querés la vista centrada y fijá la referencia de fase. Para medir en vivo seleccioná el bloque como salida observable. Para volver al tiempo conectá DFT inversa."],
+        ["Cómo interpretar la salida", "Un tono complejo que cae justo en un bin produce un coeficiente de módulo N·A, con A la amplitud del tono. El módulo de cada coeficiente conserva la escala de la DFT sin normalizar."],
+        ["Ejemplo reproducible", "Para un tono complejo de 125 Hz y 64 muestras a 1000 Hz, el pico está en k=8. En el ejemplo RC, la salida filtrada conserva ese bin y agrega el transitorio de la primera muestra."],
+        ["Condiciones de validez", "Los bins representan el tramo finito elegido. Agregar ceros densifica la rejilla espectral. Para separar dos tonos cercanos puede hacer falta observar más tiempo."]
+      ]
+    },
+    {
+      "block": "idft",
+      "title": "Reconstruir con DFT inversa",
+      "study": "link-fourier",
+      "blocks": [
+        ["Qué calcula", "Reconstruye una secuencia desde los N coeficientes complejos de una DFT guardada, con sus coordenadas cuando están disponibles."],
+        ["Relación matemática", "La inversa usa x[n] = (1/N) Σ X[k]·exp(j·2πkn/N). Reordena los bins centrados y recupera la referencia de fase guardada."],
+        ["Parámetros de entrada", "Conectá el espectro DFT completo. Activá Restaurar índice inicial para recuperar n₀. Si el espectro registró un reloj físico, la inversa conserva Fs y el tiempo de la primera muestra."],
+        ["Cómo usarlo", "Conectá DFT → DFT inversa. Para verificar la reconstrucción, enviá la señal original y la salida inversa a Comparar dos resultados. En vivo colocá la inversa inmediatamente después de la DFT y conservá activado Restaurar índice inicial."],
+        ["Cómo interpretar la salida", "La cantidad de muestras recuperadas coincide con N. Si agregaste ceros en la DFT, aparecen en la reconstrucción. Si recortaste el registro, solo se reconstruye el tramo que entró en la DFT."],
+        ["Ejemplo reproducible", "En «Espectro de un enlace I/Q», abrí la señal original, los bins y la señal reconstruida. Comparar informa un error máximo del orden del redondeo numérico."],
+        ["Condiciones de validez", "Se requieren coeficientes complejos en la rejilla registrada. Una curva de módulo, una densidad espectral o un grupo parcial de bins no contiene la información necesaria."]
+      ]
+    },
+    {
+      "block": "compare",
+      "title": "Comparar dos ramas o registros",
+      "study": "link-fourier",
+      "blocks": [
+        ["Qué calcula", "Cuantifica la diferencia entre señales o sistemas compatibles. En un flujo en vivo muestra A−B sobre las muestras compartidas de dos ramas sincronizadas."],
+        ["Relación matemática", "Para muestras alineadas, e[n]=A[n]−B[n]. El RMS es la raíz de la media de |e[n]|². Para sistemas se evalúa la diferencia entre sus respuestas en la rejilla angular elegida."],
+        ["Parámetros de entrada", "Conectá A y B a puertos distintos. Por índice compara coordenadas enteras. Por reloj físico usa el tiempo registrado. Inicio, fin y cantidad de puntos corresponden al caso de comparar sistemas."],
+        ["Cómo usarlo", "Ramificá una misma fuente hacia dos caminos y conectá ambos al comparador. Usá Por índice para una cadena con el mismo índice inicial. Usá Por reloj físico cuando tengas referencias de tiempo compatibles y quieras comprobarlas."],
+        ["Cómo interpretar la salida", "Un residuo cercano a cero indica concordancia en las muestras comparadas. Si una rama introdujo retardo, el error incluye ese desfase. El informe experimental de dos registros permite estudiar ajustes adicionales."],
+        ["Ejemplo reproducible", "En «Espectro de un enlace I/Q» se compara un registro con su DFT seguida de la inversa. También podés conectar un tono virtual directo a A y su versión filtrada a B."],
+        ["Condiciones de validez", "En vivo las ramas deben compartir Fs, centro y unidades. El modo Modelo–experimento se evalúa sobre registros completos. En una comparación por reloj físico, cada muestra compartida debe corresponder al mismo tiempo."]
+      ]
+    },
+    {
+      "block": "exp_convert",
+      "title": "Trasladar frecuencia y cambiar Fs",
+      "diagram": ["Entrada x[n]\nFs y centro", "DDC: mezclar y remuestrear\nDUC: remuestrear y mezclar", "Salida\nFs · L/M"],
+      "blocks": [
+        ["Qué calcula", "Traslada una señal compleja en frecuencia y permite cambiar su tasa de muestreo. DDC baja a banda base. DUC genera una salida trasladada desde banda base."],
+        ["Relación matemática", "DDC multiplica por exp(−j·2πf₀n/Fs) antes del cambio de tasa. DUC aplica la exponencial de signo positivo después. El remuestreador polifásico aplica un FIR y deja Fs salida=Fs entrada·L/M."],
+        ["Parámetros de entrada", "Indicá f₀ en Hz relativo al centro, factores enteros L y M, fase de la rejilla y fase inicial en radianes. L=M=1 deja activo solo el mezclador. En vivo desactivá Vaciar cola."],
+        ["Cómo usarlo", "Conectá un SDR, un tono virtual o una grabación con Fs. Elegí DDC si querés centrar una señal para analizarla. Conectá una DFT para comprobar que el pico esté donde esperás."],
+        ["Cómo interpretar la salida", "El eje del tiempo usa la tasa de salida. Los tonos se leen respecto del nuevo centro de referencia. El FIR limita la banda al cambiar Fs y agrega un transitorio inicial."],
+        ["Ejemplo reproducible", "En «En vivo · trasladar y diezmar», el tono virtual de 6000 Hz a 48 000 muestras/s queda en banda base al trasladar 6000 Hz y diezmar por dos. La salida usa 24 000 muestras/s."],
+        ["Condiciones de validez", "El oscilador debe quedar dentro de Nyquist para el reloj en el que mezcla. La fase y el estado se mantienen entre bloques contiguos y se reinician ante una discontinuidad."]
+      ]
+    }
+  ]
+}

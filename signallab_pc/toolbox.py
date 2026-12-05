@@ -1668,8 +1668,9 @@ class ToolboxWindow(SignalLabWindow):
                 self.reuse_actions.append(self.reuse_menu.addAction(label,send_expression_action))
             return
         if isinstance(value,(Signal,Transfer,StateModel)):
-            from .workflow_desktop import send_record_to_workflow
-            self.reuse_actions.append(self.reuse_menu.addAction('Añadir a Flujos…',lambda:send_record_to_workflow(self,key)))
+            from .workflow_desktop import send_record_to_workflow, workflow_record_action
+            if action := workflow_record_action(self,key):
+                self.reuse_actions.append(self.reuse_menu.addAction(*action))
             if isinstance(value,Signal) and value.domain=='discrete' and value.data_kind=='temporal' and value.metadata.get('sample_rate_hz'):
                 self.reuse_actions.append(self.reuse_menu.addAction('Reproducir en Flujos…',lambda:send_record_to_workflow(self,key,replay=True)))
         from .cas_transfer import can_send,send_to_cas

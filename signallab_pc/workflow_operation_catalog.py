@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 
+from .live_workflow import LIVE_OPERATIONS, LIVE_RESOURCES, REPLAY_SOURCES
 from .workflow_application import _ARITY
 
 
@@ -111,6 +112,56 @@ CATALOG = {
 
 if CATALOG.keys() != _ARITY.keys():
     raise RuntimeError('El catálogo visual y las operaciones de flujo difieren.')
+
+
+LIVE_ROLES = {
+    'stream': 'En vivo', 'resource': 'Preparación', 'replay': 'Reproducción', 'record': 'Estudio de registro',
+}
+_LIVE_DETAILS = {
+    'stream': 'procesa muestras o analiza ventanas',
+    'resource': 'entrega un recurso para un bloque en vivo',
+    'replay': 'la señal calculada puede usarse como entrada en vivo',
+    'record': 'ejecutá el cálculo con entradas finitas',
+}
+
+
+def operation_mode(key):
+    if key in LIVE_OPERATIONS:
+        return 'stream'
+    if key in LIVE_RESOURCES:
+        return 'resource'
+    if key in REPLAY_SOURCES:
+        return 'replay'
+    return 'record'
+
+
+def live_role(key):
+    mode = operation_mode(key)
+    return f'{LIVE_ROLES[mode]} · {_LIVE_DETAILS[mode]}'
+
+
+SEARCH_TERMS = {
+    'dft': 'fft transformada ventana bins espectro frecuencia',
+    'idft': 'ifft inversa reconstruccion tiempo',
+    'compare': 'diferencia comparar error alineacion residual',
+    'design_fir': 'pasabajo pasabajos pasaaltos pasabanda coeficientes ventana hamming kaiser',
+    'apply_fir': 'convolucion respuesta al impulso filtrar',
+    'exp_generate': 'fuente tono chirp iq pulso prbs mls',
+    'exp_convert': 'mezclar desplazar frecuencia remuestrear diezmar interpolar',
+    'exp_stft': 'espectrograma ventana tiempo frecuencia',
+    'exp_wavelet': 'dwt escala descomposicion denoise daubechies haar',
+    'exp_filter': 'filtrar iir fir sos respuesta memoria tiempo',
+    'rf_match': 'smith impedancia puerto cuarto onda stub',
+    'rf_cascade': 'parametros s touchstone multipuerto dos puertos',
+    'rf_flat_link': 'friis potencia snr eb n0 enlace',
+    'communications_link': 'modulacion psk qam bpsk awgn iq',
+    'communications_compare': 'ber ser evm bit simbolo error',
+    'fixed_realize': 'quantizar cuantizar cuantizacion formato iq iir fir bits redondeo',
+    'state_from_transfer': 'abcd realizacion h z h s',
+    'state_feedback': 'lqr polos control regulador realimentacion',
+    'random_iid': 'ruido aleatorio semilla realizacion iid',
+    'psd': 'welch bartlett periodograma potencia espectral v2 hz',
+}
 
 
 GUIDE_ROUTES = {
