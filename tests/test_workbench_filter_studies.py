@@ -12,6 +12,48 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class FilterStudyWorkbenchContracts(DesktopSessionFixture):
+    def test_bandstop_forms_use_shared_iir_gain_and_independent_fir_gains(self):
+        window = self.window()
+        for family in ('fir', 'iir', 'analog'):
+            with self.subTest(family=family):
+                route = ROUTES['course_tools', family]
+                window.open_tool(route)
+                panel = window.pages[route].panel
+                kind = panel.band_edges.kind
+                kind.setCurrentIndex(kind.findData('bandstop'))
+                lower, upper = (panel.fields[name] for name in ('amplitude_low', 'amplitude_high'))
+                lower.setText('2')
+                upper.setText('3')
+                self.assertEqual(upper.isHidden(), family != 'fir')
+                if family == 'fir':
+                    self.assertIn('Paso inferior de 1.95 a 2.05', panel.amplitude_note.text())
+                    self.assertIn('Paso superior de 2.95 a 3.05', panel.amplitude_note.text())
+                    continue
+                self.assertIn('Ambas bandas de paso de 1.95 a 2.05', panel.amplitude_note.text())
+                window.calculate_active()
+                self.wait_for_calculation(window)
+                self.assertEqual(panel.specifications['amplitudes'], [2., 2.])
+                self.assertTrue(any(isinstance(item, Transfer) for item in panel.items))
+
+    def test_filter_specification_help_follows_the_selected_design(self):
+        window = self.window()
+        for tool, selector_key, parameter, guide_id, expected in [
+            ('fir', 'comparison_mode', 'length', 'fir-length', 'L=31'),
+            ('fir', 'comparison_mode', 'methods', 'fir-methods', 'I2Q14'),
+            ('iir', 'method', 'bilinear', 'iir-bilinear', 'T=0.1 s'),
+        ]:
+            with self.subTest(guide=guide_id):
+                route = ROUTES['course_tools', tool]
+                window.open_tool(route)
+                selector = window.pages[route].panel.fields[selector_key]
+                selector.setCurrentIndex(selector.findData(parameter))
+                window.open_help()
+                library = window.pages['menu', 'Biblioteca']
+                self.assertEqual(library.guide_context.operation.key, guide_id)
+                self.assertIn(expected, library.text.toPlainText())
+                self.assertTrue(library.diagram_descriptions)
+                library.return_to_tool()
+
     def test_adc_to_dac_handoff_reuses_codes_with_the_recorded_clock(self):
         window=self.window()
         route=ROUTES['converter',0]

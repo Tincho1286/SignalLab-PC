@@ -76,6 +76,12 @@ F1 resuelve el contexto con los controles de la página y los de su panel. El le
 
 La página de densidad de potencia tenía una segunda regla de visibilidad que anulaba la del estimador y ocultaba el segmento en Bartlett y en espectro cruzado. El panel ahora determina qué entradas están disponibles. Lomb–Scargle usa el tiempo de cada observación y oculta la indicación de Fs. Se verificaron los cambios en el escritorio fuera de pantalla y se contrastaron ejemplos de PSD, energía, DFT y STFT con resultados calculables por separado.
 
+## Filtros por especificaciones
+
+El formulario de IIR rechazabanda permite definir una amplitud común para las dos bandas de paso, conforme al contrato del motor analógico y digital. La indicación previa de tolerancias y el cálculo usan ese mismo valor. El FIR rechazabanda conserva la amplitud independiente de cada intervalo de paso. Los editores de bordes digitales indican que 0 y π son extremos del eje y que los bordes que se cargan deben quedar en su interior.
+
+Se incorporaron 11 guías para las variantes FIR e IIR por bandas. Documentan los tres formatos de tolerancia, la diferencia entre longitud y orden, el uso de una longitud común en comparaciones, las secciones de segundo orden y las conversiones con prototipo analógico. Se verificó la selección por F1 y el cálculo rechazabanda con una amplitud común en los dos dominios. Los borradores e intercambios entre variantes se verificaron en las pruebas de escritorio de filtros.
+
 ## Validación pendiente de la consolidación
 
 Completar los recorridos restantes del constructor y auditar formularios, gráficos e informes por área, incluyendo navegación con teclado y pantallas reducidas. Ampliar las guías por variantes y sus ejemplos con oráculos comprobables. El candidato de la próxima Preview se califica en Windows y Linux tras completar esas revisiones.

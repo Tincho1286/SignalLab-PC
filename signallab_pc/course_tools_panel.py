@@ -74,13 +74,13 @@ class CourseToolsPanel(QWidget):
             def show_tolerance_limits(*_):
                 kind=self.band_edges.kind.currentData()
                 try:
-                    amps=[self.scalar('amplitude_low')]
-                    if kind=='bandstop':amps.append(self.scalar('amplitude_high'))
-                    _,lower,upper,stop=limits(kind,amps,self.scalar('dp'),self.scalar('ds'),self._tolerance_mode)
-                    if action!='fir' and len(amps)==2 and amps[0]!=amps[1]:
-                        self.amplitude_note.setText('Las familias IIR requieren la misma amplitud en ambas bandas de paso.')
-                        return
-                    labels=['Paso'] if len(amps)==1 else ['Paso inferior','Paso superior']
+                    _,lower,upper,stop=limits(kind,self.pass_amplitudes(),self.scalar('dp'),self.scalar('ds'),self._tolerance_mode)
+                    if kind=='bandstop' and action!='fir':
+                        labels=['Ambas bandas de paso']
+                    elif kind=='bandstop':
+                        labels=['Paso inferior','Paso superior']
+                    else:
+                        labels=['Paso']
                     rows=[f'{label} de {lo:.5g} a {hi:.5g}' for label,lo,hi in zip(labels,lower,upper)]
                     self.amplitude_note.setText('\n'.join([*rows,f'Rechazo hasta {stop:.5g}']))
                 except (ValueError, OverflowError):
@@ -88,8 +88,11 @@ class CourseToolsPanel(QWidget):
 
             def update_amplitudes(*_):
                 bandstop=self.band_edges.kind.currentData()=='bandstop'
-                form.setRowVisible(self.fields['amplitude_high'],bandstop);self.fields['amplitude_high'].setProperty('calculationInput',bandstop)
-                form.labelForField(self.fields['amplitude_low']).setText('Amplitud de paso inferior' if bandstop else 'Amplitud deseada en paso')
+                independent=bandstop and action=='fir'
+                form.setRowVisible(self.fields['amplitude_high'],independent)
+                self.fields['amplitude_high'].setProperty('calculationInput',independent)
+                amplitude_label='Amplitud de paso inferior' if independent else 'Amplitud común de paso' if bandstop else 'Amplitud deseada en paso'
+                form.labelForField(self.fields['amplitude_low']).setText(amplitude_label)
                 unit=self.fields['tolerance_units'].currentData()
                 form.labelForField(self.fields['dp']).setText('Rizado respecto de A (±dB)' if unit=='db' else 'Variación de paso (fracción de A)' if unit=='relative' else 'Variación absoluta de paso δp')
                 form.labelForField(self.fields['ds']).setText('Atenuación de rechazo As (dB)' if unit=='db' else 'Máximo relativo en rechazo' if unit=='relative' else 'Máximo absoluto en rechazo δs')
@@ -379,6 +382,13 @@ class CourseToolsPanel(QWidget):
         remember_system(self,value)
     def scalar(self,key):return real_field(self.fields[key])
     def integer(self,key):return integer_field(self.fields[key])
+
+    def pass_amplitudes(self):
+        amplitude=self.scalar('amplitude_low')
+        if self.band_edges.kind.currentData()!='bandstop':
+            return [amplitude]
+        upper=self.scalar('amplitude_high') if self.action=='fir' else amplitude
+        return [amplitude,upper]
     def vector(self,key):
         result=[]
         for term in self.fields[key].text().split(','):
@@ -430,11 +440,11 @@ class CourseToolsPanel(QWidget):
                     job = lambda: bessel_prototype(order, edge, kind=kind, normalization=norm)
                 else:
                     from .amplitude_design import design
-                    wp,ws=self.band_edges.bands();amplitudes=[self.scalar('amplitude_low')]+([self.scalar('amplitude_high')] if self.band_edges.kind.currentData()=='bandstop' else []);units=self.fields['tolerance_units'].currentData()
+                    wp,ws=self.band_edges.bands();amplitudes=self.pass_amplitudes();units=self.fields['tolerance_units'].currentData()
                     args=(wp,ws,self.scalar('dp'),self.scalar('ds'),method);job=lambda:design(*args,amplitudes=amplitudes,units=units,analog=True)
             elif action in ('fir','iir'):
                 wp,ws=self.band_edges.bands()
-                amplitudes=[self.scalar('amplitude_low')]+([self.scalar('amplitude_high')] if self.band_edges.kind.currentData()=='bandstop' else []);units=self.fields['tolerance_units'].currentData()
+                amplitudes=self.pass_amplitudes();units=self.fields['tolerance_units'].currentData()
                 if action=='fir' and self.fields['comparison_mode'].currentData()!='single':
                     from .fir_comparison import compare,compare_methods,WINDOWS
                     args=(wp,ws,self.scalar('dp'),self.scalar('ds'))
