@@ -78,7 +78,7 @@
         ],
         [
           "Cómo interpretar la salida",
-          "El resultado relaciona la salida con el tiempo t y puede incluir condiciones de validez. Luego podés generar un registro numérico para representar una expresión resuelta."
+          "En Informe aparece la fórmula de y(t) y sus condiciones. Abrir gráfico representa la fórmula en el intervalo indicado. Los impulsos Dirac se muestran por posición y área."
         ],
         [
           "Qué tener en cuenta",
@@ -180,7 +180,7 @@
         ],
         [
           "Cómo interpretar la salida",
-          "Se integra x(t)·conj(h(t−τ)). El resultado depende de τ, no del tiempo de una señal de salida. En el caso periódico, la integral de un período no se divide automáticamente por su duración."
+          "En Informe aparece R(τ), la integral de x(t)·conj(y(t−τ)). Abrir gráfico muestra cómo cambia el resultado con el retardo τ, en segundos. En el caso periódico se integra un período completo, sin dividir por su duración."
         ],
         [
           "Qué tener en cuenta",
@@ -368,7 +368,7 @@
       "flow": [
         "Expresiones x(t), h(t)",
         "∫ x(τ)h(t−τ)dτ",
-        "Fórmula y condiciones"
+        "Fórmula, condiciones y gráfico"
       ],
       "parameters": [
         [
@@ -378,6 +378,10 @@
         [
           "Soporte",
           "Causal supone cero para t<0; bilateral requiere que las expresiones incluyan su soporte."
+        ],
+        [
+          "Intervalo del gráfico",
+          "Dejá los dos extremos vacíos para elegir la vista automáticamente. Para cambiarla, indicá ambos tiempos en segundos. La fórmula y la integral conservan su soporte."
         ],
         [
           "Levantamiento de indeterminaciones",
@@ -396,9 +400,9 @@
         0
       ],
       "flow": [
-        "Expresiones x(t), h(t)",
-        "∫ x(t)conj(h(t−τ))dt",
-        "Fórmula y condiciones"
+        "Expresiones x(t), y(t)",
+        "∫ x(t)conj(y(t−τ))dt",
+        "Fórmula, condiciones y gráfico"
       ],
       "parameters": [
         [
@@ -408,6 +412,10 @@
         [
           "Período",
           "En Periódica se usa el período común detectado o ingresado en segundos. Si falta, se pide al calcular. La integral por período se entrega sin normalizar."
+        ],
+        [
+          "Intervalo del gráfico",
+          "La vista automática usa un período cuando corresponde o el soporte que puede determinar. Podés ingresar ambos retardos en segundos para revisar otra zona."
         ],
         [
           "Levantamiento de indeterminaciones",

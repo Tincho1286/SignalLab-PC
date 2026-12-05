@@ -14,6 +14,40 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class TransformReuseContracts(DesktopSessionFixture):
+    def test_algebraic_correlation_displays_its_exact_formula_and_plot(self):
+        window = self.window()
+        window.show()
+        route = ROUTES['correlation_algebra', 0]
+        window.open_tool(route)
+        panel = window.pages[route].panel
+        panel.model.setCurrentIndex(2)
+        pulse = 'Step(t)-Step(t-1)'
+        panel.left.setText(pulse)
+        panel.right.setText(pulse)
+        window.calculate_active()
+        self.wait_for_calculation(window, timeout_ms=20000)
+
+        view = panel.result
+        plotted = view.result
+        self.assertIsInstance(plotted, Signal)
+        self.assertLess(plotted.axis[0], -1)
+        self.assertGreater(plotted.axis[-1], 1)
+        np.testing.assert_allclose(plotted.values, np.maximum(0, 1-abs(plotted.axis)), atol=1e-12)
+        self.assertEqual(view.figure.axes[-1].get_xlabel(), 'Retardo τ (s)')
+        self.assertTrue(view.canvas._signallab_has_plot_result)
+        graph = window.desktop_keys.workspace().results.action_dock.graph
+        self.assertTrue(graph.isEnabled())
+        graph.click()
+        self.assertTrue(view.canvas._signallab_window.isVisible())
+        view.canvas._signallab_window.close()
+        graph_key = window.published_signal_id(plotted)
+        self.assertIsNotNone(graph_key)
+        formula = window.project.get(view.expression_key)['result']
+        self.assertEqual(formula['output_variable'], 'tau')
+        self.assertIn('Max(', formula['result'])
+        self.assertTrue(view.cas_button.isEnabled())
+        self.assertTrue(view.send.isEnabled())
+
     def test_loading_library_transform_examples_replaces_stale_input_mode_and_bounds(self):
         from signallab_pc.library_catalog import example_records
 

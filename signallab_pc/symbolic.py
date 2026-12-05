@@ -441,6 +441,7 @@ def _execute(request):
                 'origin':start,'step':width/(count-1),'variable':request['variable'],'expression':expression,
                 'scope':'Ventana de la expresión. Los impulsos conservan su posición y área.' if distribution else 'Muestras de la expresión indicada en una ventana finita.',**extra}
     if operation == 'continuous_correlation':
+        from .continuous_algebra import convolution, plot_preview
         left=parse(request['left']);right=parse(request['right'])
         if left.has(TAU) or right.has(TAU):raise ValueError('Las entradas no deben contener la variable de retardo tau.')
         integrand=left*sp.conjugate(right.subs(T,T-TAU))
@@ -451,22 +452,23 @@ def _execute(request):
             limits=(T,0,duration)
             result=sp.simplify(sp.integrate(integrand,limits))
         else:
-            from .continuous_algebra import convolution
             result=convolution(left,right,T,correlation=True,lag=TAU)
         from .transform_status import closed
-        return {'operation':'continuous_correlation','result':str(result),'evaluated':closed(result),
+        response={'operation':'continuous_correlation','result':str(result),'evaluated':closed(result),
                 'output_variable':'tau','period':str(duration) if period else None,
                 'scope':'Integral de un periodo, sin normalizar. Las expresiones deben ser periódicas con el periodo indicado.' if period else 'Correlación bilateral sin normalizar. Las expresiones incluyen su soporte y condiciones de convergencia.',
                 'convention':'R(tau) = integral x(t) conjugate(h(t-tau)) dt'}
+        return plot_preview(response, result, TAU, request.get('plot_window'))
     if operation == "continuous_convolution":
         left=parse(request['left']);right=parse(request['right'])
         causal=bool(request.get('causal',True))
-        from .continuous_algebra import convolution
+        from .continuous_algebra import convolution, plot_preview
         result=convolution(left,right,T,causal=causal)
         from .transform_status import closed
-        return {'operation':'continuous_convolution','result':str(result),'evaluated':closed(result),'output_variable':'t',
+        response={'operation':'continuous_convolution','result':str(result),'evaluated':closed(result),'output_variable':'t',
                 'scope':'Ambas entradas son cero para t<0; las fórmulas indicadas valen para t>=0.' if causal else 'Convolución bilateral; las expresiones deben incluir su soporte y cumplir las condiciones de convergencia.',
                 'convention':'integral x(tau) h(t-tau) d tau'}
+        return plot_preview(response, result, T, request.get('plot_window'))
     if operation == 'system_frequency_expression':
         from .periodic_signals import ImpulseTrain,PVCot
         domain=request['domain']

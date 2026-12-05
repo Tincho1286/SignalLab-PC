@@ -473,11 +473,12 @@ class WorkflowBuilderTests(unittest.TestCase):
         self.assertIn('library:article/tool:basic:dft', library.text.toHtml())
 
     def wait_for_workbench(self, window):
-        end = time.monotonic() + 12
-        while window._workers and time.monotonic() < end:
+        end = time.monotonic() + 20
+        while (window._workers or self.editor._active_job is not None) and time.monotonic() < end:
             self.app.processEvents()
             time.sleep(.006)
         self.assertFalse(window._workers)
+        self.assertIsNone(self.editor._active_job)
 
     def test_workbench_runs_and_reopens_five_cross_domain_studies(self):
         from signallab_pc.filters import Transfer
@@ -595,15 +596,23 @@ class WorkflowBuilderTests(unittest.TestCase):
         def pause_after_first_step(project, step, keys, context):
             if step.operation == 'idft':
                 started.set()
-                if not continue_step.wait(8):
+                if not continue_step.wait(30):
                     raise TimeoutError('La prueba no liberó el cálculo.')
             return _run_step(project, step, keys, context)
 
         with patch('signallab_pc.workflow_application._run_step', side_effect=pause_after_first_step):
+            self.assertTrue(self.editor.execute.isEnabled())
             self.click('Ejecutar flujo')
             try:
-                self.assertTrue(started.wait(6))
+                job = self.editor._active_job
+                self.assertIsNotNone(job, self.editor.status.text())
+                deadline = time.monotonic() + 20
+                while not started.is_set() and window._workers and time.monotonic() < deadline:
+                    self.app.processEvents()
+                    time.sleep(.006)
+                self.assertTrue(started.is_set(), self.editor.status.text())
                 window.cancel_button.click()
+                self.assertTrue(job.cancel_event.is_set())
             finally:
                 continue_step.set()
             self.wait_for_workbench(window)

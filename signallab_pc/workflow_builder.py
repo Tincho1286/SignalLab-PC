@@ -596,6 +596,11 @@ class WorkflowBuilder(QDialog):
                 for editor in params.findChildren(QCheckBox):
                     editor.toggled.connect(lambda *_:self.validation_timer.start())
         layout.addStretch()
+        # An inlet change can rebuild this panel while its combo is emitting.
+        # Keep the old controls alive until their signal handlers have returned.
+        previous = self.stage_detail.takeWidget()
+        if previous is not None:
+            previous.deleteLater()
         self.stage_detail.setWidget(detail)
 
     def set_source(self, stage, position, control):
