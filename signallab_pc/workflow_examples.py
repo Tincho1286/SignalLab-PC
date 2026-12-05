@@ -53,6 +53,16 @@ def sections():
             ('Qué debería aparecer', 'La salida tiene 64 muestras a 1000 Hz. Al comenzar con memoria cero, la primera muestra vale 0,25. El pico cae en k = 8, o π/4 rad/muestra. Pasada la primera muestra, el módulo se mantiene en 0,5·cos(π/8).'),
             ('Condiciones de validez', 'La conversión usa la bilineal sin predeformación y el filtro empieza en reposo. El pequeño aporte de la primera muestra a los otros bins corresponde al transitorio inicial.'),
         ),
+        'tone-branch-mixing': (
+            'Combinar ramas y medir el espectro', 'Series y transformadas de Fourier', False,
+            (('signal_product',0),('basic','sum'),('basic','dft')),
+            ('Qué se calcula', 'Generá un tono real. Duplicá su amplitud en una rama y sumala con la original. Multiplicá la suma por el tono original y leé las nuevas componentes espectrales.'),
+            ('Datos', 'Tono de 1 kHz y amplitud 1, Fs de 8 kHz, 8 muestras, factor de amplitud 2 y desplazamiento cero.'),
+            ('Relación matemática', 'x[n] = cos(πn/4)\nSuma = 3x[n]\nProducto = 3x[n]² = (3/2)(1 + cos(πn/2))'),
+            ('Cómo usarlo', 'Ejecutá el ejemplo y abrí «producto» y «espectro». Para observar las ramas en vivo, seleccioná «tono» y elegí Usar generador como fuente en vivo.'),
+            ('Qué debería aparecer', 'La DFT sin normalizar da X[0]=12 y X[−2]=X[2]=6. Esos dos bins corresponden a −2 y 2 kHz. Los demás quedan cerca de cero.'),
+            ('Condiciones de validez', 'La identidad del coseno se evalúa sobre una ventana de un período del tono. El pico de 2 kHz cae dentro de Nyquist y en un bin exacto.'),
+        ),
     }
     return [dict(title=title, article_id='study:'+key, route=None, category=category, content_kind='example', tools=tools,
                  study=key, study_bindings=bindings, blocks=list(blocks), related=[(HELP_ARTICLE, 'Flujos de proyecto')])

@@ -19,6 +19,7 @@ _LABELS = {
     'phase_reference': 'Referencia de fase', 'restore_origin': 'Restaurar índice inicial',
     'alignment': 'Alinear registros', 'start': 'Frecuencia angular inicial', 'stop': 'Frecuencia angular final',
     'count': 'Cantidad de puntos o muestras', 'kind': 'Tipo', 'taps': 'Longitud FIR (coeficientes)',
+    'factor': 'Factor de amplitud', 'offset': 'Desplazamiento de amplitud',
     'f1_rad': 'Primer corte (rad/muestra)', 'f2_rad': 'Segundo corte (rad/muestra)', 'window': 'Ventana',
     'beta': 'β de Kaiser', 'sample_period_s': 'Período de muestreo (s)', 'mode': 'Modo',
     'design': 'Diseño de adaptación', 'method': 'Método', 'frequency_hz': 'Frecuencia (Hz)',

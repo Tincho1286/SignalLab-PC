@@ -15,7 +15,7 @@ import numpy as np
 
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 
-from PySide6.QtWidgets import QApplication, QComboBox, QLineEdit, QPushButton, QWidget
+from PySide6.QtWidgets import QApplication, QComboBox, QLabel, QLineEdit, QPushButton, QWidget
 from PySide6.QtCore import QRect
 
 from signallab_pc import session
@@ -497,6 +497,9 @@ class WorkflowBuilderTests(unittest.TestCase):
             open_workflow_builder(window, identifier)
             self.editor = window._workflow_builder
             self.assertEqual(self.editor.draft.definition().document(), definition.document())
+            labels = [label.text() for label in self.editor.run_page.findChildren(QLabel)]
+            self.assertIn('Salidas principales', labels)
+            self.assertTrue(any(text.startswith(definition.outputs[0] + ' · ') for text in labels))
             self.editor.discard()
             self.editor = None
             return {label: project.get(records[label]['result_id']) for label in opened.outputs}
@@ -550,13 +553,17 @@ class WorkflowBuilderTests(unittest.TestCase):
         from signallab_pc.workflow_desktop import open_workflow_builder
 
         self.inputs()
-        before = self.project.document()
         window = WorkbenchWindow(recovery_directory=self.enterContext(TemporaryDirectory()))
         window.project = self.project
         self.addCleanup(window.deleteLater)
         open_workflow_builder(window)
         self.editor = window._workflow_builder
         self.build_roundtrip()
+        self.click('Ejecutar flujo')
+        self.wait_for_workbench(window)
+        previous = self.editor._receipt_key
+        self.assertIsNotNone(previous)
+        before = self.project.document()
         started = Event()
         continue_step = Event()
 
@@ -576,6 +583,8 @@ class WorkflowBuilderTests(unittest.TestCase):
                 continue_step.set()
             self.wait_for_workbench(window)
         self.assertEqual(self.project.document(), before)
+        self.assertEqual(self.editor._receipt_key,previous)
+        self.assertIsNotNone(self.editor.last_stage_record(self.editor.draft.steps[0]))
         open_workflow_builder(window)
         self.assertIs(window._workflow_builder, self.editor)
         self.assertIsNotNone(self.editor.validate())

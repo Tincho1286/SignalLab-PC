@@ -410,7 +410,7 @@
           "Discreto usa rad/muestra y un período [−π,π]; continuo usa rad/s y una banda finita."
         ],
         [
-          "Ventana de la respuesta al impulso",
+          "Intervalo del impulso",
           "Abrí esta sección para elegir qué tramo de h querés ver en la tabla y el gráfico. Los cortes y las ganancias se ingresan en la definición de H."
         ],
         [

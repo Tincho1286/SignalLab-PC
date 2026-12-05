@@ -9,6 +9,7 @@ from sys import float_info
 from types import MappingProxyType
 
 from . import __version__, embedded_workflow, experimental_workflow, link_workflow, state_workflow, statistics_workflow
+from . import sequence_workflow
 from .comparison_application import ComparisonRequest, comparison_work_bytes, run_comparison, store_comparison
 from .dft_application import DFTRequest, calculate_dft, store_dft
 from .dsp_application import (FIRDesignRequest, FIRRequest, IDFTRequest, accepts_causal_fir, apply_fir, calculate_idft,
@@ -25,7 +26,8 @@ MAX_STEPS = 24
 MAX_DOCUMENT_BYTES = 128 * 1024
 _WORKFLOW_BASE_BYTES = 4096
 _LABEL = re.compile(r'[a-zA-Z][a-zA-Z0-9_]{0,47}')
-_ADAPTER_MODULES = (link_workflow,embedded_workflow,state_workflow,statistics_workflow,experimental_workflow)
+_ADAPTER_MODULES = (link_workflow,embedded_workflow,state_workflow,statistics_workflow,experimental_workflow,
+                    sequence_workflow)
 _ADAPTERS = {operation:adapter for adapter in _ADAPTER_MODULES for operation in adapter.ARITIES}
 _ARITY = {'dft':(1,), 'idft':(1,), 'compare':(2,), 'design_fir':(0,), 'apply_fir':(2,), 'measure':(1,),
           **{operation:adapter.ARITIES[operation] for operation,adapter in _ADAPTERS.items()}}
@@ -214,15 +216,20 @@ def _check_step(step, descriptions):
         if (clock := first.get('physical_clock')) is not None:
             clock=input_period_clock(sources[1].get('sample_period_s'),clock,max(count,first['count']))
             output['physical_clock']=reindex_clock(clock,taps-1 if mode=='valid' else 0,count)
+        if 'origin' in first:
+            output.update(origin=first['origin']+(taps-1 if mode=='valid' else 0),step=1)
         return {**output,'count':count},4096+64*count+160*taps
     if step.operation=='idft':
         if not _accepts_source(step.operation,first,0):
             raise ValueError('La DFT inversa requiere un registro de bins DFT.')
         traits=(first['comparison_traits'][0],None,None,None,None)
-        return dict(kind='signal',domain='discrete',data_kind='temporal',count=first['count'],
-                    units=first.get('dft_input_units','n'),
-                    physical_clock=first.get('inverse_clock'),
-                    comparison_traits=traits),4096+64*first['count']
+        origin = first.get('inverse_origin', 0) if step.options['restore_origin'] else 0
+        output = dict(kind='signal',domain='discrete',data_kind='temporal',count=first['count'],
+                      units=first.get('dft_input_units','n'),physical_clock=first.get('inverse_clock'),
+                      comparison_traits=traits,step=1)
+        if origin is not None:
+            output['origin'] = origin
+        return output,4096+64*first['count']
     if not _accepts_source(step.operation,first,0):
         raise ValueError('La DFT requiere una secuencia temporal de índices enteros.')
     count=step.options['length'] or first['count']
@@ -231,7 +238,7 @@ def _check_step(step, descriptions):
     return dict(kind='signal',domain='frequency' if centered else 'discrete',count=count,
                 data_kind='spectrum' if centered else 'dft_bins',units='rad/muestra' if centered else 'bin k',
                 dft_input_units=first['units'],centered_dft=centered,comparison_traits=traits,
-                inverse_clock=first.get('physical_clock')),4096+64*count
+                inverse_clock=first.get('physical_clock'),inverse_origin=first.get('origin')),4096+64*count
 
 
 def _describe_step(step, descriptions):
@@ -270,9 +277,9 @@ def _plan(project, definition, bindings, context):
         try:
             info, storage, decoded = _describe_step(step, descriptions)
             workspace=0
-            if _ADAPTERS.get(step.operation) is experimental_workflow:
+            if (work_bytes := getattr(_ADAPTERS.get(step.operation), 'work_bytes', None)) is not None:
                 inputs=[descriptions[name] for name in step.sources]
-                workspace=experimental_workflow.work_bytes(step.operation,step.options,inputs,info)
+                workspace=work_bytes(step.operation,step.options,inputs,info)
             if step.operation=='monte_carlo_fir':
                 statistics_workflow.validate_marginal_workflow(project,step.sources,bindings,planned)
             retained+=storage

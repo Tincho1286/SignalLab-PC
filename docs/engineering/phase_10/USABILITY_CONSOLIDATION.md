@@ -27,9 +27,25 @@ Los puertos del diagrama ofrecen **Cargar resultado del proyecto** desde el insp
 
 En sentido inverso, **Usar… en → Flujos** lista los bloques consumidores y el puerto que admite el resultado. Permite, por ejemplo, abrir un espectro en DFT inversa, usar una red verificada en una cascada o recuperar una señal I/Q de un experimento de comunicaciones. Una señal temporal con Fs también se puede reproducir en vivo. Una orden de transferencia describe el uso del dato y el cálculo se realiza en su modo correspondiente.
 
-El catálogo actual tiene 36 operaciones. Cada una cuenta con guía desde **F1**, organizada por cálculo, ecuaciones, parámetros, procedimiento, lectura, ejemplo y condiciones. Las referencias se eligieron por disciplina y los ejemplos incluyen casos con soluciones cerradas y estudios reproducibles. Los motores que aún carecen de adaptador y los resultados que no tienen un puerto de entrada compatible no aparecen como destinos ejecutables. [Guías de los bloques](../../../signallab_pc/assets/library/workflow-blocks.json)
+El catálogo tiene 41 operaciones. Cada una cuenta con guía desde **F1**, organizada por cálculo, ecuaciones, parámetros, procedimiento, lectura, ejemplo y condiciones. Las referencias se eligieron por disciplina y los ejemplos incluyen casos con soluciones cerradas y estudios reproducibles. Los motores que aún carecen de adaptador y los resultados que no tienen un puerto de entrada compatible no aparecen como destinos ejecutables. [Guías de los bloques](../../../signallab_pc/assets/library/workflow-blocks.json)
 
-## Primera pasada sobre los formularios de escritorio
+## Operaciones sobre secuencias y resultados del diagrama
+
+| Operación añadida | Registros finitos | Procesamiento en vivo |
+| --- | --- | --- |
+| Ajuste de amplitud | Factor y desplazamiento complejos con el eje original. | El mismo cálculo por muestra, con reloj y discontinuidades. |
+| Suma | Unión de los dos soportes. Cada entrada vale cero fuera de su registro. | Índices compartidos de dos ramas sincronizadas provenientes de la misma fuente. |
+| Producto por muestra | Conserva el soporte de la primera entrada. El segundo puerto admite una ventana finita guardada. | Índices compartidos de dos ramas sincronizadas. La salida de banda base queda sin centro RF ni calibración heredada. |
+| Convolución | Lineal completa o circular con relleno al mayor largo. | Para el caso causal con respuesta finita, se aplica el FIR de la cadena. |
+| Correlación | Lineal o circular con conjugación de la referencia. Admite escalas de suma y normalización energética, y promedio por período en modo circular. | El cálculo de retardos se realiza sobre un registro finito. |
+
+Los motores numéricos son los que ya usa SignalLab. Las operaciones finitas verifican el tipo de dato, los ejes y el reloj con los metadatos disponibles. Validan el soporte y estiman memoria antes de calcular. Las ramas en vivo esperan muestras del mismo índice, comprueban la tasa y acotan la cantidad pendiente cuando existe un desfase entre bloques.
+
+El ejemplo **Combinar ramas y medir el espectro** combina un generador virtual, ajuste, suma, producto y DFT. Para un tono real de 1 kHz a 8 kHz, la salida del producto es 3·cos²(πn/4). Al calcular ocho puntos, la referencia es 12 en k=0 y 6 en k=±2. El estudio se ejecutó también desde la CLI sin importar Qt. [Definición del ejemplo](../../../signallab_pc/assets/library/workflows/tone-branch-mixing.json)
+
+Resultados del constructor distingue las salidas principales, los bloques intermedios y las entradas de la ejecución completada. El inspector permite abrir la última salida de un bloque. Editar un flujo guardado restaura los resultados asociados al diagrama y los conserva si una ejecución posterior se cancela.
+
+## Revisión inicial de los formularios de escritorio
 
 Se montaron las 125 rutas activas con el backend Qt fuera de pantalla en Windows, en una sesión aislada y sin ejecutar cálculos. Se midió el ancho de la ventana y de las entradas iniciales a tres tamaños. Los cambios dan más ancho a los formularios extensos sin ocultar el resultado, separan la edición de coeficientes de los controles de la tabla y reducen etiquetas de controles con el detalle disponible en sus ayudas.
 
@@ -37,9 +53,9 @@ Se montaron las 125 rutas activas con el backend Qt fuera de pantalla en Windows
 | --- | ---: | ---: |
 | 1366 × 768 | 19 → 0 | 4 → 0 |
 | 900 × 640 | 0 → 0 | 0 → 0 |
-| 650 × 540 | 35 → 32 | 0 → 0 |
+| 650 × 540 | 35 → 0 | 0 → 0 |
 
-Los formularios compactos a 650 × 540 todavía requieren revisión de distribución, en especial al expandir opciones. Esta medición cubre el montaje y los controles de entrada de la operación inicial de cada ruta. Las variantes, las figuras e informes después de calcular, y la inspección física de DPI requieren evidencia aparte.
+En una segunda pasada se compactó la barra lateral y se ajustaron los márgenes y los controles que todavía determinaban el ancho mínimo. La entrada más estrecha a 650 × 540 pasó de 452 a 523 píxeles lógicos. La prueba repitió las 125 rutas y obtuvo cero desplazamientos horizontales al inicio en los tres tamaños. Esta medición cubre el montaje y los controles iniciales de cada ruta. Las variantes, las opciones desplegadas, las figuras e informes después de calcular, y la inspección física de DPI requieren evidencia aparte.
 
 ## Prueba de recepción en Windows
 

@@ -304,3 +304,40 @@ class LiveWorkflowTests(unittest.TestCase):
             dict(id='delta',operation='compare',inputs=['sdr','lento'],parameters={})])
         with self.assertRaisesRegex(ValueError,'misma Fs'):
             compile_live_workflow(self.project,WorkflowDefinition(doc),{},'sdr','delta')
+
+    def test_gain_sum_and_product_process_aligned_chunks_and_preserve_known_gaps(self):
+        from signallab_pc.workflow_examples import definition
+
+        plan = compile_live_workflow(self.project,definition('tone-branch-mixing'),{},'tono','espectro')
+        self.assertEqual(plan.generator.sample_rate_hz,8000.)
+        context = ExperimentalContext(ExperimentalClock(8000.),representation='real',center_hz=100e6,
+                                      amplitude_units='V',calibrated_watts_per_unit2=.02)
+        samples = np.array([1.,2.,-2.,3.,4.,2.,-1.,2.])
+        state = None
+        outputs = []
+        for start, stop, mark, loss in ((0,3,'continuous',0),(3,5,'continuous',0),(5,8,'gap',2)):
+            output,state = plan.process(SampleBlock(samples[start:stop],start+(2 if loss else 0),
+                                                    context,mark,loss),state)
+            outputs.append(output)
+        np.testing.assert_allclose(np.concatenate([block.values for block in outputs]),3*samples**2)
+        self.assertEqual([block.first_index for block in outputs],[0,3,7])
+        self.assertEqual((outputs[-1].discontinuity,outputs[-1].lost_before),('gap',2))
+        self.assertEqual(outputs[-1].context.clock,context.clock)
+        self.assertEqual(outputs[-1].context.amplitude_units,'V·V')
+        self.assertIsNone(outputs[-1].context.center_hz)
+        self.assertIsNone(outputs[-1].context.calibrated_watts_per_unit2)
+
+    def test_live_product_trims_unmatched_indices_and_accepts_complex_gain(self):
+        doc = dict(schema=1,title='Multiplicar tramos',inputs=['sdr'],outputs=['p'],steps=[
+            dict(id='gain',operation='signal_gain',inputs=['sdr'],parameters={'factor':[0,2]}),
+            dict(id='later',operation='exp_interval',inputs=['sdr'],parameters={'first_sample':3}),
+            dict(id='p',operation='signal_product',inputs=['gain','later'],parameters={}),
+        ])
+        plan = compile_live_workflow(self.project,WorkflowDefinition(doc),{},'sdr','p')
+        ctx = ExperimentalContext(ExperimentalClock(8000),representation='real')
+        first,state = plan.process(SampleBlock([1,2],0,ctx))
+        self.assertIsNone(first)
+        result,_ = plan.process(SampleBlock([3,4,5,6],2,ctx),state)
+        self.assertEqual(result.first_index,3)
+        self.assertEqual(result.context.representation,'iq')
+        np.testing.assert_allclose(result.values,2j*np.array([4,5,6])**2)

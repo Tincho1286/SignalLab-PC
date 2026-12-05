@@ -129,6 +129,8 @@ class ToolWorkspace(QWidget):
             sizes=self.split.sizes()
             if all(size>0 for size in sizes):self.wide_sizes=sizes
         self.compact=compact
+        margin = 8 if compact else 16
+        self.layout().setContentsMargins(margin,0,margin,12)
         self.edit_inputs.setVisible(self.has_result and not compact)
         self._width_basis=None
         for surface in (self.inputs,self.results):

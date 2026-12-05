@@ -106,7 +106,7 @@ class _OperationPicker(QDialog):
 
 
 class WorkflowBuilder(QDialog):
-    def __init__(self, window, definition=None, bindings=None):
+    def __init__(self, window, definition=None, bindings=None, *, run_key=None):
         super().__init__(window)
         self.window = window
         self.project = window.project
@@ -124,8 +124,8 @@ class WorkflowBuilder(QDialog):
         self.stage_reader = None
         self.selected_input = None
         self._active_job = None
-        self._run_records = {}
-        self._receipt_key = None
+        self._receipt_key = run_key
+        self._run_data = self.project.get(run_key) if run_key is not None else None
         frame = QVBoxLayout(self)
         frame.setContentsMargins(0,0,0,0)
         scroll = _scroll()
@@ -336,7 +336,7 @@ class WorkflowBuilder(QDialog):
         self.live_settings = default_settings()
         self._live_output_explicit = False
         self.selected_input = None
-        self._run_records.clear()
+        self._run_data = None
         self._receipt_key = None
         self.execute.setEnabled(True)
         self.reference_network = reference
@@ -540,6 +540,9 @@ class WorkflowBuilder(QDialog):
             layout.addWidget(_note(item.hint))
             layout.addWidget(_note('Salida · ' + item.result))
             layout.addWidget(_note(live_role(stage['operation'])))
+            if record := self.last_stage_record(stage):
+                _button(_bar(layout), 'Ver la última salida calculada',
+                        lambda checked=False,key=record:self.open_run_record(key))
             if stage['operation']=='exp_generate':
                 _button(_bar(layout),'Usar generador como fuente en vivo',lambda:self.set_live_source(stage['id'],'generator'))
             primary=QCheckBox('Incluir entre las salidas principales')
@@ -1176,9 +1179,6 @@ class WorkflowBuilder(QDialog):
         prepared = self.validate()
         if prepared is not None:
             self.tabs.setCurrentWidget(self.run_page)
-            self._run_records.clear()
-            self._receipt_key = None
-            self.render_run_results()
             self._active_job = run_bound_workflow(self.window,self.project,*prepared,on_complete=self.accept_run,
                                                    on_progress=self.show_progress)
             if self._active_job is not None:
@@ -1225,38 +1225,64 @@ class WorkflowBuilder(QDialog):
 
     def accept_run(self, receipt):
         self._receipt_key = receipt.result_id
-        self._run_records = self.project.get(receipt.result_id)['calculated_data']['records']
-        self.status.setText(f'Ejecución completa · {len(self._run_records)} bloques con resultados.')
+        self._run_data = self.project.get(receipt.result_id)
+        self.status.setText(f'Ejecución completa · {len(self._run_data["definition"]["steps"])} bloques con resultados.')
         self.render_run_results()
+        self.mount_stage(self.stage_index)
+
+    def last_stage_record(self, stage):
+        if self._run_data is None:
+            return None
+        labels = self._run_data['definition']['steps']
+        if not any(row['id'] == stage['id'] and row['operation'] == stage['operation'] for row in labels):
+            return None
+        return self._run_data['calculated_data']['records'].get(stage['id'], {}).get('result_id')
 
     def render_run_results(self):
         page=QWidget()
         layout=QVBoxLayout(page)
-        if self._receipt_key is None:
+        if self._run_data is None:
             layout.addWidget(_note('Ejecutá el flujo sobre registros para consultar la salida de cada bloque.'))
         else:
+            definition = self._run_data['definition']
+            data = self._run_data['calculated_data']
+            steps = {row['id']:row for row in definition['steps']}
+            layout.addWidget(_note(f'Última ejecución completa · {definition["title"]}'))
             _button(_bar(layout),'Abrir informe de la ejecución',lambda:self.open_run_record(self._receipt_key))
-            primary=set(self.draft.outputs)
-            details=self.project.get(self._receipt_key)['calculated_data'].get('details',{})
-            for name,row in self._run_records.items():
-                record=row.get('result_id')
-                if not record:
+            for title, names in (
+                ('Salidas principales', definition['outputs']),
+                ('Bloques intermedios', [name for name in steps if name not in definition['outputs']]),
+                ('Entradas utilizadas', definition['inputs']),
+            ):
+                if not names:
                     continue
-                label='Salida' if name in primary else 'Intermedio'
-                bar=_bar(layout)
-                bar.addWidget(_note(f'{label} · {name}'))
-                _button(bar,'Abrir resultado',lambda checked=False,key=record:self.open_run_record(key))
-                info=self.project.describe(record)
-                if info.get('kind')=='signal' and info.get('data_kind')=='temporal' and info.get('domain')=='discrete':
-                    if (info.get('physical_clock') or {}).get('sample_rate_hz') is not None:
-                        _button(bar,'Reproducir en vivo',lambda checked=False,key=record:self.play_run_record(key))
-                        _button(bar,'Transmitir resultado (TX)…',lambda checked=False,key=record:self.transmit_record(key))
-                for number, detail in enumerate(details.get(name,()),1):
-                    key=detail['result_id']
-                    _button(_bar(layout),f'{name} · Resultado complementario {number}',
-                            lambda checked=False,key=key:self.open_run_record(key))
+                heading = _note(title)
+                heading.setObjectName('sectionTitle')
+                layout.addWidget(heading)
+                for name in names:
+                    record = data['records'].get(name, {}).get('result_id')
+                    if record is None:
+                        continue
+                    operation = CATALOG[steps[name]['operation']].name if name in steps else 'Entrada de proyecto'
+                    self.add_result_row(layout, record, f'{name} · {operation}')
+                    for number, detail in enumerate(data.get('details', {}).get(name, ()), 1):
+                        self.add_result_row(layout, detail['result_id'], f'{name} · Resultado complementario {number}')
         layout.addStretch()
         self.run_page.setWidget(page)
+
+    def add_result_row(self, layout, record, title):
+        bar = _bar(layout)
+        bar.addWidget(_note(title))
+        try:
+            info = self.project.describe(record)
+        except KeyError:
+            bar.addWidget(_note('Resultado fuera de la sesión'))
+            return
+        _button(bar,'Abrir resultado',lambda:self.open_run_record(record))
+        if (info.get('kind') == 'signal' and info.get('data_kind') == 'temporal'
+                and info.get('domain') == 'discrete' and (info.get('physical_clock') or {}).get('sample_rate_hz') is not None):
+            _button(bar,'Reproducir en vivo',lambda:self.play_run_record(record))
+            _button(bar,'Transmitir resultado (TX)…',lambda:self.transmit_record(record))
 
     def play_run_record(self,key):
         from .experimental_signal import SampleBlock, MAX_BLOCK_SAMPLES

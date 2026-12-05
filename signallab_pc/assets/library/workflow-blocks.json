@@ -531,6 +531,74 @@
         ["Ejemplo reproducible", "Con [2, 2, 2, 2], bloque de una muestra, independencia declarada y media como métrica, todas las réplicas valen 2 y los dos extremos son 2."],
         ["Condiciones de validez", "Se requieren al menos dos observaciones y un bloque menor que el registro. El bootstrap con bloques supone dependencia débil y estacionaria."]
       ]
+    },
+    {
+      "block": "signal_gain",
+      "title": "Escalar y desplazar la amplitud",
+      "study": "tone-branch-mixing",
+      "blocks": [
+        ["Qué calcula", "Aplica una ganancia y un desplazamiento a cada muestra. Podés usarlo para atenuar una rama, rotar I/Q o agregar una componente constante."],
+        ["Relación matemática", "y[n]=a·x[n]+b. Si a=exp(jφ) y b=0, el módulo se conserva y la fase se incrementa en φ rad."],
+        ["Parámetros de entrada", "Conectá una secuencia discreta. a es el factor adimensional y b usa la unidad de amplitud de la secuencia. Ambos aceptan números complejos."],
+        ["Cómo usarlo", "Creá una rama con el ajuste y conectala a una suma, producto o DFT. En vivo se aplica el mismo ajuste a cada bloque."],
+        ["Cómo interpretar la salida", "El índice, el largo y el reloj se conservan. Si b es distinto de cero, una DFT del registro incluye su aporte en el bin continuo k=0."],
+        ["Ejemplo reproducible", "En Combinar ramas y medir el espectro, aplicá a=2 y b=0. La primera muestra del tono vale 1 y la salida del ajuste vale 2."],
+        ["Condiciones de validez", "Los factores y los resultados deben ser finitos. Sobre una entrada real, un factor o desplazamiento complejo habilita las dos componentes I/Q en vivo."]
+      ]
+    },
+    {
+      "block": "signal_sum",
+      "title": "Sumar ramas por índice",
+      "study": "tone-branch-mixing",
+      "blocks": [
+        ["Qué calcula", "Combina dos secuencias por índice. Sirve para superponer ramas de procesamiento o sumar una componente a un registro."],
+        ["Relación matemática", "y[n]=a[n]+b[n]. Con datos finitos, cada secuencia vale cero fuera de su intervalo y la salida cubre ambos intervalos."],
+        ["Parámetros de entrada", "Conectá dos secuencias temporales discretas sobre el mismo tipo de eje. Si ambas registran reloj, las coordenadas compartidas deben representar los mismos instantes."],
+        ["Cómo usarlo", "Desde el diagrama podés conectar dos salidas previas o buscar un resultado del proyecto en cada puerto. Para trabajar en vivo, ramificá la misma fuente."],
+        ["Cómo interpretar la salida", "En ejecución finita se muestran también las muestras donde solo una secuencia aporta valores. En vivo se emiten los índices que están disponibles en ambas ramas."],
+        ["Ejemplo reproducible", "Sumá [1,2] desde n=−1 y [3,4] desde n=0. La salida va de −1 a 1 y los valores son [1,5,4]."],
+        ["Condiciones de validez", "El intervalo finito debe caber en memoria. En vivo las ramas necesitan la misma Fs, centro y unidades de amplitud, con una diferencia de latencia acotada."]
+      ]
+    },
+    {
+      "block": "signal_product",
+      "title": "Multiplicar secuencias por muestra",
+      "study": "tone-branch-mixing",
+      "blocks": [
+        ["Qué calcula", "Multiplica los valores de dos secuencias en el mismo índice. En un registro podés conectar una ventana guardada al segundo puerto."],
+        ["Relación matemática", "y[n]=x[n]·w[n]. El producto temporal multiplica amplitudes. Por ejemplo, el cuadrado de un coseno contiene continua y una componente al doble de frecuencia."],
+        ["Parámetros de entrada", "Conectá x al primer puerto y una ventana o segunda secuencia al otro. Los datos finitos se alinean por n. La ventana debe estar ubicada en los índices que querés afectar."],
+        ["Cómo usarlo", "Para aplicar una ventana finita, generala en Generar ventanas y cargala en el segundo puerto. Para estudiar dos ramas en vivo, conectá ambas desde la misma fuente y verificá sus relojes."],
+        ["Cómo interpretar la salida", "En modo finito conserva el intervalo de x y toma w=0 fuera del registro de w. En vivo produce el tramo compartido y entrega las muestras en banda base, sin conservar un centro RF ni una calibración de potencia."],
+        ["Ejemplo reproducible", "En Combinar ramas y medir el espectro, x·(3x) produce una componente continua y un coseno de 2 kHz. La DFT de 8 puntos entrega 12 en k=0 y 6 en k=±2."],
+        ["Condiciones de validez", "En vivo ambas ramas necesitan la misma Fs y centro de entrada. Si una nueva componente supera Nyquist aparecerá plegada en el espectro discreto."]
+      ]
+    },
+    {
+      "block": "signal_convolution",
+      "title": "Convolucionar secuencias discretas",
+      "blocks": [
+        ["Qué calcula", "Combina dos secuencias finitas mediante convolución. Usá el modo lineal para calcular la salida completa ante una respuesta al impulso finita."],
+        ["Relación matemática", "y[n]=Σₖ x[k]·h[n−k]. En modo circular se usan desplazamientos módulo N con N igual al mayor largo de las entradas rellenas con ceros."],
+        ["Parámetros de entrada", "Conectá x y h. Elegí lineal para conservar los índices de ambas secuencias, o circular para trabajar con un período de valores en su orden almacenado."],
+        ["Cómo usarlo", "Para calcular un registro completo, conectá ambas entradas y ejecutá el flujo finito. Para usar un FIR causal en vivo, conectá sus coeficientes como sistema al bloque de filtrado."],
+        ["Cómo interpretar la salida", "La convolución lineal tiene Nx+Nh−1 muestras y comienza en n₀,x+n₀,h. La circular devuelve un período con origen cero."],
+        ["Ejemplo reproducible", "Con x=[1,2] desde −1 y h=[1,1] desde 0, el modo lineal da [1,3,2] desde −1. El circular da [3,3] desde 0."],
+        ["Condiciones de validez", "Las tasas físicas registradas deben ser compatibles. Para una convolución lineal mediante DFT, elegí N≥Nx+Nh−1 antes de multiplicar los espectros."]
+      ]
+    },
+    {
+      "block": "signal_correlation",
+      "title": "Medir correlación por retardo",
+      "blocks": [
+        ["Qué calcula", "Busca similitud entre una secuencia y una referencia desplazada. Entrega un registro indexado por retardos."],
+        ["Relación matemática", "r[k]=Σₙ x[n]·conj(h[n−k]). El coeficiente energético divide por √(EₓEₕ). En modo circular se suman las muestras de un período usando índices módulo N."],
+        ["Parámetros de entrada", "Conectá la observación x y la referencia h. Elegí lineal o circular, y suma o coeficiente energético. En circular también podés dividir por el largo del período."],
+        ["Cómo usarlo", "Calculá el flujo finito y consultá la magnitud y la coordenada de los picos. Para autocorrelación, conectá la misma secuencia mediante dos entradas del proyecto."],
+        ["Cómo interpretar la salida", "Un pico positivo en el eje de retardos indica que la observación aparece después de la referencia. Un pico del módulo de la correlación compleja indica similitud independientemente de una fase constante."],
+        ["Ejemplo reproducible", "Si x solo vale 2 en n=3 y h solo vale j en n=1, la correlación lineal vale −2j en k=2."],
+        ["Condiciones de validez", "La normalización energética requiere dos energías positivas. La correlación circular exige dos períodos del mismo largo y devuelve retardos equivalentes módulo N."]
+      ]
     }
   ]
 }

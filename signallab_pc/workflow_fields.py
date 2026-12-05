@@ -186,6 +186,7 @@ _STFT_FIELDS = dict(window_length=Optional(32), overlap=Optional(16), nfft=Optio
                                   blackman='Blackman', bartlett='Bartlett', kaiser='Kaiser'), beta=5.,
                     boundary=choice('centered', centered='Completar ambos extremos', tail='Completar el final'))
 _STFT_FRAME = dict(frame=1, frequency_unit=choice('angular', angular='Frecuencia angular', hz='Hz'))
+_SEQUENCE_MODES = choice('linear', linear='Lineal', circular='Circular')
 
 FIELDS = {
     'dft': dict(length=Optional(1024), centered=True, phase_reference=Choice(DFT_REFERENCES, 'sample_indices')),
@@ -200,6 +201,14 @@ FIELDS = {
     'apply_fir': dict(mode=choice('same', same='Longitud de entrada', full='Convolución completa',
                                  valid='Solo solapamiento completo')),
     'measure': {},
+    'signal_gain': dict(factor=ComplexGrid('scalar', [1., 0.]), offset=ComplexGrid('scalar', [0., 0.])),
+    'signal_sum': {},
+    'signal_product': {},
+    'signal_convolution': dict(mode=_SEQUENCE_MODES),
+    'signal_correlation': Variant('mode', _SEQUENCE_MODES, {
+        'linear': dict(normalization=choice('sum', sum='Suma', energy='Coeficiente energético')),
+        'circular': dict(normalization=choice('sum', sum='Suma', energy='Coeficiente energético', mean='Promedio por período')),
+    }),
     'exp_generate': Variant('kind', _GENERATOR_MODE, {
         kind: {**_SAMPLE_GRID, **shape} for kind, shape in _GENERATOR_SHAPE.items()
     }),

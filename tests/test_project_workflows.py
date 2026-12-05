@@ -118,6 +118,65 @@ class ProjectWorkflowTests(unittest.TestCase):
             validate_workflow(self.project,definition,{'sequence':self.source,'fir':system})
         self.assertEqual(self.project.document(),before)
 
+    def test_sequence_blocks_preserve_support_and_reuse_outputs_from_fourier(self):
+        first = self.project.add(Signal([1+1j, 2], -1, metadata={'sample_rate_hz':8., 'time_start_s':.125}))
+        second = self.project.add(Signal([3j, 4], 0, metadata={'sample_rate_hz':8., 'time_start_s':.25}))
+        steps = [
+            ('bins','dft',['x'],{}), ('restored','idft',['bins'],{}),
+            ('a','signal_gain',['restored'],{'factor':[0,1],'offset':[1,0]}),
+            ('total','signal_sum',['a','h'],{}), ('pointwise','signal_product',['a','h'],{}),
+            ('conv','signal_convolution',['x','h'],{}), ('corr','signal_correlation',['x','h'],{}),
+        ]
+        definition = WorkflowDefinition(dict(schema=1,title='Operaciones discretas',inputs=['x','h'],
+            steps=[dict(id=label,operation=op,inputs=sources,parameters=settings)
+                   for label,op,sources,settings in steps], outputs=['total','pointwise','conv','corr']))
+        bindings = {'x':first,'h':second}
+        validate_workflow(self.project,definition,bindings)
+        run = run_workflow(self.project,definition,bindings)
+        expected = {'total':(-1,[1j,1+5j,4]),'pointwise':(-1,[0,-6+3j]),
+                    'conv':(-1,[-3+3j,4+10j,8]),'corr':(-2,[4+4j,11-3j,-6j])}
+        for label, (origin, values) in expected.items():
+            with self.subTest(label=label):
+                result = self.project.get(run.outputs[label])
+                self.assertEqual(result.origin,origin)
+                np.testing.assert_allclose(result.values,values,atol=1e-13)
+                self.assertEqual(result.metadata['sample_rate_hz'],8.)
+        self.assertEqual(self.project.get(run.outputs['total']).metadata['time_start_s'],.125)
+        self.assertEqual(self.project.get(run.outputs['conv']).metadata['time_start_s'],.375)
+        self.assertEqual(self.project.get(run.outputs['corr']).metadata['time_start_s'],-.25)
+
+    def test_sequence_preflight_rejects_clock_conflicts_before_publication(self):
+        other = self.project.add(Signal([1, 2, 3], -3, units='muestra',
+                                        metadata={'sample_rate_hz':32.,'time_start_s':.375}))
+        definition = WorkflowDefinition(dict(schema=1,title='Suma',inputs=['a','b'],outputs=['s'],
+            steps=[dict(id='s',operation='signal_sum',inputs=['a','b'],parameters={})]))
+        before = self.project.document()
+        with self.assertRaisesRegex(ValueError,'Etapa s.*tiempos físicos'):
+            run_workflow(self.project,definition,{'a':self.source,'b':other})
+        self.assertEqual(self.project.document(),before)
+
+    def test_circular_correlation_keeps_lags_and_rejects_incomplete_periods(self):
+        impulse = self.project.add(Signal([1,0,0], 2))
+        reference = self.project.add(Signal([1j,0,0], 1))
+        short = self.project.add(Signal([1,0], 1))
+        definition = WorkflowDefinition(dict(schema=1,title='Correlación periódica',inputs=['a','b'],
+            outputs=['lags'],steps=[dict(id='lags',operation='signal_correlation',inputs=['a','b'],
+                                       parameters={'mode':'circular','normalization':'mean'})]))
+        with self.assertRaisesRegex(ValueError,'períodos de igual largo'):
+            validate_workflow(self.project,definition,{'a':impulse,'b':short})
+        run = run_workflow(self.project,definition,{'a':impulse,'b':reference})
+        result = self.project.get(run.outputs['lags'])
+        self.assertEqual((result.origin,result.units),(0,'retardo'))
+        np.testing.assert_allclose(result.values,[0,-1j/3,0],atol=1e-14)
+
+    def test_workflow_branch_mixing_example_has_the_expected_fourier_bins(self):
+        from signallab_pc.workflow_examples import definition
+
+        run = run_workflow(self.project,definition('tone-branch-mixing'),{})
+        spectrum = self.project.get(run.outputs['espectro'])
+        np.testing.assert_allclose(spectrum.values,[0,0,6,0,12,0,6,0],atol=1e-13)
+        self.assertEqual(spectrum.metadata['input_clock']['sample_rate_hz'],8000.)
+
     def test_invalid_flow_document_rejects_bad_references_and_scientific_parameters(self):
         cases = (
             ({'schema': True}, 'esquema'),

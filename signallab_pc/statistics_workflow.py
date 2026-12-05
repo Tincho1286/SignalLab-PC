@@ -149,8 +149,10 @@ def plan_step(operation, options, inputs):
     calculated={'kind':'calculation'}
     if operation=='random_iid':
         traits=(options['amplitude_units'],None,None,None,None)
+        clock = {} if options['rate_hz'] is None else {'sample_rate_hz':options['rate_hz'],'time_start_s':0.0}
         return {'kind':'signal','domain':'discrete','data_kind':'temporal','units':'n',
-                'count':options['count'],'comparison_traits':traits},4096+48*options['count'],0
+                'count':options['count'],'comparison_traits':traits,'origin':options['origin'],'step':1,
+                'physical_clock':clock},4096+48*options['count'],0
     if operation=='stat_fit':
         return {**calculated,'data_kind':'distribution_fit','family':options['family'],'verified':True},8192,16*inputs[0]['count']
     if operation=='monte_carlo_fir':

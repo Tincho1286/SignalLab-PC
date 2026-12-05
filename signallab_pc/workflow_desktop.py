@@ -194,7 +194,7 @@ def open_workflow_builder(window, key=None):
     except (ValueError, OSError, MemoryError, KeyError) as exc:
         QMessageBox.warning(window, 'No se pudo editar el flujo', str(exc))
         return
-    editor = WorkflowBuilder(window, definition, bindings)
+    editor = WorkflowBuilder(window, definition, bindings, run_key=key)
     window._workflow_builder = editor
     editor.show()
     return editor

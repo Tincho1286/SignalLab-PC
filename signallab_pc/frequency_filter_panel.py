@@ -22,7 +22,8 @@ class FrequencyFilterPanel(QWidget):
         self.h.samples.clear();form.addRow(self.h)
         self.xd=LocalInput('Entrada x[n]','discrete');self.xc=LocalInput('Entrada x(t)','continuous')
         for source in (self.xd,self.xc):source.bind_project(window);form.addRow(source)
-        self.impulse_settings=FieldSection('Ventana de la respuesta al impulso')
+        self.impulse_settings=FieldSection('Intervalo del impulso')
+        self.impulse_settings.toggle.setToolTip('Define el tramo temporal en el que se calcula la respuesta al impulso.')
         impulse_form=self.impulse_settings.form
         self.start=QLineEdit();self.count=QLineEdit();self.step=QLineEdit()
         impulse_form.addRow('Primer punto',self.start);impulse_form.addRow('Cantidad de puntos',self.count);impulse_form.addRow('Paso temporal (s)',self.step)

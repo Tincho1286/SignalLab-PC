@@ -7,6 +7,8 @@ import numpy as np
 from .execution import ExecutionContext
 from .experimental_dsp import _check_contiguous, _processed_context
 from .experimental_signal import MAX_BLOCK_SAMPLES, ExperimentalContext, SampleBlock
+from .operation_provenance import settings_digest
+from .operations import scale_values
 
 
 @dataclass(frozen=True, slots=True)
@@ -210,12 +212,40 @@ class StreamingFixedFilter:
 
 
 @dataclass(frozen=True, slots=True)
-class LiveDifference:
-    """Join two clock-compatible branches by original indices and expose A−B."""
-    alignment: str
+class LiveGain:
+    factor: complex
+    offset: complex
+
+    def process(self, block, state=None, *, execution=None):
+        context = execution or ExecutionContext()
+        real = block.context.representation == 'real' and not (self.factor.imag or self.offset.imag)
+        factor = self.factor.real if real else self.factor
+        offset = self.offset.real if real else self.offset
+        with context.reserve(64*len(block.values)):
+            values = scale_values(block.values, factor, offset)
+            target = _processed_context(block.context, {'operation':'signal_gain',
+                                        'factor':[self.factor.real,self.factor.imag],
+                                        'offset':[self.offset.real,self.offset.imag]},
+                                        representation='real' if real else 'iq')
+            output = SampleBlock(values, block.first_index, target, block.discontinuity, block.lost_before)
+            context.checkpoint()
+        return output, None
+
+
+@dataclass(frozen=True, slots=True)
+class LivePair:
+    """Combine the common indices of two live branches with bounded pending data."""
+    operation: str
+    alignment: str = 'index'
 
     def process(self, blocks, state=None, *, execution=None):
         pending, next_index = ((None,None),None) if state is None else state
+        context = execution or ExecutionContext()
+        size = sum(len(block.values) for block in (*pending, *blocks) if block is not None)
+        with context.reserve(80*size):
+            return self._combine(pending, next_index, blocks, context)
+
+    def _combine(self, pending, next_index, blocks, context):
         def extend(old, new):
             if new is None:
                 return old
@@ -223,7 +253,7 @@ class LiveDifference:
                 return new
             _check_contiguous(new,old.next_index,old.context)
             if len(old.values)+len(new.values)>MAX_BLOCK_SAMPLES:
-                raise ValueError('La diferencia en vivo acumula demasiadas muestras. Usá ramas con retardos y longitudes compatibles.')
+                raise ValueError('La combinación en vivo acumula demasiadas muestras. Usá ramas con retardos y longitudes compatibles.')
             return SampleBlock(np.concatenate((old.values,new.values)),old.first_index,old.context,
                                old.discontinuity,old.lost_before)
 
@@ -238,27 +268,46 @@ class LiveDifference:
         if left is None or right is None:
             return None, ((left,right),next_index)
         a,b = left.context,right.context
-        if (a.clock.sample_rate_hz!=b.clock.sample_rate_hz or a.center_hz!=b.center_hz
-                or a.amplitude_units!=b.amplitude_units):
-            raise ValueError('La diferencia en vivo requiere igual Fs, centro y unidades en ambas ramas.')
+        product = self.operation == 'signal_product'
+        if a.clock.sample_rate_hz!=b.clock.sample_rate_hz or a.center_hz!=b.center_hz:
+            raise ValueError('La combinación en vivo requiere igual Fs y centro en ambas ramas.')
+        if not product and a.amplitude_units!=b.amplitude_units:
+            raise ValueError('La suma o diferencia en vivo requiere las mismas unidades de amplitud en ambas ramas.')
         first=max(left.first_index,right.first_index)
         last=min(left.next_index,right.next_index)
-        if self.alignment=='physical':
+        if self.alignment=='physical' or self.operation!='compare':
             t1,t2=a.clock.time_at(first),b.clock.time_at(first)
-            if t1 is None or t2 is None or abs(t1-t2)>.25/a.clock.sample_rate_hz:
+            if (self.alignment=='physical' and (t1 is None or t2 is None)
+                    or t1 is not None and t2 is not None and abs(t1-t2)>.25/a.clock.sample_rate_hz):
                 raise ValueError('La alineación física requiere relojes con el mismo tiempo para cada índice.')
         if last<=first:
             return None, ((tail(left,first),tail(right,first)),next_index)
-        if execution is not None:
-            execution.checkpoint()
         left_values=left.values[first-left.first_index:last-left.first_index]
         right_values=right.values[first-right.first_index:last-right.first_index]
         representation='real' if a.representation==b.representation=='real' else 'iq'
-        result_context = _processed_context(a, {'operation':'live_difference','alignment':self.alignment},
-                                            representation=representation)
-        if a.calibrated_watts_per_unit2!=b.calibrated_watts_per_unit2:
+        operation = 'live_difference' if self.operation == 'compare' else self.operation
+        metadata = {'operation':operation,'alignment':self.alignment}
+        if self.operation != 'compare':
+            metadata['second_context_sha256'] = settings_digest(b.document())
+        result_context = _processed_context(a, metadata,
+                                            representation=representation, changed_center=product)
+        if product:
+            left_units, right_units = a.amplitude_units, b.amplitude_units
+            units = (left_units if right_units == '1' else right_units if left_units == '1'
+                     else 'arbitrary' if 'arbitrary' in (left_units, right_units)
+                     else f'{left_units}·{right_units}')
+            result_context=replace(result_context,amplitude_units=units,calibrated_watts_per_unit2=None,
+                                   gain_db=None,bandwidth_hz=None,full_scale=None)
+        elif a.calibrated_watts_per_unit2!=b.calibrated_watts_per_unit2:
             result_context=replace(result_context,calibrated_watts_per_unit2=None)
         mark='restart' if (next_index is not None and next_index!=first or
                            any(item.discontinuity!='continuous' for item in (left,right))) else 'continuous'
-        result=SampleBlock(left_values-right_values,first,result_context,mark,0)
+        loss=0
+        if (self.operation!='compare' and left.first_index==right.first_index
+                and left.discontinuity==right.discontinuity!='continuous' and left.lost_before==right.lost_before):
+            mark,loss=left.discontinuity,left.lost_before
+        with np.errstate(over='ignore',invalid='ignore'):
+            combine = {'compare':np.subtract, 'signal_sum':np.add, 'signal_product':np.multiply}
+            result=SampleBlock(combine[self.operation](left_values,right_values),first,result_context,mark,loss)
+        context.checkpoint()
         return result, ((tail(left,last),tail(right,last)),last)

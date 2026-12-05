@@ -68,7 +68,8 @@ class ConverterPanel(QWidget):
         self._field(form,'sigma_level','Nivel bipolar de salida','1')
         self._check(form,'subtractive','Restar el mismo dither de la salida')
         self._check(form,'decimate','Filtrar y decimar a Fs / OSR')
-        self.advanced=FieldSection('Calibración, ruido y ajustes de medida')
+        self.advanced=FieldSection('Calibración y ruido')
+        self.advanced.toggle.setToolTip('Ajustá errores del conversor, ruido y parámetros de las mediciones espectrales.')
         advanced=self.advanced.form
         self._field(advanced,'gain','Ganancia','1')
         self._field(advanced,'offset','Offset (V)','0')

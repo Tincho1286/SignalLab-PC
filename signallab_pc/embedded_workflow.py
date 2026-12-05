@@ -85,6 +85,8 @@ def plan_step(operation, options, inputs):
         # Exact cancellation in the bilinear mapping can reduce this provisional order.
         trace = min(MAX_TRACE_CODES, 2*(_coefficients(filter_)-1)*count) if request.trace_states else 0
     description = {field:source[field] for field in ('kind','domain','data_kind','units','comparison_traits')}
+    if 'origin' in source:
+        description.update(origin=source['origin'],step=1)
     description['count'] = count
     if (declared := source.get('physical_clock')) is not None:
         from .system_clock import input_period_clock, reindex_clock

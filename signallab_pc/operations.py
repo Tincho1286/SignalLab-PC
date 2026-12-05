@@ -119,11 +119,15 @@ def scale_amplitude(x: Signal, factor: complex, *, offset: complex = 0) -> Signa
     if not np.isfinite(factor) or not np.isfinite(offset):
         raise ValueError('El factor y el desplazamiento vertical deben ser finitos.')
     ensure_working_set(x.values.size, live_arrays=3)
-    with np.errstate(over='ignore', invalid='ignore'):
-        values = _finite_output(x.values * factor + offset, 'El ajuste de amplitud')
+    values = scale_values(x.values, factor, offset)
     return x.copy_with(values=values, expression='', metadata=dict(
         x.metadata, operation='scale', amplitude=[factor.real, factor.imag],
         vertical_offset=[offset.real, offset.imag], input_expression=x.expression))
+
+
+def scale_values(values, factor, offset):
+    with np.errstate(over='ignore', invalid='ignore'):
+        return _finite_output(values * factor + offset, 'El ajuste de amplitud')
 
 
 def add_sequences(x: Signal, h: Signal) -> Signal:

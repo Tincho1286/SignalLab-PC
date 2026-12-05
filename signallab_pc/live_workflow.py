@@ -13,12 +13,14 @@ from .experimental_workflow import conversion_plan
 from .filters import Transfer, rc
 from .system_conditions import require_causal_roc
 from .multirate_stream import MAX_BLOCK, MAX_OUTPUT, MAX_PRODUCTS
-from .live_processors import (LiveDifference, LiveInterval, LiveStateTrajectory, StreamingFixedFilter,
+from .live_processors import (LiveGain, LiveInterval, LivePair, LiveStateTrajectory, StreamingFixedFilter,
                               WindowedLiveTransform, frame_input, frame_state)
 
 
+LIVE_PAIRS = frozenset(('compare','signal_sum','signal_product'))
 LIVE_PROCESSORS = frozenset(('exp_filter','apply_fir','exp_convert','idft','exp_interval','exp_normalize',
-                            'exp_wavelet','exp_stft','fixed_realize','fixed_signal','state_simulate','state_trajectory','compare'))
+                            'exp_wavelet','exp_stft','fixed_realize','fixed_signal','state_simulate','state_trajectory',
+                            'signal_gain')) | LIVE_PAIRS
 LIVE_ANALYSES = frozenset(('dft','psd','exp_stft','measure','exp_measure','stat_fit'))
 LIVE_RESOURCES = frozenset(('design_fir','design_rc','discretize_bilinear','state_from_transfer','state_feedback','state_feedback_model'))
 REPLAY_SOURCES = frozenset(('exp_generate','random_iid','communications_signal','fixed_signal','state_trajectory'))
@@ -167,7 +169,7 @@ def temporal_dependencies(step):
     operation = step.operation if hasattr(step, 'operation') else step['operation']
     if operation == 'state_simulate':
         return tuple(sources[1:])
-    if operation == 'compare':
+    if operation in LIVE_PAIRS:
         return tuple(sources)
     return tuple(sources[:1])
 
@@ -295,17 +297,18 @@ def compile_live_workflow(project, definition, bindings, source, output):
         previous = temporal_dependencies(step)[0]
         processor = None
         stage_limit = MAX_BLOCK_SAMPLES
-        if step.operation=='compare':
+        if step.operation in LIVE_PAIRS:
             left,right=step.sources
             visit(left);visit(right)
             if rate[left]!=rate[right]:
-                raise ValueError(f'Las ramas de «{label}» deben tener la misma Fs. Cambiá la tasa antes de compararlas.')
+                raise ValueError(f'Las ramas de «{label}» deben tener la misma Fs. Cambiá la tasa antes de conectarlas.')
             options=step.options
-            if options['alignment']=='experimental':
+            alignment=options.get('alignment','index')
+            if alignment=='experimental':
                 raise ValueError('El ajuste modelo–experimento requiere dos registros completos.')
             rate[label]=rate[left]
             margin[label]=max(margin[left],margin[right])
-            stages.append((label,(left,right),LiveDifference(options['alignment'])))
+            stages.append((label,(left,right),LivePair(step.operation,alignment)))
             return
         if step.operation=='idft':
             spectral=steps.get(previous)
@@ -350,6 +353,8 @@ def compile_live_workflow(project, definition, bindings, source, output):
             stage_limit = min(MAX_BLOCK_SAMPLES,MAX_OUTPUT,MAX_PRODUCTS//taps_per_phase)
         elif step.operation == 'exp_interval':
             processor = LiveInterval(step.options['first_sample'], step.options['stop_sample'])
+        elif step.operation == 'signal_gain':
+            processor = LiveGain(complex(*step.options['factor']), complex(*step.options['offset']))
         elif step.operation in ('exp_normalize', 'exp_wavelet', 'exp_stft'):
             if step.operation == 'exp_wavelet' and len(step.sources) != 1:
                 raise ValueError('En vivo, la reconstrucción wavelet opera por ventanas sin registro de referencia.')
