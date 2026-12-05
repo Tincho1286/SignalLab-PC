@@ -11,7 +11,23 @@ from .operations import _finite_output,shift
 from .system_clock import combined_clock, reindex_clock
 from .system_clock import validate_discrete_clocks as validate_discrete_clocks
 
-def multiply_signals(x,w):
+def windowed_values(values, first, weights, origin, repeat=False):
+    """Multiply on the absolute sample grid, with an optional periodic window."""
+    if repeat:
+        phase = (int(first)-int(origin)) % len(weights)
+        factors = weights[(phase+np.arange(len(values))) % len(weights)]
+        with np.errstate(over='ignore', invalid='ignore'):
+            return values*factors
+    start = max(first, origin)
+    stop = min(first+len(values), origin+len(weights))
+    output = np.zeros(len(values), dtype=np.result_type(values, weights))
+    if stop > start:
+        with np.errstate(over='ignore', invalid='ignore'):
+            output[start-first:stop-first] = values[start-first:stop-first]*weights[start-origin:stop-origin]
+    return output
+
+
+def multiply_signals(x,w,*,repeat_window=False):
     if x.domain!=w.domain or x.domain not in ('discrete','continuous'):raise ValueError('Las dos entradas deben ser discretas o las dos continuas.')
     from .signal_semantics import require_temporal
     require_temporal(x);require_temporal(w)
@@ -19,13 +35,13 @@ def multiply_signals(x,w):
     ensure_working_set(len(x.values)+len(w.values),live_arrays=8)
     if x.domain=='discrete':
         metadata = combined_clock(x, w, x.origin, len(x.values), mode="product")
-        start=max(int(x.origin),int(w.origin));stop=min(int(x.origin)+len(x.values),int(w.origin)+len(w.values))
-        values=np.zeros(len(x.values),dtype=complex)
-        if stop>start:
-            a=start-int(x.origin);b=start-int(w.origin);size=stop-start
-            values[a:a+size]=x.values[a:a+size]*w.values[b:b+size]
-        scope='Producto punto a punto, alineado por n. Se conserva el intervalo de la primera señal; la segunda vale cero fuera de su registro. No se conjugan valores ni se realiza convolución.'
+        values = windowed_values(x.values, int(x.origin), w.values, int(w.origin), repeat_window)
+        scope = ('La ventana se repite cada L muestras sobre los índices de la primera secuencia.'
+                 if repeat_window else
+                 'Producto punto a punto, alineado por n. Se conserva el intervalo de la primera señal; la segunda vale cero fuera de su registro. No se conjugan valores ni se realiza convolución.')
     else:
+        if repeat_window:
+            raise ValueError('La ventana repetida requiere un registro discreto.')
         metadata = {key: x.metadata[key] for key in ('sample_rate_hz','time_start_s') if key in x.metadata}
         from .distributions import regular_only
         regular_only(x,'El producto de muestras');regular_only(w,'El producto de muestras')

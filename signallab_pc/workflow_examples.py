@@ -63,6 +63,16 @@ def sections():
             ('Qué debería aparecer', 'La DFT sin normalizar da X[0]=12 y X[−2]=X[2]=6. Esos dos bins corresponden a −2 y 2 kHz. Los demás quedan cerca de cero.'),
             ('Condiciones de validez', 'La identidad del coseno se evalúa sobre una ventana de un período del tono. El pico de 2 kHz cae dentro de Nyquist y en un bin exacto.'),
         ),
+        'repeated-window-spectrum': (
+            'Enventanar por segmentos y medir el espectro', 'Series y transformadas de Fourier', False,
+            (('window_signal',0),('signal_product',0),('basic','dft')),
+            ('Qué se calcula', 'Generá una Hann de cuatro coeficientes y aplicala sobre una señal de nivel constante. La DFT permite observar las componentes que introduce el enventanado repetido.'),
+            ('Relación matemática', 'w[n] = (1 - cos(2*pi*n/4))/2\ny[n]=x[n]*w[n]'),
+            ('Datos', 'Ocho muestras de nivel 1 a 8 kHz. La ventana usa malla periódica, comienza en n=0 y se repite cada cuatro muestras.'),
+            ('Cómo usarlo', 'Ejecutá el flujo. Abrí «ventana» y «enventanada» para comparar sus índices. En vivo, seleccioná «nivel» como generador y «espectro» como salida de análisis.'),
+            ('Qué debería aparecer', 'La señal enventanada contiene [0, 0.5, 1, 0.5] dos veces. La DFT tiene 4 en k=0, −2 en k=±2 y cero en los demás bins, salvo redondeo.'),
+            ('Condiciones de validez', 'El período de cuatro muestras corresponde a una componente de 2 kHz. Se refiere al reloj de la señal. La ventana también puede reemplazarse por coeficientes guardados.'),
+        ),
     }
     return [dict(title=title, article_id='study:'+key, route=None, category=category, content_kind='example', tools=tools,
                  study=key, study_bindings=bindings, blocks=list(blocks), related=[(HELP_ARTICLE, 'Flujos de proyecto')])

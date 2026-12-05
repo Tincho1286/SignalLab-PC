@@ -27,7 +27,7 @@ Los puertos del diagrama ofrecen **Cargar resultado del proyecto** desde el insp
 
 En sentido inverso, **Usar… en → Flujos** lista los bloques consumidores y el puerto que admite el resultado. Permite, por ejemplo, abrir un espectro en DFT inversa, usar una red verificada en una cascada o recuperar una señal I/Q de un experimento de comunicaciones. Una señal temporal con Fs también se puede reproducir en vivo. Si un bloque recién agregado necesita una señal y las presentes no son compatibles, se conserva el resultado transferido y la entrada de señal queda lista para asignar.
 
-El catálogo tiene 41 operaciones. Cada una cuenta con guía desde **F1**, organizada por cálculo, ecuaciones, parámetros, procedimiento, lectura, ejemplo y condiciones. Las referencias se eligieron por disciplina y los ejemplos incluyen casos con soluciones cerradas y estudios reproducibles. Los motores que aún carecen de adaptador y los resultados que no tienen un puerto de entrada compatible no aparecen como destinos ejecutables. [Guías de los bloques](../../../signallab_pc/assets/library/workflow-blocks.json)
+El catálogo tiene 43 operaciones. Cada una cuenta con guía desde **F1**, organizada por cálculo, ecuaciones, parámetros, procedimiento, lectura, ejemplo y condiciones. Las referencias se eligieron por disciplina y los ejemplos incluyen casos con soluciones cerradas y estudios reproducibles. Los motores pendientes de adaptación quedan registrados para la revisión de integración. [Guías de los bloques](../../../signallab_pc/assets/library/workflow-blocks.json)
 
 ## Operaciones sobre secuencias y resultados del diagrama
 
@@ -38,10 +38,14 @@ El catálogo tiene 41 operaciones. Cada una cuenta con guía desde **F1**, organ
 | Producto por muestra | Conserva el soporte de la primera entrada. El segundo puerto admite una ventana finita guardada. | Índices compartidos de dos ramas sincronizadas. La salida de banda base queda sin centro RF ni calibración heredada. |
 | Convolución | Lineal completa o circular con relleno al mayor largo. | Para el caso causal con respuesta finita, se aplica el FIR de la cadena. |
 | Correlación | Lineal o circular con conjugación de la referencia. Admite escalas de suma y normalización energética, y promedio por período en modo circular. | El cálculo de retardos se realiza sobre un registro finito. |
+| Generar una ventana | Todas las familias del generador de ventanas del escritorio, con longitud, índice y malla finita. | Prepara coeficientes reutilizables antes de abrir una fuente. |
+| Aplicar una ventana | Alinea el registro de coeficientes con la señal. Puede repetir la ventana cada L muestras. Conserva el eje y el reloj de la señal. | Usa el mismo producto por índices de muestra sobre cada bloque recibido, incluso ante discontinuidades. |
 
 Los motores numéricos son los que ya usa SignalLab. Las operaciones finitas verifican el tipo de dato, los ejes y el reloj con los metadatos disponibles. Validan el soporte y estiman memoria antes de calcular. Las ramas en vivo esperan muestras del mismo índice, comprueban la tasa y acotan la cantidad pendiente cuando existe un desfase entre bloques.
 
 El ejemplo **Combinar ramas y medir el espectro** combina un generador virtual, ajuste, suma, producto y DFT. Para un tono real de 1 kHz a 8 kHz, la salida del producto es 3·cos²(πn/4). Al calcular ocho puntos, la referencia es 12 en k=0 y 6 en k=±2. El estudio se ejecutó también desde la CLI sin importar Qt. [Definición del ejemplo](../../../signallab_pc/assets/library/workflows/tone-branch-mixing.json)
+
+El ejemplo **Enventanar por segmentos y medir el espectro** utiliza una ventana Hann periódica de cuatro muestras para ponderar un nivel constante a 8 kHz. El valor esperado de la DFT de ocho puntos es 4 en k=0 y −2 en k=±2. La prueba finita comprueba la procedencia del resultado y el índice inicial; la prueba incremental divide las ocho muestras en tramos de tres y cinco valores y recupera el mismo producto. La prueba de carga de una ventana externa también comprueba la alineación de los índices negativos, una discontinuidad de recepción y el rechazo de una tasa incompatible. [Definición del ejemplo](../../../signallab_pc/assets/library/workflows/repeated-window-spectrum.json)
 
 Resultados del constructor distingue las salidas principales, los bloques intermedios y las entradas de la ejecución completada. El inspector permite abrir la última salida de un bloque. Editar un flujo guardado restaura los resultados asociados al diagrama y los conserva si una ejecución posterior se cancela.
 

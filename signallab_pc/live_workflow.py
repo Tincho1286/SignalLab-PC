@@ -13,16 +13,17 @@ from .experimental_workflow import conversion_plan
 from .filters import Transfer, rc
 from .system_conditions import require_causal_roc
 from .multirate_stream import MAX_BLOCK, MAX_OUTPUT, MAX_PRODUCTS
-from .live_processors import (LiveGain, LiveInterval, LivePair, LiveStateTrajectory, StreamingFixedFilter,
+from .live_processors import (LiveGain, LiveInterval, LivePair, LiveStateTrajectory, LiveTaper, StreamingFixedFilter,
                               WindowedLiveTransform, frame_input, frame_state)
 
 
 LIVE_PAIRS = frozenset(('compare','signal_sum','signal_product'))
 LIVE_PROCESSORS = frozenset(('exp_filter','apply_fir','exp_convert','idft','exp_interval','exp_normalize',
                             'exp_wavelet','exp_stft','fixed_realize','fixed_signal','state_simulate','state_trajectory',
-                            'signal_gain')) | LIVE_PAIRS
+                            'signal_gain','signal_taper')) | LIVE_PAIRS
 LIVE_ANALYSES = frozenset(('dft','psd','exp_stft','measure','exp_measure','stat_fit'))
-LIVE_RESOURCES = frozenset(('design_fir','design_rc','discretize_bilinear','state_from_transfer','state_feedback','state_feedback_model'))
+LIVE_RESOURCES = frozenset(('design_fir','design_rc','discretize_bilinear','state_from_transfer','state_feedback',
+                            'state_feedback_model','signal_window'))
 REPLAY_SOURCES = frozenset(('exp_generate','random_iid','communications_signal','fixed_signal','state_trajectory'))
 LIVE_GENERATORS = frozenset(('exp_generate',))
 LIVE_OPERATIONS = LIVE_PROCESSORS | LIVE_ANALYSES | LIVE_GENERATORS
@@ -236,7 +237,7 @@ def compile_live_workflow(project, definition, bindings, source, output):
             return resources[label]
         if label in definition.inputs:
             if label == source or not (key := bindings.get(label)):
-                raise ValueError(f'Asigná a «{label}» un modelo o sistema guardado.')
+                raise ValueError(f'Asigná a «{label}» un resultado guardado para preparar esta etapa.')
             result = project.get(key)
         else:
             # Resolve a device-independent dependency with the same finite engine as
@@ -355,6 +356,8 @@ def compile_live_workflow(project, definition, bindings, source, output):
             processor = LiveInterval(step.options['first_sample'], step.options['stop_sample'])
         elif step.operation == 'signal_gain':
             processor = LiveGain(complex(*step.options['factor']), complex(*step.options['offset']))
+        elif step.operation == 'signal_taper':
+            processor = LiveTaper(resource_for(step.sources[1]), step.options['repeat'])
         elif step.operation in ('exp_normalize', 'exp_wavelet', 'exp_stft'):
             if step.operation == 'exp_wavelet' and len(step.sources) != 1:
                 raise ValueError('En vivo, la reconstrucción wavelet opera por ventanas sin registro de referencia.')

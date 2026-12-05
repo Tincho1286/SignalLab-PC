@@ -568,10 +568,40 @@
         ["Qué calcula", "Multiplica los valores de dos secuencias en el mismo índice. En un registro podés conectar una ventana guardada al segundo puerto."],
         ["Relación matemática", "y[n]=x[n]·w[n]. El producto temporal multiplica amplitudes. Por ejemplo, el cuadrado de un coseno contiene continua y una componente al doble de frecuencia."],
         ["Parámetros de entrada", "Conectá x al primer puerto y una ventana o segunda secuencia al otro. Los datos finitos se alinean por n. La ventana debe estar ubicada en los índices que querés afectar."],
-        ["Cómo usarlo", "Para aplicar una ventana finita, generala en Generar ventanas y cargala en el segundo puerto. Para estudiar dos ramas en vivo, conectá ambas desde la misma fuente y verificá sus relojes."],
+        ["Cómo usarlo", "Para aplicar una ventana finita, generala en Generar ventanas y cargala en el segundo puerto. Para estudiar dos ramas en vivo, conectá ambas desde la misma fuente. Para una ventana estática en vivo, elegí el bloque Aplicar una ventana."],
         ["Cómo interpretar la salida", "En modo finito conserva el intervalo de x y toma w=0 fuera del registro de w. En vivo produce el tramo compartido y entrega las muestras en banda base, sin conservar un centro RF ni una calibración de potencia."],
         ["Ejemplo reproducible", "En Combinar ramas y medir el espectro, x·(3x) produce una componente continua y un coseno de 2 kHz. La DFT de 8 puntos entrega 12 en k=0 y 6 en k=±2."],
         ["Condiciones de validez", "En vivo ambas ramas necesitan la misma Fs y centro de entrada. Si una nueva componente supera Nyquist aparecerá plegada en el espectro discreto."]
+      ]
+    },
+    {
+      "block": "signal_window",
+      "title": "Generar una ventana para un flujo",
+      "study": "repeated-window-spectrum",
+      "diagram": ["Forma, L e índice inicial", "Generar coeficientes", "Ventana en el eje n"],
+      "blocks": [
+        ["Qué calcula", "Construye una secuencia de coeficientes adimensionales para ponderar un registro. Podés enviarla a DFT o usarla como segunda entrada de Aplicar una ventana."],
+        ["Relación matemática", "Hann usa (1−cos(2πm/D))/2, donde m=n−n₀. La malla simétrica usa D=L−1 y la periódica usa D=L. Una ventana de una sola muestra vale 1."],
+        ["Parámetros de entrada", "L es la cantidad de muestras y n₀ es el primer índice. Kaiser, Tukey, DPSS y Dolph–Chebyshev muestran el parámetro específico de su forma."],
+        ["Cómo usarlo", "Elegí familia, longitud, índice y malla. En un flujo en vivo, este bloque prepara los coeficientes antes de abrir la fuente."],
+        ["Cómo interpretar la salida", "La secuencia va de n₀ a n₀+L−1. La malla periódica define qué L valores se toman de la forma de ventana."],
+        ["Ejemplo reproducible", "Generá Hann con L=4, n₀=0 y malla periódica. El vector resultante es [0, 0.5, 1, 0.5]."],
+        ["Condiciones de validez", "Usá longitudes e índices enteros que quepan en el eje de muestras. DPSS requiere NW positivo y menor que L/2 para L mayor que 1."]
+      ]
+    },
+    {
+      "block": "signal_taper",
+      "title": "Aplicar una ventana a muestras finitas o en vivo",
+      "study": "repeated-window-spectrum",
+      "diagram": ["Señal y coeficientes", "Alinear por índice y multiplicar", "Muestras enventanadas"],
+      "blocks": [
+        ["Qué calcula", "Pondera una señal discreta por coeficientes de ventana. La ventana puede ser un resultado del proyecto o venir del bloque de generación."],
+        ["Relación matemática", "y[n]=x[n]·w[n]. Para repetir la ventana, el coeficiente aplicado es w[n₀+((n−n₀) mod L)], donde n₀ es su primer índice y L su longitud."],
+        ["Parámetros de entrada", "Conectá la señal al primer puerto y la ventana sobre n al segundo. Activá Repetir la ventana cada L muestras para aplicar el mismo patrón por segmentos."],
+        ["Cómo usarlo", "Leé la salida como señal o conectala a DFT. En vivo usá el segundo puerto para coeficientes preparados antes de iniciar la captura."],
+        ["Cómo interpretar la salida", "La salida conserva los índices, el reloj y la unidad de amplitud de la señal. En modo simple las muestras fuera de la ventana valen cero. Al repetir, la fase depende del índice n y se conserva al cambiar el tamaño de los bloques."],
+        ["Ejemplo reproducible", "Aplicá la Hann periódica [0,0.5,1,0.5] desde n=0 a ocho unos con repetición. La salida contiene el vector dos veces."],
+        ["Condiciones de validez", "Si la ventana registra Fs, debe coincidir con la señal. Si ambas registran un tiempo para sus índices, tienen que compartir esa referencia. Usá coeficientes adimensionales."]
       ]
     },
     {

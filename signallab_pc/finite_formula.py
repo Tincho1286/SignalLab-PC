@@ -255,7 +255,7 @@ def stored(signal):
     if signal.domain=='discrete' and signal.step==1:
         if operation in ('correlation','linear_cross_correlation'):
             return sequence_formula(signal,circular=bool(signal.metadata.get('circular')),correlation=True)
-        if operation in ('linear_convolution','circular_convolution','block_convolution','sum','signal_product','scale',
+        if operation in ('linear_convolution','circular_convolution','block_convolution','sum','signal_product','signal_taper','scale',
                          'hilbert_fft','resample_rational'):
             return sequence_formula(signal,circular=operation in ('circular_convolution','hilbert_fft'),
                                     name=signal.metadata.get('hilbert_symbol','y') if operation=='hilbert_fft' else 'y')

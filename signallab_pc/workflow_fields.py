@@ -13,7 +13,7 @@ from .state_control import MAX_PLACEMENT_STATES
 from .state_modes import MAX_PBH_STATES
 from .state_simulation import MAX_INITIAL_VALUES
 from .statistical_inference import FIT_FAMILIES
-from .window_signals import WINDOWS
+from .window_signals import WINDOW_PARAMETERS, WINDOWS
 
 
 @dataclass(frozen=True)
@@ -204,6 +204,12 @@ FIELDS = {
     'signal_gain': dict(factor=ComplexGrid('scalar', [1., 0.]), offset=ComplexGrid('scalar', [0., 0.])),
     'signal_sum': {},
     'signal_product': {},
+    'signal_window': Variant('window', Choice(_WINDOW.labels, _WINDOW.default), {
+        window: dict(window_length=51, origin=0, symmetric=True, **(
+            {WINDOW_PARAMETERS[window][0]: WINDOW_PARAMETERS[window][2]} if window in WINDOW_PARAMETERS else {}
+        )) for window in _WINDOW.labels
+    }),
+    'signal_taper': dict(repeat=False),
     'signal_convolution': dict(mode=_SEQUENCE_MODES),
     'signal_correlation': Variant('mode', _SEQUENCE_MODES, {
         'linear': dict(normalization=choice('sum', sum='Suma', energy='Coeficiente energético')),

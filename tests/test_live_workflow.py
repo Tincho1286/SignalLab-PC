@@ -21,6 +21,36 @@ class LiveWorkflowTests(unittest.TestCase):
     def plan(self):
         return compile_live_workflow(self.project,WorkflowDefinition(self.document),{'h':self.system},'sdr','conversion')
 
+    def test_generated_taper_resources_in_live_workflow_leave_the_project_unchanged(self):
+        from signallab_pc.workflow_examples import definition
+
+        before = self.project.document()
+        plan = compile_live_workflow(self.project,definition('repeated-window-spectrum'),{},'nivel','espectro')
+        context = ExperimentalContext(ExperimentalClock(8000.),representation='real')
+        first, state = plan.process(SampleBlock(np.ones(3),0,context))
+        second, _ = plan.process(SampleBlock(np.ones(5),3,context),state)
+        self.assertEqual(first.context.representation,'real')
+        np.testing.assert_allclose(np.r_[first.values,second.values],[0,.5,1,.5,0,.5,1,.5],atol=1e-14)
+        self.assertEqual(self.project.document(),before)
+
+    def test_project_window_in_live_flow_preserves_indices_and_checks_physical_rate(self):
+        from signallab_pc.model import Signal
+
+        data = dict(schema=1,title='Ventana guardada',inputs=['sdr','w'],outputs=['y'],steps=[
+            dict(id='y',operation='signal_taper',inputs=['sdr','w'],parameters={})])
+        key = self.project.add(Signal([1,.5j], -1, metadata={'sample_rate_hz':8.,'time_start_s':.875}))
+        plan = compile_live_workflow(self.project,WorkflowDefinition(data),{'w':key},'sdr','y')
+        context = ExperimentalContext(ExperimentalClock(8.,0,1.), representation='real', amplitude_units='V')
+        first, state = plan.process(SampleBlock([1,2,3],-2,context))
+        output, _ = plan.process(SampleBlock([4,5],5,context,'gap',4),state)
+        np.testing.assert_allclose(first.values,[0,2,1.5j])
+        np.testing.assert_array_equal(output.values,[0,0])
+        self.assertEqual((output.first_index, output.discontinuity, output.lost_before),(5,'gap',4))
+        self.assertEqual((first.context.amplitude_units, first.context.representation),('V','iq'))
+        bad = ExperimentalContext(ExperimentalClock(32.))
+        with self.assertRaisesRegex(ValueError,'distintas tasas'):
+            plan.process(SampleBlock([1],0,bad))
+
     def test_blocks_match_independent_filter_mixer_and_decimation_and_restart(self):
         plan = self.plan()
         initial = self.project.headers()

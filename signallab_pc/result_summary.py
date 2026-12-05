@@ -244,6 +244,7 @@ def signal_summary(value,operation=None):
             formulas=[Formula('y[n] = Sum(x[m]*h[n-m],(m,-oo,oo))','y[n] = Σ sobre m de x[m]·h[n−m]')]
             reading=['Las entradas se extienden con ceros antes y después de sus registros.']
         elif op=='circular_convolution':reading=['El resultado representa un período de la convolución circular.']
+        elif op=='signal_taper':reading=[meta['scope']]
         elif op in ('linear_cross_correlation','correlation'):
             reading=['El eje indica el retardo en muestras según el orden de las entradas.']
         elif op=='continuous_convolution':reading=['La aproximación usa tramos lineales para la parte regular de cada entrada.']

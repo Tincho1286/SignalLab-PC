@@ -177,6 +177,20 @@ class ProjectWorkflowTests(unittest.TestCase):
         np.testing.assert_allclose(spectrum.values,[0,0,6,0,12,0,6,0],atol=1e-13)
         self.assertEqual(spectrum.metadata['input_clock']['sample_rate_hz'],8000.)
 
+    def test_generated_window_can_repeat_then_feed_dft_and_preserve_provenance(self):
+        from signallab_pc.workflow_examples import definition
+
+        run = run_workflow(self.project,definition('repeated-window-spectrum'),{})
+        window = self.project.get(run.outputs['ventana'])
+        tapered = self.project.get(run.outputs['enventanada'])
+        spectrum = self.project.get(run.outputs['espectro'])
+        np.testing.assert_allclose(window.values,[0,.5,1,.5],atol=1e-14)
+        np.testing.assert_allclose(tapered.values,[0,.5,1,.5,0,.5,1,.5],atol=1e-14)
+        np.testing.assert_allclose(spectrum.values,[0,0,-2,0,4,0,-2,0],atol=1e-13)
+        self.assertEqual((tapered.origin, tapered.metadata['sample_rate_hz']), (0,8000.))
+        row = next(header for header in self.project.headers() if header['id']==run.outputs['enventanada'])
+        self.assertIn(run.outputs['ventana'], row['parents'])
+
     def test_invalid_flow_document_rejects_bad_references_and_scientific_parameters(self):
         cases = (
             ({'schema': True}, 'esquema'),

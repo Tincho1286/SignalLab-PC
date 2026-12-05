@@ -3,9 +3,10 @@
 from types import SimpleNamespace
 
 from . import operations as ops
-from .communications_data import real
+from .communications_data import integer, real
 from .operation_provenance import content_digest
 from .system_clock import combined_clock
+from .window_signals import WINDOW_NORMALIZATION, WINDOW_PARAMETERS, WINDOWS, generate_window, window_specification
 from .windowing import multiply_signals
 
 
@@ -15,8 +16,32 @@ NAMES = {
     'signal_product': 'Multiplicar secuencias punto a punto',
     'signal_convolution': 'Convolucionar secuencias',
     'signal_correlation': 'Correlacionar secuencias',
+    'signal_window': 'Generar una ventana',
+    'signal_taper': 'Aplicar una ventana',
 }
-ARITIES = {key: (1,) if key == 'signal_gain' else (2,) for key in NAMES}
+ARITIES = {**dict.fromkeys(NAMES, (2,)), 'signal_gain': (1,), 'signal_window': (0,)}
+_WINDOW_KEYS = frozenset(key for _, key in WINDOWS)
+_INDEX_MIN = -(1 << 63)
+_INDEX_MAX = (1 << 63)-1
+
+
+def _window_settings(options):
+    window = options.get('window', 'hamming')
+    if not isinstance(window, str) or window not in _WINDOW_KEYS:
+        raise ValueError('Elegí una ventana disponible.')
+    names = {'window', 'window_length', 'origin', 'symmetric'}
+    settings = {}
+    if window in WINDOW_PARAMETERS:
+        name, label, default = WINDOW_PARAMETERS[window]
+        names.add(name)
+        settings[name] = real(options.get(name, default), label)
+    if options.keys()-names:
+        raise ValueError('Revisá los parámetros de la ventana elegida.')
+    symmetric = options.get('symmetric', True)
+    length = integer(options.get('window_length', 51), 'Longitud L')
+    window_specification(window, length, symmetric=symmetric, **settings)
+    origin = integer(options.get('origin', 0), 'Índice inicial', minimum=_INDEX_MIN, maximum=_INDEX_MAX-length+1)
+    return {'window':window, 'window_length':length, 'origin':origin, 'symmetric':symmetric, **settings}
 
 
 def _pair(value, label):
@@ -26,6 +51,13 @@ def _pair(value, label):
 
 
 def parameters(operation, options):
+    if operation == 'signal_window':
+        return _window_settings(options)
+    if operation == 'signal_taper':
+        repeat = options.get('repeat', False)
+        if options.keys()-{'repeat'} or type(repeat) is not bool:
+            raise ValueError('Indicá si la ventana se repite.')
+        return {'repeat':repeat}
     if operation == 'signal_gain':
         if options.keys() - {'factor', 'offset'}:
             raise ValueError('El ajuste de amplitud admite factor y desplazamiento.')
@@ -47,8 +79,15 @@ def parameters(operation, options):
     raise ValueError('Revisá los parámetros y la normalización de la operación.')
 
 
+def window_units(units):
+    return units in (None, '1', 'arbitrary')
+
+
 def accepts_source(operation, info, position, options=None):
-    return info['kind'] == 'signal' and info.get('domain') == 'discrete' and info.get('data_kind') == 'temporal'
+    temporal = info['kind'] == 'signal' and info.get('domain') == 'discrete' and info.get('data_kind') == 'temporal'
+    if not temporal or operation != 'signal_taper' or position != 1:
+        return temporal
+    return info.get('units') == 'n' and window_units(info.get('comparison_traits', (None,))[0])
 
 
 def _support(operation, options, first, second):
@@ -60,7 +99,7 @@ def _support(operation, options, first, second):
             raise ValueError('La suma necesita los índices iniciales para reservar su intervalo. Guardá las dos secuencias y cargalas como entradas.')
         start = min(left, right)
         return start, max(left+n, right+m)-start
-    if operation == 'signal_product':
+    if operation in ('signal_product', 'signal_taper'):
         return left, n
     if options['mode'] == 'circular':
         if operation == 'signal_correlation' and n != m:
@@ -73,19 +112,27 @@ def _support(operation, options, first, second):
 
 
 def _output_clock(operation, options, first, second, start, count):
-    modes = {'signal_sum': 'sum', 'signal_product': 'product', 'signal_convolution': 'convolution',
+    modes = {'signal_sum': 'sum', 'signal_product': 'product', 'signal_taper': 'product', 'signal_convolution': 'convolution',
              'signal_correlation': 'periodic_correlation' if options.get('mode') == 'circular' else 'correlation'}
     left = SimpleNamespace(origin=first.get('origin', 0), metadata=dict(first.get('physical_clock') or {}))
     right = SimpleNamespace(origin=second.get('origin', 0), metadata=dict(second.get('physical_clock') or {}))
     if start is None or 'origin' not in first or 'origin' not in second:
         right.metadata.pop('time_start_s', None)
-        if operation != 'signal_product':
+        if modes[operation] != 'product':
             left.metadata.pop('time_start_s', None)
     return combined_clock(left, right, start, count, mode=modes[operation])
 
 
 def plan_step(operation, options, inputs):
+    if operation == 'signal_window':
+        count = options['window_length']
+        output = dict(kind='signal', domain='discrete', data_kind='temporal', count=count, units='n',
+                      origin=options['origin'], step=1, physical_clock={},
+                      comparison_traits=(None, WINDOW_NORMALIZATION, None, None, None))
+        return output, 8192+64*count, 0
     if not all(accepts_source(operation, entry, index) for index, entry in enumerate(inputs)):
+        if operation == 'signal_taper':
+            raise ValueError('Conectá una secuencia temporal discreta y una ventana de coeficientes adimensionales.')
         raise ValueError('Conectá secuencias temporales discretas. Los coeficientes espectrales necesitan una inversa.')
     output = dict(inputs[0])
     output.pop('experimental_reference', None)
@@ -93,7 +140,7 @@ def plan_step(operation, options, inputs):
         output['comparison_traits'] = (output['comparison_traits'][0], None, None, None, None)
     else:
         first, second = inputs
-        if operation in ('signal_sum', 'signal_product') and first['units'] != second['units']:
+        if operation in ('signal_sum', 'signal_product', 'signal_taper') and first['units'] != second['units']:
             raise ValueError('Las dos secuencias deben usar el mismo tipo de eje.')
         start, count = _support(operation, options, first, second)
         if start is not None and not -(1 << 63) <= start <= start+count-1 < (1 << 63):
@@ -104,12 +151,14 @@ def plan_step(operation, options, inputs):
             output['origin'] = start
         if operation == 'signal_correlation' and options['mode'] == 'circular':
             output['units'] = 'retardo'
-        output['comparison_traits'] = (None, options.get('normalization'), None, None, None)
+        unit = first['comparison_traits'][0] if operation == 'signal_taper' else None
+        output['comparison_traits'] = (unit, options.get('normalization'), None, None, None)
     return output, 4096+64*output['count'], sum(4096+16*entry['count'] for entry in inputs)
 
 
 def work_bytes(operation, options, inputs, output):
-    return 160*(output['count']+sum(entry['count'] for entry in inputs))
+    arrays = 14 if operation == 'signal_window' else 10
+    return 16*arrays*(output['count']+sum(entry['count'] for entry in inputs))
 
 
 def _gain(source, options):
@@ -127,6 +176,13 @@ def _pair_result(operation, options, left, right):
         return ops.add_sequences(left, right)
     if operation == 'signal_product':
         return multiply_signals(left, right)
+    if operation == 'signal_taper':
+        result = multiply_signals(left, right, repeat_window=options['repeat'])
+        result.name = 'Señal enventanada'
+        result.metadata.update(operation='signal_taper', repeat=options['repeat'], window_length=len(right.values))
+        if 'amplitude_units' in left.metadata:
+            result.metadata['amplitude_units'] = left.metadata['amplitude_units']
+        return result
     circular = options['mode'] == 'circular'
     if operation == 'signal_correlation':
         return ops.correlation(left, right, circular=circular, normalization=options['normalization'])
@@ -138,6 +194,9 @@ def run_step(project, operation, options, keys, context):
     output, _, _ = plan_step(operation, options, inputs)
 
     def calculate():
+        if operation == 'signal_window':
+            settings = dict(options)
+            return generate_window(settings.pop('window'), settings.pop('window_length'), **settings)
         values = [project.get(key) for key in keys]
         return _gain(values[0], options) if len(values) == 1 else _pair_result(operation, options, *values)
 

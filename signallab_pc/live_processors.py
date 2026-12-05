@@ -1,14 +1,19 @@
 """Incremental processors for the live workflow compiler."""
 from dataclasses import dataclass, replace
 import math
+from types import SimpleNamespace
 
 import numpy as np
 
 from .execution import ExecutionContext
 from .experimental_dsp import _check_contiguous, _processed_context
 from .experimental_signal import MAX_BLOCK_SAMPLES, ExperimentalContext, SampleBlock
-from .operation_provenance import settings_digest
-from .operations import scale_values
+from .jobs import checkpoint
+from .operation_provenance import content_digest, settings_digest
+from .operations import _discrete, scale_values
+from .sequence_workflow import window_units
+from .system_clock import validate_discrete_clocks
+from .windowing import windowed_values
 
 
 @dataclass(frozen=True, slots=True)
@@ -230,6 +235,39 @@ class LiveGain:
             output = SampleBlock(values, block.first_index, target, block.discontinuity, block.lost_before)
             context.checkpoint()
         return output, None
+
+
+class LiveTaper:
+    def __init__(self, window, repeat):
+        from .model import Signal
+
+        if not isinstance(window, Signal) or window.units != 'n' or not window_units(window.metadata.get('amplitude_units')):
+            raise ValueError('La ventana en vivo debe aportar coeficientes adimensionales sobre n.')
+        _discrete(window)
+        self.window = window
+        self.repeat = repeat
+        self.complex_weights = bool(np.any(window.values.imag))
+        self.settings = dict(operation='signal_taper', repeat=repeat, window_sha256=content_digest(window, checkpoint),
+                             length=len(window.values), origin=window.origin)
+
+    def _context(self, source):
+        clock = source.clock
+        reference = SimpleNamespace(origin=clock.anchor_index, metadata={
+            'sample_rate_hz': clock.sample_rate_hz, 'time_start_s': clock.anchor_time_s})
+        validate_discrete_clocks(reference, self.window)
+        representation = 'iq' if self.complex_weights else source.representation
+        result = _processed_context(source, self.settings, representation=representation)
+        return replace(result, bandwidth_hz=None, full_scale=None, gain_db=None)
+
+    def process(self, block, state=None, *, execution=None):
+        execution = execution or ExecutionContext()
+        with execution.reserve(88*len(block.values)):
+            target = state[1] if state is not None and state[0] == block.context else self._context(block.context)
+            weights = self.window.values if self.complex_weights else self.window.values.real
+            values = windowed_values(block.values, block.first_index, weights, self.window.origin, self.repeat)
+            result = SampleBlock(values, block.first_index, target, block.discontinuity, block.lost_before)
+            execution.checkpoint()
+        return result, (block.context, target)
 
 
 @dataclass(frozen=True, slots=True)
