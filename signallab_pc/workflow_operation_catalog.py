@@ -2,8 +2,7 @@
 
 from dataclasses import dataclass
 
-from .live_workflow import LIVE_OPERATIONS, LIVE_RESOURCES, REPLAY_SOURCES
-from .workflow_application import _ARITY
+from .workflow_capabilities import LIVE_OPERATIONS, LIVE_RESOURCES, REPLAY_SOURCES
 
 
 @dataclass(frozen=True)
@@ -123,10 +122,6 @@ CATALOG = {
     'bootstrap_uncertainty': Operation(STATS, 'Estimar incertidumbre por remuestreo', ('Secuencia temporal discreta',),
                                         'Intervalo de incertidumbre', 'Con datos independientes usá un bloque de una muestra. Para dependencia usá bloques más largos.'),
 }
-
-if CATALOG.keys() != _ARITY.keys():
-    raise RuntimeError('El catálogo visual y las operaciones de flujo difieren.')
-
 
 LIVE_ROLES = {
     'stream': 'En vivo', 'resource': 'Preparación', 'replay': 'Reproducción', 'record': 'Estudio de registro',

@@ -1,0 +1,13 @@
+"""Dependency-free metadata shared by workflow engines and documentation."""
+
+
+LIVE_PAIRS = frozenset(('compare','signal_sum','signal_product'))
+LIVE_PROCESSORS = frozenset(('exp_filter','apply_fir','exp_convert','idft','exp_interval','exp_normalize',
+                            'exp_wavelet','exp_stft','fixed_realize','fixed_signal','state_simulate','state_trajectory',
+                            'signal_gain','signal_taper')) | LIVE_PAIRS
+LIVE_ANALYSES = frozenset(('dft','psd','exp_stft','measure','exp_measure','stat_fit'))
+LIVE_RESOURCES = frozenset(('design_fir','design_rc','discretize_bilinear','state_from_transfer','state_feedback',
+                            'state_feedback_model','signal_window'))
+REPLAY_SOURCES = frozenset(('exp_generate','random_iid','communications_signal','fixed_signal','state_trajectory'))
+LIVE_GENERATORS = frozenset(('exp_generate',))
+LIVE_OPERATIONS = LIVE_PROCESSORS | LIVE_ANALYSES | LIVE_GENERATORS

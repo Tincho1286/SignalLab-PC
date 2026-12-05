@@ -118,3 +118,5 @@ Se mantienen las 43 operaciones del motor compartido y el catálogo de consumido
 ## Calificación de la consolidación
 
 El candidato se entrega como 2.8.8 Preview desde develop. Se preservan los proyectos existentes, los canales y la LTS 2.0.0. El Quality Gate acumulativo y los comprobantes de distribución corresponden al SHA del candidato; no se da por aprobada la calificación física de los equipos.
+
+La calificación preliminar de fuentes del commit `dbb475c` (ejecución 47553042010) reveló que el catálogo de Flujos importaba NumPy indirectamente durante la carga de la Biblioteca, antes de instalar las dependencias. Los trabajos de pruebas y paquetes no se iniciaron. La metadata de capacidades se aisló en un módulo sin dependencias externas; la comprobación de igualdad entre catálogo y contratos permanece en el motor de Flujos. La regresión ejecuta la carga de la Biblioteca con `python -S`, sin dependencias de cálculo o interfaz.

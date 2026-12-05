@@ -20,6 +20,7 @@ from .operation_provenance import encoded_digest, settings_digest
 from .operations import finite_measures
 from .project import Project
 from .resources import ResourceLimitError
+from .workflow_operation_catalog import CATALOG
 
 
 MAX_STEPS = 24
@@ -31,6 +32,8 @@ _ADAPTER_MODULES = (link_workflow,embedded_workflow,state_workflow,statistics_wo
 _ADAPTERS = {operation:adapter for adapter in _ADAPTER_MODULES for operation in adapter.ARITIES}
 _ARITY = {'dft':(1,), 'idft':(1,), 'compare':(2,), 'design_fir':(0,), 'apply_fir':(2,), 'measure':(1,),
           **{operation:adapter.ARITIES[operation] for operation,adapter in _ADAPTERS.items()}}
+if CATALOG.keys() != _ARITY.keys():
+    raise RuntimeError('El catálogo visual y las operaciones de flujo difieren.')
 _NAMES = {'dft':'DFT','idft':'DFT inversa','compare':'Comparar resultados',
           'design_fir':'Diseño FIR','apply_fir':'Filtrado FIR','measure':'Energía, potencia y RMS',
           **{operation:adapter.NAMES[operation] for operation,adapter in _ADAPTERS.items()}}
