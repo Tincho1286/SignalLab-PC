@@ -4,20 +4,122 @@ from .signal_semantics import is_discrete_plot
 
 
 def plot_indices(values, budget=60000):
-    """Reduce visual density while retaining real, imaginary and modulus extrema."""
+    """Reduce visual density while retaining real, imaginary and modulus extrema.
+
+    Work in NumPy batches rather than a Python loop over each visual bucket.
+    The selected indices and original sample order are unchanged.
+    """
+    values=np.asarray(values)
     count=values.size
-    if count<=budget:
-        return np.arange(count,dtype=np.int64)
+    if count<=budget:return np.arange(count,dtype=np.int64)
     blocks=max(1,(budget-2)//6)
     width=(count+blocks-1)//blocks
-    chosen=[0,count-1]
-    for start in range(0,count,width):
-        segment=values[start:start+width]
+    full=count//width
+    chosen=[np.array([0,count-1],dtype=np.int64)]
+    batch=max(1,1_048_576//width)
+    for first in range(0,full,batch):
+        stop=min(full,first+batch)
+        chunk=values[first*width:stop*width].reshape(-1,width)
+        starts=np.arange(first,stop,dtype=np.int64)*width
+        with np.errstate(over='ignore'):
+            magnitude=np.hypot(chunk.real,chunk.imag)
+        for component in (chunk.real,chunk.imag,magnitude):
+            chosen.extend((starts+np.argmin(component,axis=1),starts+np.argmax(component,axis=1)))
+    if full*width<count:
+        segment=values[full*width:]
         with np.errstate(over='ignore'):
             magnitude=np.hypot(segment.real,segment.imag)
         for component in (segment.real,segment.imag,magnitude):
-            chosen.extend((start+int(np.argmin(component)),start+int(np.argmax(component))))
-    return np.unique(np.asarray(chosen,dtype=np.int64))
+            chosen.append(full*width+np.array([np.argmin(component),np.argmax(component)],dtype=np.int64))
+    return np.unique(np.concatenate(chosen))
+
+
+def _envelope_indices(y,start,end,budget):
+    """First/last and extrema of each bucket, in original traversal order."""
+    size=end-start
+    if size<=budget:return np.arange(start,end,dtype=np.int64)
+    width=(size+max(1,(budget-2)//2)-1)//max(1,(budget-2)//2)
+    count=size//width
+    matrix=y[start:start+count*width].reshape(count,width)
+    offsets=np.arange(count,dtype=np.int64)*width+start
+    chosen=[np.array([start,end-1]),offsets+np.argmin(matrix,axis=1),offsets+np.argmax(matrix,axis=1)]
+    if start+count*width<end:
+        tail=y[start+count*width:end]
+        chosen.append(start+count*width+np.array([np.argmin(tail),np.argmax(tail)]))
+    return np.unique(np.concatenate(chosen))
+
+
+class AdaptiveSamples:
+    """Visual-only envelope with exact scientific arrays behind the artist."""
+    def __init__(self,axis,x,y,*,discrete=False,base=0):
+        self.axis,self.x,self.y,self.discrete,self.base=axis,x,y,discrete,base
+        self._extent=None
+        self.artist=None
+
+    def select(self, bounds=None):
+        budget=max(1000,min(24000,int(max(self.axis.bbox.width,300)*(3 if self.discrete else 5))))
+        if bounds is None:
+            start,end=0,len(self.x)
+        else:
+            low,high=sorted(bounds)
+            # A large integer origin is subtracted only for plotting, not for readings.
+            low,high=low+self.base,high+self.base
+            start=max(0,int(np.searchsorted(self.x,low,side='left'))-1)
+            end=min(len(self.x),int(np.searchsorted(self.x,high,side='right'))+1)
+            if end<=start:
+                self._extent=start,end,budget
+                return np.empty(0,dtype=np.int64)
+        self._extent=start,end,budget
+        return _envelope_indices(self.y,start,end,budget)
+
+    def data(self,indices):
+        x=self.x[indices]
+        if self.base:x=np.asarray([int(value)-self.base for value in x],dtype=float)
+        return x,self.y[indices]
+
+    def bind(self,artist):
+        from matplotlib.container import StemContainer
+        self.artist=artist
+        marker=artist.markerline if isinstance(artist,StemContainer) else artist
+        marker._signallab_probe_curve=(self.x,self.y)
+        marker._signallab_adaptive=self
+        self.axis.callbacks.connect('xlim_changed',self.refresh)
+        self.axis.figure.canvas.mpl_connect('resize_event',self.refresh)
+
+    def refresh(self,*_):
+        from matplotlib.container import StemContainer
+        artist=self.artist
+        marker=artist.markerline if isinstance(artist,StemContainer) else artist
+        if marker.axes is not self.axis:return
+        before=self._extent
+        indices=self.select(self.axis.get_xlim())
+        if before==self._extent:return
+        x,y=self.data(indices)
+        marker.set_data(x,y)
+        if isinstance(artist,StemContainer):
+            segments=np.empty((len(x),2,2),dtype=float)
+            segments[:,0,0]=segments[:,1,0]=x;segments[:,0,1]=0;segments[:,1,1]=y
+            artist.stemlines.set_segments(segments)
+
+
+def _adaptive_data(axis,x,y,source,component,discrete,phase):
+    # Existing tool-level coarse previews can be restored to full resolution
+    # if and only if their coordinates and component refer to the same signal.
+    if phase:return None
+    if source is not None and component in ('real','imag','magnitude') and len(source.values)>len(x) and len(x)>1:
+        full_x=source.axis
+        if x[0]==full_x[0] and x[-1]==full_x[-1]:
+            full_y=(source.values.real if component=='real' else source.values.imag if component=='imag' else abs(source.values))
+            ids=np.searchsorted(full_x,x)
+            if np.all(ids<len(full_x)) and np.array_equal(full_x[ids],x) and np.array_equal(full_y[ids],y):
+                x,y=full_x,full_y
+    if (len(x)<12000 or len(x)!=len(y) or not np.isfinite(x).all() or not np.isfinite(y).all()
+            or not np.all(x[1:]>x[:-1])):return None
+    # Leave very large integer-origin paths to the precise index renderer.
+    if x.dtype.kind in 'iu' and max(abs(int(x[0])),abs(int(x[-1])))>=2**53:return None
+    base=getattr(axis,'_signallab_index_origin',0) or 0
+    if base:return None
+    return AdaptiveSamples(axis,x,y,discrete=discrete)
 
 
 def vertical_axis_name(axis):
@@ -27,6 +129,9 @@ def vertical_axis_name(axis):
 
 def plot_samples(axis,x,y,*,discrete=False,label=None,color=None,phase=False,source=None,component=None):
     x=np.asarray(x);y=np.asarray(y)
+    adaptive=_adaptive_data(axis,x,y,source,component,discrete,phase)
+    if adaptive is not None:
+        x,y=adaptive.data(adaptive.select())
     if not discrete or len(x)==0:
         if phase and len(x)>1:
             # Separar el salto de rama sin borrar ninguna muestra válida.
@@ -34,7 +139,11 @@ def plot_samples(axis,x,y,*,discrete=False,label=None,color=None,phase=False,sou
             x=np.insert(x.astype(float),cuts,np.nan);y=np.insert(y.astype(float),cuts,np.nan)
         held=source is not None and source.domain=='continuous' and source.metadata.get('operation') in ('response_input','selected_record','record_dc','record_ac') and source.metadata.get('input_interpolation')=='hold'
         held=held or source is not None and source.domain=='continuous' and source.metadata.get('operation') in ('reconstruction','reconstruction_study') and source.metadata.get('method')=='zoh'
+        if held and adaptive is not None:
+            # A zero-order hold changes at every sample; retain all of its steps.
+            x,y=adaptive.x,adaptive.y;adaptive=None
         artists=axis.step(x,y,where='post',label=label,color=color) if held else axis.plot(x,y,label=label,color=color)
+        if adaptive is not None:adaptive.bind(artists[0])
         if source is not None and component is not None:
             from .probe_data import attach_signal
             attach_signal(artists,source,component)
@@ -56,6 +165,7 @@ def plot_samples(axis,x,y,*,discrete=False,label=None,color=None,phase=False,sou
     result=axis.stem(x,y,linefmt=color,markerfmt='o',basefmt=' ',label=label)
     result.markerline.set_color(color);result.markerline.set_markersize(3)
     result.stemlines.set_color(color);result.stemlines.set_linewidth(.9)
+    if adaptive is not None:adaptive.bind(result)
     axis.axhline(0,color='#617187',linewidth=.6,zorder=0)
     if source is not None and component is not None:
         from .probe_data import attach_signal
@@ -96,8 +206,13 @@ def _sample_coordinate(axis,symbol):
             if not isinstance(container,StemContainer):continue
             coordinates=np.asarray(container.markerline.get_xdata())
             values=np.asarray(container.markerline.get_ydata())
-            hit=np.flatnonzero(coordinates==index)
-            if hit.size:
+            adaptive=getattr(container.markerline,'_signallab_adaptive',None)
+            if adaptive is not None:
+                coordinates,values=adaptive.x,adaptive.y
+                where=int(np.searchsorted(coordinates,index))
+                hit=[where] if where<len(coordinates) and coordinates[where]==index else []
+            else:hit=np.flatnonzero(coordinates==index)
+            if len(hit):
                 label=container.get_label()
                 if not label or label.startswith('_'):label=axis.get_ylabel() or 'valor'
                 value=values[hit[0]]

@@ -204,6 +204,11 @@ class IsolatedSoapySdr(SoapySdr):
         self.input_encoding=None
         self.rx_route=None
 
+    def prepare_transmission(self):
+        from .sdr_soapy import tx_descriptor
+        if self._device is not None:raise SdrError('busy','Detené el receptor antes de preparar TX.')
+        self.descriptor=tx_descriptor(self.descriptor)
+
     def bind_acquisition(self,execution,abort):
         self.execution=replace(execution,cancel=abort)
 

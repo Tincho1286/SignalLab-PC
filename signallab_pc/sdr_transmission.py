@@ -55,6 +55,8 @@ def transmit_record(device,source,request,*,confirmed=False,maximum_seconds=.25,
     started=datetime.now(timezone.utc).isoformat()
     loopback=None
     ctx.checkpoint()
+    if physical and (prepare:=getattr(device,'prepare_transmission',None)) is not None:
+        prepare()
     device.open()
     failure=None
     try:

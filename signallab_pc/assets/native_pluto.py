@@ -9,6 +9,7 @@ import sys
 from queue import Empty, Full, Queue
 from threading import Event, Thread
 from types import SimpleNamespace
+from time import monotonic
 
 if __package__:
     from .driver_wire import DriverError
@@ -97,6 +98,7 @@ class PackedPlutoRx:
         self.pending = b''
         self.offset = 0
         self.timeout_ms = None
+        self.stream_rate = None
         self.reader = None
         self.refill_queue = None
         self.refill_stop = None
@@ -237,10 +239,16 @@ class PackedPlutoRx:
     def setSampleRate(self,direction,channel,value):
         if not self.network and value * self.stride > 60e6:
             raise DriverError('configuration','Esta tasa supera la capacidad de USB 2.0. Conectá el puerto Ethernet gigabit, elegí Red y usá su IP.')
-        self._check(self.ad9361.ad9361_set_bb_rate(self.phy,round(value)),'Ajustar la tasa del AD9361')
-        rate = int(self._read(self.rf_channels[0],b'sampling_frequency'))
-        if self.getSampleRate()!=rate:
-            self._write(self.clock_channel,b'sampling_frequency',rate)
+        # A no-op must not reset the FIR or undo a rate/decimation configured in Tezuka.
+        current = self.getSampleRate()
+        if round(value) != round(current):
+            self._check(self.ad9361.ad9361_set_bb_rate(self.phy,round(value)),'Ajustar la tasa del AD9361')
+            rate = int(self._read(self.rf_channels[0],b'sampling_frequency'))
+            if self.getSampleRate()!=rate:
+                self._write(self.clock_channel,b'sampling_frequency',rate)
+        else:
+            rate = current
+        self.stream_rate = self.getSampleRate()
         self._select_route(channel)
         # The radio and host queues absorb stalls while each refill covers about 25 ms.
         self.buffer_samples = max(BLOCK_SAMPLES,4096*ceil(rate/(40*4096)))
@@ -268,6 +276,7 @@ class PackedPlutoRx:
         result = self.iio.iio_device_set_kernel_buffers_count(self.rx,DMA_BUFFERS)
         if result not in (-errno.ENOSYS,-errno.EOPNOTSUPP):
             self._check(result,'Preparar los búferes DMA del Pluto')
+        self.stream_rate=self.getSampleRate()
         self.buffer = self.iio.iio_device_create_buffer(self.rx,self.buffer_samples,False)
         if not self.buffer:
             raise DriverError('stream','No se pudo activar el búfer RX del Pluto.')
@@ -307,8 +316,13 @@ class PackedPlutoRx:
         return SimpleNamespace(ret=available,flags=0,timeNs=None),self.pending[start:self.offset]
 
     def _pump(self, timeout_us):
+        next_rate_check = monotonic()+.5
         while not self.refill_stop.is_set():
             try:
+                if monotonic() >= next_rate_check:
+                    next_rate_check = monotonic()+.5
+                    if self.getSampleRate()!=self.stream_rate:
+                        raise DriverError('clock_changed','El Pluto cambió su reloj RX. El flujo debe abrir un segmento nuevo.')
                 item = self._refill(timeout_us)
             except Exception as error:
                 item = error
@@ -361,3 +375,252 @@ class PackedPlutoRx:
             finally:
                 self.iio.iio_context_destroy(self.context)
                 self.context=None
+
+
+class PlutoTxSwitch:
+    """Switch the physical TX port only on verified Tezuka 1R1T hardware."""
+    INPUT = b'adi,1rx-1tx-mode-use-tx-num'
+    REGISTER = 0x002
+    MASK = 0xC0
+
+    def __init__(self,iio,phy):
+        self.iio,self.phy=iio,phy
+        self.original=None
+        self.selected=None
+
+    def current(self):
+        value=ct.c_longlong();register=ct.c_uint32()
+        PackedPlutoRx._check(self.iio.iio_device_debug_attr_read_longlong(self.phy,self.INPUT,ct.byref(value)),'Consultar la salida TX')
+        PackedPlutoRx._check(self.iio.iio_device_reg_read(self.phy,self.REGISTER,ct.byref(register)),'Consultar el registro TX')
+        return value.value,register.value
+
+    def write(self,number,bits):
+        _,register=self.current()
+        PackedPlutoRx._check(self.iio.iio_device_debug_attr_write_longlong(self.phy,self.INPUT,number),'Seleccionar salida TX')
+        PackedPlutoRx._check(self.iio.iio_device_reg_write(self.phy,self.REGISTER,(register & ~self.MASK)|bits),'Aplicar salida TX')
+        if not self.matches(number,bits):raise DriverError('configuration','El Pluto no confirmó la salida física TX.')
+
+    def matches(self,number,bits):
+        actual,register=self.current()
+        return actual==number and register & self.MASK==bits
+
+    def check_mode(self):
+        mode=ct.c_longlong()
+        PackedPlutoRx._check(self.iio.iio_device_debug_attr_read_longlong(self.phy,RX_MODE,ct.byref(mode)),'Consultar el modo físico TX')
+        if mode.value!=0:raise DriverError('configuration','El Pluto ya no está configurado en 1R1T.')
+
+    def select(self,channel):
+        self.check_mode()
+        if channel not in (0,1) or self.original is not None:
+            raise DriverError('configuration','Elegí una única salida física TX.')
+        number,register=self.current();self.original=number,register & self.MASK
+        self.selected=channel
+        try:self.write(channel+1,0x40<<channel)
+        except BaseException:
+            self.restore();raise
+
+    def verify(self,channel):
+        self.check_mode()
+        if self.selected!=channel or not self.matches(channel+1,0x40<<channel):
+            raise DriverError('configuration','La salida física TX cambió después de la autorización.')
+
+    def restore(self):
+        if self.original is not None:
+            original,self.original=self.original,None
+            self.selected=None
+            self.check_mode()
+            self.write(*original)
+
+
+class PlutoIioTx:
+    """One noncyclic TX stream through the AD9361 and its IIO DAC."""
+
+    @classmethod
+    def probe(cls, uri, soapy):
+        if not re.fullmatch(r'(?:usb:[0-9.]+|ip:[A-Za-z0-9.-]+)',uri):
+            return None
+        try:
+            iio, ad9361 = _libraries()
+            if isinstance(iio, ct.CDLL):
+                _bind(iio, (('iio_buffer_first',_P,(_P,_P)),
+                            ('iio_buffer_push_partial',ct.c_ssize_t,(_P,_N))))
+        except (DriverError, AttributeError):
+            return None
+        context = iio.iio_create_context_from_uri(uri.encode('ascii'))
+        if not context:
+            return None
+        try:
+            version = (iio.iio_context_get_attr_value(context,b'fw_version') or b'').lower()
+            model = (iio.iio_context_get_attr_value(context,b'hw_model') or b'').lower().replace(b' ',b'')
+            if not version.startswith(b'tezuka') or not any(name in model for name in (b'plutosky',b'fishball')):
+                return None
+            tx = cls(iio, ad9361, context, soapy)
+            context = None
+            return tx
+        finally:
+            if context:
+                iio.iio_context_destroy(context)
+
+    def __init__(self, iio, ad9361, context, soapy):
+        self.iio, self.ad9361, self.context, self.soapy = iio, ad9361, context, soapy
+        self.timeout_ms = None
+        self.buffer = None
+        self.selected = None
+        self.armed = False
+        self.switch = None
+        self._timeout(1000)
+        self.phy = iio.iio_context_find_device(context,b'ad9361-phy')
+        self.dac = iio.iio_context_find_device(context,b'cf-ad9361-dds-core-lpc')
+        if not self.phy or not self.dac:
+            raise DriverError('configuration','Falta el DAC de transmisión IIO del Pluto.')
+        self.lo = self._channel(self.phy,b'altvoltage1',output=True)
+        self.first_dac = self._channel(self.dac,b'voltage0',output=True)
+        first = self._channel(self.phy,b'voltage0',output=True)
+        self.mode = self._read_debug(RX_MODE)
+        self.rf = [first]
+        self.lanes = [(self.first_dac,self._channel(self.dac,b'voltage1',output=True))]
+        if self.mode == 0:
+            self.switch = PlutoTxSwitch(iio,self.phy)
+            self.switch.current()
+            self.rf.append(first)
+            self.lanes.append(self.lanes[0])
+        else:
+            second = iio.iio_device_find_channel(self.phy,b'voltage1',True)
+            lanes = tuple(iio.iio_device_find_channel(self.dac,name,True) for name in (b'voltage2',b'voltage3'))
+            if second and all(lanes):
+                self.rf.append(second)
+                self.lanes.append(lanes)
+        self._read(self.lo,b'powerdown')
+
+    _channel = PackedPlutoRx._channel
+    _check = staticmethod(PackedPlutoRx._check)
+    _read = PackedPlutoRx._read
+    _write = PackedPlutoRx._write
+    _read_debug = PackedPlutoRx._read_debug
+    _timeout = PackedPlutoRx._timeout
+
+    def getNumChannels(self,direction):
+        return len(self.lanes) if direction == self.soapy.SOAPY_SDR_TX else 0
+
+    def hasHardwareTime(self):return False
+    def hasGainMode(self,*_):return False
+    def getStreamFormats(self,*_):return ['CF32']
+    def getSampleRateRange(self,*_):return [_Range(min(self.getSampleRate(),ceil(25e6/48)),61.44e6)]
+    def getFrequencyRange(self,*_):return [_Range(47.5e6,6e9)]
+    def getBandwidthRange(self,*_):return [_Range(200e3,56e6)]
+    def getGainRange(self,*_):return _Range(0,89.)
+    def listAntennas(self,direction,channel):return self._read(self.rf[channel],b'rf_port_select_available').split()
+    def getAntenna(self,direction,channel):return self._read(self.rf[channel],b'rf_port_select')
+    def getGain(self,direction,channel):return 89.+float(self._read(self.rf[channel],b'hardwaregain').split()[0])
+    def getFrequency(self,*_):return float(self._read(self.lo,b'frequency'))
+    def getBandwidth(self,direction,channel):return float(self._read(self.rf[channel],b'rf_bandwidth'))
+    def getSampleRate(self,*_):return float(self._read(self.first_dac,b'sampling_frequency'))
+    def setAntenna(self,direction,channel,value):self._write(self.rf[channel],b'rf_port_select',value)
+    def setGain(self,direction,channel,value):self._write(self.rf[channel],b'hardwaregain',value-89.)
+    def setFrequency(self,direction,channel,value):self._write(self.lo,b'frequency',round(value))
+    def setBandwidth(self,direction,channel,value):self._write(self.rf[channel],b'rf_bandwidth',round(value))
+
+    def setSampleRate(self,direction,channel,value):
+        if self.getSampleRate() != value:
+            self._check(self.ad9361.ad9361_set_bb_rate(self.phy,round(value)),'Ajustar Fs de TX')
+            if self.getSampleRate() != value:
+                self._write(self.first_dac,b'sampling_frequency',round(value))
+
+    def _power(self, enabled):
+        expected = '0' if enabled else '1'
+        self._write(self.lo,b'powerdown',expected)
+        if self._read(self.lo,b'powerdown') != expected:
+            raise DriverError('configuration','El Pluto no confirmó el estado de su oscilador TX.')
+
+    def prepare_burst(self, channel, buffer_samples):
+        if self.armed or not 0<=channel<len(self.lanes) or self._read_debug(RX_MODE)!=self.mode:
+            raise DriverError('configuration','Volvé a verificar y autorizar una salida TX del Pluto.')
+        self._power(False)
+        self.buffer_samples = min(8192,buffer_samples)
+        self.armed = True
+        self.selected = channel
+        try:
+            if self.switch is not None:
+                self.switch.select(channel)
+        except BaseException as error:
+            try:
+                self.deactivateStream(None)
+            except Exception as cleanup:
+                error.add_note(str(cleanup))
+            raise
+
+    def setupStream(self,direction,fmt,channels):
+        if not self.armed or direction!=self.soapy.SOAPY_SDR_TX or fmt!='CF32' or list(channels)!=[self.selected]:
+            raise DriverError('configuration','El Pluto requiere la salida I/Q autorizada para TX.')
+        if self._read_debug(RX_MODE)!=self.mode:
+            raise DriverError('configuration','El Pluto cambió de modo. Volvé a elegir y autorizar el canal TX.')
+        return 'pluto_tx'
+
+    def getStreamMTU(self,stream):return self.buffer_samples
+
+    def activateStream(self,stream):
+        if self._read_debug(RX_MODE)!=self.mode:
+            raise DriverError('configuration','Cambió el modo del Pluto antes de activar TX.')
+        if self.switch is not None:
+            self.switch.verify(self.selected)
+        for index in range(self.iio.iio_device_get_channels_count(self.dac)):
+            self.iio.iio_channel_disable(self.iio.iio_device_get_channel(self.dac,index))
+        for lane in self.lanes[self.selected]:
+            self.iio.iio_channel_enable(lane)
+        if self.iio.iio_device_get_sample_size(self.dac)!=4:
+            raise DriverError('configuration','El DAC del Pluto no confirmó un canal intercalado de 16 bits I/Q.')
+        self.buffer = self.iio.iio_device_create_buffer(self.dac,self.buffer_samples,False)
+        if not self.buffer:
+            raise DriverError('stream','No se pudo abrir el búfer TX no cíclico.')
+        start = self.iio.iio_buffer_start(self.buffer)
+        first = tuple(self.iio.iio_buffer_first(self.buffer,lane) for lane in self.lanes[self.selected])
+        if not start or first != (start,start+2) or self.iio.iio_buffer_step(self.buffer)!=4:
+            raise DriverError('response','El búfer TX no coincide con el orden I/Q del canal seleccionado.')
+        self._power(True)
+        return 0
+
+    def writeStream(self,stream,buffers,count,*,flags,timeoutUs):
+        import numpy as np
+
+        if not self.buffer or not 1<=count<=self.buffer_samples:
+            raise DriverError('stream','No hay un búfer TX válido para las muestras autorizadas.')
+        samples = buffers[0][:count]
+        packed = np.empty((count,2),dtype='<i2')
+        packed[:,0] = np.trunc(samples.real * np.float32(32767.998))
+        packed[:,1] = np.trunc(samples.imag * np.float32(32767.998))
+        ct.memmove(self.iio.iio_buffer_start(self.buffer),packed.ctypes.data,packed.nbytes)
+        self._timeout(max(1,ceil(timeoutUs/1000)))
+        written = self._check(self.iio.iio_buffer_push_partial(self.buffer,count),'Enviar el bloque TX de I/Q')
+        if written != packed.nbytes:
+            raise DriverError('response','El Pluto no confirmó el bloque TX completo.')
+        return SimpleNamespace(ret=count)
+
+    def deactivateStream(self,stream):
+        if not self.armed:
+            return 0
+        try:
+            self._timeout(900)
+            self._power(False)
+        finally:
+            if self.buffer:
+                self.iio.iio_buffer_destroy(self.buffer)
+                self.buffer = None
+            if self.selected is not None:
+                for lane in self.lanes[self.selected]:
+                    self.iio.iio_channel_disable(lane)
+        if self.switch is not None:
+            self.switch.restore()
+        self.selected = None
+        self.armed = False
+        return 0
+
+    def closeStream(self,stream):
+        self.deactivateStream(stream)
+
+    def close(self):
+        if self.context:
+            try:
+                self.deactivateStream(None)
+            finally:
+                self.iio.iio_context_destroy(self.context)
+                self.context = None

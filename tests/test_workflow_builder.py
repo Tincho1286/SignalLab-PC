@@ -129,6 +129,42 @@ class WorkflowBuilderTests(unittest.TestCase):
         self.assertEqual(opened.call_args.args[1].input,'sdr')
         self.assertFalse(self.project.headers())
 
+    def test_connector_hover_and_rx_fields_live_in_the_input_block(self):
+        from PySide6.QtCore import Qt
+        from PySide6.QtWidgets import QLineEdit
+        from signallab_pc.workflow_live_source import RxBlockEditor
+        self.editor=WorkflowBuilder(self.host)
+        self.editor.open_live_example()
+        self.editor.tabs.setCurrentWidget(self.editor.stage_page)
+        self.editor.select_canvas_block('sdr')
+        port=self.editor.canvas.nodes['sdr'].output
+        self.assertEqual(port.cursor().shape(),Qt.CursorShape.CrossCursor)
+        settings=self.editor.stage_detail.widget().findChild(RxBlockEditor)
+        self.assertIsNotNone(settings)
+        settings.widgets['rate'].setText('96000')
+        self.editor.insert_operation('dft')
+        name=self.editor.selection_name()
+        self.editor.connect_blocks('mezcla',name,0)
+        self.editor.select_canvas_block('sdr')
+        self.assertEqual(self.editor.live_settings['rate'],'96000')
+        with patch('signallab_pc.workflow_desktop.open_live_workflow') as opened:
+            self.editor.run_live()
+        self.assertEqual(opened.call_args.args[1].analysis.operation,'dft')
+        self.assertEqual(opened.call_args.args[1].output,name)
+
+    def test_clocked_result_enters_the_same_diagram_as_a_playback_source(self):
+        self.inputs()
+        self.editor=WorkflowBuilder(self.host)
+        self.editor.add_project_record(self.record,replay=True)
+        self.assertEqual(self.editor.live_source,('entrada_1','record'))
+        self.assertEqual(self.editor.draft.bindings['entrada_1'],self.record)
+        self.editor.insert_operation('exp_convert')
+        stage=self.editor.selection_name()
+        self.editor.connect_blocks('entrada_1',stage,0)
+        with patch('signallab_pc.workflow_desktop.open_live_workflow') as opened:
+            self.editor.run_live()
+        self.assertEqual(opened.call_args.args[1].output,stage)
+
     def test_canvas_ports_reorder_dependencies_and_reject_a_cycle_atomically(self):
         from PySide6.QtCore import QPointF
 
@@ -264,7 +300,7 @@ class WorkflowBuilderTests(unittest.TestCase):
         from signallab_pc.workflow_desktop import open_workflow_builder
 
         self.inputs()
-        window = WorkbenchWindow()
+        window = WorkbenchWindow(recovery_directory=self.enterContext(TemporaryDirectory()))
         window.project = self.project
         self.addCleanup(window.deleteLater)
         open_workflow_builder(window)
@@ -308,7 +344,7 @@ class WorkflowBuilderTests(unittest.TestCase):
         from signallab_pc.workbench import WorkbenchWindow
         from signallab_pc.workflow_desktop import open_workflow_builder
 
-        window = WorkbenchWindow()
+        window = WorkbenchWindow(recovery_directory=self.enterContext(TemporaryDirectory()))
         self.addCleanup(window.deleteLater)
         examples = Path(__file__).resolve().parents[1] / 'docs/engineering/phase_09/examples'
 
@@ -400,7 +436,7 @@ class WorkflowBuilderTests(unittest.TestCase):
 
         self.inputs()
         before = self.project.document()
-        window = WorkbenchWindow()
+        window = WorkbenchWindow(recovery_directory=self.enterContext(TemporaryDirectory()))
         window.project = self.project
         self.addCleanup(window.deleteLater)
         open_workflow_builder(window)

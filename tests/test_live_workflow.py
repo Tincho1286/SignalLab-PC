@@ -48,6 +48,147 @@ class LiveWorkflowTests(unittest.TestCase):
         self.document['steps'][-1]['parameters']['flush'] = True
         with self.assertRaisesRegex(ValueError,'vaciado'):
             self.plan()
-        self.document['steps'][-1].update(operation='dft',parameters={})
+        self.document['steps'][-1].update(operation='bootstrap_uncertainty',parameters={'seed':1,'block_length':2})
         with self.assertRaisesRegex(ValueError,'registro completo'):
             self.plan()
+
+    def test_live_fft_uses_frame_parameters_preserves_origin_and_exact_unscaled_bins(self):
+        from signallab_pc.execution import ExecutionContext
+        from signallab_pc.sdr_acquisition import DisplayMailbox, DisplayOptions, _LiveAnalyzer
+        from signallab_pc.experimental_stream_analysis import StreamingSpectrumPlan
+        context=ExperimentalContext(ExperimentalClock(768),center_hz=433e6)
+        samples=np.exp(2j*np.pi*np.arange(25)/5)*.35
+        for centered in (False,True):
+            for reference in ('record_offset','sample_indices'):
+                doc=dict(schema=1,title='FFT en vivo',inputs=['sdr'],outputs=['fft'],steps=[dict(id='fft',operation='dft',inputs=['sdr'],parameters={'length':5,'centered':centered,'phase_reference':reference})])
+                plan=compile_live_workflow(self.project,WorkflowDefinition(doc),{},'sdr','fft')
+                self.assertEqual(plan.analysis.spectrum.nfft,5)
+                box=DisplayMailbox();analyzer=_LiveAnalyzer(DisplayOptions(StreamingSpectrumPlan(32,0,32),processor=plan),box,ExecutionContext())
+                for begin,end in ((0,2),(2,11),(11,25)):
+                    analyzer.analyze(SampleBlock(samples[begin:end],-7+begin,context))
+                analyzer.publish(final=True);frame=box.take().dft_frame
+                self.assertEqual(frame.first_index,13)
+                k=frame.bins;n=np.arange(13,18) if reference=='sample_indices' else np.arange(5)
+                expected=np.exp(-2j*np.pi*k[:,None]*n[None,:]/5)@samples[-5:]
+                np.testing.assert_allclose(frame.coefficients,expected,atol=2e-14)
+                self.assertFalse(frame.coefficients.flags.writeable)
+
+    def test_live_welch_honors_window_mean_removal_and_clock(self):
+        from scipy.signal import periodogram
+        from signallab_pc.execution import ExecutionContext
+        from signallab_pc.sdr_acquisition import DisplayMailbox,DisplayOptions,_LiveAnalyzer
+        from signallab_pc.experimental_stream_analysis import StreamingSpectrumPlan
+        doc=dict(schema=1,title='PSD en vivo',inputs=['sdr'],outputs=['psd'],steps=[dict(id='psd',operation='psd',inputs=['sdr'],parameters={'method':'periodogram','segment':16,'window':'boxcar','remove_mean':True,'rate':256})])
+        plan=compile_live_workflow(self.project,WorkflowDefinition(doc),{},'sdr','psd')
+        context=ExperimentalContext(ExperimentalClock(256))
+        x=3+np.exp(2j*np.pi*np.arange(32)/8)
+        mailbox=DisplayMailbox();analyzer=_LiveAnalyzer(DisplayOptions(StreamingSpectrumPlan(32,0,32),processor=plan),mailbox,ExecutionContext())
+        analyzer.analyze(SampleBlock(x,0,context));analyzer.publish(final=True)
+        f,y=periodogram(x[-16:],fs=256,detrend='constant',return_onesided=False)
+        frame=mailbox.take();np.testing.assert_allclose(frame.mean_psd,np.fft.fftshift(y),atol=1e-15)
+        self.assertEqual(frame.measurements['average_windows'],1)
+        with self.assertRaisesRegex(ValueError,'Fs'):
+            analyzer.analyze(SampleBlock(x,0,ExperimentalContext(ExperimentalClock(512),index_basis='observed'),'restart',None))
+
+    def test_inline_analog_prototype_discretization_uses_the_live_clock(self):
+        from scipy.signal import bilinear
+        doc=dict(schema=1,title='RC bilineal',inputs=['sdr'],outputs=['filtro'],steps=[
+            dict(id='rc',operation='design_rc',inputs=[],parameters={'kind':'lowpass','resistance_ohm':1000,'capacitance_f':1e-6}),
+            dict(id='bilinear',operation='discretize_bilinear',inputs=['rc'],parameters={'period_s':.001}),
+            dict(id='filtro',operation='exp_filter',inputs=['sdr','bilinear'],parameters={})])
+        plan=compile_live_workflow(self.project,WorkflowDefinition(doc),{},'sdr','filtro')
+        samples=np.arange(12,dtype=float)+1j;ctx=ExperimentalContext(ExperimentalClock(1000))
+        output,_=plan.process(SampleBlock(samples,0,ctx));b,a=bilinear([1],[.001,1],fs=1000)
+        np.testing.assert_allclose(output.values,lfilter(b,a,samples),atol=1e-13)
+
+    def test_frame_round_trip_and_interval_stream_across_unequal_blocks(self):
+        doc=dict(schema=1,title='Ida y vuelta',inputs=['sdr'],outputs=['intervalo'],steps=[
+            dict(id='dft',operation='dft',inputs=['sdr'],parameters={'length':5}),
+            dict(id='idft',operation='idft',inputs=['dft'],parameters={}),
+            dict(id='intervalo',operation='exp_interval',inputs=['idft'],parameters={'first_sample':3,'stop_sample':18})])
+        plan=compile_live_workflow(self.project,WorkflowDefinition(doc),{},'sdr','intervalo')
+        x=np.arange(23)+1j*np.arange(23)[::-1];context=ExperimentalContext(ExperimentalClock(256.))
+        state=None;outputs=[]
+        for start,end in ((0,2),(2,6),(6,13),(13,23)):
+            result,state=plan.process(SampleBlock(x[start:end],-3+start,context),state)
+            if result is not None:outputs.append(result)
+        self.assertEqual(outputs[0].first_index,0)
+        np.testing.assert_allclose(np.concatenate([block.values for block in outputs]),x[3:18],atol=1e-13)
+
+    def test_live_state_model_is_prepared_privately_and_matches_reference(self):
+        doc=dict(schema=1,title='Modelo de estados',inputs=['sdr','h'],outputs=['y'],steps=[
+            dict(id='modelo',operation='state_from_transfer',inputs=['h'],parameters={'period_s':.001}),
+            dict(id='simular',operation='state_simulate',inputs=['modelo','sdr'],parameters={'schema':1,'operation':'simulate','initial':[],'interpolation':'hold','separate':False}),
+            dict(id='y',operation='state_trajectory',inputs=['simular'],parameters={'component':0,'family':'outputs','channel':1})])
+        original=self.project.headers()
+        plan=compile_live_workflow(self.project,WorkflowDefinition(doc),{'h':self.system},'sdr','y')
+        self.assertEqual(self.project.headers(),original)
+        x=np.arange(13)+2j;context=ExperimentalContext(ExperimentalClock(1000.))
+        a,state=plan.process(SampleBlock(x[:3],0,context));b,_=plan.process(SampleBlock(x[3:],3,context),state)
+        np.testing.assert_allclose(np.r_[a.values,b.values],lfilter([.25,.5],[1,-.3],x),atol=1e-13)
+
+    def test_live_window_normalization_is_partition_independent(self):
+        doc=dict(schema=1,title='Normalizar',inputs=['sdr'],outputs=['norma'],steps=[
+            dict(id='norma',operation='exp_normalize',inputs=['sdr'],parameters={'mode':'power','target':2.})])
+        plan=compile_live_workflow(self.project,WorkflowDefinition(doc),{},'sdr','norma')
+        x=np.r_[np.ones(4096),2*np.ones(4096)].astype(complex);context=ExperimentalContext(ExperimentalClock(1000.))
+        a,state=plan.process(SampleBlock(x[:3012],0,context))
+        self.assertIsNone(a)
+        result,_=plan.process(SampleBlock(x[3012:],3012,context),state)
+        self.assertEqual(result.context.amplitude_units,'1')
+        np.testing.assert_allclose(result.values,np.sqrt(2.))
+
+    def test_fixed_point_live_output_uses_the_same_casts_across_blocks(self):
+        from signallab_pc.fixed_filter import FixedFilterRequest,execute_filter
+        from signallab_pc.model import Signal
+        from signallab_pc.workflow_fields import FIELDS,initial
+        options=initial(FIELDS['fixed_realize'])
+        doc=dict(schema=1,title='IQ en vivo',inputs=['sdr','h'],outputs=['punto_fijo'],steps=[
+            dict(id='realizacion',operation='fixed_realize',inputs=['sdr','h'],parameters=options),
+            dict(id='punto_fijo',operation='fixed_signal',inputs=['realizacion'],parameters={'role':'output'})])
+        plan=compile_live_workflow(self.project,WorkflowDefinition(doc),{'h':self.system},'sdr','punto_fijo')
+        values=.3*np.sin(np.arange(19))+.63j*np.cos(np.arange(19))
+        context=ExperimentalContext(ExperimentalClock(8000.))
+        a,state=plan.process(SampleBlock(values[:4],0,context))
+        b,_=plan.process(SampleBlock(values[4:],4,context),state)
+        request=FixedFilterRequest.from_document(options)
+        expected=[execute_filter(self.project.get(self.system),Signal(component,0),request).output.values.real
+                  for component in (values.real,values.imag)]
+        np.testing.assert_array_equal(np.r_[a.values,b.values],expected[0]+1j*expected[1])
+
+    def test_wavelet_and_stft_reconstruction_keep_the_original_samples_per_window(self):
+        values=np.exp(.23j*np.arange(4096))
+        context=ExperimentalContext(ExperimentalClock(8000.))
+        for operation,params in (('exp_wavelet',{'wavelet':'db2','level':2}),
+                                 ('exp_stft',{'mode':'reconstruct','window_length':64,'overlap':32})):
+            with self.subTest(operation=operation):
+                doc=dict(schema=1,title='Reconstrucción',inputs=['sdr'],outputs=['out'],steps=[
+                    dict(id='out',operation=operation,inputs=['sdr'],parameters=params)])
+                plan=compile_live_workflow(self.project,WorkflowDefinition(doc),{},'sdr','out')
+                result,state=plan.process(SampleBlock(values[:2049],0,context))
+                self.assertIsNone(result)
+                result,_=plan.process(SampleBlock(values[2049:],2049,context),state)
+                np.testing.assert_allclose(result.values,values,atol=1e-12)
+
+    def test_live_compare_joins_raw_and_filtered_branches_from_the_same_generator(self):
+        from signallab_pc.experimental_generation import generate_blocks
+        doc=dict(schema=1,title='Comparar filtrado',inputs=['h'],outputs=['delta'],steps=[
+            dict(id='tono',operation='exp_generate',inputs=[],parameters={'kind':'tone','sample_rate_hz':1024,'samples':30,'frequency_hz':128,'first_index':-8}),
+            dict(id='filtro',operation='exp_filter',inputs=['tono','h'],parameters={}),
+            dict(id='delta',operation='compare',inputs=['tono','filtro'],parameters={'alignment':'physical'})])
+        plan=compile_live_workflow(self.project,WorkflowDefinition(doc),{'h':self.system},'tono','delta')
+        self.assertEqual(plan.generator.samples,30)
+        originals=[];differences=[];state=None
+        for block in generate_blocks(plan.generator,7):
+            difference,state=plan.process(block,state)
+            originals.append(block.values);differences.append(difference.values)
+            self.assertEqual(difference.first_index,block.first_index)
+        x=np.concatenate(originals)
+        np.testing.assert_allclose(np.concatenate(differences),x-lfilter([.25,.5],[1,-.3],x),atol=1e-14)
+
+    def test_live_compare_rejects_branches_with_different_effective_rates(self):
+        doc=dict(schema=1,title='Relojes distintos',inputs=['sdr'],outputs=['delta'],steps=[
+            dict(id='lento',operation='exp_convert',inputs=['sdr'],parameters={'down':2}),
+            dict(id='delta',operation='compare',inputs=['sdr','lento'],parameters={})])
+        with self.assertRaisesRegex(ValueError,'misma Fs'):
+            compile_live_workflow(self.project,WorkflowDefinition(doc),{},'sdr','delta')

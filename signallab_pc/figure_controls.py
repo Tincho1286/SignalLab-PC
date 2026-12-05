@@ -40,6 +40,7 @@ def style_navigation(toolbar):
     view = QToolButton()
     view.setObjectName('figureViewMenu')
     view.setText('Vista')
+    view.setMinimumWidth(view.fontMetrics().horizontalAdvance('Vista')+42)
     view.setAccessibleName('Opciones de vista de la figura')
     view.setToolTip('Historial del zoom y ajustes de los paneles')
     view.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)

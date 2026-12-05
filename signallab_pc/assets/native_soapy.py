@@ -166,6 +166,7 @@ class NativeSoapy:
         self.direction=None
         self.tx=None
         self._pluto_iio=None
+        self._pluto_tx=None
         self.requested_rx_format = None
         self.rx_encoding = None
         self.rx_scale = None
@@ -204,9 +205,12 @@ class NativeSoapy:
             packed = address.get('tezuka_format')=='CS8'
             second = address.pop('signallab_second_rx',None)
             prefer_iio = address.pop('signallab_pluto_iio',None)=='1'
+            tx_route=address.pop('signallab_pluto_tx',None)
             pluto = address.get('driver') in ('plutosdr','tezuka') and address.get('uri','').startswith(('usb:','ip:'))
             if second is not None and (second!='1' or not pluto):
                 raise ValueError('RX2 por libiio requiere un Pluto identificado mediante USB o IP.')
+            if tx_route is not None and (tx_route!='1' or not pluto or second or packed or prefer_iio or self.requested_rx_format is not None):
+                raise ValueError('La selección de salida TX requiere Pluto USB/IP y un perfil TX independiente.')
             regular = self.requested_rx_format in (None,'CF32','CS16')
             if pluto and (second or packed or self.requested_rx_format=='CS8' or prefer_iio and regular):
                 if __package__:
@@ -222,6 +226,12 @@ class NativeSoapy:
                 except DriverError as error:
                     if second or packed or error.code not in ('unsupported_firmware','missing_driver','connection'):
                         raise
+            if tx_route:
+                if __package__:
+                    from .native_pluto import PlutoIioTx
+                else:
+                    from native_pluto import PlutoIioTx
+                self.device=self._pluto_tx=PlutoIioTx.probe(address['uri'],self.api)
             if self.device is None:
                 rtl = address.get('driver','').casefold() == 'rtlsdr'
                 if rtl:
@@ -262,6 +272,7 @@ class NativeSoapy:
         if operation=='soapy_tx_disarm' and not args:
             try:
                 if self.direction=='tx':self._close_stream()
+                if self._pluto_tx is not None:self._pluto_tx.deactivateStream(None)
             finally:
                 self.tx=None
             return None,b''
@@ -298,6 +309,7 @@ class NativeSoapy:
         if (getattr(self.api,'SOAPY_SDR_END_BURST',None) is None
                 or channel>=self.device.getNumChannels(self.api.SOAPY_SDR_TX)):
             raise DriverError('configuration','El controlador no anuncia el canal TX solicitado.')
+        if self._pluto_tx is not None:self._pluto_tx.prepare_burst(channel,buffer)
         self.tx={'configuration':dict(configuration),'samples':count,'sent':0,'maximum':maximum,
                  'setup_used':False,'started':None,'ended':False}
 
@@ -525,3 +537,6 @@ class NativeSoapy:
             if self._pluto_iio is not None:
                 adapter,self._pluto_iio=self._pluto_iio,None
                 adapter.close()
+            if self._pluto_tx is not None:
+                route,self._pluto_tx=self._pluto_tx,None
+                route.close()

@@ -811,9 +811,9 @@ class PlotProbe:
                             layers[self.related_poles[axis][slot]]=(tuple(others.real),tuple(others.imag),None)
         previous=self._active_artists
         if blit and layers==previous:return
-        for artist in previous.keys()-layers.keys():
+        changed=list(previous.keys()-layers.keys())
+        for artist in changed:
             artist.set_visible(False)
-        changed=[]
         for artist,state in layers.items():
             if previous.get(artist)!=state:
                 x,y,size=state
@@ -850,14 +850,26 @@ class PlotProbe:
             px1,py1=min(width,ceil(min(ax1,x1+pad))),min(height,ceil(min(ay1,y1+pad)))
             if px1>px0 and py1>py0:visible[artist]=(px0,py0,px1,py1)
         regions=QRegion()
+        redraw=set(visible)
         if repaint:
+            # Restore only pixels touched by changed overlays. Add intersecting
+            # stationary overlays transitively so alpha and crossings remain exact.
+            dirty={rect for artist in stale for rect in (previous.get(artist),visible.get(artist)) if rect is not None}
+            redraw=set(stale)&visible.keys()
+            pending=set(visible)-redraw
+            def intersects(a,b):return a[0]<b[2] and b[0]<a[2] and a[1]<b[3] and b[1]<a[3]
+            while pending and dirty:
+                touched={artist for artist in pending if any(intersects(visible[artist],rect) for rect in dirty)}
+                if not touched:break
+                pending-=touched;redraw|=touched;dirty.update(visible[artist] for artist in touched)
             dpr=self.canvas.device_pixel_ratio
-            for x0,y0,x1,y1 in set(previous.values())|set(visible.values()):
+            for x0,y0,x1,y1 in dirty:
                 top,bottom=height-y1,height-y0
                 frame[top:bottom,x0:x1]=self.background[top:bottom,x0:x1]
                 left,logical_top=floor(x0/dpr),floor(top/dpr)
                 regions|=QRegion(QRect(left,logical_top,ceil(x1/dpr)-left,ceil(bottom/dpr)-logical_top))
-        for artist in visible:artist.axes.draw_artist(artist)
+        for artist in visible:
+            if artist in redraw:artist.axes.draw_artist(artist)
         self._overlay_bounds=visible
         if not regions.isEmpty():self.canvas.update(regions)
 

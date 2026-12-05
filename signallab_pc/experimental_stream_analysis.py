@@ -30,6 +30,7 @@ class StreamingSpectrumPlan:
     nfft: int
     window: str = 'hann'
     beta: float = 5.
+    remove_mean: bool = False
     weights: np.ndarray = field(init=False, repr=False, compare=False)
     gain: float = field(init=False)
     energy: float = field(init=False)
@@ -38,6 +39,8 @@ class StreamingSpectrumPlan:
         if any(type(value) is not int for value in (self.length, self.overlap, self.nfft)) or not (
                 2 <= self.length <= self.nfft <= MAX_FFT_SIZE and 0 <= self.overlap < self.length):
             raise ValueError('Se requiere 2≤L≤NFFT≤65536 y 0≤solapamiento<L.')
+        if type(self.remove_mean) is not bool:
+            raise ValueError('La remoción de media debe ser booleana.')
         beta = _finite(self.beta, 'Beta')
         if self.window not in WINDOWS or not 0 <= beta <= 30:
             raise ValueError('Elegí una ventana admitida con beta entre 0 y 30.')
@@ -124,6 +127,8 @@ def _compute_frames(state, values, frames, first_index, ctx, zero_padding=0):
         ctx.checkpoint()
         end = min(first+group,frames)
         chunk = windows[first:end]
+        if plan.remove_mean:
+            chunk = chunk - np.mean(chunk,axis=1,keepdims=True)
         # Keep exactly the same binary-amplitude convention as the scalar
         # transform: ordinary rows need no scaling, extreme rows are handled
         # by the original overflow/underflow-safe path.
@@ -141,7 +146,7 @@ def _compute_frames(state, values, frames, first_index, ctx, zero_padding=0):
         for offset in np.flatnonzero(~ordinary):
             row = first+offset
             ctx.checkpoint()
-            transformed, exponent = window_transform(windows[row],plan.weights,plan.nfft)
+            transformed, exponent = window_transform(chunk[offset],plan.weights,plan.nfft)
             coefficients[row] = restore_scale(transformed/plan.gain,exponent)
             logarithm = 2*(logarithmic_magnitude(transformed)+exponent*math.log(2))-density_offset
             with np.errstate(over='ignore',under='ignore'):

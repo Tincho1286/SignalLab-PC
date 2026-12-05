@@ -39,3 +39,7 @@ class SystemResultActions(ResultActionBar):
         items=[item for item in system_destinations(self.system,[item for group in MENUS.values() for item in group]) if item[1:3] not in self.reuse_excluded]
         self.menu_refs, _ = populate_destinations(
             self.reuse_menu, items, lambda route: self.owner.send_system(self.system, self.key, route))
+
+        if self.key is not None:
+            from .workflow_desktop import send_record_to_workflow
+            self.reuse_menu.addAction('Añadir a Flujos…',lambda:send_record_to_workflow(self.owner,self.key))

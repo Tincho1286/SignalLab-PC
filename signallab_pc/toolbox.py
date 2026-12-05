@@ -75,6 +75,10 @@ def populate_signal_menu(menu,window,value,key):
     groups, _ = populate_destinations(menu, candidates, lambda target: window.send_signal(value,key,target),
                                       preferred=preferred)
     if key is not None and hasattr(window,'focus_result'):
+        from .workflow_desktop import send_record_to_workflow
+        menu.addAction('Añadir a Flujos…',lambda:send_record_to_workflow(window,key))
+        if value.domain=='discrete' and value.data_kind=='temporal' and value.metadata.get('sample_rate_hz'):
+            menu.addAction('Reproducir en Flujos…',lambda:send_record_to_workflow(window,key,replay=True))
         menu.addAction('Ver en Resultados',lambda:window.focus_result(key))
     return groups
 
@@ -1663,6 +1667,11 @@ class ToolboxWindow(SignalLabWindow):
                     except Exception as exc:QMessageBox.warning(self,'No se pudo cargar la expresión',str(exc))
                 self.reuse_actions.append(self.reuse_menu.addAction(label,send_expression_action))
             return
+        if isinstance(value,(Signal,Transfer,StateModel)):
+            from .workflow_desktop import send_record_to_workflow
+            self.reuse_actions.append(self.reuse_menu.addAction('Añadir a Flujos…',lambda:send_record_to_workflow(self,key)))
+            if isinstance(value,Signal) and value.domain=='discrete' and value.data_kind=='temporal' and value.metadata.get('sample_rate_hz'):
+                self.reuse_actions.append(self.reuse_menu.addAction('Reproducir en Flujos…',lambda:send_record_to_workflow(self,key,replay=True)))
         from .cas_transfer import can_send,send_to_cas
         if can_send(value):
             self.reuse_actions.append(self.reuse_menu.addAction('Calculadora CAS',lambda checked=False:send_to_cas(self,key)))

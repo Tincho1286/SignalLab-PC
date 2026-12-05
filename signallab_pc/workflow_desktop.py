@@ -185,7 +185,7 @@ def open_workflow_builder(window, key=None):
             previous.show()
             previous.raise_()
             previous.activateWindow()
-            return
+            return previous
         if not previous.confirm_replace():
             return
         previous.discard()
@@ -197,9 +197,16 @@ def open_workflow_builder(window, key=None):
     editor = WorkflowBuilder(window, definition, bindings)
     window._workflow_builder = editor
     editor.show()
+    return editor
 
 
-def open_live_workflow(builder, plan):
+def send_record_to_workflow(window,key,*,replay=False):
+    editor=open_workflow_builder(window)
+    if editor is not None:
+        editor.add_project_record(key,replay=replay)
+
+
+def open_live_workflow(builder, plan, *, record=None):
     from PySide6.QtCore import QTimer
     from .sdr_panel import SdrPanel
 
@@ -223,22 +230,25 @@ def open_live_workflow(builder, plan):
     dialog.setWindowTitle('Flujo SDR en vivo')
     dialog.closing = False
     layout = QVBoxLayout(dialog)
-    from .experimental_dsp import ConversionPlan
-    stages = ' → '.join([f'SDR ({plan.input})',
-                        *(f'{label} · {"Conversión de frecuencia y tasa" if isinstance(processor,ConversionPlan) else "Filtro causal"}'
-                          for label,_,processor in plan.stages),
+    step_names={row['id']:CATALOG[row['operation']].name for row in builder.draft.steps}
+    stages = ' → '.join([f'Entrada ({plan.input})',
+                        *(f'{name} · {step_names.get(name,name)}' for name,_,_ in plan.stages),
                         f'Monitor ({plan.output})'])
     label = QLabel(stages)
     label.setTextFormat(Qt.TextFormat.PlainText)
     label.setWordWrap(True)
     layout.addWidget(label)
-    dialog.panel = SdrPanel(builder.window,live_workflow=plan)
-    source,kind = builder.live_source
+    source,kind = builder.live_source if record is None else (plan.input,'record')
+    if kind=='record' and record is None:record=builder.project.get(builder.draft.bindings[source])
+    if kind=='generator':record=plan.generator
+    dialog.panel = SdrPanel(builder.window,live_workflow=plan,live_record=record)
     if source == plan.input:
-        dialog.panel.source_mode.setCurrentIndex(dialog.panel.source_mode.findData(kind))
-        dialog.panel.source_mode.setEnabled(False)
-        if kind=='hardware':
-            QTimer.singleShot(0,dialog.panel,dialog.panel.detect_devices)
+        from .workflow_live_source import apply_rx_settings
+        apply_rx_settings(dialog.panel,kind,builder.live_settings)
+        if plan.analysis is not None:
+            if plan.analysis.operation=='dft':dialog.panel.sdr_view.enable_dft_views()
+            dialog.panel.sdr_view.mode.setCurrentIndex(dialog.panel.sdr_view.mode.findData(plan.analysis.view))
+        QTimer.singleShot(0,dialog.panel,dialog.panel.calculate)
     layout.addWidget(dialog.panel,1)
     from PySide6.QtWidgets import QPushButton
     back = QPushButton('Volver al flujo')

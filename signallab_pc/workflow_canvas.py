@@ -45,7 +45,19 @@ class Port(QGraphicsEllipseItem):
         self.setZValue(2)
         self.setPen(QPen(QColor(color),1.7))
         self.setBrush(QBrush(QColor(color if index is None else COLORS['panel'])))
-        self.setToolTip(label)
+        self.setToolTip(label + (' · Arrastrá para conectar' if index is None else ' · Soltá un cable aquí'))
+        self.setAcceptHoverEvents(True)
+        self.setCursor(Qt.CursorShape.CrossCursor if index is None else Qt.CursorShape.PointingHandCursor)
+        self._normal_pen = QPen(self.pen())
+
+    def hoverEnterEvent(self,event):
+        pen=QPen(self._normal_pen);pen.setWidthF(3.)
+        self.setPen(pen)
+        super().hoverEnterEvent(event)
+
+    def hoverLeaveEvent(self,event):
+        self.setPen(self._normal_pen)
+        super().hoverLeaveEvent(event)
 
 
 class Block(QGraphicsRectItem):
@@ -121,6 +133,8 @@ class WorkflowCanvas(DiagramView):
         self.setAccessibleName('Diagrama del flujo')
         self.setToolTip('Arrastrá de una salida a una entrada. Ctrl+rueda acerca o aleja. Clic derecho en un cable para quitarlo.')
         self.setAcceptDrops(True)
+        self.setMouseTracking(True)
+        self.viewport().setMouseTracking(True)
         self.setDragMode(QGraphicsView.DragMode.ScrollHandDrag)
         self.setTransformationAnchor(QGraphicsView.ViewportAnchor.AnchorUnderMouse)
         self.setRenderHint(QPainter.RenderHint.Antialiasing)
@@ -165,6 +179,7 @@ class WorkflowCanvas(DiagramView):
         self._draft = draft
         self._building = True
         self._drag_port = self._rubber_wire = None
+        self.viewport().unsetCursor()
         self.nodes.clear()
         self.edges.clear()
         self.scene().clear()
@@ -243,6 +258,7 @@ class WorkflowCanvas(DiagramView):
         target = self.itemAt(event.position().toPoint())
         if event.button() == Qt.MouseButton.LeftButton and isinstance(target,Port) and target.index is None:
             self._drag_port = target
+            self.viewport().setCursor(Qt.CursorShape.CrossCursor)
             self._rubber_wire = self.scene().addPath(QPainterPath(),QPen(QColor(COLORS['green']),2,Qt.PenStyle.DashLine))
             self._rubber_wire.setZValue(-1)
             event.accept()
@@ -263,6 +279,7 @@ class WorkflowCanvas(DiagramView):
         origin = self._drag_port.node.key
         self.scene().removeItem(self._rubber_wire)
         self._drag_port = self._rubber_wire = None
+        self.viewport().unsetCursor()
         port = self.itemAt(event.position().toPoint())
         if isinstance(port,Port) and port.index is not None:
             self.connectPorts.emit(origin,port.node.key,port.index)

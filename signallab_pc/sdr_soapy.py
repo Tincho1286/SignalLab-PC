@@ -116,6 +116,17 @@ def pluto_packed_rx(descriptor):
     return replace(descriptor,address=tuple(sorted({**address,'tezuka_format':'CS8'}.items())))
 
 
+def tx_descriptor(descriptor):
+    """Request the verified Tezuka TX route only for a separate TX session."""
+    address=dict(descriptor.address)
+    if descriptor.driver in ('plutosdr','tezuka') and address.get('uri','').startswith(('usb:','ip:')):
+        for key in ('signallab_rx_format','signallab_pluto_iio','signallab_second_rx','tezuka_format'):
+            address.pop(key,None)
+        address['signallab_pluto_tx']='1'
+        return replace(descriptor,address=tuple(sorted(address.items())))
+    return descriptor
+
+
 def _ranges(values):
     return tuple(SettingRange(r.minimum(), r.maximum(), r.step()) for r in values)
 
@@ -197,7 +208,9 @@ class SoapySdr:
         if accepted.format != 'CF32':
             raise SdrError('configuration', 'Este adaptador requiere CF32 para intercambiar muestras I/Q.')
         device, channel = self._device, accepted.channel
-        device.setSampleRate(direction, channel, accepted.sample_rate_hz)
+        direct_pluto = pluto_rx and dict(self.descriptor.address).get('uri','').startswith(('usb:','ip:'))
+        if not direct_pluto or float(device.getSampleRate(direction,channel))!=accepted.sample_rate_hz:
+            device.setSampleRate(direction, channel, accepted.sample_rate_hz)
         device.setFrequency(direction, channel, accepted.center_hz)
         if accepted.bandwidth_hz is not None:
             device.setBandwidth(direction, channel, accepted.bandwidth_hz)
@@ -225,6 +238,17 @@ class SoapySdr:
                             gain_db=None if agc else device.getGain(direction, channel),
                             antenna=device.getAntenna(direction, channel) or None)
         return ConfiguredSdr(request, accepted, effective)
+
+    def current_rx_rate(self, channel):
+        if self._device is None or not any(cap.index==channel for cap in self.capabilities.rx):
+            raise SdrError('configuration','El equipo no anuncia ese canal RX.')
+        try:
+            rate=float(self._device.getSampleRate(self._api.SOAPY_SDR_RX,channel))
+        except Exception as error:
+            raise _error('No se pudo leer Fs del equipo',error) from error
+        if not np.isfinite(rate) or rate <= 0:
+            raise SdrError('configuration','El SDR no devolvió una tasa de recepción válida.')
+        return rate
 
     def configure(self, request):
         if self.telemetry.state != 'idle':

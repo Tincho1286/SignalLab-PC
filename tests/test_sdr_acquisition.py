@@ -30,6 +30,39 @@ class AcquisitionTests(unittest.TestCase):
         self.plan = GeneratorPlan('tone', 8192., 1024, amplitude=.5, frequency_hz=1024, center_hz=433e6, first_index=-16)
         self.config = SdrConfiguration(433e6, 8192., buffer_samples=128)
 
+    def test_live_hardware_recovers_with_new_effective_clock_and_unknown_discontinuity(self):
+        from signallab_pc.sdr_device import DeviceDescriptor,ConfiguredSdr,SdrTelemetry
+        class Receiver:
+            descriptor=DeviceDescriptor('soapy','fixture','Fixture','plutosdr')
+            telemetry=SdrTelemetry()
+            opens=0
+            read_count=0
+            rates=[]
+            def open(self):self.opens+=1;self.read_count=0
+            def current_rx_rate(self,channel):return 8192. if self.opens==1 else 2048.
+            def configure(self,request):
+                self.rates.append(request.sample_rate_hz);self.request=request
+                return ConfiguredSdr(request,request,request)
+            def start_rx(self,**kwargs):pass
+            def close(self):pass
+            def read(self,**kwargs):
+                self.read_count+=1
+                if self.read_count==1:
+                    return SampleBlock(np.ones(8),0,ExperimentalContext(ExperimentalClock(self.request.sample_rate_hz)))
+                if self.opens==1:raise SdrError('clock_changed','Dashboard changed decimation')
+                return None
+        receiver=Receiver();blocks=[]
+        result=acquire(receiver,self.config,AcquisitionOptions(maximum_wall_s=None,follow_device_rate=True),monitor=True,on_block=blocks.append)
+        self.assertEqual(receiver.rates,[8192.,2048.])
+        self.assertEqual(result.recoveries,1)
+        self.assertEqual(result.continuity.received_samples,16)
+        self.assertEqual(result.continuity.unknown_loss_events,1)
+        self.assertEqual(result.continuity.restarts,1)
+        self.assertEqual(blocks[1].discontinuity,'restart')
+        self.assertEqual(blocks[1].context.clock.sample_rate_hz,2048.)
+        self.assertIsNone(blocks[1].lost_before)
+        self.assertEqual(result.configuration.effective.sample_rate_hz,2048.)
+
     def test_monitor_that_never_receives_a_first_block_reports_startup_failure(self):
         device=VirtualSdr()
         clock=iter((0.,0.,0.,.1,.2,.3,.4,.5,1.,2.))

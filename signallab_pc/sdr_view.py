@@ -65,6 +65,11 @@ class SdrView(QWidget):
         self.scale.currentIndexChanged.connect(self.reset_layout)
         self.range_db.editingFinished.connect(self.reset_layout)
 
+    def enable_dft_views(self):
+        if self.mode.findData('dft')<0:
+            self.mode.addItem('DFT por ventanas · módulo','dft')
+            self.mode.addItem('DFT por ventanas · fase','dft_phase')
+
     def reset_layout(self, *_):
         self._last_layout = None
         if self.frame is not None:
@@ -143,6 +148,7 @@ class SdrView(QWidget):
     def update_frame(self, frame):
         self.frame = frame
         selected = self.mode.currentData()
+        if selected in ('dft','dft_phase') and frame.dft_frame is None:selected='time'
         spectral = selected in ('radio','fft', 'psd', 'waterfall')
         context = frame.context
         with np.errstate(over='ignore', invalid='ignore'):
@@ -174,9 +180,13 @@ class SdrView(QWidget):
             span.append(f'I/Q · {encoding}')
         if frame.measurements.get('sampled_spectrum') and selected in ('radio','fft','psd','waterfall'):
             span.append('FFT en ventanas espaciadas')
+        if selected in ('dft','dft_phase'):
+            span.append(f'DFT de N = {len(frame.dft_frame.coefficients)} muestras · inicio n = {frame.dft_frame.first_index:,}')
         if selected=='time':
             first_time = context.clock.time_at(frame.block_index)
             span.append(f'Primera muestra · n = {frame.block_index:,}' + (f' · t = {first_time:.6g} s' if first_time is not None else ''))
+        if 'rms' in frame.measurements and 'power' in frame.measurements:
+            span.append(f"RMS acumulado · {frame.measurements['rms']} | Potencia · {frame.measurements['power']}")
         if selected=='waterfall' and frame.waterfall_indices:
             latest = frame.waterfall_indices[-1]
             latest_time = context.clock.time_at(latest)
@@ -207,6 +217,15 @@ class SdrView(QWidget):
             self._lines(rebuild, spectrum, (magnitude,), ('FFT',), '' if selected=='radio' else frequency_label, ylabel)
             if selected=='radio' and frame.waterfall.size:
                 self._update_radio_waterfall(frame,spectrum,frequency_label)
+        elif selected in ('dft','dft_phase'):
+            values=frame.dft_frame.coefficients
+            ys=np.abs(values) if selected=='dft' else np.where(values!=0,np.angle(values),np.nan)
+            self._lines(rebuild,frame.dft_frame.bins,(ys,),('DFT',),'Índice k (bins)',
+                        'Módulo |X[k]|' if selected=='dft' else 'Fase (rad)')
+            if rebuild:
+                self._artists[0].set_linestyle('none');self._artists[0].set_marker('.')
+                self._artists[0].set_markersize(3)
+                configure_axis(axis,discrete_index=True,label='Índice k (bins)',index_symbol='k')
         elif selected == 'psd':
             self._lines(rebuild, spectrum, (frame.mean_psd,), ('PSD promedio',), frequency_label,
                         f'Densidad ({unit}²/Hz)')
@@ -250,8 +269,10 @@ class SdrView(QWidget):
             for line, y in zip(self._artists, ys):
                 line.set_data(x, y)
         if axis.get_autoscaley_on():
-            low = min(float(y.min()) for y in ys)
-            high = max(float(y.max()) for y in ys)
+            finite=[y if np.isfinite(y).all() else y[np.isfinite(y)] for y in ys]
+            finite=[y for y in finite if y.size]
+            low=min(float(y.min()) for y in finite) if finite else -1.
+            high=max(float(y.max()) for y in finite) if finite else 1.
             bottom,top = axis.get_ylim()
             width = max(high-low,abs(high)*.025,1e-12)
             if rebuild or high>top or low<bottom or (top-bottom)>4*width:

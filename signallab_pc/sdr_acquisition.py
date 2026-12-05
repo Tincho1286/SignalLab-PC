@@ -11,10 +11,10 @@ import numpy as np
 
 from .execution import ExecutionContext
 from .experimental_dsp import ConversionPlan, StreamingFilter, convert_frequency
-from .live_workflow import LiveWorkflow
+from .live_workflow import LiveDftFrame, LiveWorkflow
 from .experimental_signal import ExperimentalContext, SampleBlock, _finite
 from .experimental_stream import BoundedBlockQueue, StreamContinuity
-from .experimental_stream_analysis import StreamingSpectrumPlan, process_spectrum
+from .experimental_stream_analysis import StreamingSpectrumPlan, process_spectrum, process_statistics
 from .iq_encoding import IQEncoding
 from .model import Signal
 from .resources import ResourceLimitError
@@ -38,6 +38,8 @@ class AcquisitionOptions:
     queue_bytes: int = 32*1024**2
     data_bytes: int = DEFAULT_MAX_BYTES
     first_sample_timeout_s: float | None = None
+    follow_device_rate: bool = False
+    recover_monitor: bool = True
 
     def __post_init__(self):
         if self.samples is not None and (type(self.samples) is not int or not 1 <= self.samples <= 2**40):
@@ -50,6 +52,8 @@ class AcquisitionOptions:
                 raise ValueError('El tiempo máximo de adquisición es 24 horas.')
             object.__setattr__(self, 'maximum_wall_s', maximum)
         check_timeout(self.timeout_ms)
+        if type(self.follow_device_rate) is not bool or type(self.recover_monitor) is not bool:
+            raise ValueError('Las opciones de seguimiento y recuperación deben ser booleanas.')
         if self.first_sample_timeout_s is not None:
             object.__setattr__(self,'first_sample_timeout_s',
                                _finite(self.first_sample_timeout_s,'Espera de la primera muestra',positive=True))
@@ -95,6 +99,10 @@ class DisplayOptions:
     full_live_spectrum: bool = False
 
     def __post_init__(self):
+        if isinstance(self.processor,LiveWorkflow) and self.processor.analysis is not None and self.processor.analysis.spectrum is not None:
+            object.__setattr__(self,'spectrum',self.processor.analysis.spectrum)
+            if self.processor.analysis.average_windows is not None:
+                object.__setattr__(self,'average_windows',self.processor.analysis.average_windows)
         if not isinstance(self.spectrum, StreamingSpectrumPlan):
             raise TypeError('Se requiere el plan FFT del visor.')
         if type(self.full_live_spectrum) is not bool:
@@ -127,6 +135,7 @@ class DisplayFrame:
     waterfall_indices: tuple[int, ...]
     measurements: dict
     receiver_context: ExperimentalContext | None = None
+    dft_frame: LiveDftFrame | None = None
 
 
 class DisplayMailbox:
@@ -169,6 +178,9 @@ class _LiveAnalyzer:
         self.ctx = ctx
         self.state = None
         self.dsp_state = None
+        self.statistics = None
+        self.dft_frame = None
+        self.measurement_tail = np.empty(0,dtype=complex)
         self.rows = deque(maxlen=options.retained_rows)
         self.last_published = -math.inf
         self.frequency = np.empty(0)
@@ -182,7 +194,8 @@ class _LiveAnalyzer:
     def analyze(self, block):
         receiver_context = block.context
         if block.discontinuity != 'continuous':
-            self.state = self.dsp_state = None
+            self.state = self.dsp_state = self.statistics = self.dft_frame = None
+            self.measurement_tail = np.empty(0,dtype=complex)
             self.rows.clear()
             self.frequency = np.empty(0)
             self.fft = np.empty(0, dtype=complex)
@@ -195,6 +208,15 @@ class _LiveAnalyzer:
             block, self.dsp_state = convert_frequency(processor, block, self.dsp_state, execution=self.ctx)
         if block is None:
             return
+        analysis = processor.analysis if isinstance(processor,LiveWorkflow) else None
+        if analysis is not None:
+            analysis.validate_clock(block.context)
+            if analysis.operation in ('measure','exp_measure'):
+                _,self.statistics = process_statistics(block,self.statistics,execution=self.ctx)
+            if analysis.operation in ('exp_measure','stat_fit'):
+                width=self.options.temporal_samples
+                self.measurement_tail=(block.values[-width:].copy() if len(block.values)>=width else
+                                       np.concatenate((self.measurement_tail[-(width-len(block.values)):],block.values)))
         self.block, self.receiver_context = block, receiver_context
         if self.sampled_spectrum:
             self.analyze_snapshot(block)
@@ -258,6 +280,13 @@ class _LiveAnalyzer:
         if batch.frame_starts:
             self.frequency = batch.frequencies_hz
             self.fft = batch.coefficients[-1].copy()
+            processor=self.options.processor
+            analysis=processor.analysis if isinstance(processor,LiveWorkflow) else None
+            if analysis is not None and analysis.operation=='dft':
+                start=batch.frame_starts[-1]
+                values=analysis.dft_coefficients(self.fft,start)
+                values.setflags(write=False)
+                self.dft_frame=LiveDftFrame(start,analysis.centered,analysis.phase_reference,values)
 
     def publish(self, *, final=False):
         if self.block is None:
@@ -303,11 +332,32 @@ class _LiveAnalyzer:
                 measurement['digital_power_dbfs'] = 10*log_power/math.log(10)-20*math.log10(block.context.full_scale)
             if log_power is not None and block.context.calibrated_watts_per_unit2 is not None:
                 measurement['power_dbm'] = 30+10*(log_power/math.log(10)+math.log10(block.context.calibrated_watts_per_unit2))
+        processor=self.options.processor
+        analysis=processor.analysis if isinstance(processor,LiveWorkflow) else None
+        if analysis is not None and analysis.operation in ('exp_measure','stat_fit'):
+            samples=self.measurement_tail
+            piece=SampleBlock(samples,block.next_index-len(samples),block.context).to_signal()
+            if analysis.operation == 'exp_measure':
+                from .experimental_measurements import measure_record
+                measurement['window_measurements']=measure_record(piece,maximum_peaks=analysis.maximum_peaks,
+                                                                   zero_component=analysis.zero_component,execution=self.ctx)
+            elif len(samples) >= 2:
+                from .statistical_inference import fit_distribution
+                options = dict(analysis.fit_options)
+                options['level'] = options.pop('confidence')
+                try:
+                    measurement['window_fit'] = fit_distribution(piece, **options, execution=self.ctx)
+                except ValueError as error:
+                    measurement['window_fit_issue'] = str(error)
+        if self.statistics is not None:
+            stats = self.statistics.measurements()
+            measurement['samples']=stats['samples']
+            measurement.update({key:stats[key]['text'] for key in ('energy','power','rms')})
         waterfall = np.stack(tuple(row[1] for row in waterfall_rows)) if waterfall_rows else np.empty((0, len(self.frequency)))
         self.mailbox.publish(DisplayFrame(block.next_index-length, block.values[-length:].copy(), block.context,
                                           self.frequency.copy(), self.fft.copy(), mean,
                                           waterfall, tuple(row[0] for row in waterfall_rows), measurement,
-                                          self.receiver_context))
+                                          self.receiver_context,self.dft_frame))
         self.last_published = now
 
 
@@ -325,18 +375,25 @@ class AcquisitionResult:
     reference: dict | None
     source_reference: dict | None = None
     input_encoding: str | None = None
+    recoveries: int = 0
 
 
-def _run_receiver(device, request, options, queue, stop, ctx, outcome, memory_limit, overflow_policy):
+def _run_receiver(device, request, options, queue, stop, ctx, outcome, memory_limit, overflow_policy, monitor=False):
     began = monotonic()
     count = 0
     unqueued = 0
+    unknown_unqueued = False
     opened = False
     try:
         ctx.checkpoint()
         device.open()
         opened = True
-        config = device.configure(request)
+        def configure_request():
+            if options.follow_device_rate:
+                rate=device.current_rx_rate(request.channel)
+                return device.configure(replace(request,sample_rate_hz=rate))
+            return device.configure(request)
+        config = configure_request()
         outcome['configuration'] = config
         target = options.sample_target(config.effective.sample_rate_hz)
         outcome['target'] = target
@@ -346,6 +403,36 @@ def _run_receiver(device, request, options, queue, stop, ctx, outcome, memory_li
         outcome['input_encoding'] = getattr(device,'input_encoding',None)
         first_sample_deadline = (None if options.first_sample_timeout_s is None
                                  else monotonic()+options.first_sample_timeout_s)
+        resume_pending = False
+        context_override = None
+        last_sample = monotonic()
+        recovery_enabled = monitor and options.recover_monitor and not device.descriptor.virtual
+        def recover(failure):
+            nonlocal opened, resume_pending, last_sample
+            for attempt in range(3):
+                ctx.checkpoint()
+                if stop.is_set():return False
+                try:
+                    device.close()
+                except Exception:
+                    pass
+                opened=False
+                if stop.wait(.15*(attempt+1)):return False
+                try:
+                    device.open();opened=True
+                    outcome['configuration']=configure_request()
+                    device.start_rx(execution=ctx)
+                    outcome['input_encoding']=getattr(device,'input_encoding',None)
+                    resume_pending=True
+                    outcome['recoveries']=outcome.get('recoveries',0)+1
+                    last_sample=monotonic()
+                    return True
+                except SdrError as error:
+                    failure=error
+                    if error.code not in ('timeout','disconnected','stream','driver','clock_changed'):
+                        raise
+            raise failure
+        recovered_without_samples=0
         while not stop.is_set():
             ctx.checkpoint()
             if count == 0 and first_sample_deadline is not None and monotonic() >= first_sample_deadline:
@@ -360,9 +447,19 @@ def _run_receiver(device, request, options, queue, stop, ctx, outcome, memory_li
             try:
                 block = device.read(timeout_ms=timeout, execution=ctx)
             except TimeoutError:
+                if recovery_enabled and count and monotonic()-last_sample>=2.:
+                    if recovered_without_samples>=3:
+                        raise SdrError('timeout','El SDR no volvió a entregar muestras después de tres recuperaciones.')
+                    if not recover(SdrError('timeout','El receptor dejó de entregar muestras.')):break
+                    recovered_without_samples+=1
                 continue
             except SdrError as error:
                 if error.code == 'overrun':
+                    continue
+                if recovery_enabled and (count or error.code=='clock_changed') and error.code in ('timeout','disconnected','stream','driver','clock_changed'):
+                    if recovered_without_samples>=3:raise
+                    if not recover(error):break
+                    recovered_without_samples+=1
                     continue
                 raise
             if block is None:
@@ -372,14 +469,31 @@ def _run_receiver(device, request, options, queue, stop, ctx, outcome, memory_li
                 break
             if target is not None and len(block.values)>target-count:
                 block = SampleBlock(block.values[:target-count], block.first_index, block.context, block.discontinuity, block.lost_before)
+            last_sample=monotonic(); recovered_without_samples=0
+            original_context=block.context
+            if context_override is not None:
+                original,mapped=context_override
+                if original_context==original and block.discontinuity=='continuous':
+                    block=replace(block,context=mapped)
+                else:context_override=None
             size = len(block.values)
             lost = block.lost_before
-            if unqueued:
-                block = replace(block, discontinuity='restart', lost_before=None if lost is None else unqueued+lost)
+            if resume_pending or unqueued and (lost is None or unknown_unqueued):
+                # Unknown losses cannot retain an absolute sample-count assumption.
+                context=block.context;clock=context.clock
+                if context.index_basis!='observed' or clock.anchor_time_s is not None and clock.anchor_index!=block.first_index:
+                    clock=replace(clock,anchor_index=block.first_index,anchor_time_s=clock.time_at(block.first_index))
+                    context=replace(context,index_basis='observed',clock=clock)
+                    context_override=(original_context,context)
+                block=replace(block,context=context,discontinuity='restart',lost_before=None)
+                resume_pending=False
+            elif unqueued:
+                block=replace(block,discontinuity='restart',lost_before=unqueued+lost)
             if queue.put(block, context=ctx, policy=overflow_policy):
-                unqueued = 0
+                unqueued = 0;unknown_unqueued=False
             else:
                 unqueued += size + (lost or 0)
+                unknown_unqueued |= block.lost_before is None
             count += size
             if target is not None and count == target:
                 outcome['reason'] = 'sample_limit'
@@ -458,7 +572,7 @@ def acquire(device, request, options: AcquisitionOptions, *, path=None, encoding
     outcome = {}
     overflow_policy = 'reject' if monitor and not device.descriptor.virtual and on_block is None else 'wait'
     worker = Thread(target=_run_receiver, args=(device, request, options, queue, stop, ctx, outcome, memory_limit,
-                                               overflow_policy),
+                                               overflow_policy, monitor),
                     name='SignalLab SDR RX', daemon=True)
     retained = 0 if display is None else display.retained_rows*display.spectrum.nfft*24
     reserved = options.queue_bytes + retained
@@ -521,4 +635,4 @@ def acquire(device, request, options: AcquisitionOptions, *, path=None, encoding
     source_reference=source.reference() if isinstance(source,SigmfRecording) else None
     return AcquisitionResult(outcome['configuration'], outcome['telemetry'], tracker.progress, queue.progress,
                              finish, target, outcome['elapsed_s'], box.replaced, tuple(records), reference,source_reference,
-                             outcome.get('input_encoding'))
+                             outcome.get('input_encoding'),outcome.get('recoveries',0))

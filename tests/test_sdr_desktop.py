@@ -40,13 +40,14 @@ class SdrDesktopTests(DesktopSessionFixture):
         panel.pluto_transport.setCurrentIndex(panel.pluto_transport.findData('CS8'))
         device = VirtualSdr()
         device.input_encoding = 'CS8 por libiio (Tezuka)'
+        device.current_rx_rate=lambda channel:1.25e6
         with (patch('signallab_pc.sdr_panel.IsolatedSoapySdr',return_value=device) as open_device,
               patch('signallab_pc.sdr_panel.discover_isolated_soapy') as discover):
             panel.calculate()
             self.wait_for_completion()
         descriptor=open_device.call_args.args[0]
         self.assertEqual(dict(descriptor.address),{'driver':'plutosdr','uri':'ip:192.168.2.1','signallab_rx_format':'CS8'})
-        self.assertEqual(panel._result.configuration.effective.sample_rate_hz,2.5e6)
+        self.assertEqual(panel._result.configuration.effective.sample_rate_hz,1.25e6)
         self.assertEqual(panel._result.configuration.effective.center_hz,433.92e6)
         self.assertIn('CS8 por libiio (Tezuka)',panel.report.toPlainText())
         discover.assert_not_called()
@@ -286,6 +287,44 @@ class SdrDesktopTests(DesktopSessionFixture):
         self.assertEqual(frames[0].context.clock.sample_rate_hz,24000)
         self.assertAlmostEqual(frames[0].measurements['peak_offset_hz'],0)
         self.assertEqual(self.host.project.headers(),headers)
+
+    def test_clocked_project_signal_starts_live_dft_without_second_configuration(self):
+        from PySide6.QtCore import QTimer
+        from PySide6.QtWidgets import QApplication
+        from signallab_pc.model import Signal
+        from signallab_pc.workflow_builder import WorkflowBuilder
+
+        x=.5*np.exp(2j*np.pi*np.arange(64)/8)
+        key=self.host.project.add(Signal(x,-9,metadata={'sample_rate_hz':8192.}))
+        builder=WorkflowBuilder(self.host)
+        builder.add_project_record(key,replay=True)
+        builder.insert_operation('dft')
+        stage=builder.draft.steps[builder.stage_index]
+        stage['parameters']={'length':16,'centered':False,'phase_reference':'record_offset'}
+        builder.mount_stage(builder.stage_index)
+        builder.connect_blocks('entrada_1',stage['id'],0)
+        original=self.host.project.headers();frames=[]
+        timer=QTimer(builder)
+        def inspect():
+            active=QApplication.activeModalWidget()
+            if active is None or not hasattr(active,'panel'):return
+            frame=active.panel.sdr_view.frame
+            if frame is not None and frame.dft_frame is not None:
+                frames.append(frame);timer.stop();active.reject()
+        def stop():
+            active=QApplication.activeModalWidget()
+            if active is not None:active.reject()
+        watchdog=QTimer(builder);watchdog.setSingleShot(True);watchdog.timeout.connect(stop)
+        timer.timeout.connect(inspect)
+        try:
+            timer.start(20);watchdog.start(5000);builder.run_live()
+        finally:
+            timer.stop();watchdog.stop();builder.discard()
+        self.assertTrue(frames,self.errors)
+        frame=frames[0]
+        self.assertEqual(frame.context.clock.sample_rate_hz,8192.)
+        np.testing.assert_allclose(frame.dft_frame.coefficients,np.fft.fft(x[-16:]),atol=1e-13)
+        self.assertEqual(self.host.project.headers(),original)
 
     def test_recording_reference_is_reused_and_revalidated_before_loading_an_interval(self):
         from signallab_pc.sigmf_storage import open_sigmf

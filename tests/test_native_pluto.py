@@ -285,3 +285,68 @@ class TezukaReceiveTests(TestCase):
             device.close()
         self.assertFalse(self.iio.enabled)
         self.assertEqual(self.iio.destroyed,[1])
+
+
+    def test_equal_requested_rate_does_not_reprogram_the_dashboard_decimator(self):
+        self.iio.attributes[b'sampling_frequency']='1250000'
+        device=PackedPlutoRx('ip:192.168.2.1',fake_api(),libraries=(self.iio,self.iio))
+        self.addCleanup(device.close)
+        with patch.object(self.iio,'ad9361_set_bb_rate',wraps=self.iio.ad9361_set_bb_rate) as setter:
+            device.setSampleRate(device.soapy.SOAPY_SDR_RX,0,1.25e6)
+            setter.assert_not_called()
+            device.setSampleRate(device.soapy.SOAPY_SDR_RX,0,2.5e6)
+            setter.assert_called_once_with(device.phy,2500000)
+
+    def test_pluto_tx2_is_verified_in_single_and_dual_lane_modes(self):
+        from dataclasses import asdict
+        from signallab_pc.assets.native_soapy import NativeSoapy
+        from signallab_pc.assets.native_pluto import PlutoTxSwitch
+        self.iio.debug[PlutoTxSwitch.INPUT]=1
+        initial_get=self.iio.iio_context_find_device
+        self.iio.iio_context_find_device=lambda context,name: 11 if name==b'cf-ad9361-dds-core-lpc' else initial_get(context,name)
+        self.iio.channels.update({(2,b'altvoltage1'):12,(2,b'voltage1'):13,
+                                 **{(11,f'voltage{i}'.encode()):14+i for i in range(4)}})
+        self.iio.iio_device_get_channel=lambda device,index:14+index
+        self.iio.attributes.update({b'powerdown':'0',b'frequency':'433000000',b'hardwaregain':'-83 dB',
+                                    b'rf_port_select':'A',b'rf_bandwidth':'1000000',b'sampling_frequency':'2000000'})
+        self.iio.stride=4
+        self.iio.payload=ct.create_string_buffer(512)
+        def read_reg(dev,reg,out):
+            self.assertEqual(reg,PlutoTxSwitch.REGISTER);ct.cast(out,ct.POINTER(ct.c_uint32))[0]=self.iio.reg;return 0
+        def write_reg(dev,reg,value):
+            self.assertEqual(reg,PlutoTxSwitch.REGISTER);self.iio.reg=value;return 0
+        self.iio.iio_device_reg_read=read_reg;self.iio.iio_device_reg_write=write_reg
+        self.iio.iio_buffer_first=lambda buffer,lane:ct.addressof(self.iio.payload)+(lane%2)*2
+        writes=[]
+        def push(buffer,count):
+            writes.append(ct.string_at(ct.addressof(self.iio.payload),count*4));return count*4
+        self.iio.iio_buffer_push_partial=push
+        for mode,uri in ((0,'usb:1.16.5'),(1,'ip:192.168.2.1')):
+            with self.subTest(mode=mode):
+                self.iio.debug[RX_MODE]=mode;self.iio.reg=0x45
+                host=NativeSoapy(fake_api())
+                try:
+                    host.dispatch('soapy_open',{'address':{'driver':'plutosdr','uri':uri,'signallab_pluto_tx':'1'}},b'')
+                    self.assertEqual(host.method('getNumChannels',[0]),2)
+                    self.assertEqual(self.iio.reg,0x45)
+                    setup=[0,'CF32',[1]]
+                    with self.assertRaises(DriverError):host.method('setupStream',setup)
+                    config=asdict(SdrConfiguration(433e6,2e6,bandwidth_hz=1e6,gain_db=6.,antenna='A',channel=1,buffer_samples=3))
+                    host.arm_tx(dict(configuration=config,samples=3,maximum_seconds=.25,confirmed=True))
+                    self.assertEqual(self.iio.attributes[b'powerdown'],'1')
+                    host.method('setupStream',setup)
+                    self.assertEqual(self.iio.reg,0x85 if mode==0 else 0x45)
+                    host.method('activateStream',['tx'])
+                    self.assertEqual(self.iio.enabled,{14,15} if mode==0 else {16,17})
+                    self.assertEqual(self.iio.attributes[b'powerdown'],'0')
+                    host.write_tx({'samples':2,'flags':0,'timeout_us':10000},np.array([.5-.5j,.25+0j],dtype='<c8').tobytes())
+                    host.write_tx({'samples':1,'flags':2,'timeout_us':10000},np.array([.5j],dtype='<c8').tobytes())
+                    np.testing.assert_array_equal(np.frombuffer(writes[-2],dtype='<i2'),[16383,-16383,8191,0])
+                    self.assertEqual(len(writes[-1]),4)
+                    host.method('closeStream',['tx'])
+                    self.assertEqual(self.iio.reg,0x45)
+                    self.assertEqual(self.iio.debug[PlutoTxSwitch.INPUT],1)
+                    self.assertEqual(self.iio.attributes[b'powerdown'],'1')
+                    self.assertFalse(self.iio.enabled)
+                finally:
+                    host.close()

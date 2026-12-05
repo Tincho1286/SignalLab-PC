@@ -355,8 +355,7 @@ def sweep_accumulator(system,source,request,widths,*,context=None):
     return tuple(results)
 
 
-def _execute(groups,system,source,sections,request,metadata,clock,context,hashes):
-    machine=_Cuts(request)
+def _quantize_sections(groups, request, machine, context):
     original=[]
     fixed=[]
     fixed_coefficients=[]
@@ -371,6 +370,12 @@ def _execute(groups,system,source,sections,request,metadata,clock,context,hashes
         scale=2**request.formats.coefficient.fractional_bits
         fixed_coefficients.append({'b_codes':[int(value*scale) for value in bq],
                                    'a_codes':[int(value*scale) for value in aq[1:]],'a0_implicit':1})
+    return original, fixed, fixed_coefficients
+
+
+def _execute(groups,system,source,sections,request,metadata,clock,context,hashes):
+    machine=_Cuts(request)
+    original, fixed, fixed_coefficients = _quantize_sections(groups, request, machine, context)
     numeric_sections=[_make_section(tuple(map(float,group.b)),tuple(map(float,group.a)),request.structure) for group in fixed]
     quantized_system=(Transfer.from_sos([list(group.b+group.a) for group in numeric_sections],
                         'Filtro con coeficientes de punto fijo',sample_period_s=system.sample_period_s)
