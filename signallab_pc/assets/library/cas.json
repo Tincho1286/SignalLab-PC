@@ -71,7 +71,7 @@
     ],
     [
       "Resolver ecuaciones",
-      "solve(x^2=1,x) busca soluciones complejas, restringidas por los supuestos declarados. solve_real(expr,x) trabaja en reales y también admite desigualdades de una variable. Si escribís sólo una expresión, se interpreta igualada a cero.\n\nPara varias ecuaciones usá solve([x+y=3,x-y=1],[x,y]); si el sistema es lineal, también podés usar linsolve. La salida es un conjunto: vacío significa que no hay soluciones en ese dominio. Un conjunto condicional indica que queda una condición pendiente, no que se hayan encontrado todas las raíces explícitas."
+      "Abrí Raíces en el CAS, ingresá la ecuación y elegí la incógnita. También podés elegir Operar resultado → Buscar raíces para usar una fórmula o ecuación anterior. Si ingresás una expresión, el CAS la iguala a cero.\n\nSoluciones reales usa solve_real y entrega, por ejemplo, ±√2 para x² = 2. Soluciones complejas usa solve y obtiene ±i para z² + 1 = 0. Ambos modos respetan el dominio de la fórmula y los supuestos declarados. Un conjunto vacío indica que no hay soluciones en ese dominio. Un conjunto condicional conserva lo que queda por resolver.\n\nAproximación numérica usa nsolve y pide un valor inicial. Con cos(x) = x y valor inicial 1 se obtiene x ≈ 0,7390851332. Cada búsqueda numérica devuelve una raíz local. Para varias ecuaciones usá solve([x+y=3,x-y=1],[x,y]) o linsolve si el sistema es lineal."
     ],
     [
       "Trabajar con matrices",

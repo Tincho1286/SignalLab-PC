@@ -62,6 +62,18 @@ def linear_solve(matrix,rhs):
     return sp.linsolve((matrix,rhs))
 
 
+def numeric_root_seed(value):
+    """Evaluate exact constants before handing starting points to mpmath."""
+    if isinstance(value, (list, tuple, sp.Tuple, sp.MatrixBase)):
+        return tuple(numeric_root_seed(item) for item in value)
+    if not isinstance(value, sp.Expr) or value.is_number is not True:
+        raise ValueError('La aproximación inicial debe ser un número finito sin variables libres.')
+    seed = value.evalf()
+    if seed.is_finite is not True:
+        raise ValueError('La aproximación inicial debe ser un número finito sin variables libres.')
+    return seed
+
+
 def matrix_rank_condition(matrix,pivots):
     if not pivots or not matrix.free_symbols:
         return sp.true

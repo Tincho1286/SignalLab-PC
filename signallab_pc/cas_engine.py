@@ -6,7 +6,8 @@ from sympy.core.relational import Relational
 from .resources import ensure_working_set
 from .impulse_pairs import impulse
 from .cas_domains import bare, substitute, with_domain, scoped_result, solve_scalar, intrinsic_system_domain, function_domain
-from .cas_calculus import characteristic, compare, gradient, hessian, jacobian, linear_solve, matrix_rank_condition
+from .cas_calculus import (characteristic, compare, gradient, hessian, jacobian, linear_solve, matrix_rank_condition,
+                           numeric_root_seed)
 from .cas_result_status import classify
 from .chebyshev_basis import symbolic_term
 
@@ -393,7 +394,9 @@ class Calculator:
                         self.domain_restrictions.append(sp.Ne(bare(args[0].det()),0))
                     if key=='nsolve':
                         self.numeric_root=True
-                        try:result=fn(*args)
+                        if len(args) not in (2, 3):
+                            raise ValueError('Usá nsolve(ecuación, incógnita, valor_inicial).')
+                        try:result=fn(*args[:-1], numeric_root_seed(args[-1]))
                         except ZeroDivisionError as exc:raise ValueError('La búsqueda numérica encontró una división por cero. Probá otra aproximación inicial.') from exc
                     elif key in ('integrate','int'):
                         from .cas_integrals import integrate
@@ -409,9 +412,10 @@ class Calculator:
                         self.domain_restrictions.append(matrix_rank_condition(args[0],pivots))
                         result=(sp.Integer(len(pivots)) if key=='rank' else (reduced,pivots) if key=='rref' else fn(*args))
                     else:result=fn(*args)
-                    if key=='nsolve' and len(args)>1:
+                    if key=='nsolve':
                         from .cas_assumptions import solution_domain
-                        variables=args[1] if isinstance(args[1],(list,tuple,sp.Tuple)) else [args[1]]
+                        unknowns = args[1] if len(args) == 3 else list(args[0].free_symbols)
+                        variables = unknowns if isinstance(unknowns, (list, tuple, sp.Tuple, sp.MatrixBase)) else [unknowns]
                         values=list(result) if isinstance(result,sp.MatrixBase) else [result]
                         condition=sp.And(*domains).xreplace({bare(v):bare(a) for v,a in zip(variables,values)})
                         if condition is not sp.true:
