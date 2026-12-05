@@ -2,11 +2,11 @@
 
 SignalLab PC es un laboratorio de escritorio para estudiar señales y sistemas, comprobar cálculos y reproducir experimentos de ingeniería. El Workbench permite resolver una práctica con ayuda contextual e informes interpretables. Los mismos motores científicos pueden servir a flujos reproducibles en Python y en la consola cuando existe un contrato común.
 
-## Expansión y modernización
+## Perfeccionamiento científico y operativo
 
-Cada fase amplía el dominio científico y revisa las herramientas originales que ya intervienen en él. Se auditan las convenciones, las limitaciones y las rutas de reutilización antes de decidir qué ampliar. Los algoritmos que resuelven el mismo problema se integran como variantes en la herramienta correspondiente. Una herramienta independiente se justifica por el problema que permite resolver. [Roadmap](ROADMAP.md) · [Plan de modernización](TOOL_MODERNIZATION_PLAN.md)
+La etapa de expansión amplió los dominios científicos y revisó las herramientas que ya intervenían en ellos. El perfeccionamiento parte de auditar convenciones, limitaciones, recorridos y rutas de reutilización. Los algoritmos que resuelven el mismo problema se integran como variantes en la herramienta correspondiente. Una herramienta independiente se justifica por el problema que permite resolver. [Roadmap](ROADMAP.md) · [Plan de modernización](TOOL_MODERNIZATION_PLAN.md)
 
-Tras el cierre de Fase 05, el Core, las comunicaciones, los canales y la estadística sostienen la expansión analítica. SDR e instrumentación llegan en Fase 10 como última ampliación funcional. La Fase 11 califica el conjunto y prepara su mantenimiento a largo plazo. [Estado del proyecto](PROJECT_STATE.md) · [Dependencias científicas](ROADMAP.md#dependencias-científicas-entre-fases)
+El Core y los laboratorios culminan su expansión con SDR e instrumentación en la Fase 10. La Fase 11 aplica **simplicidad en la superficie, profundidad científica en el motor** al Workbench, a la representación matemática y al desempeño. El CAS comparte los motores y resultados con las herramientas especializadas. La Fase 12 califica el conjunto y prepara su mantenimiento a largo plazo. [Estado del proyecto](PROJECT_STATE.md) · [Dependencias científicas](ROADMAP.md#dependencias-científicas-entre-fases)
 
 Las propuestas del roadmap definen una dirección científica. El alcance de implementación se concreta en los requisitos verificables de cada fase tras la autorización del propietario. Una decisión sustancial que altere ese alcance vuelve a revisión.
 

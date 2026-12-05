@@ -1,6 +1,12 @@
 # Objetivos del proyecto
 
-SignalLab PC busca ofrecer un entorno claro para estudiar señales y sistemas, explorar métodos y desarrollar cálculos. Las líneas de trabajo de esta página describen mejoras pendientes; no constituyen un calendario ni una promesa de contenido para una versión concreta.
+SignalLab PC ofrece un laboratorio para estudiar señales y sistemas, comprobar métodos y reproducir experimentos. La hoja de ruta organiza las mejoras previstas por fase. Cada inicio requiere autorización y las familias de versiones orientan la planificación.
+
+| Fase | Familia | Objetivo |
+| --- | --- | --- |
+| 10 · SDR e ingeniería experimental | 2.8.x | Cerrada con 2.8.8 Preview. Reúne procesamiento experimental, SDR, SigMF, instrumentación y Flujos. |
+| 11 · Usabilidad científica y desempeño | 2.9.x | Planificada. Mejorar la organización, los formularios, el rendimiento, la legibilidad matemática y el CAS. |
+| 12 · Consolidación y calificación definitiva | Por definir | Planificada. Verificar el producto completo, con la calidad y cobertura finales necesarias para su mantenimiento. |
 
 ## Carga de datos y unidades
 
@@ -26,4 +32,4 @@ Consolidar las herramientas de Sistemas y Señales I/II y Señales Aleatorias, r
 
 El [historial de cambios](../CHANGELOG.md) y las [notas de versiones](releases/README.md) describen las mejoras ya publicadas. Los [alcances de Sistemas y Señales I/II](scope/sys-i-ii.md) y [Señales Aleatorias](scope/random-signals.md) permiten contrastar estas líneas de trabajo con los contenidos de cada área.
 
-La hoja de ruta de Engineering combina laboratorios nuevos y mejoras en las herramientas existentes. La siguiente fase prevista aborda punto fijo y DSP embebido, con autorización de inicio independiente. Antes de cada implementación se revisan las capacidades ya presentes y se define el alcance verificable. Las fases calificadas llegan a Preview desde `develop`. Stable/LTS 2.0.x tiene su propio mantenimiento. [Roadmap de Engineering](engineering/ROADMAP.md) · [Plan de modernización](engineering/TOOL_MODERNIZATION_PLAN.md) · [Política de entregas](engineering/RELEASE_POLICY.md)
+Tras la expansión experimental, la próxima etapa se dedica a que las herramientas existentes sean más claras, rápidas y precisas. Las Preview calificadas siguen el ciclo de validación, publicación y aceptación del proyecto. Stable/LTS 2.0.x tiene su propio mantenimiento. [Roadmap de Engineering](engineering/ROADMAP.md) · [Plan de Fase 11](engineering/phase_11/README.md) · [Plan de Fase 12](engineering/phase_12/README.md) · [Política de entregas](engineering/RELEASE_POLICY.md)

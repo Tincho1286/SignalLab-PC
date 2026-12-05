@@ -4,12 +4,15 @@
 
 | Momento | Trabajo de planificación o seguimiento | Evidencia esperada |
 | --- | --- | --- |
-| Decisión pendiente | Autorizar el inicio de Fase 06 en `develop`. La preparación técnica se apoya en los motores ya acreditados. | Aprobación expresa. El dictamen propone empezar por contratos de red, oráculos y requisitos de interoperabilidad. [Dictamen](STRATEGIC_REVIEW_POST_PHASE_05.md#dictamen-de-preparación-para-fase-06) |
-| Al iniciar Fase 06 con autorización | Delimitar puertos, ondas, impedancia, formatos Touchstone, casos analíticos y presupuesto de recursos. Inventariar componentes críticos y preparar el Quality Gate de 2.4.x. | ADR de red, casos independientes de conversiones y cascadas, recursos y controles acumulados para un mismo SHA. [Plan](TOOL_MODERNIZATION_PLAN.md#fase-06--rf-y-microondas) |
+| Decisión pendiente | Autorizar el inicio de Fase 11 en `develop`. | Aprobación expresa sobre el [plan de 2.9.x](phase_11/README.md). |
+| Al iniciar Fase 11 con autorización | Ejecutar WP00. Inventariar herramientas y CAS, cotejar las mejoras de Fase 10 y medir la línea base antes de fijar objetivos cuantitativos. | Inventario por operación, recorridos y perfiles reproducibles, hallazgos priorizados y criterios verificables. [Paquetes](phase_11/README.md#paquetes-de-trabajo-y-dependencias) |
+| Tras la Fase 11 | Tramitar la autorización de Fase 12 y fijar el universo de calificación antes de medir el 99 %. | Expediente acumulativo, alcance de medición auditable y dictámenes finales independientes. [Plan](phase_12/README.md) |
 | Durante fases autorizadas | Revisar solapamientos, rendimientos y riesgos del dominio antes de añadir métodos, motores o dependencias. | Trazabilidad, reutilización o justificación de una herramienta independiente, y validación con oráculos. [Roadmap](ROADMAP.md) · [Catálogo de integración](INTEGRATION_CATALOG.md) |
 | Seguimiento | MAT confiable, perfiles operativos medidos, dependencias nativas, Authenticode y límites científicos de Fase 05. | Registro de condiciones vigentes, evidencia por artefacto y criterios de resolución. [Riesgos actuales](RISK_REGISTER.md#situación-posterior-a-fase-05) · [Deuda técnica](TECHNICAL_DEBT.md#prioridades-activas-posteriores-a-fase-05) |
 
 ## Registros históricos
+
+La preparación de Fase 06 quedó registrada en el [dictamen posterior a Fase 05](STRATEGIC_REVIEW_POST_PHASE_05.md#dictamen-de-preparación-para-fase-06) y el [plan de RF](TOOL_MODERNIZATION_PLAN.md#fase-06--rf-y-microondas). Su [expediente de integración](phase_06/PHASE_06_INTEGRATION.md) documenta la decisión posterior.
 
 La [matriz de Fase 02B](phase_02b/PHASE_02B_TRACEABILITY_MATRIX.md) registra los nuevos paquetes y sus criterios. Los controles y riesgos de estabilización siguen debajo como referencia.
 

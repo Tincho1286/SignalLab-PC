@@ -1,6 +1,6 @@
 # Plan de modernización de herramientas
 
-**Línea base posterior a Fase 05** sobre `10fe3f218de2cdf183a4cc282ebd54aed403a981`, con el código validado y publicado como 2.3.1 Preview. Fase 06 ya tiene una entrega técnica en 2.4.0 Preview. Las prioridades de las fases 07 a 11 son propuestas. Cada fase autorizada delimitará el alcance con requisitos, convenciones, tolerancias y presupuestos antes de implementar. [Estado auditado](STRATEGIC_REVIEW_POST_PHASE_05.md) [Entrega de Fase 06](phase_06/PHASE_06_CLOSEOUT.md)
+**Línea base histórica de modernización.** La auditoría posterior a Fase 05 tomó `10fe3f218de2cdf183a4cc282ebd54aed403a981`, validado y publicado como 2.3.1 Preview. La primera entrega técnica de Fase 06 fue 2.4.0 Preview. Las matrices registran las prioridades de cada etapa. Las fases futuras delimitarán requisitos, convenciones, tolerancias y presupuestos tras su autorización. [Estado auditado](STRATEGIC_REVIEW_POST_PHASE_05.md) · [Entrega de Fase 06](phase_06/PHASE_06_CLOSEOUT.md) · [Planificación vigente](ROADMAP.md)
 
 ## Inventario de partida
 
@@ -73,6 +73,10 @@ La Carta de Smith, el VSWR y las pérdidas de retorno e inserción dependen del 
 | Señales y medidas de registro. Fórmulas, trenes, reloj, retardo fraccionario en el canal, medidas RMS/energía, componente alterna y cruces de nivel. | Algunos casos se construyen por fórmula. Un flujo extenso necesita buffers, estado y seguimiento de recursos. | **Media.** Añadir generadores especializados y métricas de ráfagas, normalización, tendencia, PAPR y picos. | `Signal`, generación periódica, medidas y núcleo de retardo fraccionario. | Incorporar parámetros de generador como variantes y métricas a informes. | Espectro/energía de chirps y multilínea, propiedades PRBS/MLS, muestras exactas y consistencia por bloques. |
 | STFT inversa, espectrograma, FFT/PSD y convolución por bloques. | La STFT reversible presupone un registro y una cobertura definida por ventana y salto. Un flujo continuo requiere tratamiento explícito de buffers y huecos. | **Alta.** Extender a FFT/PSD/STFT en vivo, waterfall, DDC/DUC, NCO, wavelets y reconstrucción. | `stft_tools`, Core DSP, conversión de tasa y contratos de estado. | Mantener una sola familia de análisis tiempo-frecuencia con orígenes y escalas comparables. | Equivalencia por bloques y lote, transportes de fase/reloj, cobertura de inversa, latencia y memoria acotadas. |
 
-## Fase 11 · Calificación
+## Fase 11 · Usabilidad científica y desempeño
 
-La matriz se transforma en un inventario de componentes, funciones y recorridos con evidencia de equivalencia, no regresión, recuperación, interoperabilidad y distribución. Se preservan los componentes críticos, denominadores y exclusiones justificadas. La prioridad es cerrar defectos de calificación de lo ya desarrollado. [Criterios y paquetes](ROADMAP.md#fase-11--consolidación-y-calificación-definitiva) · [Validación](VALIDATION_MATRIX.md#calificación-de-fase-11)
+La auditoría inicial unirá operaciones, formularios, comandos CAS, motores y mediciones de uso. La modernización combina organización de herramientas, matemática legible y equivalente, parámetros, errores, rendimiento y transferencia de resultados. Cada cambio parte del contrato científico y de las regresiones existentes. [Paquetes y dependencias](phase_11/README.md#paquetes-de-trabajo-y-dependencias) · [Validación](VALIDATION_MATRIX.md#calificación-de-fase-11)
+
+## Fase 12 · Calificación
+
+La matriz se transforma en un inventario de componentes, funciones y recorridos con evidencia de equivalencia, no regresión, recuperación, interoperabilidad y distribución. Se preservan los componentes críticos, denominadores y exclusiones justificadas. La prioridad es cerrar defectos de calificación de lo ya desarrollado. [Criterios y paquetes](phase_12/README.md) · [Validación](VALIDATION_MATRIX.md#calificación-de-fase-12)

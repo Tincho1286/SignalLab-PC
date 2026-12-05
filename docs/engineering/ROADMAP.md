@@ -1,6 +1,6 @@
 # Hoja de ruta de SignalLab Engineering
 
-SignalLab amplía sus dominios científicos y moderniza las herramientas de señales, sistemas, filtros, muestreo, estadística y cálculo que ya usa el público. Cada fase futura define su alcance verificable a partir de una auditoría propia y requiere autorización de inicio. Las familias de versiones orientan la planificación. [Visión](VISION.md) · [Estado del proyecto](PROJECT_STATE.md) · [Política de entregas](RELEASE_POLICY.md)
+La expansión científica de SignalLab culminó en la Fase 10. El roadmap pasa al perfeccionamiento científico y operativo de las herramientas, seguido por la calificación integral del producto. Cada fase futura requiere autorización de inicio. Las familias de versiones orientan la planificación. [Visión](VISION.md) · [Estado del proyecto](PROJECT_STATE.md) · [Política de entregas](RELEASE_POLICY.md)
 
 | Fase | Denominación oficial | Familia |
 | --- | --- | --- |
@@ -17,11 +17,12 @@ SignalLab amplía sus dominios científicos y moderniza las herramientas de señ
 | 08 | System Simulation & Numerical Engineering | 2.6.x |
 | 09 | Integrated Engineering Platform | 2.7.x |
 | 10 | SDR & Experimental Engineering | 2.8.x |
-| 11 | Final Engineering Consolidation & Qualification | Por determinar |
+| 11 | Scientific Usability & Performance | 2.9.x |
+| 12 | Final Engineering Consolidation & Qualification | Por definir |
 
 La Fase 02A corresponde al piloto DFT que el expediente histórico identifica como Fase 02. Las fases 03 a 08 están cerradas e integradas. Stable/LTS 2.0.x conserva su línea de mantenimiento desde `v2.0.0`. [Piloto DFT](PHASE_02_DFT_PILOT.md) · [Cierre de Fase 02C](phase_02c/validation/QUALITY_GATE_REPORT.md) · [Cierre de Fase 03](phase_03/PHASE_03_CLOSEOUT.md) · [Cierre de Fase 04](phase_04/PHASE_04_CLOSEOUT.md) · [Cierre de Fase 05](phase_05/PHASE_05_INTEGRATION.md) · [Cierre de Fase 06](phase_06/PHASE_06_INTEGRATION.md) · [Cierre de Fase 07](phase_07/PHASE_07_INTEGRATION.md) · [Cierre de Fase 08](phase_08/PHASE_08_INTEGRATION.md)
 
-La Fase 08 cerró con 2.6.3 Preview aceptada y su integración en `main` verificada. Las fases 09 a 11 mantienen su alcance estratégico. Los requisitos, la implementación y la calificación de cada fase comienzan con su autorización específica. Las fases cerradas conservan su evidencia. Una regresión concreta se trata en el ciclo de corrección que corresponda. [Aceptación de Fase 08](phase_08/ACCEPTANCE_DECISION.md) · [Calificación de 2.6.3](phase_08/QUALIFICATION_2.6.3.md)
+Las fases 09 y 10 también están cerradas e integradas en `main`. Los expedientes de las fases 00 a 10 conservan sus objetivos, entregas, decisiones y evidencias. La Fase 11 queda planificada y requiere autorización para iniciar. La consolidación definitiva, antes numerada como Fase 11, pasa a Fase 12 con el mismo mandato y umbrales. [Cierre de Fase 09](phase_09/PHASE_09_INTEGRATION.md) · [Cierre de Fase 10](phase_10/README.md)
 
 ## Dependencias científicas entre fases
 
@@ -46,7 +47,8 @@ flowchart LR
     FIXED --> SDR
     SIM --> SDR
     PLATFORM --> SDR
-    SDR --> FINAL[11 · Consolidación y calificación]
+    SDR --> UX[11 · Usabilidad científica y desempeño]
+    UX --> FINAL[12 · Consolidación y calificación]
 ```
 
 | Fase receptora | Activos que reutiliza | Condición para compartirlos |
@@ -56,7 +58,8 @@ flowchart LR
 | 08 · Simulación | `StateModel`, realizaciones, CAS, reloj, operadores lineales, estimación y análisis por fases. | Conservar supuestos, puertos y condiciones al extender los modelos. Medir convergencia, estabilidad y condicionamiento. |
 | 09 · Plataforma | Proyectos, biblioteca, ejecución y procedencia desde Core, y experimentos y contratos de las disciplinas implementadas. | Reusar identidades y hechos de procedencia. Validar lectura histórica y proyectos multidisciplinarios. |
 | 10 · SDR | RF, I/Q, pulso, reloj, canales, PSD, estadística, DSP por bloques, punto fijo y simulación. | El núcleo permanece funcional sin hardware. La compatibilidad depende de las combinaciones de dispositivos y plataformas ensayadas. |
-| 11 · Calificación | Contratos, oráculos, pruebas, pilotos de rendimiento, almacenamiento y distribución desde 00–10. | Consolidar y reacreditar el alcance implementado con los objetivos terminales y evidencia verificable. |
+| 11 · Usabilidad y desempeño | Motores, Workbench, CAS, proyectos y Flujos de las fases 00–10. Consolida las mejoras de interfaz y Biblioteca de 2.8.8. | Inventariar recorridos y comandos, medir la línea base y conservar equivalencia, condiciones matemáticas y compatibilidad. |
+| 12 · Calificación | Contratos, oráculos, pruebas, mediciones de rendimiento, almacenamiento y distribución desde 00–11. | Consolidar y reacreditar el alcance implementado con los objetivos terminales y evidencia verificable. |
 
 [Referencias y modalidades](INTEGRATION_CATALOG.md) · [Capacidades actuales](SCIENTIFIC_ENGINE_INVENTORY.md)
 
@@ -135,7 +138,17 @@ Es la última fase de expansión funcional. Reutiliza comunicaciones, canales, e
 
 **Salida estratégica.** Acreditar adquisición reproducible, intercambio SigMF, equivalencia entre registros completos y procesamiento por bloques, presupuestos medidos y pruebas en hardware representativo. [Plan de Fase 10](TOOL_MODERNIZATION_PLAN.md#fase-10--sdr-e-instrumentación)
 
-## Fase 11 · Consolidación y calificación definitiva
+## Fase 11 · Usabilidad científica y desempeño
+
+**Estado.** Fase planificada para 2.9.x Preview, pendiente de autorización de inicio. Perfecciona todas las herramientas bajo el principio de **simplicidad en la superficie, profundidad científica en el motor**.
+
+Los paquetes cubren auditoría y línea base, organización de menús, legibilidad matemática, CAS, formularios, errores, desempeño, resultados y validación. Se reutilizan los motores científicos y las mejoras de Flujos, interfaz y Biblioteca de Fase 10. El trabajo debe mantener la exactitud, las condiciones de validez, la compatibilidad de proyectos y las interfaces compartidas con Python y CLI.
+
+**Salida estratégica.** Acreditar cada herramienta con recorridos verificables, oráculos independientes, expresiones equivalentes y mediciones de rendimiento antes y después. Calificar el mismo candidato en Windows y Linux con los requisitos acumulativos vigentes. [Paquetes, dependencias y criterios de cierre](phase_11/README.md) · [Validación](VALIDATION_MATRIX.md#calificación-de-fase-11)
+
+## Fase 12 · Consolidación y calificación definitiva
+
+**Estado.** Fase planificada con versión por definir. Recibe el mandato completo de la anterior Fase 11 y parte del producto resultante de 2.9.x. [Plan de Fase 12](phase_12/README.md)
 
 Aplica el enfoque de Fase 02C a toda la plataforma. Su alcance se limita a consolidar, optimizar y calificar las capacidades ya desarrolladas para mantenimiento a largo plazo. Cada fase anterior sigue siendo responsable de resolver la deuda que le corresponda o elevar una excepción explícita.
 
@@ -161,7 +174,7 @@ Aplica el enfoque de Fase 02C a toda la plataforma. Su alcance se limita a conso
 | Líneas de componentes críticos | 99 % |
 | Ramas de componentes críticos | 99 % |
 
-Antes de medir, fijar el universo de código, inventario de funciones, denominadores, exclusiones justificadas y reconciliación entre plataformas. Medir entradas que ejecuten cada función instrumentada. Conservar pruebas con resultados observables, oráculos y casos de error. [Protocolo de calificación](VALIDATION_MATRIX.md#calificación-de-fase-11)
+Antes de medir, fijar el universo de código, inventario de funciones, denominadores, exclusiones justificadas y reconciliación entre plataformas. Medir entradas que ejecuten cada función instrumentada. Conservar pruebas con resultados observables, oráculos y casos de error. [Protocolo de calificación](VALIDATION_MATRIX.md#calificación-de-fase-12)
 
 La calificación reúne arquitectura, matemática, pruebas unitarias, integración, end-to-end, propiedades, diferenciales, mutación cuando corresponda, fuzz seguro y estrés prolongado. También verifica seguridad, rendimiento, recursos, compatibilidad, integridad, recuperación, interoperabilidad, empaquetado, distribución, documentación y mantenimiento.
 

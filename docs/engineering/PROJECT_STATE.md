@@ -6,6 +6,12 @@
 
 **Fase 09, incluida 09B, cerrada e integrada en `main` el 2 de diciembre de 2026.** La entrega acumulativa 2.7.4 Preview corresponde al candidato `588c7ca`, calificado con 1.876 pruebas por plataforma en Windows y Linux. Consolida proyectos, experimentos y flujos reproducibles, revisa los recorridos de las herramientas y mejora el enganche y la lectura de los cursores. El merge `0ef7300` aprobó los controles posteriores en Windows y Linux. Stable/LTS conserva 2.0.0. [Cierre](phase_09/PHASE_09_INTEGRATION.md) · [Expediente](phase_09/README.md) · [Calificación](phase_09/QUALIFICATION_2.7.4.md) · [Aceptación](phase_09/ACCEPTANCE_DECISION.md)
 
+## Próximas fases
+
+**Fase 11 · Scientific Usability & Performance.** Planificada para 2.9.x Preview y pendiente de autorización de inicio. El expediente fija el alcance de auditoría, interfaz, presentación matemática, CAS, rendimiento e integración. Las mejoras se medirán a partir de la línea base que se establezca en WP00. [Plan de Fase 11](phase_11/README.md)
+
+**Fase 12 · Final Engineering Consolidation & Qualification.** Versión por definir. Recibe el mandato de consolidación final de la antigua Fase 11, con cinco umbrales de cobertura del 99 % y dictámenes independientes. [Plan de Fase 12](phase_12/README.md)
+
 ## Expedientes anteriores
 
 **Fase 08** quedó cerrada e integrada en `main`. El merge `d347e89` incorpora 2.6.3 Preview y aprobó los controles posteriores en Windows y Linux. Stable/LTS conserva 2.0.0. [Cierre](phase_08/PHASE_08_INTEGRATION.md) · [Calificación de 2.6.3](phase_08/QUALIFICATION_2.6.3.md)
