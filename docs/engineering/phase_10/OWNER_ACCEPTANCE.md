@@ -42,4 +42,4 @@ Para PlutoSDR seguí el [procedimiento de recepción y ficha por equipo](DEVICE_
 
 Revisá también cambio de tema, navegación, ayuda F1, gráficos abiertos y alternancia de herramientas en las resoluciones y escalados que utilices. Las pruebas automatizadas fuera de pantalla no certifican un escritorio real. Anotá versión, distribución, ajuste de pantalla, entradas, salida esperada, resultado observado y proyecto reproducible si se detecta un defecto.
 
-**Estado de esta guía:** procedimiento de aceptación preparado; la revisión del propietario queda pendiente hasta la entrega del candidato publicado.
+**Decisión de cierre.** El 5 de diciembre de 2026, después de publicarse 2.8.8 Preview, el propietario dio por cerrada la Fase 10 y autorizó el merge de `develop` en `main`. Esta guía conserva el procedimiento preparado para 2.8.0. La decisión de cierre no asigna resultados a las pruebas físicas individuales. [Validación final](USABILITY_CONSOLIDATION.md#resultado-de-la-validación)

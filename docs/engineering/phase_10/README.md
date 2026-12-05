@@ -1,6 +1,6 @@
 # Fase 10 · SDR e ingeniería experimental
 
-Objetivo: **SignalLab Engineering 2.8.0 Preview**. La fase conecta los modelos científicos, la simulación, la generación, el procesamiento, la adquisición y la comparación de registros. La aplicación debe iniciar y mantener todas las herramientas analíticas sin hardware ni controladores externos.
+La fase conecta los modelos científicos, la simulación, la generación, el procesamiento, la adquisición y la comparación de registros. Los recorridos virtuales permiten utilizar las herramientas analíticas sin equipos ni controladores externos.
 
 - [Auditoría y línea base](AUDIT_AND_BASELINE.md)
 - [Arquitectura, contratos y recursos](EXPERIMENTAL_CONTRACTS.md)
@@ -22,4 +22,4 @@ Objetivo: **SignalLab Engineering 2.8.0 Preview**. La fase conecta los modelos c
 - [Quality Gate, evidencia requerida y distribución](QUALITY_GATE.md)
 - [Guía de aceptación funcional del propietario](OWNER_ACCEPTANCE.md)
 
-La 2.8.0 Preview se publicó desde `develop` tras aprobar la calificación acumulativa. [Informe del candidato](QUALIFICATION_2.8.0.md) `main` y la LTS 2.0.0 se conservan sin cambios. Las pruebas físicas se registrarán separadamente, sin extrapolar las simulaciones a equipos reales. El cierre y la incorporación a `main` requieren la revisión posterior del propietario.
+El 5 de diciembre de 2026 el propietario dio por cerrada la fase y autorizó integrar `develop` en `main`. La entrega final de la fase es **2.8.8 Preview**. Su candidato `890bf4e` aprobó 2.211 pruebas por plataforma y la verificación de distribución en Windows y Linux. La calificación física tiene su propio expediente por equipo y plataforma. [Primera calificación de 2.8.0](QUALIFICATION_2.8.0.md) · [Validación de 2.8.8](USABILITY_CONSOLIDATION.md#resultado-de-la-validación) · [Compatibilidad física](DEVICE_QUALIFICATION.md)
