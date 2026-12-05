@@ -20,9 +20,52 @@ from signallab_pc.model import Signal
 from signallab_pc.multirate_stream import PolyphasePlan
 from signallab_pc.resources import ResourceLimitError
 from signallab_pc.sdr_acquisition import AcquisitionOptions, DisplayMailbox, DisplayOptions, acquire, virtual_tone_source
-from signallab_pc.sdr_device import SdrConfiguration, SdrError
+from signallab_pc.sdr_device import ConfiguredSdr, DeviceDescriptor, SdrConfiguration, SdrError, SdrTelemetry
 from signallab_pc.sdr_virtual import VirtualFault, VirtualSdr
 from signallab_pc.sigmf_storage import open_sigmf
+
+
+class ScriptedReceiver:
+    """Simulate device errors and elapsed read time without sleeping or opening hardware."""
+    descriptor = DeviceDescriptor('soapy', 'fixture', 'Fixture', 'plutosdr')
+
+    def __init__(self, reads, *, open_results=(), rates=(8192.,)):
+        self.reads = iter(reads)
+        self.open_results = iter(open_results)
+        self.rates = rates
+        self.configured_rates = []
+        self.opens = self.starts = 0
+        self.elapsed = 0.
+        self.telemetry = SdrTelemetry()
+
+    def open(self):
+        self.opens += 1
+        error = next(self.open_results, None)
+        if error is not None:
+            raise error
+        self.telemetry = replace(self.telemetry, state='idle')
+
+    def current_rx_rate(self, channel):
+        return self.rates[min(self.starts, len(self.rates)-1)]
+
+    def configure(self, request):
+        self.configured_rates.append(request.sample_rate_hz)
+        return ConfiguredSdr(request, request, request)
+
+    def start_rx(self, *, execution):
+        self.starts += 1
+        self.telemetry = replace(self.telemetry, state='receiving')
+
+    def close(self):
+        self.telemetry = replace(self.telemetry, state='closed')
+
+    def read(self, *, timeout_ms, execution):
+        value = next(self.reads)
+        if isinstance(value, TimeoutError):
+            self.elapsed += 2.25
+        if isinstance(value, Exception):
+            raise value
+        return value
 
 
 class AcquisitionTests(unittest.TestCase):
@@ -31,37 +74,84 @@ class AcquisitionTests(unittest.TestCase):
         self.config = SdrConfiguration(433e6, 8192., buffer_samples=128)
 
     def test_live_hardware_recovers_with_new_effective_clock_and_unknown_discontinuity(self):
-        from signallab_pc.sdr_device import DeviceDescriptor,ConfiguredSdr,SdrTelemetry
-        class Receiver:
-            descriptor=DeviceDescriptor('soapy','fixture','Fixture','plutosdr')
-            telemetry=SdrTelemetry()
-            opens=0
-            read_count=0
-            rates=[]
-            def open(self):self.opens+=1;self.read_count=0
-            def current_rx_rate(self,channel):return 8192. if self.opens==1 else 2048.
-            def configure(self,request):
-                self.rates.append(request.sample_rate_hz);self.request=request
-                return ConfiguredSdr(request,request,request)
-            def start_rx(self,**kwargs):pass
-            def close(self):pass
-            def read(self,**kwargs):
-                self.read_count+=1
-                if self.read_count==1:
-                    return SampleBlock(np.ones(8),0,ExperimentalContext(ExperimentalClock(self.request.sample_rate_hz)))
-                if self.opens==1:raise SdrError('clock_changed','Dashboard changed decimation')
-                return None
-        receiver=Receiver();blocks=[]
-        result=acquire(receiver,self.config,AcquisitionOptions(maximum_wall_s=None,follow_device_rate=True),monitor=True,on_block=blocks.append)
-        self.assertEqual(receiver.rates,[8192.,2048.])
+        initial = ExperimentalContext(ExperimentalClock(8192.))
+        reduced = ExperimentalContext(ExperimentalClock(2048., anchor_time_s=.5, source='hardware'))
+        new_segment = replace(reduced, index_basis='observed', clock=replace(reduced.clock, anchor_index=6))
+        receiver = ScriptedReceiver((SampleBlock(np.ones(8), 0, initial),
+                                     SdrError('clock_changed','Dashboard changed decimation'),
+                                     SampleBlock(np.ones(8), 6, reduced),
+                                     SampleBlock(np.ones(8), 14, reduced),
+                                     SampleBlock(np.ones(4), 6, new_segment, 'restart', None), None),
+                                    open_results=(None, SdrError('disconnected','USB todavía desconectado'), None),
+                                    rates=(8192.,2048.))
+        blocks = []
+        result = acquire(receiver,self.config,AcquisitionOptions(maximum_wall_s=None,follow_device_rate=True),
+                         monitor=True,on_block=blocks.append)
+        self.assertEqual((receiver.opens, receiver.starts), (3, 2))
+        self.assertEqual(receiver.configured_rates,[8192.,2048.])
         self.assertEqual(result.recoveries,1)
-        self.assertEqual(result.continuity.received_samples,16)
-        self.assertEqual(result.continuity.unknown_loss_events,1)
-        self.assertEqual(result.continuity.restarts,1)
+        self.assertEqual(result.continuity.received_samples,28)
+        self.assertEqual(result.continuity.unknown_loss_events,2)
+        self.assertEqual(result.continuity.restarts,2)
         self.assertEqual(blocks[1].discontinuity,'restart')
         self.assertEqual(blocks[1].context.clock.sample_rate_hz,2048.)
         self.assertIsNone(blocks[1].lost_before)
+        self.assertEqual(blocks[1].context.index_basis,'observed')
+        self.assertEqual(blocks[1].context.clock.anchor_index,6)
+        self.assertEqual(blocks[1].context.clock.anchor_time_s,.5+6/2048)
+        self.assertEqual(blocks[2].context,blocks[1].context)
+        self.assertEqual(blocks[3].context,new_segment)
         self.assertEqual(result.configuration.effective.sample_rate_hz,2048.)
+
+    def test_recovery_retries_transient_open_failures_but_stops_at_configuration_errors(self):
+        sample = SampleBlock([1,2j],0,ExperimentalContext(ExperimentalClock(8192.)))
+        options = AcquisitionOptions(maximum_wall_s=None)
+        for code, attempts in (('disconnected',3), ('configuration',1)):
+            with self.subTest(code=code):
+                errors = tuple(SdrError(code,f'reconexión {i+1}') for i in range(3))
+                receiver = ScriptedReceiver((sample, SdrError('disconnected','conexión inicial perdida')),
+                                            open_results=(None,*errors))
+                stop = Event()
+                with patch.object(stop, 'wait', return_value=False) as backoff:
+                    with self.assertRaises(SdrError) as fault:
+                        acquire(receiver,self.config,options,monitor=True,stop=stop)
+                self.assertIs(fault.exception, errors[attempts-1])
+                self.assertEqual((receiver.opens,receiver.starts,backoff.call_count), (attempts+1,1,attempts))
+                self.assertEqual(receiver.telemetry.state,'closed')
+
+    def test_receiving_no_samples_after_reconnecting_has_a_three_recovery_limit(self):
+        sample = SampleBlock([1,2j],0,ExperimentalContext(ExperimentalClock(8192.)))
+        for timeout_factory in (lambda: TimeoutError('lectura vencida'), lambda: SdrError('stream','flujo interrumpido')):
+            with self.subTest(error=type(timeout_factory()).__name__):
+                receiver = ScriptedReceiver((sample, *(timeout_factory() for _ in range(4))))
+                stop = Event()
+                with (patch.object(stop,'wait',return_value=False) as backoff,
+                      patch('signallab_pc.sdr_acquisition.monotonic',side_effect=lambda:receiver.elapsed)):
+                    with self.assertRaises(SdrError) as fault:
+                        acquire(receiver,self.config,AcquisitionOptions(maximum_wall_s=None),monitor=True,stop=stop)
+                self.assertEqual(fault.exception.code,'timeout' if receiver.elapsed else 'stream')
+                self.assertEqual((receiver.opens,receiver.starts,backoff.call_count),(4,4,3))
+                self.assertEqual(receiver.telemetry.state,'closed')
+
+    def test_user_stop_during_recovery_does_not_reopen_the_receiver(self):
+        sample = SampleBlock([1,2j],0,ExperimentalContext(ExperimentalClock(8192.)))
+        options = AcquisitionOptions(maximum_wall_s=None)
+        for failure in (TimeoutError('lectura vencida'), SdrError('disconnected','conexión perdida')):
+            with self.subTest(error=type(failure).__name__):
+                receiver = ScriptedReceiver((sample, failure))
+                stop = Event()
+
+                def stop_during_backoff(delay):
+                    self.assertGreater(delay,0.)
+                    stop.set()
+                    return True
+
+                with (patch.object(stop,'wait',side_effect=stop_during_backoff),
+                      patch('signallab_pc.sdr_acquisition.monotonic',side_effect=lambda:receiver.elapsed)):
+                    result = acquire(receiver,self.config,options,monitor=True,stop=stop)
+                self.assertEqual((result.finish_reason,result.recoveries,receiver.opens),('user_stop',0,1))
+                self.assertEqual(result.continuity.received_samples,2)
+                self.assertEqual(receiver.telemetry.state,'closed')
 
     def test_monitor_that_never_receives_a_first_block_reports_startup_failure(self):
         device=VirtualSdr()
@@ -321,7 +411,8 @@ class AcquisitionTests(unittest.TestCase):
             device.close()
 
     def test_admission_and_no_samples(self):
-        for options in ({'samples':0}, {'maximum_wall_s':90_000}, {'data_bytes':0}, {'duration_s':0}, {'timeout_ms':6000}):
+        for options in ({'samples':0}, {'maximum_wall_s':90_000}, {'data_bytes':0}, {'duration_s':0},
+                        {'timeout_ms':6000}, {'recover_monitor':1}, {'follow_device_rate':'automatic'}):
             with self.assertRaises(ValueError):
                 AcquisitionOptions(**options)
         with self.assertRaises(ResourceLimitError):

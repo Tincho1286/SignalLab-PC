@@ -90,6 +90,66 @@ class LiveWorkflowTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'Fs'):
             analyzer.analyze(SampleBlock(x,0,ExperimentalContext(ExperimentalClock(512),index_basis='observed'),'restart',None))
 
+    def test_live_measurements_keep_segment_totals_and_a_bounded_recent_window(self):
+        from signallab_pc.execution import ExecutionContext
+        from signallab_pc.experimental_stream_analysis import StreamingSpectrumPlan
+        from signallab_pc.sdr_acquisition import DisplayMailbox, DisplayOptions, _LiveAnalyzer
+
+        doc = dict(schema=1, title='Medir en vivo', inputs=['sdr'], outputs=['out'], steps=[
+            dict(id='out', operation='exp_measure', inputs=['sdr'],
+                 parameters={'maximum_peaks':2, 'zero_component':'real'})])
+        plan = compile_live_workflow(self.project, WorkflowDefinition(doc), {}, 'sdr', 'out')
+        context = ExperimentalContext(ExperimentalClock(40))
+        box = DisplayMailbox()
+        analyzer = _LiveAnalyzer(DisplayOptions(StreamingSpectrumPlan(4,0,4), processor=plan,
+                                                temporal_samples=4), box, ExecutionContext())
+        analyzer.analyze(SampleBlock([-3,-1,1],-3,context))
+        analyzer.analyze(SampleBlock([3,5],0,context))
+        analyzer.publish(final=True)
+        measurements = box.take().measurements
+        self.assertEqual(measurements['samples'],5)
+        self.assertEqual(float(measurements['energy']),45.)
+        recent = measurements['window_measurements']
+        self.assertEqual((recent['sample_count'],recent['first_index']),(4,-2))
+        self.assertAlmostEqual(recent['record_energy']['value'],36.)
+        self.assertAlmostEqual(recent['average_power']['value'],9.)
+        self.assertIn('zero_crossings',recent)
+
+        analyzer.analyze(SampleBlock([2,-2],5,context,'restart',3))
+        analyzer.publish(final=True)
+        resumed = box.take().measurements
+        self.assertEqual(resumed['samples'],2)
+        self.assertEqual(float(resumed['energy']),8.)
+        self.assertEqual(resumed['window_measurements']['first_index'],5)
+
+    def test_live_distribution_reports_only_complete_estimates_for_the_recent_samples(self):
+        from signallab_pc.execution import ExecutionContext
+        from signallab_pc.experimental_stream_analysis import StreamingSpectrumPlan
+        from signallab_pc.sdr_acquisition import DisplayMailbox, DisplayOptions, _LiveAnalyzer
+
+        doc = dict(schema=1, title='Ajustar en vivo', inputs=['sdr'], outputs=['out'], steps=[
+            dict(id='out', operation='stat_fit', inputs=['sdr'], parameters={'family':'normal'})])
+        plan = compile_live_workflow(self.project, WorkflowDefinition(doc), {}, 'sdr', 'out')
+        context = ExperimentalContext(ExperimentalClock(40))
+        box = DisplayMailbox()
+        analyzer = _LiveAnalyzer(DisplayOptions(StreamingSpectrumPlan(4,0,4), processor=plan,
+                                                temporal_samples=4), box, ExecutionContext())
+        analyzer.analyze(SampleBlock([-3],-3,context))
+        analyzer.publish(final=True)
+        self.assertNotIn('window_fit',box.take().measurements)
+        analyzer.analyze(SampleBlock([-1,1,3,5],-2,context))
+        analyzer.publish(final=True)
+        fitted = box.take().measurements['window_fit']
+        self.assertEqual(fitted['sample_counts'],[4])
+        law = fitted['estimated_distribution']['parameters']
+        self.assertAlmostEqual(law['mean'],2.)
+        self.assertAlmostEqual(law['std'],np.sqrt(5.))
+        analyzer.analyze(SampleBlock([4,4],5,context,'restart',3))
+        analyzer.publish(final=True)
+        degenerate = box.take().measurements
+        self.assertNotIn('window_fit',degenerate)
+        self.assertIn('window_fit_issue',degenerate)
+
     def test_inline_analog_prototype_discretization_uses_the_live_clock(self):
         from scipy.signal import bilinear
         doc=dict(schema=1,title='RC bilineal',inputs=['sdr'],outputs=['filtro'],steps=[

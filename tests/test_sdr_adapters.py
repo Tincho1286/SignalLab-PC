@@ -13,7 +13,7 @@ from signallab_pc.experimental_generation import GeneratorPlan, generate_signal
 from signallab_pc.experimental_stream import StreamContinuity
 from signallab_pc.jobs import OperationCancelled
 from signallab_pc.sdr_device import SdrConfiguration, SdrError, SettingRange
-from signallab_pc.sdr_soapy import SoapySdr, discover_soapy
+from signallab_pc.sdr_soapy import SoapySdr, discover_soapy, pluto_network_descriptor
 from signallab_pc.sdr_virtual import VirtualFault, VirtualSdr
 
 
@@ -225,6 +225,42 @@ class SoapySdrTests(unittest.TestCase):
         self.api = SimpleNamespace(Device=_FakeSoapyDevice, SOAPY_SDR_RX=1, SOAPY_SDR_TX=0, SOAPY_SDR_TIMEOUT=-1,
                                    SOAPY_SDR_OVERFLOW=-4, SOAPY_SDR_HAS_TIME=4, getLibVersion=lambda:'0.8.1')
         self.descriptor, = discover_soapy('plutosdr', binding=self.api)
+
+    def test_pluto_keeps_the_device_clock_until_a_different_rate_is_requested(self):
+        sdr = SoapySdr(pluto_network_descriptor('192.168.2.1'), binding=self.api)
+        sdr.open()
+        self.addCleanup(sdr.close)
+        tuner = sdr._device
+        tuner.rate = 2e6
+        with patch.object(tuner, 'setSampleRate', wraps=tuner.setSampleRate) as write_rate:
+            rate = sdr.current_rx_rate(0)
+            self.assertEqual(rate, 2e6)
+            requested = SdrConfiguration(433e6, rate)
+            self.assertEqual(sdr.configure(requested).effective.sample_rate_hz, rate)
+            write_rate.assert_not_called()
+            changed = sdr.configure(replace(requested, sample_rate_hz=3e6))
+            write_rate.assert_called_once_with(self.api.SOAPY_SDR_RX, 0, 3e6)
+            self.assertEqual(changed.effective.sample_rate_hz, 3e6 * .96)
+
+    def test_reading_the_device_clock_rejects_unavailable_channels_and_invalid_rates(self):
+        sdr = SoapySdr(self.descriptor, binding=self.api)
+        with self.assertRaisesRegex(SdrError, 'canal RX'):
+            sdr.current_rx_rate(0)
+        sdr.open()
+        self.addCleanup(sdr.close)
+        with patch.object(sdr._device, 'getSampleRate', wraps=sdr._device.getSampleRate) as read_rate:
+            with self.assertRaisesRegex(SdrError, 'canal RX'):
+                sdr.current_rx_rate(1)
+            read_rate.assert_not_called()
+        for rate in (0., -1., np.nan, np.inf):
+            with self.subTest(rate=rate), patch.object(sdr._device, 'getSampleRate', return_value=rate):
+                with self.assertRaises(SdrError) as caught:
+                    sdr.current_rx_rate(0)
+                self.assertEqual(caught.exception.code, 'configuration')
+        with patch.object(sdr._device, 'getSampleRate', side_effect=OSError('No such device')):
+            with self.assertRaisesRegex(SdrError, 'No se pudo leer Fs') as caught:
+                sdr.current_rx_rate(0)
+        self.assertEqual(caught.exception.code, 'disconnected')
 
     def test_pluto_bandwidth_presets_defer_to_firmware_and_verify_the_readback(self):
         sdr = SoapySdr(self.descriptor, binding=self.api)

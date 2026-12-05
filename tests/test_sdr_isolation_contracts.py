@@ -13,7 +13,7 @@ from signallab_pc.execution import ExecutionContext
 from signallab_pc.experimental_generation import GeneratorPlan,generate_signal
 from signallab_pc.sdr_device import SdrConfiguration,SdrError
 from signallab_pc.sdr_isolation import IsolatedSoapySdr,RemoteBinding,_Device,discover_isolated_soapy
-from signallab_pc.sdr_soapy import discover_soapy, remote_network_descriptor
+from signallab_pc.sdr_soapy import discover_soapy, pluto_network_descriptor, remote_network_descriptor
 from test_native_soapy import fake_api
 
 
@@ -49,6 +49,23 @@ class LocalClient:
 
 
 class IsolatedContractTests(TestCase):
+    def test_pluto_tx_preparation_keeps_identity_but_removes_rx_route_settings(self):
+        pluto = pluto_network_descriptor('192.168.2.1')
+        receive_settings = {'signallab_rx_format':'CS8', 'signallab_pluto_iio':'1',
+                            'signallab_second_rx':'1', 'tezuka_format':'CS8'}
+        rx_address = dict(pluto.address) | receive_settings
+        rx = replace(pluto, address=tuple(sorted(rx_address.items())))
+        transmitter = IsolatedSoapySdr(rx)
+        transmitter.prepare_transmission()
+        self.assertEqual(dict(transmitter.descriptor.address), dict(pluto.address) | {'signallab_pluto_tx':'1'})
+        self.assertEqual(dict(rx.address), rx_address)
+        self.assertEqual(transmitter.descriptor.identity, rx.identity)
+        remote = remote_network_descriptor('192.168.2.2', 55132, 'plutosdr')
+        generic = IsolatedSoapySdr(remote)
+        generic.prepare_transmission()
+        self.assertEqual(generic.descriptor, remote)
+        self.assertIsNone(transmitter.client)
+
     def test_rtl_transport_budget_does_not_change_native_no_sample_timeout(self):
         client=LocalClient()
         self.addCleanup(client.close)
