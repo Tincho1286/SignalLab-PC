@@ -2,7 +2,8 @@
 
 import json
 
-from .workflow_application import _Step, _accepts_source, _describe_step, _parameters
+from .workflow_application import _ARITY, _Step, _accepts_source, _describe_step, _parameters
+from .workflow_fields import FIELDS, initial
 from .workflow_operation_catalog import CATALOG
 
 
@@ -45,3 +46,37 @@ def validate_inlet(row, sources, position, known, *, live=False):
         raise ValueError(f'«{step.label}» requiere {inlet.lower()} en la entrada {position+1}. «{label}» entrega otro tipo de dato.')
     if not live and all(source in known for source in sources):
         _describe_step(step, known)
+
+
+def record_filter(row, position):
+    step = _request(row, row['inputs'])
+    settings = step.options
+    return lambda info: _accepts_source(step.operation, info, position, settings)
+
+
+def record_destinations(info):
+    """Offer only ports whose operation accepts this type of project record."""
+    for operation, item in CATALOG.items():
+        settings = initial(FIELDS[operation])
+        if operation in ('communications_signal', 'fixed_signal'):
+            signals = info.get('signals', ())
+            if settings['role'] not in signals and signals:
+                roles = FIELDS[operation]['role'].labels
+                settings['role'] = next((role for role in roles if role in signals), settings['role'])
+        minimum = min(_ARITY[operation])
+        # All additional state-simulation inputs have the same signal contract.
+        ports = min(max(_ARITY[operation]), 2) if operation == 'state_simulate' else max(_ARITY[operation])
+        for position in range(ports):
+            size = max(minimum, position+1)
+            if operation == 'state_simulate' and position == 0 and info['kind'] == 'state_space':
+                size = info['inputs']+1
+                if size not in _ARITY[operation]:
+                    continue
+            row = dict(id=operation, operation=operation, inputs=['']*size, parameters=settings)
+            try:
+                accepted = record_filter(row, position)(info)
+            except ValueError:
+                continue
+            if accepted:
+                caption = item.name if ports == 1 else f'{item.name} · {item.input_name(position)}'
+                yield operation, position, size, settings, caption

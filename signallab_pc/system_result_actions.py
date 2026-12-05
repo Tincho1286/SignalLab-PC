@@ -40,7 +40,5 @@ class SystemResultActions(ResultActionBar):
         self.menu_refs, _ = populate_destinations(
             self.reuse_menu, items, lambda route: self.owner.send_system(self.system, self.key, route))
 
-        if self.key is not None:
-            from .workflow_desktop import workflow_record_action
-            if action := workflow_record_action(self.owner,self.key):
-                self.reuse_menu.addAction(*action)
+        from .workflow_desktop import add_workflow_actions
+        add_workflow_actions(self.reuse_menu, self.owner, self.key, shortcut=True)

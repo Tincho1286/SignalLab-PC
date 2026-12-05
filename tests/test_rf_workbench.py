@@ -56,6 +56,17 @@ class RFWorkbenchTests(DesktopSessionFixture):
         next(action for action in window.reuse_actions if 'Analizar' in action.text()).trigger()
         self.assertEqual(panel.inputs[0][1],result)
         self.assertEqual(panel.mode.currentData(),'analyze')
+        panel._reuse()
+        flows=next(action.menu() for action in panel.reuse_menu.actions() if action.text()=='Flujos')
+        rf=next(action.menu() for action in flows.actions() if action.text()=='RF y microondas')
+        cascade=next(action for action in rf.actions() if action.text().endswith('Red RF de entrada'))
+        cascade.trigger()
+        builder=window._workflow_builder
+        self.addCleanup(builder.discard)
+        step,=builder.draft.steps
+        self.assertEqual(step['operation'],'rf_cascade')
+        self.assertEqual(builder.draft.bindings[step['inputs'][0]],result)
+        self.assertEqual(step['inputs'][1],'')
 
     def test_matching_chart_contains_smith_grid_and_reflection_marker(self):
         window=self.window()

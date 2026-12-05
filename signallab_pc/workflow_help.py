@@ -12,12 +12,17 @@ def article_id(block):
     return 'workflow-block:'+block
 
 
+def _references(entries):
+    references = block_pairs(entries)
+    if any(urlsplit(url).scheme != 'https' or not urlsplit(url).hostname for _, url in references):
+        raise ValueError('Las referencias de Flujos requieren direcciones HTTPS válidas.')
+    return references
+
+
 @lru_cache(maxsize=1)
 def guides():
     source = 'workflow-blocks.json'
-    references = block_pairs(read_data(source, 'references'))
-    if any(urlsplit(url).scheme != 'https' or not urlsplit(url).hostname for _,url in references):
-        raise ValueError('Las referencias de Flujos requieren direcciones HTTPS válidas.')
+    references = {group: _references(entries) for group, entries in read_data(source, 'references').items()}
     studies = {example['study']:example for example in example_sections()}
     result = {}
     for row in read_data(source, 'guides'):
@@ -34,9 +39,12 @@ def guides():
             related.append((example['article_id'],example['title']))
         route = GUIDE_ROUTES[key]
         result[key] = dict(title=row['title'], article_id=article_id(key), category='Flujos', route=None,
-                           content_kind='tool', blocks=sections, related=related, references=references,
+                           content_kind='tool', blocks=sections, related=related,
+                           references=references[row.get('reference_group', 'dsp')],
                            workflow_diagram=diagram, tools=(route,) if route else (),
                            search_aliases=[CATALOG[key].name, SEARCH_TERMS.get(key,'')])
+    if result.keys() != CATALOG.keys():
+        raise ValueError('Cada bloque del catálogo requiere una guía de Flujos.')
     return result
 
 

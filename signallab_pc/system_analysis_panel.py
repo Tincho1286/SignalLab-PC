@@ -49,7 +49,7 @@ class SystemAnalysisPanel(QWidget):
         self.count=automatic_entry('la rejilla se calcula con 1001 frecuencias.')
         self.w0.setAccessibleName('Frecuencia inicial');self.w1.setAccessibleName('Frecuencia final');self.count.setAccessibleName('Cantidad de frecuencias')
         
-        frequency_range=FieldSection('Intervalo y resolución de frecuencia')
+        frequency_range=FieldSection('Rejilla de frecuencia')
         for label,field in [('Desde',self.w0),('Hasta',self.w1),('Puntos',self.count)]:
             frequency_range.form.addRow(label,field)
         form.addRow(frequency_range)
@@ -58,7 +58,7 @@ class SystemAnalysisPanel(QWidget):
         frequency_range.form.addRow('Eje de frecuencia',self.frequency_scale)
         self.log_note=QLabel('El eje logarítmico requiere frecuencias positivas.');self.log_note.setObjectName('muted');self.log_note.setWordWrap(True);frequency_range.form.addRow(self.log_note);self.log_note.hide()
         self.frequency_scale.currentIndexChanged.connect(lambda index:self.log_note.setVisible(index==1))
-        self.margins=QCheckBox('Calcular cruces y márgenes de lazo abierto');form.addRow(self.margins)
+        self.margins=QCheckBox('Cruces y márgenes de lazo');self.margins.setToolTip('Obtener cruces de ganancia y fase, y los márgenes correspondientes del lazo abierto.');form.addRow(self.margins)
         self.transfer_formula.textEdited.connect(lambda *_:self.set_definition_capabilities(self.definition_mode.currentIndex()!=2))
         self.margin_note=QLabel('Se toma H como ganancia de lazo con realimentación negativa unitaria. Los márgenes se calculan dentro del intervalo elegido.');self.margin_note.setWordWrap(True);self.margin_note.setObjectName('muted');form.addRow(self.margin_note);self.margin_note.hide()
         self.margins.toggled.connect(self.margin_note.setVisible)

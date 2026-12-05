@@ -75,10 +75,8 @@ def populate_signal_menu(menu,window,value,key):
     groups, _ = populate_destinations(menu, candidates, lambda target: window.send_signal(value,key,target),
                                       preferred=preferred)
     if key is not None and hasattr(window,'focus_result'):
-        from .workflow_desktop import send_record_to_workflow
-        menu.addAction('Añadir a Flujos…',lambda:send_record_to_workflow(window,key))
-        if value.domain=='discrete' and value.data_kind=='temporal' and value.metadata.get('sample_rate_hz'):
-            menu.addAction('Reproducir en Flujos…',lambda:send_record_to_workflow(window,key,replay=True))
+        from .workflow_desktop import add_workflow_actions
+        add_workflow_actions(menu, window, key)
         menu.addAction('Ver en Resultados',lambda:window.focus_result(key))
     return groups
 
@@ -964,7 +962,7 @@ class ToolPage(QWidget):
             if index==1:self.panel.expression.setText('1/(s+1)')
             if index==3:self.panel.expression.setText('z/(z-1/2)')
         if kind=='fourier' and source:
-            use=QPushButton('Usar el último resultado como entrada');use.clicked.connect(lambda:self.reuse(source));form.insertRow(1,use)
+            use=QPushButton('Reutilizar último resultado');use.setToolTip('Usar el último resultado como entrada.');use.clicked.connect(lambda:self.reuse(source));form.insertRow(1,use)
         # Sólo los controles desplazan; los resultados ocupan el alto disponible.
         controls=next(scroll for scroll in self.panel.findChildren(QScrollArea) if scroll.widget() is selector.parentWidget())
         split=QSplitter(Qt.Orientation.Horizontal);split.setChildrenCollapsible(False);split.addWidget(controls);controls.setMinimumWidth(300)
@@ -1169,7 +1167,8 @@ class ToolPage(QWidget):
             self.first.layout().labelForField(self.first.samples).setText('X[0], X[1], …, X[N−1]')
             self.first.coordinate_labels[self.first.count].setText('Coeficientes N')
             self.first.origin.setText('0');self.first.origin.parentWidget().hide()
-            self.restore_dft_origin=QCheckBox('Restaurar el índice inicial de la señal original')
+            self.restore_dft_origin=QCheckBox('Restaurar el índice inicial')
+            self.restore_dft_origin.setToolTip('Recuperar el índice de la primera muestra de la señal original, si quedó guardado con la DFT.')
             self.restore_dft_origin.setChecked(True);box.addWidget(self.restore_dft_origin)
             guidance=QLabel('Cargá una DFT calculada para recuperar su referencia de fase y su reloj. Para listas, ingresá X[k] desde k=0 con fase referida a la primera muestra. La inversa usa 1/N.');guidance.setWordWrap(True);box.addWidget(guidance)
         self.first.bind_project(window)
@@ -1641,6 +1640,8 @@ class ToolboxWindow(SignalLabWindow):
             from .campaign_desktop import open_campaign
             self.reuse_actions.append(self.reuse_menu.addAction('Reanudar campaña…',lambda:open_campaign(self,key)))
             return
+        from .workflow_desktop import add_workflow_actions
+        self.reuse_actions.extend(add_workflow_actions(self.reuse_menu, self, key))
         from .rf_storage import is_rf_data
         if is_rf_data(value):
             from .rf_panel import MODES
@@ -1667,12 +1668,6 @@ class ToolboxWindow(SignalLabWindow):
                     except Exception as exc:QMessageBox.warning(self,'No se pudo cargar la expresión',str(exc))
                 self.reuse_actions.append(self.reuse_menu.addAction(label,send_expression_action))
             return
-        if isinstance(value,(Signal,Transfer,StateModel)):
-            from .workflow_desktop import send_record_to_workflow, workflow_record_action
-            if action := workflow_record_action(self,key):
-                self.reuse_actions.append(self.reuse_menu.addAction(*action))
-            if isinstance(value,Signal) and value.domain=='discrete' and value.data_kind=='temporal' and value.metadata.get('sample_rate_hz'):
-                self.reuse_actions.append(self.reuse_menu.addAction('Reproducir en Flujos…',lambda:send_record_to_workflow(self,key,replay=True)))
         from .cas_transfer import can_send,send_to_cas
         if can_send(value):
             self.reuse_actions.append(self.reuse_menu.addAction('Calculadora CAS',lambda checked=False:send_to_cas(self,key)))

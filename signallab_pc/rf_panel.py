@@ -7,7 +7,7 @@ from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg, NavigationToolb
 from matplotlib.figure import Figure
 from PySide6.QtWidgets import (
     QCheckBox, QComboBox, QFileDialog, QFormLayout, QHBoxLayout, QInputDialog,
-    QLabel, QLineEdit, QPushButton, QScrollArea, QTabWidget, QVBoxLayout, QWidget,
+    QLabel, QLineEdit, QMenu, QPushButton, QScrollArea, QTabWidget, QVBoxLayout, QWidget,
 )
 
 from .numeric_input import integer_field, real_field
@@ -330,7 +330,9 @@ class RFPanel(QWidget):
         self.export=self.actions.slots['export'].menu().addAction('Red Touchstone 2.0…',self._export)
         self.export.setVisible(False)
         self.reuse=QPushButton('Usar red en…')
-        self.reuse.clicked.connect(self._reuse)
+        self.reuse_menu=QMenu(self.reuse)
+        self.reuse.setMenu(self.reuse_menu)
+        self.reuse_menu.aboutToShow.connect(self._reuse)
         self.reuse.setEnabled(False)
         self.actions.add_action(self.reuse,'reuse')
         return panel
@@ -672,14 +674,21 @@ class RFPanel(QWidget):
         self.draw()
 
     def _reuse(self):
-        from .workspaces import ROUTES
+        from .toolbox import populate_signal_menu
+        from .workflow_desktop import add_workflow_actions
+
+        self.reuse_menu.clear()
+        if self.active_result is None:
+            return
         if self.active_result.signal is not None:
-            self.window.send_signal(self.active_result.signal,self.active_record,ROUTES[('course_tools','band')])
+            self.reuse_groups = populate_signal_menu(self.reuse_menu, self.window, self.active_result.signal,
+                                                     self.active_record)
             return
         if self.active_result.network is None:
             return
         _,current=self._selected_network()
-        self.window.send_rf_network(current)
+        self.reuse_menu.addAction('Redes multipuerto', lambda: self.window.send_rf_network(current))
+        add_workflow_actions(self.reuse_menu, self.window, current)
 
     def _selected_network(self):
         if self.active_result.request.operation=='match':

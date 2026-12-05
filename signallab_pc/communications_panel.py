@@ -203,6 +203,8 @@ class CommunicationsPanel(QWidget):
         root.addWidget(controls, 1)
         self.result = ResultView()
         root.addWidget(self.result, 2)
+        self.workflow_result_id = None
+        self.result.send_menu.aboutToShow.connect(self._experiment_workflow_menu)
         self.result.views.setTabVisible(0, False)
         for title in _VIEWS[mode]:
             page = QWidget()
@@ -812,7 +814,8 @@ class CommunicationsPanel(QWidget):
         result, project, key = payload
         recorded = load_experiment(project, key)
         mapping = self.window.project.incorporate(project, root=key)
-        self.window.register_publication(mapping[key], recorded.report)
+        experiment_id = mapping[key]
+        self.window.register_publication(experiment_id, recorded.report)
         for role, value in result.signals().items():
             self.window.register_publication(mapping[recorded.records[role]], value)
         self.artifact = project
@@ -868,7 +871,7 @@ class CommunicationsPanel(QWidget):
                     self.window.register_publication(key, component)
                     saved[f'{index}. {component.name}'] = component, key
             sections.append(Section('Cadena de canal', rows=rows))
-        self._display(Summary('Enlace digital', sections), axes, saved)
+        self._display(Summary('Enlace digital', sections), axes, saved, workflow_result_id=experiment_id)
 
     def _run_modulate(self):
         text = self.fields['manual_bits'].text()
@@ -1351,8 +1354,9 @@ class CommunicationsPanel(QWidget):
 
         return draw, partial(build_constellation, spec)
 
-    def _display(self, summary, axes, records):
+    def _display(self, summary, axes, records, *, workflow_result_id=None):
         self.records = records
+        self.workflow_result_id = workflow_result_id
         self.result.show_content()
         self.result.label.hide()
         self.result.views.setTabVisible(0, False)
@@ -1375,6 +1379,14 @@ class CommunicationsPanel(QWidget):
             refresh = getattr(canvas, '_signallab_plot_action_refresh', None)
             if refresh is not None:
                 refresh()
+
+    def _experiment_workflow_menu(self):
+        from .workflow_desktop import add_workflow_actions
+
+        if self.workflow_result_id is not None:
+            menu = self.result.send_menu.addMenu('Experimento completo')
+            if not add_workflow_actions(menu, self.window, self.workflow_result_id):
+                menu.menuAction().setVisible(False)
 
     def _select_output(self, *_):
         selected = self.records.get(self.output_choice.currentText())

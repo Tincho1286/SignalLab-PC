@@ -95,7 +95,10 @@ class ToolWorkspace(QWidget):
         margins = self.inputs.layout().contentsMargins()
         chrome = margins.left() + margins.right() + 18
         available = self.split.width() - self.split.handleWidth()
-        width = min(available // 2, max(380, body.minimumSizeHint().width() + chrome))
+        # Wider forms may need more than half the workspace. Reserve enough
+        # space for the result actions and let the input pane take the balance.
+        result_space = max(380, int(available * .4))
+        width = min(available - result_space, max(380, body.minimumSizeHint().width() + chrome))
         if width > 0 and (width, available) != self._width_basis:
             self._width_basis = width, available
             self.split.setSizes([width, available - width])

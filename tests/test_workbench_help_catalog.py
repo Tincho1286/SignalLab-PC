@@ -12,6 +12,21 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class HelpCatalogContracts(DesktopSessionFixture):
+    def test_workflow_help_covers_all_operations_and_links_to_existing_articles(self):
+        from signallab_pc.workflow_help import guides
+        from signallab_pc.workflow_operation_catalog import CATALOG
+
+        articles = {item['article_id'] for item in sections()}
+        required = ('Qué calcula', 'Relación matemática', 'Parámetros de entrada', 'Cómo usarlo',
+                    'Cómo interpretar la salida', 'Ejemplo reproducible', 'Condiciones de validez')
+        self.assertEqual(guides().keys(), CATALOG.keys())
+        for block, article in guides().items():
+            with self.subTest(block=block):
+                self.assertIn(article['article_id'], articles)
+                self.assertEqual(tuple(title for title, _ in article['blocks']), required)
+                self.assertTrue(article['references'])
+                self.assertTrue(all(key in articles for key, _ in article['related']))
+
     def test_workflow_help_opens_the_selected_block_guide_and_returns_to_the_same_diagram(self):
         from signallab_pc.workflow_desktop import open_workflow_builder
 

@@ -45,7 +45,7 @@ class Port(QGraphicsEllipseItem):
         self.setZValue(2)
         self.setPen(QPen(QColor(color),1.7))
         self.setBrush(QBrush(QColor(color if index is None else COLORS['panel'])))
-        self.setToolTip(label + (' · Arrastrá para conectar' if index is None else ' · Soltá un cable aquí'))
+        self.setToolTip(label + (' · Arrastrá para conectar' if index is None else ' · Cable o clic derecho para cargar un resultado'))
         self.setAcceptHoverEvents(True)
         self.setCursor(Qt.CursorShape.CrossCursor if index is None else Qt.CursorShape.PointingHandCursor)
         self._normal_pen = QPen(self.pen())
@@ -127,6 +127,7 @@ class WorkflowCanvas(DiagramView):
     operationDropped = Signal(str,QPointF)
     connectPorts = Signal(str,str,int)
     removeConnection = Signal(str,int)
+    choosePortRecord = Signal(str,int)
 
     def __init__(self):
         super().__init__()
@@ -297,8 +298,13 @@ class WorkflowCanvas(DiagramView):
             super().contextMenuEvent(event)
             return
         menu = QMenu(self)
+        load = menu.addAction('Cargar resultado del proyecto…')
         remove = menu.addAction('Desconectar entrada')
-        if menu.exec(event.globalPos()) is remove:
+        remove.setEnabled(any(edge.target is port for edge in self.edges.get(port.node.key, ())))
+        selected = menu.exec(event.globalPos())
+        if selected is load:
+            self.choosePortRecord.emit(port.node.key,port.index)
+        elif selected is remove:
             self.removeConnection.emit(port.node.key,port.index)
 
     def dragEnterEvent(self, event):

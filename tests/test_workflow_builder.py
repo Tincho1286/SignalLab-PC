@@ -196,7 +196,7 @@ class WorkflowBuilderTests(unittest.TestCase):
         self.editor.open_live_example()
         self.editor.focus_block('mezcla')
         before = self.project.document()
-        self.editor.add_filter_record(key)
+        self.editor.add_operation_record(key, 'exp_filter', 1, 2, initial(FIELDS['exp_filter']))
         stage = self.editor.draft.steps[-1]
         self.assertEqual(stage['operation'],'exp_filter')
         self.assertEqual(stage['inputs'][0],'mezcla')
@@ -204,6 +204,66 @@ class WorkflowBuilderTests(unittest.TestCase):
         self.assertEqual(self.editor.live_output.currentText(),stage['id'])
         self.assertEqual(self.editor.prepare_live_plan().output,stage['id'])
         self.assertEqual(self.project.document(),before)
+
+    def test_block_inlet_loads_only_compatible_project_results_and_can_replace_them(self):
+        from PySide6.QtWidgets import QDialog
+        from signallab_pc.filters import Transfer
+        from signallab_pc.project_picker import ProjectPicker
+
+        self.inputs()
+        matching = self.project.add(Transfer([.5,.5],[1],sample_period_s=1/32))
+        incompatible_clock = self.project.add(Transfer([1],[1],sample_period_s=1/64))
+        self.project.add(Transfer([1],[1,1],domain='analog'))
+        self.editor = WorkflowBuilder(self.host)
+        self.editor.add_project_record(self.record)
+        self.editor.insert_operation('exp_filter')
+        self.editor.connect_blocks('entrada_1','exp_filter_1',0)
+
+        def select(dialog):
+            self.assertEqual({item['id'] for item in dialog.records}, {matching, incompatible_clock})
+            dialog.selected_id = matching
+            return QDialog.DialogCode.Accepted
+
+        with patch.object(ProjectPicker, 'exec', select):
+            self.choose('Sistema digital causal', 'project:choose')
+        row = self.editor.draft.steps[0]
+        period_input = row['inputs'][1]
+        self.assertEqual(self.editor.draft.bindings[period_input],matching)
+        before = self.editor.draft.document.copy(), self.editor.draft.bindings.copy()
+        self.editor.bind_inlet_record(incompatible_clock, 'exp_filter_1', 1)
+        self.assertEqual((self.editor.draft.document, self.editor.draft.bindings), before)
+        self.assertTrue(self.editor.canvas.nodes['exp_filter_1'].issue)
+        self.assertEqual(len(self.editor.draft.inputs),2)
+
+        unity = self.project.add(Transfer([1],[1],sample_period_s=1/32))
+        self.editor.bind_inlet_record(unity, 'exp_filter_1', 1)
+        self.assertEqual(self.editor.draft.steps[0]['inputs'][1],period_input)
+        self.assertEqual(self.editor.draft.bindings[period_input],unity)
+        self.assertEqual(len(self.editor.draft.inputs),2)
+
+    def test_result_menu_creates_an_inverse_dft_bound_to_the_saved_spectrum(self):
+        from PySide6.QtWidgets import QMenu
+        from signallab_pc.operations import dft
+        from signallab_pc.workflow_desktop import add_workflow_actions
+
+        self.inputs()
+        key = self.project.add(dft(self.project.get(self.record), centered=True))
+        self.editor = WorkflowBuilder(self.host)
+        menu = QMenu(self.host)
+        flows, = add_workflow_actions(menu, self.host, key)
+        fourier = next(entry.menu() for entry in flows.menu().actions() if entry.text() == 'Fourier')
+        self.assertEqual([entry.text() for entry in fourier.actions()], ['DFT inversa'])
+        with patch('signallab_pc.workflow_desktop.open_workflow_builder', return_value=self.editor):
+            fourier.actions()[0].trigger()
+        row = self.editor.draft.steps[0]
+        self.assertEqual(row['operation'],'idft')
+        self.assertEqual(self.editor.draft.bindings[row['inputs'][0]],key)
+        from signallab_pc.workflow_application import run_workflow
+        self.assertTrue(self.editor.try_sync())
+        receipt = run_workflow(self.project, self.editor.draft.definition(), self.editor.draft.bindings)
+        recovered = self.project.get(receipt.outputs[row['id']])
+        np.testing.assert_allclose(recovered.values, self.signal, atol=1e-13)
+        self.assertEqual(recovered.origin, -3)
 
     def test_drag_and_inspector_reject_a_spectral_output_in_a_temporal_port(self):
         self.inputs()

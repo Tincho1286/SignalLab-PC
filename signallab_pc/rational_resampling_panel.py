@@ -31,10 +31,10 @@ class RationalResamplingPanel(QWidget):
             for field in (self.up,self.down):form.setRowVisible(field,single and not target);field.setProperty('calculationInput',single and not target)
         self.mode.currentIndexChanged.connect(mode_changed);mode_changed()
         self.boundary=QComboBox();self.boundary.addItems(['Cero fuera del registro','Continuación lineal de los extremos'])
-        self.override=QCheckBox('Reinterpretar el reloj con estos valores');form.addRow(self.override)
+        self.override=QCheckBox('Usar el reloj indicado');self.override.setToolTip('Reinterpretar los mismos valores de entrada con Fs y el tiempo inicial de este formulario.');form.addRow(self.override)
         clock=QPushButton('Restaurar reloj registrado');clock.clicked.connect(self.read_clock);form.addRow(clock)
         note=QLabel('Fs de salida = Fs de entrada × L/M.');note.setWordWrap(True);form.addRow(note)
-        self.filter_settings=FieldSection('Filtro antialias y tratamiento de los extremos')
+        self.filter_settings=FieldSection('Filtro antialias y extremos')
         settings=self.filter_settings.form
         settings.addRow('Semilongitud FIR por fase',self.width)
         settings.addRow('β de la ventana Kaiser',self.beta)

@@ -17,7 +17,7 @@ from .workflow_live_source import RxBlockEditor, default_settings
 from .workflow_application import MAX_DOCUMENT_BYTES, WorkflowDefinition, _accepts_source, _ARITY, _parameters
 from .workflow_browser import WorkflowOperationBrowser
 from .workflow_canvas import WorkflowCanvas
-from .workflow_connections import draft_descriptions, validate_inlet
+from .workflow_connections import draft_descriptions, record_filter, validate_inlet
 from .workflow_operation_catalog import CATALOG, GUIDE_ROUTES, live_role
 from .workflow_desktop import _REFERENCE_NETWORK, preflight_bound_workflow, run_bound_workflow
 from .workflow_draft import WorkflowDraft, definition_text
@@ -30,6 +30,7 @@ from .workspaces import ROUTES
 
 LIVE_SOURCES = {'hardware':'SDR por USB','network':'SDR por red','virtual':'Tono virtual',
                 'record':'Reproducir señal del proyecto','sigmf':'Reproducir grabación SigMF','generator':'Generador del diagrama'}
+_PROJECT_INLET = 'project:choose'
 
 
 def _note(text):
@@ -169,6 +170,7 @@ class WorkflowBuilder(QDialog):
         self.canvas.selected.connect(self.select_canvas_block)
         self.canvas.operationDropped.connect(self.insert_operation)
         self.canvas.connectPorts.connect(self.connect_blocks)
+        self.canvas.choosePortRecord.connect(self.choose_inlet_record)
         self.canvas.removeConnection.connect(lambda target,port: self.connect_blocks('',target,port))
         _button(stage_bar,'Ajustar vista',self.canvas.fit_scene)
         _button(stage_bar,'Organizar',self.canvas.arrange)
@@ -565,9 +567,12 @@ class WorkflowBuilder(QDialog):
                 chooser = _picker(item.input_name(position))
                 chooser.addItem('Elegir una entrada…', '')
                 for name in self.draft.inputs:
-                    chooser.addItem('Proyecto · ' + name, name)
+                    description = self.source_description(name)
+                    chooser.addItem(f'{name} · {description}', name)
                 for prior in self.draft.steps[:index]:
                     chooser.addItem(f'{prior["id"]} · {CATALOG[prior["operation"]].result}', prior['id'])
+                chooser.insertSeparator(chooser.count())
+                chooser.addItem('Cargar resultado del proyecto…', _PROJECT_INLET)
                 chooser.setCurrentIndex(max(0, chooser.findData(source)))
                 chooser.currentIndexChanged.connect(lambda _idx, control=chooser, pos=position:
                                                     self.set_source(stage, pos, control))
@@ -596,6 +601,11 @@ class WorkflowBuilder(QDialog):
             with QSignalBlocker(control):
                 control.setCurrentIndex(prior)
             return
+        if control.currentData() == _PROJECT_INLET:
+            with QSignalBlocker(control):
+                control.setCurrentIndex(prior)
+            self.choose_inlet_record(stage['id'], position)
+            return
         try:
             self._connect(stage, control.currentData(), position)
         except (ValueError, TypeError, KeyError, MemoryError) as error:
@@ -605,6 +615,48 @@ class WorkflowBuilder(QDialog):
                 control.setCurrentIndex(prior)
             return
         self.refresh_canvas()
+
+    def choose_inlet_record(self, target, position):
+        from .project_picker import ProjectPicker
+
+        if self._active_job is not None or not self.try_sync():
+            return
+        index = self.stage_index_for(target)
+        if index < 0:
+            return
+        row = self.draft.steps[index]
+        # Validate current parameters before filtering any project records.
+        try:
+            accepts = record_filter(row, position)
+        except (ValueError, TypeError, KeyError) as error:
+            self.status.setText(str(error))
+            return
+        picker = ProjectPicker(self, None, accepts_record=accepts)
+        picker.setWindowTitle('Cargar ' + CATALOG[row['operation']].input_name(position).lower())
+        key = picker.selected_id if picker.exec() == QDialog.DialogCode.Accepted else None
+        picker.deleteLater()
+        if key is not None:
+            self.bind_inlet_record(key, target, position)
+
+    def bind_inlet_record(self, key, target, position):
+        if self._active_job is not None or not self.try_sync():
+            return
+        index = self.stage_index_for(target)
+        if index < 0:
+            return
+        draft = self.copy_draft()
+        row = draft.steps[index]
+        previous = row['inputs'][position]
+        uses = sum(candidate['inputs'].count(previous) for candidate in draft.steps)
+        replaceable = (previous in draft.inputs and uses == 1
+                       and (not self.live_source or previous != self.live_source[0]))
+        try:
+            self.connect_record(draft, row, position, key, previous if replaceable else None)
+        except (ValueError, TypeError, KeyError, MemoryError) as error:
+            self.status.setText(str(error))
+            self.mark_issues({target: str(error)})
+            return
+        self.accept_record_draft(draft, target)
 
     def reset_parameters(self):
         stage = self.draft.steps[self.stage_index]
@@ -833,9 +885,10 @@ class WorkflowBuilder(QDialog):
         self.refresh_canvas()
         self.status.setText('Entrada añadida. Conectá su puerto al bloque que va a usar el resultado.')
 
-    def filter_input(self, known):
+    def suggest_companion_input(self, row, position, known, *, live):
         selected = self.selection_name()
-        if self.live_source:
+        accepts = record_filter(row, position)
+        if live:
             source = self.live_source[0]
             chain = self.live_chain(source, selected)
             if chain and self.unsupported_live_step(chain) is None and not terminal_analysis(chain[-1]):
@@ -843,49 +896,68 @@ class WorkflowBuilder(QDialog):
             return source
         if selected in self.draft.inputs and selected not in self.draft.bindings:
             return selected
-        if selected in known and _accepts_source('exp_filter', known[selected], 0):
+        if selected in known and accepts(known[selected]):
             return selected
         candidates = [name for name in self.draft.inputs
-                      if name in known and _accepts_source('exp_filter', known[name], 0)]
+                      if name in known and accepts(known[name])]
         return candidates[0] if len(candidates)==1 else None
 
-    def add_filter_record(self, key):
-        """Bind a saved filter and wire a processing block into the selected branch."""
+    def copy_draft(self):
+        draft = WorkflowDraft(bindings=self.draft.bindings)
+        draft.document = deepcopy(self.draft.document)
+        return draft
+
+    def connect_record(self, draft, row, position, key, replaceable=None):
+        streaming = self.live_source is not None
+        source = replaceable or next((name for name, record in draft.bindings.items()
+                                      if record == key and name not in row['inputs']
+                                      and (not streaming or name != self.live_source[0])), None)
+        if source is None:
+            source = draft.add_input()
+        known = draft_descriptions(self.project, draft, live=streaming)
+        known[source] = self.project.describe(key)
+        sources = row['inputs'].copy()
+        sources[position] = source
+        validate_inlet(row, sources, position, known, live=streaming)
+        draft.bindings[source] = key
+        draft.connect(source, row['id'], position)
+
+    def add_operation_record(self, key, operation, position, size, settings):
+        """Create a consumer of a saved result without modifying the project record."""
         if self._active_job is not None or not self.try_sync():
             return
+        draft = self.copy_draft()
         try:
-            info = self.project.describe(key)
-            if not _accepts_source('exp_filter', info, 1):
-                raise ValueError('Para filtrar muestras en vivo, elegí un H(z) causal del proyecto. Si parte de un ideal, obtené primero un FIR por ventana.')
-            known = draft_descriptions(self.project, self.draft, live=self.live_source is not None)
-            source = self.filter_input(known)
-            draft = WorkflowDraft(bindings=self.draft.bindings)
-            draft.document = deepcopy(self.draft.document)
-            index = draft.add_step('exp_filter', initial(FIELDS['exp_filter']))
+            index = draft.add_step(operation, settings)
             row = draft.steps[index]
-            filter_name = next((name for name, record in draft.bindings.items() if record==key), None)
-            if filter_name is None:
-                filter_name = draft.add_input('h')
-                draft.bindings[filter_name] = key
-            source = source or draft.add_input()
-            known[filter_name] = info
-            validate_inlet(row, [source,filter_name], 1, known, live=self.live_source is not None)
-            draft.connect(filter_name, row['id'], 1)
-            draft.connect(source, row['id'], 0)
+            row['inputs'] = ['']*size
+            if size == 2 and operation in LIVE_OPERATIONS:
+                probe = dict(row, inputs=['first', 'second'])
+                sample_ports = temporal_dependencies(probe)
+                if len(sample_ports) == 1 and probe['inputs'][position] not in sample_ports:
+                    live = self.live_source is not None
+                    known = draft_descriptions(self.project, draft, live=live)
+                    source = self.suggest_companion_input(row, 1-position, known, live=live)
+                    draft.connect(source or draft.add_input(), row['id'], 1-position)
+            self.connect_record(draft, row, position, key)
         except (ValueError, TypeError, KeyError, MemoryError) as error:
             self.status.setText(str(error))
             return
-        self.draft = draft
         if not self.title.text().strip():
-            self.title.setText('Filtrado por bloques')
+            draft.document['title'] = CATALOG[operation].name
+            self.title.setText(draft.document['title'])
+        self.accept_record_draft(draft, row['id'])
+
+    def accept_record_draft(self, draft, target):
+        self.draft = draft
         self.selected_input = None
         self.tabs.setCurrentWidget(self.stage_page)
-        self.rebuild_stages(self.stage_index_for(row['id']))
+        self.rebuild_stages(self.stage_index_for(target))
+        self.refresh_inputs()
         if self.live_source:
             self.refresh_live_inputs()
-            self.live_output.setCurrentText(row['id'])
-        self.status.setText(f'«{source}» → «{row["id"]}». El bloque usa el filtro «{info["name"]}» del proyecto.'
-                            + (' Configurá la fuente en su bloque.' if not self.live_source and source not in known else ''))
+            self.live_output.setCurrentText(target)
+        self.status.setText(f'Resultado conectado a «{target}». Revisá los parámetros y las entradas que falten.')
 
     def add_live_input(self,kind):
         if self.live_source:

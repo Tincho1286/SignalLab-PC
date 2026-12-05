@@ -1,8 +1,27 @@
 {
   "version": 1,
-  "references": [
-    ["A. V. Oppenheim · Procesamiento digital de señales, notas de MIT 6.341", "https://ocw.mit.edu/courses/6-341-discrete-time-signal-processing-fall-2005/pages/lecture-notes/"]
-  ],
+  "references": {
+    "dsp": [
+      ["A. V. Oppenheim · Procesamiento digital de señales, notas de MIT 6.341", "https://ocw.mit.edu/courses/6-341-discrete-time-signal-processing-fall-2005/pages/lecture-notes/"]
+    ],
+    "wavelets": [
+      ["PyWavelets · Transformada discreta y reconstrucción", "https://pywavelets.readthedocs.io/en/stable/regression/dwt-idwt.html"],
+      ["PyWavelets · Extensión de los extremos", "https://pywavelets.readthedocs.io/en/stable/ref/signal-extension-modes.html"]
+    ],
+    "rf": [
+      ["M. Steer · Líneas terminadas y transformación de impedancias", "https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electronics/Fundamentals_of_Microwave_and_RF_Design_%28Steer%29/03%3A_Transmission_Lines/3.04%3A_Special_Cases_of_Lossless_Terminated_Lines"]
+    ],
+    "communications": [
+      ["R. Gallager · Comunicación digital, notas de MIT 6.450", "https://ocw.mit.edu/courses/6-450-principles-of-digital-communication-i-fall-2009/pages/lecture-notes/"]
+    ],
+    "control": [
+      ["MIT 16.30 · Espacio de estados, realimentación y LQR", "https://ocw.mit.edu/courses/16-30-feedback-control-systems-fall-2010/pages/lecture-notes/"]
+    ],
+    "statistics": [
+      ["NIST · Estimación de parámetros de una distribución", "https://www.itl.nist.gov/div898/handbook/eda/section3/eda365.htm"],
+      ["NIST · Incertidumbre por bootstrap", "https://www.itl.nist.gov/div898/handbook/eda/section3/bootplot.htm"]
+    ]
+  },
   "guides": [
     {
       "block": "exp_filter",
@@ -100,6 +119,417 @@
         ["Cómo interpretar la salida", "El eje del tiempo usa la tasa de salida. Los tonos se leen respecto del nuevo centro de referencia. El FIR limita la banda al cambiar Fs y agrega un transitorio inicial."],
         ["Ejemplo reproducible", "En «En vivo · trasladar y diezmar», el tono virtual de 6000 Hz a 48 000 muestras/s queda en banda base al trasladar 6000 Hz y diezmar por dos. La salida usa 24 000 muestras/s."],
         ["Condiciones de validez", "El oscilador debe quedar dentro de Nyquist para el reloj en el que mezcla. La fase y el estado se mantienen entre bloques contiguos y se reinician ante una discontinuidad."]
+      ]
+    },
+    {
+      "block": "measure",
+      "title": "Medir energía, potencia media y RMS",
+      "blocks": [
+        ["Qué calcula", "Resume las amplitudes de un registro temporal. Sirve para comparar, por ejemplo, la señal antes y después de un filtro."],
+        ["Relación matemática", "En discreto, E=Σ|x[n]|², P=E/N y RMS=√P. En continuo se integra |x(t)|² sobre el modelo entre puntos y se divide por la duración para obtener P."],
+        ["Parámetros de entrada", "Conectá un registro discreto o continuo. El eje y las unidades vienen de la señal. En vivo el cálculo usa una ventana del flujo."],
+        ["Cómo usarlo", "Ramificá la señal hacia este bloque y el análisis que quieras conservar. Ejecutá el flujo y abrí el informe de la medición."],
+        ["Cómo interpretar la salida", "La energía discreta suma los cuadrados de las amplitudes de las muestras. El RMS conserva las unidades de amplitud. A igual RMS, un registro discreto más largo tiene más energía."],
+        ["Ejemplo reproducible", "Conectá las dos muestras [1, −1]. El informe debe dar E=2, P=1 y RMS=1, con independencia del índice inicial."],
+        ["Condiciones de validez", "Mide un registro o una ventana. Para la energía o potencia de una fórmula en todo su dominio, usá Medidas algebraicas."]
+      ]
+    },
+    {
+      "block": "exp_generate",
+      "title": "Generar una señal con reloj",
+      "study": "rc-filter-spectrum",
+      "blocks": [
+        ["Qué calcula", "Genera un tono, barrido, pulso o secuencia de prueba con un reloj físico. Puede ser una entrada virtual para un flujo en vivo."],
+        ["Relación matemática", "Un tono I/Q es A·exp(j(2πf·m/Fs+φ)), donde m cuenta muestras desde el comienzo del registro. La variante real toma el coseno."],
+        ["Parámetros de entrada", "Fs y las frecuencias se cargan en Hz. Definí la amplitud, la unidad, el índice y el tiempo inicial. El formato I/Q entrega muestras complejas. El centro RF es la referencia respecto de la cual se expresan las frecuencias de banda base. Cada forma habilita sus propios parámetros, como ancho de pulso en muestras o frecuencia final de un chirp."],
+        ["Cómo usarlo", "Elegí la forma de señal y conectá la salida a un análisis o filtro. Para repetir el estudio con hardware, configurá SDR RX como fuente en un flujo en vivo."],
+        ["Cómo interpretar la salida", "El tiempo entre muestras es 1/Fs. El centro RF se mantiene en los metadatos. Un tono de banda base de 125 Hz se ve a 125 Hz en un eje de banda base."],
+        ["Ejemplo reproducible", "En el estudio RC, Fs=1000 Hz, N=64 y f=125 Hz. El tono tiene ocho períodos en el registro y su DFT tiene el pico en k=8."],
+        ["Condiciones de validez", "Los tonos y barridos deben respetar el rango de Nyquist. Elegí Fs y cantidad de muestras de modo que el intervalo alcance para observar el fenómeno de interés."]
+      ]
+    },
+    {
+      "block": "exp_interval",
+      "title": "Recortar muestras sin cambiar su reloj",
+      "blocks": [
+        ["Qué calcula", "Extrae una porción contigua para excluir un transitorio, estudiar un evento o limitar la duración de una medición."],
+        ["Relación matemática", "Si se eligen a y b, devuelve x[n] con n desde n₀+a hasta n₀+b−1. Conserva Fs y desplaza el tiempo de inicio en a/Fs."],
+        ["Parámetros de entrada", "Elegí el primer desplazamiento y el límite final, ambos en muestras desde la primera entrada. El primer desplazamiento cuenta desde 0. El límite final es exclusivo y puede quedar vacío."],
+        ["Cómo usarlo", "Conectá la fuente con reloj, recortá el tramo y enviá la salida a Medir, Filtrar o DFT. En vivo el límite final vacío deja pasar todas las muestras a partir del inicio indicado."],
+        ["Cómo interpretar la salida", "El primer índice puede ser distinto de cero. Si comparás la fase de dos espectros, comprobá si ambos usan el índice original o el comienzo de su respectivo tramo como referencia."],
+        ["Ejemplo reproducible", "Con índices 10 a 14 y valores [3, 4, 5, 6, 7], elegí inicio 1 y final 4. Obtenés [4, 5, 6] en los índices 11 a 13."],
+        ["Condiciones de validez", "El registro finito exige 0≤inicio<final≤N. El recorte mantiene las muestras que recibe, incluidos los efectos de una etapa previa."]
+      ]
+    },
+    {
+      "block": "exp_measure",
+      "title": "Medir picos y potencia de un registro I/Q",
+      "blocks": [
+        ["Qué calcula", "Calcula energía, potencia media, RMS, factor de cresta, PAPR y picos locales. Permite leer cruces por cero de una componente y usar calibración si está registrada."],
+        ["Relación matemática", "P=Σ(|I|²+|Q|²)/N, RMS=√P y PAPR=máx|x|²/P. El factor de cresta es √PAPR. Con Fs conocida, la energía para retención de cada muestra es Σ|x|²/Fs."],
+        ["Parámetros de entrada", "Conectá un registro discreto regular. Elegí cuántos picos mostrar y, si corresponde, la componente real o imaginaria para cruces por cero."],
+        ["Cómo usarlo", "Conectá la señal directamente o después de seleccionar un intervalo. Abrí la medición desde los resultados. En vivo, usá el visor del bloque sobre la ventana del flujo."],
+        ["Cómo interpretar la salida", "W y dBm requieren calibración. Si las muestras son cuentas del conversor, la potencia sin calibrar se expresa en cuentas². Para una señal nula PAPR y factor de cresta quedan indefinidos."],
+        ["Ejemplo reproducible", "Con [0, 2, 0, 2] V, la potencia media vale 2 V², el RMS es √2 V y PAPR=2. Si Fs=1000 Hz, la energía bajo retención es 0,008 V²·s."],
+        ["Condiciones de validez", "La medición caracteriza el tramo conectado. Para comparar potencia entre equipos o configuraciones de ganancia, conservá las calibraciones y las referencias correspondientes."]
+      ]
+    },
+    {
+      "block": "exp_normalize",
+      "title": "Normalizar por pico, energía o potencia",
+      "blocks": [
+        ["Qué calcula", "Multiplica las muestras por una ganancia real positiva. Sirve para fijar una escala común antes de comparar o procesar datos."],
+        ["Relación matemática", "Si el objetivo es A, la ganancia es A/máx|x| para pico, √(A/E) para energía o √(A/P) para potencia media. E es la suma de |x|² y P=E/N."],
+        ["Parámetros de entrada", "Conectá una señal discreta regular y elegí un objetivo positivo. El objetivo de energía se refiere a la suma discreta del registro."],
+        ["Cómo usarlo", "Elegí Pico si querés fijar una amplitud máxima. Elegí Potencia media para comparar formas de onda con igual RMS. Podés medir el resultado con Medir un registro experimental."],
+        ["Cómo interpretar la salida", "Conserva índices, Fs y fase. Queda en unidades adimensionales y pierde la calibración de potencia de la entrada. En vivo el cálculo se hace con las ventanas disponibles."],
+        ["Ejemplo reproducible", "Normalizá [3, 4] a pico 1. Obtenés [0,75; 1]. A energía 1, obtenés [0,6; 0,8]."],
+        ["Condiciones de validez", "Una señal de energía cero no admite un objetivo positivo. Para conservar diferencias de nivel entre tramos, evitá normalizar cada tramo por separado."]
+      ]
+    },
+    {
+      "block": "exp_wavelet",
+      "title": "Reconstruir o reducir ruido con wavelets",
+      "reference_group": "wavelets",
+      "blocks": [
+        ["Qué calcula", "Separa una señal en aproximaciones y detalles de distinta escala. Reconstruye con todas las bandas, conserva bandas elegidas o atenúa detalles pequeños."],
+        ["Relación matemática", "Cada nivel filtra la aproximación anterior con un par de filtros y diezma por dos. La síntesis invierte la descomposición. Un umbral suave reduce |d| en λ sin cambiar su fase y deja en cero los coeficientes con |d|≤λ."],
+        ["Parámetros de entrada", "Cargá la señal, la familia wavelet, el modo de extensión y un nivel compatible con el largo. En reconstrucción elegí bandas. Para ruido elegí niveles, umbral duro o suave, y un valor manual si querés fijar λ."],
+        ["Cómo usarlo", "Primero reconstruí con todas las bandas y compará con la entrada. Después probá la aproximación o los detalles. Para reducción de ruido finita podés conectar una referencia limpia en el mismo eje."],
+        ["Cómo interpretar la salida", "Los detalles de menor nivel reflejan variaciones más rápidas. La selección de bandas y el umbral también pueden atenuar rasgos genuinos. La extensión elegida afecta especialmente los extremos."],
+        ["Ejemplo reproducible", "Para [1, 2, 3, 4], Haar, nivel 1 y extensión simétrica, Todas las bandas recupera la entrada. Solo aproximación produce [1,5; 1,5; 3,5; 3,5]."],
+        ["Condiciones de validez", "En vivo se procesa por ventanas y se admite una sola entrada. Un nivel excesivo vuelve dominante el tratamiento de los extremos."]
+      ]
+    },
+    {
+      "block": "exp_stft",
+      "title": "Analizar o reconstruir con STFT",
+      "blocks": [
+        ["Qué calcula", "Estudia cómo cambia el espectro entre ventanas. Puede reconstruir el registro o entregar el espectro complejo o la densidad de una ventana."],
+        ["Relación matemática", "Calcula FFT(xₘ·w) para cada ventana m. El espectro divide por Σw. La densidad bilateral por Hz divide el módulo al cuadrado por Fs·Σw². La inversa combina los tramos ponderados por la ventana."],
+        ["Parámetros de entrada", "Definí largo, solape y tamaño de FFT en muestras. El salto es largo menos solape. Elegí ventana y tratamiento de extremos. Para una salida espectral indicá el número de ventana desde 1, las unidades del eje y, en modo complejo, la referencia de fase."],
+        ["Cómo usarlo", "Elegí Reconstruir para comparar la señal original y la síntesis. Usá Espectro o Densidad para estudiar una ventana concreta. Para visualizar el conjunto de ventanas, abrí Espectrograma."],
+        ["Cómo interpretar la salida", "El ancho de bin en Hz es Fs/NFFT. Una ventana más larga separa mejor tonos cercanos y abarca más tiempo. En vivo cada análisis corresponde a la ventana observada."],
+        ["Ejemplo reproducible", "Usá 16 muestras constantes de valor 1, ventana rectangular de 8, solape 4, FFT de 8 y completar el final. El espectro de la primera ventana da DC=1 y cero en los otros bins. Reconstruir recupera las 16 muestras."],
+        ["Condiciones de validez", "La síntesis requiere cobertura de cada muestra. Para ver Hz hace falta Fs o una separación temporal conocida. El modo espectro exige ganancia coherente de ventana distinta de cero."]
+      ]
+    },
+    {
+      "block": "rf_match",
+      "title": "Adaptar una carga RF",
+      "study": "rf-digital-link",
+      "reference_group": "rf",
+      "diagram": ["Fuente\nImpedancia real", "Red de adaptación\nAjuste a la portadora", "Carga\nImpedancia compleja"],
+      "blocks": [
+        ["Qué calcula", "Diseña una red de dos puertos entre una fuente y una carga a la frecuencia de trabajo. Podés estudiar una sección de cuarto de onda, una red L o un stub."],
+        ["Relación matemática", "En cuarto de onda, Z entrada=Zₜ²/Z carga. Para resistencias positivas la adaptación se obtiene con Zₜ=√(R fuente·R carga). La red L y el stub compensan desadaptaciones reactivas mediante elementos sin pérdidas."],
+        ["Parámetros de entrada", "Cargá la fuente real en Ω, la carga como par real e imaginario en Ω, la portadora y la rejilla creciente en Hz. El factor de velocidad fija la longitud física de la línea. Elegí stub abierto o en corto cuando corresponda. La solución se numera desde 0."],
+        ["Cómo usarlo", "Diseñá la red y enviá su salida a Conectar redes en cascada o a Calcular presupuesto desde una red RF. Consultá el informe para ver la impedancia adaptada y la reflexión."],
+        ["Cómo interpretar la salida", "El puerto 1 mira a la fuente y el puerto 2 a la carga. Una reflexión próxima a cero en el puerto 1 indica adaptación a la frecuencia de diseño. La respuesta fuera de ella depende de la topología."],
+        ["Ejemplo reproducible", "En el estudio RF usá 50 Ω de fuente y 100 Ω de carga a 100 MHz. La sección de cuarto de onda se diseña para aproximadamente 70,71 Ω."],
+        ["Condiciones de validez", "Cuarto de onda en este bloque requiere una carga real positiva. El diseño usa componentes ideales. La rejilla debe cubrir el intervalo donde se quiere evaluar la red."]
+      ]
+    },
+    {
+      "block": "rf_cascade",
+      "title": "Conectar dos redes RF en cascada",
+      "study": "rf-digital-link",
+      "reference_group": "rf",
+      "blocks": [
+        ["Qué calcula", "Conecta el puerto 2 de la primera red con el puerto 1 de la segunda. Devuelve el dos puertos visto desde los extremos externos."],
+        ["Relación matemática", "La conexión resuelve las ondas incidentes y reflejadas en la unión. Por ejemplo, con referencias compatibles, la transmisión directa es S₂₁,B·S₂₁,A/(1−S₂₂,A·S₁₁,B)."],
+        ["Parámetros de entrada", "Conectá dos redes verificadas de dos puertos sobre la misma rejilla en Hz. Activá renormalización interna si las impedancias de referencia de los puertos conectados difieren."],
+        ["Cómo usarlo", "Conectá la red cercana a la fuente al primer puerto del bloque y la cercana a la carga al segundo. En Resultados podés abrir la red equivalente y estudiar reflexión, transmisión o adaptación."],
+        ["Cómo interpretar la salida", "Las reflexiones internas modifican la transmisión total. En una interconexión adaptada, las transmisiones se multiplican y las pérdidas en dB se suman."],
+        ["Ejemplo reproducible", "Cargá dos atenuadores adaptados, con referencias de 50 Ω, S₁₁=S₂₂=0 y S₂₁=S₁₂=0,5 en la misma rejilla. La cascada tiene S₂₁=0,25, cercano a −12,04 dB."],
+        ["Condiciones de validez", "La rejilla y la identificación de puertos se deben conservar. Una conexión interna singular impide determinar una respuesta finita."]
+      ]
+    },
+    {
+      "block": "rf_flat_link",
+      "title": "Usar una red RF en el presupuesto de enlace",
+      "study": "rf-digital-link",
+      "reference_group": "rf",
+      "blocks": [
+        ["Qué calcula", "Obtiene una ganancia y una fase equivalentes para una red RF pasiva en la banda de un enlace. Usa la potencia recibida y la densidad de ruido para calibrar un experimento digital."],
+        ["Relación matemática", "Se toma la onda transmitida a la carga W(f₀). La ganancia en dB es 20 log₁₀|W(f₀)| y la prueba de planitud compara máx|W(f)−W(f₀)|/|W(f₀)| con la tolerancia."],
+        ["Parámetros de entrada", "Conectá una red verificada de dos puertos. Indicá portadora, ancho total de banda en Hz, impedancias, potencia, ganancias y pérdidas del presupuesto, temperatura y figura de ruido según el modelo elegido. La tolerancia es una fracción positiva de hasta 0,1."],
+        ["Cómo usarlo", "Asegurá que la rejilla cubra ambos lados de la portadora. Ejecutá y conectá el presupuesto a Simular enlace con presupuesto RF."],
+        ["Cómo interpretar la salida", "La ganancia describe la transmisión de la red terminada en la carga indicada. La fase es la referencia de la portadora. Un parámetro S₂₁ aislado describe esa transmisión cuando los puertos están adaptados a sus referencias."],
+        ["Ejemplo reproducible", "En De una red RF a BPSK, usá el atenuador de amplitud 0,5 a 100 MHz. Con carga de 50 Ω adaptada, su aporte de ganancia es −6,02 dB."],
+        ["Condiciones de validez", "Requiere red pasiva, transmisión no nula y referencias fijas. La rejilla debe ser suficientemente densa y la transmisión compleja debe satisfacer la tolerancia en la banda completa."]
+      ]
+    },
+    {
+      "block": "communications_link",
+      "title": "Simular un enlace digital",
+      "study": "communications-comparison",
+      "reference_group": "communications",
+      "blocks": [
+        ["Qué calcula", "Construye una transmisión PSK o QAM, aplica un canal y recupera símbolos para medir la calidad del enlace."],
+        ["Relación matemática", "Si la constelación tiene M símbolos, cada símbolo representa log₂M bits. La forma de onda es la suma de pulsos desplazados y ponderados por esos símbolos. El filtro adaptado prepara la señal para el muestreo y la decisión."],
+        ["Parámetros de entrada", "Elegí constelación, normalización, tasa de símbolos, muestras por símbolo, pulso y sincronismo. Las frecuencias de canal se cargan en Hz y las fases en radianes. Definí bits y semilla o conectá un registro de bits."],
+        ["Cómo usarlo", "Empezá con sincronismo ideal y un canal sencillo. Después activá las distorsiones o el ruido que quieras comparar. Usá Recuperar señal I/Q para consultar una etapa de la cadena."],
+        ["Cómo interpretar la salida", "El experimento conserva la configuración y las referencias a las señales. BER y SER cuentan errores sobre el tramo recibido que se pudo comparar. EVM mide la distancia relativa entre símbolos de referencia y recibidos."],
+        ["Ejemplo reproducible", "En Medir errores en BPSK el enlace de referencia transmite 32 bits sin ruido y obtiene BER=SER=0. La segunda rama aplica una rotación de π rad."],
+        ["Condiciones de validez", "El resultado depende del receptor, la alineación y los mecanismos del canal configurado. Una corrida corta mide errores observados en esa realización."]
+      ]
+    },
+    {
+      "block": "communications_from_rf",
+      "title": "Calibrar la simulación digital con RF",
+      "study": "rf-digital-link",
+      "reference_group": "communications",
+      "blocks": [
+        ["Qué calcula", "Simula un enlace digital usando la potencia y el ruido del presupuesto RF conectado al primer puerto."],
+        ["Relación matemática", "Eb/N₀=Pᵣ/(Rᵦ·N₀), con Pᵣ en W, Rᵦ en bit/s y N₀ en W/Hz. Para una constelación de M símbolos, Rᵦ es Rₛ·log₂M."],
+        ["Parámetros de entrada", "Conectá un presupuesto de banda plana y, opcionalmente, los bits. Elegí la constelación, el reloj de símbolos, el pulso y el receptor. El presupuesto fija la calibración de ruido del experimento."],
+        ["Cómo usarlo", "Calculá primero el presupuesto RF. Elegí la tasa de símbolos de modo que la tasa de bits sea la del presupuesto y que el ancho de banda del pulso quede cubierto."],
+        ["Cómo interpretar la salida", "El informe vincula las métricas con la potencia recibida, la densidad de ruido y la red usada. La variación medida al adaptar la carga es la de ese enlace, junto con los bits y semillas elegidos."],
+        ["Ejemplo reproducible", "En el estudio RF usá BPSK a 2000 símbolos/s con 128 bits y un presupuesto de 2000 bit/s. Elegí el informe de la corrida para recuperar sus formas de onda."],
+        ["Condiciones de validez", "El modelo requiere una respuesta plana en el ancho ocupado. Si el canal tiene selectividad dentro de la banda, se necesita un modelo de canal que la represente."]
+      ]
+    },
+    {
+      "block": "communications_compare",
+      "title": "Comparar BER, SER y EVM",
+      "study": "communications-comparison",
+      "reference_group": "communications",
+      "blocks": [
+        ["Qué calcula", "Compara dos experimentos sobre el mismo mensaje y entrega las diferencias de calidad observadas."],
+        ["Relación matemática", "BER=bits erróneos/bits evaluados y SER=símbolos erróneos/símbolos evaluados. EVM RMS=100·√(Σ|r−s|²/Σ|s|²) en porcentaje. La diferencia del informe es B−A."],
+        ["Parámetros de entrada", "Conectá el experimento base al primer puerto y la variante al segundo. Las dos recepciones deben tener métricas medidas con el mismo tramo y la misma referencia de EVM."],
+        ["Cómo usarlo", "Ramificá los mismos bits hacia dos enlaces y cambiá solo el aspecto que quieras estudiar. En Resultados abrí la comparación y seguí el recorrido para ver ambos experimentos."],
+        ["Cómo interpretar la salida", "BER y SER son fracciones. Para EVM se comparan porcentajes y la diferencia se expresa en puntos porcentuales. La comparación conserva la cantidad de bits y símbolos evaluados."],
+        ["Ejemplo reproducible", "En Medir errores en BPSK la rotación de π cambia el signo de todos los símbolos. BER y SER pasan de 0 a 1, y EVM pasa de 0 % a 200 %."],
+        ["Condiciones de validez", "Se comprueban identidad de bits, constelación, pulso, reloj, receptor y tramo de medida. Con sincronismo estimado también deben coincidir los pilotos. La diferencia describe la observación finita."]
+      ]
+    },
+    {
+      "block": "communications_signal",
+      "title": "Recuperar una etapa del enlace I/Q",
+      "study": "link-fourier",
+      "reference_group": "communications",
+      "blocks": [
+        ["Qué calcula", "Entrega una señal ya producida por un experimento digital y la pone en el puerto de salida para seguir trabajando con ella."],
+        ["Relación matemática", "Según la etapa, la entrada del receptor puede ser y[n]=x canal[n]+v[n], donde v[n] es el ruido aditivo. Tras el filtro adaptado se conserva un registro distinto, con sus propios índices."],
+        ["Parámetros de entrada", "Conectá el experimento y elegí símbolos, piloto, señal sobremuestreada, transmitida, salida del canal, ruido, observada o filtrada por el receptor."],
+        ["Cómo usarlo", "Elegí Transmitida para estudiar el pulso o Observada para incluir los efectos del canal. Conectá la salida a DFT o cargala como registro en otro flujo."],
+        ["Cómo interpretar la salida", "El reloj depende de la etapa. Los símbolos aparecen a Rₛ y la forma de onda sobremuestreada usa Rₛ multiplicada por las muestras por símbolo."],
+        ["Ejemplo reproducible", "En Espectro de un enlace I/Q la señal observada del ejemplo RF tiene 1097 muestras a 16 000 muestras/s. La DFT seguida de la inversa recupera sus valores e índices."],
+        ["Condiciones de validez", "La etapa debe existir en el experimento guardado. El ruido aditivo solo se puede recuperar cuando el modelo lo produjo y lo conservó."]
+      ]
+    },
+    {
+      "block": "design_rc",
+      "title": "Diseñar un pasabajos o pasaaltos RC",
+      "study": "rc-filter-spectrum",
+      "blocks": [
+        ["Qué calcula", "Genera H(s) para una etapa RC ideal o para la cascada de varias etapas idénticas."],
+        ["Relación matemática", "τ=RC. Una etapa pasabajos tiene H(s)=1/(1+sτ) y una pasaaltos H(s)=sτ/(1+sτ). Para m etapas, la transferencia es [H(s)]ᵐ."],
+        ["Parámetros de entrada", "Elegí pasabajos o pasaaltos. Ingresá R en Ω, C en F y la cantidad entera positiva de etapas."],
+        ["Cómo usarlo", "Abrí H(s) en Análisis LTI para ver la respuesta analógica. Si tu salida va a filtrar muestras, conectá el sistema a Discretizar por bilineal."],
+        ["Cómo interpretar la salida", "El polo de cada etapa es −1/τ. Para una sola etapa, |H(j/τ)|=1/√2. En una cascada de m etapas, el módulo a esa frecuencia es (1/√2)ᵐ."],
+        ["Ejemplo reproducible", "Con 1000 Ω y 0,5 µF obtenés τ=0,0005 s, polo en −2000 s⁻¹ y frecuencia de corte de una etapa de 2000 rad/s, aproximadamente 318,31 Hz."],
+        ["Condiciones de validez", "La cascada representa etapas aisladas entre sí mediante una adaptación ideal. Un circuito real sin aislamiento puede cargar la etapa anterior y producir otra respuesta."]
+      ]
+    },
+    {
+      "block": "discretize_bilinear",
+      "title": "Convertir H(s) mediante la bilineal",
+      "study": "rc-filter-spectrum",
+      "blocks": [
+        ["Qué calcula", "Convierte una transferencia analógica en H(z) ligada a un período de muestreo. Los polos analógicos estables se trasladan al interior del círculo unitario."],
+        ["Relación matemática", "Sustituye s=(2/T)(1−z⁻¹)/(1+z⁻¹). Una frecuencia analógica Ω rad/s pasa a ω=2 atan(ΩT/2) rad/muestra."],
+        ["Parámetros de entrada", "Conectá una H(s) racional, propia y de realización causal. Indicá T positivo en segundos, coherente con el reloj del registro que vas a filtrar."],
+        ["Cómo usarlo", "Diseñá o importá H(s), ejecutá la conversión y conectá H(z) a Filtrar por bloques. Podés abrir el sistema en Análisis LTI para ver sus polos, respuesta y retardo."],
+        ["Cómo interpretar la salida", "La correspondencia de frecuencias es no lineal. Al comparar los filtros, trasladá cada frecuencia analógica con la ecuación de la bilineal."],
+        ["Ejemplo reproducible", "En el estudio RC, τ=T/2. Al sustituir s en 1/(1+τs), obtenés H(z)=(1+z⁻¹)/2, con dos coeficientes de valor 0,5."],
+        ["Condiciones de validez", "El bloque aplica la bilineal directa sin predeformar frecuencias. Si el diseño exige mantener un borde digital exacto, calculá primero el borde analógico correspondiente."]
+      ]
+    },
+    {
+      "block": "fixed_realize",
+      "title": "Realizar un filtro en punto fijo",
+      "blocks": [
+        ["Qué calcula", "Simula cómo se implementa un filtro con palabras de ancho fijo. Conserva la salida cuantizada y referencias para medir el error."],
+        ["Relación matemática", "Con Q bits fraccionarios el paso de cuantización es 2⁻Q. La realización redondea los valores al representarlos y trata los desbordes según el formato y la estructura de cómputo elegidos."],
+        ["Parámetros de entrada", "Conectá una secuencia discreta y un H(z) de coeficientes reales y sin avance. Elegí la estructura, los bits enteros y fraccionarios para cada etapa, el redondeo, el desborde y el estado inicial. Los bits enteros cuentan el signo en formatos con signo."],
+        ["Cómo usarlo", "Partí de un filtro digital calculado. Probalo con un registro que represente las amplitudes esperadas. Para medir el error, recuperá la salida y una referencia con dos bloques Recuperar señal de la realización."],
+        ["Cómo interpretar la salida", "La referencia de coma flotante conserva los coeficientes originales. La referencia con coeficientes cuantizados ayuda a distinguir ese error del introducido en las operaciones internas."],
+        ["Ejemplo reproducible", "Usá H(z)=1, entrada [0,3; −0,3], formatos I2Q2 con signo, redondeo al par y estado inicial cero. La salida es [0,25; −0,25]."],
+        ["Condiciones de validez", "El reloj del filtro tiene que ser compatible con el del registro. La realización finita requiere datos reales. En vivo se procesan I y Q por separado, se conserva el estado entre bloques contiguos y se desactivan la cola artificial y la traza de estados."]
+      ]
+    },
+    {
+      "block": "fixed_signal",
+      "title": "Recuperar la salida o la referencia en punto fijo",
+      "blocks": [
+        ["Qué calcula", "Extrae un registro de una realización IQ para graficarlo, analizar su DFT o compararlo con otra señal."],
+        ["Relación matemática", "Podés estudiar e[n]=y IQ[n]−y referencia[n]. Una referencia usa los coeficientes originales y otra usa los coeficientes con la precisión de almacenamiento elegida."],
+        ["Parámetros de entrada", "Conectá el informe verificado de la realización y elegí Salida cuantizada, Referencia de coma flotante o Referencia con coeficientes cuantizados."],
+        ["Cómo usarlo", "Para comparar, conectá la misma realización a dos bloques de recuperación, uno por cada señal. Usá las salidas como entradas A y B del comparador."],
+        ["Cómo interpretar la salida", "La resta con coma flotante mide la diferencia total. La resta con la referencia de coeficientes cuantizados ayuda a ver los efectos de precisión de datos y operaciones en esa misma estructura."],
+        ["Ejemplo reproducible", "Para la realización I2Q2 de H(z)=1 con entrada [0,3; −0,3], compará salida y referencia flotante. La salida es [0,25; −0,25] y el residuo es [−0,05; 0,05]."],
+        ["Condiciones de validez", "La referencia finita debe estar disponible en el informe. En vivo, conectá este bloque directamente a la realización IQ del diagrama para procesar la variante elegida."]
+      ]
+    },
+    {
+      "block": "state_from_transfer",
+      "title": "Obtener un modelo de estados desde H",
+      "reference_group": "control",
+      "blocks": [
+        ["Qué calcula", "Realiza una transferencia racional de una entrada y una salida con matrices A, B, C y D."],
+        ["Relación matemática", "Con estado inicial cero, H(q)=C(qI−A)⁻¹B+D, con q=s en continuo o q=z en discreto. Los valores concretos de los estados dependen de las coordenadas elegidas por la realización."],
+        ["Parámetros de entrada", "Conectá H(s) o H(z) propia y sin avance. Para H(z), reutilizá el período registrado o ingresá T en segundos si falta."],
+        ["Cómo usarlo", "Abrí el modelo en Espacio de estados o conectalo al diseño por realimentación o a la simulación. Revisá la convención temporal antes de asignarle señales."],
+        ["Cómo interpretar la salida", "Distintas realizaciones pueden tener matrices diferentes y la misma entrada-salida. Evaluá la transferencia desde las matrices para comprobar la equivalencia."],
+        ["Ejemplo reproducible", "Partí de H(s)=1/(s+1). Una realización de primer orden tiene A=−1, B=1, C=1 y D=0. Podés comprobar el polo en s=−1."],
+        ["Condiciones de validez", "Un modelo digital necesita período físico. La conversión rechaza avances temporales y transferencias incompatibles con una realización causal de estados."]
+      ]
+    },
+    {
+      "block": "state_feedback",
+      "title": "Diseñar realimentación de estados",
+      "reference_group": "control",
+      "blocks": [
+        ["Qué calcula", "Obtiene la matriz K para regular una planta mediante sus estados. Admite colocar polos o diseñar un regulador cuadrático LQR."],
+        ["Relación matemática", "Para u=v−Kx, la matriz de dinámica pasa de A a A−BK. La asignación fija sus autovalores. LQR minimiza un costo cuadrático en estados y esfuerzo de control, ponderados por Q y R."],
+        ["Parámetros de entrada", "Conectá el modelo. Para asignar, cargá un polo por estado. Para LQR, Q tiene una fila por estado y R una por actuador, ambas cuadradas."],
+        ["Cómo usarlo", "Ejecutá el diseño y revisá la ganancia y los polos obtenidos. Conectá el informe a Recuperar modelo de lazo cerrado para simular su respuesta."],
+        ["Cómo interpretar la salida", "La ganancia K convierte estados en una corrección de entrada. Los polos de A−BK describen la dinámica del modelo ideal. El signo menos ya forma parte de la convención del bloque."],
+        ["Ejemplo reproducible", "Para A=−1 y B=1 en continuo, elegí polo objetivo −3. Obtendrás K=2 y A−BK=−3."],
+        ["Condiciones de validez", "El modelo debe admitir el diseño elegido. La colocación depende de la controlabilidad y LQR exige ponderaciones y dinámica compatibles con un regulador estabilizante."]
+      ]
+    },
+    {
+      "block": "state_feedback_model",
+      "title": "Recuperar el modelo de lazo cerrado",
+      "reference_group": "control",
+      "blocks": [
+        ["Qué calcula", "Entrega el modelo cerrado ya calculado por el diseño de realimentación. Lo podés conectar a Simular con entradas registradas."],
+        ["Relación matemática", "Con u=v−Kx, la dinámica usa A−BK y la salida usa C−DK. B y D siguen multiplicando la nueva entrada externa v."],
+        ["Parámetros de entrada", "Conectá el informe de Diseño de lazo cerrado. La ganancia, el dominio y el reloj se recuperan del resultado verificado."],
+        ["Cómo usarlo", "Conectá Diseñar realimentación → Recuperar modelo → Simular. Agregá señales a la simulación para cada canal de la entrada externa."],
+        ["Cómo interpretar la salida", "El puerto de entrada del modelo corresponde a v, que se suma a la orden de realimentación. Si D es distinto de cero, también cambia la matriz de salida de estados."],
+        ["Ejemplo reproducible", "Para A=−1, B=C=1, D=0 y K=2, el modelo recuperado tiene H(s)=1/(s+3) entre v e y."],
+        ["Condiciones de validez", "El informe necesita la referencia verificada al modelo cerrado. Los efectos de saturación o de estimación de estados se estudian en modelos que los incluyan."]
+      ]
+    },
+    {
+      "block": "state_simulate",
+      "title": "Simular con entradas y estado inicial",
+      "reference_group": "control",
+      "blocks": [
+        ["Qué calcula", "Propaga los estados y evalúa las salidas del modelo a partir de señales registradas y un estado inicial."],
+        ["Relación matemática", "En discreto, x[n+1]=Ax[n]+Bu[n] e y[n]=Cx[n]+Du[n]. En continuo la ecuación de estado es diferencial y la entrada entre puntos usa retención constante o interpolación lineal."],
+        ["Parámetros de entrada", "Conectá el modelo y una señal temporal por cada columna de B, en orden. Indicá x inicial, con un valor por estado, o dejalo vacío para empezar en reposo. La separación en componentes permite estudiar el aporte de la entrada y de la condición inicial."],
+        ["Cómo usarlo", "Agregá puertos desde Cantidad de entradas cuando el modelo tiene varios canales. Cargá una señal en cada puerto y conectá un selector de trayectoria a la salida."],
+        ["Cómo interpretar la salida", "En discreto la primera salida usa el estado inicial antes de la primera actualización de la recurrencia. Los estados son coordenadas internas del modelo y sus unidades dependen de cómo se lo definió."],
+        ["Ejemplo reproducible", "Usá un modelo discreto con A=0,5, B=C=1, D=0, x inicial=0 y u=[1, 0, 0]. Las primeras salidas son [0, 1, 0,5]."],
+        ["Condiciones de validez", "Todas las entradas deben compartir dominio y eje. En vivo se necesita un modelo discreto a la Fs de la cadena y un recorrido de muestras compatible con el plan en vivo."]
+      ]
+    },
+    {
+      "block": "state_trajectory",
+      "title": "Recuperar un canal de una simulación",
+      "reference_group": "control",
+      "blocks": [
+        ["Qué calcula", "Extrae una de las entradas, salidas o variables de estado de una simulación para usarla como señal temporal."],
+        ["Relación matemática", "Para un sistema lineal, la trayectoria total es la suma de la respuesta al estado inicial con entrada nula y la respuesta a la entrada con estado inicial cero."],
+        ["Parámetros de entrada", "Conectá el informe de simulación, elegí la familia y el canal desde 1. El componente 0 es la trayectoria completa. Los demás requieren que el cálculo haya separado los aportes."],
+        ["Cómo usarlo", "Elegí Salidas para medir la respuesta física, o Estados para observar la evolución interna. Podés agregar varios selectores al mismo informe y comparar sus trayectorias."],
+        ["Cómo interpretar la salida", "Conserva el eje de la trayectoria. La numeración de salidas sigue las filas de C y la de estados sigue las filas de A."],
+        ["Ejemplo reproducible", "Simulá x[n+1]=0,5x[n]+u[n] e y[n]=x[n], en reposo y con u=[1, 0, 0]. Salida 1, componente 0, entrega [0, 1, 0,5]."],
+        ["Condiciones de validez", "La familia, el canal y el componente deben existir en el informe o en los ajustes de la simulación conectada."]
+      ]
+    },
+    {
+      "block": "state_actuator_sensitivity",
+      "title": "Medir sensibilidad en el actuador",
+      "reference_group": "control",
+      "blocks": [
+        ["Qué calcula", "Evalúa el retorno y la sensibilidad del lazo al abrirlo en el actuador de una planta con realimentación de estados."],
+        ["Relación matemática", "Con q=s o z, L=K(qI−A)⁻¹B. Para u=v−Kx, S=u/v=1/(1+L) y T=Kx/v=L/(1+L)."],
+        ["Parámetros de entrada", "Conectá un diseño con un actuador. Ingresá frecuencias angulares distintas y crecientes, en rad/s para continuo o rad/muestra para discreto."],
+        ["Cómo usarlo", "Calculá primero el diseño de K y pasá el informe a este bloque. Abrí la respuesta de retorno y las funciones S y T desde Resultados."],
+        ["Cómo interpretar la salida", "Las funciones describen la sensibilidad en el punto de apertura del actuador. Si querés la trayectoria de la salida física y, usá el modelo cerrado y la simulación."],
+        ["Ejemplo reproducible", "Con A=−1, B=1 y K=2, L(s)=2/(s+1). A frecuencia cero, S=1/3 y T=2/3."],
+        ["Condiciones de validez", "Se requiere una realimentación completa de estados con actuador único. En un polo de la función evaluada la respuesta puede ser singular."]
+      ]
+    },
+    {
+      "block": "random_iid",
+      "title": "Generar una realización aleatoria independiente",
+      "study": "statistical-filter-study",
+      "reference_group": "statistics",
+      "blocks": [
+        ["Qué calcula", "Simula un registro de observaciones independientes con una distribución común. Sirve para probar estimadores o excitar un sistema con una entrada controlada."],
+        ["Relación matemática", "La ley elegida fija la distribución de cada X[n]. La independencia significa que la probabilidad conjunta de eventos en muestras distintas es el producto de sus probabilidades."],
+        ["Parámetros de entrada", "Elegí la distribución y sus parámetros, la cantidad de muestras y una semilla. Indicá índice inicial, unidad de amplitud y Fs en Hz si el registro necesita reloj físico."],
+        ["Cómo usarlo", "Conectá la salida a Ajustar distribución, Estimar densidad espectral o a un filtro. Usá la misma semilla y parámetros para repetir el caso."],
+        ["Cómo interpretar la salida", "La media y la varianza empíricas fluctúan entre realizaciones. Si la pasás por un FIR, las muestras de salida pueden quedar correlacionadas porque comparten valores de entrada."],
+        ["Ejemplo reproducible", "En Filtrado e incertidumbre se generan 512 muestras normales de 1 V de desvío a 32 muestras/s. Repetí el estudio para comprobar que la semilla conserva la realización."],
+        ["Condiciones de validez", "La distribución debe aceptar los parámetros elegidos. Fs agrega una escala temporal a la secuencia. La independencia describe la entrada previa a cualquier operación que mezcle muestras."]
+      ]
+    },
+    {
+      "block": "stat_fit",
+      "title": "Ajustar parámetros de una distribución",
+      "study": "statistical-filter-study",
+      "reference_group": "statistics",
+      "blocks": [
+        ["Qué calcula", "Ajusta una familia de distribuciones a la componente de un registro que elijas. El ajuste resume la distribución marginal de las observaciones."],
+        ["Relación matemática", "Máxima verosimilitud maximiza Σ log f(xᵢ;θ), con f igual a densidad o masa según la familia. El método de momentos elige parámetros compatibles con momentos observados."],
+        ["Parámetros de entrada", "Elegí la familia, el estimador y la proyección real, imaginaria, módulo o fase. El número de ensayos corresponde solo a Binomial. Para un intervalo en una familia admitida, indicá el nivel y declarás independencia."],
+        ["Cómo usarlo", "Conectá el registro y elegí una familia compatible con los valores. Si el motivo del ajuste es estudiar un FIR gaussiano, ajustá la entrada IID antes de filtrar."],
+        ["Cómo interpretar la salida", "Los parámetros ajustados describen las muestras seleccionadas. Un ajuste de fase trata los valores de la rama principal como números reales. Para verificar dependencia temporal, estudiá correlación o PSD."],
+        ["Ejemplo reproducible", "Para [−1, 0, 1], máxima verosimilitud normal devuelve media 0 y desvío √(2/3), aproximadamente 0,8165."],
+        ["Condiciones de validez", "El soporte de la familia debe contener los datos. Las opciones de intervalos requieren observaciones independientes y una familia compatible."]
+      ]
+    },
+    {
+      "block": "psd",
+      "title": "Estimar densidad espectral de potencia",
+      "study": "statistical-filter-study",
+      "blocks": [
+        ["Qué calcula", "Estima cómo se distribuye la potencia de un registro por unidad de frecuencia. Permite comparar bandas o verificar el efecto espectral de un filtro."],
+        ["Relación matemática", "Para cada segmento, la densidad bilateral vale |FFT(x·w)|²/(Fs·Σw²). Welch promedia estimaciones de ventanas, Bartlett usa tramos rectangulares sin solape y el periodograma usa el registro completo."],
+        ["Parámetros de entrada", "Cargá una señal discreta e indicá Fs en Hz si falta. Para Welch elegí longitud de segmento, solape, ventana y β si es Kaiser. Podés sustraer la media y elegir eje unilateral para registros reales."],
+        ["Cómo usarlo", "Conectá una secuencia, elegí el estimador y revisá el espectro. Para una comparación justa conservá Fs, ventana y tratamiento de la media entre señales."],
+        ["Cómo interpretar la salida", "Con muestras en V, la densidad tiene unidades V²/Hz. La suma de los bins multiplicada por su ancho mide la potencia representada en esa estimación. Al quitar la media se elimina la componente constante del cálculo de cada tramo."],
+        ["Ejemplo reproducible", "Usá [1, −1, 1, −1] V a Fs=4 Hz, periodograma rectangular sin quitar la media. Toda la potencia de 1 V² queda en el bin de Nyquist. El ancho de bin es 1 Hz."],
+        ["Condiciones de validez", "La PSD unilateral requiere una secuencia real. El promedio segmentado reduce la variabilidad a costa de perder resolución si se usan ventanas más cortas."]
+      ]
+    },
+    {
+      "block": "monte_carlo_fir",
+      "title": "Simular la distribución a régimen de un FIR",
+      "study": "statistical-filter-study",
+      "reference_group": "statistics",
+      "blocks": [
+        ["Qué calcula", "Simula réplicas independientes de la distribución marginal de salida de un FIR real excitado por una entrada gaussiana IID. Contrasta el modelo con la potencia de una PSD empírica."],
+        ["Relación matemática", "Para coeficientes b[k], μᵧ=μₓ·Σb[k] y σ²ᵧ=σ²ₓ·Σb[k]². A régimen esa combinación lineal de gaussianas tiene distribución normal, o es nula si todos los coeficientes son cero."],
+        ["Parámetros de entrada", "Conectá el ajuste normal de la entrada IID, el FIR, la salida filtrada y la PSD de esa misma salida. Elegí media o varianza, observaciones por réplica, cantidad de réplicas, semilla y nivel."],
+        ["Cómo usarlo", "Armá las ramas partiendo de la misma entrada. Ajustá la entrada directa, filtrá por solapamiento completo y estimá la PSD de esa salida. Conectá los cuatro resultados al bloque."],
+        ["Cómo interpretar la salida", "La referencia teórica se calcula a partir del ajuste y el FIR. El intervalo de Monte Carlo se refiere a esa marginal simulada. Para estudiar la incertidumbre de la trayectoria correlacionada, usá Bootstrap con bloques."],
+        ["Ejemplo reproducible", "En Filtrado e incertidumbre podés comparar la desviación teórica del informe con σ ajustado multiplicado por la raíz de la suma de los cuadrados de los coeficientes."],
+        ["Condiciones de validez", "El bloque comprueba la procedencia del experimento completo y requiere un FIR causal real, una entrada IID gaussiana acreditada y una PSD por Hz."]
+      ]
+    },
+    {
+      "block": "bootstrap_uncertainty",
+      "title": "Estimar incertidumbre por bootstrap",
+      "study": "statistical-filter-study",
+      "reference_group": "statistics",
+      "blocks": [
+        ["Qué calcula", "Estima la incertidumbre de la media, la varianza muestral o una probabilidad de evento mediante remuestreo del registro observado."],
+        ["Relación matemática", "Cada réplica concatena bloques extraídos con reemplazo y se recorta al largo original. Para un nivel 1−α, el intervalo percentil usa los cuantiles α/2 y 1−α/2 de las réplicas."],
+        ["Parámetros de entrada", "Cargá una secuencia real, elegí la métrica, el número de réplicas, la semilla y el nivel. Usá longitud uno solo con independencia declarada. Para probabilidad, indicá los dos extremos inclusivos del evento."],
+        ["Cómo usarlo", "Para una salida filtrada usá bloques contiguos capaces de retener parte de la dependencia. Variá la longitud del bloque y compará los intervalos obtenidos."],
+        ["Cómo interpretar la salida", "El intervalo resume la dispersión de la métrica remuestreada. No se obtiene un intervalo de probabilidad informativo cuando el evento ocurre siempre o nunca en el registro."],
+        ["Ejemplo reproducible", "Con [2, 2, 2, 2], bloque de una muestra, independencia declarada y media como métrica, todas las réplicas valen 2 y los dos extremos son 2."],
+        ["Condiciones de validez", "Se requieren al menos dos observaciones y un bloque menor que el registro. El bootstrap con bloques supone dependencia débil y estacionaria."]
       ]
     }
   ]

@@ -200,24 +200,51 @@ def open_workflow_builder(window, key=None):
     return editor
 
 
-def send_record_to_workflow(window,key,*,replay=False,apply_filter=False):
+def send_record_to_workflow(window,key,*,replay=False):
     editor=open_workflow_builder(window)
     if editor is not None:
-        if apply_filter:
-            editor.add_filter_record(key)
-        else:
-            editor.add_project_record(key,replay=replay)
+        editor.add_project_record(key,replay=replay)
 
 
-def workflow_record_action(window, key):
-    from .experimental_workflow import accepts_source
+def add_workflow_actions(menu, window, key, *, shortcut=False):
+    """Expose the same typed destinations from any tool or the project list."""
+    from functools import partial
+    from .workflow_connections import record_destinations
 
+    if key is None:
+        return []
     try:
-        as_filter = accepts_source('exp_filter', window.project.describe(key), 1)
+        info = window.project.describe(key)
     except KeyError:
-        return None
-    title = 'Aplicar en Flujos…' if as_filter else 'Añadir a Flujos…'
-    return title, lambda:send_record_to_workflow(window,key,apply_filter=as_filter)
+        return []
+    destinations = list(record_destinations(info))
+    if not destinations:
+        return []
+    actions = []
+    if shortcut:
+        direct = next((item for item in destinations if item[:2] == ('exp_filter', 1)), None)
+        if direct is not None:
+            actions.append(menu.addAction('Aplicar en Flujos…', partial(_use_record, window, key, *direct[:4])))
+    group = menu.addMenu('Flujos')
+    actions.append(group.menuAction())
+    group.addAction('Añadir como entrada', partial(send_record_to_workflow, window, key))
+    clock = info.get('physical_clock') or {}
+    if info.get('domain') == 'discrete' and info.get('data_kind') == 'temporal' and clock.get('sample_rate_hz'):
+        group.addAction('Reproducir en vivo', partial(send_record_to_workflow, window, key, replay=True))
+    group.addSeparator()
+    areas = {}
+    for operation, position, size, settings, caption in destinations:
+        area = CATALOG[operation].area
+        if area not in areas:
+            areas[area] = group.addMenu(area)
+        areas[area].addAction(caption, partial(_use_record, window, key, operation, position, size, settings))
+    return actions
+
+
+def _use_record(window, key, operation, position, size, settings):
+    editor = open_workflow_builder(window)
+    if editor is not None:
+        editor.add_operation_record(key, operation, position, size, settings)
 
 
 def open_live_workflow(builder, plan, *, record=None):
