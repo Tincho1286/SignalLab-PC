@@ -2,14 +2,14 @@
 
 La versión LTS es la [2.0.0](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.0.0). Los objetivos pendientes se consultan en la [hoja de ruta](docs/roadmap.md).
 
-## 2.8.8 · Candidato Preview
+## 2.8.8 · Preview
 
 - **Flujos** permite cargar resultados previos directamente en los puertos compatibles, buscar operaciones por concepto y distinguir recursos preparados del procesamiento en vivo. Se agregan siete operaciones sobre señales y ventanas.
 - **Escritorio** mejora el ancho de los formularios, la presentación de las especificaciones de filtros y los controles de densidad espectral.
 - **Biblioteca** amplía las guías contextualizadas, los ejemplos reproducibles y las referencias científicas.
 - **CAS** incorpora un formulario de raíces reales, complejas y numéricas para ecuaciones escritas en la hoja o resultados guardados.
 
-[Notas del candidato](docs/releases/v2.8.8.md)
+[Novedades](docs/releases/v2.8.8.md) · [Descargas](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.8.8)
 
 ## 2.8.7 · Preview
 
