@@ -855,7 +855,21 @@
       ],
       "fields": {
         "count": "Cantidad de evaluaciones equiespaciadas entre los extremos, con ambos incluidos.",
-        "rate_hz": "Fs en Hz. Completar solo si el reloj no está guardado en la señal."
+        "units": "Rad/muestra usa la escala angular discreta. Hz requiere una frecuencia de muestreo física.",
+        "start": "Límite inferior en la unidad elegida.",
+        "stop": "Límite superior en la unidad elegida. Debe quedar a lo sumo a un período de DTFT del inicio.",
+        "rate_hz": "Fs en Hz. Completar solo si el reloj no está guardado en la señal.",
+        "window": "Pondera las muestras del registro antes de evaluar la transformada.",
+        "symmetric": "Periódica es la convención habitual para análisis espectral. Simétrica permite comparar el peso con el de una ventana de diseño FIR.",
+        "complex_tone_peaks": "Cantidad de máximos de tonos complejos aislados que se intentará estimar. Cero desactiva la estimación.",
+        "compare_dft": "Agrega los bins de la DFT para el mismo registro enventanado."
+      },
+      "field_labels": {
+        "count": "Puntos de la transformación", "units": "Unidad del eje", "start": "Inicio del intervalo",
+        "stop": "Fin del intervalo", "rate_hz": "Frecuencia de muestreo en Hz, si falta en la señal",
+        "window": "Ventana", "symmetric": "Malla de la ventana",
+        "complex_tone_peaks": "Picos de tonos complejos aislados (0 = desactivado)",
+        "compare_dft": "Superponer bins de la DFT"
       }
     },
     {
@@ -907,7 +921,15 @@
       ],
       "fields": {
         "initial_radius": "Radio r₀ del primer punto. Es una magnitud real positiva.",
-        "radius_ratio": "Factor q que multiplica el radio entre evaluaciones. q = 1 mantiene un radio fijo."
+        "radius_ratio": "Factor q que multiplica el radio entre evaluaciones. q = 1 mantiene un radio fijo.",
+        "initial_angle_rad": "Fase del primer punto en radianes.",
+        "angle_step_rad": "Incremento angular. Vacío usa 2π dividido por los puntos, en radianes.",
+        "count": "Cantidad de posiciones del contorno en las que se calcula X(z)."
+      },
+      "field_labels": {
+        "initial_radius": "Radio inicial", "radius_ratio": "Razón entre radios",
+        "initial_angle_rad": "Ángulo inicial (rad)",
+        "angle_step_rad": "Paso angular (rad). Vacío: 2π / puntos", "count": "Puntos de la transformación"
       }
     }
   ]

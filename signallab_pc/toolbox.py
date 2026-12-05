@@ -1112,18 +1112,12 @@ class ToolPage(QWidget):
             form.insertRow(0,bind_clock(source,self.panel.rate,self.panel.start,self.panel.clock_override))
         if kind=='fourier' and index==7:
             from .input_clock import bind_clock
-            form.insertRow(0,bind_clock(source,self.panel.rate))
-            def update_psd_fields(*_):
-                welch=self.panel.estimator.currentIndex()==0
-                for field in (self.panel.segment,self.panel.overlap):
-                    form.setRowVisible(field,welch)
-                    field.setProperty('calculationInput',welch)
-                kaiser=self.panel.window.currentIndex()==4
-                form.setRowVisible(self.panel.beta,kaiser)
-                self.panel.beta.setProperty('calculationInput',kaiser)
-            self.panel.estimator.currentIndexChanged.connect(update_psd_fields)
-            self.panel.window.currentIndexChanged.connect(update_psd_fields)
-            update_psd_fields()
+            clock_note = bind_clock(source,self.panel.rate)
+            form.insertRow(0,clock_note)
+            def update_clock_note(*_):
+                form.setRowVisible(clock_note,self.panel.estimator.currentData()!='lomb')
+            self.panel.estimator.currentIndexChanged.connect(update_clock_note)
+            update_clock_note()
         from .result_state import ResultState
         source_widgets=set(source.findChildren(QWidget)) if source is not None else set()
         tracked=[]

@@ -51,44 +51,19 @@
         ["Relación matemática", "X(w) = dt*Sum(x[m]*exp(-i*w*(t0+m*dt)),(m,0,N-1))"],
         ["Impulsos Dirac", "Cada impulso de peso a en el instante tᵢ aporta a·exp(−jωtᵢ). Ese término se incluye por separado de la cuadratura."]
       ],
-      "fields": {},
-      "field_labels": {},
+      "fields": {
+        "w0": "Primer valor del eje, en rad/s.",
+        "w1": "Último valor del eje, en rad/s, mayor que el primero.",
+        "nw": "Cantidad de frecuencias equiespaciadas, incluidos los extremos."
+      },
+      "field_labels": {"w0": "ω inicial", "w1": "ω final", "nw": "Puntos de frecuencia"},
+      "procedure": "Ingresá el registro temporal como fórmula evaluada en una rejilla, lista o señal guardada. Verificá su inicio y paso en segundos y definí las frecuencias donde querés evaluar X(ω).",
       "reading": "El informe da la fórmula de la cuadratura que genera los valores de X(ω), en rad/s. Con un registro corto se puede enviar la suma expandida al CAS.",
       "limits": "El intervalo de la señal y el paso temporal determinan la aproximación. Cambiar el rango de frecuencias solo cambia dónde se evalúa esa fórmula.",
       "example": "Cargá una lista real [1, 1] con inicio 0 s y paso 1 s. La suma calculada es 1 + exp(−jω), y X(0) = 2.",
-      "references": []
-    },
-    {
-      "route": ["fourier", 6],
-      "id": "energia-por-frecuencia",
-      "title": "Densidad espectral de energía",
-      "summary": "Calcula la energía por frecuencia a partir del espectro complejo de una señal.",
-      "blocks": [
-        ["Relación matemática", "E(w) = abs(X(w))^2"],
-        ["Energía acumulada", "Con ω en rad/s o rad/muestra, una integral de esa densidad se divide por 2π. Si integrás una parte del eje, obtenés solo la energía de esa banda."]
-      ],
-      "fields": {},
-      "field_labels": {},
-      "reading": "La fórmula conserva la definición de X(ω) cuando se conoce. Si cargaste muestras aisladas, el informe indica los valores de energía en esas frecuencias.",
-      "limits": "Para espectros de señales periódicas con deltas, la energía por frecuencia no se obtiene elevando las deltas al cuadrado. Usá potencia periódica y líneas espectrales.",
-      "example": "Ingresá X(ω) = exp(−ω²), seleccioná rad/s y calculá. La expresión de salida equivale a exp(−2ω²).",
-      "references": []
-    },
-    {
-      "route": ["fourier", 7],
-      "id": "densidad-potencia",
-      "title": "Periodograma y Welch",
-      "summary": "Estima cómo se reparte la potencia del registro, con frecuencia expresada en Hz.",
-      "blocks": [
-        ["Relación matemática", "P(f) = Sum(abs(B[j,f])^2,(j,0,J-1))/(J*Fs*Ew)"],
-        ["Bloques y ventana", "B[j,f] representa la transformada del bloque j ponderado por la ventana. J es la cantidad de bloques completos. Ew es la suma de los cuadrados de la ventana. Si activás Quitar media, se resta en cada bloque antes de aplicar la ventana."]
-      ],
-      "fields": {},
-      "field_labels": {},
-      "reading": "La tabla muestra los bins realmente evaluados. La fórmula del estimador permite interpretar su normalización. En amplitud al cuadrado por Hz, el área de la PSD representa potencia.",
-      "limits": "Cada bloque debe caber en el registro, y el solape debe ser menor que el largo del bloque.",
-      "example": "Con [1, 1, 1, 1], Fs = 4 Hz, ventana rectangular y sin quitar la media, el periodograma vale 1 en el bin de 0 Hz y 0 en los demás.",
-      "references": []
+      "references": [
+        ["A. V. Oppenheim · Transformada de Fourier continua", "https://ocw.mit.edu/courses/res-6-007-signals-and-systems-spring-2011/resources/lecture-8-continuous-time-fourier-transform/"]
+      ]
     },
     {
       "route": ["dsp_extensions", "blocks"],
@@ -115,12 +90,15 @@
         ["Relación matemática", "z[n] = x[n]+i*h[n]\na[n] = abs(z[n])"],
         ["Convención", "h representa la transformada de Hilbert de x. La FFT interpreta el registro como un período, así que la transición entre su última y primera muestra afecta la salida."]
       ],
-      "fields": {},
-      "field_labels": {},
+      "fields": {"domain": "En discreto cargá los índices y muestras. En continuo definí los instantes en segundos y sus valores sobre una rejilla uniforme."},
+      "field_labels": {"domain": "Dominio"},
+      "procedure": "Elegí el dominio y cargá una señal real. Calculá y seleccioná transformada de Hilbert, señal analítica o envolvente en Resultados.",
       "reading": "Elegí una de las tres salidas para ver su expresión. Para una entrada continua muestreada, la fórmula temporal describe la interpolación de los valores calculados.",
       "limits": "La entrada debe ser real. En continuo se opera sobre el registro muestreado.",
       "example": "Cargá una vuelta de [1, 0, −1, 0]. La transformada de Hilbert vale [0, 1, 0, −1] y la envolvente es constante e igual a 1.",
-      "references": []
+      "references": [
+        ["SciPy · Señal analítica y envolvente", "https://docs.scipy.org/doc/scipy/tutorial/signal.html"]
+      ]
     }
   ]
 }

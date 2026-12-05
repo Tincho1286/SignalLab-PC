@@ -68,6 +68,14 @@ Se usó el RTL2832U conectado por USB y el entorno de controladores del instalad
 
 Se registraron cero pérdidas conocidas o desconocidas y cero desbordamientos en ambas corridas. En la segunda tampoco hubo rechazos de cola. El receptor quedó cerrado al terminar. La evidencia corresponde a este equipo, tasa, sistema operativo y duración. El expediente de calificación física sigue separado.
 
+## Ayuda científica de Fourier y espectros
+
+Las 20 rutas de Fourier y espectros tienen guías de operación. Se documentaron la DFT y su inversa, la comparación con DTFT, las series en ambas direcciones, las transformadas simbólicas, la energía espectral y los nueve estimadores de densidad de potencia. El inventario del escritorio pasa de 59 a 73 rutas con guías de operación y de 161 a 187 guías. También se completaron controles, referencias y ejemplos de espectrograma, Hilbert, Fourier continua numérica, Zoom FFT y Chirp-Z.
+
+F1 resuelve el contexto con los controles de la página y los de su panel. El lector utiliza el procedimiento, las condiciones y el ejemplo de la operación seleccionada. Si el foco coincide con un campo documentado, abre su fila. Los paneles con un formulario compartido, como análisis y síntesis de series, conservan la ayuda de la dirección elegida.
+
+La página de densidad de potencia tenía una segunda regla de visibilidad que anulaba la del estimador y ocultaba el segmento en Bartlett y en espectro cruzado. El panel ahora determina qué entradas están disponibles. Lomb–Scargle usa el tiempo de cada observación y oculta la indicación de Fs. Se verificaron los cambios en el escritorio fuera de pantalla y se contrastaron ejemplos de PSD, energía, DFT y STFT con resultados calculables por separado.
+
 ## Validación pendiente de la consolidación
 
 Completar los recorridos restantes del constructor y auditar formularios, gráficos e informes por área, incluyendo navegación con teclado y pantallas reducidas. Ampliar las guías por variantes y sus ejemplos con oráculos comprobables. El candidato de la próxima Preview se califica en Windows y Linux tras completar esas revisiones.

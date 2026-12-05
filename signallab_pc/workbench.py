@@ -522,6 +522,8 @@ class WorkbenchWindow(ToolboxWindow):
         self.active_route=doc_route;self.category=AREA_BY_ID[entry['area']][1];self.activate_view(doc_route,entry['title'],view);self.back.hide();self.help.show()
         if configure_page:
             self._configure_readable_layouts(page, view)
+            from .operation_guides import bind_operation_help
+            bind_operation_help(route[1:3], page)
             page._desktop_configured=True
         self.operation_changed(route)
         self._remember_tool(key, entry)
@@ -605,7 +607,7 @@ class WorkbenchWindow(ToolboxWindow):
     def show_tool_help(self,item):
         from .guide_context import configured_guide, field_in_focus
         page=self.pages.get(tuple(item))
-        context=configured_guide(item,getattr(page,'panel',None))
+        context=configured_guide(item,page)
         field=field_in_focus(page,QApplication.focusWidget())
         self.show_menu('Biblioteca', browse=False)
         self.pages['menu','Biblioteca'].select_tool(item,context=context,focused_field=field)

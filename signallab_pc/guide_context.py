@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 
-from PySide6.QtWidgets import QComboBox, QFormLayout, QLineEdit, QPlainTextEdit, QSpinBox, QDoubleSpinBox
+from PySide6.QtWidgets import QCheckBox, QComboBox, QFormLayout, QLineEdit, QPlainTextEdit, QSpinBox, QDoubleSpinBox
 from .operation_guides import OperationGuide, panel_guide
 
 
@@ -14,14 +14,14 @@ class GuideContext:
     operation: OperationGuide | None = None
 
 
-def configured_guide(route, panel):
-    if panel is None:
+def configured_guide(route, page):
+    if page is None:
         return None
+    panel = getattr(page,'panel',page)
     context = legacy_context(route, panel)
     study = getattr(panel,'loop_study',None)
-    if route[1:3]==('system_analysis',0) and study is not None and panel.result_tabs.currentWidget() is study:
-        panel=study
-    operation = panel_guide(route[1:3], panel)
+    scope = study if route[1:3]==('system_analysis',0) and study is not None and panel.result_tabs.currentWidget() is study else page
+    operation = panel_guide(route[1:3], scope)
     if operation is not None:
         diagram = operation.diagram or (context.diagram if context is not None else '')
         return GuideContext(operation.title, operation.summary, diagram, operation)
@@ -96,6 +96,8 @@ def field_in_focus(page, focus):
     workspace = getattr(page, 'workspace', None)
     if workspace is not None and not workspace.inputs.isAncestorOf(focus):
         return ''
+    if isinstance(focus, QCheckBox):
+        return focus.accessibleName() or focus.text()
     editors = (QComboBox, QLineEdit, QPlainTextEdit, QSpinBox, QDoubleSpinBox)
     if not isinstance(focus, editors):
         return ''

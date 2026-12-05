@@ -104,6 +104,82 @@ class HelpCatalogContracts(DesktopSessionFixture):
                 library.search.setText(query)
                 self.assertEqual(library.filtered[0]['article_id'], article)
 
+    def test_dft_help_opens_the_focused_parameter_and_series_help_follows_operation(self):
+        from signallab_pc.tool_catalog import normalize
+
+        window = self.window()
+        window.resize(1170, 700)
+        window.show()
+        self.app.processEvents()
+        route = ROUTES['basic', 'dft']
+        window.open_tool(route)
+        page = window.pages[route]
+        self.assertIn('Vacío toma N=L.', page.dft_length.toolTip())
+        page.dft_length.setFocus()
+        self.app.processEvents()
+        window.open_help()
+        library = window.pages['menu', 'Biblioteca']
+        self.assertEqual(library.guide_context.operation.key, 'dft-registro')
+        self.assertIn('field:' + normalize(page.dft_length.accessibleName()), library.guide_anchors)
+        body = library.text.toPlainText()
+        self.assertIn('Para preservar lo observado al cambiar N, fijá L primero.', body)
+        self.assertIn('Al usar N=8 y conservar L=4', body)
+        library.return_to_tool()
+        self.assertIs(window.pages[window.current_operation], page)
+
+        for route_key, guide_ids in [(('fourier', 4), ('cfs-analisis', 'cfs-sintesis')),
+                                     (('fourier', 5), ('dfs-analisis', 'dfs-sintesis'))]:
+            route = ROUTES[route_key]
+            window.open_tool(route)
+            selector = window.pages[route].series_operation
+            for index, guide_id in enumerate(guide_ids):
+                with self.subTest(guide=guide_id):
+                    selector.setCurrentIndex(index)
+                    window.open_help()
+                    self.assertEqual(library.guide_context.operation.key, guide_id)
+                    library.return_to_tool()
+
+    def test_spectral_estimators_keep_their_controls_visible_and_match_help(self):
+        from signallab_pc.tool_catalog import normalize
+
+        window = self.window()
+        route = ROUTES['fourier', 7]
+        window.open_tool(route)
+        panel = window.pages[route].panel
+        for method, segment, overlap, example in [
+                ('bartlett', True, False, 'Los dos bloques'),
+                ('cross', True, True, 'La coherencia en Nyquist es 1.'),
+                ('lomb', False, False, 'la curva alcanza 1 en 1 Hz.')]:
+            with self.subTest(estimator=method):
+                index = panel.estimator.findData(method)
+                self.assertGreaterEqual(index, 0)
+                panel.estimator.setCurrentIndex(index)
+                self.assertEqual(not panel.segment.isHidden(), segment)
+                self.assertEqual(not panel.overlap.isHidden(), overlap)
+                self.assertEqual(not panel.rate.isHidden(), method != 'lomb')
+                window.open_help()
+                library = window.pages['menu', 'Biblioteca']
+                self.assertEqual(library.guide_context.operation.key, 'psd-' + method)
+                self.assertIn(example, library.text.toPlainText())
+                label = 'Un tiempo en segundos por muestra' if method == 'lomb' else 'Muestras por segmento'
+                self.assertIn('field:' + normalize(label), library.guide_anchors)
+                library.return_to_tool()
+
+    def test_legacy_operation_guide_uses_its_own_procedure_and_example(self):
+        window = self.window()
+        route = ROUTES['transform_lab', 'z']
+        window.open_tool(route)
+        window.pages[route].panel.mode.setCurrentIndex(1)
+        window.open_help()
+        library = window.pages['menu', 'Biblioteca']
+        guide = library.guide_context.operation
+        text = library.text.toPlainText()
+        self.assertTrue(guide.procedure)
+        self.assertTrue(guide.example)
+        self.assertIn(guide.procedure, text)
+        self.assertIn(guide.example, text)
+        self.assertNotIn('Procedimiento', dict(guide.blocks))
+
     def test_library_runs_rf_and_fourier_with_one_verified_source_and_reuses_the_experiment(self):
         from signallab_pc.communications_storage import load_experiment
         from signallab_pc.workflow_examples import HELP_ARTICLE
@@ -159,7 +235,7 @@ class HelpCatalogContracts(DesktopSessionFixture):
         self.assertLess(comparison['metrics']['absolute_max'], 2e-14)
 
     def test_every_tool_guide_has_a_rendered_diagram_and_a_caption(self):
-        guides = [guide for guide in sections() if guide['content_kind']=='tool']
+        guides = [guide for guide in sections() if guide['content_kind'] == 'tool' and guide['route']]
         route_titles = {
             ('sampling',3): 'Núcleos, reloj y aportes',
             ('basic','dft'): 'Muestras de entrada y puntos de la DFT',

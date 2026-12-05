@@ -319,7 +319,9 @@ class TheoryPanel(QWidget):
             self.select_article(section['article_id'])
             if focused_field:
                 names = ('course_tools','fir'), ('course_tools','iir'), ('course_tools','analog')
-                chapter = 'diagrams' if key in names and focused_field[:1].isdigit() else 'fields'
+                field = 'field:' + normalize(focused_field)
+                chapter = ('diagrams' if key in names and focused_field[:1].isdigit()
+                           else field if field in self.guide_anchors else 'fields')
                 QTimer.singleShot(0, self, lambda: self.open_chapter(chapter))
 
     def open_chapter(self, key):
@@ -406,8 +408,10 @@ class TheoryPanel(QWidget):
             title = 'Qué cargar en cada campo'
             add_heading(title, 'fields')
             body.append('<table width="100%" cellspacing="0" cellpadding="5">')
-            for name, meaning in fields:
-                body.append(f'<tr><td width="30%" valign="top"><b>{html.escape(name)}</b></td>'
+            for index, (name, meaning) in enumerate(fields):
+                anchor = f'article-field-{index}'
+                self.guide_anchors.setdefault('field:'+normalize(name), anchor)
+                body.append(f'<tr><td width="30%" valign="top"><a name="{anchor}"></a><b>{html.escape(name)}</b></td>'
                             f'<td valign="top">{html.escape(meaning)}</td></tr>')
             body.append('</table>')
             form_blocks.append((title,'\n\n'.join(name+'\n'+meaning for name,meaning in fields)))
@@ -426,11 +430,16 @@ class TheoryPanel(QWidget):
             from .library_fields import field_rows
             general = section['blocks']
             purpose = operation.summary if operation is not None else general[0][1]
-            usage = general[1][1]
+            usage = (operation.procedure if operation is not None else '') or general[1][1]
             reading = (operation.reading if operation is not None else '') or general[2][1]
             limits = (operation.limits if operation is not None else '') or (general[3][1] if len(general)>3 else '')
             append_block('Qué calcula',purpose)
-            append_fields((operation.field_rows() if operation is not None else []) or field_rows(self.selected_route))
+            notes = operation.input_notes if operation is not None else ''
+            fields = operation.field_rows() if operation is not None else []
+            if notes:
+                append_block('Parámetros de entrada', notes)
+            if fields or not notes:
+                append_fields(fields or field_rows(self.selected_route))
             append_block('Cómo preparar el cálculo',usage)
             details = [(title,content) for title,content in (blocks if operation is not None else blocks[4:])
                        if content not in (purpose,usage,reading,limits)]
@@ -452,6 +461,8 @@ class TheoryPanel(QWidget):
                 append_block('Ejemplo reproducible',example)
             blocks = [('Qué calcula',purpose),*form_blocks,('Cómo preparar el cálculo',usage),*details,
                       ('Cómo interpretar la salida',reading)]
+            if notes:
+                blocks.insert(1, ('Parámetros de entrada',notes))
             if limits:
                 blocks.append(('Condiciones de validez',limits))
             if example:
