@@ -56,6 +56,7 @@
       ]
     },
     {
+      "example": "Analizá H(s)=1/(s+1). En Lazo de control, elegí Lugar de raíces con K inicial 0 y final 2. La raíz del lazo cerrado es −1−K, por eso inicia en −1 y termina en −3.",
       "route": [
         "system_analysis",
         0
@@ -87,6 +88,7 @@
       "references": []
     },
     {
+      "example": "Analizá H(s)=1/(s+1) con intervalo que incluya frecuencia cero. Elegí Sensibilidad del lazo, K=1. En continua, |S|=|T|=1/2.",
       "route": [
         "system_analysis",
         0
@@ -114,6 +116,7 @@
       "references": []
     },
     {
+      "example": "Analizá H(s)=1/(s+1). Barré K de 0 a 2 con 3 escenarios y semilla vacía. Los polos del lazo cerrado para K=0,1,2 son −1,−2,−3.",
       "route": [
         "system_analysis",
         0

@@ -86,6 +86,16 @@ El formulario de IIR rechazabanda permite definir una amplitud común para las d
 
 Se incorporaron 11 guías para las variantes FIR e IIR por bandas. Documentan los tres formatos de tolerancia, la diferencia entre longitud y orden, el uso de una longitud común en comparaciones, las secciones de segundo orden y las conversiones con prototipo analógico. Se verificó la selección por F1 y el cálculo rechazabanda con una amplitud común en los dos dominios. Los borradores e intercambios entre variantes se verificaron en las pruebas de escritorio de filtros.
 
+## Estructura y ejemplos de la Biblioteca
+
+El lector ahora agrupa los capítulos por sus encabezados. Conserva los apartados específicos de las herramientas que intercalaban explicaciones entre el procedimiento, la interpretación y las condiciones de validez. Se preservan los nombres originales de los artículos en el buscador y los títulos visibles quedan dentro de 38 caracteres.
+
+El inventario de 125 rutas públicas de herramientas contiene referencias técnicas y al menos un ejemplo reproducible por ruta. Se incorporaron 49 casos explícitos a las guías generales, 43 ejemplos específicos a variantes existentes y referencias a los artículos que no las tenían. El catálogo actual recoge 198 guías de operación. Cada una incluye un ejemplo y los nombres visibles de sus parámetros documentados. [Material de referencia de los artículos](../../../signallab_pc/assets/library/article-materials.json)
+
+La revisión de los campos montó los formularios que tenían descriptores de parámetros sin nombre asociado y seleccionó sus variantes. Coincidieron los selectores de las 137 guías inspeccionadas. Se recuperaron las etiquetas de 321 campos desde los widgets y se identificaron las dos matrices de estimación gaussiana por las pestañas Diseño A y Ruido R. Se agregó la descripción de la matriz de covarianza previa P. F1 también identifica el campo específico cuando el foco está dentro de un editor compuesto, como una celda de matriz.
+
+Se contrastaron los ejemplos de energía por intervalos y global, potencia periódica, convolución y correlación algebraicas, convolución numérica continua, cuantización y reconstrucción con los valores esperados. El catálogo separa la lectura del procedimiento y ofrece enlaces a referencias de los métodos. La inspección de etiquetas se realizó en Windows mediante Qt fuera de pantalla.
+
 ## Validación pendiente de la consolidación
 
 Completar los recorridos restantes del constructor y auditar formularios, gráficos e informes por área, incluyendo navegación con teclado y pantallas reducidas. Ampliar las guías por variantes y sus ejemplos con oráculos comprobables. El candidato de la próxima Preview se califica en Windows y Linux tras completar esas revisiones.

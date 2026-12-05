@@ -48,6 +48,10 @@
           "https://ibis.org/touchstone_ver2.0/touchstone_ver2_0.pdf"
         ]
       ],
+      "field_labels": {
+        "reference": "Impedancias de referencia (Ω)",
+        "representation": "Tipo de parámetros"
+      },
       "fields": {
         "representation": "S para ondas de potencia, Z en Ω, Y en siemens y ABCD para dos puertos.",
         "reference": "Un valor real positivo en Ω para todos los puertos, o un valor por puerto en orden."
@@ -145,6 +149,9 @@
           "https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electronics/Fundamentals_of_Microwave_and_RF_Design_%28Steer%29/07%3A_Microwave_Network_Analysis/7.03%3A_Scattering_Parameters"
         ]
       ],
+      "field_labels": {
+        "conversion_representation": "Tipo de parámetros de salida"
+      },
       "fields": {
         "conversion_representation": "Representación de destino de la misma red. ABCD requiere dos puertos."
       }
@@ -196,6 +203,9 @@
           "https://ibis.org/touchstone_ver2.0/touchstone_ver2_0.pdf"
         ]
       ],
+      "field_labels": {
+        "new_reference": "Nuevas impedancias de referencia (Ω)"
+      },
       "fields": {
         "new_reference": "Impedancia real positiva en Ω. Un valor común o un valor para cada puerto, en orden."
       }
@@ -292,6 +302,10 @@
           "https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electronics/Fundamentals_of_Microwave_and_RF_Design_%28Steer%29/03%3A_Transmission_Lines/3.04%3A_Special_Cases_of_Lossless_Terminated_Lines"
         ]
       ],
+      "field_labels": {
+        "keep": "Puertos a conservar, desde 1",
+        "load": "Carga de los otros puertos en Ω, o matched/open/short"
+      },
       "fields": {
         "keep": "Puertos que siguen accesibles en el orden indicado. La numeración comienza en 1.",
         "load": "Impedancia en Ω aplicada a los puertos restantes. También matched, open o short."
@@ -344,6 +358,9 @@
           "https://ibis.org/touchstone_ver2.0/touchstone_ver2_0.pdf"
         ]
       ],
+      "field_labels": {
+        "frequencies": "Frecuencias en Hz, separadas por coma"
+      },
       "fields": {
         "frequencies": "Puntos en Hz, crecientes y dentro del intervalo original. Separá los valores por comas."
       }
@@ -395,6 +412,11 @@
           "https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electronics/Fundamentals_of_Microwave_and_RF_Design_%28Steer%29/03%3A_Transmission_Lines/3.04%3A_Special_Cases_of_Lossless_Terminated_Lines"
         ]
       ],
+      "field_labels": {
+        "attenuation_db_per_m": "Atenuación (dB/m)",
+        "length_m": "Longitud (m)",
+        "source_ohm": "Referencia de entrada (Ω)"
+      },
       "fields": {
         "length_m": "Longitud física de la línea, en metros. El cero del eje de onda estacionaria queda en la carga.",
         "source_ohm": "Referencia en Ω del puerto de entrada para Γ y VSWR.",
@@ -444,6 +466,10 @@
           "https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electronics/Microwave_and_RF_Design_II_-_Transmission_Lines_%28Steer%29/02%3A_Transmission_Lines"
         ]
       ],
+      "field_labels": {
+        "conductance_s_per_m": "Conductancia transversal (S/m)",
+        "resistance_ohm_per_m": "Resistencia serie (Ω/m)"
+      },
       "fields": {
         "resistance_ohm_per_m": "Resistencia serie de los conductores por metro. Valor real no negativo en Ω/m.",
         "conductance_s_per_m": "Conductancia transversal en S/m. Puede valer cero."
@@ -496,6 +522,10 @@
           "https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electronics/Microwave_and_RF_Design_II_-_Transmission_Lines_%28Steer%29/02%3A_Transmission_Lines"
         ]
       ],
+      "field_labels": {
+        "frequency_hz": "Frecuencia de adaptación (Hz)",
+        "method": "Red de adaptación"
+      },
       "fields": {
         "frequency_hz": "Frecuencia de diseño puntual en Hz. En esta frecuencia se busca minimizar Γ.",
         "method": "Elegí una red L, un cuarto de onda para carga real o un stub en derivación."
@@ -548,6 +578,10 @@
           "https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electronics/Microwave_and_RF_Design_II_-_Transmission_Lines_%28Steer%29/02%3A_Transmission_Lines"
         ]
       ],
+      "field_labels": {
+        "parameter": "Parámetro a variar",
+        "sweep_values": "Lista de valores crecientes"
+      },
       "fields": {
         "parameter": "Parámetro físico de la carga o de un elemento disponible en la solución elegida.",
         "sweep_values": "Valores crecientes en las unidades del parámetro seleccionado."
@@ -600,6 +634,11 @@
           "https://ieeexplore.ieee.org/document/1695024/"
         ]
       ],
+      "field_labels": {
+        "carrier_hz": "Portadora (Hz)",
+        "distance_m": "Distancia (m)",
+        "transmitted_dbm": "Potencia transmitida (dBm)"
+      },
       "fields": {
         "distance_m": "Distancia física en metros del modelo de espacio libre.",
         "carrier_hz": "Frecuencia de la portadora en Hz, estrictamente positiva.",
@@ -653,6 +692,11 @@
           "https://physics.nist.gov/cuu/Constants/Value/k.html"
         ]
       ],
+      "field_labels": {
+        "bandwidth_hz": "Ancho equivalente de ruido (Hz)",
+        "required_snr_db": "SNR requerida (dB)",
+        "source_temperature_k": "Temperatura de la fuente (K)"
+      },
       "fields": {
         "bandwidth_hz": "Ancho equivalente de ruido en Hz. Debe ser mayor que cero.",
         "required_snr_db": "SNR necesaria para definir la sensibilidad, en dB.",
@@ -702,6 +746,11 @@
           "https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electronics/Microwave_and_RF_Design_IV%3A_Modules_%28Steer%29/04%3A_Noise_Distortion_and_Dynamic_Range/4.05%3A_Nonlinear_Distortion"
         ]
       ],
+      "field_labels": {
+        "input_per_tone_dbm": "Entrada por tono (dBm)",
+        "level": "Nivel de calibración (dBm)",
+        "output_noise_dbm": "Ruido integrado de salida (dBm), opcional"
+      },
       "fields": {
         "level": "Valor de IIP3 o P1dB referido a la entrada, en dBm. El nombre depende de la calibración elegida.",
         "input_per_tone_dbm": "Potencia individual en dBm, tanto para una como para dos excitaciones.",
@@ -755,6 +804,9 @@
           "https://physics.nist.gov/cuu/Constants/Value/k.html"
         ]
       ],
+      "field_labels": {
+        "figures_db": "Figuras de ruido a comparar (dB)"
+      },
       "fields": {
         "figures_db": "Lista creciente de figuras de ruido en dB, separadas por comas."
       }
@@ -806,6 +858,9 @@
           "https://ieeexplore.ieee.org/document/1695024/"
         ]
       ],
+      "field_labels": {
+        "directory": "Carpeta de campaña"
+      },
       "fields": {
         "directory": "Carpeta de la campaña, necesaria para guardar y reanudar los bloques calculados."
       }

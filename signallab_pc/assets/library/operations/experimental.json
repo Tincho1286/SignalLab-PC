@@ -2,6 +2,7 @@
   "version": 1,
   "guides": [
     {
+      "example": "En Reconstrucción DWT, elegí Haar, una descomposición de un nivel, extensión simétrica y la entrada discreta [1,1,3,3]. Todas las bandas reconstruye la lista original. Solo aproximación también la recupera porque cada par es constante.",
       "route": ["experimental_wavelet", 0],
       "id": "estudiar-wavelets",
       "title": "Analizar una señal con wavelets",
@@ -109,6 +110,7 @@
       }
     },
     {
+      "example": "Con Osciloscopio virtual, pulsá Leer traza. Se obtienen seis muestras entre −1.25 ms y 0 ms, a 4 kHz. El código 100 representa 0.375 V con la escala de la traza.",
       "route": ["instrument_scope", 0],
       "id": "leer-traza",
       "title": "Leer una traza analógica",

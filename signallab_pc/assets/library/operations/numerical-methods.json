@@ -28,6 +28,9 @@
           "https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.quad.html"
         ]
       ],
+      "field_labels": {
+        "expression": "Expresión"
+      },
       "fields": {
         "expression": "Usá x, y o x1, x2, … como coordenadas. En un Jacobiano ingresá una componente por línea."
       }
@@ -59,6 +62,9 @@
           "https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.quad.html"
         ]
       ],
+      "field_labels": {
+        "expression": "Ecuaciones, una por línea"
+      },
       "fields": {
         "expression": "Usá x, y o x1, x2, … como coordenadas. En un Jacobiano ingresá una componente por línea."
       }
@@ -90,6 +96,9 @@
           "https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.quad.html"
         ]
       ],
+      "field_labels": {
+        "expression": "Expresión"
+      },
       "fields": {
         "expression": "Usá x, y o x1, x2, … como coordenadas. En un Jacobiano ingresá una componente por línea."
       }
@@ -121,6 +130,9 @@
           "https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.quad.html"
         ]
       ],
+      "field_labels": {
+        "expression": "Expresión"
+      },
       "fields": {
         "expression": "Usá x, y o x1, x2, … como coordenadas. En un Jacobiano ingresá una componente por línea."
       }
@@ -152,6 +164,9 @@
           "https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.quad.html"
         ]
       ],
+      "field_labels": {
+        "expression": "Expresión"
+      },
       "fields": {
         "expression": "Usá x, y o x1, x2, … como coordenadas. En un Jacobiano ingresá una componente por línea."
       }
@@ -183,6 +198,9 @@
           "https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.quad.html"
         ]
       ],
+      "field_labels": {
+        "expression": "Expresión"
+      },
       "fields": {
         "expression": "Usá x, y o x1, x2, … como coordenadas. En un Jacobiano ingresá una componente por línea."
       }
@@ -214,6 +232,9 @@
           "https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.quad.html"
         ]
       ],
+      "field_labels": {
+        "expression": "Expresión"
+      },
       "fields": {
         "expression": "Usá x, y o x1, x2, … como coordenadas. En un Jacobiano ingresá una componente por línea."
       }
@@ -245,6 +266,9 @@
           "https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.quad.html"
         ]
       ],
+      "field_labels": {
+        "expression": "Expresión"
+      },
       "fields": {
         "expression": "Usá x, y o x1, x2, … como coordenadas. En un Jacobiano ingresá una componente por línea."
       }
@@ -276,6 +300,9 @@
           "https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.brentq.html"
         ]
       ],
+      "field_labels": {
+        "expression": "Expresión"
+      },
       "fields": {
         "expression": "En escalar usá x. Para un sistema, ingresá una ecuación por línea."
       }
@@ -307,6 +334,9 @@
           "https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.brentq.html"
         ]
       ],
+      "field_labels": {
+        "expression": "Expresión"
+      },
       "fields": {
         "expression": "En escalar usá x. Para un sistema, ingresá una ecuación por línea."
       }
@@ -338,6 +368,9 @@
           "https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.brentq.html"
         ]
       ],
+      "field_labels": {
+        "expression": "Expresión"
+      },
       "fields": {
         "expression": "En escalar usá x. Para un sistema, ingresá una ecuación por línea."
       }
@@ -369,6 +402,9 @@
           "https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.brentq.html"
         ]
       ],
+      "field_labels": {
+        "expression": "Expresión"
+      },
       "fields": {
         "expression": "En escalar usá x. Para un sistema, ingresá una ecuación por línea."
       }
@@ -400,6 +436,9 @@
           "https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.brentq.html"
         ]
       ],
+      "field_labels": {
+        "expression": "Iteración x = g(x)"
+      },
       "fields": {
         "expression": "En escalar usá x. Para un sistema, ingresá una ecuación por línea."
       }
@@ -431,6 +470,9 @@
           "https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.brentq.html"
         ]
       ],
+      "field_labels": {
+        "expression": "Ecuaciones, una por línea"
+      },
       "fields": {
         "expression": "En escalar usá x. Para un sistema, ingresá una ecuación por línea."
       }

@@ -12,6 +12,36 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class HelpCatalogContracts(DesktopSessionFixture):
+    def test_tool_articles_and_operation_guides_have_examples_sources_and_visible_parameters(self):
+        from signallab_pc.library_articles import article_chapters
+
+        for article in sections():
+            if not article.get('field_reference'):
+                continue
+            with self.subTest(article=article['article_id']):
+                chapters, _ = article_chapters(article['blocks'])
+                guides = article['operations']
+                self.assertTrue(article['references'])
+                self.assertTrue(chapters.get('example') or article.get('examples') or guides)
+                for guide in guides:
+                    self.assertTrue(guide.example, guide.key)
+                    self.assertEqual(len(guide.field_rows()), len(guide.fields), guide.key)
+
+    def test_help_finds_matrix_parameters_through_their_actual_editors(self):
+        from signallab_pc.guide_context import configured_guide, field_in_focus
+        from signallab_pc.tool_catalog import normalize
+
+        window = self.window()
+        route = ROUTES['estimation','gaussian']
+        window.open_tool(route)
+        page = window.pages[route]
+        context = configured_guide(route,page)
+        self.assertEqual(field_in_focus(page, page.panel.design.table, context.operation), 'Diseño A')
+        window.open_help()
+        library=window.pages['menu','Biblioteca']
+        self.assertIn('field:'+normalize('Diseño A'), library.guide_anchors)
+        self.assertIn('field:'+normalize('Previa P'), library.guide_anchors)
+
     def test_workflow_help_covers_all_operations_and_links_to_existing_articles(self):
         from signallab_pc.workflow_help import guides
         from signallab_pc.workflow_operation_catalog import CATALOG
@@ -179,6 +209,28 @@ class HelpCatalogContracts(DesktopSessionFixture):
         self.assertIn(guide.procedure, text)
         self.assertIn(guide.example, text)
         self.assertNotIn('Procedimiento', dict(guide.blocks))
+
+    def test_general_guide_preserves_nonstandard_chapters_and_display_order(self):
+        window = self.window()
+        route = ROUTES['time_transform',0]
+        window.open_tool(route)
+        window.open_help()
+        library = window.pages['menu','Biblioteca']
+        body = library.text.toPlainText()
+        self.assertLess(body.index('Desplazar la amplitud'), body.index('B se suma al final.'))
+        self.assertLess(body.index('B se suma al final.'), body.index('Cómo interpretar la salida'))
+        self.assertLess(body.index('Cómo interpretar la salida'), body.index('El informe muestra la relación matemática'))
+        self.assertLess(body.index('Condiciones de validez'), body.index('Fuera del registro se considera cero.'))
+        self.assertEqual(body.count('B se suma al final.'), 1)
+        library.return_to_tool()
+
+        window.open_tool(ROUTES['basic','measures'])
+        window.open_help()
+        body = library.text.toPlainText()
+        self.assertIn('Energía y distribución', body)
+        self.assertIn('Media y alterna', body)
+        self.assertLess(body.index('Cómo preparar el cálculo'), body.index('Cargá una señal discreta o continua'))
+        self.assertIn('fields', library.guide_anchors)
 
     def test_library_runs_rf_and_fourier_with_one_verified_source_and_reuses_the_experiment(self):
         from signallab_pc.communications_storage import load_experiment

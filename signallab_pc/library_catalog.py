@@ -109,6 +109,9 @@ def sections():
         if section['content_kind']=='tool':
             section.setdefault('related',[]).extend([(ARTICLE_ID,'Interfaz de trabajo'),(FIGURES_ID,'Gráficos y cursores')])
             section['operations'] = guides.get(tuple(route[1:3]), ())
+            if not section.get('references'):
+                section['references'] = tuple(dict.fromkeys(reference for guide in section['operations']
+                                                             for reference in guide.references))
     for example in (*example_records(), *guided_example_records()):
         route=ROUTES[tuple(example['tool'])]
         guided = 'form' in example

@@ -44,6 +44,7 @@
       "references": []
     },
     {
+      "example": "Para una inversa causal de Laplace, ingresá 1/(s+1) y un conjunto de tiempos positivos de 0.1 a 2 s. La referencia es exp(-t).",
       "route": [
         "transform_numeric",
         0

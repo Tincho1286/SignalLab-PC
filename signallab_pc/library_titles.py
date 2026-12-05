@@ -61,6 +61,16 @@ SHORT={
  'example:ventana-rectangular-dtft':'DTFT de una ventana rectangular',
  'example:recurrencia-prehistoria':'Recurrencia con memoria inicial',
  'example:edo-impulso-origen':'Salto por un impulso',
+ 'study:rc-filter-spectrum':'Del circuito RC al espectro',
+ 'study:repeated-window-spectrum':'Enventanar y medir el espectro',
+ 'workflow-block:signal_taper':'Aplicar una ventana',
+ 'workflow-block:random_iid':'Generar muestras independientes',
+ 'workflow-block:exp_measure':'Medir picos y potencia I/Q',
+ 'workflow-block:exp_normalize':'Normalizar un registro',
+ 'workflow-block:exp_wavelet':'Wavelets: reconstrucción y ruido',
+ 'workflow-block:fixed_signal':'Recuperar señal en punto fijo',
+ 'workflow-block:monte_carlo_fir':'Monte Carlo de un proceso filtrado',
+ 'workflow-block:rf_flat_link':'Presupuesto de enlace desde una red',
 }
 
 

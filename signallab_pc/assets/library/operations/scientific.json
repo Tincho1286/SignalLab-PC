@@ -42,11 +42,20 @@
           "https://web.stanford.edu/~dntse/Chapters_PDF/Fundamentals_Wireless_Communication_AppendixA.pdf"
         ]
       ],
+      "field_labels": {
+        "data": "Observaciones y",
+        "design": "Diseño A",
+        "noise": "Ruido R",
+        "prior": "Media a priori (opcional)",
+        "prior_covariance": "Previa P",
+        "truth": "Parámetro fijo para comparar (opcional)"
+      },
       "fields": {
         "data": "Vector y de observaciones reales. Su longitud debe coincidir con la cantidad de filas de A.",
         "design": "A tiene una fila por observación y una columna por parámetro.",
         "noise": "R tiene una fila y columna por observación. Debe ser simétrica definida positiva.",
         "prior": "Opcional. Para el posterior ingresá también P, de tamaño igual a la cantidad de parámetros.",
+        "prior_covariance": "Matriz P de covarianza previa. Tiene una fila y columna por parámetro, es simétrica y definida positiva. Se usa junto con la media a priori.",
         "truth": "Parámetro fijo opcional para evaluar el desempeño del estimador con ese valor."
       }
     },
@@ -97,6 +106,12 @@
           "https://www.cs.unc.edu/~welch/kalman/media/pdf/Kalman1960.pdf"
         ]
       ],
+      "field_labels": {
+        "desired": "Registro limpio o deseado d[n]",
+        "length": "Cantidad de coeficientes",
+        "observed": "Registro observado x[n]",
+        "reserve": "Muestras finales de validación"
+      },
       "fields": {
         "observed": "Registro observado x[n] que entra al FIR.",
         "desired": "Registro de referencia d[n] con el que se calcula el error.",
@@ -151,6 +166,11 @@
           "https://www.cs.unc.edu/~welch/kalman/media/pdf/Kalman1960.pdf"
         ]
       ],
+      "field_labels": {
+        "autocorrelation": "Autocorrelación Rxx[k]",
+        "cross": "Correlación Rdx[k]",
+        "power": "Potencia E(|d[n]|²)"
+      },
       "fields": {
         "autocorrelation": "Empezá por Rxx[0], la potencia de entrada, y seguí por retardos positivos.",
         "cross": "Rdx[k] = E(d[n]·conj(x[n−k])). El orden comienza en k=0.",
@@ -198,6 +218,11 @@
           "https://www.cs.unc.edu/~welch/kalman/media/pdf/Kalman1960.pdf"
         ]
       ],
+      "field_labels": {
+        "initial": "Estado inicial (media por componente)",
+        "origin": "Primer índice n",
+        "period": "Período de muestreo (s)"
+      },
       "fields": {
         "period": "Período de muestreo discreto en segundos.",
         "origin": "Primer índice de las mediciones.",
@@ -247,6 +272,14 @@
           "https://isl.stanford.edu/people/widrow/papers/j1975adaptivenoise.pdf"
         ]
       ],
+      "field_labels": {
+        "delay": "Retardo de entrada (muestras)",
+        "forgetting": "Factor de olvido λ",
+        "length": "Cantidad de coeficientes",
+        "method": "Algoritmo",
+        "reserve": "Muestras reservadas al final",
+        "step": "Paso de adaptación μ"
+      },
       "fields": {
         "length": "Cantidad de coeficientes del FIR.",
         "delay": "Primer retardo de entrada. En predicción usa muestras anteriores.",
@@ -299,6 +332,14 @@
           "https://isl.stanford.edu/people/widrow/papers/j1975adaptivenoise.pdf"
         ]
       ],
+      "field_labels": {
+        "delay": "Retardo de entrada (muestras)",
+        "forgetting": "Factor de olvido λ",
+        "length": "Cantidad de coeficientes",
+        "method": "Algoritmo",
+        "reserve": "Muestras reservadas al final",
+        "step": "Paso de adaptación μ"
+      },
       "fields": {
         "length": "Cantidad de coeficientes del FIR.",
         "delay": "Primer retardo de entrada. En predicción usa muestras anteriores.",
@@ -351,6 +392,14 @@
           "https://isl.stanford.edu/people/widrow/papers/j1975adaptivenoise.pdf"
         ]
       ],
+      "field_labels": {
+        "delay": "Retardo de entrada (muestras)",
+        "forgetting": "Factor de olvido λ",
+        "length": "Cantidad de coeficientes",
+        "method": "Algoritmo",
+        "reserve": "Muestras reservadas al final",
+        "step": "Paso de adaptación μ"
+      },
       "fields": {
         "length": "Cantidad de coeficientes del FIR.",
         "delay": "Primer retardo de entrada. En predicción usa muestras anteriores.",
@@ -401,6 +450,13 @@
           "https://statistics.stanford.edu/technical-reports/jackknife-bootstrap-and-other-resampling-plans-0"
         ]
       ],
+      "field_labels": {
+        "confidence": "Confianza (%)",
+        "directory": "Carpeta de la campaña",
+        "family": "Distribución",
+        "replicas": "Réplicas",
+        "samples": "Muestras por réplica"
+      },
       "fields": {
         "family": "Distribución que genera los datos de cada réplica.",
         "samples": "Cantidad de observaciones por réplica.",
@@ -450,6 +506,11 @@
           "https://statistics.stanford.edu/technical-reports/jackknife-bootstrap-and-other-resampling-plans-0"
         ]
       ],
+      "field_labels": {
+        "block": "Longitud del bloque de remuestreo",
+        "confidence": "Confianza (%)",
+        "replicas": "Réplicas"
+      },
       "fields": {
         "block": "Con bloque 1 se sortean observaciones individuales. Un bloque mayor conserva su orden interno.",
         "replicas": "Cantidad de remuestreos del mismo registro con reemplazo.",
@@ -499,6 +560,12 @@
           "https://statistics.stanford.edu/technical-reports/jackknife-bootstrap-and-other-resampling-plans-0"
         ]
       ],
+      "field_labels": {
+        "block": "Longitud del bloque de remuestreo",
+        "high": "Extremo superior del evento",
+        "low": "Extremo inferior del evento",
+        "replicas": "Réplicas"
+      },
       "fields": {
         "low": "Extremo inferior del evento.",
         "high": "Extremo superior del evento.",
@@ -553,6 +620,10 @@
           "https://www.cs.unc.edu/~welch/kalman/media/pdf/Kalman1960.pdf"
         ]
       ],
+      "field_labels": {
+        "a": "Denominador a (1, z⁻¹, z⁻²…)",
+        "std": "Desviación del ruido e[n]"
+      },
       "fields": {
         "a": "Coeficientes [1,a₁,…] del denominador en potencias de z⁻¹.",
         "std": "Desviación estándar de la excitación e[n], no la de la salida."
@@ -605,6 +676,10 @@
           "https://www.cs.unc.edu/~welch/kalman/media/pdf/Kalman1960.pdf"
         ]
       ],
+      "field_labels": {
+        "b": "Numerador b (1, z⁻¹, z⁻²…)",
+        "std": "Desviación del ruido e[n]"
+      },
       "fields": {
         "b": "Coeficientes [b₀,b₁,…] del numerador en potencias de z⁻¹.",
         "std": "Desviación estándar de la excitación e[n]."
@@ -657,6 +732,11 @@
           "https://www.cs.unc.edu/~welch/kalman/media/pdf/Kalman1960.pdf"
         ]
       ],
+      "field_labels": {
+        "a": "Denominador a (1, z⁻¹, z⁻²…)",
+        "b": "Numerador b (1, z⁻¹, z⁻²…)",
+        "initialization": "Condición inicial"
+      },
       "fields": {
         "a": "Denominador del filtro, en orden creciente de retardos.",
         "b": "Numerador del filtro, en orden creciente de retardos.",
@@ -710,6 +790,10 @@
           "https://www.cs.unc.edu/~welch/kalman/media/pdf/Kalman1960.pdf"
         ]
       ],
+      "field_labels": {
+        "method": "Método",
+        "order": "Orden AR p (0: sólo media y ruido)"
+      },
       "fields": {
         "order": "p indica cuántos retardos entran en el modelo. p=0 ajusta media y ruido.",
         "method": "Elegí la estimación de AR. Al comparar varios órdenes se usa un intervalo común de entrenamiento."
@@ -762,6 +846,10 @@
           "https://www.cs.unc.edu/~welch/kalman/media/pdf/Kalman1960.pdf"
         ]
       ],
+      "field_labels": {
+        "ma_order": "Orden MA q",
+        "reserve": "Muestras finales reservadas (0: sin reserva)"
+      },
       "fields": {
         "ma_order": "q es el número de retardos de la innovación incluidos.",
         "reserve": "Cantidad de muestras al final que no participa del ajuste."
@@ -814,6 +902,10 @@
           "https://www.cs.unc.edu/~welch/kalman/media/pdf/Kalman1960.pdf"
         ]
       ],
+      "field_labels": {
+        "ma_order": "Orden MA q",
+        "order": "Orden AR p (0: sólo media y ruido)"
+      },
       "fields": {
         "order": "p es el número de retardos de la observación.",
         "ma_order": "q es el número de retardos de la innovación."
@@ -866,6 +958,11 @@
           "https://www.cs.unc.edu/~welch/kalman/media/pdf/Kalman1960.pdf"
         ]
       ],
+      "field_labels": {
+        "differences": "Diferencias d",
+        "ma_order": "Orden MA q",
+        "order": "Orden AR p (0: sólo media y ruido)"
+      },
       "fields": {
         "order": "p es el orden AR después de diferenciar.",
         "ma_order": "q es el orden MA después de diferenciar.",
@@ -915,6 +1012,12 @@
           "https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.bessel.html"
         ]
       ],
+      "field_labels": {
+        "bessel_high": "Frecuencia superior (rad/s)",
+        "bessel_low": "Frecuencia característica (rad/s)",
+        "bessel_norm": "Normalización",
+        "bessel_order": "Orden del prototipo"
+      },
       "fields": {
         "bessel_order": "Orden del prototipo, entero de 1 a 25. Pasa y rechaza banda duplican el orden del denominador final.",
         "bessel_low": "Frecuencia característica en rad/s. En filtros de banda es la inferior.",
@@ -969,6 +1072,11 @@
           "https://ocw.mit.edu/courses/2-161-signal-processing-continuous-and-discrete-fall-2008/pages/study-materials/"
         ]
       ],
+      "field_labels": {
+        "dp": "Variación absoluta de paso δp",
+        "ds": "Máximo absoluto en rechazo δs",
+        "tolerance_units": "Unidad de las tolerancias"
+      },
       "fields": {
         "dp": "Variación de amplitud permitida en paso, según la unidad seleccionada.",
         "ds": "Límite de amplitud permitido en rechazo, según la unidad seleccionada.",
@@ -1022,6 +1130,11 @@
           "https://ocw.mit.edu/courses/2-161-signal-processing-continuous-and-discrete-fall-2008/pages/study-materials/"
         ]
       ],
+      "field_labels": {
+        "dp": "Variación absoluta de paso δp",
+        "ds": "Máximo absoluto en rechazo δs",
+        "tolerance_units": "Unidad de las tolerancias"
+      },
       "fields": {
         "dp": "Variación de amplitud permitida en paso, según la unidad seleccionada.",
         "ds": "Límite de amplitud permitido en rechazo, según la unidad seleccionada.",
@@ -1075,6 +1188,11 @@
           "https://docs.scipy.org/doc/scipy/reference/signal.windows.html"
         ]
       ],
+      "field_labels": {
+        "grid_mode": "Malla de la ventana",
+        "length": "Longitud L (muestras)",
+        "origin": "Índice inicial n₀"
+      },
       "fields": {
         "length": "L es la cantidad total de muestras. El último índice es n₀+L−1.",
         "grid_mode": "Simétrica para conservar simetría al diseñar FIR. Periódica para ponderar un registro de DFT.",
@@ -1128,6 +1246,11 @@
           "https://docs.scipy.org/doc/scipy/reference/signal.windows.html"
         ]
       ],
+      "field_labels": {
+        "grid_mode": "Malla de la ventana",
+        "length": "Longitud L (muestras)",
+        "origin": "Índice inicial n₀"
+      },
       "fields": {
         "length": "L es la cantidad total de muestras. El último índice es n₀+L−1.",
         "grid_mode": "Simétrica para conservar simetría al diseñar FIR. Periódica para ponderar un registro de DFT.",
@@ -1181,6 +1304,11 @@
           "https://docs.scipy.org/doc/scipy/reference/signal.windows.html"
         ]
       ],
+      "field_labels": {
+        "grid_mode": "Malla de la ventana",
+        "length": "Longitud L (muestras)",
+        "origin": "Índice inicial n₀"
+      },
       "fields": {
         "length": "L es la cantidad total de muestras. El último índice es n₀+L−1.",
         "grid_mode": "Simétrica para conservar simetría al diseñar FIR. Periódica para ponderar un registro de DFT.",
@@ -1234,6 +1362,11 @@
           "https://docs.scipy.org/doc/scipy/reference/signal.windows.html"
         ]
       ],
+      "field_labels": {
+        "grid_mode": "Malla de la ventana",
+        "length": "Longitud L (muestras)",
+        "origin": "Índice inicial n₀"
+      },
       "fields": {
         "length": "L es la cantidad total de muestras. El último índice es n₀+L−1.",
         "grid_mode": "Simétrica para conservar simetría al diseñar FIR. Periódica para ponderar un registro de DFT.",
@@ -1287,6 +1420,11 @@
           "https://docs.scipy.org/doc/scipy/reference/signal.windows.html"
         ]
       ],
+      "field_labels": {
+        "grid_mode": "Malla de la ventana",
+        "length": "Longitud L (muestras)",
+        "origin": "Índice inicial n₀"
+      },
       "fields": {
         "length": "L es la cantidad total de muestras. El último índice es n₀+L−1.",
         "grid_mode": "Simétrica para conservar simetría al diseñar FIR. Periódica para ponderar un registro de DFT.",
@@ -1340,6 +1478,12 @@
           "https://docs.scipy.org/doc/scipy/reference/signal.windows.html"
         ]
       ],
+      "field_labels": {
+        "beta": "β de Kaiser",
+        "grid_mode": "Malla de la ventana",
+        "length": "Longitud L (muestras)",
+        "origin": "Índice inicial n₀"
+      },
       "fields": {
         "length": "L es la cantidad total de muestras. El último índice es n₀+L−1.",
         "grid_mode": "Simétrica para conservar simetría al diseñar FIR. Periódica para ponderar un registro de DFT.",
@@ -1394,6 +1538,11 @@
           "https://docs.scipy.org/doc/scipy/reference/signal.windows.html"
         ]
       ],
+      "field_labels": {
+        "grid_mode": "Malla de la ventana",
+        "length": "Longitud L (muestras)",
+        "origin": "Índice inicial n₀"
+      },
       "fields": {
         "length": "L es la cantidad total de muestras. El último índice es n₀+L−1.",
         "grid_mode": "Simétrica para conservar simetría al diseñar FIR. Periódica para ponderar un registro de DFT.",
@@ -1447,6 +1596,11 @@
           "https://docs.scipy.org/doc/scipy/reference/signal.windows.html"
         ]
       ],
+      "field_labels": {
+        "grid_mode": "Malla de la ventana",
+        "length": "Longitud L (muestras)",
+        "origin": "Índice inicial n₀"
+      },
       "fields": {
         "length": "L es la cantidad total de muestras. El último índice es n₀+L−1.",
         "grid_mode": "Simétrica para conservar simetría al diseñar FIR. Periódica para ponderar un registro de DFT.",
@@ -1500,6 +1654,11 @@
           "https://docs.scipy.org/doc/scipy/reference/signal.windows.html"
         ]
       ],
+      "field_labels": {
+        "grid_mode": "Malla de la ventana",
+        "length": "Longitud L (muestras)",
+        "origin": "Índice inicial n₀"
+      },
       "fields": {
         "length": "L es la cantidad total de muestras. El último índice es n₀+L−1.",
         "grid_mode": "Simétrica para conservar simetría al diseñar FIR. Periódica para ponderar un registro de DFT.",
@@ -1553,6 +1712,11 @@
           "https://docs.scipy.org/doc/scipy/reference/signal.windows.html"
         ]
       ],
+      "field_labels": {
+        "grid_mode": "Malla de la ventana",
+        "length": "Longitud L (muestras)",
+        "origin": "Índice inicial n₀"
+      },
       "fields": {
         "length": "L es la cantidad total de muestras. El último índice es n₀+L−1.",
         "grid_mode": "Simétrica para conservar simetría al diseñar FIR. Periódica para ponderar un registro de DFT.",
@@ -1606,6 +1770,11 @@
           "https://docs.scipy.org/doc/scipy/reference/signal.windows.html"
         ]
       ],
+      "field_labels": {
+        "grid_mode": "Malla de la ventana",
+        "length": "Longitud L (muestras)",
+        "origin": "Índice inicial n₀"
+      },
       "fields": {
         "length": "L es la cantidad total de muestras. El último índice es n₀+L−1.",
         "grid_mode": "Simétrica para conservar simetría al diseñar FIR. Periódica para ponderar un registro de DFT.",

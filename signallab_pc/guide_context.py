@@ -2,8 +2,8 @@
 
 from dataclasses import dataclass
 
-from PySide6.QtWidgets import QCheckBox, QComboBox, QFormLayout, QLineEdit, QPlainTextEdit, QSpinBox, QDoubleSpinBox
-from .operation_guides import OperationGuide, panel_guide
+from PySide6.QtWidgets import QCheckBox, QComboBox, QFormLayout, QLineEdit, QPlainTextEdit, QSpinBox, QDoubleSpinBox, QWidget
+from .operation_guides import OperationGuide, panel_fields, panel_guide
 
 
 @dataclass(frozen=True)
@@ -89,10 +89,20 @@ def legacy_context(route, panel):
     return None
 
 
-def field_in_focus(page, focus):
+def field_in_focus(page, focus, operation=None):
     """Return the visible label of an editor before the workspace changes."""
     if page is None or focus is None or not page.isAncestorOf(focus):
         return ''
+    if operation is not None:
+        study = getattr(getattr(page,'panel',page), 'loop_study', None)
+        for scope in (page, study):
+            if scope is None:
+                continue
+            fields = panel_fields(scope)
+            for name, label in operation.field_labels.items():
+                control = fields.get(name)
+                if isinstance(control, QWidget) and (control is focus or control.isAncestorOf(focus)):
+                    return label
     workspace = getattr(page, 'workspace', None)
     if workspace is not None and not workspace.inputs.isAncestorOf(focus):
         return ''

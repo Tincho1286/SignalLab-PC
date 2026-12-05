@@ -2,6 +2,7 @@
   "version": 1,
   "guides": [
     {
+      "example": "Con A diagonal de dos filas, diagonal [2,4], dejá la tolerancia automática. El rango es 2 y su número de condición en norma 2 es 2, pues las singularidades valen 4 y 2.",
       "route": [
         "numerical_matrix",
         0
@@ -28,12 +29,17 @@
           "https://numpy.org/doc/stable/reference/generated/numpy.linalg.svd.html"
         ]
       ],
+      "field_labels": {
+        "matrix_a": "Matriz A",
+        "rcond": "Tolerancia relativa de rango"
+      },
       "fields": {
         "matrix_a": "Una celda por coeficiente de A. Podés pegar una matriz desde una planilla.",
         "rcond": "Tolerancia relativa al mayor valor singular. Vacío usa la automática."
       }
     },
     {
+      "example": "Cargá A=[[2,0],[0,4]] y B=[[2],[8]] como columna. La solución de AX=B es X=[[1],[2]]. El residual AX−B es cero.",
       "route": [
         "numerical_matrix",
         0
@@ -60,6 +66,11 @@
           "https://numpy.org/doc/stable/reference/generated/numpy.linalg.svd.html"
         ]
       ],
+      "field_labels": {
+        "matrix_a": "Matriz A",
+        "matrix_b": "Lados derechos B",
+        "rcond": "Tolerancia relativa de rango"
+      },
       "fields": {
         "matrix_a": "Una celda por coeficiente de A. Podés pegar una matriz desde una planilla.",
         "matrix_b": "Un lado derecho por columna, con las mismas filas que A.",
@@ -67,6 +78,7 @@
       }
     },
     {
+      "example": "Ingresá A de dimensión 3×1 con sus tres valores iguales a 1 y B=[1;2;3]. El mejor ajuste constante X es 2. El residual tiene norma sqrt(2).",
       "route": [
         "numerical_matrix",
         0
@@ -93,6 +105,11 @@
           "https://numpy.org/doc/stable/reference/generated/numpy.linalg.svd.html"
         ]
       ],
+      "field_labels": {
+        "matrix_a": "Matriz A",
+        "matrix_b": "Lados derechos B",
+        "rcond": "Tolerancia relativa de rango"
+      },
       "fields": {
         "matrix_a": "Una celda por coeficiente de A. Podés pegar una matriz desde una planilla.",
         "matrix_b": "Un lado derecho por columna, con las mismas filas que A.",
@@ -100,6 +117,7 @@
       }
     },
     {
+      "example": "Ingresá A=[[2,1],[0,3]]. Verificá la igualdad de reconstrucción con los factores y su permutación. Para esta matriz triangular y sin intercambio de pivotes, L es la identidad y U=A.",
       "route": [
         "numerical_matrix",
         0
@@ -126,12 +144,17 @@
           "https://docs.scipy.org/doc/scipy/reference/generated/scipy.linalg.lu.html"
         ]
       ],
+      "field_labels": {
+        "matrix_a": "Matriz A",
+        "rcond": "Tolerancia relativa de rango"
+      },
       "fields": {
         "matrix_a": "Una celda por coeficiente de A. Podés pegar una matriz desde una planilla.",
         "rcond": "Tolerancia relativa al mayor valor singular. Vacío usa la automática."
       }
     },
     {
+      "example": "Ingresá A=[[2,1],[0,3]]. Comprobá Q·R=A y Q^H·Q=I. Los signos de las columnas pueden variar conjuntamente en Q y R sin cambiar la factorización.",
       "route": [
         "numerical_matrix",
         0
@@ -158,12 +181,17 @@
           "https://numpy.org/doc/stable/reference/generated/numpy.linalg.svd.html"
         ]
       ],
+      "field_labels": {
+        "matrix_a": "Matriz A",
+        "rcond": "Tolerancia relativa de rango"
+      },
       "fields": {
         "matrix_a": "Una celda por coeficiente de A. Podés pegar una matriz desde una planilla.",
         "rcond": "Tolerancia relativa al mayor valor singular. Vacío usa la automática."
       }
     },
     {
+      "example": "Ingresá A=[[4,0],[0,9]]. La factorización tiene diagonal [2,3]. Multiplicá el factor triangular y su traspuesta conjugada para recuperar A.",
       "route": [
         "numerical_matrix",
         0
@@ -190,12 +218,17 @@
           "https://numpy.org/doc/stable/reference/generated/numpy.linalg.svd.html"
         ]
       ],
+      "field_labels": {
+        "matrix_a": "Matriz A",
+        "rcond": "Tolerancia relativa de rango"
+      },
       "fields": {
         "matrix_a": "Una celda por coeficiente de A. Podés pegar una matriz desde una planilla.",
         "rcond": "Tolerancia relativa al mayor valor singular. Vacío usa la automática."
       }
     },
     {
+      "example": "Ingresá A=[[3,0],[0,1]]. Los valores singulares son 3 y 1. El producto U·Σ·V^H recupera A y los factores unitarios conservan la norma.",
       "route": [
         "numerical_matrix",
         0
@@ -222,12 +255,17 @@
           "https://numpy.org/doc/stable/reference/generated/numpy.linalg.svd.html"
         ]
       ],
+      "field_labels": {
+        "matrix_a": "Matriz A",
+        "rcond": "Tolerancia relativa de rango"
+      },
       "fields": {
         "matrix_a": "Una celda por coeficiente de A. Podés pegar una matriz desde una planilla.",
         "rcond": "Tolerancia relativa al mayor valor singular. Vacío usa la automática."
       }
     },
     {
+      "example": "Ingresá A=[[2,0],[0,−1]]. Sus autovalores son 2 y −1. Cada vector canónico asociado satisface Av=λv; el orden puede variar.",
       "route": [
         "numerical_matrix",
         0
@@ -254,12 +292,17 @@
           "https://numpy.org/doc/stable/reference/generated/numpy.linalg.svd.html"
         ]
       ],
+      "field_labels": {
+        "matrix_a": "Matriz A",
+        "rcond": "Tolerancia relativa de rango"
+      },
       "fields": {
         "matrix_a": "Una celda por coeficiente de A. Podés pegar una matriz desde una planilla.",
         "rcond": "Tolerancia relativa al mayor valor singular. Vacío usa la automática."
       }
     },
     {
+      "example": "Ingresá A=[[2,0],[0,0]]. Su pseudoinversa es [[0.5,0],[0,0]]. Comprobá AA⁺A=A aunque A sea singular.",
       "route": [
         "numerical_matrix",
         0
@@ -286,12 +329,17 @@
           "https://numpy.org/doc/stable/reference/generated/numpy.linalg.svd.html"
         ]
       ],
+      "field_labels": {
+        "matrix_a": "Matriz A",
+        "rcond": "Tolerancia relativa de rango"
+      },
       "fields": {
         "matrix_a": "Una celda por coeficiente de A. Podés pegar una matriz desde una planilla.",
         "rcond": "Tolerancia relativa al mayor valor singular. Vacío usa la automática."
       }
     },
     {
+      "example": "Ingresá A=[[1,2],[2,4]]. El espacio nulo tiene dimensión uno. Un vector proporcional a [−2,1] produce Ax=0; su escala o signo puede variar.",
       "route": [
         "numerical_matrix",
         0
@@ -318,6 +366,10 @@
           "https://numpy.org/doc/stable/reference/generated/numpy.linalg.svd.html"
         ]
       ],
+      "field_labels": {
+        "matrix_a": "Matriz A",
+        "rcond": "Tolerancia relativa de rango"
+      },
       "fields": {
         "matrix_a": "Una celda por coeficiente de A. Podés pegar una matriz desde una planilla.",
         "rcond": "Tolerancia relativa al mayor valor singular. Vacío usa la automática."

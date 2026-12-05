@@ -2,6 +2,7 @@
   "version": 1,
   "guides": [
     {
+      "example": "Usá longitud 1, 21 nodos, condición Dirichlet con ambos extremos cero e inicial sin(pi*x). Coeficiente α=0.1, paso temporal 0.001 s y 20 pasos. En el centro, tras 0.02 s, el valor se aproxima a exp(-0.1*pi^2*0.02).",
       "route": [
         "numerical_field",
         0
@@ -24,12 +25,17 @@
           "https://math.mit.edu/classes/18.300/Notes/Notes_vNSA.pdf"
         ]
       ],
+      "field_labels": {
+        "dt": "Paso temporal (s)",
+        "nodes": "Nodos en x"
+      },
       "fields": {
         "nodes": "Cantidad de nodos, incluidos ambos extremos del eje x.",
         "dt": "Paso de integración temporal, expresado en segundos."
       }
     },
     {
+      "example": "Usá longitud 1, 21 nodos, Dirichlet con extremos cero, desplazamiento sin(pi*x) y velocidad 0. Velocidad de propagación 1, dt=0.01 s y 10 pasos. En el centro a t=0.1 s la referencia es cos(pi/10).",
       "route": [
         "numerical_field",
         0
@@ -52,12 +58,17 @@
           "https://math.mit.edu/classes/18.300/Notes/Notes_vNSA.pdf"
         ]
       ],
+      "field_labels": {
+        "dt": "Paso temporal (s)",
+        "nodes": "Nodos en x"
+      },
       "fields": {
         "nodes": "Cantidad de nodos, incluidos ambos extremos del eje x.",
         "dt": "Paso de integración temporal, expresado en segundos."
       }
     },
     {
+      "example": "Usá dominio cuadrado de lado 1 y 21 nodos por eje, fuente −2*pi^2*sin(pi*x)*sin(pi*y) y contorno x+2*y. La solución de referencia es x+2*y+sin(pi*x)*sin(pi*y), con valor 2.5 en el centro.",
       "route": [
         "numerical_field",
         0
@@ -80,12 +91,17 @@
           "https://docs.scipy.org/doc/scipy/reference/generated/scipy.fft.dstn.html"
         ]
       ],
+      "field_labels": {
+        "boundary_formula": "Contorno Dirichlet g(x,y)",
+        "nodes": "Nodos en x"
+      },
       "fields": {
         "nodes": "Cantidad de nodos, incluidos ambos extremos del eje x.",
         "boundary_formula": "Valor del campo en los cuatro lados, expresado como función de x e y."
       }
     },
     {
+      "example": "Usá lado 1 en ambas direcciones, 21 nodos por eje y contorno g(x,y)=x+2*y. La solución armónica es exactamente x+2*y, con valor 1.5 en el nodo central.",
       "route": [
         "numerical_field",
         0
@@ -108,6 +124,10 @@
           "https://docs.scipy.org/doc/scipy/reference/generated/scipy.fft.dstn.html"
         ]
       ],
+      "field_labels": {
+        "boundary_formula": "Contorno Dirichlet g(x,y)",
+        "nodes": "Nodos en x"
+      },
       "fields": {
         "nodes": "Cantidad de nodos, incluidos ambos extremos del eje x.",
         "boundary_formula": "Valor del campo en los cuatro lados, expresado como función de x e y."

@@ -41,6 +41,7 @@
       "references": []
     },
     {
+      "example": "Ingresá X(z)=z/(z-1/2), ROC exterior a los polos, radio 1 y tramo de índices de −2 a 3. Las muestras de referencia son [0,0,1,1/2,1/4,1/8].",
       "route": [
         "transform_numeric",
         "z"

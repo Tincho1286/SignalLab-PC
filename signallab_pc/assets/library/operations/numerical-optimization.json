@@ -2,6 +2,7 @@
   "version": 1,
   "guides": [
     {
+      "example": "Ingresá (x-2)^2+1 y una fila de límites [0,4]. El mínimo de la función está en x=2, con valor 1.",
       "route": [
         "numerical_optimization",
         0
@@ -24,11 +25,15 @@
           "https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.minimize.html"
         ]
       ],
+      "field_labels": {
+        "objective": "Función objetivo"
+      },
       "fields": {
         "objective": "Una expresión escalar del objetivo."
       }
     },
     {
+      "example": "Ingresá (x1-1)^2+(x2+2)^2 y estimación inicial [0,0]. Sin límites, el mínimo está en [1,−2], con objetivo cero.",
       "route": [
         "numerical_optimization",
         0
@@ -51,11 +56,15 @@
           "https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.minimize.html"
         ]
       ],
+      "field_labels": {
+        "objective": "Función objetivo"
+      },
       "fields": {
         "objective": "Una expresión escalar del objetivo."
       }
     },
     {
+      "example": "Ingresá (x1-1)^2+(x2+2)^2, inicio [0,0] y Hessiano [[2,0],[0,2]] si se pide. La dirección de Newton llega al mínimo [1,−2] para esta cuadrática.",
       "route": [
         "numerical_optimization",
         0
@@ -78,11 +87,15 @@
           "https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.minimize.html"
         ]
       ],
+      "field_labels": {
+        "objective": "Función objetivo"
+      },
       "fields": {
         "objective": "Una expresión escalar del objetivo."
       }
     },
     {
+      "example": "Ingresá (x1-1)^2+(x2+2)^2 con inicio [0,0], tolerancia 1e-7 y gradiente automático. El candidato esperado es [1,−2] con objetivo cercano a cero.",
       "route": [
         "numerical_optimization",
         0
@@ -105,11 +118,15 @@
           "https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.minimize.html"
         ]
       ],
+      "field_labels": {
+        "objective": "Función objetivo"
+      },
       "fields": {
         "objective": "Una expresión escalar del objetivo."
       }
     },
     {
+      "example": "Ingresá (x1-1)^2+(x2+2)^2, inicio [0,0]. En Límites ingresá una fila [0,2] y otra [−1,1]. El candidato mínimo permitido es [1,−1], con objetivo 1.",
       "route": [
         "numerical_optimization",
         0
@@ -132,11 +149,15 @@
           "https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.minimize.html"
         ]
       ],
+      "field_labels": {
+        "objective": "Función objetivo"
+      },
       "fields": {
         "objective": "Una expresión escalar del objetivo."
       }
     },
     {
+      "example": "Ingresá x1^2+x2^2, inicio [0,2] y en Igualdades f(x)=0 escribí x1+x2-2. El mínimo restringido es [1,1] y la función objetivo vale 2.",
       "route": [
         "numerical_optimization",
         0
@@ -159,11 +180,15 @@
           "https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.minimize.html"
         ]
       ],
+      "field_labels": {
+        "objective": "Función objetivo"
+      },
       "fields": {
         "objective": "Una expresión escalar del objetivo."
       }
     },
     {
+      "example": "Ingresá dos residuos, uno por línea: x1-1 y x2+2. Con estimación inicial [0,0], la norma de residuos alcanza cero en [1,−2].",
       "route": [
         "numerical_optimization",
         0
@@ -186,6 +211,9 @@
           "https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.minimize.html"
         ]
       ],
+      "field_labels": {
+        "objective": "Residuos, uno por línea"
+      },
       "fields": {
         "objective": "Una expresión de residuo por línea."
       }

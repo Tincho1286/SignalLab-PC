@@ -76,9 +76,14 @@ def operation_guides():
             references = tuple(block_pairs(sources)) if sources else ()
             if not all(urlsplit(url).scheme == 'https' and urlsplit(url).hostname for _, url in references):
                 raise ValueError(f'Una referencia no tiene una dirección HTTPS válida en {path.name}.')
+            fields, labels = row.get('fields', {}), row.get('field_labels', {})
+            if not all(isinstance(entries, dict) and all(isinstance(name, str) and isinstance(value, str) and value.strip()
+                                                         for name, value in entries.items()) for entries in (fields, labels)):
+                raise ValueError(f'Parámetros de ayuda inválidos para {route} / {key}.')
+            if not fields.keys() <= labels.keys():
+                raise ValueError(f'Faltan nombres visibles de parámetros para {route} / {key}.')
             guide_list.append(OperationGuide(key, row['title'], row['summary'], row.get('when', {}),
-                                             tuple(details), references, row.get('fields', {}),
-                                             row.get('field_labels', {}), row.get('diagram', ''),
+                                             tuple(details), references, fields, labels, row.get('diagram', ''),
                                              **content))
     return {key: tuple(values) for key, values in catalog.items()}
 

@@ -2,6 +2,7 @@
   "version": 1,
   "guides": [
     {
+      "example": "Elegí Operaciones con palabras y Convertir. Configurá I2Q2 con dos bits enteros y dos fraccionarios, incluidos signo y punto binario. El valor −1/2 usa el patrón 11.10 en complemento a dos.",
       "route": ["sampling", 5],
       "id": "palabras-q",
       "title": "Aritmética de palabras Q",
@@ -13,9 +14,14 @@
         ["MAC", "El producto puede mantener toda su precisión o convertirse. Después se suma al acumulador y se convierte una vez al formato de salida."]
       ],
       "references": [["Aritmética de punto fijo de Arm", "https://arm-software.github.io/CMSIS-DSP/latest/group__BiquadCascadeDF1.html"]],
+      "field_labels": {
+        "fixed_bits": "Desplazamiento en bits",
+        "fixed_output_integer": "Bits enteros"
+      },
       "fields": {"fixed_output_integer": "En Q cuenta también el bit de signo.", "fixed_bits": "Un desplazamiento positivo multiplica por 2 elevado a los bits. Uno negativo divide."}
     },
     {
+      "example": "Cargá H(z)=1/2 y la secuencia [1, 0.5, −1]. Elegí realización directa con estado inicial cero, I2Q2 en entradas, coeficientes, productos, estados y salida, y acumulador suficiente. Los valores esperados son [0.5,0.25,−0.5], idénticos a la referencia flotante.",
       "route": ["sampling", 5],
       "id": "realizacion-q",
       "title": "Realización con formatos por etapa",
@@ -28,9 +34,15 @@
         ["Reutilización", "En Resultados quedan el filtro cuantizado, la salida y las referencias finitas. «Exportar resultado…» sobre Códigos y estados guarda las palabras exactas. La tabla CSV contiene los códigos con signo y sus patrones, y el archivo hexadecimal guarda el vector que elijas."]
       ],
       "references": [["Realización de biquads de Arm", "https://arm-software.github.io/CMSIS-DSP/latest/group__BiquadCascadeDF1.html"]],
+      "field_labels": {
+        "filter_sweep": "Longitudes del acumulador separadas por coma",
+        "initial": "Memoria inicial · un valor o lista",
+        "tail": "Ceros agregados al final"
+      },
       "fields": {"initial": "Cada valor representa una memoria antes de la primera muestra.", "tail": "Cantidad de ceros que se agregan al registro con el mismo reloj para observar el decaimiento o un ciclo de los estados.", "filter_sweep": "Separá hasta ocho longitudes totales por coma. Los bits fraccionarios del acumulador se mantienen."}
     },
     {
+      "example": "Cargá [0.2,0.5,−0.2], formato I2Q2 con signo, factor de escala 1, redondeo al par y saturación. El paso es 1/4. La salida vale [0.25,0.5,−0.25], con errores [0.05,0,−0.05].",
       "route": ["sampling", 5],
       "id": "cuantizacion-registro",
       "title": "Cuantización y comparación de señales",
@@ -41,9 +53,13 @@
         ["Perfil", "Variar cambia la longitud, los bits fraccionarios, la escala, el redondeo o la política de desborde. Los demás campos se conservan."]
       ],
       "references": [["Transferencias y cuantización", "https://www.analog.com/media/en/training-seminars/tutorials/MT-010.pdf"]],
+      "field_labels": {
+        "quantization_amplitude": "Multiplicar la entrada por"
+      },
       "fields": {"quantization_amplitude": "Escala racional aplicada a la entrada antes de cuantizar."}
     },
     {
+      "example": "Usá [1,1,1,1] con Fs=8 Hz, L=1, M=2, una etapa CIC, retardo diferencial 1 y fase 1. Dejá vacío el acumulador modular y activá normalizar ganancia en continua. Los dos bloques completos de dos muestras dan [1,1] a 4 Hz.",
       "route": ["rational_resampling", 0],
       "id": "cic-bloques",
       "title": "Cambio de tasa con CIC",
@@ -54,9 +70,13 @@
         ["Palabra", "Vacío usa acumulación entera exacta. Con bits explícitos cada etapa conserva su patrón en complemento a dos y cuenta los wraps."]
       ],
       "references": [["Artículo original de Hogenauer", "https://doi.org/10.1109/TASSP.1981.1163535"]],
+      "field_labels": {
+        "differential": "Retardo diferencial"
+      },
       "fields": {"differential": "Retardo de cada peine en muestras de la rejilla de frecuencia baja."}
     },
     {
+      "example": "Elegí Muestras de un registro. Cargá [0.7,1.7,2.7,3.7] V, Fs=16 Hz, resolución 2 bits y escala de 0 a 4 V, con ganancia unitaria y sin ruido. Los códigos son [0,1,2,3] y los niveles representativos [0.5,1.5,2.5,3.5] V.",
       "route": ["converter", 0],
       "id": "adquisicion-adc",
       "title": "Muestreo y cuantización ADC",
@@ -68,9 +88,13 @@
         ["Desvíos", "Un código falta cuando dos transiciones coinciden y su intervalo tiene ancho cero."]
       ],
       "references": [["Características de transferencia ADC", "https://www.analog.com/media/en/training-seminars/tutorials/MT-010.pdf"]],
+      "field_labels": {
+        "deviations": "Desvíos en LSB separados por coma"
+      },
       "fields": {"deviations": "Desplazamiento en LSB de cada transición interior, de menor a mayor."}
     },
     {
+      "example": "Cargá códigos [0,1,2,3], Fs=16 Hz, dos bits y escala de 0 a 4 V. Elegí retención ZOH. La salida en cada instante de código vale [0.5,1.5,2.5,3.5] V y se conserva entre códigos.",
       "route": ["converter", 0],
       "id": "reconstruccion-dac",
       "title": "Reconstrucción DAC",
@@ -81,9 +105,13 @@
         ["Salida", "En la reconstrucción ZOH cada voltaje se mantiene entre códigos."]
       ],
       "references": [["Terminología del convertidor", "https://www.analog.com/media/en/training-seminars/tutorials/MT-010.pdf"]],
+      "field_labels": {
+        "deviations": "Desvíos en LSB separados por coma"
+      },
       "fields": {"deviations": "Desvío en LSB de cada código de salida."}
     },
     {
+      "example": "Cargá cos(2*pi*n/8) en 64 índices desde cero, Fs=64 Hz, tono fundamental 8 Hz, ventana rectangular y hasta el tercer armónico. La potencia fundamental es 1/2 en unidades de amplitud al cuadrado. El resto del espectro queda cerca de cero.",
       "route": ["converter", 0],
       "id": "medidas-espectrales",
       "title": "Medidas de calidad ADC y DAC",
@@ -94,9 +122,13 @@
         ["ENOB", "Se estima cuando el tono medido es coherente, cercano al pico de escala completa y la banda cubre Nyquist."]
       ],
       "references": [["SINAD, ENOB, SNR, THD y SFDR", "https://www.analog.com/media/en/training-seminars/tutorials/MT-003.pdf"]],
+      "field_labels": {
+        "full_scale": "Pico de escala completa para ENOB"
+      },
       "fields": {"full_scale": "Amplitud de pico de un seno de escala completa, en las unidades del registro."}
     },
     {
+      "example": "Elegí Cuantizador con dither, pero seleccioná Sin dither. Introducí una secuencia constante de 32 valores 0.5 con Fs=32 Hz y OSR=4. Usá dos bits fraccionarios y la decimación desactivada. El valor es exactamente representable, así que la salida conserva 0.5 y el error es cero.",
       "route": ["converter", 0],
       "id": "dither-y-sigma-delta",
       "title": "Dither y sigma-delta",
@@ -107,6 +139,9 @@
         ["Sigma-delta", "El modelo de primer orden produce una salida bipolar. Se muestra por separado la transferencia de ruido 1−z⁻¹ del modelo linealizado."]
       ],
       "references": [["Fundamentos de conversión", "https://www.analog.com/media/en/training-seminars/tutorials/MT-003.pdf"]],
+      "field_labels": {
+        "osr": "Relación de sobremuestreo"
+      },
       "fields": {"osr": "Relación de sobremuestreo. La semibanda observada es Fs dividida por dos veces OSR."}
     }
   ]

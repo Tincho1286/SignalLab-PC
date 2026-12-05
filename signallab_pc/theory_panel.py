@@ -427,21 +427,30 @@ class TheoryPanel(QWidget):
                 for paragraph in re.split(r'\n\s*\n', content.strip()):
                     if paragraph:body.append('<p>'+html.escape(paragraph).replace('\n','<br>')+'</p>')
         if is_guide:
+            from .library_articles import article_chapters
             from .library_fields import field_rows
-            general = section['blocks']
-            purpose = operation.summary if operation is not None else general[0][1]
-            usage = (operation.procedure if operation is not None else '') or general[1][1]
-            reading = (operation.reading if operation is not None else '') or general[2][1]
-            limits = (operation.limits if operation is not None else '') or (general[3][1] if len(general)>3 else '')
-            append_block('Qué calcula',purpose)
+            general, details = article_chapters(section['blocks'])
+            heading = 'Qué calcula'
+            purpose = general.get('purpose', '')
+            if operation is not None:
+                purpose = operation.summary
+                details = list(operation.blocks)
+            elif not purpose and details:
+                heading, purpose = details.pop(0)
+            usage = (operation.procedure if operation is not None else '') or general.get('procedure', '')
+            reading = (operation.reading if operation is not None else '') or general.get('reading', '')
+            limits = (operation.limits if operation is not None else '') or general.get('limits', '')
+            if purpose:
+                append_block(heading,purpose)
             notes = operation.input_notes if operation is not None else ''
             fields = operation.field_rows() if operation is not None else []
             if notes:
                 append_block('Parámetros de entrada', notes)
             if fields or not notes:
                 append_fields(fields or field_rows(self.selected_route))
-            append_block('Cómo preparar el cálculo',usage)
-            details = [(title,content) for title,content in (blocks if operation is not None else blocks[4:])
+            if usage:
+                append_block('Cómo preparar el cálculo',usage)
+            details = [(title,content) for title,content in details
                        if content not in (purpose,usage,reading,limits)]
             if details:
                 add_heading('Método y convenciones')
@@ -453,14 +462,16 @@ class TheoryPanel(QWidget):
                     else:
                         body.append('<p>'+html.escape(content).replace('\n','<br>')+'</p>')
             append_illustrations(range(len(illustrations)))
-            append_block('Cómo interpretar la salida',reading)
+            if reading:
+                append_block('Cómo interpretar la salida',reading)
             if limits:
                 append_block('Condiciones de validez',limits)
-            example = operation.example if operation is not None else ''
+            example = operation.example if operation is not None else general.get('example', '')
             if example:
                 append_block('Ejemplo reproducible',example)
-            blocks = [('Qué calcula',purpose),*form_blocks,('Cómo preparar el cálculo',usage),*details,
+            blocks = [(heading,purpose),*form_blocks,('Cómo preparar el cálculo',usage),*details,
                       ('Cómo interpretar la salida',reading)]
+            blocks = [(title,content) for title,content in blocks if content]
             if notes:
                 blocks.insert(1, ('Parámetros de entrada',notes))
             if limits:
@@ -481,7 +492,7 @@ class TheoryPanel(QWidget):
                     body.append(f'<p><a href="library:operation/{guide.key}">{html.escape(guide.title)}</a></p>')
             if operation is not None:
                 body.append('<p><a href="library:operation/overview">Ver la guía general</a></p>')
-        references = operation.references if operation is not None else section.get('references', ())
+        references = (operation.references if operation is not None else ()) or section.get('references', ())
         self.external_references = {url for _, url in references}
         if references:
             add_heading('Referencias técnicas')
