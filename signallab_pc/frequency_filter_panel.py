@@ -28,7 +28,7 @@ class FrequencyFilterPanel(QWidget):
         self.start=QLineEdit();self.count=QLineEdit();self.step=QLineEdit()
         impulse_form.addRow('Primer punto',self.start);impulse_form.addRow('Cantidad de puntos',self.count);impulse_form.addRow('Paso temporal (s)',self.step)
         form.addRow(self.impulse_settings)
-        self.periodic=QCheckBox('Permitir plegado periódico si la rejilla es corta')
+        self.periodic=QCheckBox('Permitir plegado periódico')
         self.periodic.setToolTip('Las muestras separadas por el período de la rejilla se suman en el mismo índice de la salida.')
         form.addRow(self.periodic)
         self._ranges = {0:('-32','65','1','-pi','2049','pi/1024'),1:('-2','401','0.01','-10','2049','20/2048')}

@@ -53,8 +53,9 @@ class RationalResamplingPanel(QWidget):
         self.blocks=automatic_entry('se usan hasta 512 muestras de la entrada por bloque.');form.addRow('Muestras por bloque',self.blocks)
         self.phase=QLineEdit('0');form.addRow('Fase en la rejilla rápida',self.phase)
         self.ratios=QLineEdit('2/3, 3/4');form.addRow('Etapas L/M separadas por coma',self.ratios)
-        self.flush=QCheckBox('Incluir la cola del FIR cuando termina la entrada');self.flush.setChecked(True);form.addRow(self.flush)
-        self.cic_settings=FieldSection('Etapas, palabra y compensación del CIC')
+        self.flush=QCheckBox('Incluir la cola del FIR');self.flush.setToolTip('Continuar la respuesta de las memorias del FIR cuando termina la entrada.');self.flush.setChecked(True);form.addRow(self.flush)
+        self.cic_settings=FieldSection('Parámetros del CIC')
+        self.cic_settings.toggle.setToolTip('Etapas, longitud de palabra y compensación del CIC.')
         cic=self.cic_settings.form
         self.cic_stages=QLineEdit('3');self.differential=QLineEdit('1');self.cic_word=QLineEdit()
         self.cic_word.setPlaceholderText('Vacío · acumulación entera exacta')

@@ -12,6 +12,42 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class HelpCatalogContracts(DesktopSessionFixture):
+    def test_compact_variant_switch_keeps_inputs_and_context_accessible(self):
+        from signallab_pc.guide_context import configured_guide
+        from signallab_pc.operation_guides import operation_guides, panel_fields
+
+        cases = (
+            (('fourier',4), 'cfs-sintesis'), (('fourier',5), 'dfs-sintesis'),
+            (('frequency_filter',0), 'filtro-0-1'), (('numerical_ode',0), 'rk4'),
+            (('rf','network'), 'cascada'), (('rational_resampling',0), 'cic-bloques'),
+            (('rational_resampling',0), 'fir-multietapa'),
+        )
+        window = self.window()
+        window.resize(720, 540)
+        window.show()
+        for key, name in cases:
+            with self.subTest(guide=name):
+                route = ROUTES[key]
+                window.open_tool(route)
+                page = window.pages[route]
+                guide = next(item for item in operation_guides()[key] if item.key == name)
+                fields = panel_fields(page)
+                for field, value in guide.when.items():
+                    control = fields[field]
+                    index = next(i for i in range(control.count())
+                                 if (control.itemData(i) if control.itemData(i) is not None else i) == value)
+                    control.setCurrentIndex(index)
+                page.workspace.show_inputs()
+                self.app.processEvents()
+                self.assertEqual(configured_guide(route,page).operation.key,name)
+                self.assertEqual(page.workspace.inputs.content.horizontalScrollBar().maximum(),0)
+        panel = page.panel
+        panel.implementation.setCurrentIndex(panel.implementation.findData('offline'))
+        for mode in (0,1):
+            panel.mode.setCurrentIndex(mode)
+            self.app.processEvents()
+            self.assertEqual(configured_guide(route,page).operation.key,f'tasa-{mode}')
+
     def test_tool_articles_and_operation_guides_have_examples_sources_and_visible_parameters(self):
         from signallab_pc.library_articles import article_chapters
 

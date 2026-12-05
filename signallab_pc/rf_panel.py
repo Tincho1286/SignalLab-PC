@@ -194,7 +194,7 @@ class RFPanel(QWidget):
         self.network_matrices.changed.connect(lambda: matrix_revision.setText(str(int(matrix_revision.text())+1)))
         self._text('keep','Puertos a conservar, desde 1','1','terminate')
         self._text('load','Carga de los otros puertos en Ω, o matched/open/short','matched','terminate')
-        option=QCheckBox('Igualar las referencias de la conexión')
+        option=QCheckBox('Igualar referencias internas')
         self._add('renormalize_internal','Cascada',option,'cascade')
 
     def _line_fields(self):

@@ -96,6 +96,25 @@ La revisión de los campos montó los formularios que tenían descriptores de pa
 
 Se contrastaron los ejemplos de energía por intervalos y global, potencia periódica, convolución y correlación algebraicas, convolución numérica continua, cuantización y reconstrucción con los valores esperados. El catálogo separa la lectura del procedimiento y ofrece enlaces a referencias de los métodos. La inspección de etiquetas se realizó en Windows mediante Qt fuera de pantalla.
 
-## Validación pendiente de la consolidación
+## Comprobación por operación
 
-Completar los recorridos restantes del constructor y auditar formularios, gráficos e informes por área, incluyendo navegación con teclado y pantallas reducidas. Ampliar las guías por variantes y sus ejemplos con oráculos comprobables. El candidato de la próxima Preview se califica en Windows y Linux tras completar esas revisiones.
+Se montaron los formularios de las 198 variantes documentadas en la revisión anterior, probando el cambio de operación a 1366 × 768 y 650 × 540. Los desbordamientos se concentraron en síntesis de series, aplicación de filtros en frecuencia, resampling CIC, métodos EDO explícitos y cascadas RF. Se redujo la longitud de los controles sin recortar su significado ni eliminar su ayuda. También se inspeccionó el método FIR multietapa, donde el texto de la opción de cola provocaba otro desbordamiento. Se incorporó su guía específica (199 guías en total). Al volver de CIC a FIR centrado se recupera la ayuda correspondiente al modo de definición de tasa: la guía CIC está deliberadamente por encima de la guía general cuando se elige esa realización.
+
+La verificación posterior se limita a los casos afectados y a la regresión de navegación y ayuda en tamaño compacto. Las medidas son de Qt fuera de pantalla, no de pantallas físicas ni de una combinación particular de fuentes y DPI. Las pruebas de escritorio del candidato califican navegación, transferencia de resultados, CAS, selección de figuras, lectura de tablas e informes. La validación física de instrumentos y SDR conserva su expediente independiente.
+
+## Alcance de integración entre las herramientas y Flujos
+
+| Familia de herramientas | Motor o contrato reutilizable en el diagrama | Frontera de ejecución |
+| --- | --- | --- |
+| Señales y Fourier | Generación, ventanas, ganancia, suma, producto, convolución, correlación, DFT/IDFT, medidas y densidad espectral | Producto, suma sincronizada y ganancia por bloque; DFT y medidas sobre ventanas. La correlación global y las operaciones circulares necesitan el soporte finito. |
+| Filtros, sistemas y muestreo | Diseño FIR/RC, bilineal, filtrado causal FIR/IIR, DDC/DUC, conversión de tasa y realizaciones de estados | Los resultados de los diseñadores, incluido el FIR obtenido de una respuesta ideal, son recursos del procesamiento incremental. Los análisis simbólicos de sistemas no causales no se interpretan como filtros físicos en vivo. |
+| Señales aleatorias | Generador IID, PSD, ajuste de distribución, bootstrap y Monte Carlo | PSD y ajuste se observan sobre ventanas. Las campañas y los intervalos de incertidumbre son experimentos de registros. |
+| Comunicaciones y RF | Enlaces digitales, extracción de I/Q, comparación de métricas, adaptación, cascada y presupuesto RF | Se conservan experimentos y redes con sus convenciones. Las secuencias calculadas con reloj pueden alimentar el flujo en vivo. |
+| DSP embebido, control e ingeniería experimental | Cuantización de realizaciones, simulación de estados, realimentación, STFT, wavelets, intervalos, normalización y comparación | Los modelos preparados son recursos; los procesadores conservan sus memorias o indican el tamaño de ventana. |
+| Transformadas algebraicas, CAS, métodos numéricos, mediciones y otros análisis globales | Resultados tipados del proyecto: secuencias, funciones de transferencia, espectros, modelos y otros objetos compatibles con los puertos | El cálculo algebraico completo, la resolución iterativa de problemas y el análisis de registros no son por sí mismos procesadores de muestras. Se reutiliza su salida si el contrato del puerto la admite; un informe genérico no se convierte implícitamente en una señal o un filtro. |
+
+Se mantienen las 43 operaciones del motor compartido y el catálogo de consumidores. No se duplican los algoritmos de diseño ni se crean bloques ficticios que simulen procesamiento en tiempo real. La selección de resultados de cualquier herramienta depende del objeto calculado y de las restricciones del puerto, no del nombre de la herramienta que lo produjo. Las bibliotecas de ayuda son accesibles desde el bloque y la herramienta de referencia.
+
+## Calificación de la consolidación
+
+El candidato se entrega como 2.8.8 Preview desde develop. Se preservan los proyectos existentes, los canales y la LTS 2.0.0. El Quality Gate acumulativo y los comprobantes de distribución corresponden al SHA del candidato; no se da por aprobada la calificación física de los equipos.

@@ -76,6 +76,23 @@
       "fields": {"differential": "Retardo de cada peine en muestras de la rejilla de frecuencia baja."}
     },
     {
+      "route": ["rational_resampling", 0],
+      "id": "fir-multietapa",
+      "title": "Cambio de tasa FIR multietapa",
+      "summary": "Encadená cambios de tasa con filtros FIR causales y conservá el reloj de cada etapa.",
+      "when": {"implementation": "multistage"},
+      "blocks": [
+        ["Fundamento", "Cada etapa interpola por Lᵢ, aplica un FIR pasabajos y decima por Mᵢ. La tasa final es Fs·∏(Lᵢ/Mᵢ). La fase de decimación de las etapas es cero."],
+        ["Procedimiento", "Cargá el registro, elegí FIR multietapa y escribí las relaciones en orden. Ajustá el FIR antialias y la entrega de la cola; luego calculá."],
+        ["Resultados", "El informe distingue las tasas y los tamaños de las etapas. Los transitorios y el retardo de los FIR causales forman parte de la salida."],
+        ["Validez y errores frecuentes", "Todos los factores deben ser enteros positivos. Se admiten hasta ocho etapas. Ninguna etapa puede recuperar contenido perdido por aliasing previo."]
+      ],
+      "example": "Cargá una secuencia de 96 muestras a 48 kHz y las etapas 2/3, 3/4. La tasa final debe ser 24 kHz. Desactivá la cola para estudiar solo la conversión del registro; no compares sus extremos con un filtro centrado sin considerar el retardo.",
+      "field_labels": {"ratios": "Etapas L/M separadas por coma", "rate": "Fs de entrada (muestras/s)", "width": "Semilongitud FIR por fase", "beta": "β de la ventana Kaiser", "flush": "Incluir la cola del FIR"},
+      "fields": {"ratios": "Cada fracción representa una etapa L/M. Se aplican de izquierda a derecha.", "rate": "Si el registro contiene Fs, ese reloj se usa salvo reinterpretación explícita.", "width": "Semilongitud usada al diseñar el FIR de cada etapa.", "beta": "Controla los lóbulos secundarios de la ventana Kaiser.", "flush": "Incluye la respuesta de las memorias del FIR tras terminar las muestras de entrada."},
+      "references": [["Oppenheim y Schafer · Procesamiento digital de señales", "https://ocw.mit.edu/courses/res-6-dtsp-discrete-time-signal-processing/download/"]]
+    },
+    {
       "example": "Elegí Muestras de un registro. Cargá [0.7,1.7,2.7,3.7] V, Fs=16 Hz, resolución 2 bits y escala de 0 a 4 V, con ganancia unitaria y sin ruido. Los códigos son [0,1,2,3] y los niveles representativos [0.5,1.5,2.5,3.5] V.",
       "route": ["converter", 0],
       "id": "adquisicion-adc",

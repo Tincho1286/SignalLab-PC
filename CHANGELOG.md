@@ -2,6 +2,14 @@
 
 La versión LTS es la [2.0.0](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.0.0). Los objetivos pendientes se consultan en la [hoja de ruta](docs/roadmap.md).
 
+## 2.8.8 · Candidato Preview
+
+- **Flujos** permite cargar resultados previos directamente en los puertos compatibles, buscar operaciones por concepto y distinguir recursos preparados del procesamiento en vivo. Se agregan siete operaciones sobre señales y ventanas.
+- **Escritorio** mejora el ancho de los formularios, la presentación de las especificaciones de filtros y los controles de densidad espectral.
+- **Biblioteca** amplía las guías contextualizadas, los ejemplos reproducibles y las referencias científicas.
+
+[Notas del candidato](docs/releases/v2.8.8.md)
+
 ## 2.8.7 · Preview
 
 - Flujos configura el SDR o la reproducción en el bloque de entrada. Los resultados del proyecto se pueden añadir al diagrama desde sus acciones de reutilización.

@@ -311,7 +311,7 @@
                  "synthesis_period":"Período T en segundos. Si queda vacío se usa el período guardado, cuando está disponible.",
                  "t0":"Primer instante para evaluar la suma, en segundos.","t1":"Último instante de la evaluación, en segundos.",
                  "nt":"Cantidad de tiempos del registro de salida."},
-      "field_labels": {"source":"Coeficientes c[k] · manuales o importados","synthesis_period":"Período de los coeficientes T (s)",
+      "field_labels": {"source":"Coeficientes c[k]","synthesis_period":"Período de los coeficientes T (s)",
                        "t0":"t inicial (s)","t1":"t final (s)","nt":"Puntos / celdas temporales"},
       "procedure": "Elegí Reconstruir desde coeficientes. Confirmá el primer armónico y T. Después elegí el intervalo temporal que querés ver.",
       "reading": "El registro es una evaluación de la suma de armónicos. La fórmula se repite cada T aunque elijas graficar solo una parte de un período.",
@@ -348,7 +348,7 @@
         ["Fase y origen", "La síntesis de un conjunto guardado recupera el índice inicial de la entrada. Con una lista manual el registro calculado comienza en n=0."]
       ],
       "fields": {"source":"Cargá un conjunto de Serie discreta o ingresá c[0]…c[N−1] con índice inicial de coeficientes 0."},
-      "field_labels": {"source":"Coeficientes c[k] · manuales o importados"},
+      "field_labels": {"source":"Coeficientes c[k]"},
       "procedure": "Elegí Reconstruir desde coeficientes. Cargá todos los coeficientes de un período en k y calculá. Podés reutilizar la salida como registro temporal.",
       "reading": "El resultado contiene N muestras y la fórmula es periódica en n. La síntesis usa los c[k] directamente, pues el análisis ya los dividió por N.",
       "limits": "La lista manual debe incluir todos los coeficientes de un período con inicio k=0. Si un armónico vale cero, ingresá cero en ese lugar.",

@@ -949,7 +949,7 @@ class ToolPage(QWidget):
                 else:
                     source.series_analysis=not synthesis
                     source.refresh_series_fields()
-                source.setTitle('Coeficientes c[k] · manuales o importados' if synthesis else 'Un período de la señal');source.set_role('series_coefficients' if synthesis else 'time')
+                source.setTitle('Coeficientes c[k]' if synthesis else 'Un período de la señal');source.set_role('series_coefficients' if synthesis else 'time')
                 for button in series_buttons:
                     direct='Serie continua de la expresión' if index==4 else 'Serie discreta: registro = un periodo'
                     inverse='Reconstruir serie continua cargada' if index==4 else 'Reconstruir serie discreta cargada'
