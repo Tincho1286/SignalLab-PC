@@ -1,6 +1,21 @@
 {
   "releases": [
     {
+      "tag": "v2.8.7",
+      "title": "Flujos en vivo y SDR",
+      "channel": "preview",
+      "summary": "Procesá muestras en vivo desde un SDR o usá señales y grabaciones al ritmo de su reloj.",
+      "changes": [
+        "Filtros y modelos del proyecto reutilizables en Flujos.",
+        "Recuperación de la recepción y selección de canal TX en equipos compatibles.",
+        "Gráficos densos con detalle al acercar y lecturas sobre los datos originales."
+      ],
+      "limits": [
+        "Validación física de PlutoSky y Tezuka pendiente."
+      ],
+      "notes": "docs/releases/v2.8.7.md"
+    },
+    {
       "tag": "v2.7.4",
       "title": "Cursores y AutoAim",
       "channel": "preview",

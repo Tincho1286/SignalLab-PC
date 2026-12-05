@@ -2,14 +2,14 @@
 
 La versión LTS es la [2.0.0](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.0.0). Los objetivos pendientes se consultan en la [hoja de ruta](docs/roadmap.md).
 
-## 2.8.7 · Candidato Preview
+## 2.8.7 · Preview
 
 - Flujos configura el SDR o la reproducción en el bloque de entrada. Los resultados del proyecto se pueden añadir al diagrama desde sus acciones de reutilización.
 - La ejecución en vivo incorpora DFT/IDFT, análisis espectral y estadístico, operaciones por ventanas, punto fijo y trayectorias de estados. Usa filtros y modelos previamente calculados o preparados en el diagrama.
 - Pluto respeta la Fs del equipo en automático y el monitor intenta recuperar interrupciones como segmentos nuevos. TX permite elegir USB o red, consultar los canales anunciados y transmitir una ráfaga confirmada.
 - Los gráficos densos recuperan detalle al hacer zoom y los cursores siguen consultando todas las muestras. El botón **Vista** reserva espacio para el indicador del menú.
 
-[Notas del candidato](docs/releases/v2.8.7.md)
+[Novedades](docs/releases/v2.8.7.md) · [Descargas](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.8.7)
 
 ## 2.8.6 · Preview
 

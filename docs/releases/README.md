@@ -2,12 +2,13 @@
 
 [← Documentación](../README.md)
 
-La **2.0.0** es la versión LTS. La **2.8.6 Preview** mejora la recepción SDR, incorpora el visor combinado de espectro y waterfall y agrega controles de AGC y cancelación. [Descargas de la LTS](https://github.com/Tincho1286/SignalLab-PC/releases/latest) · [Notas de la LTS](v2.0.0.md) · [Notas de Preview](v2.8.6.md)
+La **2.0.0** es la versión LTS. La **2.8.7 Preview** amplía el procesamiento en vivo en Flujos con SDR, señales del proyecto y grabaciones SigMF. [Descargas de la LTS](https://github.com/Tincho1286/SignalLab-PC/releases/latest) · [Notas de la LTS](v2.0.0.md) · [Notas de Preview](v2.8.7.md)
 
 Este índice conserva el canal y las notas de cada publicación.
 
 | Versión | Cambios principales | Canal |
 | --- | --- | --- |
+| [2.8.7](v2.8.7.md) | Flujos en vivo, reproducción con reloj, TX SDR y gráficos densos | Preview |
 | [2.8.6](v2.8.6.md) | Rendimiento de recepción y visualización SDR, AGC y cancelación | Preview |
 | [2.8.5](v2.8.5.md) | Escala de escritorio, Flujos en pantallas pequeñas y recepción SDR | Preview |
 | [2.8.4](v2.8.4.md) | Constructor visual de Flujos, rendimiento SDR y formatos I/Q | Preview |

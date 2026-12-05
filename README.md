@@ -13,7 +13,7 @@ SignalLab PC es un laboratorio de escritorio en español para **Sistemas y Seña
 | Canal | Cuándo elegirlo | Descarga |
 | --- | --- | --- |
 | **Estable / LTS** | Para clases, ejercicios y uso habitual. La versión estable vigente es **2.0.0**. | [Descargar estable](https://github.com/Tincho1286/SignalLab-PC/releases/latest) |
-| **Preview** | **2.8.6** mejora la recepción SDR y el rendimiento del espectro y waterfall en vivo. | [Descargar Preview](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.8.6) |
+| **Preview** | **2.8.7** amplía el procesamiento en vivo en Flujos e incorpora la selección de canal TX. | [Descargar Preview](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.8.7) |
 
 Cada versión ofrece un **instalador** y un **portable** para **Windows x64** y **Linux x86_64**. Ambos incluyen Python y las dependencias. Elegí el instalador para actualizar desde **Ayuda → Buscar actualizaciones**, o el portable para ejecutar la aplicación desde una carpeta. El canal estable es el predeterminado. Podés habilitar las preliminares desde el actualizador. [Instalación y requisitos](docs/installation.md) · [Cómo actualizar](docs/installed-updates.md)
 
@@ -51,7 +51,7 @@ La guía de inicio muestra cómo generar una ventana Hann, ver sus muestras y en
 
 - **Uso diario** · Entradas, teclas rápidas, gráficos y mediciones. [Biblioteca de guías](docs/README.md) · [Gráficos y cursores](docs/cursors.md)
 - **Datos y cálculo** · Formatos de intercambio, sesiones y criterios para interpretar resultados. [Archivos y sesiones](docs/file-formats.md) · [Convenciones matemáticas](docs/conventions.md)
-- **Versiones** · Cambios y correcciones de cada entrega. [Historial de versiones](docs/releases/README.md) · [Novedades de 2.8.6](docs/releases/v2.8.6.md)
+- **Versiones** · Cambios y correcciones de cada entrega. [Historial de versiones](docs/releases/README.md) · [Novedades de 2.8.7](docs/releases/v2.8.7.md)
 
 ## Desarrollo y contribuciones
 
@@ -63,7 +63,7 @@ La Fase 09 y su consolidación de escritorio (09B) están cerradas e integradas 
 
 En `develop`, la Fase 10 amplía SignalLab hacia la **ingeniería experimental**. Sus herramientas enlazan el modelo, la generación de señales, el procesamiento por bloques, la adquisición y la comparación de resultados. Incluyen chirps y secuencias PRBS/MLS, STFT y wavelets, conversión digital de frecuencia, recepción SDR, grabación interoperable SigMF y lectura de trazas SCPI. Los recorridos virtuales no requieren hardware. Los adaptadores físicos son opcionales y aún requieren calificación por equipo y plataforma. La **2.8.0 Preview** reúne la entrega calificada de esta fase. [Expediente de Fase 10](docs/engineering/phase_10/README.md) · [Demostradores](docs/engineering/phase_10/DEMONSTRATORS.md) · [Compatibilidad física](docs/engineering/phase_10/DEVICE_QUALIFICATION.md)
 
-Podés construir un flujo arrastrando bloques, conectar sus puertos y abrir cada resultado del diagrama. En modo continuo, asigná un receptor a la entrada y elegí qué rama observar. El monitor SDR muestra la tasa recibida y los descartes. La **2.8.6 Preview** incorpora lectura DMA independiente, una vista combinada de espectro y waterfall, selección de AGC en PlutoSky y cancelación de la recepción. [Guía de recepción SDR](docs/engineering/phase_10/SDR_ACQUISITION.md) · [Novedades de la Preview](docs/releases/v2.8.6.md)
+En **Flujos**, conectá una señal del proyecto, una grabación SigMF o un receptor SDR y elegí la rama que querés observar. La **2.8.7 Preview** permite aplicar filtros, cambiar la tasa y analizar el espectro en la misma cadena. El monitor indica la tasa efectiva y los descartes. En equipos compatibles, **Transmitir (TX)** permite configurar una ráfaga por canal. [Guía de recepción SDR](docs/engineering/phase_10/SDR_ACQUISITION.md) · [Novedades de la Preview](docs/releases/v2.8.7.md)
 
 El laboratorio estadístico de la Preview ofrece generación, inferencia y experimentos reproducibles desde el escritorio, Python y la consola. El expediente incluye ejemplos de generación, ajuste y análisis de señales de canal. [Fase 05](docs/engineering/phase_05/README.md)
 
