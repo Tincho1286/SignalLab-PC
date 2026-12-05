@@ -15,7 +15,10 @@ class ProjectPicker(QDialog):
         self.constraints=dict(domains=domains,variables=variables,units=units,allow_advance=allow_advance,dft_input=dft_input,data_kinds=data_kinds,cross_domain_kinds=cross_domain_kinds)
         self.setWindowTitle('Reutilizar un resultado');self.setMinimumSize(540,400)
         available=window.screen().availableGeometry();self.resize(min(960,available.width()-32),min(660,available.height()-48))
-        root=QVBoxLayout(self);heading=QLabel({'signal':'Elegí una señal','system_source':'Cargar un sistema o una expresión H','temporal_expression':'Elegí una definición de señal','expression':'Elegí una expresión'}.get(kind,'Elegí un resultado para copiar'));heading.setObjectName('cardTitle');root.addWidget(heading)
+        title = {'signal':'Elegí una señal','system_source':'Cargar un sistema o una expresión H',
+                 'temporal_expression':'Elegí una definición de señal','expression':'Elegí una expresión'}.get(
+                     kind, 'Elegí un resultado del proyecto' if accepts_record is not None else 'Elegí un resultado para copiar')
+        root=QVBoxLayout(self);heading=QLabel(title);heading.setObjectName('cardTitle');root.addWidget(heading)
         scope=QLabel(self.scope_text(variables,units));scope.setWordWrap(True);scope.setObjectName('muted');root.addWidget(scope)
         self.search=QLineEdit();self.search.setPlaceholderText('Buscar por nombre u operación…');self.search.setAccessibleName('Buscar resultados');self.search.setClearButtonEnabled(True);root.addWidget(self.search)
         split=QSplitter(Qt.Orientation.Horizontal);self.split=split;split.setChildrenCollapsible(False);root.addWidget(split,1);self.items=QListWidget();self.items.setMinimumSize(160,90);split.addWidget(self.items)

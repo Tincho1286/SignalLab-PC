@@ -48,10 +48,25 @@ def validate_inlet(row, sources, position, known, *, live=False):
         _describe_step(step, known)
 
 
-def record_filter(row, position):
-    step = _request(row, row['inputs'])
+def record_filter(row, position, *, known=None, live=False):
+    aliases = tuple(f'in_{index}' for index in range(len(row['inputs'])))
+    step = _request(row, aliases)
     settings = step.options
-    return lambda info: _accepts_source(step.operation, info, position, settings)
+    peers = {alias: known[source] for index, (alias, source) in enumerate(zip(aliases, row['inputs'], strict=True))
+             if index != position and known is not None and source in known}
+    ready = known is not None and not live and len(peers) == len(aliases) - 1
+
+    def accepts(info):
+        if not _accepts_source(step.operation, info, position, settings):
+            return False
+        if ready:
+            try:
+                _describe_step(step, {**peers, aliases[position]: info})
+            except (ValueError, TypeError, KeyError, MemoryError):
+                return False
+        return True
+
+    return accepts
 
 
 def record_destinations(info):

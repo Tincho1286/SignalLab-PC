@@ -217,10 +217,17 @@ class WorkflowBuilderTests(unittest.TestCase):
         self.editor = WorkflowBuilder(self.host)
         self.editor.add_project_record(self.record)
         self.editor.insert_operation('exp_filter')
+
+        def without_clock(dialog):
+            self.assertEqual({item['id'] for item in dialog.records}, {matching, incompatible_clock})
+            return QDialog.DialogCode.Rejected
+
+        with patch.object(ProjectPicker, 'exec', without_clock):
+            self.choose('Sistema digital causal', 'project:choose')
         self.editor.connect_blocks('entrada_1','exp_filter_1',0)
 
         def select(dialog):
-            self.assertEqual({item['id'] for item in dialog.records}, {matching, incompatible_clock})
+            self.assertEqual({item['id'] for item in dialog.records}, {matching})
             dialog.selected_id = matching
             return QDialog.DialogCode.Accepted
 
@@ -240,6 +247,24 @@ class WorkflowBuilderTests(unittest.TestCase):
         self.assertEqual(self.editor.draft.steps[0]['inputs'][1],period_input)
         self.assertEqual(self.editor.draft.bindings[period_input],unity)
         self.assertEqual(len(self.editor.draft.inputs),2)
+
+    def test_result_menu_leaves_a_pending_inlet_when_the_existing_signal_has_another_clock(self):
+        from signallab_pc.filters import Transfer
+
+        self.inputs()
+        key = self.project.add(Transfer([.5, .5], [1], sample_period_s=1/64))
+        self.editor = WorkflowBuilder(self.host)
+        self.editor.add_project_record(self.record)
+        self.editor.add_operation_record(key, 'exp_filter', 1, 2, initial(FIELDS['exp_filter']))
+
+        stage, = self.editor.draft.steps
+        signal, system = stage['inputs']
+        self.assertIn(signal, self.editor.draft.inputs)
+        self.assertNotIn(signal, self.editor.draft.bindings)
+        self.assertEqual(self.editor.draft.bindings[system], key)
+        matching = self.project.add(Signal([1, 2, 3], metadata={'sample_rate_hz': 64.}))
+        self.editor.bind_inlet_record(matching, stage['id'], 0)
+        self.assertEqual(self.editor.draft.bindings[signal], matching)
 
     def test_result_menu_creates_an_inverse_dft_bound_to_the_saved_spectrum(self):
         from PySide6.QtWidgets import QMenu

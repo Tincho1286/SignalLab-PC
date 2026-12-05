@@ -630,7 +630,9 @@ class WorkflowBuilder(QDialog):
         row = self.draft.steps[index]
         # Validate current parameters before filtering any project records.
         try:
-            accepts = record_filter(row, position)
+            live = self.live_source is not None
+            known = draft_descriptions(self.project, self.draft, live=live)
+            accepts = record_filter(row, position, known=known, live=live)
         except (ValueError, TypeError, KeyError) as error:
             self.status.setText(str(error))
             return
@@ -890,13 +892,13 @@ class WorkflowBuilder(QDialog):
 
     def suggest_companion_input(self, row, position, known, *, live):
         selected = self.selection_name()
-        accepts = record_filter(row, position)
         if live:
             source = self.live_source[0]
             chain = self.live_chain(source, selected)
             if chain and self.unsupported_live_step(chain) is None and not terminal_analysis(chain[-1]):
                 return selected
             return source
+        accepts = record_filter(row, position, known=known)
         if selected in self.draft.inputs and selected not in self.draft.bindings:
             return selected
         if selected in known and accepts(known[selected]):
@@ -934,6 +936,7 @@ class WorkflowBuilder(QDialog):
             index = draft.add_step(operation, settings)
             row = draft.steps[index]
             row['inputs'] = ['']*size
+            self.connect_record(draft, row, position, key)
             if size == 2 and operation in LIVE_OPERATIONS:
                 probe = dict(row, inputs=['first', 'second'])
                 sample_ports = temporal_dependencies(probe)
@@ -942,7 +945,6 @@ class WorkflowBuilder(QDialog):
                     known = draft_descriptions(self.project, draft, live=live)
                     source = self.suggest_companion_input(row, 1-position, known, live=live)
                     draft.connect(source or draft.add_input(), row['id'], 1-position)
-            self.connect_record(draft, row, position, key)
         except (ValueError, TypeError, KeyError, MemoryError) as error:
             self.status.setText(str(error))
             return
