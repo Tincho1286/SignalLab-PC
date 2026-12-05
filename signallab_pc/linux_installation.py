@@ -150,6 +150,10 @@ def install(source, root, version, *, home=None, data_home=None, activate=None):
             target = pending / path.relative_to(source); target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(path, target)
         (pending / 'SignalLab-PC').chmod(0o755)
+        from .driver_runtime import sdr_runtime_python
+        sdr_python = sdr_runtime_python(pending / 'sdr-runtime')
+        if sdr_python.is_file():
+            sdr_python.chmod(0o755)
         marker = receipt(version, 'linux-x86_64', 'linux-user-v1')
         atomic_text(pending / MARKER, json.dumps(marker, indent=2) + '\n')
         if destination.exists():

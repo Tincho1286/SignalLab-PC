@@ -116,7 +116,7 @@ def _run(window, project, definition, previous, *, example_network=False):
         run_bound_workflow(window, project, definition, bindings)
 
 
-def run_bound_workflow(window, project, definition, bindings):
+def run_bound_workflow(window, project, definition, bindings, *, on_complete=None, on_progress=None):
     def prepare():
         ctx = _context()
         if _REFERENCE_NETWORK in bindings.values():
@@ -127,15 +127,22 @@ def run_bound_workflow(window, project, definition, bindings):
         if window.project is project:
             receipt=publish(project)
             window.refresh_project()
-            window.focus_result(receipt.result_id)
+            if on_complete is None:
+                window.focus_result(receipt.result_id)
+            else:
+                on_complete(receipt)
 
     def progress(percentage):
         size = len(definition.steps)
         index = min(size - 1, ((percentage + 1) * size - 1) // 100)
         step = definition.steps[index]
-        return f'Etapa {index + 1}/{size} · {step.label} · {CATALOG[step.operation].name}'
+        label=f'Bloque {index + 1}/{size} · {step.label} · {CATALOG[step.operation].name}'
+        if on_progress is not None:
+            on_progress(f'{label} · {percentage} %')
+        return label
 
     window._run_view_operation(progress(0), prepare, complete, progress_label=progress)
+    return window._workers[-1] if window._workers else None
 
 
 def preflight_bound_workflow(project, definition, bindings):
@@ -178,7 +185,7 @@ def open_workflow_builder(window, key=None):
             previous.show()
             previous.raise_()
             previous.activateWindow()
-            return
+            return previous
         if not previous.confirm_replace():
             return
         previous.discard()
@@ -187,6 +194,108 @@ def open_workflow_builder(window, key=None):
     except (ValueError, OSError, MemoryError, KeyError) as exc:
         QMessageBox.warning(window, 'No se pudo editar el flujo', str(exc))
         return
-    editor = WorkflowBuilder(window, definition, bindings)
+    editor = WorkflowBuilder(window, definition, bindings, run_key=key)
     window._workflow_builder = editor
     editor.show()
+    return editor
+
+
+def send_record_to_workflow(window,key,*,replay=False):
+    editor=open_workflow_builder(window)
+    if editor is not None:
+        editor.add_project_record(key,replay=replay)
+
+
+def add_workflow_actions(menu, window, key, *, shortcut=False):
+    """Expose the same typed destinations from any tool or the project list."""
+    from functools import partial
+    from .workflow_connections import record_destinations
+
+    if key is None:
+        return []
+    try:
+        info = window.project.describe(key)
+    except KeyError:
+        return []
+    destinations = list(record_destinations(info))
+    if not destinations:
+        return []
+    actions = []
+    if shortcut:
+        direct = next((item for item in destinations if item[:2] == ('exp_filter', 1)), None)
+        if direct is not None:
+            actions.append(menu.addAction('Aplicar en Flujos…', partial(_use_record, window, key, *direct[:4])))
+    group = menu.addMenu('Flujos')
+    actions.append(group.menuAction())
+    group.addAction('Añadir como entrada', partial(send_record_to_workflow, window, key))
+    clock = info.get('physical_clock') or {}
+    if info.get('domain') == 'discrete' and info.get('data_kind') == 'temporal' and clock.get('sample_rate_hz'):
+        group.addAction('Reproducir en vivo', partial(send_record_to_workflow, window, key, replay=True))
+    group.addSeparator()
+    areas = {}
+    for operation, position, size, settings, caption in destinations:
+        area = CATALOG[operation].area
+        if area not in areas:
+            areas[area] = group.addMenu(area)
+        areas[area].addAction(caption, partial(_use_record, window, key, operation, position, size, settings))
+    return actions
+
+
+def _use_record(window, key, operation, position, size, settings):
+    editor = open_workflow_builder(window)
+    if editor is not None:
+        editor.add_operation_record(key, operation, position, size, settings)
+
+
+def open_live_workflow(builder, plan, *, record=None):
+    from PySide6.QtCore import QTimer
+    from .sdr_panel import SdrPanel
+
+    class LiveDialog(QDialog):
+        def reject(self):
+            if self.panel._job is not None:
+                self.panel.stop()
+                if not self.closing:
+                    self.closing = True
+                    QTimer.singleShot(50,self,self.finish_stopping)
+                return
+            super().reject()
+
+        def finish_stopping(self):
+            if self.panel._job is not None:
+                QTimer.singleShot(50,self,self.finish_stopping)
+            else:
+                super().reject()
+
+    dialog = LiveDialog(builder)
+    dialog.setWindowTitle('Flujo SDR en vivo')
+    dialog.closing = False
+    layout = QVBoxLayout(dialog)
+    step_names={row['id']:CATALOG[row['operation']].name for row in builder.draft.steps}
+    stages = ' → '.join([f'Entrada ({plan.input})',
+                        *(f'{name} · {step_names.get(name,name)}' for name,_,_ in plan.stages),
+                        f'Monitor ({plan.output})'])
+    label = QLabel(stages)
+    label.setTextFormat(Qt.TextFormat.PlainText)
+    label.setWordWrap(True)
+    layout.addWidget(label)
+    source,kind = builder.live_source if record is None else (plan.input,'record')
+    if kind=='record' and record is None:record=builder.project.get(builder.draft.bindings[source])
+    if kind=='generator':record=plan.generator
+    dialog.panel = SdrPanel(builder.window,live_workflow=plan,live_record=record)
+    if source == plan.input:
+        from .workflow_live_source import apply_rx_settings
+        apply_rx_settings(dialog.panel,kind,builder.live_settings)
+        if plan.analysis is not None:
+            if plan.analysis.operation=='dft':dialog.panel.sdr_view.enable_dft_views()
+            dialog.panel.sdr_view.mode.setCurrentIndex(dialog.panel.sdr_view.mode.findData(plan.analysis.view))
+        QTimer.singleShot(0,dialog.panel,dialog.panel.calculate)
+    layout.addWidget(dialog.panel,1)
+    from PySide6.QtWidgets import QPushButton
+    back = QPushButton('Volver al flujo')
+    back.clicked.connect(dialog.reject)
+    layout.addWidget(back,alignment=Qt.AlignmentFlag.AlignRight)
+    screen = dialog.screen().availableGeometry()
+    dialog.resize(min(1050,screen.width()-44),min(800,screen.height()-56))
+    dialog.exec()
+    dialog.deleteLater()

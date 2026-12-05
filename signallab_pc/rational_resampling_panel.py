@@ -31,10 +31,10 @@ class RationalResamplingPanel(QWidget):
             for field in (self.up,self.down):form.setRowVisible(field,single and not target);field.setProperty('calculationInput',single and not target)
         self.mode.currentIndexChanged.connect(mode_changed);mode_changed()
         self.boundary=QComboBox();self.boundary.addItems(['Cero fuera del registro','Continuación lineal de los extremos'])
-        self.override=QCheckBox('Reinterpretar el reloj con estos valores');form.addRow(self.override)
+        self.override=QCheckBox('Usar el reloj indicado');self.override.setToolTip('Reinterpretar los mismos valores de entrada con Fs y el tiempo inicial de este formulario.');form.addRow(self.override)
         clock=QPushButton('Restaurar reloj registrado');clock.clicked.connect(self.read_clock);form.addRow(clock)
         note=QLabel('Fs de salida = Fs de entrada × L/M.');note.setWordWrap(True);form.addRow(note)
-        self.filter_settings=FieldSection('Filtro antialias y tratamiento de los extremos')
+        self.filter_settings=FieldSection('Filtro antialias y extremos')
         settings=self.filter_settings.form
         settings.addRow('Semilongitud FIR por fase',self.width)
         settings.addRow('β de la ventana Kaiser',self.beta)
@@ -53,8 +53,9 @@ class RationalResamplingPanel(QWidget):
         self.blocks=automatic_entry('se usan hasta 512 muestras de la entrada por bloque.');form.addRow('Muestras por bloque',self.blocks)
         self.phase=QLineEdit('0');form.addRow('Fase en la rejilla rápida',self.phase)
         self.ratios=QLineEdit('2/3, 3/4');form.addRow('Etapas L/M separadas por coma',self.ratios)
-        self.flush=QCheckBox('Incluir la cola del FIR cuando termina la entrada');self.flush.setChecked(True);form.addRow(self.flush)
-        self.cic_settings=FieldSection('Etapas, palabra y compensación del CIC')
+        self.flush=QCheckBox('Incluir la cola del FIR');self.flush.setToolTip('Continuar la respuesta de las memorias del FIR cuando termina la entrada.');self.flush.setChecked(True);form.addRow(self.flush)
+        self.cic_settings=FieldSection('Parámetros del CIC')
+        self.cic_settings.toggle.setToolTip('Etapas, longitud de palabra y compensación del CIC.')
         cic=self.cic_settings.form
         self.cic_stages=QLineEdit('3');self.differential=QLineEdit('1');self.cic_word=QLineEdit()
         self.cic_word.setPlaceholderText('Vacío · acumulación entera exacta')
@@ -157,6 +158,8 @@ class RationalResamplingPanel(QWidget):
                 filter_key=self.window.publish(system,operation='Filtro antialias de conversión',parents=parents) if system is not None else None
                 key=self.window.publish(result,operation='Cambio racional de tasa con antialias',parents=parents+([filter_key] if filter_key else []))
                 self.result.show_result(result);self.result.result_ids=[key]
+                from .finite_formula import publish
+                self.result.expression_key=publish(self.window,result,parent=key,operation='Cambio racional de tasa con antialias')
                 from .resampling_tools import summary
                 self.result.text.set_readable(summary(result,system,calculated['filter_note']))
                 self.filter_actions.set_result(system,filter_key);self.result.views.setTabVisible(self.filter_index,system is not None)

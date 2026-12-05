@@ -1,0 +1,627 @@
+{
+  "version": 1,
+  "references": {
+    "state": [
+      [
+        "MIT 16.30 · Modelos, controlabilidad y observabilidad",
+        "https://ocw.mit.edu/courses/16-30-feedback-control-systems-fall-2010/pages/lecture-notes/"
+      ],
+      [
+        "SciPy · Representaciones de sistemas lineales",
+        "https://docs.scipy.org/doc/scipy/reference/signal.html"
+      ]
+    ],
+    "stateconv": [
+      [
+        "SciPy · Discretizar representaciones de estado",
+        "https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.cont2discrete.html"
+      ]
+    ],
+    "statetransfer": [
+      [
+        "SciPy · Conversión de estados a transferencia",
+        "https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.ss2tf.html"
+      ]
+    ],
+    "phase": [
+      [
+        "MIT 6.341 · Fase, retardo, fase mínima y pasa todo",
+        "https://ocw.mit.edu/courses/6-341-discrete-time-signal-processing-fall-2005/pages/lecture-notes/"
+      ]
+    ],
+    "biquad": [
+      [
+        "Robert Bristow-Johnson · Ecuaciones de los biquads digitales",
+        "https://www.w3.org/TR/audio-eq-cookbook/"
+      ]
+    ],
+    "fir": [
+      [
+        "MIT 6.341 · Diseño FIR mediante ventana y Parks–McClellan",
+        "https://ocw.mit.edu/courses/6-341-discrete-time-signal-processing-fall-2005/e3fd3fd602bd9a2c91b063ce4dc8607b_lec09.pdf"
+      ]
+    ],
+    "laplace": [
+      [
+        "Oppenheim · Transformada de Laplace y región de convergencia",
+        "https://ocw.mit.edu/courses/res-6-007-signals-and-systems-spring-2011/pages/lecture-notes/"
+      ],
+      [
+        "mpmath · Inversión numérica de Laplace, método de de Hoog",
+        "https://mpmath.org/doc/current/calculus/inverselaplace.html"
+      ]
+    ],
+    "zplane": [
+      [
+        "Oppenheim · Transformada Z, polos y ROC",
+        "https://ocw.mit.edu/courses/res-6-007-signals-and-systems-spring-2011/resources/lecture-22-the-z-transform/"
+      ]
+    ],
+    "random": [
+      [
+        "MIT 6.011 · Procesos aleatorios, momentos y correlación",
+        "https://ocw.mit.edu/courses/6-011-introduction-to-communication-control-and-signal-processing-spring-2010/pages/readings/"
+      ]
+    ],
+    "generator": [
+      [
+        "SciPy · Formas de onda, chirps y secuencias MLS",
+        "https://docs.scipy.org/doc/scipy/reference/signal.html"
+      ]
+    ],
+    "blocks": [
+      [
+        "MIT 6.341 · Filtrado lineal con DFT",
+        "https://ocw.mit.edu/courses/6-341-discrete-time-signal-processing-fall-2005/pages/lecture-notes/"
+      ],
+      [
+        "SciPy · Solapamiento y suma",
+        "https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.oaconvolve.html"
+      ]
+    ],
+    "scope": [
+      [
+        "Tektronix · Manual de programación MDO3000",
+        "https://download.tek.com/manual/MDO4000-B-C-MSO-DPO4000B-and-MDO3000-Oscilloscope-Programmer-Manual-Revision-A-077051009.pdf#page=132"
+      ]
+    ],
+    "wavelet": [
+      [
+        "Documentación de PyWavelets",
+        "https://pywavelets.readthedocs.io/en/latest/"
+      ]
+    ],
+    "signals": [
+      [
+        "Oppenheim · Señales y sistemas, lecciones 2 y 3",
+        "https://ocw.mit.edu/courses/res-6-007-signals-and-systems-spring-2011/pages/lecture-notes/"
+      ]
+    ],
+    "conv": [
+      [
+        "Oppenheim · Convolución y sistemas LTI",
+        "https://ocw.mit.edu/courses/res-6-007-signals-and-systems-spring-2011/0400ba59406d52d94c079d99928156ee_MITRES_6_007S11_lec04.pdf"
+      ]
+    ],
+    "discrete": [
+      [
+        "MIT 6.341 · Procesamiento discreto, DFT y convolución",
+        "https://ocw.mit.edu/courses/6-341-discrete-time-signal-processing-fall-2005/pages/lecture-notes/"
+      ]
+    ],
+    "corr": [
+      [
+        "SciPy · Convención de correlación cruzada",
+        "https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.correlate.html"
+      ]
+    ],
+    "sampling": [
+      [
+        "Oppenheim · Muestreo y aliasing",
+        "https://ocw.mit.edu/courses/res-6-007-signals-and-systems-spring-2011/resources/lecture-16-sampling/"
+      ]
+    ],
+    "interpolation": [
+      [
+        "Oppenheim · Reconstrucción por interpolación",
+        "https://ocw.mit.edu/courses/res-6-007-signals-and-systems-spring-2011/8d5b8d4542cb5981605e26501d260517_MITRES_6_007S11_lec17.pdf"
+      ]
+    ],
+    "multirate": [
+      [
+        "MIT 6.341 · Cambio de tasa de muestreo",
+        "https://ocw.mit.edu/courses/6-341-discrete-time-signal-processing-fall-2005/1b110cd38e3cbd3efd56f43c9ddf8b2a_lec05.pdf"
+      ]
+    ],
+    "quantization": [
+      [
+        "MIT 6.003 · Muestreo y cuantización",
+        "https://ocw.mit.edu/courses/6-003-signals-and-systems-fall-2011/resources/lecture-22-sampling-and-quantization/"
+      ]
+    ],
+    "iir": [
+      [
+        "MIT 6.341 · Diseño IIR e invarianza al impulso",
+        "https://ocw.mit.edu/courses/6-341-discrete-time-signal-processing-fall-2005/51e3beff8c8ce2289ba292fcdb0040f4_lec08.pdf"
+      ]
+    ]
+  },
+  "articles": [
+    {
+      "route": [
+        "interconnection",
+        0
+      ],
+      "references": "signals",
+      "example": "Elegí dominio continuo y conexión Cascada. Cargá H₁(s)=1/(s+1) con b=[1] y a=[1,1], y H₂(s)=1/(s+2) con b=[1] y a=[1,2]. La transferencia equivalente es 1/(s²+3s+2), con polos −1 y −2."
+    },
+    {
+      "route": [
+        "systems",
+        8
+      ],
+      "references": "signals",
+      "example": "Ingresá frecuencia natural 2 rad/s, amortiguamiento ζ=0.5 y ganancia K=1. El sistema obtenido es H(s)=4/(s²+2s+4), con polos −1±j·sqrt(3). Su ganancia estática es 1."
+    },
+    {
+      "route": [
+        "systems",
+        9
+      ],
+      "references": "conv",
+      "example": "Elegí H(z) y carga por coeficientes. Ingresá b=[1], a=[1,−0.5] y estímulo Impulso. Solicitá al menos cuatro muestras desde reposo. La respuesta empieza con [1,0.5,0.25,0.125] y su expresión causal es (1/2)^n·u[n]."
+    },
+    {
+      "route": [
+        "multirate_cascade",
+        0
+      ],
+      "references": "state",
+      "example": "Guardá dos modelos discretos de un estado con A=0, B=1, C=1, D=0 y T=0.1 s. Usalos como primera y segunda etapa. Cargá una secuencia [1,2,3] con Fs=10 Hz y simulá en reposo. Cada etapa aporta una demora de una muestra. La segunda salida vale [0,0,1] durante los tres primeros índices."
+    },
+    {
+      "route": [
+        "dsp_extensions",
+        "blocks"
+      ],
+      "references": "blocks"
+    },
+    {
+      "route": [
+        "correlation",
+        1
+      ],
+      "references": "corr"
+    },
+    {
+      "route": [
+        "correlation",
+        0
+      ],
+      "references": "corr"
+    },
+    {
+      "route": [
+        "transform_numeric",
+        0
+      ],
+      "references": "zplane"
+    },
+    {
+      "route": [
+        "transform_numeric",
+        "laplace"
+      ],
+      "references": "laplace"
+    },
+    {
+      "route": [
+        "transform_numeric",
+        "z"
+      ],
+      "references": "zplane"
+    },
+    {
+      "route": [
+        "system_analysis",
+        0
+      ],
+      "references": "state"
+    },
+    {
+      "route": [
+        "state_space",
+        "analysis"
+      ],
+      "references": "state",
+      "example": "Elegí continuo. En A cargá una matriz diagonal de dos estados con −1 y −2; B es una columna [1;1], C es identidad de 2×2 y D es una columna de dos ceros. Los autovalores son −1 y −2. La matriz de controlabilidad tiene rango 2, igual que la de observabilidad."
+    },
+    {
+      "route": [
+        "state_space",
+        "discretize"
+      ],
+      "references": "stateconv",
+      "example": "Cargá A=[−1], B=[1], C=[1], D=[0], elegí retención de orden cero (ZOH) y T=log(2) s. El modelo discreto tiene A_d=0.5, B_d=0.5, C_d=1 y D_d=0."
+    },
+    {
+      "route": [
+        "state_space",
+        "transfer"
+      ],
+      "references": "statetransfer",
+      "example": "Elegí continuo con un estado A=[−2], B=[1], C=[1] y D=[0]. Seleccioná los canales 1 de entrada y salida. La transferencia es 1/(s+2). Podés enviarla a análisis de sistemas."
+    },
+    {
+      "route": [
+        "state_space",
+        "frequency"
+      ],
+      "references": "state",
+      "example": "Usá el modelo continuo A=diag(−1,−2), B=[1;1], C=I₂ y D=[0;0]. Calculá una rejilla lineal que empiece en Ω=0 rad/s. Los dos canales desde la entrada 1 valen 1 y 0.5 en frecuencia cero."
+    },
+    {
+      "route": [
+        "state_space",
+        "simulation"
+      ],
+      "references": "state",
+      "example": "Elegí discreto, A=0, B=C=1, D=0 y T=0.1 s. Cargá [1,2,3] en la primera entrada desde n=0, con reloj de 10 Hz si ya está registrado. Estado inicial 0. La salida es [0,1,2]."
+    },
+    {
+      "route": [
+        "systems",
+        2
+      ],
+      "references": "signals",
+      "example": "Elegí pasa bajos, R=1000 Ω, C=1e-6 F y una etapa. H(s)=1/(0.001s+1), con polo −1000 rad/s. El módulo en Ω=1000 rad/s vale 1/sqrt(2), equivalente a −3.01 dB."
+    },
+    {
+      "route": [
+        "course_tools",
+        "convert"
+      ],
+      "references": "iir",
+      "example": "Seleccioná una transferencia racional analógica, b=[1] y a=[1,1]. Elegí bilineal y T=2 s. Sustituir s=(1−z⁻¹)/(1+z⁻¹) produce H(z)=(1+z⁻¹)/2. Su polo analógico queda en z=0 y el módulo en ω=0 vale 1."
+    },
+    {
+      "route": [
+        "systems",
+        6
+      ],
+      "references": "signals",
+      "example": "Elegí el plano continuo H(s). Agregá un polo en −2+j0, mantené la lista de ceros vacía y fijá la ganancia en 1. Calculá para obtener H(s)=1/(s+2); el polo está en el semiplano izquierdo."
+    },
+    {
+      "route": [
+        "systems",
+        0
+      ],
+      "references": "fir"
+    },
+    {
+      "route": [
+        "fir_window",
+        0
+      ],
+      "references": "fir",
+      "example": "Elegí Respuesta al impulso h[n], ingresá una lista [1,1,1] desde n=−1 y una Hann de longitud 3, centrada. Activá Retardar si empieza antes de n=0. La ventana es [0,1,0], el FIR causal empieza en 0 y su transferencia equivale a z⁻¹."
+    },
+    {
+      "route": [
+        "course_tools",
+        "phase"
+      ],
+      "references": "phase",
+      "example": "Cargá H(z)=1−2z⁻¹ con b=[1,−2], a=[1]. Elegí Fase mínima y pasa todo. El cero en 2 se refleja en 1/2. El sistema mínimo debe ser 2−z⁻¹, con el mismo módulo que el original. El complemento permite obtenerlo en cascada."
+    },
+    {
+      "route": [
+        "course_tools",
+        "gain"
+      ],
+      "references": "phase",
+      "example": "Con H(z)=2, ingresá ω=0 rad/muestra y módulo objetivo 1. El factor aplicado es 1/2 y la nueva transferencia vale 1 en todo el eje de frecuencia."
+    },
+    {
+      "route": [
+        "systems",
+        1
+      ],
+      "references": "biquad",
+      "example": "Elegí Biquad general, tipo pasabajos, frecuencia angular π/2 rad/muestra y Q=0.5. El módulo es 1 en continua y 0.5 en π/2. Observá el cero de transmisión en π."
+    },
+    {
+      "route": [
+        "symbolic",
+        4
+      ],
+      "references": "signals"
+    },
+    {
+      "route": [
+        "difference_equation",
+        0
+      ],
+      "references": "discrete"
+    },
+    {
+      "route": [
+        "random_correlation",
+        0
+      ],
+      "references": "random",
+      "example": "Elegí autocorrelación, cargá [1,2,3] desde n=0, usá retardo máximo 1 y divisor N. Dejá desactivadas Restar la media y la normalización. Las ordenadas en k=−1,0,1 son 8/3,14/3,8/3."
+    },
+    {
+      "route": [
+        "random",
+        "statistics"
+      ],
+      "references": "random",
+      "example": "Elegí Estadística descriptiva de la parte real y cargá [1,2,3]. La media es 2, la varianza con divisor N es 2/3 y la varianza muestral con N−1 es 1. La diferencia depende del divisor del estimador."
+    },
+    {
+      "route": [
+        "random",
+        "generate"
+      ],
+      "references": "random"
+    },
+    {
+      "route": [
+        "experimental_generate",
+        0
+      ],
+      "references": "generator"
+    },
+    {
+      "route": [
+        "instrument_scope",
+        0
+      ],
+      "references": "scope",
+      "example": "Seleccioná Osciloscopio virtual y pulsá Leer traza. La traza contiene seis muestras en V, desde −1.25 ms con paso 0.25 ms. Sus valores son [0.125,0.375,−0.125,0.15,0.1575,0.75]. Se puede enviar a DFT u otras mediciones como cualquier registro."
+    },
+    {
+      "route": [
+        "experimental_wavelet",
+        0
+      ],
+      "references": "wavelet",
+      "example": "Elegí Reconstrucción DWT, familia Haar y entrada discreta [1,1,3,3]. Seleccioná un nivel de análisis, extensión simétrica y Todas las bandas. La síntesis devuelve las cuatro muestras originales salvo redondeo. Si elegís Solo aproximación, esos datos también se conservan porque cada par ya es constante."
+    },
+    {
+      "route": [
+        "basic",
+        "generate"
+      ],
+      "references": "signals",
+      "example": "En Tiempo discreto, elegí Fórmula, ingresá cos(pi*n/2), primer índice 0 y cantidad de muestras 4. Obtenés [1, 0, −1, 0] salvo redondeo. En Tiempo continuo, ingresá cos(2*pi*t), inicio 0, paso 1/4 y cuatro puntos para obtener los mismos valores en segundos."
+    },
+    {
+      "route": [
+        "signal_editor",
+        0
+      ],
+      "references": "signals",
+      "example": "Cargá la secuencia [1, 2, 3] desde n=0. Elegí Abrir en tabla, editá la parte real de n=1 a 5 y pulsá Aplicar edición. La señal original queda en el proyecto y la salida tiene [1, 5, 3]."
+    },
+    {
+      "route": [
+        "basic",
+        "shift"
+      ],
+      "references": "signals",
+      "example": "Cargá [2, 5] desde n=−1. En Desplazamiento m ingresá 3. La salida mantiene [2, 5] y comienza en n=2, que es el resultado de y[n]=x[n−3]."
+    },
+    {
+      "route": [
+        "basic",
+        "reverse"
+      ],
+      "references": "signals",
+      "example": "Cargá [2, 5] desde n=1. El eje de la salida de y[n]=x[−n] pasa a −2, −1, con valores [5, 2]."
+    },
+    {
+      "route": [
+        "basic",
+        "scale"
+      ],
+      "references": "signals",
+      "example": "Cargá [1, 3] desde n=0, A=−2 y B=1. Obtenés [−1, −5], en los índices 0 y 1."
+    },
+    {
+      "route": [
+        "basic",
+        "parity"
+      ],
+      "references": "signals",
+      "example": "Cargá una muestra [2] en n=1. Al calcular, el soporte común es −1,0,1. La parte par es [1,0,1] y la impar [−1,0,1]. Su suma devuelve [0,0,2]."
+    },
+    {
+      "route": [
+        "time_transform",
+        0
+      ],
+      "references": "signals",
+      "example": "Cargá dos muestras continuas [1, 2], inicio 0 s y paso 1 s. Usá A=2, B=1, a=2 y t₀=1 s. El eje comienza en 1 s con paso 0.5 s y los valores son [3, 5]."
+    },
+    {
+      "route": [
+        "time_transform",
+        1
+      ],
+      "references": "signals",
+      "example": "Para una lista [1,2] desde t=0 con paso 1 s, usá t₀=3 s. Los valores se conservan en t=3 s y t=4 s."
+    },
+    {
+      "route": [
+        "time_transform",
+        2
+      ],
+      "references": "signals",
+      "example": "Cargá [1,2,3] desde t=1 s con paso 1 s. Al invertir el tiempo, los valores quedan [3,2,1] en t=−3,−2,−1 s."
+    },
+    {
+      "route": [
+        "time_transform",
+        3
+      ],
+      "references": "signals",
+      "example": "Cargá [1,3] desde t=0 s con paso 1 s, A=2 y B=−1. El resultado vale [1,5], con los mismos instantes."
+    },
+    {
+      "route": [
+        "time_transform",
+        4
+      ],
+      "references": "signals",
+      "example": "Definí x(t)=t desde −1 s con paso 1 s y tres puntos. La parte par es cero y la impar reproduce [−1,0,1] en la misma rejilla."
+    },
+    {
+      "route": [
+        "basic",
+        "sum"
+      ],
+      "references": "signals",
+      "example": "Elegí dominio discreto, cargá x=[1,2] desde n=−1 y v=[3,4] desde n=0. La salida comienza en −1 y sus valores son [1,5,4]. En n=0 se suman 2 y 3."
+    },
+    {
+      "route": [
+        "signal_product",
+        0
+      ],
+      "references": "signals",
+      "example": "Elegí producto discreto. Ingresá x=[2,3,4] desde n=0 y w=[0.5,1] desde n=1. La salida conserva los tres índices de x y vale [0,1.5,4]. Si querés repetir esta ventana sobre un flujo continuo de muestras, usá Aplicar una ventana en Flujos."
+    },
+    {
+      "route": [
+        "basic",
+        "measures"
+      ],
+      "references": "signals",
+      "example": "Cargá la secuencia real [3,4] con n₀=0 y dejá el intervalo vacío. La energía es 25, la potencia media 12.5 y el valor eficaz es sqrt(12.5). La media de las muestras es 3.5."
+    },
+    {
+      "route": [
+        "expression_measures",
+        "interval"
+      ],
+      "references": "signals",
+      "example": "Elegí dominio discreto, x[n]=2 y límites 0 y 3. Se incluyen los cuatro índices, así que E=16, P=4 y RMS=2."
+    },
+    {
+      "route": [
+        "expression_measures",
+        "global"
+      ],
+      "references": "signals",
+      "example": "Elegí dominio continuo con exp(-abs(t)). E=1 al integrar exp(-2*abs(t)) sobre toda la recta y la potencia media global es cero. Esta expresión tiene energía finita."
+    },
+    {
+      "route": [
+        "expression_measures",
+        "periodic"
+      ],
+      "references": "signals",
+      "example": "Elegí dominio discreto e ingresá sin(pi*n/2). El período es 4 muestras; si no se detecta, escribí 4. La energía por período es 2, P=1/2 y RMS=1/sqrt(2)."
+    },
+    {
+      "route": [
+        "basic",
+        "convolve"
+      ],
+      "references": "conv",
+      "example": "Cargá x=[1,2] desde n=−1 y h=[1,1] desde n=0. La convolución lineal vale [1,3,2] con origen −1. Para n=0, la suma de productos es 1·1+2·1=3."
+    },
+    {
+      "route": [
+        "basic",
+        "circular"
+      ],
+      "references": "discrete",
+      "example": "Cargá x=[1,2] y h=[1,1], ambas desde n=0. La convolución circular de período 2 tiene valores [3,3]. La convolución lineal de las mismas listas daría [1,3,2]."
+    },
+    {
+      "route": [
+        "basic",
+        "continuous_convolve"
+      ],
+      "references": "conv",
+      "example": "Cargá dos registros con valores [1,1], inicio 0 s y paso 1 s. El modelo ordinario es un rectángulo de ancho 1 s. Su convolución vale 1 en t=1 s y cero en los extremos t=0 y t=2 s."
+    },
+    {
+      "route": [
+        "convolution_algebra",
+        0
+      ],
+      "references": "conv",
+      "example": "Elegí soporte causal e ingresá exp(-t) en x(t) y en h(t). La integral causal da y(t)=t*exp(-t) para t≥0 y cero para t<0."
+    },
+    {
+      "route": [
+        "correlation_algebra",
+        0
+      ],
+      "references": "corr",
+      "example": "Elegí correlación bilateral. Ingresá exp(-t)*step(t) como las dos señales. En τ=0, la correlación vale la energía de la señal, 1/2. La expresión esperada es exp(-abs(tau))/2."
+    },
+    {
+      "route": [
+        "sampling",
+        0
+      ],
+      "references": "sampling",
+      "example": "Ingresá cos(2*pi*10*t), Fs=40 muestras/s, t₀=0 s y cantidad 4. Los instantes son 0, 0.025, 0.05 y 0.075 s. Obtenés [1,0,−1,0] salvo redondeo."
+    },
+    {
+      "route": [
+        "sampling",
+        1
+      ],
+      "references": "sampling",
+      "example": "Ingresá Ω=140*pi rad/s y Fs=100 Hz. ω discreta antes de envolver es 1.4π. La frecuencia principal equivalente es −0.6π rad/muestra, o −30 Hz. Una señal coseno real también puede describirse con 30 Hz por su simetría."
+    },
+    {
+      "route": [
+        "sampling",
+        2
+      ],
+      "references": "multirate",
+      "example": "Cargá [1,2,3,4] desde n=0, elegí Diezmar (sin filtro), factor M=2 y fase local 1. Obtenés [2,4]. Si la entrada tiene Fs=8 Hz, la salida usa Fs=4 Hz y conserva los instantes de las muestras elegidas."
+    },
+    {
+      "route": [
+        "sampling",
+        3
+      ],
+      "references": "interpolation",
+      "example": "Cargá [1,3] desde n=0, Fs=2 Hz y primer instante 0 s. En Ventana y resolución usá 2 puntos por intervalo y cero períodos antes y después. Pulsá Comparar reconstrucciones y seleccioná la lineal. En t=0.25 s la salida vale 2; en t=0 y 0.5 s vale 1 y 3."
+    },
+    {
+      "route": [
+        "sampling",
+        4
+      ],
+      "references": "quantization",
+      "example": "Cargá [0.2,0.9], dos bits, mínimo −1 y máximo 1, redondeo y sin alinear cero. Los cuatro niveles son −1, −1/3, 1/3 y 1. La salida es [1/3,1], con Δ=2/3."
+    },
+    {
+      "route": [
+        "course_tools",
+        "bandpass_sampling"
+      ],
+      "references": "sampling",
+      "example": "Cargá ΩL=60*pi y ΩH=80*pi rad/s. Una Ωs candidata de 100*pi rad/s (Fs=50 Hz) queda dentro del intervalo admisible de 80π a 120π rad/s para m=2. Leé el margen espectral y las franjas de réplica."
+    },
+    {
+      "route": [
+        "course_tools",
+        "mapping"
+      ],
+      "references": "iir",
+      "example": "Elegí bilineal y de analógico a discreto. Cargá Ω=8 rad/s y T=1/4 s. La fórmula ω=2*atan(Ω*T/2) da π/2 rad/muestra. En sentido inverso, esos mismos T y ω recuperan Ω=8 rad/s."
+    }
+  ]
+}

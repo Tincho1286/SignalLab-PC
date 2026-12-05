@@ -226,8 +226,8 @@ QLabel#diagramConnectionState[complete="true"] {color:@green@;}
 QToolBar#figureNavigation {background:@chrome@;border:1px solid @rule@;border-radius:7px;padding:2px 4px;spacing:3px;}
 QToolBar#figureNavigation QToolButton {padding:4px 6px;border-radius:5px;}
 QToolBar#figureNavigation QToolButton:checked {background:@selected@;border-color:@accent@;}
-QToolButton#figureViewMenu {background:@panel@;border:1px solid @rule@;padding:4px 18px 4px 8px;}
-QToolButton#figureViewMenu::menu-indicator {subcontrol-position:right center;right:6px;width:8px;}
+QToolBar#figureNavigation QToolButton#figureViewMenu {background:@panel@;border:1px solid @rule@;padding:4px 26px 4px 10px;}
+QToolBar#figureNavigation QToolButton#figureViewMenu::menu-indicator {subcontrol-origin:padding;subcontrol-position:right center;right:8px;width:12px;height:10px;}
 QToolButton[figureControl="true"] {background:@panel@;border:1px solid @rule@;border-radius:6px;padding:4px 8px;}
 QToolButton[figureControl="true"]:checked,QToolButton[figureControl="true"]:hover {background:@selected@;border-color:@accent@;}
 QToolButton#figureScale {padding-right:19px;}

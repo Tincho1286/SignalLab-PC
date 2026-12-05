@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 
-from .workflow_application import _ARITY
+from .workflow_capabilities import LIVE_OPERATIONS, LIVE_RESOURCES, REPLAY_SOURCES
 
 
 @dataclass(frozen=True)
@@ -26,6 +26,7 @@ COMMS = 'Comunicaciones digitales'
 DSP = 'DSP embebido'
 STATES = 'Espacio de estados y control'
 STATS = 'Estadística y estimación'
+EXPERIMENTAL = 'Ingeniería experimental'
 
 CATALOG = {
     'dft': Operation(FOURIER, 'Transformada discreta de Fourier', ('Secuencia temporal discreta',),
@@ -40,6 +41,39 @@ CATALOG = {
                            'Secuencia filtrada', 'El modo de solapamiento completo exige al menos tantas muestras como coeficientes. El período debe ser compatible con la señal.'),
     'measure': Operation('Señales', 'Medir energía, potencia y RMS', ('Señal temporal',), 'Informe de medidas',
                          'La medición usa el registro y su eje guardado. Conservá las unidades y el período de muestreo de la señal.'),
+    'signal_gain': Operation('Señales', 'Ajustar amplitud de una secuencia', ('Secuencia de entrada',),
+                             'Secuencia escalada', 'Multiplica por un factor y después agrega un desplazamiento. Ambos pueden ser complejos.'),
+    'signal_sum': Operation('Señales', 'Sumar dos secuencias', ('Primera secuencia', 'Segunda secuencia'),
+                            'Suma de secuencias', 'Alinea por índice. En vivo las dos ramas deben partir de la misma fuente.'),
+    'signal_product': Operation('Señales', 'Multiplicar secuencias punto a punto', ('Secuencia principal', 'Ventana o segunda secuencia'),
+                                'Producto de secuencias', 'Con registros, alinea por índice y conserva el intervalo de la primera secuencia.'),
+    'signal_window': Operation('Señales', 'Generar una ventana', (), 'Registro de coeficientes adimensionales',
+                               'Elegí una malla simétrica para FIR o una periódica para análisis espectral. L es la cantidad de coeficientes.'),
+    'signal_taper': Operation('Señales', 'Aplicar una ventana', ('Secuencia principal', 'Coeficientes de ventana'),
+                              'Secuencia enventanada', 'Conserva el eje de la señal. Podés repetir la ventana cada L muestras, también en vivo.'),
+    'signal_convolution': Operation('Señales', 'Convolucionar secuencias', ('Secuencia x', 'Secuencia h'),
+                                    'Convolución calculada', 'Elegí la convolución lineal o un período circular con relleno al mayor largo.'),
+    'signal_correlation': Operation('Señales', 'Correlacionar secuencias', ('Secuencia observada', 'Secuencia de referencia'),
+                                    'Correlación por retardos', 'El retardo positivo indica que un rasgo de la primera secuencia aparece después que en la referencia.'),
+    'exp_generate': Operation(EXPERIMENTAL, 'Generar un registro experimental', (), 'Secuencia temporal con reloj',
+                              'Fs fija el paso temporal. La frecuencia de un tono I/Q se expresa respecto del centro.'),
+    'exp_interval': Operation(EXPERIMENTAL, 'Seleccionar un intervalo de muestras', ('Secuencia con Fs',), 'Intervalo en su reloj original',
+                              'Los límites cuentan desplazamientos desde la primera muestra. El valor final queda excluido.'),
+    'exp_convert': Operation(EXPERIMENTAL, 'Convertir frecuencia y tasa (DDC/DUC)', ('Secuencia con Fs',),
+                             'Secuencia convertida', 'DDC mezcla antes de cambiar la tasa y DUC después. La fase selecciona el primer punto de la rejilla intermedia.'),
+    'exp_measure': Operation(EXPERIMENTAL, 'Medir un registro experimental', ('Secuencia temporal discreta',), 'Informe de medidas',
+                             'Calcula energía, potencia media, RMS, factor de cresta, PAPR y picos. La potencia física requiere calibración.'),
+    'exp_normalize': Operation(EXPERIMENTAL, 'Normalizar un registro', ('Secuencia temporal discreta',), 'Secuencia adimensional',
+                               'Elegí un objetivo positivo para pico, energía o potencia. El registro conserva los índices y su reloj.'),
+    'exp_wavelet': Operation(EXPERIMENTAL, 'Reconstruir o reducir ruido con wavelets',
+                             ('Señal temporal', 'Referencia limpia (opcional)'), 'Señal reconstruida',
+                             'Elegí la familia y las bandas. Al reducir ruido, podés comparar el error frente a una referencia en el mismo eje.'),
+    'exp_stft': Operation(EXPERIMENTAL, 'Analizar o reconstruir con STFT', ('Señal temporal',),
+                          'Registro, espectro o densidad de una ventana',
+                          'La inversa usa todos los coeficientes complejos. Las otras salidas corresponden a una sola ventana, numerada desde 1.'),
+    'exp_filter': Operation(EXPERIMENTAL, 'Filtrar un registro por bloques', ('Registro con Fs','Sistema digital causal'),
+                            'Registro filtrado con estado final',
+                            'El estado inicial es cero. Los bloques comparten el estado del filtro, y el período del sistema debe coincidir con Fs.'),
     'rf_match': Operation(RF, 'Diseñar una red de adaptación', (), 'Red RF de dos puertos',
                            'La solución se enumera desde 0. Cuarto de onda requiere una carga resistiva. Cargá la rejilla en Hz, estrictamente creciente.'),
     'rf_cascade': Operation(RF, 'Conectar redes en cascada', ('Red RF de entrada', 'Red RF de salida'),
@@ -89,13 +123,69 @@ CATALOG = {
                                         'Intervalo de incertidumbre', 'Con datos independientes usá un bloque de una muestra. Para dependencia usá bloques más largos.'),
 }
 
-if CATALOG.keys() != _ARITY.keys():
-    raise RuntimeError('El catálogo visual y las operaciones de flujo difieren.')
+LIVE_ROLES = {
+    'stream': 'En vivo', 'resource': 'Preparación', 'replay': 'Reproducción', 'record': 'Estudio de registro',
+}
+_LIVE_DETAILS = {
+    'stream': 'procesa muestras o analiza ventanas',
+    'resource': 'entrega un recurso para un bloque en vivo',
+    'replay': 'la señal calculada puede usarse como entrada en vivo',
+    'record': 'ejecutá el cálculo con entradas finitas',
+}
+
+
+def operation_mode(key):
+    if key in LIVE_OPERATIONS:
+        return 'stream'
+    if key in LIVE_RESOURCES:
+        return 'resource'
+    if key in REPLAY_SOURCES:
+        return 'replay'
+    return 'record'
+
+
+def live_role(key):
+    mode = operation_mode(key)
+    return f'{LIVE_ROLES[mode]} · {_LIVE_DETAILS[mode]}'
+
+
+SEARCH_TERMS = {
+    'dft': 'fft transformada ventana bins espectro frecuencia',
+    'idft': 'ifft inversa reconstruccion tiempo',
+    'compare': 'diferencia comparar error alineacion residual',
+    'design_fir': 'pasabajo pasabajos pasaaltos pasabanda coeficientes ventana hamming kaiser',
+    'apply_fir': 'convolucion respuesta al impulso filtrar',
+    'signal_gain': 'ganancia escala multiplicador offset continua rotacion iq',
+    'signal_sum': 'sumador combinar mezcla',
+    'signal_product': 'multiplicador enventanar ventana producto puntual',
+    'signal_window': 'ventana coeficientes hann hamming kaiser apodizacion',
+    'signal_taper': 'enventanar ventana repetir periodicamente modulacion amplitud',
+    'signal_convolution': 'convolucion lineal circular impulso',
+    'signal_correlation': 'correlacion retardo conjugacion circular normalizada',
+    'exp_generate': 'fuente tono chirp iq pulso prbs mls',
+    'exp_convert': 'mezclar desplazar frecuencia remuestrear diezmar interpolar',
+    'exp_stft': 'espectrograma ventana tiempo frecuencia',
+    'exp_wavelet': 'dwt escala descomposicion denoise daubechies haar',
+    'exp_filter': 'filtrar iir fir sos respuesta memoria tiempo',
+    'rf_match': 'smith impedancia puerto cuarto onda stub',
+    'rf_cascade': 'parametros s touchstone multipuerto dos puertos',
+    'rf_flat_link': 'friis potencia snr eb n0 enlace',
+    'communications_link': 'modulacion psk qam bpsk awgn iq',
+    'communications_compare': 'ber ser evm bit simbolo error',
+    'fixed_realize': 'quantizar cuantizar cuantizacion formato iq iir fir bits redondeo',
+    'state_from_transfer': 'abcd realizacion h z h s',
+    'state_feedback': 'lqr polos control regulador realimentacion',
+    'random_iid': 'ruido aleatorio semilla realizacion iid',
+    'psd': 'welch bartlett periodograma potencia espectral v2 hz',
+}
 
 
 GUIDE_ROUTES = {
     'dft': ('basic', 'dft'), 'idft': ('basic', 'idft'), 'compare': None,
     'design_fir': ('systems', 0), 'apply_fir': ('systems', 9), 'measure': ('basic', 'measures'),
+    'signal_gain': ('basic','scale'), 'signal_sum': ('basic','sum'), 'signal_product': ('signal_product',0),
+    'signal_window': ('window_signal',0), 'signal_taper': ('signal_product',0),
+    'signal_convolution': ('basic','convolve'), 'signal_correlation': ('correlation',0),
     'rf_match': ('rf', 'line'), 'rf_cascade': ('rf', 'network'), 'rf_flat_link': ('rf', 'link'),
     'communications_link': ('communications', 'link'), 'communications_from_rf': ('communications', 'link'),
     'communications_compare': ('communications', 'measure'), 'communications_signal': ('communications', 'link'),
@@ -107,4 +197,9 @@ GUIDE_ROUTES = {
     'random_iid': ('random', 'generate'), 'stat_fit': ('random', 'statistics'), 'psd': ('fourier', 7),
     'monte_carlo_fir': ('statistical_experiment', 'campaign'),
     'bootstrap_uncertainty': ('statistical_experiment', 'bootstrap'),
+    'exp_generate': ('experimental_generate', 0), 'exp_interval': ('signal_editor', 0),
+    'exp_convert': ('sdr_capture', 0), 'exp_measure': ('basic', 'measures'), 'exp_normalize': ('basic', 'measures'),
+    'exp_wavelet': ('experimental_wavelet', 0),
+    'exp_stft': ('dsp_extensions', 'stft'),
+    'exp_filter': ('systems', 9),
 }

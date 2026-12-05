@@ -28,6 +28,10 @@
           "https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.solve_ivp.html"
         ]
       ],
+      "field_labels": {
+        "equations": "Derivadas",
+        "initial": "Estado inicial"
+      },
       "fields": {
         "equations": "Ingresá una derivada por estado. Las variables son t y los estados y1, y2, …",
         "initial": "Cargá los estados en el mismo orden que las derivadas."
@@ -60,6 +64,10 @@
           "https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.solve_ivp.html"
         ]
       ],
+      "field_labels": {
+        "equations": "Derivadas",
+        "initial": "Estado inicial"
+      },
       "fields": {
         "equations": "Ingresá una derivada por estado. Las variables son t y los estados y1, y2, …",
         "initial": "Cargá los estados en el mismo orden que las derivadas."
@@ -92,6 +100,10 @@
           "https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.solve_ivp.html"
         ]
       ],
+      "field_labels": {
+        "equations": "Derivadas",
+        "initial": "Estado inicial"
+      },
       "fields": {
         "equations": "Ingresá una derivada por estado. Las variables son t y los estados y1, y2, …",
         "initial": "Cargá los estados en el mismo orden que las derivadas."
@@ -124,6 +136,10 @@
           "https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.solve_ivp.html"
         ]
       ],
+      "field_labels": {
+        "equations": "Derivadas",
+        "initial": "Estado inicial"
+      },
       "fields": {
         "equations": "Ingresá una derivada por estado. Las variables son t y los estados y1, y2, …",
         "initial": "Cargá los estados en el mismo orden que las derivadas."
@@ -156,6 +172,10 @@
           "https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.solve_ivp.html"
         ]
       ],
+      "field_labels": {
+        "equations": "Derivadas",
+        "initial": "Estado inicial"
+      },
       "fields": {
         "equations": "Ingresá una derivada por estado. Las variables son t y los estados y1, y2, …",
         "initial": "Cargá los estados en el mismo orden que las derivadas."
@@ -188,6 +208,10 @@
           "https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.solve_ivp.html"
         ]
       ],
+      "field_labels": {
+        "equations": "Derivadas",
+        "initial": "Estado inicial"
+      },
       "fields": {
         "equations": "Ingresá una derivada por estado. Las variables son t y los estados y1, y2, …",
         "initial": "Cargá los estados en el mismo orden que las derivadas."

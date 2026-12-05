@@ -1,0 +1,329 @@
+"""Qt canvas for the scientific workflow's named operations and ports."""
+
+from collections import defaultdict
+from math import floor
+
+from PySide6.QtCore import QPointF, QRectF, Qt, Signal
+from PySide6.QtGui import QBrush, QColor, QFont, QFontMetrics, QPainter, QPainterPath, QPen, QPolygonF
+from PySide6.QtWidgets import (QGraphicsEllipseItem, QGraphicsItem, QGraphicsPathItem, QGraphicsRectItem,
+                               QGraphicsScene, QGraphicsSimpleTextItem, QGraphicsView, QMenu, QTreeWidget)
+
+from .realization_diagram import DiagramView
+from .theme_tokens import COLORS
+from .workflow_operation_catalog import CATALOG
+
+
+OPERATION_MIME = 'application/x-signallab-operation'
+NODE_WIDTH = 220
+ROW_HEIGHT = 24
+
+
+class OperationTree(QTreeWidget):
+    def mimeTypes(self):
+        return [OPERATION_MIME]
+
+    def mimeData(self, items):
+        from PySide6.QtCore import QMimeData
+        payload = QMimeData()
+        if items and (key := items[0].data(0,Qt.ItemDataRole.UserRole)) in CATALOG:
+            payload.setData(OPERATION_MIME,key.encode('ascii'))
+        return payload
+
+
+def wire_path(a, b):
+    bend = max(36.,abs(b.x()-a.x())*.42)
+    path = QPainterPath(a)
+    path.cubicTo(a+QPointF(bend,0),b-QPointF(bend,0),b)
+    return path
+
+
+class Port(QGraphicsEllipseItem):
+    def __init__(self, node, index, label, position, color):
+        super().__init__(-5,-5,10,10,node)
+        self.node, self.index = node,index
+        self.setPos(position)
+        self.setZValue(2)
+        self.setPen(QPen(QColor(color),1.7))
+        self.setBrush(QBrush(QColor(color if index is None else COLORS['panel'])))
+        self.setToolTip(label + (' · Arrastrá para conectar' if index is None else ' · Cable o clic derecho para cargar un resultado'))
+        self.setAcceptHoverEvents(True)
+        self.setCursor(Qt.CursorShape.CrossCursor if index is None else Qt.CursorShape.PointingHandCursor)
+        self._normal_pen = QPen(self.pen())
+
+    def hoverEnterEvent(self,event):
+        pen=QPen(self._normal_pen);pen.setWidthF(3.)
+        self.setPen(pen)
+        super().hoverEnterEvent(event)
+
+    def hoverLeaveEvent(self,event):
+        self.setPen(self._normal_pen)
+        super().hoverLeaveEvent(event)
+
+
+class Block(QGraphicsRectItem):
+    def __init__(self, graph, key, title, result, inputs, *, source=False, primary=False):
+        height = 66 + ROW_HEIGHT*len(inputs)
+        super().__init__(0,0,NODE_WIDTH,height)
+        self.key,self.graph = key,graph
+        self.accent = COLORS['green' if source or primary else 'blue']
+        self.issue = False
+        self.setFlags(QGraphicsItem.GraphicsItemFlag.ItemIsMovable | QGraphicsItem.GraphicsItemFlag.ItemIsSelectable |
+                      QGraphicsItem.GraphicsItemFlag.ItemSendsGeometryChanges)
+        self.setBrush(QBrush(QColor(COLORS['panel'])))
+        self.apply_border()
+        self.text(title,13,7,'text',bold=True)
+        self.text(result,13,29,'muted')
+        self.output = Port(self,None,result,QPointF(NODE_WIDTH,height/2),self.accent)
+        self.inputs=[]
+        for i,label in enumerate(inputs):
+            y = 62+i*ROW_HEIGHT
+            self.inputs.append(Port(self,i,label,QPointF(0,y+5),COLORS['green']))
+            self.text(label,13,y-5,'text')
+        self.description = f'{key}\n{title}\n{result}'
+        self.setToolTip(self.description)
+
+    def text(self, text, x, y, token, *, bold=False):
+        item = QGraphicsSimpleTextItem(self)
+        font = QFont()
+        font.setBold(bold)
+        item.setFont(font)
+        item.setText(QFontMetrics(font).elidedText(text,Qt.TextElideMode.ElideRight,NODE_WIDTH-27))
+        item.setBrush(QBrush(QColor(COLORS[token])))
+        item.setPos(x,y)
+
+    def apply_border(self):
+        color = COLORS['amber'] if self.issue else self.accent
+        self.setPen(QPen(QColor(color),2.4 if self.isSelected() else 1.15))
+
+    def itemChange(self, change, value):
+        if self.scene() is not None:
+            if change == QGraphicsItem.GraphicsItemChange.ItemPositionHasChanged:
+                self.graph.update_edges(self.key)
+            elif change == QGraphicsItem.GraphicsItemChange.ItemSelectedHasChanged:
+                self.apply_border()
+        return super().itemChange(change,value)
+
+
+class Edge(QGraphicsPathItem):
+    def __init__(self, source, target):
+        super().__init__()
+        self.source,self.target = source,target
+        self.setZValue(-1)
+        self.setPen(QPen(QColor(COLORS['blue']),2.2))
+        self.setToolTip(f'{source.node.key} → {target.node.key} · {target.toolTip()}')
+        self.update_path()
+
+    def update_path(self):
+        end = self.target.scenePos()
+        path = wire_path(self.source.scenePos(),end)
+        path.moveTo(end+QPointF(-12,-5))
+        path.lineTo(end+QPointF(-3,0))
+        path.lineTo(end+QPointF(-12,5))
+        self.setPath(path)
+
+
+class WorkflowCanvas(DiagramView):
+    selected = Signal(str)
+    operationDropped = Signal(str,QPointF)
+    connectPorts = Signal(str,str,int)
+    removeConnection = Signal(str,int)
+    choosePortRecord = Signal(str,int)
+
+    def __init__(self):
+        super().__init__()
+        self.setScene(QGraphicsScene(self))
+        self.setAccessibleName('Diagrama del flujo')
+        self.setToolTip('Arrastrá de una salida a una entrada. Ctrl+rueda acerca o aleja. Clic derecho en un cable para quitarlo.')
+        self.setAcceptDrops(True)
+        self.setMouseTracking(True)
+        self.viewport().setMouseTracking(True)
+        self.setDragMode(QGraphicsView.DragMode.ScrollHandDrag)
+        self.setTransformationAnchor(QGraphicsView.ViewportAnchor.AnchorUnderMouse)
+        self.setRenderHint(QPainter.RenderHint.Antialiasing)
+        self.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+        self.nodes = {}
+        self.edges = defaultdict(list)
+        self._drag_port = None
+        self._rubber_wire = None
+        self._building = False
+        self._draft = None
+        self.scene().selectionChanged.connect(self._selection)
+
+    def _selection(self):
+        if not self._building and (items := self.scene().selectedItems()):
+            self.selected.emit(items[0].key)
+
+    def drawBackground(self, painter, rect):
+        super().drawBackground(painter,rect)
+        step = 24 if self.transform().m11() >= .55 else 48
+        dots = QPolygonF([QPointF(x,y)
+                         for x in range(step*floor(rect.left()/step),int(rect.right())+1,step)
+                         for y in range(step*floor(rect.top()/step),int(rect.bottom())+1,step)])
+        color = QColor(COLORS['muted'])
+        color.setAlpha(90)
+        painter.setPen(QPen(color,1.2))
+        painter.drawPoints(dots)
+
+    def select(self, key):
+        self._building = True
+        try:
+            self.scene().clearSelection()
+            if key in self.nodes:
+                self.nodes[key].setSelected(True)
+        finally:
+            self._building = False
+
+    def positions(self):
+        return {key:node.pos() for key,node in self.nodes.items()}
+
+    def rebuild(self, draft, describe_source, *, selection='', positions=None):
+        old = self.positions() if positions is None else positions
+        self._draft = draft
+        self._building = True
+        self._drag_port = self._rubber_wire = None
+        self.viewport().unsetCursor()
+        self.nodes.clear()
+        self.edges.clear()
+        self.scene().clear()
+        self.scene().setBackgroundBrush(QBrush(QColor(COLORS['report'])))
+        try:
+            for name in draft.inputs:
+                self.add_block(Block(self,name,name,describe_source(name),(),source=True))
+            for step in draft.steps:
+                doc = CATALOG[step['operation']]
+                result = doc.result
+                if step['id'] in draft.outputs:
+                    result = 'Salida · '+result
+                inputs = [doc.input_name(i) for i in range(len(step['inputs']))]
+                self.add_block(Block(self,step['id'],doc.name,result,inputs,primary=step['id'] in draft.outputs))
+            for step in draft.steps:
+                node = self.nodes[step['id']]
+                for i, name in enumerate(step['inputs']):
+                    if name in self.nodes:
+                        edge = Edge(self.nodes[name].output,node.inputs[i])
+                        self.scene().addItem(edge)
+                        self.edges[name].append(edge)
+                        self.edges[node.key].append(edge)
+            self.arrange(old)
+        finally:
+            self._building = False
+        self.select(selection)
+
+    def add_block(self, node):
+        self.nodes[node.key] = node
+        self.scene().addItem(node)
+
+    def arrange(self, keep=None):
+        if self._draft is None:
+            return
+        keep = keep or {}
+        depths = {name:0 for name in self._draft.inputs}
+        for step in self._draft.steps:
+            depths[step['id']] = 1 + max((depths.get(name,-1) for name in step['inputs']),default=-1)
+        vertical = defaultdict(lambda:36.)
+        occupied = [self.nodes[name].rect().translated(point) for name,point in keep.items() if name in self.nodes]
+        for key,node in self.nodes.items():
+            depth = depths[key]
+            if key in keep:
+                node.setPos(keep[key])
+                continue
+            point = QPointF(36+depth*(NODE_WIDTH+84),vertical[depth])
+            while any(rect.intersects(node.rect().translated(point)) for rect in occupied):
+                point += QPointF(0,ROW_HEIGHT)
+            node.setPos(point)
+            vertical[depth] = point.y()+node.rect().height()+34
+        self.fit_scene(reset_zoom=False)
+
+    def zoom(self, factor):
+        if .2 <= self.transform().m11()*factor <= 4:
+            self.scale(factor,factor)
+
+    def fit_scene(self, *, reset_zoom=True):
+        bounds = self.scene().itemsBoundingRect().adjusted(-32,-32,32,32)
+        self.scene().setSceneRect(bounds.united(QRectF(0,0,500,400)))
+        if reset_zoom and self.nodes:
+            self.resetTransform()
+            scale = min(1.,max(.2,min(self.viewport().width()/bounds.width(),self.viewport().height()/bounds.height())))
+            self.scale(scale,scale)
+            self.centerOn(bounds.center())
+
+    def update_edges(self, name):
+        for edge in self.edges.get(name,()):
+            edge.update_path()
+
+    def set_issues(self, names):
+        for name,node in self.nodes.items():
+            node.issue = name in names
+            message = names.get(name, '')
+            node.setToolTip(f'{node.description}\n\n{message}' if message else node.description)
+            node.apply_border()
+
+    def mousePressEvent(self, event):
+        target = self.itemAt(event.position().toPoint())
+        if event.button() == Qt.MouseButton.LeftButton and isinstance(target,Port) and target.index is None:
+            self._drag_port = target
+            self.viewport().setCursor(Qt.CursorShape.CrossCursor)
+            self._rubber_wire = self.scene().addPath(QPainterPath(),QPen(QColor(COLORS['green']),2,Qt.PenStyle.DashLine))
+            self._rubber_wire.setZValue(-1)
+            event.accept()
+            return
+        super().mousePressEvent(event)
+
+    def mouseMoveEvent(self, event):
+        if self._drag_port is not None:
+            self._rubber_wire.setPath(wire_path(self._drag_port.scenePos(),self.mapToScene(event.position().toPoint())))
+            return
+        super().mouseMoveEvent(event)
+
+    def mouseReleaseEvent(self, event):
+        if self._drag_port is None:
+            super().mouseReleaseEvent(event)
+            self.fit_scene(reset_zoom=False)
+            return
+        origin = self._drag_port.node.key
+        self.scene().removeItem(self._rubber_wire)
+        self._drag_port = self._rubber_wire = None
+        self.viewport().unsetCursor()
+        port = self.itemAt(event.position().toPoint())
+        if isinstance(port,Port) and port.index is not None:
+            self.connectPorts.emit(origin,port.node.key,port.index)
+        event.accept()
+
+    def contextMenuEvent(self, event):
+        items = self.items(event.pos())
+        edge = next((item for item in items if isinstance(item,Edge)),None)
+        port = next((item for item in items if isinstance(item,Port) and item.index is not None),None)
+        port = edge.target if edge is not None else port
+        if port is None:
+            super().contextMenuEvent(event)
+            return
+        menu = QMenu(self)
+        load = menu.addAction('Cargar resultado del proyecto…')
+        remove = menu.addAction('Desconectar entrada')
+        remove.setEnabled(any(edge.target is port for edge in self.edges.get(port.node.key, ())))
+        selected = menu.exec(event.globalPos())
+        if selected is load:
+            self.choosePortRecord.emit(port.node.key,port.index)
+        elif selected is remove:
+            self.removeConnection.emit(port.node.key,port.index)
+
+    def dragEnterEvent(self, event):
+        if event.mimeData().hasFormat(OPERATION_MIME):
+            event.acceptProposedAction()
+        else:
+            super().dragEnterEvent(event)
+
+    def dragMoveEvent(self, event):
+        if event.mimeData().hasFormat(OPERATION_MIME):
+            event.acceptProposedAction()
+        else:
+            super().dragMoveEvent(event)
+
+    def dropEvent(self, event):
+        if event.mimeData().hasFormat(OPERATION_MIME):
+            key = bytes(event.mimeData().data(OPERATION_MIME)).decode('ascii',errors='replace')
+            if key in CATALOG:
+                self.operationDropped.emit(key,self.mapToScene(event.position().toPoint()))
+                event.acceptProposedAction()
+        else:
+            super().dropEvent(event)

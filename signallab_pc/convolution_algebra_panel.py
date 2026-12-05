@@ -1,7 +1,6 @@
-from .report_view import ReportView,report_panel
+"""Correlación y convolución de expresiones, con informe y gráfico."""
+from PySide6.QtWidgets import QWidget,QHBoxLayout,QFormLayout,QLineEdit,QComboBox,QPushButton,QLabel,QScrollArea
 from .expression_editor import ExpressionEditor
-"""Convolución de expresiones con soporte y convergencia explícitos."""
-from PySide6.QtWidgets import QWidget,QHBoxLayout,QVBoxLayout,QFormLayout,QLineEdit,QComboBox,QPushButton,QPlainTextEdit,QLabel,QMessageBox,QScrollArea,QMenu
 from .symbolic_process import run_request
 
 class ConvolutionAlgebraPanel(QWidget):
@@ -32,42 +31,83 @@ class ConvolutionAlgebraPanel(QWidget):
                 self.period.setProperty('calculationInput',index!=2)
             self.model.currentIndexChanged.connect(show_period)
             inputs.append(self.model)
-        note=QLabel('En Automática se usa el período común si está disponible. Con el campo vacío se integra en toda la recta. En Periódica, el período es obligatorio. La integral se entrega sin normalizar.' if correlation else 'En modo causal, las fórmulas valen para t ≥ 0. En modo bilateral, incluí los escalones o tramos que definan el soporte.');note.setWordWrap(True);form.addRow(note)
+        note=QLabel('En Periódica, indicá T. Automática usa el período común si logra determinarlo; en el caso aperiódico se integra sobre todo t.' if correlation else 'En causal, las entradas empiezan en t = 0. En bilateral, definí su soporte con escalones o tramos.');note.setWordWrap(True);form.addRow(note)
+        axis = 'Retardo' if correlation else 'Tiempo'
+        self.plot_start = QLineEdit()
+        self.plot_stop = QLineEdit()
+        for field, edge in ((self.plot_start, 'inicial'), (self.plot_stop, 'final')):
+            field.setPlaceholderText('Automático')
+            field.setToolTip('Para elegir el intervalo, completá ambos extremos. Estos límites solo afectan el gráfico.')
+            form.addRow(f'{axis} {edge} del gráfico (s)', field)
+            inputs.append(field)
         self.calculate_button=QPushButton('Calcular correlación algebraica' if correlation else 'Calcular convolución algebraica');self.calculate_button.setObjectName('primary');self.calculate_button.clicked.connect(self.calculate);form.addRow(self.calculate_button)
         scroll=QScrollArea();scroll.setWidgetResizable(True);scroll.setWidget(controls);root.addWidget(scroll,1)
-        from .result_toolbar import ResultActionBar
-        right=QVBoxLayout();root.addLayout(right,2);self.result_actions=ResultActionBar();actions=self.result_actions.layout();right.addWidget(self.result_actions)
-        self.result_key=None
-        self.reuse=QPushButton('Usar expresión en…' if correlation else 'Usar señal en…');self.reuse.setProperty('actionRole','reuse')
-        self.reuse_menu=QMenu(self.reuse);self.reuse.setMenu(self.reuse_menu);self.reuse_menu.aboutToShow.connect(self.prepare_reuse);actions.addWidget(self.reuse)
-        self.cas=QPushButton('Enviar a CAS');self.cas.setProperty('actionRole','cas');self.cas.clicked.connect(self.send_to_cas);actions.addWidget(self.cas);actions.addStretch()
-        self.reuse.setEnabled(False);self.cas.setEnabled(False)
-        self.report=ReportView();self.report.setReadOnly(True);right.addWidget(report_panel(self.report),1);self.result_actions.use_report(self.report)
-        self.report.setPlainText('El resultado algebraico y sus condiciones quedarán guardados en el proyecto. Si el motor no resuelve la integral, se mostrará como pendiente de evaluación.')
+        from .toolbox import ResultView
+        self.result = ResultView()
+        root.addWidget(self.result, 2)
         from .result_state import ResultState
         self.result_state=ResultState(inputs,self.calculate_button);form.insertRow(0,self.result_state)
-    def prepare_reuse(self):
-        from .result_expressions import populate_reuse_menu
-        self.reuse_menu.clear();populate_reuse_menu(self.reuse_menu,self.window,self.result_key)
-    def send_to_cas(self):
-        if self.result_key is not None:
-            from .cas_transfer import send_to_cas
-            send_to_cas(self.window,self.result_key)
+
     def calculate(self):
         request=dict(operation='continuous_correlation' if self.correlation else 'continuous_convolution',left=self.left.text(),right=self.right.text(),causal=self.support.currentIndex()==0)
         from .expression_import import expression_context
+        from .numeric_input import real_field
+        from .validation import FieldError, invalid, show_input_error
+
         parents,conditions=expression_context(self.left,self.right);request['input_conditions']=conditions
-        if self.correlation and self.model.currentIndex()!=2:
-            from .validation import FieldError
-            try:
+        try:
+            if self.correlation and self.model.currentIndex()!=2:
                 request['period']=self.period_input.text(required=self.model.currentIndex()==1)
-            except FieldError as exc:
-                QMessageBox.warning(self,'Completá el período',str(exc))
-                return
+            request['plot_window'] = []
+            if self.plot_start.text().strip() or self.plot_stop.text().strip():
+                start, stop = real_field(self.plot_start), real_field(self.plot_stop)
+                if stop <= start:
+                    invalid(self.plot_stop, 'debe ser mayor que el extremo inicial.')
+                request['plot_window'] = [start, stop]
+        except FieldError as exc:
+            show_input_error(self, 'Revisá los datos', exc)
+            return
         calculated_inputs=self.result_state.snapshot()
-        def accept(result):
-            self.result_key=self.window.publish({'request':request,'result':result},title='Correlación algebraica' if self.correlation else 'Convolución algebraica',operation=request['operation'],parents=parents)
-            self.cas.setEnabled(result['evaluated']);self.reuse.setEnabled(result['evaluated'])
+
+        def accept(response):
+            self.show_result(request, response, parents)
             self.result_state.accept(calculated_inputs)
-            self.report.setPlainText(('R(tau) = ' if self.correlation else 'y(t) = ')+result['result']+'\n\n'+result['scope']+'\n\n'+('Integral evaluada.' if result['evaluated'] else 'El motor dejó la integral sin evaluar.'))
+
         self.window._run_operation('Calculando integral algebraica…',lambda:run_request(request),accept)
+
+    def show_result(self, request, response, parents):
+        from .model import Signal
+        from .result_summary import Formula, Section, Summary, number
+
+        title = 'Correlación algebraica' if self.correlation else 'Convolución algebraica'
+        label = 'R(τ)' if self.correlation else 'y(t)'
+        grid = response.get('plot')
+        value = {key: item for key, item in response.items() if key != 'plot'}
+        payload = {'request': request, 'result': value}
+        key = self.window.publish(payload, title=title, operation=request['operation'], parents=parents)
+        left = 'R(tau)' if self.correlation else 'y(t)'
+        formula = Formula(left + ' = ' + value['result'], label + ' = ' + value['result'])
+        sections = [Section('Expresión obtenida', formulas=[formula]),
+                    Section('Condiciones', paragraphs=[value['scope']])]
+        output = payload
+        if grid is not None:
+            metadata = {field: grid[field] for field in ('dirac_terms', 'dirac_at_zero') if field in grid}
+            metadata['operation'] = request['operation']
+            output = Signal([complex(*pair) for pair in grid['samples']], grid['origin'], grid['step'],
+                            's', label, 'continuous', grid['expression'], metadata)
+            self.window.publish(output, title=title + ' · gráfico', operation=request['operation'], parents=[key])
+            sections.append(Section('Gráfico', rows=[('Intervalo (s)', f'[{number(output.axis[0])}, {number(output.axis[-1])}]')],
+                                    paragraphs=['Los puntos se evalúan sobre la fórmula obtenida. El intervalo solo limita la vista.']))
+        elif not value['evaluated']:
+            sections.append(Section('Gráfico', paragraphs=['La integral quedó pendiente de evaluación. Para aproximarla a partir de muestras, usá la variante numérica.']))
+        elif notice := value.get('plot_notice'):
+            sections.append(Section('Gráfico', paragraphs=[notice]))
+        self.result.show_result(output, summary=Summary(title, sections))
+        if value['evaluated']:
+            self.result.expression_key = key
+            self.result.send.setText('Usar resultado en…' if grid is not None else 'Usar expresión en…')
+            for button in (self.result.send, self.result.cas_button):
+                button.setEnabled(True)
+                button.show()
+        if journal := getattr(self.window, '_result_journal', None):
+            journal.reported(response, outputs_registered=True)

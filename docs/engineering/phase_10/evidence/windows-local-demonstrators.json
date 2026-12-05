@@ -1,0 +1,141 @@
+{
+  "schema": 1,
+  "phase": "10",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "python": "3.14.10",
+  "numpy": "2.5.5",
+  "pywavelets_distribution": "1.10.0",
+  "pywavelets_reported_version": "1.8.0",
+  "demonstrators": {
+    "A": {
+      "samples": 4096,
+      "first_index": -17,
+      "start_s": 0.125,
+      "sample_rate_hz": 8192.0,
+      "peak_hz": 1024.0,
+      "amplitude": 0.5,
+      "power": 0.25000000000000017,
+      "max_sample_error": 1.6105574968602639e-13,
+      "device": {
+        "center_hz": 433000000.0,
+        "sample_rate_hz": 8192.0,
+        "bandwidth_hz": null,
+        "gain_db": 0.0,
+        "agc": false,
+        "antenna": "simulated",
+        "channel": 0,
+        "format": "CF32",
+        "buffer_samples": 257
+      }
+    },
+    "B": {
+      "input_samples": 1024,
+      "output_samples": 512,
+      "sample_rate_hz": 4096.0,
+      "residual_hz": 0.0,
+      "fir_nyquist_gain": 0.0,
+      "max_sample_error": 6.938893903907228e-17,
+      "max_partition_error": 0.0,
+      "steady_amplitude_error": 6.938893903907228e-17
+    },
+    "C": {
+      "input_samples": 1024,
+      "output_samples": 2048,
+      "peak_hz": 1152.0,
+      "image_hz": -2944.0,
+      "wanted_amplitude": 0.49879618166804923,
+      "image_amplitude": 0.0012038183319507839,
+      "image_relative_db": -52.34724335408713,
+      "max_sample_error": 9.450317006732949e-14,
+      "max_partition_error": 0.0
+    },
+    "D": {
+      "chirp_samples": 1024,
+      "time_s": 1.0,
+      "frequency_endpoints_hz": [
+        64.0,
+        192.0
+      ],
+      "window_seconds": 0.125,
+      "bin_spacing_hz": 2.0,
+      "chirp_sample_error": 8.213317082236612e-14,
+      "maximum_stft_ridge_error_hz": 0.0625,
+      "maximum_cwt_ridge_error_hz": 2.059210526315809,
+      "cwt_pulse_peak_time_s": 0.5009765625
+    },
+    "E": {
+      "stft_max_error": 5.978733960281817e-16,
+      "dwt_coefficient_max_error": 4.965068306494546e-16,
+      "dwt_reconstruction_max_error": 3.510833468576701e-16,
+      "source_samples": 1024
+    },
+    "F": {
+      "samples": 4096,
+      "sample_error": 0.0,
+      "dataset_sha512": "806aad0fdfa6e76547ca4bdab52aff58207d676ec5938a573fbc0e08047be821c4e558b799c68e6cd5e19aff19a43fee81738fc8a12fe7ed50ce0237d9882eff",
+      "reference_interoperability": {
+        "reference_implementation": "SigMF-Python",
+        "version": "1.14.0",
+        "samples": 4,
+        "sample_rate_hz": 4096.0,
+        "sample_format": "cf32_le",
+        "center_hz": 433000000.0,
+        "dataset_sha512": "951ea070bdc8a549c43cb2aa38c6705c789ed80644478207b0d27682a4c92dfc311383f25b7243021e06f0aa47a09f50075925f780ba64d311b2df475b6f5bf1",
+        "verified": [
+          "external pair decoded",
+          "archive copied without recoding",
+          "independent schema validation",
+          "samples, clock, metadata and annotations checked"
+        ]
+      },
+      "sample_format": "cf64_le",
+      "external_dtype": "complex64",
+      "external_error_at_reader_precision": 0.0
+    },
+    "G": {
+      "bits": 256,
+      "symbols": 128,
+      "bit_errors": 3,
+      "symbol_errors": 2,
+      "ber": 0.01171875,
+      "ser": 0.015625,
+      "evm_rms": 0.2549509756796393,
+      "oracle_evm_rms": 0.25495097567963926
+    },
+    "H": {
+      "error_max_vs_oracle": 2.36296063384816e-15,
+      "residual_rms": 0.04472135954999579,
+      "aligned_fs_hz": 2048,
+      "frequency_correction_hz": 80,
+      "time_uncertainty_s": 2e-06,
+      "comparison_record": "d66ad934cd304060a6b709a33d8456cc",
+      "measurement_origin": "synthetic recorded fixture"
+    },
+    "I": {
+      "samples": 6,
+      "scale_error_v": 0.0,
+      "rms_v": 0.36094349742492016,
+      "sample_rate_hz": 4000.0,
+      "time_start_s": -0.00125,
+      "data_sha256": "e9d7a67d7939bd861620c88b938f0b835d0adae93f2cb7a78e95ef2c7796c132",
+      "device": "virtual/read-only"
+    },
+    "L": {
+      "project": "experiment.slproj",
+      "repeated_project": "repeated.slproj",
+      "source_record": "6e9c8ad180ab48baad602002c52bdc6b",
+      "replayed_record": "63186a164e8d409cb68755f66ac18615",
+      "workflow_record": "37f8c5c983624252902774ba259037a6",
+      "matched_outputs": [
+        "aligned",
+        "measurement",
+        "comparison"
+      ],
+      "headless": true
+    }
+  },
+  "hardware": {
+    "K": "pending_physical_qualification",
+    "automated_rf_emissions": false
+  }
+}

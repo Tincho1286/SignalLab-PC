@@ -2,6 +2,78 @@
 
 La versión LTS es la [2.0.0](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.0.0). Los objetivos pendientes se consultan en la [hoja de ruta](docs/roadmap.md).
 
+## 2.8.8 · Preview
+
+- **Flujos** permite cargar resultados previos directamente en los puertos compatibles, buscar operaciones por concepto y distinguir recursos preparados del procesamiento en vivo. Se agregan siete operaciones sobre señales y ventanas.
+- **Escritorio** mejora el ancho de los formularios, la presentación de las especificaciones de filtros y los controles de densidad espectral.
+- **Biblioteca** amplía las guías contextualizadas, los ejemplos reproducibles y las referencias científicas.
+- **CAS** incorpora un formulario de raíces reales, complejas y numéricas para ecuaciones escritas en la hoja o resultados guardados.
+
+[Novedades](docs/releases/v2.8.8.md) · [Descargas](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.8.8)
+
+## 2.8.7 · Preview
+
+- Flujos configura el SDR o la reproducción en el bloque de entrada. Los resultados del proyecto se pueden añadir al diagrama desde sus acciones de reutilización.
+- La ejecución en vivo incorpora DFT/IDFT, análisis espectral y estadístico, operaciones por ventanas, punto fijo y trayectorias de estados. Usa filtros y modelos previamente calculados o preparados en el diagrama.
+- Pluto respeta la Fs del equipo en automático y el monitor intenta recuperar interrupciones como segmentos nuevos. TX permite elegir USB o red, consultar los canales anunciados y transmitir una ráfaga confirmada.
+- Los gráficos densos recuperan detalle al hacer zoom y los cursores siguen consultando todas las muestras. El botón **Vista** reserva espacio para el indicador del menú.
+
+[Novedades](docs/releases/v2.8.7.md) · [Descargas](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.8.7)
+
+## 2.8.6 · Preview
+
+- **Recepción SDR.** Pluto drena el DMA en un hilo dedicado, con colas acotadas y transporte I/Q nativo por USB o IP. La app confirma y muestra la entrada RX seleccionada y permite elegir AGC lento, rápido o híbrido cuando el equipo lo admite.
+- **Monitor.** La vista combinada de espectro y waterfall actualiza los datos sobre ejes reutilizados. El visor empieza a 30 actualizaciones por segundo, con análisis espectral independiente de la cadencia de los bloques.
+- **Cancelar recepción** descarta la captura en curso. **Detener y guardar** permite terminar antes y conservar lo recibido.
+
+[Novedades](docs/releases/v2.8.6.md) · [Descargas](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.8.6)
+
+## 2.8.5 · Preview
+
+- **Vista → Escala de la interfaz** guarda el tamaño general de los controles y el texto. La escala se aplica al volver a abrir SignalLab.
+- **Flujos** ajusta su ventana al espacio disponible del monitor y permite desplazar el contenido cuando la pantalla es pequeña.
+- **SDR** permite seleccionar RX2 en PlutoSky. El adaptador aislado prepara las dependencias numéricas antes de abrir el flujo RTL-SDR y distingue la falta de muestras de un controlador bloqueado.
+
+[Novedades](docs/releases/v2.8.5.md) · [Descargas](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.8.5)
+
+## 2.8.4 · Preview
+
+- **Flujos** incorpora catálogo, diagrama con puertos y un inspector para editar bloques y asignar fuentes. La ejecución finita muestra resultados por bloque y el monitor SDR permite observar la entrada o una etapa compatible.
+- **Recepción SDR** corrige la consulta de escala del RTL-SDR, admite CS12 y CF32 explícito y separa el filtro RF del ancho del espectro. El visor por intervalos reduce el trabajo de FFT en recepciones físicas. El camino IQ8 de Tezuka incorpora lectura anticipada para Ethernet gigabit.
+- Los formularios muestran restricciones, unidades y convenciones donde se aplican. Los diagramas explicativos y el contexto extenso están en la ayuda.
+
+[Novedades](docs/releases/v2.8.4.md) · [Descargas](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.8.4)
+
+## 2.8.3 · Preview
+
+- **Recepción SDR** conserva los argumentos de detección y apertura al pasarlos al enlace nativo de SoapySDR. **Red** incorpora perfiles PlutoSDR y SoapyRemote. **Formato I/Q** ofrece Automático, CS8, CS16 y CS32 según lo que admita el controlador.
+- **Flujos** permite asignar un SDR por USB o red a una entrada. El recorrido hasta el monitor muestra la fuente, las etapas y la salida seleccionada.
+- Los informes incorporan fórmulas de Fourier numérica, densidades espectrales, convolución por bloques, Hilbert, cambio racional de tasa y aproximaciones de EDO y EDP. La guía de cada herramienta presenta los datos de entrada, el método, la lectura del resultado y sus condiciones.
+
+[Novedades](docs/releases/v2.8.3.md) · [Descargas](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.8.3)
+
+## 2.8.2 · Preview
+
+- **Instalar y reiniciar** solicita una única confirmación. Luego cancela los cálculos abiertos y cierra la aplicación aunque haya cambios sin guardar.
+- **PlutoSDR por red** abre el receptor por dirección IP o nombre. La conexión USB mantiene la búsqueda de equipos y los campos físicos proponen valores de sintonía adecuados. El monitor informa si el equipo abre el flujo pero no entrega muestras.
+- **Tezuka CS8** recibe I/Q de ocho bits por componente para el visor y para Flujos. La procedencia conserva el formato usado.
+
+[Novedades](docs/releases/v2.8.2.md) · [Descargas](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.8.2)
+
+## 2.8.1 · Preview
+
+- **Flujos** puede usar un SDR como entrada y procesar de forma continua la salida de un filtrado causal o de una conversión DDC/DUC. El monitor recibe y procesa por bloques sin crear una grabación ni imponer un plazo de captura.
+- Los instaladores incluyen los módulos SDR para PlutoSDR, RTL-SDR y HackRF One. El entorno del constructor y el monitor comparten la misma configuración de dispositivos.
+- La tabla de lecturas conserva su espacio al mover el cursor sobre el gráfico. Los informes de correlación, convolución y operaciones entre señales incluyen la expresión del resultado y permiten enviarla al CAS cuando está expandida.
+
+[Novedades](docs/releases/v2.8.1.md) · [Descargas](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.8.1)
+
+## 2.8.0 · Preview
+
+Ingeniería experimental con generación y mediciones, STFT y wavelets, conversión DDC/DUC, adquisición SDR virtual, grabación SigMF y captura SCPI simulada. Los registros se reutilizan en proyectos y flujos de trabajo.
+
+[Novedades](docs/releases/v2.8.0.md) · [Descargas](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.8.0)
+
 ## 2.7.1 · Preview
 
 - El constructor visual configura 28 operaciones, valida sus dependencias y permite reabrir, editar o repetir los flujos guardados.

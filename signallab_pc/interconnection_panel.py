@@ -5,7 +5,6 @@ from .coefficient_editor import CoefficientEditor,TransferPreview
 from .systems_panel import parse_list,list_text
 from .filters import Transfer
 from .control import interconnect
-from .tool_guide import ToolGuide
 from .report_view import ReportView,report_panel
 from .navigation import MENUS
 
@@ -14,7 +13,6 @@ class InterconnectionPanel(QWidget):
         super().__init__();self.window=window;self.result=None;self.result_id=None;self.parents=[None,None];self.preserved_inputs=[None,None]
         self.definitions=[];self.importers=[]
         root=QHBoxLayout(self);controls=QWidget();layout=QVBoxLayout(controls)
-        layout.addWidget(ToolGuide('Conectá dos sistemas y obtené una transferencia equivalente para analizarla en otros menús.',('H₁ y H₂','Conexión','H equivalente')))
         form=QFormLayout();form.setProperty('stackFields',True);layout.addLayout(form)
         self.domain=QComboBox();self.domain.addItems(['Continuo · H(s)','Discreto · H(z)']);form.addRow('Dominio común',self.domain)
         self.connection=QComboBox();self.connection.addItems(['Cascada: H₁ · H₂','Paralelo: H₁ + H₂','Realimentación negativa: H₁ / (1 + H₁H₂)','Realimentación positiva: H₁ / (1 − H₁H₂)']);form.addRow('Conexión',self.connection)
@@ -32,7 +30,7 @@ class InterconnectionPanel(QWidget):
             self.inputs.append((b,a));self.previews.append(preview);tabs.addTab(panel,'Sistema H'+str(index+1))
             b.textChanged.connect(self.dirty);a.textChanged.connect(self.dirty)
             panel.transfer_formula.textChanged.connect(self.dirty);panel.definition_mode.currentIndexChanged.connect(self.dirty)
-        note=QLabel('En realimentación, H₁ está en el camino directo y H₂ en el retorno. Los cálculos suponen condiciones iniciales nulas. No se cancelan polos y ceros por aproximación.');note.setWordWrap(True);layout.addWidget(note)
+        note=QLabel('En realimentación, cargá H₁ en el camino directo y H₂ en el retorno. Se supone reposo inicial.');note.setWordWrap(True);layout.addWidget(note)
         scroll=QScrollArea();scroll.setWidgetResizable(True);scroll.setWidget(controls);left=QWidget();left_layout=QVBoxLayout(left);left_layout.addWidget(scroll,1)
         calculate=QPushButton('Obtener sistema equivalente');self.calculate_button=calculate;calculate.setObjectName('primary');calculate.clicked.connect(self.calculate);left_layout.addWidget(calculate);root.addWidget(left,1)
         right=QWidget();out=QVBoxLayout(right);self.status=QLabel('Definí los dos sistemas y calculá la conexión.');self.status.setWordWrap(True);out.addWidget(self.status)

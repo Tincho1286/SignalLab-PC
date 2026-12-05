@@ -39,3 +39,6 @@ class SystemResultActions(ResultActionBar):
         items=[item for item in system_destinations(self.system,[item for group in MENUS.values() for item in group]) if item[1:3] not in self.reuse_excluded]
         self.menu_refs, _ = populate_destinations(
             self.reuse_menu, items, lambda route: self.owner.send_system(self.system, self.key, route))
+
+        from .workflow_desktop import add_workflow_actions
+        add_workflow_actions(self.reuse_menu, self.owner, self.key, shortcut=True)

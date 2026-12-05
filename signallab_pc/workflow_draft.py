@@ -42,10 +42,10 @@ class WorkflowDraft:
         taken = set(self.inputs) | {step['id'] for step in self.steps}
         return next(f'{prefix}_{i}' for i in range(1, len(taken) + 2) if f'{prefix}_{i}' not in taken)
 
-    def add_input(self):
+    def add_input(self, prefix='entrada'):
         if len(self.inputs) == MAX_STEPS:
             raise ValueError(f'El flujo admite hasta {MAX_STEPS} entradas externas.')
-        name = self._next_name('entrada')
+        name = self._next_name(prefix)
         self.inputs.append(name)
         return name
 
@@ -107,6 +107,32 @@ class WorkflowDraft:
                 raise ValueError(f'La etapa {step["id"]} quedaría antes de una etapa de la que depende.')
             available.add(step['id'])
         self.steps[:] = proposed
+
+    def connect(self, source, target, port):
+        """Update one inlet and keep the schema-1 topological execution order."""
+        by_name = {step['id']:step for step in self.steps}
+        if target not in by_name or not 0 <= port < len(by_name[target]['inputs']):
+            raise ValueError('El bloque no tiene esa entrada.')
+        if source and source not in self.inputs and source not in by_name:
+            raise ValueError('La fuente ya no existe en el flujo.')
+        step = by_name[target]
+        updated = step['inputs'].copy()
+        updated[port] = source
+        connected = [name for name in updated if name]
+        if len(connected) != len(set(connected)):
+            raise ValueError(f'«{target}» requiere una fuente distinta en cada entrada.')
+        pending = list(self.steps)
+        ordered = []
+        available = set(self.inputs) | {''}
+        while pending:
+            candidate = next((row for row in pending if set(updated if row is step else row['inputs']) <= available),None)
+            if candidate is None:
+                raise ValueError('Esa conexión forma un ciclo. Elegí una salida que no dependa de este bloque.')
+            ordered.append(candidate)
+            available.add(candidate['id'])
+            pending.remove(candidate)
+        step['inputs'][:] = updated
+        self.steps[:] = ordered
 
     def definition(self):
         if not self.document['title'].strip():

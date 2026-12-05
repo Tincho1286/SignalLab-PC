@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "title": "Enventanar por segmentos y medir el espectro",
+  "inputs": [],
+  "steps": [
+    {"id": "nivel", "operation": "exp_generate", "inputs": [], "parameters": {
+      "kind": "tone", "sample_rate_hz": 8000, "samples": 8, "frequency_hz": 0, "representation": "real"
+    }},
+    {"id": "ventana", "operation": "signal_window", "inputs": [], "parameters": {
+      "window": "hann", "window_length": 4, "origin": 0, "symmetric": false
+    }},
+    {"id": "enventanada", "operation": "signal_taper", "inputs": ["nivel", "ventana"], "parameters": {"repeat": true}},
+    {"id": "espectro", "operation": "dft", "inputs": ["enventanada"], "parameters": {"length": 8, "centered": true}}
+  ],
+  "outputs": ["ventana", "enventanada", "espectro"]
+}

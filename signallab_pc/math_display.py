@@ -116,6 +116,7 @@ def latex(source):
             elif name=='factorial' and len(n.args)==1:result=visit(n.args[0],100)+'!'
             elif name=='sqrt':result=r'\sqrt{'+args+'}'
             elif name.lower()=='abs':result=r'\left|'+args+r'\right|'
+            elif lower=='conjugate' and len(n.args)==1:result=r'\overline{'+args+'}'
             elif name=='exp':result='e^{'+args+'}'
             elif lower in ('asin','acos','atan'):result='\\arc'+lower[1:]+wrapped(args)
             elif re.fullmatch(r'[A-Za-z]_?[0-9]+',name):result=visit(n.func)+wrapped(args)

@@ -44,6 +44,8 @@ def comparison_traits(domain, data_kind, metadata):
         phase=dft_reference_for(domain,metadata) or 'invalid'
     elif operation=='DTFT':
         phase=metadata.get('dtft_phase_reference','sample_indices')
+    elif operation=='stft':
+        phase=metadata.get('phase_reference','local segment index starts at zero')
     density=None
     if data_kind in ('density','cross_density'):
         sidedness=metadata.get('sidedness')

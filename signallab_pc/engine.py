@@ -183,6 +183,14 @@ def _visit(node, x):
         if name in _PERIODIC:return _periodic_call(name,node.args,x)
         if name=='mod' and len(node.args)==2:
             return _BIN[ast.Mod](*[_visit(arg,x) for arg in node.args])
+        if name in ('min', 'max'):
+            if not node.args:
+                raise ExpressionError('Min y Max requieren al menos un argumento real.')
+            combine = np.minimum if name == 'min' else np.maximum
+            value = _real_argument(_visit(node.args[0], x))
+            for argument in node.args[1:]:
+                value = combine(value, _real_argument(_visit(argument, x)))
+            return value
         if name == "where" and len(node.args) == 3:
             return _piecewise(*node.args, x)
         if node.func.id.lower()=='heaviside' and len(node.args)==2:

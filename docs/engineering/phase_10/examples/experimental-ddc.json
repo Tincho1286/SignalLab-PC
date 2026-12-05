@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "title": "Tono, conversión DDC y medidas",
+  "inputs": [],
+  "steps": [
+    {"id": "tono", "operation": "exp_generate", "inputs": [],
+     "parameters": {"kind": "tone", "sample_rate_hz": 8192, "samples": 128, "amplitude": 0.5,
+                    "frequency_hz": 1024, "center_hz": 433000000, "first_index": -8, "start_s": -0.0009765625}},
+    {"id": "intervalo", "operation": "exp_interval", "inputs": ["tono"],
+     "parameters": {"first_sample": 8, "stop_sample": 120}},
+    {"id": "banda_base", "operation": "exp_convert", "inputs": ["intervalo"],
+     "parameters": {"mode": "ddc", "offset_hz": 1024, "up": 1, "down": 2}},
+    {"id": "normalizada", "operation": "exp_normalize", "inputs": ["banda_base"],
+     "parameters": {"mode": "power", "target": 1}},
+    {"id": "informe", "operation": "exp_measure", "inputs": ["normalizada"],
+     "parameters": {"maximum_peaks": 0}},
+    {"id": "densidad", "operation": "psd", "inputs": ["banda_base"],
+     "parameters": {"method": "welch", "segment": 16, "overlap": 8, "window": "hann"}}
+  ],
+  "outputs": ["intervalo", "banda_base", "normalizada", "informe", "densidad"]
+}

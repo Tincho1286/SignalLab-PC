@@ -44,7 +44,7 @@ class DspExtensionsPanel(QWidget):
             def update_window(*_):
                 settings.set_relevant(self.fields['beta'],self.taper.currentData()=='kaiser')
             self.taper.currentIndexChanged.connect(update_window);update_window()
-        note=QLabel({'hilbert':'La entrada debe ser real. La FFT supone repetición periódica del registro; los bordes pueden verse afectados.','blocks':'Se conserva toda la convolución, incluida la cola. El inspector distingue historia, descartes y contribuciones.','stft':'La ayuda explica escalas, reloj y reconstrucción. Completar ambos extremos evita perder muestras en los ceros de una ventana; la inversa comprueba la cobertura efectiva.'}[action]);note.setWordWrap(True);form.addRow(note)
+        note=QLabel({'hilbert':'La entrada debe ser real. La FFT supone repetición periódica del registro; los bordes pueden verse afectados.','blocks':'La salida incluye la cola de la convolución. El inspector permite comprobar qué muestras se suman o descartan por bloque.','stft':'Para reconstruir por STFT inversa, elegí completar ambos extremos si la ventana tiene ceros en sus bordes.'}[action]);note.setWordWrap(True);form.addRow(note)
         self.button=QPushButton('Calcular');self.button.setObjectName('primary');self.button.clicked.connect(self.calculate);column.addWidget(self.button)
         scroll=QScrollArea();scroll.setWidgetResizable(True);scroll.setWidget(controls);column.addWidget(scroll,1);root.addWidget(left,1)
         right=QWidget();out=QVBoxLayout(right);root.addWidget(right,2)
@@ -99,8 +99,13 @@ class DspExtensionsPanel(QWidget):
                     else:
                         result,trace=calculated;self.result=result;self.outputs=[result];m=result.metadata
                         report=f"Convolución por bloques · {m['method']}\n\nMuestras nuevas L: {m['block_new_samples']}\nLongitud de h: {m['kernel_length']}\nSolapamiento: {m['overlap']}\nPuntos FFT: {m['fft_length']}\nBloques: {m['blocks']}\nMuestras de salida: {len(result.values)}\n\nEl inspector permite recorrer entradas, salidas FFT y contribuciones. OLA suma las colas; OLS descarta las primeras M−1 salidas circulares. La salida completa tiene N+M−1 muestras y supone extensión por ceros."
+                    from .finite_formula import publish
                     keys=[self.window.publish(value,operation=value.name,parents=parents) for value in self.outputs]
-                    self.selector.blockSignals(True);self.selector.clear();self.selector.addItems([v.name for v in self.outputs]);self.selector.blockSignals(False);self.selector.setVisible(len(self.outputs)>1);self.display();self.report.setPlainText(report)
+                    self.output_keys=keys
+                    self.formula_keys=[publish(self.window,value,parent=key,operation=value.name)
+                                       for value,key in zip(self.outputs,keys,strict=True)]
+                    self.result_description=report
+                    self.selector.blockSignals(True);self.selector.clear();self.selector.addItems([v.name for v in self.outputs]);self.selector.blockSignals(False);self.selector.setVisible(len(self.outputs)>1);self.display()
                     self.window.publish({'report':report},operation='Hilbert' if self.action=='hilbert' else 'Convolución por bloques',parents=parents)
                     if self.action=='blocks':
                         self.view.views.setCurrentIndex(1)
@@ -118,7 +123,14 @@ class DspExtensionsPanel(QWidget):
 
     def display(self,*_):
         index=self.selector.currentIndex()
-        if 0<=index<len(self.outputs):self.view.show_result(self.outputs[index])
+        if 0<=index<len(self.outputs):
+            from .result_summary import Section, signal_summary
+            value = self.outputs[index]
+            summary = signal_summary(value)
+            summary.sections.append(Section('Método',paragraphs=[self.result_description]))
+            self.view.show_result(value,summary=summary)
+            self.view.result_ids=[self.output_keys[index]]
+            self.view.expression_key=self.formula_keys[index]
 
     def export_matrix(self):
         if self.action=='stft':self.explorer.export_matrix()

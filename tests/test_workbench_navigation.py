@@ -297,6 +297,9 @@ class WorkbenchNavigationContracts(DesktopSessionFixture):
                 self.assertIn(label, library.guide_context.label)
                 self.assertIn(phrase, library.guide_context.instructions)
                 self.assertEqual(library.return_route, route)
+                if key[0]=='course_tools':
+                    self.assertIn(phrase, library.text.toPlainText())
+                    self.assertIn(library.guide_context.instructions, library.text.toPlainText())
 
     def test_result_links_preserve_the_filter_surface_and_restore_the_selected_detail_tab(self):
         window = self.window()

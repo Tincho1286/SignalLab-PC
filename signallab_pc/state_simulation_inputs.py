@@ -26,7 +26,7 @@ class StateInputSources(QWidget):
         for index in range(count):self.channel.addItem('Entrada u'+str(index+1),index)
         self.channel.setCurrentIndex(min(max(0,selected),count-1));self.channel.blockSignals(False)
         self.channel.setVisible(count>1)
-        self.note.setText('Cada canal admite fórmula, muestras, archivo o un resultado. Todos deben usar el mismo intervalo y cantidad de muestras. En discreto, n es entero; T fija el reloj físico.' if count else 'Completá B y D para definir las entradas del modelo.')
+        self.note.setText('Usá el mismo eje y la misma cantidad de muestras en todos los canales. En discreto, T fija el tiempo entre índices.' if count else 'Completá B y D para definir las entradas del modelo.')
         self.stack.setVisible(count>0);self.show_channel();self.textChanged.emit()
     def field(self,index,*,kind=None):
         kind = self.kind if kind is None else kind

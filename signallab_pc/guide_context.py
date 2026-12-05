@@ -2,8 +2,8 @@
 
 from dataclasses import dataclass
 
-from PySide6.QtWidgets import QComboBox, QFormLayout, QLineEdit, QPlainTextEdit, QSpinBox, QDoubleSpinBox
-from .operation_guides import OperationGuide, panel_guide
+from PySide6.QtWidgets import QCheckBox, QComboBox, QFormLayout, QLineEdit, QPlainTextEdit, QSpinBox, QDoubleSpinBox, QWidget
+from .operation_guides import OperationGuide, panel_fields, panel_guide
 
 
 @dataclass(frozen=True)
@@ -14,16 +14,20 @@ class GuideContext:
     operation: OperationGuide | None = None
 
 
-def configured_guide(route, panel):
-    if panel is None:
+def configured_guide(route, page):
+    if page is None:
         return None
+    panel = getattr(page,'panel',page)
     context = legacy_context(route, panel)
     study = getattr(panel,'loop_study',None)
-    if route[1:3]==('system_analysis',0) and study is not None and panel.result_tabs.currentWidget() is study:
-        panel=study
-    operation = panel_guide(route[1:3], panel)
+    scope = study if route[1:3]==('system_analysis',0) and study is not None and panel.result_tabs.currentWidget() is study else page
+    operation = panel_guide(route[1:3], scope)
     if operation is not None:
         diagram = operation.diagram or (context.diagram if context is not None else '')
+        if context is not None and route[1]=='course_tools':
+            # The authored method guide is shared by the band shapes and units;
+            # retain the actual choices of this form as well.
+            return GuideContext(context.label, context.instructions, diagram, operation)
         return GuideContext(operation.title, operation.summary, diagram, operation)
     return context
 
@@ -89,13 +93,25 @@ def legacy_context(route, panel):
     return None
 
 
-def field_in_focus(page, focus):
+def field_in_focus(page, focus, operation=None):
     """Return the visible label of an editor before the workspace changes."""
     if page is None or focus is None or not page.isAncestorOf(focus):
         return ''
+    if operation is not None:
+        study = getattr(getattr(page,'panel',page), 'loop_study', None)
+        for scope in (page, study):
+            if scope is None:
+                continue
+            fields = panel_fields(scope)
+            for name, label in operation.field_labels.items():
+                control = fields.get(name)
+                if isinstance(control, QWidget) and (control is focus or control.isAncestorOf(focus)):
+                    return label
     workspace = getattr(page, 'workspace', None)
     if workspace is not None and not workspace.inputs.isAncestorOf(focus):
         return ''
+    if isinstance(focus, QCheckBox):
+        return focus.accessibleName() or focus.text()
     editors = (QComboBox, QLineEdit, QPlainTextEdit, QSpinBox, QDoubleSpinBox)
     if not isinstance(focus, editors):
         return ''

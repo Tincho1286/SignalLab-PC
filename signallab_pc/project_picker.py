@@ -10,12 +10,15 @@ from .reuse_sources import source_info,compatible,temporal_expression
 from .wrapping_row import WrappingRow
 
 class ProjectPicker(QDialog):
-    def __init__(self,window,kind,domains=None,*,variables=None,units=None,allow_advance=True,dft_input=False,data_kinds=None,cross_domain_kinds=()):
+    def __init__(self,window,kind,domains=None,*,variables=None,units=None,allow_advance=True,dft_input=False,data_kinds=None,cross_domain_kinds=(),accepts_record=None):
         super().__init__(window);self.project=window.project;self.kind=kind;self.domains=domains;self.selected_id=None;self._narrow=None
         self.constraints=dict(domains=domains,variables=variables,units=units,allow_advance=allow_advance,dft_input=dft_input,data_kinds=data_kinds,cross_domain_kinds=cross_domain_kinds)
         self.setWindowTitle('Reutilizar un resultado');self.setMinimumSize(540,400)
         available=window.screen().availableGeometry();self.resize(min(960,available.width()-32),min(660,available.height()-48))
-        root=QVBoxLayout(self);heading=QLabel({'signal':'Elegí una señal','system_source':'Cargar un sistema o una expresión H','temporal_expression':'Elegí una definición de señal','expression':'Elegí una expresión'}.get(kind,'Elegí un resultado para copiar'));heading.setObjectName('cardTitle');root.addWidget(heading)
+        title = {'signal':'Elegí una señal','system_source':'Cargar un sistema o una expresión H',
+                 'temporal_expression':'Elegí una definición de señal','expression':'Elegí una expresión'}.get(
+                     kind, 'Elegí un resultado del proyecto' if accepts_record is not None else 'Elegí un resultado para copiar')
+        root=QVBoxLayout(self);heading=QLabel(title);heading.setObjectName('cardTitle');root.addWidget(heading)
         scope=QLabel(self.scope_text(variables,units));scope.setWordWrap(True);scope.setObjectName('muted');root.addWidget(scope)
         self.search=QLineEdit();self.search.setPlaceholderText('Buscar por nombre u operación…');self.search.setAccessibleName('Buscar resultados');self.search.setClearButtonEnabled(True);root.addWidget(self.search)
         split=QSplitter(Qt.Orientation.Horizontal);self.split=split;split.setChildrenCollapsible(False);root.addWidget(split,1);self.items=QListWidget();self.items.setMinimumSize(160,90);split.addWidget(self.items)
@@ -26,12 +29,18 @@ class ProjectPicker(QDialog):
         self.use=QPushButton('Cargar selección');self.use.setObjectName('primary');self.use.setDefault(True);self.use.clicked.connect(self.accept_selection)
         for widget in (self.use,cancel,self.import_button,self.note):footer.flow.addWidget(widget)
         root.addWidget(footer)
+        self.import_button.setVisible(accepts_record is None)
         catalog_kind=None if kind in ('system_source','temporal_expression','cas_source') else kind
         headers=self.project.headers(catalog_kind,include_archived=False)
         self.records=[];self.descriptions={};self.visible=[]
         for record in reversed(headers):
-            info=source_info(self.project,record['id'],kind)
-            if compatible(info,**self.constraints):self.records.append(record);self.descriptions[record['id']]=info
+            if accepts_record is None:
+                info=source_info(self.project,record['id'],kind)
+                accepted=compatible(info,**self.constraints)
+            else:
+                info=self.project.describe(record['id'])
+                accepted=accepts_record(info)
+            if accepted:self.records.append(record);self.descriptions[record['id']]=info
         self.search.textChanged.connect(self.filter);self.items.currentRowChanged.connect(self.preview);self.items.itemDoubleClicked.connect(lambda _:self.accept_selection());self.filter('')
     def import_file(self):
         from PySide6.QtWidgets import QMessageBox

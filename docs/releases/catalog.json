@@ -1,6 +1,38 @@
 {
   "releases": [
     {
+      "tag": "v2.8.8",
+      "title": "Flujos, escritorio y Biblioteca",
+      "channel": "preview",
+      "summary": "Cargá resultados directamente en los bloques, encadená operaciones sobre señales y consultá guías específicas para cada herramienta.",
+      "changes": [
+        "43 operaciones con puertos tipados y selección de resultados del proyecto.",
+        "Siete operaciones de secuencias y ventanas con ejemplos reproducibles.",
+        "Formularios compactos y 199 guías científicas por operación.",
+        "Raíces reales, complejas y numéricas desde la hoja CAS.",
+        "Fórmula e informe con gráfico directo en correlación y convolución algebraicas."
+      ],
+      "limits": [
+        "Calificación física de instrumentos y SDR independiente."
+      ],
+      "notes": "docs/releases/v2.8.8.md"
+    },
+    {
+      "tag": "v2.8.7",
+      "title": "Flujos en vivo y SDR",
+      "channel": "preview",
+      "summary": "Procesá muestras en vivo desde un SDR o usá señales y grabaciones al ritmo de su reloj.",
+      "changes": [
+        "Filtros y modelos del proyecto reutilizables en Flujos.",
+        "Recuperación de la recepción y selección de canal TX en equipos compatibles.",
+        "Gráficos densos con detalle al acercar y lecturas sobre los datos originales."
+      ],
+      "limits": [
+        "Validación física de PlutoSky y Tezuka pendiente."
+      ],
+      "notes": "docs/releases/v2.8.7.md"
+    },
+    {
       "tag": "v2.7.4",
       "title": "Cursores y AutoAim",
       "channel": "preview",

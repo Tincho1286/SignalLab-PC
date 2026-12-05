@@ -25,6 +25,14 @@
           "Deshacer y Rehacer recorren los cambios de muestras, nombre y eje. Después de Aplicar edición, deshacer crea una nueva edición pendiente: el resultado aplicado se conserva. Pegar muestras abre una vista previa y modifica un bloque como una sola acción; exige conservar el paso y quedar dentro del registro. Extraer tramo crea una salida independiente con los valores editados y los límites incluidos, sin aplicar el resto del registro. Conserva los índices y el reloj físico."
         ],
         [
+          "Operaciones con reloj",
+          "Con una secuencia que tenga Fs, abrí Operar registro en la pestaña Muestras. Concatenar en continuidad exige que el segundo registro empiece en el índice y tiempo siguientes. Anexar y Repetir generan un nuevo eje con la misma Fs. Ajustar amplitud y fase multiplica por A·exp(jφ), con φ en radianes. Para una envolvente, cargá una ganancia adimensional por cada índice de la entrada."
+        ],
+        [
+          "Retardo fraccionario y normalización",
+          "Con Fs = 1000 Hz, un retardo de 2,5 muestras corresponde a 2,5 ms. La parte entera se aplica al eje y la fracción usa una sinc con ventana Kaiser de 2H+1 coeficientes. La aproximación pierde precisión cerca de Nyquist y en los extremos extendidos con ceros. Normalizar permite fijar el pico, la energía discreta o la potencia media de la salida adimensional."
+        ],
+        [
           "Qué tener en cuenta",
           "Si seguís editando, esos cambios quedan pendientes hasta volver a aplicar. Los impulsos Dirac tienen posición y peso propios: no se editan como muestras de altura finita."
         ],
@@ -111,6 +119,10 @@
         [
           "Media y alterna",
           "La media es la componente constante de esta ventana; al restarla se obtiene la alterna. Ambas quedan como señales reutilizables y el informe muestra sus potencias. La separación corresponde a los datos seleccionados, no a toda una señal infinita."
+        ],
+        [
+          "Picos, cresta y potencia calibrada",
+          "Para una secuencia, el informe agrega los picos interiores y la tendencia por muestra. PAPR es la potencia de pico dividida por la potencia media. El factor de cresta es su raíz. Cuando el registro guarda Fs aparece la duración N/Fs. Los dBFS requieren una amplitud de escala completa y los W o dBm requieren calibración de potencia."
         ],
         [
           "Cruces y contactos",

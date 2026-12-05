@@ -1,5 +1,15 @@
 # Registro de riesgos
 
+## Riesgos activos de Fase 10
+
+| Riesgo | Mitigación y alcance | Próxima comprobación |
+| --- | --- | --- |
+| Controladores, hardware y firmware externos | El motor analítico no requiere controladores; se selecciona un intérprete externo y el protocolo acota mensajes, tiempos, estados y operaciones. Las pruebas con dobles no equivalen a la compatibilidad física. | [Matriz de dispositivos y protocolo PlutoSDR](phase_10/DEVICE_QUALIFICATION.md), validación física del propietario. |
+| Emisión RF y salidas físicas de instrumentos | RX predeterminado, permiso individual para una ráfaga acotada, fin de ráfaga y limpieza explícitos. SCPI admite un perfil de solo lectura. No se ejecuta TX al abrir o repetir un proyecto. | Revisar detención y límites únicamente en un banco físico autorizado; [seguridad operacional](phase_10/SECURITY_AND_ROBUSTNESS.md). |
+| Saturación de transporte, procesador, almacenamiento o dibujo | Colas, directorios temporales, límites de muestras y de celdas, plazos, pérdidas explícitas y estimación de memoria. Diferenciar ritmo solicitado, procesado, representado y guardado. | Repetir perfiles virtuales por plataforma y registrar tasas efectivas; [rendimiento](phase_10/PERFORMANCE.md). |
+| Formatos y precisión de mediciones | SigMF preserva metadata, códigos e integridad; sin calibración no se informa potencia RF absoluta. Wavelets, reloj y comparación tienen criterios explícitos de referencia. | Verificar interoperabilidad y oráculos en la matriz acumulativa; [almacenamiento](phase_10/SIGMF_STORAGE.md) · [contratos](phase_10/EXPERIMENTAL_CONTRACTS.md). |
+| Distribución y dependencias | Incorporar las extensiones de PyWavelets con ruedas oficiales, huellas y SBOM. SoapySDR y VISA no viajan en los paquetes. | Verificar inventarios, ejecución congelada y actualización Preview; conservar riesgos E-04 y MAT históricos sin redefinirlos. |
+
 ## Riesgos residuales de 2.6.0 Preview
 
 | Riesgo | Tratamiento y alcance | Evidencia |

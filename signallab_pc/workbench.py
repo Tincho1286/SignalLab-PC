@@ -2,7 +2,7 @@
 from pathlib import Path
 import json
 import unicodedata
-from PySide6.QtCore import Qt,QThreadPool,QSize,QTimer
+from PySide6.QtCore import QCoreApplication,Qt,QThreadPool,QSize,QTimer
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (QApplication,QHeaderView,QComboBox,QMainWindow,QWidget,QHBoxLayout,QVBoxLayout,QLabel,QLineEdit,
     QPushButton,QStackedWidget,QSplitter,QTabBar,QToolButton,QScrollArea,QFrame,QDockWidget,QTreeWidget,QTreeWidgetItem,QStyle,QButtonGroup,QSizePolicy)
@@ -89,12 +89,13 @@ class WorkbenchWindow(ToolboxWindow):
         self.stack=QStackedWidget();body.addWidget(self.stack,1);self.setCentralWidget(root)
         self.build_explorer();self.build_workspace()
         from .studio_shell import install_toolbar
+        self.settings=desktop_settings()
         self.build_menus();install_toolbar(self)
         from .desktop_keys import DesktopKeys
         self.desktop_keys=DesktopKeys(self)
         self.cancel_button=QPushButton('Cancelar cálculo');self.cancel_button.clicked.connect(self._cancel_operations);self.cancel_button.hide();self.statusBar().addPermanentWidget(self.cancel_button)
         self._primary_timer=QTimer(self);self._primary_timer.setInterval(300);self._primary_timer.timeout.connect(self._refresh_primary_action);self._primary_timer.start()
-        self.settings=desktop_settings();geometry=self.settings.value('geometry');state=self.settings.value('studio/panels')
+        geometry=self.settings.value('geometry');state=self.settings.value('studio/panels')
         self.recent_tools = self._load_tool_keys('studio/recent-tools')[:4]
         self.favorite_tools = self._load_tool_keys('studio/favorite-tools')
         if geometry:self.restoreGeometry(geometry)
@@ -227,6 +228,8 @@ class WorkbenchWindow(ToolboxWindow):
         view=self.menuBar().addMenu('Vista');view.addAction(self.explorer_dock.toggleViewAction());view.addAction(self.workspace_dock.toggleViewAction());view.addSeparator();view.addAction('Concentrarse en el documento',self.focus_document,'F11');view.addAction('Restablecer distribución',self.reset_layout)
         from .appearance import install_menu
         install_menu(self,view.addMenu('Tema'))
+        from .desktop_settings import install_scale_menu
+        install_scale_menu(self,view.addMenu('Escala de la interfaz'))
         help_menu=self.menuBar().addMenu('Ayuda');help_menu.addAction('Ayuda de la herramienta',self.open_help,'F1');help_menu.addAction('Biblioteca',lambda:self.show_menu('Biblioteca'));help_menu.addAction('Funciones de las fórmulas…',self.show_function_help)
         help_menu.addAction('Interfaz de trabajo',self.show_interface_help);help_menu.addAction('Atajos de teclado…',lambda:self.desktop_keys.show_help())
         help_menu.addSeparator();help_menu.addAction('Buscar actualizaciones…',lambda:self.updates.show());help_menu.addAction('Acerca de SignalLab…',self.about)
@@ -519,6 +522,8 @@ class WorkbenchWindow(ToolboxWindow):
         self.active_route=doc_route;self.category=AREA_BY_ID[entry['area']][1];self.activate_view(doc_route,entry['title'],view);self.back.hide();self.help.show()
         if configure_page:
             self._configure_readable_layouts(page, view)
+            from .operation_guides import bind_operation_help
+            bind_operation_help(route[1:3], page)
             page._desktop_configured=True
         self.operation_changed(route)
         self._remember_tool(key, entry)
@@ -586,10 +591,15 @@ class WorkbenchWindow(ToolboxWindow):
     def show_interface_help(self):
         from .desktop_help import ARTICLE_ID
         self.show_menu('Biblioteca', browse=False);self.pages['menu','Biblioteca'].select_article(ARTICLE_ID)
-    def show_workflow_help(self):
+    def show_workflow_help(self, block=None, *, from_builder=False):
         from .workflow_examples import HELP_ARTICLE
+        from .workflow_help import article_id, guides
         self.show_menu('Biblioteca', browse=False)
-        self.pages['menu','Biblioteca'].select_article(HELP_ARTICLE)
+        library = self.pages['menu','Biblioteca']
+        library.select_article(article_id(block) if block in guides() else HELP_ARTICLE)
+        if from_builder:
+            from .workflow_desktop import open_workflow_builder
+            library.set_return_workflow(lambda:open_workflow_builder(self))
     def open_help(self):
         if self.category == 'Proyecto':self.show_workflow_help()
         elif self.current_operation and self.category not in ('Inicio','Biblioteca'):self.show_tool_help(self.current_operation)
@@ -597,8 +607,8 @@ class WorkbenchWindow(ToolboxWindow):
     def show_tool_help(self,item):
         from .guide_context import configured_guide, field_in_focus
         page=self.pages.get(tuple(item))
-        context=configured_guide(item,getattr(page,'panel',None))
-        field=field_in_focus(page,QApplication.focusWidget())
+        context=configured_guide(item,page)
+        field=field_in_focus(page,QApplication.focusWidget(),context.operation if context is not None else None)
         self.show_menu('Biblioteca', browse=False)
         self.pages['menu','Biblioteca'].select_tool(item,context=context,focused_field=field)
     def choose_tool(self,node,column=0):
@@ -801,7 +811,8 @@ class WorkbenchWindow(ToolboxWindow):
             field=panel.inputs.field(index);field.set_source(self.project.get(key) if key else value,key)
             return field
         if item[1]=='fir_window':
-            self.open_tool(item);field=self.pages[tuple(item)].panel.h;field.set_source(self.project.get(key) if key else value,key);return field
+            self.open_tool(item)
+            return self.pages[tuple(item)].panel.receive_definition(self.project.get(key) if key else value,key)
         if item[1]=='signal_product' or item[1:3]==('basic','sum'):
             self.open_tool(item);self.pages[tuple(item)].panel.domain.setCurrentIndex(0 if value.domain=='discrete' else 1)
         if item[1]=='signal_editor':
@@ -831,19 +842,32 @@ class WorkbenchWindow(ToolboxWindow):
 
     def closeEvent(self,event):
         builder = getattr(self, '_workflow_builder', None)
-        if builder is not None and not builder.confirm_replace():
+        updates = getattr(self, 'updates', None)
+        installing = updates is not None and updates.install_pending
+        if installing and self._workers:
+            updates._close_when_idle()
+            event.ignore();return
+        if not installing and builder is not None and not builder.confirm_replace():
             event.ignore();return
         if not self.sessions.prepare_close():
             event.ignore();return
-        if hasattr(self,'updates') and not self.updates.prepare_close():
+        if updates is not None and not updates.prepare_close():
             event.ignore();return
-        super().closeEvent(event)
+        if installing:
+            event.setAccepted(updates.launch_install())
+        else:
+            super().closeEvent(event)
         if event.isAccepted():
             if builder is not None:
                 builder.discard()
-            self.sessions.finish()
+            self.sessions.finish(warn_on_error=not installing)
             self.settings.setValue('geometry',self.saveGeometry())
             self.settings.setValue('studio/panels',self.saveState())
+            if installing:
+                self.settings.sync()
+                # An auxiliary window must not keep the process alive while
+                # the verified installer waits for this PID to exit.
+                QTimer.singleShot(0,QApplication.instance(),QCoreApplication.exit)
     def _configure_readable_layouts(self, page=None, view=None):
         """Prepare one document when its workspace is created."""
         from PySide6.QtWidgets import QAbstractSpinBox,QFormLayout,QScrollArea,QSizePolicy,QTabWidget

@@ -95,7 +95,10 @@ class ToolWorkspace(QWidget):
         margins = self.inputs.layout().contentsMargins()
         chrome = margins.left() + margins.right() + 18
         available = self.split.width() - self.split.handleWidth()
-        width = min(available // 2, max(380, body.minimumSizeHint().width() + chrome))
+        # Wider forms may need more than half the workspace. Reserve enough
+        # space for the result actions and let the input pane take the balance.
+        result_space = max(380, int(available * .4))
+        width = min(available - result_space, max(380, body.minimumSizeHint().width() + chrome))
         if width > 0 and (width, available) != self._width_basis:
             self._width_basis = width, available
             self.split.setSizes([width, available - width])
@@ -126,6 +129,8 @@ class ToolWorkspace(QWidget):
             sizes=self.split.sizes()
             if all(size>0 for size in sizes):self.wide_sizes=sizes
         self.compact=compact
+        margin = 8 if compact else 16
+        self.layout().setContentsMargins(margin,0,margin,12)
         self.edit_inputs.setVisible(self.has_result and not compact)
         self._width_basis=None
         for surface in (self.inputs,self.results):
@@ -255,6 +260,13 @@ def install(page):
 
 def configure_surfaces(page,panel,workspace):
     page.workspace=workspace;panel.setMinimumWidth(0)
+    for description in workspace.inputs.findChildren(QLabel, 'taskDescription'):
+        description.setProperty('compactTool',True)
+        form=description.parentWidget().layout()
+        if isinstance(form,QFormLayout):
+            form.setRowVisible(description,False)
+        else:
+            description.hide()
     from .tool_flow import install as install_input_sections
     install_input_sections(page)
     context=getattr(page,'context',None)

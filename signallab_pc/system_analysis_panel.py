@@ -1,7 +1,6 @@
 from .validation import show_input_error
 from .numeric_input import real_field,integer_field
 from .report_view import ReportView,report_panel
-from .tool_guide import ToolGuide
 from .coefficient_editor import CoefficientEditor,TransferPreview
 from .field_section import FieldSection
 from .form_options import automatic_entry
@@ -22,7 +21,6 @@ class SystemAnalysisPanel(QWidget):
     def __init__(self,window):
         super().__init__();self.window=window;self.input_id=None
         root=QHBoxLayout(self);controls=QWidget();form=QFormLayout(controls);form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapAllRows)
-        form.addRow(ToolGuide('Definí el sistema con coeficientes, una fórmula o un diagrama. Calculá H y consultá su respuesta, polos y ceros.',('Definición','Sistema H','Módulo / fase')))
         self.domain=QComboBox();self.domain.addItems(['Continuo · H(s)','Discreto · H(z)'])
         form.addRow('Sistema',self.domain)
         self.definition_mode=QComboBox();self.definition_mode.addItems(['Coeficientes','Fórmula H(s) / H(z)','Respuesta H(w)','Diagrama de realización'])
@@ -51,7 +49,7 @@ class SystemAnalysisPanel(QWidget):
         self.count=automatic_entry('la rejilla se calcula con 1001 frecuencias.')
         self.w0.setAccessibleName('Frecuencia inicial');self.w1.setAccessibleName('Frecuencia final');self.count.setAccessibleName('Cantidad de frecuencias')
         
-        frequency_range=FieldSection('Intervalo y resolución de frecuencia')
+        frequency_range=FieldSection('Rejilla de frecuencia')
         for label,field in [('Desde',self.w0),('Hasta',self.w1),('Puntos',self.count)]:
             frequency_range.form.addRow(label,field)
         form.addRow(frequency_range)
@@ -60,9 +58,9 @@ class SystemAnalysisPanel(QWidget):
         frequency_range.form.addRow('Eje de frecuencia',self.frequency_scale)
         self.log_note=QLabel('El eje logarítmico requiere frecuencias positivas.');self.log_note.setObjectName('muted');self.log_note.setWordWrap(True);frequency_range.form.addRow(self.log_note);self.log_note.hide()
         self.frequency_scale.currentIndexChanged.connect(lambda index:self.log_note.setVisible(index==1))
-        self.margins=QCheckBox('Calcular cruces y márgenes de lazo abierto');form.addRow(self.margins)
+        self.margins=QCheckBox('Cruces y márgenes de lazo');self.margins.setToolTip('Obtener cruces de ganancia y fase, y los márgenes correspondientes del lazo abierto.');form.addRow(self.margins)
         self.transfer_formula.textEdited.connect(lambda *_:self.set_definition_capabilities(self.definition_mode.currentIndex()!=2))
-        self.margin_note=QLabel('H se interpreta como L, con realimentación negativa unitaria. Se buscan cruces dentro del intervalo, no un certificado global de estabilidad.');self.margin_note.setWordWrap(True);self.margin_note.setObjectName('muted');form.addRow(self.margin_note);self.margin_note.hide()
+        self.margin_note=QLabel('Se toma H como ganancia de lazo con realimentación negativa unitaria. Los márgenes se calculan dentro del intervalo elegido.');self.margin_note.setWordWrap(True);self.margin_note.setObjectName('muted');form.addRow(self.margin_note);self.margin_note.hide()
         self.margins.toggled.connect(self.margin_note.setVisible)
 
         self.roc_choice=QComboBox();self.roc_choice.addItems(['Secuencia derecha · exterior a polos','Secuencia izquierda · interior a polos','Anillo que contiene un radio','ROC no especificada']);form.addRow('Región de convergencia (ROC)',self.roc_choice)

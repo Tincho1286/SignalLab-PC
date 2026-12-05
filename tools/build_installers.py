@@ -39,7 +39,7 @@ def extract_linux(archive, destination):
     return destination
 
 
-def windows(binary, compiler, output, folder):
+def windows(binary, compiler, output, folder, *, sdr=None, prepared_sdr=None):
     if sys.platform != 'win32':
         raise ValueError('Build the Windows installer on Windows.')
     record = json.loads((ROOT / 'outputs/portable-build-windows.json').read_text(encoding='utf-8'))
@@ -48,19 +48,23 @@ def windows(binary, compiler, output, folder):
     for name in ('LICENSE', 'NOTICE.md', 'THIRD_PARTY_NOTICES.md'):
         shutil.copyfile(ROOT / name, folder / name)
     shutil.copytree(ROOT / 'LICENSES', folder / 'LICENSES')
+    if sdr is not None:
+        sdr.update(stage_sdr(folder,prepared_sdr))
     (folder / MARKER).write_text(json.dumps(receipt(__version__, 'windows-x86_64', 'windows-user-v1')), encoding='utf-8')
     subprocess.run([str(compiler), '/DAppVersion=' + __version__, '/DPayloadDir=' + str(folder),
                     '/DOutputDir=' + str(output), str(ROOT / 'packaging/windows-installer.iss')], check=True)
     return output / f'SignalLab-PC-{__version__}-setup.exe'
 
 
-def linux(archive, output, folder):
+def linux(archive, output, folder, *, sdr=None, prepared_sdr=None):
     if sys.platform != 'linux':
         raise ValueError('Build the Linux installer on Linux.')
     extract_linux(archive, folder)
     record = json.loads((folder / 'build-provenance.json').read_text(encoding='utf-8'))
     verify_receipt(record, folder / 'SignalLab-PC', 'linux-x86_64')
     shutil.copyfile(ROOT / 'signallab_pc/assets/signallab.svg', folder / 'signallab.svg')
+    if sdr is not None:
+        sdr.update(stage_sdr(folder,prepared_sdr))
     destination = output / f'SignalLab-PC-{__version__}-linux-x86_64.run'
     temporary = output / (destination.name + '.partial')
     try:
@@ -77,6 +81,22 @@ def linux(archive, output, folder):
     return destination
 
 
+def stage_sdr(folder, prepared):
+    from stage_sdr_runtime import package_probe, stage_runtime
+    destination = folder/'sdr-runtime'
+    if prepared is None:
+        return stage_runtime(destination,work=folder.parent)
+    platform = 'win' if sys.platform == 'win32' else 'linux'
+    lock = json.loads((ROOT/'packaging'/f'sdr-packages-{platform}.json').read_text(encoding='utf-8'))
+    record = json.loads((prepared/'runtime-provenance.json').read_text(encoding='utf-8'))
+    if record['packages'] != lock:
+        raise ValueError('El entorno SDR preparado no corresponde al inventario del candidato.')
+    shutil.copytree(prepared,destination)
+    if package_probe(destination) != record['probe']:
+        raise ValueError('El entorno SDR cambió al trasladarlo al paquete del instalador.')
+    return record
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('platform', choices=['windows', 'linux'])
@@ -84,22 +104,28 @@ def main():
     parser.add_argument('--archive', type=Path)
     parser.add_argument('--iscc', type=Path)
     parser.add_argument('--output', type=Path, default=ROOT / 'outputs')
+    parser.add_argument('--prepared-sdr', type=Path)
     args = parser.parse_args(); version_tuple(__version__)
     args.output.mkdir(parents=True, exist_ok=True)
     work = ROOT / 'work'; work.mkdir(exist_ok=True)
+    sdr = {} if version_tuple(__version__) >= (2, 8, 1) else None
     with tempfile.TemporaryDirectory(prefix='installer-', dir=work) as temporary:
         folder = Path(temporary)
         if args.platform == 'windows':
             compiler = args.iscc or Path(os.environ.get('ProgramFiles(x86)', r'C:\Program Files (x86)')) / 'Inno Setup 6/ISCC.exe'
             if not compiler.is_file():
                 raise SystemExit('Falta Inno Setup 6. Indicá --iscc o usá el flujo oficial de GitHub.')
-            result = windows(args.binary or ROOT / f'outputs/SignalLab-PC-{__version__}.exe', compiler, args.output, folder)
+            result = windows(args.binary or ROOT / f'outputs/SignalLab-PC-{__version__}.exe', compiler, args.output, folder,
+                             sdr=sdr,prepared_sdr=args.prepared_sdr)
         else:
-            result = linux(args.archive or ROOT / f'outputs/SignalLab-PC-{__version__}-linux-x86_64.tar.gz', args.output, folder)
+            result = linux(args.archive or ROOT / f'outputs/SignalLab-PC-{__version__}-linux-x86_64.tar.gz', args.output, folder,
+                           sdr=sdr,prepared_sdr=args.prepared_sdr)
     proof = dict(version=__version__, filename=result.name, sha256=file_hash(result),
                  size=result.stat().st_size, platform=args.platform, source_fingerprint=source_fingerprint(),
                  source_commit=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
                  windows_authenticode_signed=False if args.platform == 'windows' else None)
+    if sdr is not None:
+        proof['sdr_runtime']=sdr
     (args.output / ('installer-' + args.platform + '.json')).write_text(json.dumps(proof, indent=2) + '\n', encoding='utf-8')
     print('Generated:', result)
 

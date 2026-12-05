@@ -371,6 +371,19 @@ def _fold_density(result):
     if not np.isfinite(bins).all():
         raise FloatingPointError('La PSD unilateral excede el rango finito.')
     result.metadata['sidedness']='one-sided, power folded'
+    if model := result.metadata.get('calculated_formula'):
+        from .finite_formula import MAX_ALGEBRA_SOURCE, literal
+        nyquist = literal(result.metadata['sample_rate_hz']/2)
+        edge = f'Or(Eq(f,0),Eq(f,{nyquist}))' if size%2==0 else 'Eq(f,0)'
+        inside = f'0<f<{nyquist}' if size%2==0 else f'0<f<={nyquist}'
+        def fold(expression):
+            return f'Piecewise(({expression},{edge}),(2*({expression}),{inside}))'
+        source = fold(model['source']) if model['source'] else None
+        result.metadata['calculated_formula'] = dict(
+            model,source=source if source and len(source)<=MAX_ALGEBRA_SOURCE else None,
+            display=fold('P_b(f)'),scope=model['scope']+' P_b es el estimador bilateral.',
+            definition='P_b(f) = '+model['display'],
+            compact_note='Los bins interiores se duplican. Se conserva DC y, si existe, el bin de Nyquist.')
     return Signal(bins,0.,result.step,result.units,result.name,'frequency',metadata=result.metadata)
 
 

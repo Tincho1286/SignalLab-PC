@@ -22,12 +22,13 @@ class FrequencyFilterPanel(QWidget):
         self.h.samples.clear();form.addRow(self.h)
         self.xd=LocalInput('Entrada x[n]','discrete');self.xc=LocalInput('Entrada x(t)','continuous')
         for source in (self.xd,self.xc):source.bind_project(window);form.addRow(source)
-        self.impulse_settings=FieldSection('Ventana de la respuesta al impulso')
+        self.impulse_settings=FieldSection('Intervalo del impulso')
+        self.impulse_settings.toggle.setToolTip('Define el tramo temporal en el que se calcula la respuesta al impulso.')
         impulse_form=self.impulse_settings.form
         self.start=QLineEdit();self.count=QLineEdit();self.step=QLineEdit()
         impulse_form.addRow('Primer punto',self.start);impulse_form.addRow('Cantidad de puntos',self.count);impulse_form.addRow('Paso temporal (s)',self.step)
         form.addRow(self.impulse_settings)
-        self.periodic=QCheckBox('Permitir plegado periódico si la rejilla es corta')
+        self.periodic=QCheckBox('Permitir plegado periódico')
         self.periodic.setToolTip('Las muestras separadas por el período de la rejilla se suman en el mismo índice de la salida.')
         form.addRow(self.periodic)
         self._ranges = {0:('-32','65','1','-pi','2049','pi/1024'),1:('-2','401','0.01','-10','2049','20/2048')}
@@ -38,6 +39,11 @@ class FrequencyFilterPanel(QWidget):
         self.selector.setAccessibleName('Datos para el gráfico, la tabla y la reutilización')
         self.selector.setToolTip('Elegí la respuesta que querés ver en el gráfico y la tabla, o reutilizar como muestras.')
         self.tabs=QTabWidget();self.view=ResultView();self.report=ReportView()
+        self.fir_button=QPushButton('Diseñar FIR por ventana…')
+        self.fir_button.setToolTip('Usá H(ω) para diseñar un filtro causal que se pueda aplicar a muestras en vivo.')
+        self.fir_button.clicked.connect(self.send_to_fir)
+        self.fir_button.hide()
+        self.view.actions.layout().addWidget(self.fir_button)
         right.addWidget(self.view.actions)
         right.addWidget(self.selector)
         self.tabs.addTab(self.view,'Valores');self.tabs.addTab(report_panel(self.report),'Informe')
@@ -170,8 +176,14 @@ class FrequencyFilterPanel(QWidget):
         self.cas_impulse.setEnabled(self.impulse_key is not None)
         self.cas_samples.setEnabled(0<=index<len(self.result_keys))
         self.cas_button.setEnabled(bool(self.result_keys));self.cas_button.setVisible(bool(self.result_keys))
+        self.fir_button.setVisible(bool(self.results) and self.results[0].units=='rad/muestra')
         if index==0:
             self.reuse_button.setText('Usar filtro en…')
+
+    def send_to_fir(self):
+        if self.results and self.results[0].units=='rad/muestra':
+            from .workspaces import ROUTES
+            self.window.send_signal(self.results[0], self.result_keys[0], ROUTES['fir_window',0])
 
     def send_to_cas(self,key):
         if key is not None:

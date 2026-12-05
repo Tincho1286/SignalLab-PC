@@ -42,6 +42,12 @@
           "https://ocw.mit.edu/courses/6-450-principles-of-digital-communication-i-fall-2009/pages/lecture-notes/"
         ]
       ],
+      "field_labels": {
+        "eb_n0": "Eb/N₀ (dB)",
+        "manual_bits": "Bits manuales",
+        "symbol_rate": "Tasa de símbolos Rs (símbolos/s)",
+        "sync": "Sincronización"
+      },
       "fields": {
         "manual_bits": "Ingresá bits manuales para fijar el mensaje. Si queda vacío se generan con la cantidad y semilla indicadas.",
         "symbol_rate": "Rs es la tasa de símbolos en símbolos/s. El reloj de la onda I/Q es Fs = L·Rs.",
@@ -90,6 +96,12 @@
           "https://ocw.mit.edu/courses/6-450-principles-of-digital-communication-i-fall-2009/pages/lecture-notes/"
         ]
       ],
+      "field_labels": {
+        "axis": "Parámetro que varía",
+        "axis_values": "Valores separados por coma",
+        "directory": "Carpeta del barrido",
+        "repetitions": "Réplicas por punto"
+      },
       "fields": {
         "axis": "Elegí el parámetro de diseño que varía. Los valores usan la unidad física de ese parámetro.",
         "axis_values": "Ingresá valores separados por coma. Usá punto para decimales.",
@@ -138,6 +150,12 @@
           "https://ocw.mit.edu/courses/6-450-principles-of-digital-communication-i-fall-2009/pages/lecture-notes/"
         ]
       ],
+      "field_labels": {
+        "labeling": "Mapeo de bits",
+        "normalization": "Normalización de la constelación",
+        "order": "Orden de modulación M",
+        "rotation": "Rotación (rad)"
+      },
       "fields": {
         "order": "M es la cantidad de puntos. Usá una potencia de dos para PSK o de cuatro para QAM cuadrada.",
         "labeling": "Gray hace que puntos vecinos difieran en un bit. Binario natural usa etiquetas consecutivas.",
@@ -186,6 +204,13 @@
           "https://ocw.mit.edu/courses/6-450-principles-of-digital-communication-i-fall-2009/pages/lecture-notes/"
         ]
       ],
+      "field_labels": {
+        "filter_kind": "Operación",
+        "pulse": "Pulso",
+        "rolloff": "Roll-off β",
+        "span": "Duración del pulso (símbolos)",
+        "sps": "Muestras por símbolo L"
+      },
       "fields": {
         "pulse": "Rectangular para una referencia simple, RC para una respuesta de Nyquist o RRC para repartir el conformado entre TX y RX.",
         "sps": "L es la cantidad entera de muestras por símbolo.",
@@ -235,6 +260,13 @@
           "https://web.stanford.edu/~dntse/Chapters_PDF/Fundamentals_Wireless_Communication_AppendixA.pdf"
         ]
       ],
+      "field_labels": {
+        "bits_per_symbol": "Bits por símbolo",
+        "domain": "Ruido",
+        "reference": "Referencia",
+        "signal_power": "Potencia de referencia",
+        "symbol_energy": "Energía discreta Es"
+      },
       "fields": {
         "reference": "SNR por muestra usa potencia media. Es/N₀ usa energía de símbolo. Eb/N₀ requiere también bits por símbolo.",
         "symbol_energy": "Es positiva y referida al reloj de la señal procesada.",
@@ -284,6 +316,11 @@
           "https://web.stanford.edu/~dntse/Chapters_PDF/Fundamentals_Wireless_Communication_chapter2.pdf"
         ]
       ],
+      "field_labels": {
+        "normalize_power": "Normalizar la energía de h[n] a 1",
+        "paths": "Trayectorias · una por línea",
+        "sps": "Muestras por símbolo para medir ISI"
+      },
       "fields": {
         "paths": "Una línea por camino: retardo en muestras = ganancia. Admite una ganancia como 0.25+0.1i.",
         "normalize_power": "Lleva Σ|hₘ|² a 1 para comparar la forma; modifica el nivel absoluto.",
@@ -333,6 +370,11 @@
           "https://web.stanford.edu/~dntse/Chapters_PDF/Fundamentals_Wireless_Communication_chapter2.pdf"
         ]
       ],
+      "field_labels": {
+        "diagnostic_path": "Trayectoria para los diagnósticos",
+        "k_scale": "Escala de K",
+        "paths": "Trayectorias · una por línea"
+      },
       "fields": {
         "paths": "Escribí retardo en muestras = potencia media, K, fase de la línea directa en radianes. Sin K ni fase se usa Rayleigh.",
         "k_scale": "Elegí K lineal o en dB. K es la relación de potencias directa/difusa.",
@@ -382,6 +424,12 @@
           "https://web.stanford.edu/~dntse/Chapters_PDF/Fundamentals_Wireless_Communication_chapter2.pdf"
         ]
       ],
+      "field_labels": {
+        "diagnostic_path": "Trayectoria para los diagnósticos",
+        "k_scale": "Escala de K",
+        "max_doppler_hz": "Doppler máximo (Hz)",
+        "paths": "Trayectorias · una por línea"
+      },
       "fields": {
         "paths": "Escribí retardo en muestras = potencia media, K, fase de la línea directa en radianes. Sin K ni fase se usa Rayleigh.",
         "k_scale": "Elegí K lineal o en dB. K es la relación de potencias directa/difusa.",
@@ -430,6 +478,10 @@
           "https://web.stanford.edu/~dntse/Chapters_PDF/Fundamentals_Wireless_Communication_chapter2.pdf"
         ]
       ],
+      "field_labels": {
+        "frequency_hz": "Desplazamiento de frecuencia (Hz)",
+        "phase_rad": "Fase en la primera muestra (rad)"
+      },
       "fields": {
         "frequency_hz": "Una frecuencia positiva traslada el contenido hacia frecuencias mayores. Indicá Hz.",
         "phase_rad": "Fase aplicada en la primera muestra, en radianes."
@@ -478,6 +530,10 @@
           "https://ocw.mit.edu/courses/6-450-principles-of-digital-communication-i-fall-2009/pages/lecture-notes/"
         ]
       ],
+      "field_labels": {
+        "delay_samples": "Retardo (muestras de entrada)",
+        "sfo_ppm": "Desajuste del reloj (ppm)"
+      },
       "fields": {
         "delay_samples": "Un retardo positivo desplaza la onda hacia la derecha, en muestras de entrada.",
         "sfo_ppm": "Un valor positivo aumenta la tasa de muestreo de salida y alarga la onda en cantidad de muestras."
@@ -526,6 +582,10 @@
           "https://web.stanford.edu/~dntse/Chapters_PDF/Fundamentals_Wireless_Communication_chapter2.pdf"
         ]
       ],
+      "field_labels": {
+        "linewidth_hz": "Ancho de línea completo (Hz)",
+        "seed": "Semilla"
+      },
       "fields": {
         "linewidth_hz": "Ancho de línea completo en Hz. Cero produce fase idénticamente nula.",
         "seed": "Semilla de los incrementos aleatorios."
@@ -574,6 +634,12 @@
           "https://ocw.mit.edu/courses/6-450-principles-of-digital-communication-i-fall-2009/pages/lecture-notes/"
         ]
       ],
+      "field_labels": {
+        "dc_i": "DC en I",
+        "dc_q": "DC en Q",
+        "q_gain_db": "Ganancia de Q respecto de I (dB)",
+        "q_phase_rad": "Error angular de Q (rad)"
+      },
       "fields": {
         "q_gain_db": "Ganancia relativa de Q respecto de I en dB de amplitud.",
         "q_phase_rad": "Ángulo de error de Q en radianes.",
@@ -622,6 +688,12 @@
           "https://web.stanford.edu/~dntse/Chapters_PDF/Fundamentals_Wireless_Communication_chapter2.pdf"
         ]
       ],
+      "field_labels": {
+        "add_noise": "Agregar ruido AWGN",
+        "bandwidth_hz": "Ancho de banda total (Hz)",
+        "calibration": "Nivel de interferencia",
+        "interference_mode": "Modelo"
+      },
       "fields": {
         "interference_mode": "Tonos complejos, banda limitada o una señal externa con reloj compatible.",
         "calibration": "Conservá el nivel del modelo o fijá potencia, SIR o SINR.",
@@ -672,6 +744,9 @@
           "https://web.stanford.edu/~dntse/Chapters_PDF/Fundamentals_Wireless_Communication_chapter2.pdf"
         ]
       ],
+      "field_labels": {
+        "gain_db": "Ganancia adicional (dB)"
+      },
       "fields": {
         "gain_db": "Ganancia adicional en dB. Introducí un valor negativo para atenuar."
       }
@@ -719,6 +794,10 @@
           "https://web.stanford.edu/~dntse/Chapters_PDF/Fundamentals_Wireless_Communication_chapter2.pdf"
         ]
       ],
+      "field_labels": {
+        "carrier_hz": "Portadora (Hz)",
+        "distance_m": "Distancia (m)"
+      },
       "fields": {
         "distance_m": "Distancia física positiva en metros.",
         "carrier_hz": "Frecuencia de portadora en Hz. Vacío usa la portadora del registro si está disponible."
@@ -767,6 +846,11 @@
           "https://web.stanford.edu/~dntse/Chapters_PDF/Fundamentals_Wireless_Communication_chapter2.pdf"
         ]
       ],
+      "field_labels": {
+        "exponent": "Exponente de pérdidas",
+        "reference_distance_m": "Distancia de referencia (m)",
+        "reference_loss_db": "Pérdida de referencia (dB)"
+      },
       "fields": {
         "reference_distance_m": "Distancia de referencia positiva, en metros.",
         "reference_loss_db": "Pérdida conocida en dB a la distancia de referencia. Vacío calcula espacio libre en d₀.",
@@ -814,6 +898,9 @@
           "https://web.stanford.edu/~dntse/Chapters_PDF/Fundamentals_Wireless_Communication_chapter2.pdf"
         ]
       ],
+      "field_labels": {
+        "pipeline": "Etapas de canal"
+      },
       "fields": {
         "pipeline": "Agregá y ordená las etapas que quieras aplicar. Cada una conserva sus parámetros y la semilla cuando corresponda."
       }
@@ -861,6 +948,13 @@
           "https://web.stanford.edu/~dntse/Chapters_PDF/Fundamentals_Wireless_Communication_AppendixA.pdf"
         ]
       ],
+      "field_labels": {
+        "count": "Símbolos a recuperar",
+        "gain": "Ganancia que se divide del registro",
+        "offset": "Desplazamiento del primer símbolo (muestras)",
+        "phase": "Fase que se compensa (rad)",
+        "sps": "Muestras por símbolo L"
+      },
       "fields": {
         "offset": "Primera posición relativa al inicio del registro en muestras.",
         "phase": "Fase conocida que se compensa, en radianes.",
@@ -912,6 +1006,13 @@
           "https://web.stanford.edu/~dntse/Chapters_PDF/Fundamentals_Wireless_Communication_AppendixA.pdf"
         ]
       ],
+      "field_labels": {
+        "count": "Símbolos a recuperar",
+        "gain": "Ganancia que se divide del registro",
+        "offset": "Desplazamiento del primer símbolo (muestras)",
+        "phase": "Fase que se compensa (rad)",
+        "sps": "Muestras por símbolo L"
+      },
       "fields": {
         "offset": "Primera muestra inferida del gráfico o de una referencia conocida.",
         "phase": "Fase que se retira de cada símbolo antes de decidir.",
@@ -963,6 +1064,14 @@
           "https://web.stanford.edu/~dntse/Chapters_PDF/Fundamentals_Wireless_Communication_AppendixA.pdf"
         ]
       ],
+      "field_labels": {
+        "count": "Símbolos a recuperar",
+        "gain": "Ganancia que se divide del registro",
+        "pilot_input": "Piloto conocido",
+        "search_first": "Primer desplazamiento de búsqueda",
+        "search_last": "Último desplazamiento de búsqueda",
+        "sps": "Muestras por símbolo L"
+      },
       "fields": {
         "pilot_input": "Símbolos conocidos del piloto a la tasa de símbolos.",
         "search_first": "Primer desplazamiento candidato relativo al inicio, en muestras.",
@@ -1013,6 +1122,11 @@
           "https://web.stanford.edu/~dntse/Chapters_PDF/Fundamentals_Wireless_Communication_AppendixA.pdf"
         ]
       ],
+      "field_labels": {
+        "order": "Orden de modulación M",
+        "rotation": "Rotación (rad)",
+        "valid_bits": "Bits útiles"
+      },
       "fields": {
         "order": "Cantidad de puntos de la constelación usada al transmitir.",
         "rotation": "Rotación aplicada a los centros de decisión, en radianes.",
@@ -1060,6 +1174,13 @@
           "https://web.stanford.edu/~dntse/Chapters_PDF/Fundamentals_Wireless_Communication_AppendixA.pdf"
         ]
       ],
+      "field_labels": {
+        "count": "Símbolos a comparar",
+        "measure_evm": "Incluir EVM con referencias I/Q",
+        "order": "Orden de las etiquetas M",
+        "rx_start": "Primer símbolo RX",
+        "tx_start": "Primer símbolo TX"
+      },
       "fields": {
         "order": "M debe coincidir en ambas secuencias.",
         "tx_start": "Índice inicial de TX dentro de la secuencia de etiquetas, desde 0.",

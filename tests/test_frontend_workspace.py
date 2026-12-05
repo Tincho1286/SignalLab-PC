@@ -82,6 +82,12 @@ class Frontend(unittest.TestCase):
         self.assertTrue(rail.viewport().rect().contains(button.mapTo(rail.viewport(), button.rect().center())))
         button.click()
         self.assertEqual(selected, ['workflows', 'rf'])
+        previous_width = rail.width()
+        rail.adapt(650, 450)
+        self.settle()
+        self.assertLess(rail.width(), previous_width)
+        self.assertEqual(flows.toolButtonStyle(), Qt.ToolButtonStyle.ToolButtonIconOnly)
+        self.assertEqual(flows.accessibleName(), 'Constructor de flujos')
 
     def test_action_slots_do_not_move_when_an_action_is_unavailable(self):
         bar=ResultActionBar();self.widgets.append(bar)

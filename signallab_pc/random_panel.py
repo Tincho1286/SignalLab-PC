@@ -89,7 +89,8 @@ class RandomPanel(QWidget):
         from .toolbox import LocalInput,ResultView
         root=QVBoxLayout(self);split=QSplitter(Qt.Orientation.Horizontal);split.setChildrenCollapsible(False);root.addWidget(split)
         controls=QWidget();form=QFormLayout(controls);form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapAllRows)
-        form.addRow(ToolGuide('Generá una realización reproducible y usala en filtrado o análisis espectral.' if action=='generate' else 'Medí un registro finito. Sus estadísticas no prueban las propiedades de todo un proceso aleatorio.',('Distribución','Muestras','Análisis') if action=='generate' else ('Registro','Estadísticas','Histograma')))
+        if action=='generate':
+            form.addRow(ToolGuide('Usá la misma semilla y los mismos parámetros para reproducir la secuencia.'))
         if action=='generate':
             self._generation_controls(form)
         else:

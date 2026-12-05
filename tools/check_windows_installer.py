@@ -50,6 +50,8 @@ def main():
         subprocess.run([str(real / 'SignalLab-PC.exe'), '--self-check', str(packaged)], check=True, timeout=180)
         proof = json.loads(packaged.read_text()); assert proof['ok'] and proof['frozen'] and all(proof['checks'].values())
         assert proof['checks']['packaged_update_verification']
+        if tuple(map(int,proof['version'].split('.'))) >= (2,8,1):
+            assert proof['checks']['packaged_sdr_runtime']
         before = (real / 'SignalLab-PC.exe').read_bytes()
         older = subprocess.run([str(args.iscc), '/DAppVersion=0.0.1', '/DPayloadDir=' + str(payload),
             '/DOutputDir=' + str(work), str(ROOT / 'packaging/windows-installer.iss')], capture_output=True, text=True)

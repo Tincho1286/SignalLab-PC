@@ -122,7 +122,7 @@ class BandEdgesEditor(QWidget):
         box.addWidget(QLabel('Tipo de filtro'));box.addWidget(ChoiceButtons(self.kind))
         self.diagram=BandDiagram();self.diagram.analog=analog;box.addWidget(self.diagram)
         self.diagram.edgeSelected.connect(self.focus_edge)
-        self.order_note=QLabel('Bordes crecientes en '+self.unit+'. '+('Usá valores positivos.' if analog else 'Usá valores entre 0 y π.'));self.order_note.setObjectName('muted');self.order_note.setWordWrap(True);box.addWidget(self.order_note)
+        self.order_note=QLabel('Ingresá los bordes de menor a mayor en '+self.unit+'. '+('Usá valores positivos.' if analog else 'Cada borde debe ser mayor que 0 y menor que π.'));self.order_note.setObjectName('muted');self.order_note.setWordWrap(True);box.addWidget(self.order_note)
         self.edits=[];self.labels=[];self.badges=[];self.rows=[]
         for i in range(4):
             container=QWidget();row=QHBoxLayout(container);row.setContentsMargins(0,0,0,0);row.setSpacing(7)

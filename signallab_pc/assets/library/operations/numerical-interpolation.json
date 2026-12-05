@@ -2,6 +2,7 @@
   "version": 1,
   "guides": [
     {
+      "example": "Cargá tres filas (x,y) iguales a (0,0), (1,1), (2,4). Con interpolación lineal, incluí x=0.5 en la rejilla de evaluación. La salida allí es 0.5.",
       "route": [
         "numerical_interpolation",
         0
@@ -24,11 +25,15 @@
           "https://docs.scipy.org/doc/scipy/reference/generated/scipy.interpolate.BarycentricInterpolator.html"
         ]
       ],
+      "field_labels": {
+        "data": "Pares de datos"
+      },
       "fields": {
         "data": "Dos columnas, con nodos reales crecientes y una observación por fila."
       }
     },
     {
+      "example": "Cargá (0,0), (1,1), (2,4) y evaluá x=0.5. El único polinomio de grado ≤2 que interpola los tres nodos es x²; en 0.5 vale 0.25.",
       "route": [
         "numerical_interpolation",
         0
@@ -51,11 +56,15 @@
           "https://docs.scipy.org/doc/scipy/reference/generated/scipy.interpolate.BarycentricInterpolator.html"
         ]
       ],
+      "field_labels": {
+        "data": "Pares de datos"
+      },
       "fields": {
         "data": "Dos columnas, con nodos reales crecientes y una observación por fila."
       }
     },
     {
+      "example": "Usá (0,0), (1,1), (2,4). Las diferencias divididas de Newton dan f(x)=x+x(x−1)=x². En x=0.5 debe valer 0.25.",
       "route": [
         "numerical_interpolation",
         0
@@ -78,11 +87,15 @@
           "https://docs.scipy.org/doc/scipy/reference/generated/scipy.interpolate.BarycentricInterpolator.html"
         ]
       ],
+      "field_labels": {
+        "data": "Pares de datos"
+      },
       "fields": {
         "data": "Dos columnas, con nodos reales crecientes y una observación por fila."
       }
     },
     {
+      "example": "Cargá (0,1), (1,3), (2,5) y mantené la condición de borde automática. Como los puntos están sobre una recta, el spline recupera 1+2x. En x=0.5 vale 2.",
       "route": [
         "numerical_interpolation",
         0
@@ -105,11 +118,15 @@
           "https://docs.scipy.org/doc/scipy/reference/generated/scipy.interpolate.BarycentricInterpolator.html"
         ]
       ],
+      "field_labels": {
+        "data": "Pares de datos"
+      },
       "fields": {
         "data": "Dos columnas, con nodos reales crecientes y una observación por fila."
       }
     },
     {
+      "example": "Ingresá (0,1), (1,3), (2,5). La interpolación conserva la pendiente positiva de la recta y en x=0.5 devuelve 2.",
       "route": [
         "numerical_interpolation",
         0
@@ -132,11 +149,15 @@
           "https://docs.scipy.org/doc/scipy/reference/generated/scipy.interpolate.PchipInterpolator.html"
         ]
       ],
+      "field_labels": {
+        "data": "Pares de datos"
+      },
       "fields": {
         "data": "Dos columnas, con nodos reales crecientes y una observación por fila."
       }
     },
     {
+      "example": "Cargá (0,0), (1,1), (2,4), elegí grado 2 y evaluá x=0.5. El ajuste recupera x² con error residual cercano a cero y el valor 0.25.",
       "route": [
         "numerical_interpolation",
         0
@@ -159,6 +180,9 @@
           "https://docs.scipy.org/doc/scipy/reference/generated/scipy.interpolate.BarycentricInterpolator.html"
         ]
       ],
+      "field_labels": {
+        "data": "Pares de datos"
+      },
       "fields": {
         "data": "Dos columnas, con nodos reales crecientes y una observación por fila."
       }

@@ -5,7 +5,6 @@ import numpy as np
 from PySide6.QtWidgets import QWidget,QHBoxLayout,QVBoxLayout,QFormLayout,QComboBox,QLineEdit,QPushButton,QLabel,QScrollArea,QMessageBox,QCheckBox
 from .coefficient_editor import CoefficientEditor,TransferPreview
 from .history_editor import HistoryEditor
-from .tool_guide import ToolGuide
 from .systems_panel import parse_list,list_text
 
 class TemporalPanel(QWidget):
@@ -13,7 +12,6 @@ class TemporalPanel(QWidget):
         super().__init__();self.window=window;self.parent_id=None
         from .toolbox import ResultView,LocalInput
         root=QHBoxLayout(self);controls=QWidget();form=QFormLayout(controls);form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapAllRows)
-        form.addRow(ToolGuide('Definí el sistema y elegí impulso, escalón o una entrada propia para ver su respuesta. Importar otro sistema es opcional.',('Entrada','Sistema H','Salida')))
         self.domain=QComboBox();self.domain.addItems(['Continuo · H(s)','Discreto · H(z)']);form.addRow('1. Tipo de sistema',self.domain)
         self.b=CoefficientEditor('1');self.a=CoefficientEditor('1,1');form.addRow('Numerador',self.b);form.addRow('Denominador',self.a)
         self.preview=TransferPreview(self.b,self.a);self.preview.setFixedHeight(100);form.addRow(self.preview)
@@ -55,7 +53,7 @@ class TemporalPanel(QWidget):
         self.b.textChanged.connect(lambda *_:self.previous_inputs.set_count(len(self.b.coefficients())-1));self.a.textChanged.connect(lambda *_:self.previous_outputs.set_count(len(self.a.coefficients())-1))
         self.previous_inputs.set_count(len(self.b.coefficients())-1);self.previous_outputs.set_count(len(self.a.coefficients())-1)
         form.addRow('Entradas anteriores x[n₀−1], x[n₀−2], …',self.previous_inputs);form.addRow('Salidas anteriores y[n₀−1], y[n₀−2], …',self.previous_outputs)
-        self.history_note=QLabel('n₀ es el primer índice del registro. Editá cada valor junto a su índice. Las filas dependen del orden del sistema y comienzan en cero. La memoria previa incluye entradas y salidas; no representa necesariamente un estado interno mínimo.');self.history_note.setWordWrap(True);form.addRow(self.history_note)
+        self.history_note=QLabel('n₀ es el primer índice del registro. Completá x[n] e y[n] antes de n₀. Las filas se ajustan al orden del sistema.');self.history_note.setWordWrap(True);form.addRow(self.history_note)
         self.initial_conditions.toggled.connect(self.change_stimulus)
         self.note=QLabel();self.note.setWordWrap(True);form.addRow(self.note)
         self.calculate_button=QPushButton('Calcular respuesta');self.calculate_button.setObjectName('primary');self.calculate_button.clicked.connect(self.calculate)
@@ -97,7 +95,7 @@ class TemporalPanel(QWidget):
         if histories:
             self.note.setText('Respuesta total = respuesta de estado cero + respuesta de entrada cero. Las condiciones anteriores se refieren al inicio del registro. Extendé el registro para observar la evolución posterior.')
         elif custom:
-            self.note.setText('Estado inicial nulo en el primer índice de la entrada. Extender entrada con ceros agrega muestras posteriores para observar la cola sin reescribir la señal.' if digital else 'Estado inicial nulo en el instante inicial de la entrada. Se interpola entre puntos. La extensión agrega ceros con el mismo paso: la transición al primer cero también usa la interpolación elegida. No se reevalúa la fórmula fuera del registro.')
+            self.note.setText('Estado inicial nulo en el primer índice de la entrada. Extender entrada con ceros agrega muestras posteriores para observar la cola sin reescribir la señal.' if digital else 'El sistema parte del reposo. Si extendés la entrada con ceros, se usa el mismo paso y el método elegido para llegar al primer cero.')
         else:
             self.note.setText('Escalón: 1 desde n = 0. Impulso δ[n]: 1 sólo en n = 0. Estado inicial: reposo.' if digital else 'Estado inicial: reposo en t = 0. El impulso continuo δ(t) se interpreta como una distribución; si aparece en la salida, se indica su peso junto al gráfico.')
     def set_system(self,system,key=None):

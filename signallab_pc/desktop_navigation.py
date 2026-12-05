@@ -10,7 +10,7 @@ from .tool_catalog import AREAS
 SHORT_NAMES = {
     'signals': 'Señales', 'systems': 'Sistemas', 'filters': 'Filtros',
     'spectra': 'Fourier', 'sampling': 'Muestreo', 'transforms': 'Transformadas', 'numerical': 'Numérico',
-    'random': 'Aleatorias', 'communications': 'Comunic.', 'rf': 'RF',
+    'random': 'Aleatorias', 'communications': 'Comunic.', 'rf': 'RF', 'experimental': 'SDR',
 }
 
 
@@ -55,11 +55,14 @@ class DesktopNavigation(QScrollArea):
     def adapt(self, width, height):
         compact = width < 930 or height < 640
         button_height = 30 if height < 400 else 36 if height < 530 else 40 if compact else 55
-        if getattr(self, '_button_height', None) != button_height:
-            self._button_height = button_height
+        show_flows_label = width >= 740
+        shape = compact, button_height, show_flows_label
+        if getattr(self, '_shape', None) != shape:
+            self._shape = shape
             style = Qt.ToolButtonStyle.ToolButtonIconOnly if compact else Qt.ToolButtonStyle.ToolButtonTextUnderIcon
             for key, (button, _) in self.buttons.items():
-                button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextOnly if compact and key == 'workflows' else style)
+                show_text_only = compact and key == 'workflows' and show_flows_label
+                button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextOnly if show_text_only else style)
                 button.setFixedHeight(button_height)
 
         # Qt accounts for styled borders and viewport margins in the maximum viewport.

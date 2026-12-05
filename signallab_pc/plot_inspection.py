@@ -125,14 +125,22 @@ def definition(trace):
         if stored is not None:
             source,component=stored;expression=str(source.expression or '').strip();variable='n' if source.domain=='discrete' else 't' if source.domain=='continuous' else 'w'
             from .temporal_formula import exact_section
+            from .finite_formula import sections as finite_sections, stored as finite_model
             from .distributions import dirac_terms
             if dirac_terms(source):sections.append(Section('Parte ordinaria e impulsos',paragraphs=['La curva seleccionada muestra la parte ordinaria. Las fórmulas del modelo completo pueden incluir Dirac; sus pesos se dibujan en un panel separado y no son alturas finitas de esta curva.']))
             if expression and source.metadata.get('operation')=='continuous_expression' and 'regular_expression' in source.metadata:
                 sections.append(Section('Definición completa de entrada',formulas=[Formula('F(t) = '+expression,'F(t) = '+expression)]));expression=source.metadata['regular_expression']
             exact=exact_section(source)
+            calculated=finite_model(source)
             if exact is not None:
                 sections.append(exact);sections.append(Section('Componente de la curva',rows=[('Representación',{'real':'Parte real','imag':'Parte imaginaria','magnitude':'Módulo','phase':'Fase principal'}.get(component,component))]))
                 expression=source.metadata['temporal_formula'].get('source',source.metadata['temporal_formula']['expression'])
+            elif calculated is not None:
+                sections.extend(finite_sections(source))
+                # The model is scoped to the underlying interpolants or sequence.
+                # The representation and measured values remain those of the trace.
+                expression=None
+                sections.append(Section('Componente de la curva',rows=[('Representación',{'real':'Parte real','imag':'Parte imaginaria','magnitude':'Módulo','phase':'Fase principal'}.get(component,component))]))
             elif expression and expression!='lista ingresada':
                 sampling=source.metadata.get('operation')=='sampling'
                 if source.metadata.get('operation') in (None,'generate','sampling','continuous_expression'):

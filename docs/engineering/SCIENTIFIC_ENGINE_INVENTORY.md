@@ -83,3 +83,17 @@ La unión de los bloques de Fase 05 y de la cobertura heredada del informe conti
 | Aplicación e intercambio | `rf_application`, `rf_cli`, `touchstone`, `rf_storage`, `project_archive` | Solicitudes, Python/CLI/Qt y persistencia de resultados RF con procedencia. |
 
 El Quality Gate agrega 15 comprobaciones de componentes RF y modernizados, entre ellas una nueva medición de `project_archive`. Conserva las comprobaciones acumuladas de fases anteriores. [Cobertura por plataforma](phase_06/QUALITY_GATE_REPORT.md) · [Verificador](../../tools/check_quality_gate_06.py)
+
+## Altas de Fase 10
+
+Se incorporan 34 comprobaciones críticas adicionales, sin retirar los universos de Fases 02C–09. Los componentes nativos también se miden; el hardware no disponible se diferencia de la lógica verificable mediante simulación y dobles.
+
+| Dominio | Módulos designados |
+| --- | --- |
+| Contratos, generación, edición y medida | `experimental_signal`, `experimental_stream`, `experimental_generation`, `experimental_measurements`, `experimental_editing`, `experimental_comparison` |
+| DSP y tiempo–frecuencia | `experimental_dsp`, `experimental_stream_analysis`, `experimental_time_frequency`, `experimental_wavelets`, `wavelet_study` |
+| Adquisición y almacenamiento | `sdr_device`, `sdr_virtual`, `sdr_soapy`, `sdr_isolation`, `sdr_acquisition`, `sdr_transmission`, `iq_encoding`, `sigmf_metadata`, `sigmf_storage`, `raw_iq_application` |
+| Instrumentación | `instrument_application`, `instrument_scope`, `instrument_scpi`, `instrument_virtual`, `instrument_visa`, `instrument_isolation` |
+| Ejecución y aplicación | `experimental_workflow`, `experimental_cli`, `driver_runtime`, `assets/driver_wire`, `assets/driver_host`, `assets/native_soapy`, `assets/native_visa` |
+
+El inventario exige ≥90 % de líneas y ≥85 % de ramas por componente, independiente de la medición global. Los criterios de origen de dependencias y evidencia de hardware se verifican por separado. [Expediente de Fase 10](phase_10/QUALITY_GATE.md) · [Verificador](../../tools/check_quality_gate_10.py)

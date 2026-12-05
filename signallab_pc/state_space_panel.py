@@ -4,7 +4,6 @@ from .numeric_input import real_field,integer_field
 from .signal_plot import plot_samples
 from .report_view import ReportView,report_panel
 from .matrix_editor import MatrixEditor
-from .tool_guide import ToolGuide
 """Herramientas MIMO conectadas al proyecto y a las transferencias existentes."""
 import json
 from pathlib import Path
@@ -42,8 +41,6 @@ class StateSpacePanel(QWidget):
     def __init__(self,window,action):
         super().__init__();self.window=window;self.action=action;self.model_parent=None;self.last_simulation=None
         root=QHBoxLayout(self);controls=QWidget();form=QFormLayout(controls);form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapAllRows)
-        purpose={'analysis':'Ingresá las matrices A, B, C y D de un sistema. Este análisis indica si sus estados se pueden controlar desde las entradas, observar desde las salidas y si el sistema es estable.','simulation':'Ingresá un modelo A, B, C, D y la entrada aplicada para obtener sus estados y salidas en el tiempo.','frequency':'Ingresá un modelo A, B, C, D para ver cómo responde cada salida a cada entrada según la frecuencia.','discretize':'Convertí un modelo continuo A, B, C, D a un modelo discreto usando un periodo de muestreo.','transfer':'Obtené la función de transferencia entre una entrada y una salida del modelo A, B, C, D.'}
-        form.addRow(ToolGuide(purpose[action],('Entradas u','A, B, C, D','Salidas y')))
         labels={'analysis':'Analizar modelo','simulation':'Simular sistema','frequency':'Calcular respuesta','discretize':'Discretizar modelo','transfer':'Obtener transferencia'}
         self.calculate_button=QPushButton(labels[action]);self.calculate_button.setObjectName('primary');self.calculate_button.clicked.connect(self.calculate);form.addRow(self.calculate_button)
         reuse=QToolButton();reuse.setText('Cargar modelo o sistema…');reuse.setCheckable(True);form.addRow(reuse)

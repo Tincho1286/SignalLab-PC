@@ -58,8 +58,57 @@ def _check_signal_exchange(directory):
     assert restored.metadata == signal.metadata
 
 
+def _check_experimental_support(directory):
+    """Run the shipped wavelet extensions, DSP path and SigMF without drivers."""
+    import numpy as np
+    from .experimental_dsp import ConversionPlan, convert_record
+    from .experimental_generation import GeneratorPlan, generate_signal
+    from .experimental_time_frequency import analyze_stft, synthesize_stft
+    from .experimental_wavelets import analyze_cwt, decompose_wavelet, reconstruct_wavelet
+    from .iq_encoding import IQEncoding
+    from .sdr_acquisition import AcquisitionOptions, acquire
+    from .sdr_device import SdrConfiguration, SdrError
+    from .sdr_isolation import discover_isolated_soapy
+    from .sdr_virtual import VirtualSdr
+    from .sigmf_storage import open_sigmf
+    from .instrument_application import ScopeRequest, read_scope
+    from .multirate_stream import PolyphasePlan
+
+    source=generate_signal(GeneratorPlan('tone',64.,64,frequency_hz=8.,amplitude=.5,center_hz=100.))
+    expected=.5*np.exp(2j*np.pi*np.arange(64)/8)
+    np.testing.assert_allclose(source.values,expected,atol=1e-14)
+    recovered=synthesize_stft(analyze_stft(source,16,8,32,'hann'))
+    np.testing.assert_allclose(recovered.values,expected,atol=1e-14)
+    dwt=decompose_wavelet(source,wavelet='haar',level=2)
+    np.testing.assert_allclose(reconstruct_wavelet(dwt).values,expected,atol=1e-14)
+    cwt=analyze_cwt(source,[4.,8.,16.])
+    assert cwt.coefficients.shape==(3,64) and np.isfinite(cwt.coefficients).all()
+    filtered=convert_record(source,ConversionPlan('ddc',8.,PolyphasePlan(1,2,[1.])),block_size=7)
+    np.testing.assert_allclose(filtered.values,.5,atol=1e-14)
+    path=directory/'packaged-experiment.sigmf'
+    receipt=acquire(VirtualSdr(source),SdrConfiguration(100.,64.,buffer_samples=7),
+                    AcquisitionOptions(samples=64),path=path,encoding=IQEncoding('cf64_le'))
+    reopened=open_sigmf(path)
+    assert receipt.reference==reopened.reference() and receipt.continuity.received_samples==64
+    np.testing.assert_array_equal(reopened.read_signal().values,source.values)
+    scope=read_scope(ScopeRequest())
+    assert scope.simulated
+    np.testing.assert_allclose(scope.signal.values,.125+.0025*np.array([0,100,-100,10,13,250]))
+    assert not any(module in sys.modules for module in ('SoapySDR','pyvisa','adi','iio','uhd'))
+    try:
+        discover_isolated_soapy(python=str(directory/'no-driver-runtime'))
+    except SdrError as error:
+        assert error.code=='configuration'
+    else:
+        raise AssertionError('The unavailable external runtime was accepted.')
+    assets=Path(__file__).with_name('assets')
+    assert all((assets/name).is_file() for name in ('driver_host.py','driver_wire.py','native_soapy.py','native_visa.py'))
+
+
 def check_update_transport(destination):
     """Exercise the packaged updater against the public signed channels."""
+    from time import sleep
+
     from . import __version__
     from .installations import platform_tag
     from .update_download import fetch_release
@@ -67,16 +116,29 @@ def check_update_transport(destination):
 
     target = platform_tag()
     report = {'version': __version__, 'target': target, 'frozen': bool(getattr(sys, 'frozen', False))}
-    try:
-        for channel in ('stable', 'preview'):
-            release = fetch_release(channel=channel, target=target)
-            if not release.verified or release.channel != channel or target not in release.assets:
-                raise UpdateError(f'El canal {channel} no ofreció un instalador firmado para {target}.')
-            report[channel] = release.version
+    report['passed'] = False
+    attempts = []
+    report['failed_queries'] = attempts
+    for channel in ('stable', 'preview'):
+        for attempt in range(1, 4):
+            notices = ()
+            try:
+                release = fetch_release(channel=channel, target=target)
+                notices = release.notices
+                if not release.verified or release.channel != channel or target not in release.assets:
+                    raise UpdateError(f'El canal {channel} no ofreció un instalador firmado para {target}.')
+            except UpdateError as error:
+                attempts.append(dict(channel=channel, attempt=attempt, error=str(error), notices=notices))
+                if attempt<3:
+                    sleep(attempt)
+            else:
+                report[channel] = release.version
+                break
+        else:
+            report['error'] = attempts[-1]['error']
+            break
+    else:
         report['passed'] = True
-    except UpdateError as exc:
-        report['passed'] = False
-        report['error'] = str(exc)
     Path(destination).write_text(json.dumps(report, indent=2)+'\n', encoding='utf-8')
     return 0 if report['passed'] else 1
 
@@ -87,7 +149,8 @@ def run(destination):
 
 
 def _run(destination, profile):
-    report = {"frozen": bool(getattr(sys, "frozen", False)),
+    from . import __version__
+    report = {"version": __version__, "frozen": bool(getattr(sys, "frozen", False)),
               "migration_complete": False, "checks": {}}
     settings_format = None
     try:
@@ -129,6 +192,14 @@ def _run(destination, profile):
         update_key = Ed25519PrivateKey.generate()
         update_key.public_key().verify(update_key.sign(b'packaged-update-check'), b'packaged-update-check')
         report['checks']['packaged_update_verification'] = True
+        from .driver_runtime import DriverClient, managed_sdr_root, sdr_runtime_python
+        if (sdr_root:=managed_sdr_root()) is not None:
+            with DriverClient(sdr_runtime_python(sdr_root)) as client:
+                drivers,binary = client.call('soapy_runtime_probe',timeout_ms=20000)
+                if binary or drivers['buffer_bytes'] != 32768:
+                    raise RuntimeError('El entorno empaquetado de SDR no pudo reservar un bloque I/Q.')
+            report['checks']['packaged_sdr_runtime'] = True
+            report['runtime']['sdr'] = drivers
         app = QApplication.instance() or QApplication([])
         settings_format = QSettings.defaultFormat()
         QSettings.setDefaultFormat(QSettings.Format.IniFormat)
@@ -272,6 +343,8 @@ def _run(destination, profile):
             _check_project_workflow(Path(directory))
             report['checks']['packaged_project_workflows']=True
             _check_signal_exchange(Path(directory))
+            _check_experimental_support(Path(directory))
+            report['checks']['packaged_experimental_without_drivers']=True
             report['checks']['packaged_signal_exchange']=True
         rf_item=ROUTES['rf','network']
         window.open_tool(rf_item)

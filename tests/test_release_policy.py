@@ -3,6 +3,8 @@ from datetime import datetime, timedelta, timezone
 import io
 import json
 from pathlib import Path
+import subprocess
+import sys
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import MagicMock, Mock, patch
@@ -50,6 +52,15 @@ class ReleasePolicyTests(unittest.TestCase):
         data = json.dumps(value).encode()
         return json.dumps({'payload': base64.b64encode(data).decode('ascii'),
                            'signature': base64.b64encode(self.key.sign(data)).decode('ascii')}).encode()
+
+    def test_library_source_gate_needs_no_scientific_or_desktop_dependencies(self):
+        root = Path(__file__).resolve().parents[1]
+        check = subprocess.run([sys.executable, '-B', '-S', '-c',
+                                "from signallab_pc.library_catalog import sections; import sys; "
+                                "assert all(len(item['title'])<=38 for item in sections()); "
+                                "assert not {'numpy','scipy','PySide6','sympy'} & sys.modules.keys()"],
+                               cwd=root, capture_output=True, text=True, timeout=30)
+        self.assertEqual(check.returncode, 0, check.stderr)
 
     def test_release_lines_have_independent_numeric_namespaces(self):
         self.assertEqual(publication_version('2.0.12', 'stable'), (2, 0, 12))

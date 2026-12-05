@@ -10,6 +10,7 @@ from scipy.stats import chi2
 
 from .communications_data import integer, real
 from .execution import ExecutionContext
+from .finite_formula import MAX_ALGEBRA_SOURCE, MAX_EXPANDED_LAGS, _weighted_sum, literal
 from .model import Signal
 from .operation_provenance import content_digest, settings_digest, verify_inputs
 from .spectral_scaling import bounded, centered_bounded, restore_scale
@@ -195,7 +196,7 @@ def _lag_density(values, lag, bins, context):
     tolerance=64*np.finfo(float).eps*float(np.sum(abs(padded)))
     if np.min(density)<-tolerance:
         raise FloatingPointError('La ventana lag dio una densidad negativa fuera del error de redondeo.')
-    return np.maximum(density,0.)
+    return np.maximum(density,0.), raw
 
 
 def advanced_density(source, *, method, rate=None, nfft=None, max_lag=None,
@@ -233,6 +234,13 @@ def advanced_density(source, *, method, rate=None, nfft=None, max_lag=None,
     ctx=execution or ExecutionContext()
     with ctx.reserve(scratch+192*bins):
         digest=content_digest(source,ctx.checkpoint)
+        rate_text = literal(rate)
+        def kernel(index):
+            return f'exp(-2*pi*i*f*({index})/({rate_text}))' if index else '1'
+        def transform(samples, first=0):
+            return _weighted_sum(samples,lambda index:kernel(first+index))[0]
+
+        formula_source = None
         if method=='ar':
             from .ar_estimation import fit
             fitted=ctx.run(lambda:fit(source,order,method='burg'))
@@ -243,20 +251,47 @@ def advanced_density(source, *, method, rate=None, nfft=None, max_lag=None,
             with np.errstate(over='ignore',under='ignore'):
                 power=np.exp(logs)
             settings.update(a=fitted['a'],innovation_variance=fitted['innovation_variance'])
+            variance = literal(fitted['innovation_variance']['log_value'])
+            display = f'exp({variance})/({rate_text}*abs(Sum(a[m]*exp(-2*pi*i*f*m/({rate_text})),(m,0,{order})))**2)'
+            scope = 'a[m] son los coeficientes del modelo AR ajustado, con a[0] = 1. La frecuencia f se mide en Hz.'
+            formula_terms = order+1
+            if formula_terms <= MAX_EXPANDED_LAGS:
+                formula_source = f'exp({variance})/({rate_text}*abs({transform(fitted["a"])})**2)'
+            formula_parameters = [('Orden AR',str(order))]
         else:
             values,exponent=(centered_bounded(source.values) if remove_mean else bounded(source.values,normalize=True))
+            factor = f'2**({2*exponent})/({rate_text})'
             if method=='blackman_tukey':
-                normalized=_lag_density(values,lag,bins,ctx)
+                normalized,covariance=_lag_density(values,lag,bins,ctx)
+                display = f're(Sum(c[m]*exp(-2*pi*i*f*m/({rate_text})),(m,{-lag},{lag})))/({rate_text})'
+                scope = 'c[m] es la covarianza por retardo, con divisor N y ponderación de Bartlett. f se mide en Hz.'
+                formula_terms = 2*lag+1
+                if formula_terms <= MAX_EXPANDED_LAGS:
+                    coefficients = np.r_[covariance[:0:-1].conj(),covariance]
+                    formula_source = f'({factor})*Max(0,re({transform(coefficients,-lag)}))'
+                formula_parameters = [('Retardo máximo',str(lag))]
             else:
                 taperset,concentration=dpss(n,nw,Kmax=k,norm=2,return_ratios=True)
                 ctx.checkpoint(15)
                 normalized=np.zeros(bins)
+                pieces = []
+                formula_terms = n*k
                 for index,taper in enumerate(taperset):
                     ctx.checkpoint(15+80*index//k)
                     energy=float(np.dot(taper,taper))
                     candidate=abs(np.fft.fft(values*taper,bins))**2/energy
                     normalized += (candidate-normalized)/(index+1)
+                    if formula_terms <= MAX_EXPANDED_LAGS:
+                        pieces.append(f'abs({transform(values*taper)})**2/({literal(energy)})')
                 settings['spectral_concentration']=np.asarray(concentration).tolist()
+                if pieces:
+                    formula_source = f"({factor})*({'+'.join(pieces)})/{k}"
+                display = (f'Sum(abs(Sum(b[j,m]*exp(-2*pi*i*f*m/({rate_text})),(m,0,{n-1})))**2/'
+                           f'E[j],(j,0,{k-1}))/({rate_text}*{k})')
+                scope = 'b[j,m] es la muestra m multiplicada por la ventana DPSS j. E[j] es la energía de esa ventana y f se mide en Hz.'
+                formula_parameters = [('Ventanas DPSS',str(k))]
+            if remove_mean:
+                scope += ' La media se resta antes de estimar el espectro.'
             fraction,shift=math.frexp(rate)
             power=restore_scale(normalized,2*exponent-shift,1/fraction).real
         if np.any(~np.isfinite(power)):
@@ -264,11 +299,16 @@ def advanced_density(source, *, method, rate=None, nfft=None, max_lag=None,
         verify_inputs((source,),(digest,),ctx.checkpoint)
         ctx.checkpoint(100)
         units=source.metadata.get('amplitude_units') or 'amplitud'
+        if formula_source is not None and len(formula_source)>MAX_ALGEBRA_SOURCE:
+            formula_source = None
+        formula = dict(source=formula_source,display=display,lhs='P(f)',variable='f',scope=scope,terms=formula_terms,
+                       parameters=formula_parameters,first_coefficients=[],
+                       compact_note='El estimador se evaluó en las frecuencias mostradas en Valores.')
         return Signal(np.fft.fftshift(power),-((bins//2)/bins)*rate,spacing,'Hz',ADVANCED_PSD[method],
                       'frequency',metadata={'operation':'spectral_density','estimator':method,'nfft':bins,
                           'density_units':f'{units}²/Hz','density_convention':'per_coordinate',
                           'sample_rate_hz':rate,'sidedness':'two-sided, FFT-shifted','input_hashes':[digest],
-                          'remove_mean':bool(remove_mean),'input_samples':n,**settings})
+                          'remove_mean':bool(remove_mean),'input_samples':n,'calculated_formula':formula,**settings})
 
 
 def lomb_periodogram(source, timestamps, *, low, high, points=1025, execution=None):

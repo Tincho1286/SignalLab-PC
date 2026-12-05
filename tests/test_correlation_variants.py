@@ -2,6 +2,8 @@ import unittest
 import numpy as np
 import sympy as sp
 from scipy.integrate import quad
+from signallab_pc.continuous_expression import sample_continuous
+from signallab_pc.engine import ExpressionError, evaluate_expression
 from signallab_pc.model import Signal
 from signallab_pc.operations import correlation
 from signallab_pc.continuous import periodic_correlation
@@ -52,5 +54,46 @@ class CorrelationVariantsTests(unittest.TestCase):
     def test_symbolic_period_and_complex_conjugation(self):
         result=execute(dict(operation='continuous_correlation',left='sin(t)',right='i*sin(t)',period='2*pi'))
         self.assertTrue(result['evaluated']);self.assertEqual(sp.simplify(parse(result['result'])+sp.I*sp.pi*sp.cos(TAU)),0)
+
+    def test_exported_overlap_bounds_sample_the_triangle(self):
+        pulse = 'Heaviside(t)-Heaviside(t-1)'
+        result = execute(dict(operation='continuous_correlation', left=pulse, right=pulse))
+        for name in ('Min(', 'Max('):
+            self.assertIn(name, result['result'])
+        sampled = sample_continuous(result['result'].replace('tau', 't'), -2, .25, 17)
+        np.testing.assert_allclose(sampled.values, np.maximum(0, 1-abs(sampled.axis)))
+
+    def test_ordered_extrema_with_scalars_three_arguments_and_real_powers(self):
+        n = np.arange(-2, 3)
+        expected = [min(3, max(1, k*k, -2*k)) for k in n]
+        np.testing.assert_array_equal(evaluate_expression('mIn(3,MaX(1,n^2,-2*n))', n), expected)
+        with self.assertRaisesRegex(ExpressionError, 'requiere argumentos reales'):
+            evaluate_expression('Max(n, i)', n)
+        with self.assertRaisesRegex(ExpressionError, 'al menos un argumento'):
+            evaluate_expression('Min() + n', n)
+
+    def test_periodic_preview_contains_one_period_and_preserves_complex_samples(self):
+        result = execute(dict(operation='continuous_correlation', left='sin(t)', right='i*sin(t)',
+                              period='2*pi', plot_window=[]))
+        grid = result['plot']
+        axis = grid['origin'] + grid['step']*np.arange(len(grid['samples']))
+        self.assertAlmostEqual(axis[0], -np.pi)
+        self.assertAlmostEqual(axis[-1], np.pi)
+        np.testing.assert_allclose([complex(*pair) for pair in grid['samples']], -1j*np.pi*np.cos(axis), atol=1e-12)
+
+    def test_convolution_preview_preserves_dirac_position_and_area(self):
+        result = execute(dict(operation='continuous_convolution', left='2*Dirac(t-3)',
+                              right='Dirac(t-4)', plot_window=[]))
+        grid = result['plot']
+        self.assertEqual(grid['dirac_terms'], [[7.0, [2.0, 0.0]]])
+        self.assertLess(grid['origin'], 7)
+        np.testing.assert_array_equal(grid['samples'], 0)
+
+    def test_preview_retains_formula_if_graph_needs_a_parameter(self):
+        result = execute(dict(operation='continuous_convolution', left='a*Dirac(t)',
+                              right='exp(-t)', plot_window=[0, 2]))
+        self.assertTrue(result['evaluated'])
+        self.assertNotIn('plot', result)
+        self.assertIn('Asigná valores', result['plot_notice'])
 
 if __name__=='__main__':unittest.main()

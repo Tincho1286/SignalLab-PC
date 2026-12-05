@@ -2,6 +2,8 @@
 
 ## Estado vigente
 
+**Fase 10 · SDR e ingeniería experimental.** Cerrada por el propietario el 5 de diciembre de 2026 con 2.8.8 Preview e integrada en `main`. El candidato `890bf4e` aprobó 2.211 pruebas por plataforma, la comprobación de instaladores y portables, y la actualización desde 2.8.7. La evidencia física se registra por equipo y plataforma. [Expediente](phase_10/README.md) · [Validación acumulativa](phase_10/USABILITY_CONSOLIDATION.md#resultado-de-la-validación) · [Compatibilidad física](phase_10/DEVICE_QUALIFICATION.md)
+
 **Fase 09, incluida 09B, cerrada e integrada en `main` el 2 de diciembre de 2026.** La entrega acumulativa 2.7.4 Preview corresponde al candidato `588c7ca`, calificado con 1.876 pruebas por plataforma en Windows y Linux. Consolida proyectos, experimentos y flujos reproducibles, revisa los recorridos de las herramientas y mejora el enganche y la lectura de los cursores. El merge `0ef7300` aprobó los controles posteriores en Windows y Linux. Stable/LTS conserva 2.0.0. [Cierre](phase_09/PHASE_09_INTEGRATION.md) · [Expediente](phase_09/README.md) · [Calificación](phase_09/QUALIFICATION_2.7.4.md) · [Aceptación](phase_09/ACCEPTANCE_DECISION.md)
 
 ## Expedientes anteriores

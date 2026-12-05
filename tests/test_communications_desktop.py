@@ -184,6 +184,12 @@ class CommunicationsDesktopTests(unittest.TestCase):
         for key, signal in expected.signals().items():
             np.testing.assert_array_equal(self.window.project.get(result.records[key]).values, signal.values)
         self.assertIn('BER', panel.result.text.toPlainText())
+        panel.result.send_menu.aboutToShow.emit()
+        experiment_menu = next(action.menu() for action in panel.result.send_menu.actions()
+                               if action.text() == 'Experimento completo')
+        flows = next(action.menu() for action in experiment_menu.actions() if action.text() == 'Flujos')
+        communications = next(action.menu() for action in flows.actions() if action.text() == 'Comunicaciones digitales')
+        self.assertIn('Recuperar señal I/Q del enlace', [action.text() for action in communications.actions()])
         launcher = page.workspace.results.graph_launcher
         entries = {item[2]: item for item in launcher.available()}
         self.assertEqual(set(entries), {

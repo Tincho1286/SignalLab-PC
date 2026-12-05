@@ -1,0 +1,402 @@
+{
+  "version": 1,
+  "reference_sets": {
+    "signal": [
+      [
+        "SciPy · Análisis espectral",
+        "https://docs.scipy.org/doc/scipy/tutorial/signal.html"
+      ]
+    ],
+    "cross": [
+      [
+        "SciPy · Coherencia y densidad cruzada",
+        "https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.coherence.html"
+      ]
+    ],
+    "dft": [
+      [
+        "MIT 6.341 · Análisis espectral y estimación de PSD",
+        "https://ocw.mit.edu/courses/6-341-discrete-time-signal-processing-fall-2005/pages/lecture-notes/"
+      ]
+    ]
+  },
+  "guides": [
+    {
+      "route": [
+        "fourier",
+        7
+      ],
+      "id": "psd-welch",
+      "when": {
+        "estimator": "welch"
+      },
+      "title": "Welch · densidad espectral calibrada",
+      "summary": "Promedia periodogramas de segmentos solapados. Permite estimar la potencia por unidad de frecuencia a partir de un registro uniforme.",
+      "blocks": [
+        [
+          "Relación matemática",
+          "P(f) = promedio(|Xj(f)|^2)/(Fs*Sum(w[m]^2,(m,0,L-1)))"
+        ],
+        [
+          "Convención",
+          "Xj es la FFT de cada segmento enventanado. El promedio reduce la variabilidad de la estimación. La longitud de cada segmento determina la separación entre bins."
+        ]
+      ],
+      "fields": {
+        "rate": "Ingresá la frecuencia de muestreo si la señal todavía no tiene reloj. Si lo tiene, se usa Fs de la señal.",
+        "segment": "Longitud L en muestras. Vacío usa hasta 256 muestras. Los bloques incompletos del final no entran en el promedio.",
+        "overlap": "Cantidad de muestras compartidas por bloques contiguos. Debe estar entre 0 y L−1. Vacío usa la mitad entera de L.",
+        "window": "Ponderación de las muestras del segmento. Rectangular conserva las muestras, Hann reduce la fuga.",
+        "beta": "Parámetro β no negativo de la ventana Kaiser. Un valor mayor reduce los lóbulos secundarios y ensancha el principal.",
+        "demean": "Centra cada bloque antes de aplicar la ventana. Activá esta opción si querés quitar su componente continua.",
+        "confidence": "Usalo para ruido blanco gaussiano de media cero. Requiere bloques rectangulares disjuntos. Si restás la media, el intervalo no se calcula en DC. Elegí ruido real o complejo propio según la señal.",
+        "confidence_level": "Probabilidad marginal de cobertura por bin, por ejemplo 0.95. El intervalo no cubre simultáneamente todo el espectro con esa probabilidad."
+      },
+      "field_labels": {
+        "rate": "Fs para señales sin reloj (Hz)",
+        "segment": "Muestras por segmento",
+        "overlap": "Solape de Welch",
+        "window": "Ventana simétrica",
+        "beta": "Beta Kaiser",
+        "demean": "Restar media de cada segmento",
+        "confidence": "Modelo para intervalo de PSD",
+        "confidence_level": "Cobertura (0 a 1)"
+      },
+      "procedure": "Cargá un registro y su reloj. Ajustá el tamaño de segmento y el solape o dejalos en automático. Elegí una ventana y calculá.",
+      "reading": "La gráfica bilateral usa Hz y unidades de amplitud al cuadrado por Hz. Sumá los bins multiplicados por Δf para obtener la potencia estimada.",
+      "limits": "Para observaciones no equiespaciadas elegí Lomb–Scargle. La separación entre bins es Fs/L. Un intervalo por bin sólo es apropiado si se cumplen los supuestos del modelo indicado.",
+      "example": "Fs=8 Hz, ocho unos, ventana rectangular, L=4, solape=2 y media conservada. Los tres bloques dan un único bin no nulo en 0 Hz, de 0.5 amplitud²/Hz. Su potencia integrada es 1.",
+      "references": "signal"
+    },
+    {
+      "route": [
+        "fourier",
+        7
+      ],
+      "id": "psd-periodogram",
+      "when": {
+        "estimator": "periodogram"
+      },
+      "title": "Periodograma calibrado · un segmento",
+      "summary": "Estima la densidad con una sola FFT del registro completo, ponderado por la ventana elegida.",
+      "blocks": [
+        [
+          "Relación matemática",
+          "P(f) = |Xw(f)|^2/(Fs*Sum(w[m]^2,(m,0,N-1)))"
+        ],
+        [
+          "Convención",
+          "Xw representa la transformada de las muestras multiplicadas por la ventana simétrica."
+        ]
+      ],
+      "fields": {
+        "rate": "Ingresá la frecuencia de muestreo si la señal todavía no tiene reloj. Si lo tiene, se usa Fs de la señal.",
+        "window": "Ponderación de las muestras del segmento. Rectangular conserva las muestras, Hann reduce la fuga.",
+        "beta": "Parámetro β no negativo de la ventana Kaiser. Un valor mayor reduce los lóbulos secundarios y ensancha el principal.",
+        "demean": "Centra cada bloque antes de aplicar la ventana. Activá esta opción si querés quitar su componente continua.",
+        "confidence": "Usalo para ruido blanco gaussiano de media cero. Requiere bloques rectangulares disjuntos. Si restás la media, el intervalo no se calcula en DC. Elegí ruido real o complejo propio según la señal.",
+        "confidence_level": "Probabilidad marginal de cobertura por bin, por ejemplo 0.95. El intervalo no cubre simultáneamente todo el espectro con esa probabilidad."
+      },
+      "field_labels": {
+        "rate": "Fs para señales sin reloj (Hz)",
+        "window": "Ventana simétrica",
+        "beta": "Beta Kaiser",
+        "demean": "Restar media de cada segmento",
+        "confidence": "Modelo para intervalo de PSD",
+        "confidence_level": "Cobertura (0 a 1)"
+      },
+      "procedure": "Ingresá las muestras, cargá su reloj y elegí la ventana. Conservá la media para incluir la componente continua.",
+      "reading": "La escala está en amplitud²/Hz y los bins se distribuyen cada Fs/N Hz. La amplitud de una línea depende también del ancho del bin.",
+      "limits": "Un segmento da una estimación con mayor variabilidad. Elegí Welch o Bartlett si tu registro permite promediar más segmentos.",
+      "example": "Fs=8 Hz, cuatro unos, ventana rectangular y media conservada. El bin de 0 Hz vale 0.5 amplitud²/Hz y los restantes valen cero.",
+      "references": "signal"
+    },
+    {
+      "route": [
+        "fourier",
+        7
+      ],
+      "id": "psd-legacy",
+      "when": {
+        "estimator": "legacy"
+      },
+      "title": "Periodograma sin calibración",
+      "summary": "Conserva la convención de potencia por bin que usan análisis y proyectos anteriores.",
+      "blocks": [
+        [
+          "Relación matemática",
+          "P[k] = |Xw[k]|^2/N"
+        ],
+        [
+          "Convención",
+          "N es la longitud del registro y Xw es la DFT de todas las muestras enventanadas."
+        ]
+      ],
+      "fields": {
+        "rate": "Ingresá la frecuencia de muestreo si la señal todavía no tiene reloj. Si lo tiene, se usa Fs de la señal.",
+        "window": "Ponderación de las muestras del segmento. Rectangular conserva las muestras, Hann reduce la fuga.",
+        "beta": "Parámetro β no negativo de la ventana Kaiser. Un valor mayor reduce los lóbulos secundarios y ensancha el principal.",
+        "demean": "Centra cada bloque antes de aplicar la ventana. Activá esta opción si querés quitar su componente continua."
+      },
+      "field_labels": {
+        "rate": "Fs para señales sin reloj (Hz)",
+        "window": "Ventana simétrica",
+        "beta": "Beta Kaiser",
+        "demean": "Restar media de cada segmento"
+      },
+      "procedure": "Elegí la ventana y calculá sobre un registro uniforme. Usá el mismo reloj y ventana si comparás con un resultado histórico.",
+      "reading": "Los valores están en amplitud². Fs fija el eje en Hz. La escala vertical depende de N y de la ventana elegida.",
+      "limits": "Para comparar densidades en amplitud²/Hz o integrar potencia, usá un estimador calibrado.",
+      "example": "Fs=8 Hz, cuatro unos, ventana rectangular y media conservada. El bin de 0 Hz vale 4 amplitud² y los otros valen cero.",
+      "references": "signal"
+    },
+    {
+      "route": [
+        "fourier",
+        7
+      ],
+      "id": "psd-bartlett",
+      "when": {
+        "estimator": "bartlett"
+      },
+      "title": "Bartlett · bloques disjuntos",
+      "summary": "Divide el registro en bloques rectangulares completos, calcula un periodograma calibrado por bloque y los promedia.",
+      "blocks": [
+        [
+          "Relación matemática",
+          "P(f) = promedio(|Xj(f)|^2)/(Fs*L)"
+        ],
+        [
+          "Convención",
+          "Cada Xj es la FFT de L muestras consecutivas. Los bloques no comparten muestras."
+        ]
+      ],
+      "fields": {
+        "rate": "Ingresá la frecuencia de muestreo si la señal todavía no tiene reloj. Si lo tiene, se usa Fs de la señal.",
+        "segment": "Longitud L en muestras. Vacío usa hasta 256 muestras. Los bloques incompletos del final no entran en el promedio.",
+        "demean": "Centra cada bloque antes de aplicar la ventana. Activá esta opción si querés quitar su componente continua.",
+        "confidence": "Usalo para ruido blanco gaussiano de media cero. Requiere bloques rectangulares disjuntos. Si restás la media, el intervalo no se calcula en DC. Elegí ruido real o complejo propio según la señal.",
+        "confidence_level": "Probabilidad marginal de cobertura por bin, por ejemplo 0.95. El intervalo no cubre simultáneamente todo el espectro con esa probabilidad."
+      },
+      "field_labels": {
+        "rate": "Fs para señales sin reloj (Hz)",
+        "segment": "Muestras por segmento",
+        "demean": "Restar media de cada segmento",
+        "confidence": "Modelo para intervalo de PSD",
+        "confidence_level": "Cobertura (0 a 1)"
+      },
+      "procedure": "Ingresá un registro uniforme y elegí cuántas muestras quedan en cada bloque. Bartlett aplica automáticamente la ventana rectangular.",
+      "reading": "La salida bilateral se da en amplitud²/Hz. El número de bloques completos controla cuánto se promedia.",
+      "limits": "El tramo incompleto del final se omite. Si buscás usar segmentos con solape o cambiar de ventana, elegí Welch.",
+      "example": "Fs=8 Hz, ocho unos, L=4 y media conservada. Los dos bloques dan 0.5 amplitud²/Hz en 0 Hz, con potencia integrada 1.",
+      "references": "signal"
+    },
+    {
+      "route": [
+        "fourier",
+        7
+      ],
+      "id": "psd-cross",
+      "when": {
+        "estimator": "cross"
+      },
+      "title": "Espectro cruzado y coherencia",
+      "summary": "Mide la relación por frecuencia entre dos registros de la misma adquisición o referencias sincronizadas.",
+      "blocks": [
+        [
+          "Relación matemática",
+          "Cxy(f) = |Sxy(f)|^2/(Sxx(f)*Syy(f))"
+        ],
+        [
+          "Convención",
+          "Sxy promedia X por el conjugado de Y de cada segmento enventanado. El orden de las señales fija el signo de la fase cruzada."
+        ]
+      ],
+      "fields": {
+        "rate": "Ingresá la frecuencia de muestreo si la señal todavía no tiene reloj. Si lo tiene, se usa Fs de la señal.",
+        "second_spectrum": "Usá un registro discreto con el mismo reloj. El promedio usa la intersección de los rangos de índices de x e y.",
+        "segment": "Longitud L en muestras. Vacío usa la mitad de la intersección de los dos registros, con un máximo de 256 muestras.",
+        "overlap": "Cantidad de muestras compartidas por bloques contiguos. Debe estar entre 0 y L−1. Vacío usa la mitad entera de L.",
+        "window": "Ponderación de las muestras del segmento. Rectangular conserva las muestras, Hann reduce la fuga.",
+        "beta": "Parámetro β no negativo de la ventana Kaiser. Un valor mayor reduce los lóbulos secundarios y ensancha el principal.",
+        "demean": "Centra cada bloque antes de aplicar la ventana. Activá esta opción si querés quitar su componente continua."
+      },
+      "field_labels": {
+        "rate": "Fs para señales sin reloj (Hz)",
+        "second_spectrum": "Segundo registro y[n]",
+        "segment": "Muestras por segmento",
+        "overlap": "Solape de Welch",
+        "window": "Ventana simétrica",
+        "beta": "Beta Kaiser",
+        "demean": "Restar media de cada segmento"
+      },
+      "procedure": "Cargá x[n] y el segundo registro y[n]. Comprobá el reloj y los índices iniciales. Elegí longitud, solape y ventana y calculá.",
+      "reading": "Sxy conserva módulo y fase. La coherencia es adimensional, entre 0 y 1, y sólo se interpreta en frecuencias donde ambas señales tienen potencia.",
+      "limits": "Un segmento por sí solo no aporta una estimación informativa de coherencia. No interpretes picos en bins con potencia despreciable.",
+      "example": "Usá Fs=8 Hz, x=[1,-1,1,-1,1,-1,1,-1], y=2·x, ventana rectangular, L=4 y solape=0. La coherencia en Nyquist es 1.",
+      "references": "cross"
+    },
+    {
+      "route": [
+        "fourier",
+        7
+      ],
+      "id": "psd-blackman-tukey",
+      "when": {
+        "estimator": "blackman_tukey"
+      },
+      "title": "Blackman–Tukey · covarianza suavizada",
+      "summary": "Estima densidad espectral mediante la covarianza temporal ponderada.",
+      "blocks": [
+        [
+          "Relación matemática",
+          "P(f) = re(Sum(c[m]*exp(-i*2*pi*f*m/Fs),(m,-L,L)))/Fs"
+        ],
+        [
+          "Convención",
+          "c[m] es la covarianza con divisor N y ponderación de Bartlett. Para m negativo se usa la simetría conjugada."
+        ]
+      ],
+      "fields": {
+        "rate": "Ingresá la frecuencia de muestreo si la señal todavía no tiene reloj. Si lo tiene, se usa Fs de la señal.",
+        "lag_maximum": "Máximo retardo L en muestras, desde 0 hasta N−1. La FFT requiere al menos 2L+1 bins.",
+        "fft_bins": "Cantidad de puntos de evaluación, que deja una separación de Fs dividida por este número. Vacío elige la longitud a partir del registro y del método.",
+        "demean": "Resta la media del registro completo antes de estimar la densidad.",
+        "compare_welch": "Agrega un espectro Welch de referencia calibrado en las mismas unidades sobre el mismo eje en Hz."
+      },
+      "field_labels": {
+        "rate": "Fs para señales sin reloj (Hz)",
+        "lag_maximum": "Retardo máximo de la covarianza",
+        "fft_bins": "Bins de la PSD",
+        "demean": "Restar media de cada segmento",
+        "compare_welch": "Comparar con Welch en el mismo eje"
+      },
+      "procedure": "Ingresá el reloj y elegí el máximo retardo o dejalo en automático. Podés trazar una referencia Welch para contrastar las estimaciones.",
+      "reading": "El resultado está en amplitud²/Hz. Limitar los retardos suaviza la densidad y puede ocultar picos muy cercanos.",
+      "limits": "El motor usa al menos 2L+1 bins. Un retardo muy pequeño elimina estructura espectral. Aumentar sólo los bins no recupera esa estructura.",
+      "example": "Fs=4 Hz, [1,-1,1,-1], retardo máximo 0 y 4 bins. El resultado es el mismo en todos los bins, 0.25 amplitud²/Hz.",
+      "references": "dft"
+    },
+    {
+      "route": [
+        "fourier",
+        7
+      ],
+      "id": "psd-multitaper",
+      "when": {
+        "estimator": "multitaper"
+      },
+      "title": "Multitaper · ventanas DPSS",
+      "summary": "Promedia periodogramas calibrados de un registro multiplicado por distintas ventanas ortogonales DPSS.",
+      "blocks": [
+        [
+          "Relación matemática",
+          "P(f) = promedio(|Xq(f)|^2/(Fs*Eq))"
+        ],
+        [
+          "Convención",
+          "Xq es la FFT usando la ventana DPSS q y Eq su energía. Cada periodo estimado contribuye con el mismo peso al promedio."
+        ]
+      ],
+      "fields": {
+        "rate": "Ingresá la frecuencia de muestreo si la señal todavía no tiene reloj. Si lo tiene, se usa Fs de la señal.",
+        "bandwidth": "Producto adimensional de longitud y semiancho de banda. Cumple 0.5 ≤ NW < N/2. Aumentarlo promueve un mayor suavizado.",
+        "tapers": "Número de secuencias DPSS empleadas en el promedio. Si lo dejás vacío, el motor lo deduce de NW.",
+        "fft_bins": "Cantidad de puntos de evaluación, que deja una separación de Fs dividida por este número. Vacío elige la longitud a partir del registro y del método.",
+        "demean": "Resta la media del registro completo antes de estimar la densidad.",
+        "compare_welch": "Agrega un espectro Welch de referencia calibrado en las mismas unidades sobre el mismo eje en Hz."
+      },
+      "field_labels": {
+        "rate": "Fs para señales sin reloj (Hz)",
+        "bandwidth": "Producto tiempo-ancho de banda NW",
+        "tapers": "Cantidad de ventanas DPSS",
+        "fft_bins": "Bins de la PSD",
+        "demean": "Restar media de cada segmento",
+        "compare_welch": "Comparar con Welch en el mismo eje"
+      },
+      "procedure": "Cargá un registro uniforme. Definí NW y cuántas ventanas vas a usar o usá los automáticos. Compará con Welch para evaluar el suavizado.",
+      "reading": "Leé la densidad en amplitud²/Hz. Un número mayor de ventanas permite promediar más estimaciones; las últimas pueden tener menor concentración.",
+      "limits": "La cantidad de bins debe ser igual o mayor que la longitud del registro. NW debe ser menor que la mitad de esa longitud. El balance entre ancho efectivo y variabilidad depende de NW.",
+      "example": "Fs=8 Hz, ocho unos y NW=2, tres ventanas, ocho bins y media conservada. Sumá las densidades por Δf=1 Hz. El resultado es 1 porque cada ventana queda normalizada por su energía.",
+      "references": "dft"
+    },
+    {
+      "route": [
+        "fourier",
+        7
+      ],
+      "id": "psd-ar",
+      "when": {
+        "estimator": "ar"
+      },
+      "title": "PSD autorregresiva · Burg",
+      "summary": "Ajusta un modelo AR estacionario y muestra la densidad de su salida bajo excitación blanca.",
+      "blocks": [
+        [
+          "Relación matemática",
+          "P(f) = varianza/(Fs*|Sum(a[m]*exp(-i*2*pi*f*m/Fs),(m,0,p))|^2)"
+        ],
+        [
+          "Convención",
+          "p es el orden del modelo, a[0]=1 y varianza corresponde a la innovación. El ajuste elimina la media."
+        ]
+      ],
+      "fields": {
+        "rate": "Ingresá la frecuencia de muestreo si la señal todavía no tiene reloj. Si lo tiene, se usa Fs de la señal.",
+        "ar_order": "Número de retardos del modelo. Cero modela un piso blanco. El máximo admisible es N−2 para registros de al menos dos muestras.",
+        "fft_bins": "Cantidad de puntos de evaluación, que deja una separación de Fs dividida por este número. Vacío elige la longitud a partir del registro y del método.",
+        "compare_welch": "Agrega un espectro Welch de referencia calibrado en las mismas unidades sobre el mismo eje en Hz."
+      },
+      "field_labels": {
+        "rate": "Fs para señales sin reloj (Hz)",
+        "ar_order": "Orden AR",
+        "fft_bins": "Bins de la PSD",
+        "compare_welch": "Comparar con Welch en el mismo eje"
+      },
+      "procedure": "Cargá un registro uniforme y elegí el orden. Conservá Welch como referencia si necesitás distinguir picos del modelo de rasgos observados.",
+      "reading": "La altura y el ancho de un pico dependen del modelo estimado. Un orden mayor tiene más capacidad de resolver estructura y también más riesgo de ajustar ruido.",
+      "limits": "La aplicación rechaza modelos cuya estacionariedad o varianza positiva no se pueden sostener con el registro.",
+      "example": "Fs=4 Hz, [1,-1,1,-1], orden 0. El modelo blanco conserva la varianza de las muestras centradas y da una densidad constante de 0.25 amplitud²/Hz.",
+      "references": "dft"
+    },
+    {
+      "route": [
+        "fourier",
+        7
+      ],
+      "id": "psd-lomb",
+      "when": {
+        "estimator": "lomb"
+      },
+      "title": "Lomb–Scargle · tiempos irregulares",
+      "summary": "Busca periodicidades en muestras reales tomadas en instantes que pueden estar desigualmente espaciados.",
+      "blocks": [
+        [
+          "Relación matemática",
+          "P(f) = 1 - error_con_senoide/error_con_constante"
+        ],
+        [
+          "Convención",
+          "Para cada f se ajusta una constante más seno y coseno. Los errores son sumas de cuadrados de los residuos."
+        ]
+      ],
+      "fields": {
+        "observation_times": "Un tiempo real, finito y estrictamente creciente por cada observación del registro, en el mismo orden.",
+        "minimum_hz": "Extremo inferior de la búsqueda, estrictamente positivo.",
+        "maximum_hz": "Extremo superior de la búsqueda, mayor que el inferior.",
+        "frequency_points": "Cantidad de frecuencias equiespaciadas entre los extremos. Usá al menos dos."
+      },
+      "field_labels": {
+        "observation_times": "Un tiempo en segundos por muestra",
+        "minimum_hz": "Frecuencia mínima (Hz)",
+        "maximum_hz": "Frecuencia máxima (Hz)",
+        "frequency_points": "Puntos de frecuencia"
+      },
+      "procedure": "Cargá las observaciones reales y un tiempo en segundos para cada muestra. Definí un intervalo positivo de frecuencias y elegí su densidad de puntos.",
+      "reading": "La altura entre 0 y 1 es la fracción de error cuadrático explicada por añadir la sinusoide a un modelo constante. El máximo indica una periodicidad candidata.",
+      "limits": "Necesita al menos cuatro observaciones no constantes. La ordenada es adimensional y no se integra como una PSD. Una grilla fina mejora la localización de máximos sin aportar nueva información temporal.",
+      "example": "Tiempos en segundos [0,0.11,0.30,0.57,0.81,1.06]. Ingresá un valor cos(2*pi*t) por cada tiempo, sustituyendo t. Entre 0.5 y 1.5 Hz con 101 puntos, la curva alcanza 1 en 1 Hz.",
+      "references": "signal"
+    }
+  ]
+}

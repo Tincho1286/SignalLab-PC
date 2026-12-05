@@ -46,7 +46,7 @@ class PoleZeroEditor(QWidget):
         for text,factor in [('Acercar +',.8),('Alejar −',1.25)]:
             button=QPushButton(text);button.setProperty('calculationInput',False);button.clicked.connect(lambda checked=False,scale=factor:self.zoom(scale));row.addWidget(button)
         fit=QPushButton('Ajustar a raíces');fit.clicked.connect(lambda:self.redraw(preserve=False));row.addWidget(fit);box.addWidget(controls)
-        hint=QLabel('Rueda: zoom en la posición del mouse. Alejar amplía el plano para insertar raíces fuera de la vista actual.');hint.setWordWrap(True);hint.setObjectName('muted');box.addWidget(hint)
+        hint=QLabel('Usá la rueda sobre el plano para acercar o alejar alrededor del puntero.');hint.setWordWrap(True);hint.setObjectName('muted');box.addWidget(hint)
         layout.insertWidget(0,self.plot_controls)
     def choose_mode(self,*_):
         toolbar=getattr(self.panel.canvas,'toolbar',None)

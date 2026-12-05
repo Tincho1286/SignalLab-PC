@@ -33,6 +33,37 @@ class Samples(unittest.TestCase):
         self.assertEqual(formatter(1), '1')
         self.assertEqual(formatter.get_offset(), f'+{origin}')
 
+    def test_adaptive_plot_restores_exact_samples_when_zoomed(self):
+        from matplotlib.backends.backend_agg import FigureCanvasAgg
+        from signallab_pc.probe_data import collect
+        from signallab_pc.plot_inspection import values
+        figure=Figure(figsize=(6,3));FigureCanvasAgg(figure);axis=figure.add_subplot(111)
+        x=np.arange(50000);y=np.sin(x/13.);y[12345]=98.;y[23456]=-99.
+        signal=Signal(y,0)
+        stems=plot_samples(axis,x,y,discrete=True,label='full',source=signal,component='real')
+        shown=stems.markerline.get_xdata()
+        self.assertLess(len(shown),10000)
+        self.assertIn(12345,shown);self.assertIn(23456,shown)
+        trace=collect(figure)[0]
+        full_x,full_y,complete=values(trace)
+        self.assertTrue(complete);np.testing.assert_array_equal(full_x,x);np.testing.assert_array_equal(full_y,y)
+        self.assertEqual(trace.point(12345.2),(12345,98.))
+        axis.set_xlim(12340,12350)
+        self.assertTrue(np.all(np.isin(np.arange(12340,12351),stems.markerline.get_xdata())))
+        axis.set_xlim(0,49999)
+        self.assertLess(len(stems.markerline.get_xdata()),10000)
+
+    def test_vectorized_plot_preview_retains_the_original_extrema_selection(self):
+        from signallab_pc.signal_plot import plot_indices
+        rng=np.random.default_rng(71);z=rng.normal(size=10007)+1j*rng.normal(size=10007)
+        budget=1000;blocks=max(1,(budget-2)//6);width=(len(z)+blocks-1)//blocks
+        selected=[0,len(z)-1]
+        for start in range(0,len(z),width):
+            chunk=z[start:start+width]
+            for component in (chunk.real,chunk.imag,abs(chunk)):
+                selected.extend((start+np.argmin(component),start+np.argmax(component)))
+        np.testing.assert_array_equal(plot_indices(z,budget),np.unique(selected))
+
     def test_full_source_extrema_are_not_the_decimated_visible_subset(self):
         source=Signal([0,2,0,9,0,1,0],-3,expression='sin(n)');trace=self.trace(source.axis[::2],source.values.real[::2],source)
         result=inspection.extrema(trace,local=True);self.assertTrue(result['complete']);self.assertEqual(result['rows'][0]['x'],0);self.assertEqual(result['rows'][0]['y'],9);self.assertTrue(any(r['x']==-2 for r in result['rows']))
@@ -79,6 +110,25 @@ class Interaction(unittest.TestCase):
     def tearDown(self):
         if self.probe.inspector is not None:self.probe.inspector.close()
         self.widget.close();self.widget.deleteLater();self.app.processEvents()
+
+    def test_hover_and_leave_do_not_resize_the_plot_when_readings_are_open(self):
+        self.probe.table_toggle.setChecked(True)
+        self.app.processEvents()
+        self.canvas.draw()
+        size = self.canvas.size()
+        x, y = self.axis.transData.transform((-1, 1))
+
+        for _ in range(3):
+            self.probe.motion(MouseEvent('motion_notify_event', self.canvas, x, y), force=True)
+            self.app.processEvents()
+            self.assertGreater(self.probe.table.rowCount(), 0)
+            self.assertEqual(self.canvas.size(), size)
+
+            self.probe.leave_axis(SimpleNamespace(inaxes=self.axis))
+            self.app.processEvents()
+            self.assertEqual(self.probe.table.rowCount(), 0)
+            self.assertTrue(self.probe.table.isVisible())
+            self.assertEqual(self.canvas.size(), size)
     def test_precise_cursor_position_and_keyboard_keep_other_cursor(self):
         self.probe.focus(self.trace,-1,'a');self.probe.focus(self.trace,1,'b');saved=dict(self.probe.b);self.probe.focus(self.trace,0,'a');self.assertEqual(self.probe.b,saved);self.assertEqual(self.probe.a[self.trace.key][0],0);self.probe.key(SimpleNamespace(key='right'));self.assertEqual(self.probe.b[self.trace.key][0],2)
         self.probe.clear()

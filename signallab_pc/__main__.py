@@ -11,6 +11,9 @@ def main(argv=None):
     if args[:1] == ['dft']:
         from .dft_cli import main as dft
         return dft(args[1:])
+    if args[:1] == ['experiment']:
+        from .experimental_cli import main as experiment
+        return experiment(args[1:])
     if args[:1] == ['dsp-pipeline']:
         from .dsp_pipeline_cli import main as pipeline
         return pipeline(args[1:])

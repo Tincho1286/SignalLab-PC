@@ -30,7 +30,7 @@ class InverseDtftPanel(QWidget):
         self.source.mode.currentIndexChanged.connect(frequency_grid);self.source.count.textChanged.connect(frequency_grid);frequency_grid()
         self.start=QLineEdit('-16');self.count=QLineEdit('33');form.addRow('Primer índice n de salida',self.start);form.addRow('Cantidad de muestras de salida',self.count)
         self.start.setToolTip('Entero, positivo o negativo. No es un tiempo continuo.');self.count.setToolTip('Cantidad de índices consecutivos, no el último índice.')
-        self.note=QLabel('Ingresá un período completo de 2π rad/muestra. Elegí qué índices de x[n] querés ver.');self.note.setWordWrap(True);form.addRow(self.note)
+        self.note=QLabel('El espectro debe cubrir un período completo de 2π rad/muestra.');self.note.setWordWrap(True);form.addRow(self.note)
         self.calculate_button=QPushButton('Calcular DTFT inversa');self.calculate_button.setObjectName('primary');self.calculate_button.clicked.connect(self.calculate);form.addRow(self.calculate_button)
         self.state=ResultState([self.start,self.count],self.calculate_button,[self.source]);form.insertRow(0,self.state)
         scroll=QScrollArea();scroll.setWidgetResizable(True);scroll.setWidget(controls);root.addWidget(scroll,1)

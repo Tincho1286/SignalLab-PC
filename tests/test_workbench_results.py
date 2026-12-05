@@ -564,6 +564,42 @@ class WorkbenchResultContracts(DesktopSessionFixture):
             np.testing.assert_array_equal(field.read().values,source.values)
         self.assertEqual(len(window.project.headers()),1)
 
+    def test_frequency_filter_handoff_designs_a_causal_fir_and_wires_a_flow_block(self):
+        window = self.window()
+        ideal_route, fir_route = ROUTES['frequency_filter',0], ROUTES['fir_window',0]
+        window.open_tool(ideal_route)
+        ideal = window.pages[ideal_route].panel
+        omega = -np.pi+2*np.pi*np.arange(256)/256
+        value = Signal((np.abs(omega)<np.pi/2).astype(float),omega[0],2*np.pi/256,'rad/muestra',
+                       'Pasabajos ideal','frequency',metadata={'operation':'frequency_filter'})
+        key = window.publish(value,operation='Respuesta en frecuencia')
+        ideal.receive_response(value,key)
+        ideal.calculate()
+        self.wait_for_calculation(window)
+        self.assertFalse(ideal.fir_button.isHidden())
+        ideal.fir_button.click()
+        self.assertEqual(window.current_operation,fir_route)
+        fir = window.pages[fir_route].panel
+        self.assertEqual(fir.definition.currentData(),'frequency')
+        self.assertEqual(fir.frequency_source.reference_id,ideal.result_keys[0])
+        fir.length.setText('11')
+        fir.calculate()
+        self.wait_for_calculation(window)
+        self.assertEqual((len(fir.system.b),fir.system.advance),(11,0))
+        self.assertEqual(fir.result.delay,5)
+        self.assertIn('De H(ω) al FIR',fir.report.toPlainText())
+        fir.actions.prepare_reuse()
+        action = next(item for item in fir.actions.reuse_menu.actions() if item.text()=='Aplicar en Flujos…')
+        action.trigger()
+        builder = window._workflow_builder
+        self.addCleanup(builder.discard)
+        step, = builder.draft.steps
+        source, system = step['inputs']
+        self.assertEqual(step['operation'],'exp_filter')
+        self.assertIn(source,builder.draft.inputs)
+        self.assertEqual(builder.draft.bindings[system],fir.actions.key)
+        self.assertEqual(window.project.describe(fir.actions.key)['numerator_count'],11)
+
     def test_answer_reuse_in_cas_keeps_the_original_expression_id(self):
         from signallab_pc.cas_panel import CAS_ROUTE
         window=self.window()

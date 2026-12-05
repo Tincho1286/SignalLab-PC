@@ -41,7 +41,8 @@ class RandomCorrelationPanel(QWidget):
         form = QFormLayout()
         form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapAllRows)
         layout.addLayout(form)
-        self.mean = QCheckBox('Restar la media para calcular covarianza')
+        self.mean = QCheckBox('Restar la media')
+        self.mean.setToolTip('Resta la media de cada registro antes de calcular la covarianza.')
         form.addRow(self.mean)
         self.lag = QLineEdit()
         self.lag.setPlaceholderText('Automático: hasta 50 o N−1')
@@ -86,7 +87,9 @@ class RandomCorrelationPanel(QWidget):
             self.select.setVisible(not series)
             self.selection.setVisible(not series)
             self.selection.setProperty('calculationInput', not series)
-            self.normalized.setText('Dividir por √(Px·Py)' if mode == 'cross' else 'Dividir por el valor en retardo cero')
+            self.normalized.setText('Dividir por √(Px·Py)' if mode == 'cross' else 'Normalizar en retardo cero')
+            self.normalized.setToolTip('Divide por la raíz del producto de potencias.' if mode == 'cross'
+                                       else 'Divide la secuencia por su valor en el retardo cero.')
             self.sample.setText('Dividir por R−1' if ensemble else 'Dividir por N−1')
             for widget in (self.mean, self.lag, self.divisor, self.normalized, self.method):
                 form.setRowVisible(widget, series)

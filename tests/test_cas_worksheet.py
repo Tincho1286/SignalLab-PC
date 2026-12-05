@@ -41,6 +41,19 @@ class CasWorksheetTests(unittest.TestCase):
         self.assertEqual(self.run_cas('factorial(2000)'),sp.factorial(2000))
         self.assertEqual(self.run_cas('1e400'),10**400);self.assertEqual(self.run_cas('1e-400'),sp.Rational(1,10**400))
         self.assertEqual(self.run_cas('3e400j'),3*10**400*sp.I)
+
+    def test_numeric_roots_accept_exact_seeds_and_reject_non_numeric_seeds(self):
+        real_root = self.run_cas('nsolve(cos(x)=x,pi/4)')
+        self.assertAlmostEqual(float(real_root), 0.7390851332151607)
+        complex_root = self.run_cas('nsolve(z^2+1=0,z,i*pi/4)')
+        self.assertAlmostEqual(complex(complex_root), 1j)
+        system = self.run_cas('nsolve([x+y=3,x-y=1],[x,y],[sqrt(2),pi/4])')
+        self.assertEqual([float(value) for value in system], [2.0, 1.0])
+        prior = self.state
+        for seed in ('oo', 'a', 'sin(a)'):
+            with self.subTest(seed=seed), self.assertRaisesRegex(ValueError, 'número finito'):
+                self.run_cas(f'nsolve(x^2=2,x,{seed})')
+            self.assertIs(self.state, prior)
     def test_approximating_containers_keeps_structure_and_values(self):
         result=self.run_cas('approx({x:1/3},20)');self.assertIsInstance(result,dict);self.assertAlmostEqual(float(result[sp.Symbol('x')]),1/3)
         result=self.run_cas('approx([1/3,[2/3]],20)');self.assertIsInstance(result[1],list);self.assertAlmostEqual(float(result[1][0]),2/3)

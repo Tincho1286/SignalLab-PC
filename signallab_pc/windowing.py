@@ -11,7 +11,23 @@ from .operations import _finite_output,shift
 from .system_clock import combined_clock, reindex_clock
 from .system_clock import validate_discrete_clocks as validate_discrete_clocks
 
-def multiply_signals(x,w):
+def windowed_values(values, first, weights, origin, repeat=False):
+    """Multiply on the absolute sample grid, with an optional periodic window."""
+    if repeat:
+        phase = (int(first)-int(origin)) % len(weights)
+        factors = weights[(phase+np.arange(len(values))) % len(weights)]
+        with np.errstate(over='ignore', invalid='ignore'):
+            return values*factors
+    start = max(first, origin)
+    stop = min(first+len(values), origin+len(weights))
+    output = np.zeros(len(values), dtype=np.result_type(values, weights))
+    if stop > start:
+        with np.errstate(over='ignore', invalid='ignore'):
+            output[start-first:stop-first] = values[start-first:stop-first]*weights[start-origin:stop-origin]
+    return output
+
+
+def multiply_signals(x,w,*,repeat_window=False):
     if x.domain!=w.domain or x.domain not in ('discrete','continuous'):raise ValueError('Las dos entradas deben ser discretas o las dos continuas.')
     from .signal_semantics import require_temporal
     require_temporal(x);require_temporal(w)
@@ -19,13 +35,13 @@ def multiply_signals(x,w):
     ensure_working_set(len(x.values)+len(w.values),live_arrays=8)
     if x.domain=='discrete':
         metadata = combined_clock(x, w, x.origin, len(x.values), mode="product")
-        start=max(int(x.origin),int(w.origin));stop=min(int(x.origin)+len(x.values),int(w.origin)+len(w.values))
-        values=np.zeros(len(x.values),dtype=complex)
-        if stop>start:
-            a=start-int(x.origin);b=start-int(w.origin);size=stop-start
-            values[a:a+size]=x.values[a:a+size]*w.values[b:b+size]
-        scope='Producto punto a punto, alineado por n. Se conserva el intervalo de la primera señal; la segunda vale cero fuera de su registro. No se conjugan valores ni se realiza convolución.'
+        values = windowed_values(x.values, int(x.origin), w.values, int(w.origin), repeat_window)
+        scope = ('La ventana se repite cada L muestras sobre los índices de la primera secuencia.'
+                 if repeat_window else
+                 'Producto punto a punto, alineado por n. Se conserva el intervalo de la primera señal; la segunda vale cero fuera de su registro. No se conjugan valores ni se realiza convolución.')
     else:
+        if repeat_window:
+            raise ValueError('La ventana repetida requiere un registro discreto.')
         metadata = {key: x.metadata[key] for key in ('sample_rate_hz','time_start_s') if key in x.metadata}
         from .distributions import regular_only
         regular_only(x,'El producto de muestras');regular_only(w,'El producto de muestras')
@@ -45,6 +61,24 @@ class WindowedFir:
     system:Transfer
     delay:int
     window_name:str
+
+
+def window_frequency_response(response, window='hamming', beta=8.6, retard=True, custom=None, *, length, start):
+    """Approximate one period of a digital H by the selected finite impulse window."""
+    from .frequency_filter import analyze
+
+    if response.domain != 'frequency' or response.units != 'rad/muestra':
+        raise ValueError('Para diseñar el FIR, cargá una H(ω) discreta en rad/muestra.')
+    closed = math.isclose((response.values.size-1)*response.step, math.tau, rel_tol=1e-12)
+    independent = response.values.size-int(closed)
+    if length > independent:
+        raise ValueError(f'La ventana pide {length} coeficientes y H(ω) tiene {independent} frecuencias independientes. Refiná la rejilla de H(ω).')
+    entries, _ = analyze(response, 'discrete', start, max(2,length), 1.)
+    impulse = entries[1]
+    if length == 1:
+        impulse = impulse.copy_with(values=impulse.values[:1])
+    return window_impulse(impulse, window, beta, retard, custom, length=length, start=start)
+
 
 def window_impulse(h,window='hamming',beta=8.6,retard=True,custom=None,*,length=None,start=None):
     if h.domain!='discrete':raise ValueError('La respuesta h[n] debe ser una secuencia discreta.')

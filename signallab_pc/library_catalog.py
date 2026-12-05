@@ -3,7 +3,7 @@ from pathlib import Path
 import json,re,unicodedata
 from functools import lru_cache
 
-CATEGORIES=('Fundamentos de señales','Señales continuas y discretas','Operaciones y transformaciones de señales','Sistemas LTI','Convolución y correlación','Series y transformadas de Fourier','Transformadas de Laplace y Z','Muestreo y reconstrucción','Análisis de sistemas','Diseño de filtros FIR e IIR','Ecuaciones diferenciales y en diferencias','Procesamiento digital de señales','Señales aleatorias','Herramientas matemáticas complementarias','RF y microondas','Comunicaciones digitales','Estadística y estimación')
+CATEGORIES=('Fundamentos de señales','Señales continuas y discretas','Operaciones y transformaciones de señales','Sistemas LTI','Convolución y correlación','Series y transformadas de Fourier','Transformadas de Laplace y Z','Muestreo y reconstrucción','Análisis de sistemas','Diseño de filtros FIR e IIR','Ecuaciones diferenciales y en diferencias','Procesamiento digital de señales','Señales aleatorias','Herramientas matemáticas complementarias','RF y microondas','Comunicaciones digitales','Estadística y estimación','Ingeniería experimental','Flujos')
 
 from .library_content import data_root
 
@@ -56,6 +56,7 @@ def category(section):
         return CATEGORIES[5]
     if kind=='dsp_extensions':return CATEGORIES[4] if task=='blocks' else CATEGORIES[5]
     if kind=='rf':return CATEGORIES[5] if task=='spectral' else 'RF y microondas'
+    if kind in ('sdr_capture','instrument_scope','experimental_generate','experimental_wavelet'):return 'Ingeniería experimental'
     if kind=='communications':return CATEGORIES[15]
     if kind in ('estimation','statistical_experiment'):return CATEGORIES[16]
     if kind=='difference_equation' or kind=='symbolic' and task==4:return CATEGORIES[10]
@@ -108,6 +109,9 @@ def sections():
         if section['content_kind']=='tool':
             section.setdefault('related',[]).extend([(ARTICLE_ID,'Interfaz de trabajo'),(FIGURES_ID,'Gráficos y cursores')])
             section['operations'] = guides.get(tuple(route[1:3]), ())
+            if not section.get('references'):
+                section['references'] = tuple(dict.fromkeys(reference for guide in section['operations']
+                                                             for reference in guide.references))
     for example in (*example_records(), *guided_example_records()):
         route=ROUTES[tuple(example['tool'])]
         guided = 'form' in example
@@ -119,6 +123,8 @@ def sections():
             if section.get('content_kind')=='tool' and section.get('route')==route:section.setdefault('examples',[]).append((example['id'],example['title']))
     from .workflow_examples import sections as studies
     values.extend(studies())
+    from .workflow_help import sections as workflow_guides
+    values.extend(workflow_guides())
     for section in values:
         section['purpose']=section.get('purpose') or section['blocks'][0][1]
         section['usage']=section.get('usage') or (section['blocks'][1][1] if len(section['blocks'])>1 else section['purpose'])

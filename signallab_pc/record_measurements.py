@@ -31,13 +31,16 @@ def select(source, low=None, high=None):
         if end-begin<2:raise ValueError('La selección continua requiere al menos dos puntos guardados. Ampliá el intervalo.')
         values=(source.values[::-1] if reverse else source.values)[begin:end];origin=float(axis[begin]);step=abs(source.step)
     metadata=deepcopy(source.metadata);metadata.update(operation='selected_record',input_expression=source.expression,requested_interval=[a,b],measurement_scope='Muestras guardadas incluidas; extremos incluidos, sin extrapolación.')
-    if source.domain=='discrete' and metadata.get('sample_rate_hz') is not None:
-        rate=float(metadata['sample_rate_hz'])
-        if not math.isfinite(rate) or rate<=0:raise ValueError('La frecuencia de muestreo registrada debe ser positiva y finita.')
-        if metadata.get('time_start_s') is not None:
-            time=float(metadata['time_start_s'])+begin/rate
-            if not math.isfinite(time):raise ValueError('El reloj de la selección excede el rango numérico.')
-            metadata['time_start_s']=time
+    metadata.pop('core_provenance',None)
+    if source.domain=='discrete':
+        if 'experimental' in metadata:
+            from .experimental_signal import SampleBlock
+            first = SampleBlock.from_signal(source,start=begin,stop=begin+1)
+            first.context.clock.validate(origin,end-begin)
+            metadata.update(first.context.signal_metadata(origin,first.discontinuity,first.lost_before))
+        elif metadata.get('sample_rate_hz') is not None:
+            from .system_clock import reindex_clock
+            metadata.update(reindex_clock(metadata,begin,end-begin))
     elif source.domain=='continuous':
         metadata['time_start_s']=origin
         if math.isfinite(1/step):metadata['sample_rate_hz']=1/step
@@ -113,7 +116,7 @@ def _quantile(masses, cumulative, values, target, discrete, held=False):
     return cell+(left+right)/2
 
 
-def analyze(source, low=None, high=None, fraction=.9, level=.5, component='magnitude'):
+def analyze(source, low=None, high=None, fraction=.9, level=.5, component='magnitude', *, experimental=False):
     fraction=real_value(fraction)
     if not 0<fraction<=1:raise ValueError('La fracción central de energía debe ser mayor que 0 y como máximo 1.')
     selected=select(source,low,high);discrete=selected.domain=='discrete';held=not discrete and selected.metadata.get('input_interpolation')=='hold';values=selected.values
@@ -161,7 +164,11 @@ def analyze(source, low=None, high=None, fraction=.9, level=.5, component='magni
     else:notice='La componente alterna contiene valores fuera de float64; se conservan sus medidas y no se publica una señal numérica alterada.'
     dc=selected.copy_with(values=np.full(count,mean,complex),name='Componente continua · '+source.name,metadata={**deepcopy(selected.metadata),'operation':'record_dc'},expression='')
     events=crossings(selected,level,component)
-    return dict(selected=selected,cumulative=cumulative,dc=dc,ac=ac,mean=[mean.real,mean.imag],measures=measures,distribution=distribution,events=events,level=real_value(level),component=component,notice=notice,discrete=discrete,held=held,interval=[int(selected.origin) if discrete else float(selected.origin),int(selected.origin)+count-1 if discrete else float(selected.origin)+(count-1)*selected.step],samples=count,units=selected.units,scope='Suma sobre índices enteros.' if discrete else 'Integral exacta de la retención ZOH entre puntos; el último valor no agrega duración.' if held else 'Integral exacta del modelo lineal entre los puntos seleccionados. No reevalúa la fórmula ni extrapola.',duration=duration)
+    result = dict(selected=selected,cumulative=cumulative,dc=dc,ac=ac,mean=[mean.real,mean.imag],measures=measures,distribution=distribution,events=events,level=real_value(level),component=component,notice=notice,discrete=discrete,held=held,interval=[int(selected.origin) if discrete else float(selected.origin),int(selected.origin)+count-1 if discrete else float(selected.origin)+(count-1)*selected.step],samples=count,units=selected.units,scope='Suma sobre índices enteros.' if discrete else 'Integral exacta de la retención ZOH entre puntos; el último valor no agrega duración.' if held else 'Integral exacta del modelo lineal entre los puntos seleccionados. No reevalúa la fórmula ni extrapola.',duration=duration)
+    if experimental and discrete:
+        from .experimental_measurements import measure_record
+        result['experimental_measurements'] = measure_record(selected)
+    return result
 
 
 def crossings(source,level,component='magnitude'):
@@ -244,6 +251,27 @@ def summary(data):
         Section('Intervalo medido',rows=[('Desde',str(data['interval'][0])),('Hasta',str(data['interval'][1])),('Muestras incluidas',str(data['samples'])),('Unidad del eje',data['units'])],paragraphs=[data['scope']]),
         Section('Continua y alterna',rows=[('Media compleja',number(mean)),('Potencia de la componente continua',m['dc_power']['text']),('Potencia de la componente alterna',m['ac_power']['text']),('RMS alterno',m['ac_rms']['text'])],paragraphs=[data['notice']] if data['notice'] else []),
     ]
+    if (extra := data.get('experimental_measurements')) is not None:
+        units = extra['amplitude_units']
+        rows = [(f'Amplitud pico ({units})',extra['peak_amplitude']['text']),
+                ('Factor de cresta',number(extra['crest_factor']) if extra['crest_factor'] is not None else 'Indefinido para señal nula'),
+                ('PAPR (relación lineal)',number(extra['papr']) if extra['papr'] is not None else 'Indefinido para señal nula')]
+        if extra['trend_per_sample'] is not None:
+            rows.append((f'Tendencia ({units}/muestra)',number(complex(*extra['trend_per_sample']))))
+        if extra['sample_rate_hz'] is not None:
+            rows.extend([('Fs (Hz)',number(extra['sample_rate_hz'])),('Duración N/Fs (s)',number(extra['duration_s'])),
+                         (f'Energía con retención ({units}²·s)',extra['held_record_energy']['text'])])
+        if 'average_power_dbfs' in extra:
+            level = extra['average_power_dbfs']
+            rows.append(('Potencia media (dBFS)',number(level) if level is not None else '−∞'))
+        if 'average_power_watts' in extra:
+            rows.append(('Potencia media calibrada (W)',extra['average_power_watts']['text']))
+            level = extra['average_power_dbm']
+            rows.append(('Potencia media calibrada (dBm)',number(level) if level is not None else '−∞'))
+        sections.append(Section('Medidas del registro discreto',rows=rows))
+        if extra['peaks']:
+            sections.append(Section('Picos interiores por amplitud',rows=[
+                (f"n = {peak['index']}",peak['amplitude']['text']+' '+units) for peak in extra['peaks']]))
     if data['cumulative'] is None:sections.append(Section('Distribución de energía',paragraphs=['El registro tiene energía nula, por lo que el centro y el intervalo de energía quedan indefinidos.']))
     else:sections.append(Section('Distribución de energía',rows=[('Centro energético',d['centroid_text']),('Centro respecto del primer punto',number(d['centroid_offset'])),('Dispersión RMS del eje',number(d['rms_width'])),('Fracción central solicitada',number(d['fraction'])),('Intervalo central',str(d['central_interval'])),('Separación entre sus extremos',number(d['central_span']))]))
     sections.append(Section('Cruces y contactos',rows=[('Componente',{'real':'Parte real','imag':'Parte imaginaria','magnitude':'Módulo'}[data['component']]),('Nivel',number(data['level'])),('Eventos encontrados',str(len(data['events'])))],paragraphs=['La entrada usa retención constante entre muestras (ZOH).'] if data['held'] else []))

@@ -207,10 +207,12 @@ def signal_summary(value,operation=None):
     for signal in signals:
         meta=signal.metadata
         from .finite_formula import sections as calculated_sections
-        sections.extend(calculated_sections(signal))
+        calculated=calculated_sections(signal)
+        sections.extend(calculated)
         sections.append(Section(signal.name,rows=signal_record_rows(signal)))
         from .temporal_formula import sections as temporal_sections
-        sections.extend(temporal_sections(signal))
+        if not calculated:
+            sections.extend(temporal_sections(signal))
         if signal.expression and signal.expression!='lista ingresada':
             sections.append(Section('Expresión de origen',formulas=[Formula(signal.expression,signal.expression)]))
         op=meta.get('operation','');reading=[];formulas=[]
@@ -242,6 +244,7 @@ def signal_summary(value,operation=None):
             formulas=[Formula('y[n] = Sum(x[m]*h[n-m],(m,-oo,oo))','y[n] = Σ sobre m de x[m]·h[n−m]')]
             reading=['Las entradas se extienden con ceros antes y después de sus registros.']
         elif op=='circular_convolution':reading=['El resultado representa un período de la convolución circular.']
+        elif op=='signal_taper':reading=[meta['scope']]
         elif op in ('linear_cross_correlation','correlation'):
             reading=['El eje indica el retardo en muestras según el orden de las entradas.']
         elif op=='continuous_convolution':reading=['La aproximación usa tramos lineales para la parte regular de cada entrada.']
@@ -363,6 +366,14 @@ def fixed_filter_summary(document):
 
 
 def calculation_summary(value):
+    if isinstance(value,dict) and value.get('format')=='sigmf':
+        from .sigmf_storage import is_sigmf_reference
+        if is_sigmf_reference(value):
+            return Summary('Referencia SigMF',[Section('Grabación externa verificada',rows=[
+                ('Nombre del archivo',value['path_hint']),('Muestras',value['samples']),
+                ('Tasa de muestreo (Hz)',value['sample_rate_hz']),('SHA-512 declarado','Sí' if value['hash_declared'] else 'No (calculado por SignalLab)'),
+                ('Huella del dataset',value['dataset_sha512']),('Huella de metadatos',value['metadata_sha256'])],
+                paragraphs=['Para recuperar muestras, seleccioná el archivo en Recepción SDR. Se verifica la referencia antes de leer; al abrir un proyecto no se accede automáticamente al archivo.'])])
     if isinstance(value,dict) and value.get('kind')=='fixed-filter':
         try:
             return fixed_filter_summary(value)

@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "title": "Combinar ramas y medir el espectro",
+  "inputs": [],
+  "steps": [
+    {"id": "tono", "operation": "exp_generate", "inputs": [], "parameters": {
+      "kind": "tone", "sample_rate_hz": 8000, "samples": 8, "frequency_hz": 1000, "representation": "real"
+    }},
+    {"id": "ganancia", "operation": "signal_gain", "inputs": ["tono"], "parameters": {"factor": [2, 0]}},
+    {"id": "suma", "operation": "signal_sum", "inputs": ["tono", "ganancia"], "parameters": {}},
+    {"id": "producto", "operation": "signal_product", "inputs": ["tono", "suma"], "parameters": {}},
+    {"id": "espectro", "operation": "dft", "inputs": ["producto"], "parameters": {"length": 8, "centered": true}}
+  ],
+  "outputs": ["suma", "producto", "espectro"]
+}

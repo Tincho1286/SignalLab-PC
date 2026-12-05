@@ -118,6 +118,7 @@ class PlotProbe:
         header.setSectionResizeMode(0,QHeaderView.ResizeMode.ResizeToContents)
         header.setStretchLastSection(True)
         self.table.setToolTip('A y B leen puntos de las trazas, sin interpolar. Los valores completos están en la descripción de cada celda. Δy usa la representación dibujada; una fase principal puede saltar 2π. Seguir libera ambos cursores.');box.addWidget(self.table);layout.addWidget(self.widget)
+        self.set_inline_table_height()
         from PySide6.QtGui import QAction
         self.action=QAction('Cursores',toolbar);self.action.setCheckable(True);self.action.setChecked(True);self.action.setToolTip('Leer puntos y medir diferencias con cursores A/B. Clic fija A; otro clic o Mayús+clic fija B. Esc libera los cursores.');toolbar.addAction(self.action)
         self.inspect_action=QAction('Curvas y medidas',toolbar);self.inspect_action.setCheckable(True);self.inspect_action.setToolTip('Ver la definición de una curva, medir sus extremos y ubicar un punto.');self.inspect_action.toggled.connect(self.set_inspector_visible);toolbar.addAction(self.inspect_action)
@@ -205,16 +206,17 @@ class PlotProbe:
         if opened:
             self.build_readings_table()
         rows = self.table.rowCount() if opened else 0
-        self.table.setVisible(bool(rows))
+        # Cursor enter/leave notifications must never change the space the
+        # table takes from the canvas. Only an explicit toggle changes it.
+        self.table.setVisible(opened)
         if dock is not None:
             dock.readings_hint.setVisible(not rows)
-        elif rows:
-            height = self.table.horizontalHeader().sizeHint().height()
-            height += sum(self.table.rowHeight(row) for row in range(min(rows, 3)))
-            # Keep a complete row visible if the numbers need a horizontal scrollbar.
-            height += self.table.horizontalScrollBar().sizeHint().height() + 4
-            if self.table.minimumHeight()!=height:
-                self.table.setFixedHeight(height)
+
+    def set_inline_table_height(self):
+        height = self.table.horizontalHeader().sizeHint().height()
+        height += 3 * self.table.verticalHeader().defaultSectionSize()
+        height += self.table.horizontalScrollBar().sizeHint().height() + 4
+        self.table.setFixedHeight(height)
 
     def set_readout(self, text):
         if self.hint.text()!=text:
@@ -278,6 +280,7 @@ class PlotProbe:
         self.readings_dock = inspector
         if inspector is None:
             self.widget.layout().addWidget(self.table)
+            self.set_inline_table_height()
             self.table_toggle.setToolTip('Mostrar las lecturas debajo del gráfico.')
         else:
             self.table.setMinimumHeight(0)
@@ -692,7 +695,10 @@ class PlotProbe:
             self.inspect_action.setChecked(False)
         self.action.setVisible(cursor_visible);self.widget.setVisible(self.enabled and cursor_visible)
         self.table_toggle.setEnabled(bool(traces));self.refresh_reading_panel()
-        try:self.background=np.asarray(event.renderer.buffer_rgba()).copy()
+        self.paint_over_frame(getattr(event,'renderer',None))
+
+    def paint_over_frame(self,renderer):
+        try:self.background=np.asarray(renderer.buffer_rgba()).copy()
         except (AttributeError,RuntimeError):self.background=None
         # The backend is already painting this draw event. Draw overlays into
         # its renderer without calling QWidget.repaint recursively via blit.
@@ -805,9 +811,9 @@ class PlotProbe:
                             layers[self.related_poles[axis][slot]]=(tuple(others.real),tuple(others.imag),None)
         previous=self._active_artists
         if blit and layers==previous:return
-        for artist in previous.keys()-layers.keys():
+        changed=list(previous.keys()-layers.keys())
+        for artist in changed:
             artist.set_visible(False)
-        changed=[]
         for artist,state in layers.items():
             if previous.get(artist)!=state:
                 x,y,size=state
@@ -844,14 +850,26 @@ class PlotProbe:
             px1,py1=min(width,ceil(min(ax1,x1+pad))),min(height,ceil(min(ay1,y1+pad)))
             if px1>px0 and py1>py0:visible[artist]=(px0,py0,px1,py1)
         regions=QRegion()
+        redraw=set(visible)
         if repaint:
+            # Restore only pixels touched by changed overlays. Add intersecting
+            # stationary overlays transitively so alpha and crossings remain exact.
+            dirty={rect for artist in stale for rect in (previous.get(artist),visible.get(artist)) if rect is not None}
+            redraw=set(stale)&visible.keys()
+            pending=set(visible)-redraw
+            def intersects(a,b):return a[0]<b[2] and b[0]<a[2] and a[1]<b[3] and b[1]<a[3]
+            while pending and dirty:
+                touched={artist for artist in pending if any(intersects(visible[artist],rect) for rect in dirty)}
+                if not touched:break
+                pending-=touched;redraw|=touched;dirty.update(visible[artist] for artist in touched)
             dpr=self.canvas.device_pixel_ratio
-            for x0,y0,x1,y1 in set(previous.values())|set(visible.values()):
+            for x0,y0,x1,y1 in dirty:
                 top,bottom=height-y1,height-y0
                 frame[top:bottom,x0:x1]=self.background[top:bottom,x0:x1]
                 left,logical_top=floor(x0/dpr),floor(top/dpr)
                 regions|=QRegion(QRect(left,logical_top,ceil(x1/dpr)-left,ceil(bottom/dpr)-logical_top))
-        for artist in visible:artist.axes.draw_artist(artist)
+        for artist in visible:
+            if artist in redraw:artist.axes.draw_artist(artist)
         self._overlay_bounds=visible
         if not regions.isEmpty():self.canvas.update(regions)
 

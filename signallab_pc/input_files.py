@@ -29,12 +29,12 @@ def decode_base64_exact(text, size):
 
 
 @contextmanager
-def regular_binary_file(path, description):
+def regular_binary_file(path, description, *, buffering=-1):
     path = Path(path)
     if not path.is_file():
         raise ValueError(description)
     flags = os.O_RDONLY | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NONBLOCK', 0)
-    with open(path, 'rb', opener=lambda filename, _: os.open(filename, flags)) as stream:
+    with open(path, 'rb', buffering=buffering,opener=lambda filename, _: os.open(filename, flags)) as stream:
         info = os.fstat(stream.fileno())
         if not stat.S_ISREG(info.st_mode):
             raise ValueError(description)

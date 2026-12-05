@@ -286,10 +286,17 @@ class Project:
             if isinstance(input_clock,dict):
                 details['inverse_clock']={key:deepcopy(input_clock[key]) for key in ('sample_rate_hz','time_start_s')
                                           if key in input_clock}
+            if metadata.get('operation') == 'DFT':
+                inverse_origin = metadata.get('input_origin', metadata.get('source_origin'))
+                if type(inverse_origin) is int:
+                    details['inverse_origin'] = inverse_origin
             dft_provenance=metadata.get('dft_provenance')
             if isinstance(dft_provenance,dict) and isinstance(units:=dft_provenance.get('input_units'),str) and units:
                 details['dft_input_units']=units
             data_kind=signal_kind(data['domain'],data['units'],metadata)
+            if data_kind == 'temporal' and data['domain'] == 'discrete' and 'sample_rate_hz' in details:
+                from .experimental_comparison import record_reference
+                details['experimental_reference'] = record_reference(metadata)
             return dict(details,kind='signal',count=len(data['values']),data_kind=data_kind,
                         comparison_traits=comparison_traits(data['domain'],data_kind,metadata),
                         centered_dft=(data['domain']=='frequency' and data['units']=='rad/muestra'
@@ -298,7 +305,9 @@ class Project:
             period=data['sample_period_s'] if 'sample_period_s' in data else self.sample_period(key)
             return {'kind':'system','domain':data['domain'],'name':data['name'],
                     'advance':data.get('advance',0),'sample_period_s':period,
+                    'roc_mode':(data.get('roc') or {}).get('mode'),
                     'numerator_count':len(data['b']),'denominator_count':len(data['a']),
+                    'complex_coefficients':any(imag for coefficients in (data['b'],data['a']) for _,imag in coefficients),
                     'denominator_has_feedback':any(real or imag for real,imag in data['a'][1:]),
                     'sos_count':len(data['sos']) if data.get('sos') is not None else 0}
         if record['kind']=='state_space':
@@ -310,6 +319,11 @@ class Project:
             return {'kind':'calculation','data_kind':'rf_network','parameters':data.get('representation'),
                     'ports':data.get('ports'),'count':data.get('frequencies'),
                     'verified':'verified_provenance' in record}
+        if record['kind']=='calculation' and data.get('format')=='sigmf':
+            from .sigmf_storage import is_sigmf_reference
+            if is_sigmf_reference(data):
+                return {'kind':'calculation','data_kind':'sigmf_recording','count':data['samples'],
+                        'sample_rate_hz':data['sample_rate_hz'],'label':'Referencia SigMF'}
         if record['kind']=='calculation' and type(data.get('schema')) is int and data['schema']==1:
             verified='verified_provenance' in record
             if data.get('format')=='signallab-communications':

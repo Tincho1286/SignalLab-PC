@@ -180,7 +180,7 @@
         ],
         [
           "Cómo interpretar la salida",
-          "Abrí la figura desde los resultados. Escala permite elegir amplitud, nivel relativo o densidad bilateral. El rango en dB recorta la vista, no la matriz calculada. Hacé clic en el mapa para elegir una ventana; durante zoom o desplazamiento los clics siguen controlando la navegación.\n\nEn Ventana seleccionada podés consultar y reutilizar el tramo original, los pesos de la ventana, su producto, el espectro complejo o la densidad de ese tramo. La fase usa el origen del registro o el comienzo local, según tu elección. Si existe Fs registrada, Ejes permite pasar de índices y rad/muestra a segundos y rad/s."
+          "Abrí la figura desde los resultados. Elegí amplitud, nivel relativo, potencia por bin o densidad. El rango en dB ajusta el contraste visual y el cursor conserva la lectura de la celda. Hacé clic en el mapa para elegir una ventana. Si está activo el zoom o el desplazamiento, los clics controlan la navegación.\n\nEn Ventana seleccionada podés reutilizar el tramo original, los pesos, su producto, el espectro complejo o la densidad bilateral del tramo. La fase usa el origen del registro o el comienzo local. Para señales reales, el mapa unilateral reúne los pares de frecuencias. Para una secuencia con Fs, Ejes permite mostrar segundos y frecuencias en rad/s o Hz."
         ],
         [
           "Reconstruir el registro",
@@ -980,7 +980,7 @@
           "Agrega ceros de análisis antes y después del registro para cubrir sus bordes. La reconstrucción verifica la cobertura; no equivale a conocer la señal fuera del registro."
         ]
       ],
-      "reading": "El mapa distingue amplitud y densidad bilateral. La inspección conserva tramo, ventana, producto y referencia de fase. La reconstrucción sólo se publica si ninguna muestra carece de cobertura numérica suficiente. Con reloj registrado pueden consultarse segundos y rad/s."
+      "reading": "El mapa distingue amplitud, potencia por bin y densidad. El informe separa la distancia entre bins del ancho de ruido equivalente de la ventana. La reconstrucción verifica la cobertura numérica de cada muestra. Con reloj registrado podés consultar segundos y frecuencia en Hz o rad/s."
     },
     {
       "key": [

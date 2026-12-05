@@ -90,9 +90,12 @@ def physical_axis(source):
     return start+(1/rate)*np.arange(source.values.size,dtype=float)
 
 
-def _common_physical_samples(first, second):
+def common_clock_samples(clock_a, count_a, clock_b, count_b):
     """Match independently rounded clock coordinates without resampling either record."""
-    left, right = physical_axis(first), physical_axis(second)
+    start_a, rate_a = physical_clock(clock_a, count_a)
+    start_b, rate_b = physical_clock(clock_b, count_b)
+    left = start_a + (1/rate_a)*np.arange(count_a, dtype=float)
+    right = start_b + (1/rate_b)*np.arange(count_b, dtype=float)
     upper = np.searchsorted(right, left).clip(0, right.size - 1)
     lower = np.maximum(upper - 1, 0)
     with np.errstate(over='ignore'):
@@ -103,9 +106,13 @@ def _common_physical_samples(first, second):
     # Include roundoff in the start and accumulated time. The cap keeps
     # the acceptance windows smaller than the spacing of the faster grid.
     quantum = np.maximum(scale - np.nextafter(scale, 0.), math.ulp(0.))
-    limit = .25 / max(float(first.metadata['sample_rate_hz']), float(second.metadata['sample_rate_hz']))
+    limit = .25 / max(rate_a, rate_b)
     indices = np.flatnonzero(difference <= np.minimum(2 * quantum, limit))
     return left[indices], indices, nearest[indices]
+
+
+def _common_physical_samples(first, second):
+    return common_clock_samples(first.metadata, first.values.size, second.metadata, second.values.size)
 
 
 def compare(a,b,start=0.,stop=np.pi,count=2001,*,alignment='index'):
@@ -166,12 +173,17 @@ def compare(a,b,start=0.,stop=np.pi,count=2001,*,alignment='index'):
 def summary(data):
     from .result_summary import Summary,Section,Formula,number
     m=data['metrics']
-    physical=data.get('alignment')=='physical'
+    alignment=data.get('alignment')
     rows=[('Coordenadas comunes finitas',str(m['count']))]
-    if data.get('domain')=='discrete':rows.insert(0,('Alineación','Instantes físicos (s)' if physical else 'Índices n'))
+    if data.get('domain')=='discrete':
+        modes={'experimental':'Modelo–experimento (s)', 'physical':'Instantes físicos (s)', 'index':'Índices n'}
+        rows.insert(0,('Alineación',modes.get(alignment,'Índices n')))
     for key,label in [('absolute_max','Máximo |B−A|'),('rms','RMS de B−A'),('relative_max','Máximo relativo a la mayor amplitud de A/B')]:rows.append((label,number(m[key]) if m[key] is not None else 'Fuera de rango float64' if m['count'] else 'No disponible'))
     sections=[Section('Diferencias sobre coordenadas comunes',rows=rows,formulas=[Formula('e = B-A','e = B − A')],paragraphs=[data['scope']])]
     if data.get('clock_note'):sections.append(Section('Reloj físico',paragraphs=[data['clock_note']]))
+    if basis:=data.get('experimental_basis'):
+        from .experimental_comparison import summary_sections
+        sections.extend(summary_sections(basis))
     impulses=data.get('impulses')
     if impulses:
         maximum=impulses['metrics']['absolute_max']

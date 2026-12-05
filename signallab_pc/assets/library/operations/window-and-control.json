@@ -31,17 +31,32 @@
       },
       "blocks": [
         [
-          "Cargar la señal",
-          "Definí x[n] o x(t) por fórmula y muestreo, ingresá sus muestras o cargá un registro desde archivo o Resultados."
+          "Relación matemática",
+          "X[m,k] = Sum(x[m*R+b+j]*w[j]*exp(-i*2*pi*k*j/N),(j,0,L-1))/Sum(w[j],(j,0,L-1))"
         ],
         [
-          "Leer el espectrograma",
-          "Usá el selector Ventana temporal o pulsá sobre el mapa para elegir un tramo. En Ventana seleccionada podés inspeccionar sus muestras, su ponderación o su espectro. La escala en segundos y rad/s requiere un reloj conocido."
+          "Índices de ventana",
+          "m numera las ventanas de longitud L con salto R=L−solape. b es el índice inicial del primer tramo, que puede empezar antes del registro si se completa con ceros. N fija los bins de la FFT."
+        ],
+        [
+          "Elegir qué mide el color",
+          "Amplitud sirve para comparar tonos. Potencia por bin indica el aporte de cada intervalo del espectro. Densidad divide esa potencia por la separación entre bins. La vista unilateral combina las frecuencias positiva y negativa de una señal real."
+        ],
+        [
+          "Verificar la reconstrucción",
+          "En el informe, NOLA indica si la suma de ventanas al cuadrado es distinta de cero en el solapamiento. COLA indica si la suma sin elevar al cuadrado es constante. La inversa ponderada comprueba también la cobertura de la primera y última muestra."
         ]
       ],
-      "references": []
+      "procedure": "Cargá un registro uniforme. Elegí ventana y mantené o ajustá longitud, solape y puntos FFT. Calculá y seleccioná un tramo en Ventana temporal o pulsando sobre el mapa.",
+      "reading": "Ventana seleccionada permite inspeccionar las muestras, su ponderación y su espectro. Con Fs registrada se puede usar segundos para el tiempo, y Hz o rad/s para la frecuencia. Para un registro sin reloj, usá índices de muestra y rad/muestra.",
+      "limits": "La reconstrucción necesita cobertura de todas las muestras y suma de ventanas al cuadrado positiva en cada una. La vista unilateral sólo se aplica a registros reales.",
+      "example": "Cargá ocho unos. Elegí ventana rectangular, L=4, solape=0, FFT de 4 puntos y desactivá la extensión por ambos extremos. Los dos tramos completos tienen amplitud 1 en el bin de frecuencia cero y 0 en los otros. La inversa recupera los ocho unos.",
+      "references": [
+        ["SciPy · Transformada de Fourier de tiempo corto", "https://docs.scipy.org/doc/scipy/tutorial/signal.html"]
+      ]
     },
     {
+      "example": "Analizá H(s)=1/(s+1). En Lazo de control, elegí Lugar de raíces con K inicial 0 y final 2. La raíz del lazo cerrado es −1−K, por eso inicia en −1 y termina en −3.",
       "route": [
         "system_analysis",
         0
@@ -73,6 +88,7 @@
       "references": []
     },
     {
+      "example": "Analizá H(s)=1/(s+1) con intervalo que incluya frecuencia cero. Elegí Sensibilidad del lazo, K=1. En continua, |S|=|T|=1/2.",
       "route": [
         "system_analysis",
         0
@@ -100,6 +116,7 @@
       "references": []
     },
     {
+      "example": "Analizá H(s)=1/(s+1). Barré K de 0 a 2 con 3 escenarios y semilla vacía. Los polos del lazo cerrado para K=0,1,2 son −1,−2,−3.",
       "route": [
         "system_analysis",
         0

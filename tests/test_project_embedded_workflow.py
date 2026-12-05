@@ -53,6 +53,19 @@ def reference_samples(b, pole, *, quantize):
 
 
 class ProjectEmbeddedWorkflowTests(unittest.TestCase):
+    def test_invalid_embedded_settings_are_rejected_when_loading_a_workflow(self):
+        prototype = {'kind': 'lowpass', 'resistance_ohm': 1, 'capacitance_f': 1}
+        for operation, sources, settings, message in (
+            ('design_rc', [], {'kind': 'lowpass'}, 'resistencia'),
+            ('design_rc', [], {**prototype, 'kind': 'bandpass'}, 'lowpass o highpass'),
+            ('discretize_bilinear', ['plant'], {'period_rad': .25}, 'período de la bilineal en segundos'),
+            ('fixed_signal', ['run'], {'role':'original'}, 'output, reference o storage_reference'),
+        ):
+            document = {'schema':1, 'title':'DSP embebido', 'inputs':sources, 'outputs':['output'],
+                        'steps':[{'id':'output', 'operation':operation, 'inputs':sources, 'parameters':settings}]}
+            with self.subTest(operation=operation, settings=settings), self.assertRaisesRegex(ValueError, message):
+                WorkflowDefinition(document)
+
     def test_generated_real_signal_keeps_its_clock_through_an_exact_fixed_gain(self):
         from signallab_pc.workflow_application import validate_workflow
 

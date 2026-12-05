@@ -15,21 +15,18 @@ from .navigation import MENUS
 from . import course_tools as calc
 
 TITLES={'lines':'Potencia periódica y líneas espectrales','mapping':'Mapeo de frecuencias','fft':'Ventanas y FFT','fir':'FIR por especificaciones','iir':'IIR por especificaciones','convert':'Conversión de sistemas','gain':'Normalización de ganancia','phase':'Fase y compensación','inverse_z':'Z inversa con región de convergencia','band':'Energía por banda'}
-GUIDES={'lines':'Ingresá o copiá coeficientes de serie continua para calcular potencia y pesos de líneas espectrales.','mapping':'Relacioná frecuencia continua, frecuencia discreta y período de transformación.',
-'fft':'Elegí el registro observado, la ventana y NFFT por separado. Compará la FFT, la DTFT y las señales intermedias.',
-'fir':'Elegí el tipo de filtro y seguí las frecuencias numeradas del dibujo. Luego indicá cuánto puede variar el paso y cuánto puede quedar en el rechazo.',
-'iir':'Elegí una familia y definí bandas y tolerancias. Compará orden, fase y respuesta temporal; los resultados se pueden reutilizar.',
-'convert':'Convertí una transferencia usando bilineal, bilineal inversa o invarianza al impulso.',
-'gain':'Ajustá el módulo del sistema en una frecuencia angular sin cambiar sus polos y ceros.',
-'phase':'Reflejá ceros exteriores y separá un factor paso todo. Identificá simetría y retardo en FIR reales.',
-'inverse_z':'Elegí la región de convergencia mediante un contorno y aproximá muestras de una secuencia bilateral.',
-'band':'Integrá |X(ω)|²/(2π) en una banda explícita del espectro disponible.'}
+GUIDES={
+    'lines':'Ingresá c[k] de una serie continua. El índice inicial indica a qué armónico corresponde el primer coeficiente.',
+    'fft':'L recorta el registro. N fija la cantidad de bins; aumentar N con L fijo agrega ceros.',
+    'fir':'El dibujo numera los bordes en el orden en que debés ingresarlos.',
+    'gain':'Elegí una frecuencia donde |H| sea distinto de cero si querés obtener una amplitud positiva.',
+    'inverse_z':'Ubicá el contorno dentro de la región de convergencia de la secuencia buscada.',
+}
 
 TITLES['bandpass_sampling']='Tasas de muestreo pasabanda'
-GUIDES['bandpass_sampling']='Definí la banda positiva de una señal real y consultá las tasas que evitan solapamiento.'
+GUIDES['bandpass_sampling']='Ingresá los bordes de la banda positiva de una señal real.'
 
 TITLES['analog']='Filtro analógico por especificaciones'
-GUIDES['analog']='Diseñá por bandas y tolerancias o elegí un prototipo Bessel por orden y frecuencias características en rad/s.'
 
 class CourseToolsPanel(QWidget):
     def __init__(self,window,action):
@@ -37,7 +34,8 @@ class CourseToolsPanel(QWidget):
         from .toolbox import LocalInput,ResultView
         root=QHBoxLayout(self);controls=QWidget();form=QFormLayout(controls);form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapAllRows);self.form=form
         if action=='phase':form.setProperty('stackFields',True);form.setContentsMargins(6,9,6,9)
-        form.addRow(ToolGuide(GUIDES[action],('Definición','Parámetros','Resultado')))
+        if guide := GUIDES.get(action):
+            form.addRow(ToolGuide(guide))
         if action in ('fft','band','lines'):
             self.source=LocalInput('Entrada local','frequency' if action=='band' else 'discrete');self.source.bind_project(window);form.addRow(self.source)
             if action=='lines':self.source.setTitle('Coeficientes de serie continua c[k]');self.source.set_role('series_coefficients')
@@ -76,13 +74,13 @@ class CourseToolsPanel(QWidget):
             def show_tolerance_limits(*_):
                 kind=self.band_edges.kind.currentData()
                 try:
-                    amps=[self.scalar('amplitude_low')]
-                    if kind=='bandstop':amps.append(self.scalar('amplitude_high'))
-                    _,lower,upper,stop=limits(kind,amps,self.scalar('dp'),self.scalar('ds'),self._tolerance_mode)
-                    if action!='fir' and len(amps)==2 and amps[0]!=amps[1]:
-                        self.amplitude_note.setText('Las familias IIR requieren la misma amplitud en ambas bandas de paso.')
-                        return
-                    labels=['Paso'] if len(amps)==1 else ['Paso inferior','Paso superior']
+                    _,lower,upper,stop=limits(kind,self.pass_amplitudes(),self.scalar('dp'),self.scalar('ds'),self._tolerance_mode)
+                    if kind=='bandstop' and action!='fir':
+                        labels=['Ambas bandas de paso']
+                    elif kind=='bandstop':
+                        labels=['Paso inferior','Paso superior']
+                    else:
+                        labels=['Paso']
                     rows=[f'{label} de {lo:.5g} a {hi:.5g}' for label,lo,hi in zip(labels,lower,upper)]
                     self.amplitude_note.setText('\n'.join([*rows,f'Rechazo hasta {stop:.5g}']))
                 except (ValueError, OverflowError):
@@ -90,8 +88,11 @@ class CourseToolsPanel(QWidget):
 
             def update_amplitudes(*_):
                 bandstop=self.band_edges.kind.currentData()=='bandstop'
-                form.setRowVisible(self.fields['amplitude_high'],bandstop);self.fields['amplitude_high'].setProperty('calculationInput',bandstop)
-                form.labelForField(self.fields['amplitude_low']).setText('Amplitud de paso inferior' if bandstop else 'Amplitud deseada en paso')
+                independent=bandstop and action=='fir'
+                form.setRowVisible(self.fields['amplitude_high'],independent)
+                self.fields['amplitude_high'].setProperty('calculationInput',independent)
+                amplitude_label='Amplitud de paso inferior' if independent else 'Amplitud común de paso' if bandstop else 'Amplitud deseada en paso'
+                form.labelForField(self.fields['amplitude_low']).setText(amplitude_label)
                 unit=self.fields['tolerance_units'].currentData()
                 form.labelForField(self.fields['dp']).setText('Rizado respecto de A (±dB)' if unit=='db' else 'Variación de paso (fracción de A)' if unit=='relative' else 'Variación absoluta de paso δp')
                 form.labelForField(self.fields['ds']).setText('Atenuación de rechazo As (dB)' if unit=='db' else 'Máximo relativo en rechazo' if unit=='relative' else 'Máximo absoluto en rechazo δs')
@@ -381,6 +382,13 @@ class CourseToolsPanel(QWidget):
         remember_system(self,value)
     def scalar(self,key):return real_field(self.fields[key])
     def integer(self,key):return integer_field(self.fields[key])
+
+    def pass_amplitudes(self):
+        amplitude=self.scalar('amplitude_low')
+        if self.band_edges.kind.currentData()!='bandstop':
+            return [amplitude]
+        upper=self.scalar('amplitude_high') if self.action=='fir' else amplitude
+        return [amplitude,upper]
     def vector(self,key):
         result=[]
         for term in self.fields[key].text().split(','):
@@ -432,11 +440,11 @@ class CourseToolsPanel(QWidget):
                     job = lambda: bessel_prototype(order, edge, kind=kind, normalization=norm)
                 else:
                     from .amplitude_design import design
-                    wp,ws=self.band_edges.bands();amplitudes=[self.scalar('amplitude_low')]+([self.scalar('amplitude_high')] if self.band_edges.kind.currentData()=='bandstop' else []);units=self.fields['tolerance_units'].currentData()
+                    wp,ws=self.band_edges.bands();amplitudes=self.pass_amplitudes();units=self.fields['tolerance_units'].currentData()
                     args=(wp,ws,self.scalar('dp'),self.scalar('ds'),method);job=lambda:design(*args,amplitudes=amplitudes,units=units,analog=True)
             elif action in ('fir','iir'):
                 wp,ws=self.band_edges.bands()
-                amplitudes=[self.scalar('amplitude_low')]+([self.scalar('amplitude_high')] if self.band_edges.kind.currentData()=='bandstop' else []);units=self.fields['tolerance_units'].currentData()
+                amplitudes=self.pass_amplitudes();units=self.fields['tolerance_units'].currentData()
                 if action=='fir' and self.fields['comparison_mode'].currentData()!='single':
                     from .fir_comparison import compare,compare_methods,WINDOWS
                     args=(wp,ws,self.scalar('dp'),self.scalar('ds'))

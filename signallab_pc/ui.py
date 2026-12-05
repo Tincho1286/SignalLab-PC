@@ -827,6 +827,8 @@ def main():
     if sys.platform=='win32':
         import ctypes
         ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID('SignalLab.PC.Desktop')
+    from .desktop_settings import apply_interface_scale
+    apply_interface_scale()
     app = QApplication(sys.argv)
     from PySide6.QtGui import QIcon
     app.setWindowIcon(QIcon(str(Path(__file__).parent/'assets'/'signallab.ico')))

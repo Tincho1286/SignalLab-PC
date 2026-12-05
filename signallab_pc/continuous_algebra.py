@@ -152,3 +152,43 @@ def convolution(left, right, variable, *, causal=False, correlation=False, lag=N
         for right_point,right_order,right_gain in right_impulses:
             result.append(left_gain*right_gain*sp.DiracDelta(output-left_point-right_point,left_order+right_order))
     return sp.simplify(sp.Add(*result))
+
+
+def plot_preview(result, value, variable, window):
+    """Sample the exact result through the same isolated path as expression grids."""
+    if window is None or not result['evaluated']:
+        return result
+    from .auxiliary import optional
+    from .symbolic import T, execute
+
+    def sample():
+        start, stop = window or _preview_interval(value, variable, result.get('period'))
+        return execute(dict(operation='expression_grid', expression=str(value.xreplace({variable: T})),
+                            variable='t', start=start, stop=stop, count=1001, allow_distribution=True))
+
+    grid, notice = optional('No se pudo graficar la fórmula', sample)
+    if notice:
+        return {**result, 'plot_notice': notice}
+    return {**result, 'plot': grid}
+
+
+def _preview_interval(value, variable, period):
+    if period:
+        from .scalar_expression import real_value
+        half = real_value(period) / 2
+        return -half, half
+    regular, impulses = impulse_components(value, variable)
+    intervals = [(first, last) for _, first, last in spans(regular, variable)]
+    intervals.extend((point, point) for point, _, _ in impulses)
+    if not intervals:
+        return -5, 5
+    first = min(a for a, _ in intervals)
+    last = max(b for _, b in intervals)
+    if first.is_finite and last.is_finite:
+        margin = (last - first) / 10 if last > first else 1
+        return float(first - margin), float(last + margin)
+    if first.is_finite:
+        return float(first - 1), float(first + 9)
+    if last.is_finite:
+        return float(last - 9), float(last + 1)
+    return -5, 5

@@ -16,10 +16,11 @@ WINDOW_PARAMETERS = {
     'dpss': ('nw', 'Semiancho de banda × longitud (NW)', 2.5),
     'chebwin': ('attenuation_db', 'Atenuación de lóbulos (dB)', 90.0),
 }
+WINDOW_NORMALIZATION = 'standard window; no additional gain normalization'
 
 
-def window_samples(window, length, *, symmetric=True, beta=8.6, alpha=.5, nw=2.5, attenuation_db=90):
-    """Build the actual finite window used by generation and Fourier tools."""
+def window_specification(window, length, *, symmetric=True, beta=8.6, alpha=.5, nw=2.5, attenuation_db=90):
+    """Validate a window before reserving buffers or calculating its samples."""
     names={key:name for name,key in WINDOWS}
     if window not in names or type(symmetric) is not bool:
         raise ValueError('Elegí una ventana disponible y el modo simétrico o periódico.')
@@ -39,6 +40,13 @@ def window_samples(window, length, *, symmetric=True, beta=8.6, alpha=.5, nw=2.5
         if window == 'chebwin' and not 45 <= parameter <= 600:
             raise ValueError('La ventana Dolph–Chebyshev admite atenuación especificada de 45 a 600 dB.')
         scipy_window = (window, parameter)
+    return length, scipy_window
+
+
+def window_samples(window, length, *, symmetric=True, beta=8.6, alpha=.5, nw=2.5, attenuation_db=90):
+    """Build the actual finite window used by generation and Fourier tools."""
+    length, scipy_window = window_specification(window, length, symmetric=symmetric, beta=beta, alpha=alpha,
+                                                nw=nw, attenuation_db=attenuation_db)
     ensure_working_set(length,live_arrays=14 if window in ('dpss', 'chebwin') else 10)
     if length == 1:
         return np.ones(1)
@@ -70,7 +78,7 @@ def generate_window(window,length,origin=0,beta=8.6,*,symmetric=True,alpha=.5,nw
         'Modo periódico para análisis DFT. Se usa la malla de un período de la ventana; el resultado es un registro finito.')
     metadata={'operation':'window_generation','window':window,'window_name':name,'window_length':length,
               'symmetric':symmetric,'support_start':origin,'support_end':origin+length-1,'outside_support':'zero',
-              'normalization':'standard window; no additional gain normalization','scope':scope}
+              'normalization':WINDOW_NORMALIZATION,'scope':scope}
     if window in WINDOW_PARAMETERS:
         key=WINDOW_PARAMETERS[window][0]
         metadata[key]=float({'beta':beta,'alpha':alpha,'nw':nw,'attenuation_db':attenuation_db}[key])

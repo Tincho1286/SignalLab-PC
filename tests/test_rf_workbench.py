@@ -56,6 +56,17 @@ class RFWorkbenchTests(DesktopSessionFixture):
         next(action for action in window.reuse_actions if 'Analizar' in action.text()).trigger()
         self.assertEqual(panel.inputs[0][1],result)
         self.assertEqual(panel.mode.currentData(),'analyze')
+        panel._reuse()
+        flows=next(action.menu() for action in panel.reuse_menu.actions() if action.text()=='Flujos')
+        rf=next(action.menu() for action in flows.actions() if action.text()=='RF y microondas')
+        cascade=next(action for action in rf.actions() if action.text().endswith('Red RF de entrada'))
+        cascade.trigger()
+        builder=window._workflow_builder
+        self.addCleanup(builder.discard)
+        step,=builder.draft.steps
+        self.assertEqual(step['operation'],'rf_cascade')
+        self.assertEqual(builder.draft.bindings[step['inputs'][0]],result)
+        self.assertEqual(step['inputs'][1],'')
 
     def test_matching_chart_contains_smith_grid_and_reflection_marker(self):
         window=self.window()
@@ -221,12 +232,16 @@ class RFWorkbenchTests(DesktopSessionFixture):
                     panel.mode.setCurrentIndex(panel.mode.findData(mode))
                     guide=configured_guide(ROUTES['rf',task],panel).operation
                     self.assertEqual(guide.when['mode'],mode)
-                    self.assertIn('Resultados',dict(guide.blocks))
+                    self.assertTrue(guide.reading)
+                    self.assertTrue(guide.procedure)
+                    self.assertTrue(guide.example)
         panel=self.panel(window,'network')
         panel.mode.setCurrentIndex(panel.mode.findData('define'))
         window.open_help()
         library=window.pages['menu','Biblioteca']
         self.assertIn('cargá una matriz por frecuencia',library.text.toPlainText())
+        self.assertIn('Cómo interpretar la salida',library.text.toPlainText())
+        self.assertIn(library.guide_context.operation.reading,library.text.toPlainText())
         library.follow_reference(QUrl('library:operation/terminar'))
         self.assertIn('Terminá el puerto 2',library.text.toPlainText())
 

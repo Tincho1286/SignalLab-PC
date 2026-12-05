@@ -449,6 +449,10 @@ def restore_page(page, saved, project):
     if page.tool_item[1:3] == ('basic', 'dft') and 'dft_phase_reference' not in saved['fields']:
         phase = page.dft_phase_reference
         phase.setCurrentIndex(phase.findData('record_offset'))
+    if page.tool_item[1]=='sdr_capture' and panel.source_mode.currentData()=='hardware':
+        for original,destination,default in (('center','rf_center','0'),('rate','rf_rate','48000')):
+            if destination not in saved['fields'] and (text:=saved['fields'].get(original,default))!=default:
+                getattr(panel,destination).setText(text)
     if 'source' in saved:
         if page.context is None or not isinstance(page.context.source, LocalInput):
             raise ValueError('La entrada de la sesión no existe en esta herramienta.')

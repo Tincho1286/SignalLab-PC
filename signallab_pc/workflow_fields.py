@@ -13,7 +13,7 @@ from .state_control import MAX_PLACEMENT_STATES
 from .state_modes import MAX_PBH_STATES
 from .state_simulation import MAX_INITIAL_VALUES
 from .statistical_inference import FIT_FAMILIES
-from .window_signals import WINDOWS
+from .window_signals import WINDOW_PARAMETERS, WINDOWS
 
 
 @dataclass(frozen=True)
@@ -151,12 +151,49 @@ _FIT = Choice({name: _FAMILIES.labels[name] for name in FIT_FAMILIES}, 'normal')
 _FIR = dict(taps=63, f1_rad=pi / 4, window=_WINDOW, beta=8.6, sample_period_s=Optional(.001))
 _PSD = dict(rate=Optional(32.), segment=256, beta=0., remove_mean=False,
             sidedness=Choice({'one-sided': 'Unilateral', 'two-sided': 'Bilateral'}, 'two-sided'))
+_COMPARISON_GRID = dict(start=0., stop=pi, count=2001)
+_COMPARISON_EXPERIMENT = dict(
+    time_shift_s=0., clock_ppm=0., phase_rad=0., frequency_shift_hz=0., gain=1.,
+    frequency_reference=choice('baseband', baseband='Banda base', center='Trasladar B al centro de A'),
+    amplitude_reference=choice('native', native='Amplitud registrada', calibrated='Potencia calibrada'),
+)
+_GENERATOR_MODE = choice('tone', tone='Tono', exponential='Exponencial', multitone='Multitono',
+                         chirp_linear='Chirp lineal', chirp_exponential='Chirp exponencial',
+                         chirp_quadratic='Chirp cuadrático', gaussian='Pulso gaussiano',
+                         pulse_train='Tren de pulsos', burst='Ráfaga', prbs='PRBS', mls='MLS')
+_SAMPLE_GRID = dict(sample_rate_hz=8000., samples=1024, first_index=0, start_s=0.,
+                    representation=choice('iq', iq='I/Q', real='Real'),
+                    amplitude=1., units='arbitrary', center_hz=Optional(433e6))
+_CARRIER = dict(frequency_hz=1000., phase_rad=0.)
+_GENERATOR_SHAPE = dict(
+    tone=_CARRIER, exponential={**_CARRIER, 'exponential_rate_per_s': -1.},
+    multitone=dict(tones=Sequence(_CARRIER | {'amplitude': 1.}, (dict(frequency_hz=1000., phase_rad=0., amplitude=1.),))),
+    **{kind: _CARRIER | {'end_frequency_hz': 2000.} for kind in ('chirp_linear', 'chirp_exponential', 'chirp_quadratic')},
+    gaussian=_CARRIER | dict(gaussian_center_s=.064, gaussian_sigma_s=.01),
+    pulse_train=_CARRIER | dict(pulse_start=0, pulse_width=8, pulse_period=16, phase_continuous=True),
+    burst=_CARRIER | dict(pulse_start=0, pulse_width=32, phase_continuous=True),
+    prbs=dict(order=7, seed=1, taps=Sequence(1)),
+    mls=dict(order=7, seed=1),
+)
+
+_WAVELET_FIELDS = dict(wavelet=choice('db4', db4='Daubechies 4', haar='Haar', db2='Daubechies 2',
+                                       sym4='Symlet 4', coif1='Coiflet 1'),
+                       extension=choice('symmetric', symmetric='Simétrica', periodization='Periódica',
+                                        zero='Ceros', reflect='Reflexión'), level=Optional(3), detail=1)
+
+_STFT_FIELDS = dict(window_length=Optional(32), overlap=Optional(16), nfft=Optional(128),
+                    window=choice('hann', hann='Hann', hamming='Hamming', boxcar='Rectangular',
+                                  blackman='Blackman', bartlett='Bartlett', kaiser='Kaiser'), beta=5.,
+                    boundary=choice('centered', centered='Completar ambos extremos', tail='Completar el final'))
+_STFT_FRAME = dict(frame=1, frequency_unit=choice('angular', angular='Frecuencia angular', hz='Hz'))
+_SEQUENCE_MODES = choice('linear', linear='Lineal', circular='Circular')
 
 FIELDS = {
     'dft': dict(length=Optional(1024), centered=True, phase_reference=Choice(DFT_REFERENCES, 'sample_indices')),
     'idft': dict(restore_origin=True),
-    'compare': dict(alignment=choice('index', index='Por índice', physical='Por reloj físico'), start=0., stop=pi,
-                    count=2001),
+    'compare': Variant('alignment', choice('index', index='Por índice', physical='Por reloj físico', experimental='Modelo–experimento'),
+                       {'index': _COMPARISON_GRID, 'physical': _COMPARISON_GRID,
+                        'experimental': dict(experiment=_COMPARISON_EXPERIMENT)}),
     'design_fir': Variant('kind', _BANDS, {
         kind: ({**_FIR, 'f2_rad': pi / 2} if kind in ('bandpass', 'bandstop') else _FIR)
         for kind in _BANDS.labels
@@ -164,6 +201,41 @@ FIELDS = {
     'apply_fir': dict(mode=choice('same', same='Longitud de entrada', full='Convolución completa',
                                  valid='Solo solapamiento completo')),
     'measure': {},
+    'signal_gain': dict(factor=ComplexGrid('scalar', [1., 0.]), offset=ComplexGrid('scalar', [0., 0.])),
+    'signal_sum': {},
+    'signal_product': {},
+    'signal_window': Variant('window', Choice(_WINDOW.labels, _WINDOW.default), {
+        window: dict(window_length=51, origin=0, symmetric=True, **(
+            {WINDOW_PARAMETERS[window][0]: WINDOW_PARAMETERS[window][2]} if window in WINDOW_PARAMETERS else {}
+        )) for window in _WINDOW.labels
+    }),
+    'signal_taper': dict(repeat=False),
+    'signal_convolution': dict(mode=_SEQUENCE_MODES),
+    'signal_correlation': Variant('mode', _SEQUENCE_MODES, {
+        'linear': dict(normalization=choice('sum', sum='Suma', energy='Coeficiente energético')),
+        'circular': dict(normalization=choice('sum', sum='Suma', energy='Coeficiente energético', mean='Promedio por período')),
+    }),
+    'exp_generate': Variant('kind', _GENERATOR_MODE, {
+        kind: {**_SAMPLE_GRID, **shape} for kind, shape in _GENERATOR_SHAPE.items()
+    }),
+    'exp_interval': dict(first_sample=0, stop_sample=Optional(1024)),
+    'exp_convert': dict(mode=choice('ddc', ddc='DDC · Mezclar y cambiar tasa', duc='DUC · Cambiar tasa y mezclar'),
+                        offset_hz=0., up=1, down=2, phase=0, phase_rad=0., output_origin=0, flush=False),
+    'exp_measure': dict(maximum_peaks=20, zero_component=Optional(choice('real', real='Real', imag='Imaginaria'))),
+    'exp_normalize': dict(mode=choice('peak', peak='Pico', energy='Energía', power='Potencia media'), target=1.),
+    'exp_wavelet': Variant('mode', choice('reconstruct', reconstruct='Reconstruir', denoise='Reducir ruido'), {
+        'reconstruct': dict(_WAVELET_FIELDS, selection=choice('all', all='Todas las bandas',
+                                                            approximation='Solo aproximación', detail='Solo un detalle')),
+        'denoise': dict(_WAVELET_FIELDS, selection=choice('all', all='Todos los detalles', detail='Solo un detalle'),
+                        threshold_mode=choice('soft', soft='Suave', hard='Duro'), threshold=Optional(1.)),
+    }),
+    'exp_stft': Variant('mode', choice('reconstruct', reconstruct='Reconstruir', frame='Espectro de una ventana',
+                                      density='Densidad de una ventana'), {
+        'reconstruct': dict(_STFT_FIELDS),
+        'frame': dict(_STFT_FIELDS, **_STFT_FRAME, spectral_phase=Choice({'global':'Origen del registro', 'local':'Inicio de ventana'}, 'global')),
+        'density': dict(_STFT_FIELDS, **_STFT_FRAME),
+    }),
+    'exp_filter': dict(block_size=8192),
     'rf_match': dict(design=dict(method=choice('quarter_wave', quarter_wave='Cuarto de onda', l='Red L', stub='Stub'),
                                  frequency_hz=100e6, source_ohm=50., load_ohm_pairs=_PAIR,
                                  frequencies_hz=Sequence(100e6, (99998000., 100e6, 100002000.)),

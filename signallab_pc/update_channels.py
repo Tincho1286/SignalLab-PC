@@ -2,6 +2,7 @@
 from dataclasses import replace
 import http.client
 import time
+import urllib.error
 import urllib.request
 from .update_manifest import REPOSITORY,FEED_URL,UpdateError,version_tuple,strict_json
 from .update_download import _fetch_manifest,checkpoint,Cancelled
@@ -45,15 +46,48 @@ def read_page(url,opener,cancel,deadline):
     return values
 
 
+def _retryable_transport(error):
+    """Retry transient transport errors, never certificate or signature failures."""
+    if error is None or certificate_error(error):
+        return False
+    if isinstance(error, urllib.error.HTTPError):
+        return error.code in (408,429,500,502,503,504)
+    return isinstance(error,(OSError,TimeoutError,http.client.HTTPException))
+
+
+def _retry(action,cancel,deadline):
+    for attempt in range(3):
+        checkpoint(cancel)
+        if time.monotonic()>=deadline:
+            raise UpdateError('La consulta de preliminares tardó demasiado.')
+        try:
+            return action()
+        except Cancelled:
+            raise
+        except (UpdateError,OSError,TimeoutError,http.client.HTTPException) as error:
+            transport = error.__cause__ if isinstance(error, UpdateError) else error
+            if isinstance(transport, urllib.error.HTTPError):
+                transport.close()
+            delay=.25*(2**attempt)
+            if attempt==2 or not _retryable_transport(transport) or time.monotonic()+delay>=deadline:
+                raise
+            if cancel is None:
+                time.sleep(delay)
+            else:
+                cancel.wait(delay)
+            checkpoint(cancel)
+
+
 def fetch_including_previews(*,cancel,opener,key,now,target=None,metadata_opener=None):
-    deadline=time.monotonic()+60;best=None;stable_error=None;notices=[];candidates=set();unsigned=False
-    try:best=_fetch_manifest(FEED_URL,cancel=cancel,opener=opener,key=key,now=now,deadline=deadline)
+    deadline=time.monotonic()+60;best=None;stable_error=None;notices=[];seen=set();unsigned=False
+    try:best=_retry(lambda: _fetch_manifest(FEED_URL,cancel=cancel,opener=opener,key=key,now=now,deadline=deadline),cancel,deadline)
     except Cancelled:raise
     except UpdateError as exc:stable_error=exc
     try:
         page=1
         while True:
-            rows=read_page(page_url(page),metadata_opener or open_metadata,cancel,deadline)
+            rows=_retry(lambda: read_page(page_url(page),metadata_opener or open_metadata,cancel,deadline),cancel,deadline)
+            candidates=set()
             for row in rows:
                 if not isinstance(row,dict) or row.get('draft') is not False or row.get('prerelease') is not True:continue
                 tag=row.get('tag_name')
@@ -61,24 +95,28 @@ def fetch_including_previews(*,cancel,opener,key,now,target=None,metadata_opener
                 version=tag[1:]
                 try:version_tuple(version)
                 except UpdateError:continue
-                if best is not None and not version_tuple(version)>version_tuple(best.version):continue
+                if version in seen or best is not None and not version_tuple(version)>version_tuple(best.version):continue
                 assets=row.get('assets',[])
                 if not isinstance(assets,list):continue
                 if not any(isinstance(a,dict) and a.get('name')=='SignalLab-updates.json' and a.get('state','uploaded')=='uploaded' for a in assets):
                     unsigned=True;continue
                 candidates.add(version)
+            # Verify the candidates as soon as each page is available. A later
+            # HTTP failure cannot discard an already verified Preview.
+            for version in sorted(candidates,key=version_tuple,reverse=True):
+                checkpoint(cancel)
+                seen.add(version)
+                try:
+                    url=f'https://github.com/{REPOSITORY}/releases/download/v{version}/SignalLab-updates.json'
+                    candidate=_retry(lambda: _fetch_manifest(url,cancel=cancel,opener=opener,key=key,now=now,
+                                      expected_channel='preview',expected_version=version,deadline=deadline),cancel,deadline)
+                    if target is not None and target not in candidate.assets:
+                        notices.append('La preliminar '+version+' todavía no tiene instalador para este equipo.');continue
+                    best=candidate;break
+                except Cancelled:raise
+                except UpdateError:notices.append('La preliminar '+version+' no tiene un manifiesto válido y no se ofrece para instalar.')
             if len(rows)<PER_PAGE:break
             page+=1
-        for version in sorted(candidates,key=version_tuple,reverse=True):
-            checkpoint(cancel)
-            try:
-                url=f'https://github.com/{REPOSITORY}/releases/download/v{version}/SignalLab-updates.json'
-                candidate=_fetch_manifest(url,cancel=cancel,opener=opener,key=key,now=now,expected_channel='preview',expected_version=version,deadline=deadline)
-                if target is not None and target not in candidate.assets:
-                    notices.append('La preliminar '+version+' todavía no tiene instalador para este equipo.');continue
-                best=candidate;break
-            except Cancelled:raise
-            except UpdateError:notices.append('La preliminar '+version+' no tiene un manifiesto válido y no se ofrece para instalar.')
     except Cancelled:raise
     except (UpdateError,OSError,TimeoutError,http.client.HTTPException) as exc:
         if certificate_error(exc):

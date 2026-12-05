@@ -6,6 +6,7 @@ from pathlib import Path
 from datetime import datetime,timedelta,timezone
 from threading import Event
 from unittest.mock import Mock,patch
+from urllib.error import HTTPError
 import numpy as np
 from numpy.testing import assert_allclose
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
@@ -57,6 +58,64 @@ class PreviewContracts(unittest.TestCase):
         rows=[dict(draft=False,prerelease=False,tag_name='v1.0.0') for _ in range(PER_PAGE)]
         candidate=self.preview('2.0.1');candidate['assets'][0]['browser_download_url']='https://evil.example/installer'
         release=self.query({page_url(1):rows,page_url(2):[candidate]});self.assertEqual(release.version,'2.0.1')
+
+    def test_later_catalog_failure_retains_the_preview_already_verified(self):
+        candidate = self.preview('2.8.7')
+        first = [candidate, *([{}] * (PER_PAGE - 1))]
+
+        def metadata(url):
+            if url == page_url(1):
+                return Wire(json.dumps(first).encode(), url)
+            raise HTTPError(url, 503, 'temporarily unavailable', None, None)
+
+        with patch('signallab_pc.update_channels.time.sleep') as backoff:
+            release = fetch_release(channel='preview', key=self.public, now=self.now,
+                                    opener=lambda url: Wire(self.manifests[url], url), metadata_opener=metadata,
+                                    target='linux-x86_64')
+        self.assertEqual((release.channel, release.version), ('preview', '2.8.7'))
+        self.assertIn('linux-x86_64', release.assets)
+        self.assertTrue(release.notices)
+        self.assertEqual(backoff.call_count, 2)
+
+    def test_transient_catalog_and_manifest_errors_recover_and_later_page_can_upgrade(self):
+        older, newest = self.preview('2.8.6'), self.preview('2.8.7')
+        rows = {page_url(1): [older, *([{}] * (PER_PAGE - 1))], page_url(2): [newest]}
+        attempts = {}
+
+        def respond(url, data):
+            attempts[url] = attempts.get(url, 0) + 1
+            if attempts[url] == 1 and (url == page_url(1) or '/v2.8.7/' in url):
+                raise HTTPError(url, 503, 'temporarily unavailable', None, None)
+            return Wire(data, url)
+
+        with patch('signallab_pc.update_channels.time.sleep'):
+            release = fetch_release(channel='preview', key=self.public, now=self.now,
+                                    opener=lambda url: respond(url, self.manifests[url]),
+                                    metadata_opener=lambda url: respond(url, json.dumps(rows[url]).encode()))
+        self.assertEqual(release.version, '2.8.7')
+        self.assertEqual(attempts[page_url(1)], 2)
+        self.assertEqual(attempts[f'https://github.com/{REPOSITORY}/releases/download/v2.8.7/SignalLab-updates.json'], 2)
+
+    def test_packaged_probe_retries_fallback_and_requires_both_signed_channels(self):
+        from signallab_pc.self_check import check_update_transport
+
+        stable = verify_manifest(self.manifests[FEED_URL], key=self.public, now=self.now)
+        preview = self.query({page_url(1): [self.preview('2.8.7')]})
+        for answers, expected in (([stable, stable, preview], 0), ([stable] * 4, 1)):
+            with (self.subTest(expected=expected), tempfile.TemporaryDirectory() as folder,
+                  patch('signallab_pc.update_download.fetch_release', side_effect=answers),
+                  patch('signallab_pc.installations.platform_tag', return_value='linux-x86_64'),
+                  patch('time.sleep')):
+                destination = Path(folder) / 'fedora-updates.json'
+                self.assertEqual(check_update_transport(destination), expected)
+                report = json.loads(destination.read_text(encoding='utf-8'))
+                self.assertIs(report['passed'], expected == 0)
+                self.assertEqual(report['stable'], '2.0.0')
+                self.assertEqual(len(report['failed_queries']), 1 if expected == 0 else 3)
+                if expected == 0:
+                    self.assertEqual(report['preview'], '2.8.7')
+                else:
+                    self.assertNotIn('preview', report)
 
     def test_metadata_failure_retains_stable_and_cancellation_is_not_swallowed(self):
         def denied(url):raise OSError('offline')

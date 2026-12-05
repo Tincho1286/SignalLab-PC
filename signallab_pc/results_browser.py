@@ -65,6 +65,8 @@ def record_description(record, info, *, compact=False):
         return ('Estados discretos' if info['domain'] == 'discrete' else 'Estados continuos'), ''
     if info.get('data_kind')=='rf_network':
         return 'Red RF',f"{info['parameters']} · {info['ports']} puertos · {info['count']} frecuencias"
+    if info.get('data_kind')=='sigmf_recording':
+        return 'Referencia SigMF',f"{info['count']:,} muestras · Fs {number(info['sample_rate_hz'])} Hz"
     if info.get('expression'):
         variable = info.get('variable')
         return 'Expresión', f'Variable {variable}' if variable else ''

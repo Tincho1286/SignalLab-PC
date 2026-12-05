@@ -97,6 +97,10 @@
           "T, en segundos, relaciona índices con tiempo físico; no modifica x[n] ni la frecuencia digital en rad/muestra. Dejar T vacío permite usar el reloj de la entrada o trabajar sólo en índices. Una tasa incompatible se debe corregir antes de filtrar. Editar datos no altera los resultados anteriores hasta recalcular. La permanencia en banda sólo se observa hasta el final de la ventana; no prueba toda la evolución futura. En modelos inestables, complejos o de ganancia DC cero se explican las medidas que no están definidas."
         ],
         [
+          "Procesamiento por bloques",
+          "En el constructor de flujos, la operación Filtrar un registro por bloques combina una secuencia con Fs y un sistema digital causal. Empieza con estado cero y procesa el registro completo del primer al último índice. El estado final de cada bloque se usa al comenzar el siguiente. Así se obtiene la misma respuesta que procesando una única secuencia con los mismos coeficientes e historial."
+        ],
+        [
           "Indeterminaciones y valores por continuidad",
           {
             "ref": "indeterminaciones-y-valores-por-continuidad-96a71885"

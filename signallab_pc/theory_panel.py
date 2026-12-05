@@ -28,6 +28,7 @@ class TheoryPanel(QWidget):
     def __init__(self,on_open=None,on_example=None,on_study=None):
         super().__init__();self.on_example=on_example;self.on_study=on_study;self.sections=library_sections();self.filtered=[];self.on_open=on_open;self.selected_route=None;self.return_route=None
         self.selected_study=None
+        self.return_workflow = None
         self.study_bindings=False
         self.guide_context = None
         self.operation_selection = None
@@ -214,7 +215,7 @@ class TheoryPanel(QWidget):
         for key, button in self.guide_buttons.items():
             button.setVisible(key in self.guide_anchors)
         self.export_button.setVisible(reading and bool(self.filtered))
-        self.return_button.setVisible(self.on_open is not None and self.return_route is not None)
+        self.return_button.setVisible(self.return_workflow is not None or (self.on_open is not None and self.return_route is not None))
         example = getattr(self, 'selected_example', None)
         if self.selected_study is not None:
             self.open_button.setText('Elegir entradas y ejecutar…' if self.study_bindings else 'Ejecutar ejemplo')
@@ -294,9 +295,16 @@ class TheoryPanel(QWidget):
         self.guide_context = None
         self.operation_selection = None
         self.return_route = tuple(route) if route else None
+        self.return_workflow = None
+        self.return_button.setText('Volver al cálculo')
         self.return_button.setToolTip(route[0] if route else '')
         if had_context and route is None:
             self.show_section(self.selected_index())
+        self.refresh_actions()
+
+    def set_return_workflow(self, callback):
+        self.return_workflow = callback
+        self.return_button.setText('Volver al diagrama')
         self.refresh_actions()
 
     def select_tool(self,item, *, context=None, focused_field=''):
@@ -311,7 +319,9 @@ class TheoryPanel(QWidget):
             self.select_article(section['article_id'])
             if focused_field:
                 names = ('course_tools','fir'), ('course_tools','iir'), ('course_tools','analog')
-                chapter = 'diagrams' if key in names and focused_field[:1].isdigit() else 'fields'
+                field = 'field:' + normalize(focused_field)
+                chapter = ('diagrams' if key in names and focused_field[:1].isdigit()
+                           else field if field in self.guide_anchors else 'fields')
                 QTimer.singleShot(0, self, lambda: self.open_chapter(chapter))
 
     def open_chapter(self, key):
@@ -342,7 +352,8 @@ class TheoryPanel(QWidget):
                 '<h1>'+html.escape(section['title'])+'</h1>']
         if operation is not None:
             body.append(f'<p style="color:{C["blue"]}"><b>'+html.escape(operation.title)+'</b></p>')
-            body.append('<p>'+html.escape(operation.summary)+'</p>')
+            if context is not None and context.operation is operation and context.instructions != operation.summary:
+                body.append('<p>'+html.escape(context.label+' · '+context.instructions)+'</p>')
         elif context is not None:
             body.append(f'<p style="color:{C["blue"]}"><b>'+html.escape(context.label)+'</b></p>')
             body.append('<p>'+html.escape(context.instructions)+'</p>')
@@ -399,8 +410,10 @@ class TheoryPanel(QWidget):
             title = 'Qué cargar en cada campo'
             add_heading(title, 'fields')
             body.append('<table width="100%" cellspacing="0" cellpadding="5">')
-            for name, meaning in fields:
-                body.append(f'<tr><td width="30%" valign="top"><b>{html.escape(name)}</b></td>'
+            for index, (name, meaning) in enumerate(fields):
+                anchor = f'article-field-{index}'
+                self.guide_anchors.setdefault('field:'+normalize(name), anchor)
+                body.append(f'<tr><td width="30%" valign="top"><a name="{anchor}"></a><b>{html.escape(name)}</b></td>'
                             f'<td valign="top">{html.escape(meaning)}</td></tr>')
             body.append('</table>')
             form_blocks.append((title,'\n\n'.join(name+'\n'+meaning for name,meaning in fields)))
@@ -416,15 +429,57 @@ class TheoryPanel(QWidget):
                 for paragraph in re.split(r'\n\s*\n', content.strip()):
                     if paragraph:body.append('<p>'+html.escape(paragraph).replace('\n','<br>')+'</p>')
         if is_guide:
+            from .library_articles import article_chapters
             from .library_fields import field_rows
-            intro=blocks[:1] if operation is None else []
-            for title,content in intro:append_block(title,content)
-            append_illustrations(range(min(1,len(illustrations))))
-            append_fields((operation.field_rows() if operation is not None else []) or field_rows(self.selected_route))
-            for title,content in blocks[len(intro):]:
-                if operation is None or content!=operation.summary:append_block(title,content)
-            append_illustrations(range(1,len(illustrations)))
-            blocks[len(intro):len(intro)]=form_blocks
+            general, details = article_chapters(section['blocks'])
+            heading = 'Qué calcula'
+            purpose = general.get('purpose', '')
+            if operation is not None:
+                purpose = operation.summary
+                details = list(operation.blocks)
+            elif not purpose and details:
+                heading, purpose = details.pop(0)
+            usage = (operation.procedure if operation is not None else '') or general.get('procedure', '')
+            reading = (operation.reading if operation is not None else '') or general.get('reading', '')
+            limits = (operation.limits if operation is not None else '') or general.get('limits', '')
+            if purpose:
+                append_block(heading,purpose)
+            notes = operation.input_notes if operation is not None else ''
+            fields = operation.field_rows() if operation is not None else []
+            if notes:
+                append_block('Parámetros de entrada', notes)
+            if fields or not notes:
+                append_fields(fields or field_rows(self.selected_route))
+            if usage:
+                append_block('Cómo preparar el cálculo',usage)
+            details = [(title,content) for title,content in details
+                       if content not in (purpose,usage,reading,limits)]
+            if details:
+                add_heading('Método y convenciones')
+                for title,content in details:
+                    body.append('<h3>'+html.escape(title)+'</h3>')
+                    if title=='Relación matemática':
+                        for line in content.splitlines():
+                            if line.strip():body.append(self.text._render_formula(line) or '<p>'+html.escape(line)+'</p>')
+                    else:
+                        body.append('<p>'+html.escape(content).replace('\n','<br>')+'</p>')
+            append_illustrations(range(len(illustrations)))
+            if reading:
+                append_block('Cómo interpretar la salida',reading)
+            if limits:
+                append_block('Condiciones de validez',limits)
+            example = operation.example if operation is not None else general.get('example', '')
+            if example:
+                append_block('Ejemplo reproducible',example)
+            blocks = [(heading,purpose),*form_blocks,('Cómo preparar el cálculo',usage),*details,
+                      ('Cómo interpretar la salida',reading)]
+            blocks = [(title,content) for title,content in blocks if content]
+            if notes:
+                blocks.insert(1, ('Parámetros de entrada',notes))
+            if limits:
+                blocks.append(('Condiciones de validez',limits))
+            if example:
+                blocks.append(('Ejemplo reproducible',example))
         else:
             for index,(title,content) in enumerate(blocks):
                 append_block(title,content)
@@ -439,7 +494,7 @@ class TheoryPanel(QWidget):
                     body.append(f'<p><a href="library:operation/{guide.key}">{html.escape(guide.title)}</a></p>')
             if operation is not None:
                 body.append('<p><a href="library:operation/overview">Ver la guía general</a></p>')
-        references = operation.references if operation is not None else ()
+        references = (operation.references if operation is not None else ()) or section.get('references', ())
         self.external_references = {url for _, url in references}
         if references:
             add_heading('Referencias técnicas')
@@ -459,6 +514,8 @@ class TheoryPanel(QWidget):
         exported = [section['title']]
         if operation is not None:
             exported.append(operation.title+'\n'+operation.summary)
+            if context is not None and context.operation is operation and context.instructions != operation.summary:
+                exported.append(context.label+'\n'+context.instructions)
         elif context is not None:
             exported.append(context.label+'\n'+context.instructions)
         exported.extend(title+'\n'+text for title,text in blocks)
@@ -507,4 +564,5 @@ class TheoryPanel(QWidget):
                 route = ROUTES['basic','dft']
             self.on_open(route)
     def return_to_tool(self):
-        if self.on_open and self.return_route:self.on_open(self.return_route)
+        if self.return_workflow is not None:self.return_workflow()
+        elif self.on_open and self.return_route:self.on_open(self.return_route)

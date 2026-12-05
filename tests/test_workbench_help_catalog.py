@@ -12,6 +12,107 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class HelpCatalogContracts(DesktopSessionFixture):
+    def test_compact_variant_switch_keeps_inputs_and_context_accessible(self):
+        from signallab_pc.guide_context import configured_guide
+        from signallab_pc.operation_guides import operation_guides, panel_fields
+
+        cases = (
+            (('fourier',4), 'cfs-sintesis'), (('fourier',5), 'dfs-sintesis'),
+            (('frequency_filter',0), 'filtro-0-1'), (('numerical_ode',0), 'rk4'),
+            (('rf','network'), 'cascada'), (('rational_resampling',0), 'cic-bloques'),
+            (('rational_resampling',0), 'fir-multietapa'),
+        )
+        window = self.window()
+        window.resize(720, 540)
+        window.show()
+        for key, name in cases:
+            with self.subTest(guide=name):
+                route = ROUTES[key]
+                window.open_tool(route)
+                page = window.pages[route]
+                guide = next(item for item in operation_guides()[key] if item.key == name)
+                fields = panel_fields(page)
+                for field, value in guide.when.items():
+                    control = fields[field]
+                    index = next(i for i in range(control.count())
+                                 if (control.itemData(i) if control.itemData(i) is not None else i) == value)
+                    control.setCurrentIndex(index)
+                page.workspace.show_inputs()
+                self.app.processEvents()
+                self.assertEqual(configured_guide(route,page).operation.key,name)
+                self.assertEqual(page.workspace.inputs.content.horizontalScrollBar().maximum(),0)
+        panel = page.panel
+        panel.implementation.setCurrentIndex(panel.implementation.findData('offline'))
+        for mode in (0,1):
+            panel.mode.setCurrentIndex(mode)
+            self.app.processEvents()
+            self.assertEqual(configured_guide(route,page).operation.key,f'tasa-{mode}')
+
+    def test_tool_articles_and_operation_guides_have_examples_sources_and_visible_parameters(self):
+        from signallab_pc.library_articles import article_chapters
+
+        for article in sections():
+            if not article.get('field_reference'):
+                continue
+            with self.subTest(article=article['article_id']):
+                chapters, _ = article_chapters(article['blocks'])
+                guides = article['operations']
+                self.assertTrue(article['references'])
+                self.assertTrue(chapters.get('example') or article.get('examples') or guides)
+                for guide in guides:
+                    self.assertTrue(guide.example, guide.key)
+                    self.assertEqual(len(guide.field_rows()), len(guide.fields), guide.key)
+
+    def test_help_finds_matrix_parameters_through_their_actual_editors(self):
+        from signallab_pc.guide_context import configured_guide, field_in_focus
+        from signallab_pc.tool_catalog import normalize
+
+        window = self.window()
+        route = ROUTES['estimation','gaussian']
+        window.open_tool(route)
+        page = window.pages[route]
+        context = configured_guide(route,page)
+        self.assertEqual(field_in_focus(page, page.panel.design.table, context.operation), 'Diseño A')
+        window.open_help()
+        library=window.pages['menu','Biblioteca']
+        self.assertIn('field:'+normalize('Diseño A'), library.guide_anchors)
+        self.assertIn('field:'+normalize('Previa P'), library.guide_anchors)
+
+    def test_workflow_help_covers_all_operations_and_links_to_existing_articles(self):
+        from signallab_pc.workflow_help import guides
+        from signallab_pc.workflow_operation_catalog import CATALOG
+
+        articles = {item['article_id'] for item in sections()}
+        required = ('Qué calcula', 'Relación matemática', 'Parámetros de entrada', 'Cómo usarlo',
+                    'Cómo interpretar la salida', 'Ejemplo reproducible', 'Condiciones de validez')
+        self.assertEqual(guides().keys(), CATALOG.keys())
+        for block, article in guides().items():
+            with self.subTest(block=block):
+                self.assertIn(article['article_id'], articles)
+                self.assertEqual(tuple(title for title, _ in article['blocks']), required)
+                self.assertTrue(article['references'])
+                self.assertTrue(all(key in articles for key, _ in article['related']))
+
+    def test_workflow_help_opens_the_selected_block_guide_and_returns_to_the_same_diagram(self):
+        from signallab_pc.workflow_desktop import open_workflow_builder
+
+        window = self.window()
+        builder = open_workflow_builder(window)
+        builder.insert_operation('exp_filter')
+        builder.show_stage_help()
+        library = window.pages['menu','Biblioteca']
+        self.assertEqual(library.selected_article_id,'workflow-block:exp_filter')
+        body = library.text.toPlainText()
+        self.assertIn('Parámetros de entrada',body)
+        self.assertIn('Condiciones de validez',body)
+        self.assertIn('Cómo interpretar la salida',body)
+        self.assertTrue(library.diagram_descriptions)
+        self.assertEqual(library.return_button.text(),'Volver al diagrama')
+        library.return_button.click()
+        self.assertIs(window._workflow_builder,builder)
+        self.assertEqual(builder.selection_name(),'exp_filter_1')
+        builder.discard()
+
     def test_catalog_refreshes_drawn_diagrams_in_every_theme_and_keeps_context(self):
         from signallab_pc import theme_presets
         from signallab_pc.appearance import apply
@@ -69,6 +170,104 @@ class HelpCatalogContracts(DesktopSessionFixture):
                 library.search.setText(query)
                 self.assertEqual(library.filtered[0]['article_id'], article)
 
+    def test_dft_help_opens_the_focused_parameter_and_series_help_follows_operation(self):
+        from signallab_pc.tool_catalog import normalize
+
+        window = self.window()
+        window.resize(1170, 700)
+        window.show()
+        self.app.processEvents()
+        route = ROUTES['basic', 'dft']
+        window.open_tool(route)
+        page = window.pages[route]
+        self.assertIn('Vacío toma N=L.', page.dft_length.toolTip())
+        page.dft_length.setFocus()
+        self.app.processEvents()
+        window.open_help()
+        library = window.pages['menu', 'Biblioteca']
+        self.assertEqual(library.guide_context.operation.key, 'dft-registro')
+        self.assertIn('field:' + normalize(page.dft_length.accessibleName()), library.guide_anchors)
+        body = library.text.toPlainText()
+        self.assertIn('Para preservar lo observado al cambiar N, fijá L primero.', body)
+        self.assertIn('Al usar N=8 y conservar L=4', body)
+        library.return_to_tool()
+        self.assertIs(window.pages[window.current_operation], page)
+
+        for route_key, guide_ids in [(('fourier', 4), ('cfs-analisis', 'cfs-sintesis')),
+                                     (('fourier', 5), ('dfs-analisis', 'dfs-sintesis'))]:
+            route = ROUTES[route_key]
+            window.open_tool(route)
+            selector = window.pages[route].series_operation
+            for index, guide_id in enumerate(guide_ids):
+                with self.subTest(guide=guide_id):
+                    selector.setCurrentIndex(index)
+                    window.open_help()
+                    self.assertEqual(library.guide_context.operation.key, guide_id)
+                    library.return_to_tool()
+
+    def test_spectral_estimators_keep_their_controls_visible_and_match_help(self):
+        from signallab_pc.tool_catalog import normalize
+
+        window = self.window()
+        route = ROUTES['fourier', 7]
+        window.open_tool(route)
+        panel = window.pages[route].panel
+        for method, segment, overlap, example in [
+                ('bartlett', True, False, 'Los dos bloques'),
+                ('cross', True, True, 'La coherencia en Nyquist es 1.'),
+                ('lomb', False, False, 'la curva alcanza 1 en 1 Hz.')]:
+            with self.subTest(estimator=method):
+                index = panel.estimator.findData(method)
+                self.assertGreaterEqual(index, 0)
+                panel.estimator.setCurrentIndex(index)
+                self.assertEqual(not panel.segment.isHidden(), segment)
+                self.assertEqual(not panel.overlap.isHidden(), overlap)
+                self.assertEqual(not panel.rate.isHidden(), method != 'lomb')
+                window.open_help()
+                library = window.pages['menu', 'Biblioteca']
+                self.assertEqual(library.guide_context.operation.key, 'psd-' + method)
+                self.assertIn(example, library.text.toPlainText())
+                label = 'Un tiempo en segundos por muestra' if method == 'lomb' else 'Muestras por segmento'
+                self.assertIn('field:' + normalize(label), library.guide_anchors)
+                library.return_to_tool()
+
+    def test_legacy_operation_guide_uses_its_own_procedure_and_example(self):
+        window = self.window()
+        route = ROUTES['transform_lab', 'z']
+        window.open_tool(route)
+        window.pages[route].panel.mode.setCurrentIndex(1)
+        window.open_help()
+        library = window.pages['menu', 'Biblioteca']
+        guide = library.guide_context.operation
+        text = library.text.toPlainText()
+        self.assertTrue(guide.procedure)
+        self.assertTrue(guide.example)
+        self.assertIn(guide.procedure, text)
+        self.assertIn(guide.example, text)
+        self.assertNotIn('Procedimiento', dict(guide.blocks))
+
+    def test_general_guide_preserves_nonstandard_chapters_and_display_order(self):
+        window = self.window()
+        route = ROUTES['time_transform',0]
+        window.open_tool(route)
+        window.open_help()
+        library = window.pages['menu','Biblioteca']
+        body = library.text.toPlainText()
+        self.assertLess(body.index('Desplazar la amplitud'), body.index('B se suma al final.'))
+        self.assertLess(body.index('B se suma al final.'), body.index('Cómo interpretar la salida'))
+        self.assertLess(body.index('Cómo interpretar la salida'), body.index('El informe muestra la relación matemática'))
+        self.assertLess(body.index('Condiciones de validez'), body.index('Fuera del registro se considera cero.'))
+        self.assertEqual(body.count('B se suma al final.'), 1)
+        library.return_to_tool()
+
+        window.open_tool(ROUTES['basic','measures'])
+        window.open_help()
+        body = library.text.toPlainText()
+        self.assertIn('Energía y distribución', body)
+        self.assertIn('Media y alterna', body)
+        self.assertLess(body.index('Cómo preparar el cálculo'), body.index('Cargá una señal discreta o continua'))
+        self.assertIn('fields', library.guide_anchors)
+
     def test_library_runs_rf_and_fourier_with_one_verified_source_and_reuses_the_experiment(self):
         from signallab_pc.communications_storage import load_experiment
         from signallab_pc.workflow_examples import HELP_ARTICLE
@@ -124,7 +323,7 @@ class HelpCatalogContracts(DesktopSessionFixture):
         self.assertLess(comparison['metrics']['absolute_max'], 2e-14)
 
     def test_every_tool_guide_has_a_rendered_diagram_and_a_caption(self):
-        guides = [guide for guide in sections() if guide['content_kind']=='tool']
+        guides = [guide for guide in sections() if guide['content_kind'] == 'tool' and guide['route']]
         route_titles = {
             ('sampling',3): 'Núcleos, reloj y aportes',
             ('basic','dft'): 'Muestras de entrada y puntos de la DFT',

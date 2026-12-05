@@ -19,6 +19,10 @@ _LABELS = {
     'phase_reference': 'Referencia de fase', 'restore_origin': 'Restaurar índice inicial',
     'alignment': 'Alinear registros', 'start': 'Frecuencia angular inicial', 'stop': 'Frecuencia angular final',
     'count': 'Cantidad de puntos o muestras', 'kind': 'Tipo', 'taps': 'Longitud FIR (coeficientes)',
+    'factor': 'Factor de amplitud', 'offset': 'Desplazamiento de amplitud',
+    'symmetric': 'Malla simétrica', 'repeat': 'Repetir la ventana cada L muestras',
+    'alpha': 'Fracción de coseno α', 'nw': 'Semiancho de banda × longitud NW',
+    'attenuation_db': 'Atenuación de lóbulos (dB)',
     'f1_rad': 'Primer corte (rad/muestra)', 'f2_rad': 'Segundo corte (rad/muestra)', 'window': 'Ventana',
     'beta': 'β de Kaiser', 'sample_period_s': 'Período de muestreo (s)', 'mode': 'Modo',
     'design': 'Diseño de adaptación', 'method': 'Método', 'frequency_hz': 'Frecuencia (Hz)',
@@ -69,7 +73,7 @@ _LABELS = {
     'amplitude_units': 'Unidad de amplitud', 'estimator': 'Estimador', 'trials': 'Ensayos por observación',
     'confidence': 'Nivel de confianza (entre 0 y 1)', 'iid': 'Observaciones independientes',
     'rate': 'Frecuencia de muestreo (Hz)', 'segment': 'Longitud del segmento (muestras)', 'overlap': 'Solape (muestras)',
-    'remove_mean': 'Quitar la media', 'sidedness': 'Lateralidad', 'samples': 'Muestras por réplica',
+    'remove_mean': 'Quitar la media', 'sidedness': 'Lateralidad', 'samples': 'Cantidad de muestras',
     'replicas': 'Réplicas', 'batch': 'Réplicas por bloque', 'metric': 'Estadístico', 'block_length': 'Longitud del bloque',
     'low': 'Extremo inferior', 'high': 'Extremo superior', 'probabilities': 'Probabilidades',
     'successes': 'Éxitos', 'population': 'Tamaño poblacional', 'draws': 'Extracciones', 'shape': 'Forma',
@@ -80,7 +84,31 @@ _LABELS = {
 
 
 def _label(name):
+    if name in _EXPERIMENTAL_LABELS:
+        return _EXPERIMENTAL_LABELS[name]
     return _LABELS.get(name, name.replace('_', ' ').capitalize())
+
+
+_EXPERIMENTAL_LABELS = {
+    'experiment': 'Ajustes de B', 'frequency_reference': 'Referencia de frecuencia',
+    'amplitude_reference': 'Referencia de amplitud', 'time_shift_s': 'Sumar al tiempo de B (s)',
+    'clock_ppm': 'Corrección de la tasa de B (ppm)', 'frequency_shift_hz': 'Traslado adicional de B (Hz)',
+    'sample_rate_hz': 'Tasa de muestreo (Hz)', 'first_index': 'Primer índice n₀', 'start_s': 'Tiempo de n₀ (s)',
+    'representation': 'Representación', 'units': 'Unidad de amplitud',
+    'first_sample': 'Desplazamiento inicial (muestras)', 'stop_sample': 'Desplazamiento final excluido',
+    'end_frequency_hz': 'Frecuencia final (Hz)', 'exponential_rate_per_s': 'Tasa exponencial (1/s)',
+    'gaussian_center_s': 'Centro de la envolvente (s)', 'gaussian_sigma_s': 'Desvío de la envolvente (s)',
+    'pulse_start': 'Inicio del pulso (muestras)', 'pulse_width': 'Ancho de pulso (muestras)',
+    'pulse_period': 'Período de pulsos (muestras)', 'phase_continuous': 'Conservar fase entre pulsos',
+    'offset_hz': 'Frecuencia a trasladar (Hz)', 'up': 'Factor de expansión L', 'down': 'Factor de diezmado M',
+    'phase': 'Fase del cambio de tasa (índice)', 'output_origin': 'Primer índice de salida',
+    'flush': 'Incluir cola FIR', 'maximum_peaks': 'Máximo de picos', 'zero_component': 'Componente para cruces por cero',
+    'target': 'Objetivo de normalización',
+    'window_length': 'Longitud de ventana (muestras)', 'nfft': 'Puntos de FFT por ventana',
+    'frame': 'Número de ventana (desde 1)', 'boundary': 'Tratamiento de extremos',
+    'frequency_unit': 'Unidad de frecuencia', 'spectral_phase': 'Referencia de fase del espectro',
+    'block_size': 'Muestras por bloque',
+}
 
 
 def _combo(spec, value):
@@ -236,29 +264,46 @@ class _SequenceEditor(QWidget):
         return deepcopy(self.values)
 
 
-def _mapping(spec, value):
+_ADVANCED_FIELDS = {'phase_reference','renormalize_internal','keep_sections','trace_states',
+                    'flush','output_origin','maximum_peaks','search_first','search_last',
+                    'minimum_score','minimum_margin','allow_padding','block_size'}
+
+
+def _mapping(spec, value, *, compact=False):
     widget = QWidget()
     grid = QFormLayout(widget)
     grid.setContentsMargins(0, 0, 0, 0)
     grid.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapLongRows)
+    advanced = QWidget()
+    advanced_rows = QFormLayout(advanced)
+    advanced_rows.setContentsMargins(0,0,0,0)
+    advanced_rows.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapLongRows)
     readers = {}
     for name, field in spec.items():
         if name in ('schema', 'external_input') or name == 'operation' and field == 'simulate':
             continue
         label = _label(name)
+        rows = advanced_rows if compact and name in _ADVANCED_FIELDS else grid
         control, reader = _build(field, value.get(name, initial(field)), label)
         control.setAccessibleName(label)
         if isinstance(field, (dict, Variant, Optional, Sequence)) or isinstance(field, ComplexGrid) and field.mode != 'scalar':
             group = QGroupBox(label)
             layout = QVBoxLayout(group)
             layout.addWidget(control)
-            grid.addRow(group)
+            rows.addRow(group)
         else:
-            grid.addRow(label, control)
-            grid.labelForField(control).setBuddy(control)
+            rows.addRow(label, control)
+            rows.labelForField(control).setBuddy(control)
         readers[name] = (field, reader)
-    if not readers:
-        grid.addRow(QLabel('Esta operación usa los datos de sus entradas.'))
+    if advanced_rows.rowCount():
+        toggle = QPushButton('Opciones avanzadas')
+        toggle.setCheckable(True)
+        toggle.toggled.connect(advanced.setVisible)
+        advanced.hide()
+        grid.addRow(toggle)
+        grid.addRow(advanced)
+    else:
+        advanced.deleteLater()
 
     def read():
         result = deepcopy(value)
@@ -364,6 +409,6 @@ def _build(spec, value, label):
     return widget, lambda: widget.text()
 
 
-def parameter_editor(spec, values):
+def parameter_editor(spec, values, *, compact=False):
     """Return a widget and a reader that keeps untouched optional document fields."""
-    return _build(spec, values, 'Parámetros de la etapa')
+    return _mapping(spec,values,compact=compact) if isinstance(spec,dict) else _build(spec,values,'Parámetros de la etapa')

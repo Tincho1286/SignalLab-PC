@@ -21,7 +21,7 @@ class Constraints(QWidget):
         super().__init__();layout=QVBoxLayout(self);layout.setContentsMargins(0,0,0,0);bar=QHBoxLayout();layout.addLayout(bar)
         add=QPushButton('+ Banda');remove=QPushButton('Quitar');bar.addWidget(add);bar.addWidget(remove);bar.addStretch()
         self.table=QTableWidget(0,5);self.table.setHorizontalHeaderLabels(['Nombre','Desde','Hasta','Mínimo |H|','Máximo |H|']);self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents);self.table.setMaximumHeight(180);layout.addWidget(self.table)
-        note=QLabel('Desde/Hasta vacíos usan el intervalo analizado. Los límites de módulo son amplitudes lineales; vacío no impone ese límite. No agregues las transiciones a las bandas exigidas.');note.setWordWrap(True);layout.addWidget(note)
+        note=QLabel('Un extremo vacío usa el límite de la gráfica calculada. Expresá las tolerancias en amplitud lineal y dejá fuera las transiciones.');note.setWordWrap(True);layout.addWidget(note)
         self.table.itemChanged.connect(lambda *_:self.textChanged.emit());add.clicked.connect(self.add);remove.clicked.connect(self.remove);self.add()
     def add(self,*_):
         self.table.blockSignals(True);row=self.table.rowCount();self.table.insertRow(row)

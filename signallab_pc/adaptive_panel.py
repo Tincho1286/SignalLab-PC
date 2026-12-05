@@ -107,9 +107,9 @@ class AdaptivePanel(QWidget):
             self.advanced_options.set_relevant(field,visible)
         self.sweep.setPlaceholderText('Factores de olvido separados por comas' if method=='rls' else 'Pasos separados por comas')
         self.note.setText({
-            'identification':'Usá una entrada conocida y la salida observada del sistema. El error de cada instante se calcula antes de actualizar los coeficientes.',
-            'prediction':'El FIR recibe solo muestras anteriores del registro. Un retardo positivo indica cuántos pasos se predicen.',
-            'cancellation':'La referencia debe estar correlacionada con el ruido de la señal contaminada. El residuo es la estimación de la señal limpia.',
+            'identification':'Cargá la excitación y la salida medida del sistema que querés identificar.',
+            'prediction':'El retardo indica cuántas muestras hacia adelante va a predecir el filtro.',
+            'cancellation':'Elegí una referencia que comparta el ruido de la señal contaminada. El residuo estima la señal limpia.',
         }[purpose])
         self.state.refresh()
 

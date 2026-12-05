@@ -46,6 +46,20 @@ def science_receipt(project, outputs):
 
 
 class ProjectStateWorkflowTests(unittest.TestCase):
+    def test_invalid_state_settings_are_rejected_when_loading_a_workflow(self):
+        for operation, settings, message in (
+            ('state_feedback', {'schema':1, 'operation':'analysis'}, 'asignación de polos o LQR'),
+            ('state_feedback_model', {'gain':1}, 'conserva todos los parámetros'),
+            ('state_trajectory', {'component':0, 'family':'temperature', 'channel':1}, 'familia de variables'),
+            ('state_actuator_sensitivity', {'frequency_hz':[0,1]}, 'omega_rad'),
+            ('state_actuator_sensitivity', {'omega_rad':[0,1,1]}, 'crecientes y distintas'),
+            ('state_from_transfer', {'frequency_hz':8}, 'período físico opcional en segundos'),
+        ):
+            document = {'schema':1, 'title':'Espacio de estados', 'inputs':['model'], 'outputs':['output'],
+                        'steps':[{'id':'output', 'operation':operation, 'inputs':['model'], 'parameters':settings}]}
+            with self.subTest(operation=operation, settings=settings), self.assertRaisesRegex(ValueError, message):
+                WorkflowDefinition(document)
+
     def test_continuous_control_and_actuator_sensitivity_match_independent_functions(self):
         project=Project()
         bindings=state_inputs(project)

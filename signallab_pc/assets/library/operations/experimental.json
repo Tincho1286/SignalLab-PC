@@ -1,0 +1,144 @@
+{
+  "version": 1,
+  "guides": [
+    {
+      "example": "En Reconstrucción DWT, elegí Haar, una descomposición de un nivel, extensión simétrica y la entrada discreta [1,1,3,3]. Todas las bandas reconstruye la lista original. Solo aproximación también la recupera porque cada par es constante.",
+      "route": ["experimental_wavelet", 0],
+      "id": "estudiar-wavelets",
+      "title": "Analizar una señal con wavelets",
+      "summary": "Ubicá oscilaciones en el tiempo, reconstruí bandas o aplicá un umbral a los detalles.",
+      "diagram": "Frecuencia local y efecto de los bordes",
+      "blocks": [
+        ["CWT", "Elegí la wavelet madre y un rango de escalas. El escalograma muestra 10 log₁₀(|CWT|²) y la frecuencia equivalente de cada escala. La zona clara marca las muestras afectadas por la extensión por ceros."],
+        ["DWT", "Elegí la familia, la extensión y los niveles. Podés conservar todas las bandas, solo la aproximación o un detalle. El informe registra la cantidad de coeficientes de cada banda."],
+        ["Umbral", "Elegí umbral duro o suave. Con una referencia limpia, una reducción del RMS indica menor error frente a esa referencia. Revisá el gráfico para detectar detalles de la señal que se hayan atenuado."]
+      ],
+      "references": [["Documentación de PyWavelets", "https://pywavelets.readthedocs.io/en/latest/"]],
+      "fields": {
+        "operation": "Escalograma para localizar frecuencias, reconstrucción para aislar bandas o reducción de ruido para umbralizar detalles.",
+        "domain": "Elegí si el registro proviene de una secuencia discreta o de muestras de una señal continua.",
+        "cwt_family": "Morlet compleja conserva fase. Morlet real y sombrero mexicano emplean núcleos reales.",
+        "dwt_family": "La familia fija la longitud de los filtros de separación y los cambios que se concentran en los detalles.",
+        "selection": "Reconstruí todas las bandas, la aproximación más lenta o un detalle específico. El detalle 1 tiene las oscilaciones más rápidas."
+      },
+      "field_labels": {
+        "operation": "Estudio",
+        "domain": "Tipo de entrada",
+        "cwt_family": "Wavelet madre",
+        "dwt_family": "Familia wavelet",
+        "selection": "Reconstruir"
+      }
+    },
+    {
+      "route": ["experimental_generate", 0],
+      "id": "generar-registro",
+      "title": "Generar una señal con reloj físico",
+      "summary": "Definí la forma, Fs y la referencia temporal de una señal de prueba.",
+      "diagram": "Ocho muestras por período",
+      "blocks": [
+        ["Tono y reloj", "Con n₀ como primer índice, el incremento por muestra es 2π·f/Fs. La amplitud A y la fase inicial definen la parte real y la componente en cuadratura."],
+        ["Ejemplo", "Usá un tono real de 1 kHz con Fs de 8 kHz y fase cero. El primer período ocupa n₀ a n₀+7. Al pasar a I/Q, la parte imaginaria aporta el seno en cuadratura."],
+        ["Procedimiento", "Elegí la forma, completá los parámetros que aparecen y pulsá Generar señal. Podés pasar el registro a Fourier, a un análisis temporal o al constructor de flujos."],
+        ["Límite del modelo", "La cantidad de muestras limita el registro disponible. Una secuencia repetitiva puede contener una fracción del período o varios períodos, según el intervalo elegido."]
+      ],
+      "references": [],
+      "fields": {
+        "parameters": "Elegí la forma en el selector superior. Los campos inferiores se adaptan a la forma elegida."
+      },
+      "field_labels": {"parameters": "Forma y reloj"}
+    },
+    {
+      "route": ["sdr_capture", 0],
+      "id": "recepcion-sdr",
+      "title": "Recibir y grabar una señal",
+      "summary": "Recibí muestras desde un equipo físico, un tono virtual o un archivo SigMF.",
+      "diagram": "Del espectro de banda base al eje de RF",
+      "blocks": [
+        ["Equipo USB", "Elegí Equipo detectado, pulsá Buscar dispositivos y seleccioná el receptor. El número de serie o la dirección USB identifica cuál se abre. El acceso USB depende de los permisos y controladores del sistema."],
+        ["Red", "Elegí PlutoSDR / PlutoSky para usar libiio, o Servidor SoapyRemote para un equipo que ofrece ese servicio. Usá una dirección IPv4 o un nombre de red que tu computadora pueda alcanzar. El perfil SoapyRemote puede seleccionar el módulo del SDR en el servidor."],
+        ["Formato de recepción", "Elegí Automático, CF32 explícito o CS8, CS12, CS16 y CS32 según el controlador. CS12 entrega I y Q en tres bytes. El informe CS8 por libiio (Tezuka) confirma que el Pluto usa IQ8 en el transporte. Para los demás modos, el formato indica las muestras que el controlador entrega a SignalLab."],
+        ["Espectro", "El eje de banda base está centrado en 0 Hz. En RF se suma la frecuencia central efectiva. El rango dinámico del waterfall controla los colores y conserva el valor científico de cada celda."],
+        ["Registro", "Detener y guardar conserva las muestras que ya llegaron. Cancelar descarta el cálculo. En SigMF verificá la referencia antes de cargar un intervalo para análisis."],
+        ["Monitoreo continuo", "Ver en vivo sin guardar analiza una ventana reciente. Para encadenar etapas, abrí Flujos y asigná SDR por USB o SDR por red a una entrada. En SDR en vivo, elegí la salida y abrí el monitor."],
+        ["Archivos sin metadatos", "Importá el binario con representación, tipo de código, orden de bytes, Fs y escala explícitos. I y Q forman un par por muestra; por ejemplo, ci16_le guarda I y Q como enteros de 16 bits little-endian. La conversión es (código − desplazamiento) × escala. El SigMF de salida conserva los códigos; el centro y el tiempo inicial permanecen desconocidos si no se declararon."],
+        ["Intervalos", "Cargá un intervalo [inicio, fin) del archivo para reutilizarlo como señal. Si el archivo fue movido, buscalo desde la referencia del proyecto: se verifican las huellas antes de leerlo. La copia completa conserva también las anotaciones."],
+        ["Ráfaga", "Probá un registro temporal con loopback digital como destino inicial. El comprobante registra el origen y la configuración efectiva. Para TX físico se exige una acción independiente de autorización con ganancia manual y límites por ráfaga; no se reanuda al abrir proyectos ni después de una desconexión."]
+      ],
+      "references": [["Especificación SigMF", "https://sigmf.org/"], ["Manual PlutoSky R2 con Tezuka", "https://blog.opensourcesdrlab.com/archives/plutosky-r2-tezuka-firmware-user-manual"], ["Documentación de SoapyRemote", "https://github.com/pothosware/SoapyRemote/wiki"]],
+      "reading": "La pantalla indica la Fs efectiva en muestras/s. El cursor en RF muestra la frecuencia central más el desplazamiento de banda base. Los desbordamientos del equipo y los cuadros omitidos por el visor aparecen por separado. Si guardás la recepción, podés reutilizar un intervalo de la grabación como señal.",
+      "limits": "El instalador incluye los módulos PlutoSDR, RTL-SDR, HackRF y SoapyRemote. En el portable se selecciona un entorno SDR instalado en el sistema. Cada formato depende del controlador y el canal. SoapyRemote requiere que el receptor remoto tenga el servidor en ejecución.",
+      "example": "Elegí SDR virtual, Fs de 48 000 muestras/s y Ver en vivo sin guardar. El tono ocupa una posición de 6 000 Hz en banda base. En Flujos, Probar con un tono virtual lleva ese tono a 0 Hz y muestra una Fs de salida de 24 000 muestras/s.",
+      "fields": {
+        "source": "Elegí un tono virtual, una grabación SigMF, un equipo detectado o Red.",
+        "network_device": "PlutoSDR / PlutoSky abre el servicio libiio propio del equipo. Servidor SoapyRemote usa una dirección y un puerto definidos en el servidor.",
+        "pluto_host": "Dirección IPv4 o nombre de red del Pluto. La dirección habitual es 192.168.2.1.",
+        "remote_host": "Dirección IPv4 o nombre del servidor SoapyRemote.",
+        "remote_port": "Puerto TCP del servidor, normalmente 55132.",
+        "remote_driver": "Tipo de dispositivo del servidor. Por ejemplo rtlsdr para un RTL-SDR. Dejalo vacío si el servidor ofrece un solo receptor.",
+        "pluto_transport": "Automático, CS8, CS12, CS16, CS32 o CF32. El informe indica la codificación usada y el diagnóstico lista los formatos admitidos.",
+        "capture_mode": "Elegí una cantidad de muestras, una duración, grabación hasta detener o monitoreo sin guardar. Solo el monitoreo prescinde del plazo máximo de adquisición.",
+        "center_hz": "Frecuencia central de referencia para el tono virtual.",
+        "sample_rate_hz": "Muestras por segundo del tono virtual.",
+        "rf_center_hz": "Frecuencia que querés sintonizar en Hz. Se representa en 0 Hz de banda base. Si lo dejás vacío, se usan 433,92 MHz.",
+        "rf_sample_rate_hz": "Muestras por segundo solicitadas al equipo. El campo sugiere una tasa según el receptor. El informe indica la tasa efectiva.",
+        "duration_s": "Tiempo de señal que se convierte a muestras con la tasa efectiva.",
+        "offset_hz": "Frecuencia del tono dentro de la banda base de entrada que la conversión digital lleva a 0 Hz en la vista.",
+        "decimation": "Divisor entero de la tasa de la vista. Se aplica un filtro antialias antes de reducirla.",
+        "numerator": "Coeficientes b₀, b₁, … para las potencias de z⁻¹, separados por comas.",
+        "denominator": "Coeficientes a₀, a₁, … para las potencias de z⁻¹. Para un FIR usá 1.",
+        "average_windows": "Dejalo vacío para usar todas las ventanas del segmento. Escribí un número para promediar las N más recientes."
+      },
+      "field_labels": {
+        "source": "Fuente",
+        "network_device": "Dispositivo por red",
+        "pluto_host": "Dirección del Pluto",
+        "remote_host": "Dirección del servidor",
+        "remote_port": "Puerto del servidor",
+        "remote_driver": "Controlador remoto",
+        "pluto_transport": "Formato I/Q de recepción",
+        "capture_mode": "Modo de recepción",
+        "center_hz": "Frecuencia central",
+        "sample_rate_hz": "Tasa de muestreo",
+        "rf_center_hz": "Frecuencia central RF",
+        "rf_sample_rate_hz": "Tasa de recepción",
+        "duration_s": "Duración",
+        "offset_hz": "Traslación a banda base",
+        "decimation": "Diezmado",
+        "numerator": "Numerador del filtro",
+        "denominator": "Denominador del filtro",
+        "average_windows": "Ventanas del promedio"
+      }
+    },
+    {
+      "example": "Con Osciloscopio virtual, pulsá Leer traza. Se obtienen seis muestras entre −1.25 ms y 0 ms, a 4 kHz. El código 100 representa 0.375 V con la escala de la traza.",
+      "route": ["instrument_scope", 0],
+      "id": "leer-traza",
+      "title": "Leer una traza analógica",
+      "summary": "Recuperá el tiempo y la amplitud de cada muestra usando la escala que declara la traza.",
+      "diagram": "De códigos binarios a amplitud y tiempo",
+      "blocks": [
+        ["Tiempo de las muestras", "t[n] = XZERO + n·XINCR, con n = 0 en la primera muestra de la transferencia. El origen temporal puede ser anterior al disparo."],
+        ["Amplitud de la traza", "x[n] = YZERO + YMULT·c[n] para el perfil MDO3000. c[n] es el código entero que entrega el instrumento. El resultado conserva el nombre de la unidad vertical."],
+        ["Procedimiento", "En el simulador, pulsá Leer traza para ver seis valores. Con un instrumento, prepará el canal en el equipo, elegí el Python con los controladores y buscá o ingresá el recurso VISA. El informe permite comprobar el canal y la procedencia."],
+        ["Verificación", "La lectura compara el preámbulo antes y después del bloque. Una respuesta incompleta o una escala modificada durante la transferencia se informa como error."]
+      ],
+      "references": [["Manual de programación de Tektronix MDO3000", "https://download.tek.com/manual/MDO4000-B-C-MSO-DPO4000B-and-MDO3000-Oscilloscope-Programmer-Manual-Revision-A-077051009.pdf#page=132"]],
+      "fields": {
+        "source": "Elegí el simulador o un osciloscopio físico que corresponda al perfil MDO3000.",
+        "address": "Dirección completa del recurso VISA, igual a la que informa el backend instalado.",
+        "channel": "El canal elegido se compara con el del osciloscopio. Dejalo en canal activo para aceptar cualquiera de los canales analógicos.",
+        "backend": "Usá IVI para el controlador VISA del fabricante o PyVISA-py para los transportes preparados con ese backend.",
+        "max_points": "La traza se acepta completa hasta este máximo. Para reducirla, ajustá el intervalo en el equipo.",
+        "timeout_ms": "Plazo por intercambio. Una espera agotada cierra la conexión y conserva el último resultado guardado."
+      },
+      "field_labels": {
+        "source": "Origen de la traza",
+        "address": "Recurso VISA",
+        "channel": "Canal esperado",
+        "backend": "Backend",
+        "max_points": "Máximo de puntos",
+        "timeout_ms": "Plazo por consulta"
+      }
+    }
+  ]
+}

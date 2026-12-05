@@ -1,0 +1,93 @@
+{
+  "version": 1,
+  "category": "Ingeniería experimental",
+  "articles": [
+    {
+      "key": ["experimental_wavelet", 0],
+      "blocks": [
+        ["Escalograma", "La CWT compara la señal con una wavelet desplazada y escalada. Las escalas chicas localizan oscilaciones rápidas y las grandes muestran cambios lentos. En el gráfico, seguí la zona de mayor intensidad a lo largo del tiempo."],
+        ["Reconstrucción", "La DWT separa una aproximación y varios detalles. El detalle 1 contiene los cambios más rápidos. Al seleccionar todas las bandas recuperás el registro de entrada, hasta el error de redondeo."],
+        ["Reducción de ruido", "El umbral duro anula coeficientes pequeños. El suave también reduce la magnitud de los que quedan. Si tenés una señal limpia con el mismo eje y escala, compará el RMS del error antes y después."],
+        ["Bordes", "En la zona sombreada, la CWT usa valores extendidos fuera del registro. Cuando el sombreado cubre una escala completa, ampliá el registro o usá escalas menores."]
+      ]
+    },
+    {
+      "key": ["experimental_generate", 0],
+      "blocks": [
+        ["Qué podés hacer", "Generá tonos reales o I/Q, sumas de tonos, chirps, pulsos, ráfagas y secuencias PRBS o MLS. Cada salida tiene un eje discreto y un reloj en segundos."],
+        ["Cómo preparar el generador", "Elegí la forma y completá la tasa Fs y la cantidad de muestras. El primer índice n₀ y su tiempo fijan el origen. La fase de los tonos se carga en radianes y las frecuencias en Hz de banda base."],
+        ["Cómo elegir la forma", "Un chirp cambia su frecuencia instantánea durante el registro. El barrido exponencial requiere frecuencias inicial y final no nulas del mismo signo. En trenes de pulsos y ráfagas, el comienzo y ancho se cuentan desde la primera muestra."],
+        ["Qué queda guardado", "Las muestras conservan Fs, origen, unidades y la configuración del generador. El gráfico usa marcadores en segundos. En «Usar señal en…» se conserva el eje discreto para la DFT y otras herramientas."],
+        ["Qué tener en cuenta", "Los tonos de banda base deben caer entre −Fs/2 inclusive y Fs/2 exclusive. La frecuencia central es una referencia de RF del registro I/Q."]
+      ]
+    },
+    {
+      "key": ["sdr_capture", 0],
+      "blocks": [
+        ["Qué podés hacer", "Recibí una señal I/Q desde un SDR compatible, probá el recorrido con un tono virtual o reproducí una grabación SigMF. Durante la recepción podés abrir la FFT, la PSD, el waterfall o las vistas de las muestras."],
+        ["Cómo preparar el cálculo", "Elegí la fuente y cómo querés terminar la recepción. En un equipo físico, elegí el Python con SoapySDR y buscá el dispositivo. Indicá la frecuencia central y la tasa de muestreo en Hz. Para reproducir SigMF, se conserva la información del archivo: completá Fs solo si falta y la conocés. El eje RF queda deshabilitado si no se conoce el centro. Si vas a recibir hasta detener manualmente, elegí un archivo de destino y revisá el plazo máximo."],
+        ["Monitoreo sin guardar", "Elegí Ver en vivo sin guardar para recibir hasta pulsar Detener recepción. La vista puede filtrar, mezclar o diezmar mientras calcula la FFT y la PSD. Conserva solo los bloques de trabajo y las filas recientes del waterfall. Si la fuente es una grabación, la reproducción termina al llegar al final."],
+        ["Importar archivos binarios", "En la fuente Grabación SigMF elegí Importar binario I/Q. Indicá si hay componentes I y Q intercaladas o una sola componente real, tipo entero o flotante, bits por componente y, si corresponde, el orden de bytes. El valor se interpreta como (código − desplazamiento) × escala. Fs es obligatoria; no inventes el centro, la marca temporal o las unidades si no las conocés. SignalLab conserva los bytes originales en SigMF. Cargar intervalo usa desplazamientos inicio:fin, con fin excluido; el intervalo debe quedar en un tramo continuo."],
+        ["Referencias y copia", "Abrir referencia del proyecto pide que localices el archivo y verifica sus huellas antes de usarlo. Copiar grabación conserva los metadatos y anotaciones del archivo completo. Exportar intervalo crea un SigMF nuevo a partir de las muestras seleccionadas. Podés usar un intervalo ya importado como entrada de un flujo aunque se haya movido el archivo original."],
+        ["Cómo interpretar la salida", "En banda base, el cero corresponde a la frecuencia central. El pico de la FFT da un desplazamiento respecto de ese centro. La PSD indica potencia por hertz y el ancho ocupado al 99 % encierra esa fracción de potencia, con 0,5 % en cada cola. Cuando guardás en el proyecto, cada segmento continuo aparece como una señal que podés enviar a otras herramientas."],
+        ["Qué tener en cuenta", "El visor puede saltar cuadros para seguir el ritmo de la captura. El informe separa esos cuadros de las pérdidas de muestras. Los dBFS requieren una escala completa conocida y los dBm requieren una calibración explícita. La sintonía, el filtrado o el diezmado de la vista no cambian las muestras del registro original."],
+        ["Ráfaga TX y loopback", "Elegí una señal temporal del proyecto con Fs conocida. El modo virtual devuelve sus muestras recibidas digitalmente. Para un equipo físico con TX, indicá centro en Hz, ganancia manual en dB y canal; ancho de banda y antena son opcionales. La señal debe estar normalizada con I y Q en [−1, 1]. La duración máxima se indica en segundos (hasta 1 s, también limitado a un millón de muestras). El equipo físico requiere confirmación para cada ráfaga en un entorno autorizado. El comprobante informa muestras aceptadas por el controlador, no una medición RF."]
+      ]
+    },
+    {
+      "key": ["instrument_scope", 0],
+      "blocks": [
+        ["Qué podés hacer", "Leé una traza analógica detenida. El modo virtual usa datos conocidos y permite repetir el recorrido sin un instrumento."],
+        ["Cómo preparar la lectura", "En un equipo VISA, elegí el Python que tenga PyVISA y el backend correspondiente. Después indicá la dirección completa del instrumento. En el osciloscopio, detené la adquisición y seleccioná un canal analógico con transferencia binaria y encabezados desactivados. El campo Canal esperado sirve para verificar esa selección."],
+        ["Cómo se convierten los datos", "El primer instante es XZERO y el intervalo es XINCR. El valor de cada muestra se obtiene multiplicando su código por YMULT y sumando YZERO. El preámbulo declara las unidades verticales y el formato binario."],
+        ["Qué queda guardado", "El resultado es un registro discreto con reloj físico y procedencia. El gráfico muestra marcadores en segundos respecto del disparo. En «Usar señal en…» podés llevar el registro a Fourier, densidad de potencia u otro análisis compatible."],
+        ["Qué tener en cuenta", "El perfil admite trazas Y(t) analógicas de un Tektronix MDO3000. Una envolvente de mínimos y máximos requiere otro perfil. Reducí el intervalo de transferencia en el equipo si la traza supera el máximo de puntos."]
+      ]
+    }
+  ],
+  "guides": [
+    {
+      "key": ["experimental_wavelet", 0],
+      "flow": ["Registro temporal", "Escalograma, reconstrucción o umbral", "Informe y salida"],
+      "parameters": [
+        ["Primera y última escala", "Son factores sin unidad. Las escalas intermedias siguen una progresión geométrica. La frecuencia equivalente no puede superar Nyquist."],
+        ["Niveles de análisis", "Dejalo vacío para usar el máximo compatible con la longitud de la señal y la familia."],
+        ["Extensión de bordes", "Para la DWT, elegí cómo prolongar la señal antes de aplicar los filtros. Usá periódica solo si tiene sentido unir el final con el comienzo."],
+        ["Umbral", "En unidades del coeficiente wavelet. Si queda vacío, se usa una estimación del ruido del detalle más fino."]
+      ],
+      "reading": "Para un chirp ascendente, la zona de mayor intensidad debería subir en frecuencia con el tiempo. Consultá los valores del centro del registro para reducir el efecto de los bordes."
+    },
+    {
+      "key": ["experimental_generate", 0],
+      "flow": ["Forma, parámetros y reloj", "Evaluar la señal en la rejilla", "Registro temporal y procedencia"],
+      "parameters": [
+        ["Tasa Fs (Hz)", "Fija el intervalo entre muestras. El gráfico usa t = t₀ + (n − n₀)/Fs."],
+        ["Representación", "Real toma el coseno. I/Q genera la exponencial compleja y conserva el signo de la frecuencia de banda base."],
+        ["Amplitud y fase", "Usá la unidad vertical elegida y un ángulo en radianes."],
+        ["Semilla y orden", "En PRBS y MLS, la semilla inicializa el registro binario. MLS elige los taps para un período de 2ᵐ−1."]
+      ],
+      "reading": "Con Fs de 8000 Hz y un tono I/Q de 1000 Hz, la fase aumenta π/4 rad por muestra. En la DFT, el pico queda a 1000 Hz de banda base."
+    },
+    {
+      "key": ["sdr_capture", 0],
+      "flow": ["Fuente y reloj", "Recibir, medir y grabar", "Registro y visualización"],
+      "parameters": [
+        ["Fuente", "SDR virtual para un tono de prueba, SigMF para un registro existente o equipo físico detectado."],
+        ["Tasa y centro", "La tasa fija el intervalo entre muestras. El centro fija el origen de la banda visualizada en el eje de RF."],
+        ["Guardar en", "El proyecto guarda los segmentos de una captura breve. SigMF permite leer intervalos sin cargar toda la grabación en memoria."]
+      ],
+      "reading": "Compará el pico y la PSD con la separación de bins y las ventanas que entraron en el promedio."
+    },
+    {
+      "key": ["instrument_scope", 0],
+      "flow": ["Traza detenida o virtual", "Leer el preámbulo y los códigos", "Señal con reloj y unidades"],
+      "parameters": [
+        ["Origen de la traza", "Con el simulador podés verificar la conversión sin conectar un equipo."],
+        ["Recurso VISA", "Dirección completa que identifica una conexión USB, serie o TCP/IP del equipo."],
+        ["Canal esperado", "Verifica el canal seleccionado previamente en el osciloscopio."],
+        ["Plazo por consulta", "Limita cada intercambio de lectura con el equipo, en milisegundos."]
+      ],
+      "reading": "En el ejemplo virtual, las muestras están separadas por 250 μs y la primera está a −1,25 ms respecto del disparo."
+    }
+  ]
+}

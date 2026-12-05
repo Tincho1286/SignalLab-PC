@@ -2,12 +2,21 @@
 
 [← Documentación](../README.md)
 
-La **2.0.0** es la versión LTS. La **2.7.4 Preview** mejora los cursores de gráficos y el aviso de origen en CAS. [Descargas de la LTS](https://github.com/Tincho1286/SignalLab-PC/releases/latest) · [Notas de la LTS](v2.0.0.md) · [Notas de Preview](v2.7.4.md)
+La **2.0.0** es la versión LTS. La **2.8.8 Preview** integra los resultados del proyecto en Flujos y mejora la interfaz y las guías científicas. [Descargas de la LTS](https://github.com/Tincho1286/SignalLab-PC/releases/latest) · [Notas de la LTS](v2.0.0.md) · [Notas de Preview](v2.8.8.md)
 
 Este índice conserva el canal y las notas de cada publicación.
 
 | Versión | Cambios principales | Canal |
 | --- | --- | --- |
+| [2.8.8](v2.8.8.md) | Flujos y resultados tipados, formularios y Biblioteca científica | Preview |
+| [2.8.7](v2.8.7.md) | Flujos en vivo, reproducción con reloj, TX SDR y gráficos densos | Preview |
+| [2.8.6](v2.8.6.md) | Rendimiento de recepción y visualización SDR, AGC y cancelación | Preview |
+| [2.8.5](v2.8.5.md) | Escala de escritorio, Flujos en pantallas pequeñas y recepción SDR | Preview |
+| [2.8.4](v2.8.4.md) | Constructor visual de Flujos, rendimiento SDR y formatos I/Q | Preview |
+| [2.8.3](v2.8.3.md) | SDR por USB y red, fuentes en Flujos y fórmulas en los informes | Preview |
+| [2.8.2](v2.8.2.md) | Confirmación única al actualizar, Pluto por red y Tezuka CS8 | Preview |
+| [2.8.1](v2.8.1.md) | SDR en vivo, soporte SDR incluido y fórmulas de correlación | Preview |
+| [2.8.0](v2.8.0.md) | Ingeniería experimental, SDR virtual y grabación SigMF | Preview |
 | [2.7.4](v2.7.4.md) | Cursores, AutoAim y aviso de origen en CAS | Preview |
 | [2.7.3](v2.7.3.md) | Selectores, formularios y ajustes automáticos | Preview |
 | [2.7.2](v2.7.2.md) | Recorridos por herramienta, acceso a Flujos y resolución en la DFT directa | Preview |

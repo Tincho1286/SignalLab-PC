@@ -124,6 +124,8 @@ Las entregas 2.7.1 a 2.7.4 Preview incorporan el constructor visual, búsqueda p
 
 ## Fase 10 · SDR e ingeniería experimental
 
+**Estado.** Fase 10 cerrada e integrada en `main` el 5 de diciembre de 2026. La entrega acumulativa 2.8.8 Preview aprobó el control de calidad de Windows y Linux. La calificación física sigue su registro por dispositivo y plataforma. [Expediente](phase_10/README.md) · [Validación acumulativa](phase_10/USABILITY_CONSOLIDATION.md#resultado-de-la-validación)
+
 Es la última fase de expansión funcional. Reutiliza comunicaciones, canales, estadística, RF, punto fijo y simulación para comparar modelos y mediciones.
 
 - **Adquisición y procesamiento.** Evaluar RTL-SDR, PlutoSDR, USRP y SoapySDR. Capturar, guardar y reproducir I/Q en SigMF y binario. Ampliar FFT, PSD, STFT, waterfall, DDC/DUC, NCO y procesamiento por bloques para flujos continuos.

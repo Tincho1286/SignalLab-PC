@@ -189,8 +189,17 @@ class VariantInputContracts(DesktopSessionFixture):
         window.calculate_active()
         self.wait_for_calculation(window)
         np.testing.assert_array_equal(summing.result.values,[2,8,2,6])
-        headers = window.project.headers()
-        self.assertEqual(headers[-1]['parents'],[v_key,x_key])
+        signal_key = summing.output.result_ids[0]
+        formula_key = summing.output.expression_key
+        headers = {row['id']:row for row in window.project.headers()}
+        self.assertEqual(headers[signal_key]['parents'],[v_key,x_key])
+        self.assertEqual(headers[formula_key]['parents'],[signal_key])
+        from signallab_pc.result_expressions import expression_result, signal_source
+        expression = expression_result(window.project.get(formula_key))
+        self.assertEqual(expression.variable,'n')
+        from signallab_pc.engine import evaluate_expression
+        np.testing.assert_array_equal(evaluate_expression(signal_source(expression.source),summing.result.axis),
+                                      summing.result.values)
 
     def test_periodic_and_global_measures_share_the_formula_but_not_edited_provenance(self):
         global_key = ('expression_measures','global')

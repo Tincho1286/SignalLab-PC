@@ -1,4 +1,5 @@
 import cmath
+from copy import deepcopy
 import json
 import math
 import os
@@ -8,12 +9,14 @@ from threading import Event
 import time
 import unittest
 from unittest.mock import patch
+from types import SimpleNamespace
 
 import numpy as np
 
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 
-from PySide6.QtWidgets import QApplication, QComboBox, QLineEdit, QPushButton, QWidget
+from PySide6.QtWidgets import QApplication, QComboBox, QLabel, QLineEdit, QPushButton, QWidget
+from PySide6.QtCore import QRect
 
 from signallab_pc import session
 from signallab_pc.input_files import read_json
@@ -57,6 +60,22 @@ class WorkflowBuilderTests(unittest.TestCase):
         self.host.deleteLater()
         self.app.processEvents()
 
+    def test_constructor_stays_inside_normal_and_small_monitor_work_areas(self):
+        self.editor = WorkflowBuilder(self.host)
+        self.editor.show()
+        self.app.processEvents()
+        scroll = self.editor.layout().itemAt(0).widget()
+        for area in (QRect(0, 0, 1366, 720), QRect(-620, 0, 620, 350)):
+            with self.subTest(area=area.getRect()):
+                self.editor.resize(1280,820)
+                self.editor.move(875,360)
+                with patch.object(self.editor,'screen',return_value=SimpleNamespace(availableGeometry=lambda:area)):
+                    self.editor._fit_to_screen()
+                self.assertTrue(area.contains(self.editor.frameGeometry()), self.editor.frameGeometry())
+        scroll.ensureWidgetVisible(self.editor.execute)
+        position = self.editor.execute.mapTo(scroll.viewport(), self.editor.execute.rect().center())
+        self.assertTrue(scroll.viewport().rect().contains(position))
+
     def test_catalog_controls_cover_every_operation_and_preserve_existing_documents(self):
         self.assertEqual(CATALOG.keys(), _ARITY.keys())
         self.assertEqual(FIELDS.keys(), _ARITY.keys())
@@ -80,6 +99,232 @@ class WorkflowBuilderTests(unittest.TestCase):
                     widget, read = parameter_editor(FIELDS[step.operation], step.options)
                     self.assertEqual(read(), step.options)
                     widget.deleteLater()
+
+    def test_live_sdr_example_opens_a_stream_plan_without_a_project_record(self):
+        self.editor = WorkflowBuilder(self.host)
+        self.editor.open_live_example()
+        self.assertIs(self.editor.tabs.currentWidget(),self.editor.live_page)
+        self.assertEqual(self.editor.live_path.text(),'Tono virtual (sdr) → mezcla → Monitor')
+        with patch('signallab_pc.workflow_desktop.open_live_workflow') as opened:
+            self.editor.execute_live.click()
+        opened.assert_called_once()
+        _, plan = opened.call_args.args
+        self.assertEqual((plan.input,plan.output),('sdr','mezcla'))
+        self.assertEqual(plan.stages[0][-1].rate_plan.down,2)
+        self.assertFalse(self.project.headers())
+
+    def test_sdr_is_assigned_from_an_input_and_used_by_the_selected_output(self):
+        self.editor = WorkflowBuilder(self.host)
+        self.editor.open_live_example()
+        self.editor.tabs.setCurrentWidget(self.editor.inputs_page)
+        source = next(widget for widget in self.editor.inputs_page.findChildren(QComboBox)
+                      if widget.accessibleName()=='Fuente para sdr')
+        source.setCurrentIndex(source.findData('network'))
+        self.app.processEvents()
+        self.editor.tabs.setCurrentWidget(self.editor.live_page)
+        self.assertEqual(self.editor.live_source,('sdr','network'))
+        self.assertEqual(self.editor.live_path.text(),'SDR por red (sdr) → mezcla → Monitor')
+        with patch('signallab_pc.workflow_desktop.open_live_workflow') as opened:
+            self.editor.execute_live.click()
+        self.assertEqual(opened.call_args.args[1].input,'sdr')
+        self.assertFalse(self.project.headers())
+
+    def test_connector_hover_and_rx_fields_live_in_the_input_block(self):
+        from PySide6.QtCore import Qt
+        from PySide6.QtWidgets import QLineEdit
+        from signallab_pc.workflow_live_source import RxBlockEditor
+        self.editor=WorkflowBuilder(self.host)
+        self.editor.open_live_example()
+        self.editor.tabs.setCurrentWidget(self.editor.stage_page)
+        self.editor.select_canvas_block('sdr')
+        port=self.editor.canvas.nodes['sdr'].output
+        self.assertEqual(port.cursor().shape(),Qt.CursorShape.CrossCursor)
+        settings=self.editor.stage_detail.widget().findChild(RxBlockEditor)
+        self.assertIsNotNone(settings)
+        settings.widgets['rate'].setText('96000')
+        self.editor.insert_operation('dft')
+        name=self.editor.selection_name()
+        self.editor.connect_blocks('mezcla',name,0)
+        self.editor.select_canvas_block('sdr')
+        self.assertEqual(self.editor.live_settings['rate'],'96000')
+        with patch('signallab_pc.workflow_desktop.open_live_workflow') as opened:
+            self.editor.run_live()
+        self.assertEqual(opened.call_args.args[1].analysis.operation,'dft')
+        self.assertEqual(opened.call_args.args[1].output,name)
+
+    def test_clocked_result_enters_the_same_diagram_as_a_playback_source(self):
+        self.inputs()
+        self.editor=WorkflowBuilder(self.host)
+        self.editor.add_project_record(self.record,replay=True)
+        self.assertEqual(self.editor.live_source,('entrada_1','record'))
+        self.assertEqual(self.editor.draft.bindings['entrada_1'],self.record)
+        self.editor.insert_operation('exp_convert')
+        stage=self.editor.selection_name()
+        self.editor.connect_blocks('entrada_1',stage,0)
+        with patch('signallab_pc.workflow_desktop.open_live_workflow') as opened:
+            self.editor.run_live()
+        self.assertEqual(opened.call_args.args[1].output,stage)
+
+    def test_canvas_ports_reorder_dependencies_and_reject_a_cycle_atomically(self):
+        from PySide6.QtCore import QPointF
+
+        self.inputs()
+        self.editor=WorkflowBuilder(self.host)
+        self.editor.title.setText('Dos salidas de Fourier')
+        self.editor.add_input()
+        self.editor.assign('entrada_1',self.record)
+        self.editor.insert_operation('idft',QPointF(720,90))
+        self.editor.insert_operation('dft',QPointF(420,90))
+        canvas=self.editor.canvas
+        canvas.connectPorts.emit('entrada_1','dft_1',0)
+        canvas.connectPorts.emit('dft_1','idft_1',0)
+        self.assertEqual([step['id'] for step in self.editor.draft.steps],['dft_1','idft_1'])
+        self.assertEqual(canvas.nodes['idft_1'].pos(),QPointF(610,65))
+        saved=deepcopy(self.editor.draft.document)
+        canvas.connectPorts.emit('idft_1','dft_1',0)
+        self.assertEqual(self.editor.draft.document,saved)
+        self.assertIn('ciclo',self.editor.status.text())
+        canvas.removeConnection.emit('idft_1',0)
+        self.assertEqual(self.editor.draft.steps[-1]['inputs'],[''])
+        self.assertIn('entrada_1',canvas.nodes)
+
+    def test_filter_from_the_project_wires_to_the_selected_live_branch(self):
+        from signallab_pc.filters import Transfer
+
+        key = self.project.add(Transfer([.25,.5,.25],[1],sample_period_s=1/24000))
+        self.editor = WorkflowBuilder(self.host)
+        self.editor.open_live_example()
+        self.editor.focus_block('mezcla')
+        before = self.project.document()
+        self.editor.add_operation_record(key, 'exp_filter', 1, 2, initial(FIELDS['exp_filter']))
+        stage = self.editor.draft.steps[-1]
+        self.assertEqual(stage['operation'],'exp_filter')
+        self.assertEqual(stage['inputs'][0],'mezcla')
+        self.assertEqual(self.editor.draft.bindings[stage['inputs'][1]],key)
+        self.assertEqual(self.editor.live_output.currentText(),stage['id'])
+        self.assertEqual(self.editor.prepare_live_plan().output,stage['id'])
+        self.assertEqual(self.project.document(),before)
+
+    def test_block_inlet_loads_only_compatible_project_results_and_can_replace_them(self):
+        from PySide6.QtWidgets import QDialog
+        from signallab_pc.filters import Transfer
+        from signallab_pc.project_picker import ProjectPicker
+
+        self.inputs()
+        matching = self.project.add(Transfer([.5,.5],[1],sample_period_s=1/32))
+        incompatible_clock = self.project.add(Transfer([1],[1],sample_period_s=1/64))
+        self.project.add(Transfer([1],[1,1],domain='analog'))
+        self.editor = WorkflowBuilder(self.host)
+        self.editor.add_project_record(self.record)
+        self.editor.insert_operation('exp_filter')
+
+        def without_clock(dialog):
+            self.assertEqual({item['id'] for item in dialog.records}, {matching, incompatible_clock})
+            return QDialog.DialogCode.Rejected
+
+        with patch.object(ProjectPicker, 'exec', without_clock):
+            self.choose('Sistema digital causal', 'project:choose')
+        self.editor.connect_blocks('entrada_1','exp_filter_1',0)
+
+        def select(dialog):
+            self.assertEqual({item['id'] for item in dialog.records}, {matching})
+            dialog.selected_id = matching
+            return QDialog.DialogCode.Accepted
+
+        with patch.object(ProjectPicker, 'exec', select):
+            self.choose('Sistema digital causal', 'project:choose')
+        row = self.editor.draft.steps[0]
+        period_input = row['inputs'][1]
+        self.assertEqual(self.editor.draft.bindings[period_input],matching)
+        before = self.editor.draft.document.copy(), self.editor.draft.bindings.copy()
+        self.editor.bind_inlet_record(incompatible_clock, 'exp_filter_1', 1)
+        self.assertEqual((self.editor.draft.document, self.editor.draft.bindings), before)
+        self.assertTrue(self.editor.canvas.nodes['exp_filter_1'].issue)
+        self.assertEqual(len(self.editor.draft.inputs),2)
+
+        unity = self.project.add(Transfer([1],[1],sample_period_s=1/32))
+        self.editor.bind_inlet_record(unity, 'exp_filter_1', 1)
+        self.assertEqual(self.editor.draft.steps[0]['inputs'][1],period_input)
+        self.assertEqual(self.editor.draft.bindings[period_input],unity)
+        self.assertEqual(len(self.editor.draft.inputs),2)
+
+    def test_result_menu_leaves_a_pending_inlet_when_the_existing_signal_has_another_clock(self):
+        from signallab_pc.filters import Transfer
+
+        self.inputs()
+        key = self.project.add(Transfer([.5, .5], [1], sample_period_s=1/64))
+        self.editor = WorkflowBuilder(self.host)
+        self.editor.add_project_record(self.record)
+        self.editor.add_operation_record(key, 'exp_filter', 1, 2, initial(FIELDS['exp_filter']))
+
+        stage, = self.editor.draft.steps
+        signal, system = stage['inputs']
+        self.assertIn(signal, self.editor.draft.inputs)
+        self.assertNotIn(signal, self.editor.draft.bindings)
+        self.assertEqual(self.editor.draft.bindings[system], key)
+        matching = self.project.add(Signal([1, 2, 3], metadata={'sample_rate_hz': 64.}))
+        self.editor.bind_inlet_record(matching, stage['id'], 0)
+        self.assertEqual(self.editor.draft.bindings[signal], matching)
+
+    def test_result_menu_creates_an_inverse_dft_bound_to_the_saved_spectrum(self):
+        from PySide6.QtWidgets import QMenu
+        from signallab_pc.operations import dft
+        from signallab_pc.workflow_desktop import add_workflow_actions
+
+        self.inputs()
+        key = self.project.add(dft(self.project.get(self.record), centered=True))
+        self.editor = WorkflowBuilder(self.host)
+        menu = QMenu(self.host)
+        flows, = add_workflow_actions(menu, self.host, key)
+        fourier = next(entry.menu() for entry in flows.menu().actions() if entry.text() == 'Fourier')
+        self.assertEqual([entry.text() for entry in fourier.actions()], ['DFT inversa'])
+        with patch('signallab_pc.workflow_desktop.open_workflow_builder', return_value=self.editor):
+            fourier.actions()[0].trigger()
+        row = self.editor.draft.steps[0]
+        self.assertEqual(row['operation'],'idft')
+        self.assertEqual(self.editor.draft.bindings[row['inputs'][0]],key)
+        from signallab_pc.workflow_application import run_workflow
+        self.assertTrue(self.editor.try_sync())
+        receipt = run_workflow(self.project, self.editor.draft.definition(), self.editor.draft.bindings)
+        recovered = self.project.get(receipt.outputs[row['id']])
+        np.testing.assert_allclose(recovered.values, self.signal, atol=1e-13)
+        self.assertEqual(recovered.origin, -3)
+
+    def test_drag_and_inspector_reject_a_spectral_output_in_a_temporal_port(self):
+        self.inputs()
+        self.editor = WorkflowBuilder(self.host)
+        self.editor.title.setText('Puertos compatibles')
+        self.editor.add_project_record(self.record)
+        self.editor.insert_operation('dft')
+        self.editor.connect_blocks('entrada_1','dft_1',0)
+        self.editor.insert_operation('measure')
+        before = deepcopy(self.editor.draft.document)
+        self.editor.connect_blocks('dft_1','measure_1',0)
+        self.assertIn('otro tipo de dato',self.editor.status.text())
+        self.assertEqual(self.editor.draft.document,before)
+        self.assertTrue(self.editor.canvas.nodes['measure_1'].issue)
+        picker = self.choose('Señal temporal','dft_1')
+        self.assertEqual(picker.currentData(),'')
+        self.assertEqual(self.editor.draft.document,before)
+        self.assertIn('otro tipo de dato',self.editor.canvas.nodes['measure_1'].toolTip())
+        self.editor.focus_block('dft_1')
+        self.editor.jump_issue.click()
+        self.assertEqual(self.editor.selection_name(),'measure_1')
+
+    def test_block_search_combines_aliases_and_execution_mode(self):
+        from PySide6.QtTest import QSignalSpy
+
+        self.editor = WorkflowBuilder(self.host)
+        for browser in (self.editor.block_browser,_OperationPicker(self.editor).browser):
+            events = QSignalSpy(browser.activated)
+            browser.mode.setCurrentIndex(browser.mode.findData('stream'))
+            browser.search.setText('Welch poténcia')
+            self.assertEqual([key for key,node,_ in browser.entries if not node.isHidden()],['psd'])
+            browser.search.returnPressed.emit()
+            self.assertEqual(events.at(0),['psd'])
+            browser.mode.setCurrentIndex(browser.mode.findData('resource'))
+            self.assertEqual(browser.selected_key,None)
+            self.assertFalse(browser.empty.isHidden())
 
     def click(self, title):
         button = next(button for button in self.editor.findChildren(QPushButton)
@@ -193,7 +438,7 @@ class WorkflowBuilderTests(unittest.TestCase):
         from signallab_pc.workflow_desktop import open_workflow_builder
 
         self.inputs()
-        window = WorkbenchWindow()
+        window = WorkbenchWindow(recovery_directory=self.enterContext(TemporaryDirectory()))
         window.project = self.project
         self.addCleanup(window.deleteLater)
         open_workflow_builder(window)
@@ -223,21 +468,24 @@ class WorkflowBuilderTests(unittest.TestCase):
         self.assertIs(window._workflow_builder, self.editor)
         self.editor.stages.setCurrentRow(0)
         self.editor.show_stage_help()
-        self.assertEqual(window.pages['menu', 'Biblioteca'].selected_article_id, 'tool:basic:dft')
+        library = window.pages['menu', 'Biblioteca']
+        self.assertEqual(library.selected_article_id, 'workflow-block:dft')
+        self.assertIn('library:article/tool:basic:dft', library.text.toHtml())
 
     def wait_for_workbench(self, window):
-        end = time.monotonic() + 12
-        while window._workers and time.monotonic() < end:
+        end = time.monotonic() + 20
+        while (window._workers or self.editor._active_job is not None) and time.monotonic() < end:
             self.app.processEvents()
             time.sleep(.006)
         self.assertFalse(window._workers)
+        self.assertIsNone(self.editor._active_job)
 
     def test_workbench_runs_and_reopens_five_cross_domain_studies(self):
         from signallab_pc.filters import Transfer
         from signallab_pc.workbench import WorkbenchWindow
         from signallab_pc.workflow_desktop import open_workflow_builder
 
-        window = WorkbenchWindow()
+        window = WorkbenchWindow(recovery_directory=self.enterContext(TemporaryDirectory()))
         self.addCleanup(window.deleteLater)
         examples = Path(__file__).resolve().parents[1] / 'docs/engineering/phase_09/examples'
 
@@ -275,6 +523,9 @@ class WorkflowBuilderTests(unittest.TestCase):
             open_workflow_builder(window, identifier)
             self.editor = window._workflow_builder
             self.assertEqual(self.editor.draft.definition().document(), definition.document())
+            labels = [label.text() for label in self.editor.run_page.findChildren(QLabel)]
+            self.assertIn('Salidas principales', labels)
+            self.assertTrue(any(text.startswith(definition.outputs[0] + ' · ') for text in labels))
             self.editor.discard()
             self.editor = None
             return {label: project.get(records[label]['result_id']) for label in opened.outputs}
@@ -328,32 +579,46 @@ class WorkflowBuilderTests(unittest.TestCase):
         from signallab_pc.workflow_desktop import open_workflow_builder
 
         self.inputs()
-        before = self.project.document()
-        window = WorkbenchWindow()
+        window = WorkbenchWindow(recovery_directory=self.enterContext(TemporaryDirectory()))
         window.project = self.project
         self.addCleanup(window.deleteLater)
         open_workflow_builder(window)
         self.editor = window._workflow_builder
         self.build_roundtrip()
+        self.click('Ejecutar flujo')
+        self.wait_for_workbench(window)
+        previous = self.editor._receipt_key
+        self.assertIsNotNone(previous)
+        before = self.project.document()
         started = Event()
         continue_step = Event()
 
         def pause_after_first_step(project, step, keys, context):
             if step.operation == 'idft':
                 started.set()
-                if not continue_step.wait(8):
+                if not continue_step.wait(30):
                     raise TimeoutError('La prueba no liberó el cálculo.')
             return _run_step(project, step, keys, context)
 
         with patch('signallab_pc.workflow_application._run_step', side_effect=pause_after_first_step):
+            self.assertTrue(self.editor.execute.isEnabled())
             self.click('Ejecutar flujo')
             try:
-                self.assertTrue(started.wait(6))
+                job = self.editor._active_job
+                self.assertIsNotNone(job, self.editor.status.text())
+                deadline = time.monotonic() + 20
+                while not started.is_set() and window._workers and time.monotonic() < deadline:
+                    self.app.processEvents()
+                    time.sleep(.006)
+                self.assertTrue(started.is_set(), self.editor.status.text())
                 window.cancel_button.click()
+                self.assertTrue(job.cancel_event.is_set())
             finally:
                 continue_step.set()
             self.wait_for_workbench(window)
         self.assertEqual(self.project.document(), before)
+        self.assertEqual(self.editor._receipt_key,previous)
+        self.assertIsNotNone(self.editor.last_stage_record(self.editor.draft.steps[0]))
         open_workflow_builder(window)
         self.assertIs(window._workflow_builder, self.editor)
         self.assertIsNotNone(self.editor.validate())

@@ -138,6 +138,44 @@ class RealPanels(unittest.TestCase):
         self.assertEqual(panel.fields['overlap'].text(),'')
         self.assertFalse(self.warnings)
 
+    def test_stft_map_calibration_folds_only_conjugate_bins_and_keeps_synthesis(self):
+        from signallab_pc.grid_probe import grid_trace
+        from signallab_pc.stft_view import StftExplorer
+
+        view=StftExplorer(self.host());self.widgets.append(view)
+        n=np.arange(32);tone=2*np.cos(2*np.pi*n/8)
+        source=Signal(tone,-8,metadata={'sample_rate_hz':64.,'time_start_s':-.125,'amplitude_units':'V'})
+        data=st.analyze(source,16,8,16,'boxcar',boundary='centered')
+        view.set_data(data,[]);view.clock.setCurrentIndex(2);view.sides.setCurrentIndex(1)
+        view.scale.setCurrentIndex(view.scale.findData('density'))
+        axis=view.axis
+        trace=grid_trace(axis,axis.images[0]);frequencies=np.arange(9)*4.
+        assert_allclose(trace.centers[1],frequencies)
+        center=trace.centers[0][1]
+        direct=np.array([sum(tone[k]*np.exp(-2j*np.pi*j*k/16) for k in range(16)) for j in range(9)])
+        expected=abs(direct)**2/(64*16);expected[1:-1]*=2
+        assert_allclose(trace.values[:,1],expected,atol=1e-14)
+        self.assertEqual(trace.point(center,8.)[:2],(center,8.))
+        self.assertAlmostEqual(trace.point(center,8.)[2],.5)
+        self.assertIn('NOLA',view.report.toPlainText())
+        self.assertIn('Separación de bins (Hz)',view.report.toPlainText())
+        view.frame.setValue(2)
+        self.assertEqual(view.frame_view.result.units,'Hz')
+        view.part.setCurrentIndex(4)
+        self.assertEqual(view.frame_view.result.metadata['density_units'],'V² / Hz')
+        self.assertAlmostEqual(float(np.sum(view.frame_view.result.values.real)*view.frame_view.result.step),2.)
+        view.scale.setCurrentIndex(view.scale.findData('power'))
+        trace=grid_trace(view.axis,view.axis.images[0])
+        self.assertAlmostEqual(float(trace.values[:,1].sum()),2.)
+        view.inverse()
+        assert_allclose(view.inverse_view.result.values,tone,atol=1e-13)
+        self.assertEqual(view.inverse_view.result.metadata['amplitude_units'],'V')
+        complex_source=source.copy_with(values=np.exp(2j*np.pi*n/8))
+        view.set_data(st.analyze(complex_source,16,8,16,'boxcar',boundary='centered'),[])
+        self.assertFalse(view.sides.isEnabled())
+        self.assertEqual(view.sides.currentData(),'centered')
+        self.assertFalse(self.warnings)
+
     def test_csv_preserves_selected_physical_axes_and_phase(self):
         from signallab_pc.stft_view import StftExplorer
         host=self.host();view=StftExplorer(host);self.widgets.append(view)
@@ -166,7 +204,10 @@ class RealPanels(unittest.TestCase):
         from signallab_pc.desktop_help import FIGURES_ID,LIMITS_ID
         self.assertTrue({FIGURES_ID,LIMITS_ID}.issubset(s['article_id'] for s in panel.sections))
         self.assertTrue(all(len(s['title'])<=38 for s in panel.sections))
-        self.assertLess(panel.items.topLevelItemCount(),14)
+        from signallab_pc.library_titles import TOPICS
+        subjects = [panel.items.topLevelItem(index).text(0).split('  ')[0]
+                    for index in range(panel.items.topLevelItemCount())]
+        self.assertCountEqual(subjects, TOPICS)
         topics={s['original_title']:s['topic'] for s in panel.sections if s['content_kind']=='concept'}
         self.assertEqual(topics['Detección y estimación: dos preguntas distintas'],'Señales aleatorias');self.assertEqual(topics['Realizaciones, estacionariedad y ergodicidad'],'Señales aleatorias')
         self.assertEqual(topics['FIR, IIR y especificaciones de diseño'],'Filtros');self.assertEqual(topics['Energía, potencia y valor eficaz'],'Señales')

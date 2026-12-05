@@ -23,7 +23,10 @@ FLOWS={
 
 def flow_image(route,purpose):
     title,kind,task,_=route
-    texts=GUIDES[kind,task]['flow']
+    return _draw_flow(GUIDES[kind,task]['flow'])
+
+
+def _draw_flow(texts):
     image=QImage(960,230,QImage.Format.Format_ARGB32);image.fill(QColor(C['report']));p=QPainter(image);p.setRenderHint(QPainter.RenderHint.Antialiasing);p.setFont(QFont('Segoe UI',14))
     for i,text in enumerate(texts):
         x=15+i*320;p.setPen(QPen(QColor(C['muted']),1));p.setBrush(QColor(C['panel']));p.drawRoundedRect(QRectF(x,30,285,170),8,8)
@@ -33,6 +36,14 @@ def flow_image(route,purpose):
     p.end();return image
 
 def _diagrams_for(section):
+    from .workflow_examples import HELP_ARTICLE
+    if section.get('article_id') == HELP_ARTICLE:
+        return [('Fuente, etapas y salida',
+                 _draw_flow(('Entrada\nRegistro · SDR USB · SDR por red','Etapas\nFiltrar · mezclar · cambiar Fs','Salida\nResultado guardado o visor en vivo')),
+                 'Asigná la fuente en Entradas. El visor del modo en vivo muestra la última etapa que seleccionaste como salida. Una entrada auxiliar puede aportar un filtro guardado.')]
+    if stages := section.get('workflow_diagram'):
+        return [('Puertos y recorrido de la señal',_draw_flow(stages),
+                 'Las flechas indican el sentido de las conexiones. Seleccioná un bloque para editar sus parámetros y observar el tipo de salida.')]
     if section.get('illustration'):
         from .function_reference import reference_diagram
         caption=section.get('illustration_caption')
@@ -163,7 +174,90 @@ def illustrated_diagrams(section):
         p.setPen(QPen(QColor(color),3));p.setBrush(Qt.BrushStyle.NoBrush);p.drawPath(path)
     spectral=kind in ('fourier','fourier_symbolic','dtft_symbolic') or (kind=='basic' and task in ('dft','idft')) or (kind=='course_tools' and task in ('fft','band','lines'))
     systems=kind in ('systems','system_analysis','state_space','interconnection','frequency_filter','filter_lab') or kind=='course_tools'
-    if kind=='transform_lab':
+    if kind=='sdr_capture':
+        title='Del espectro de banda base al eje de RF'
+        caption='Ambos ejes muestran los mismos bins. Sumá la frecuencia central efectiva para ubicar el pico en RF. El centro también se registra en SigMF.'
+        line(65,190,895,190,C['muted'])
+        line(65,294,895,294,C['muted'])
+        for x,color,relative,absolute in (
+                (110,blue,'−Fs/2','Fc − Fs/2'), (480,teal,'0','Fc'), (850,blue,'+Fs/2','Fc + Fs/2')):
+            line(x,177,x,199,color)
+            line(x,284,x,303,color)
+            text(x-37,199,120,38,relative,color,14)
+            text(x-37,309,145,38,absolute,color,14)
+        curve([(65,186),(230,183),(585,175),(625,168),(657,104),
+               (688,168),(735,179),(895,184)],amber)
+        line(657,116,657,284,amber,1)
+        text(686,102,222,50,'Pico de la FFT',amber,17)
+        text(70,36,830,45,'Banda base · desplazamiento respecto de Fc',blue,18)
+        text(70,248,520,41,'Eje de RF · frecuencia absoluta',teal,18)
+        text(70,365,820,42,'Fs es la tasa efectiva de muestreo. Fc es la frecuencia central efectiva.',ink,15)
+    elif kind=='experimental_generate':
+        title='Ocho muestras por período'
+        caption='Las marcas azules son las muestras reales del tono. La curva verde indica el coseno que se está muestreando en este ejemplo.'
+        text(60,30,820,44,'Tono de 1 kHz · Fs = 8 kHz',blue,18)
+        line(83,213,900,213,C['muted'])
+        curve([(90+97*i/16,213-90*math.cos(math.tau*i/128)) for i in range(129)],teal)
+        for k in range(9):
+            x=90+97*k
+            level=213-90*math.cos(math.tau*k/8)
+            line(x,213,x,level,blue,3)
+            p.setPen(QColor(blue))
+            p.setBrush(QColor(blue))
+            p.drawEllipse(QRectF(x-4,level-4,8,8))
+            text(x-9,324,56,35,str(k),blue,14)
+        text(60,371,820,39,'Índice relativo a n₀ · cada salto representa 125 μs',ink,15)
+    elif kind=='signal_editor':
+        title='Índices y reloj al concatenar'
+        caption='Azul corresponde al primer registro y verde al segundo. Para concatenar en continuidad, los índices y tiempos de ambos deben avanzar con el mismo paso.'
+        text(85,45,790,45,'Fs = 4 Hz · separación entre muestras: 0,25 s',blue,18)
+        line(125,235,850,235,C['muted'])
+        for index,time,x,value,color in ((-2,'1,00 s',200,65,blue),(-1,'1,25 s',390,110,blue),
+                                        (0,'1,50 s',580,47,teal),(1,'1,75 s',770,88,teal)):
+            line(x,235,x,235-value,color,4)
+            p.setPen(QColor(color));p.setBrush(QColor(color))
+            p.drawEllipse(QRectF(x-5,230-value,10,10))
+            text(x-32,258,110,35,f'n = {index}',color,16)
+            text(x-37,302,140,35,time,ink,16)
+        line(485,125,485,234,amber,2)
+        text(504,141,345,40,'Unión entre los registros',amber,14)
+        text(128,363,728,37,'El segundo tramo comienza en el índice y tiempo siguientes.',ink,15)
+    elif kind=='experimental_wavelet':
+        title='Frecuencia local y efecto de los bordes'
+        caption='Verde muestra la frecuencia local de un chirp. En ámbar, la wavelet se extiende fuera del registro y sus coeficientes dependen de la extensión por ceros.'
+        line(120,328,850,328,C['muted'])
+        line(120,328,120,75,C['muted'])
+        for y,left,right in ((113,160,809),(165,190,779),(218,230,739),(271,288,681),(315,352,617)):
+            line(123,y,left,y,amber,7)
+            line(right,y,847,y,amber,7)
+            line(left,y,right,y,C['muted'],1)
+        curve([(x,307-210*((x-295)/460)**1.3) for x in range(295,756,4)],teal)
+        text(120,25,620,40,'Frecuencia equivalente',blue,17)
+        text(391,105,240,42,'Frecuencia instantánea',teal,15)
+        text(120,350,630,40,'Ámbar · zonas afectadas por el borde',amber,16)
+        text(753,348,130,40,'Tiempo',blue,16)
+    elif kind=='instrument_scope':
+        title='De códigos binarios a amplitud y tiempo'
+        caption='Azul muestra los códigos enteros transferidos. Verde muestra tres muestras de la traza virtual en segundos y voltios.'
+        text(50,26,850,40,'Códigos transmitidos',blue,18)
+        for k,code in enumerate(('0','100','−100')):
+            x=100+260*k
+            p.setPen(QPen(QColor(blue),2))
+            p.setBrush(QColor(C['panel']))
+            p.drawRoundedRect(QRectF(x,81,180,54),7,7)
+            text(x+21,92,145,36,code,blue,17)
+        text(50,155,860,47,'YMULT = 0,0025 V por código · YZERO = 0,125 V',amber,17)
+        line(78,325,878,325,C['muted'])
+        for k,(time,level,value) in enumerate((('−1,25 ms',298,'0,125 V'),('−1 ms',252,'0,375 V'),('−0,75 ms',359,'−0,125 V'))):
+            x=160+260*k
+            line(x,325,x,level,teal,3)
+            p.setPen(QColor(teal))
+            p.setBrush(QColor(teal))
+            p.drawEllipse(QRectF(x-4,level-4,8,8))
+            text(x+10,level-24,162,36,value,teal,14)
+            text(x-43,372,162,38,time,ink,13)
+        text(50,211,830,41,'Traza escalada · XINCR = 250 μs',teal,18)
+    elif kind=='transform_lab':
         z=task=='z';title='De una expresión a su transformada, y de vuelta';caption='La expresión y las condiciones forman el resultado. En Z, otra región de convergencia puede dar otra señal; Laplace se interpreta aquí de forma unilateral/causal.'
         for x,label,color in [(40,'x[n] y soporte' if z else 'x(t), t ≥ 0',teal),(535,'X(z) y ROC' if z else 'X(s) y condiciones',blue)]:
             p.setPen(QPen(QColor(color),2));p.setBrush(QColor(C['panel']));p.drawRoundedRect(QRectF(x,65,380,115),8,8);text(x+20,95,340,65,label,color,24)

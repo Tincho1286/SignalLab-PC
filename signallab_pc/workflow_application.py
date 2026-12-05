@@ -8,8 +8,9 @@ import re
 from sys import float_info
 from types import MappingProxyType
 
-from . import __version__, embedded_workflow, link_workflow, state_workflow, statistics_workflow
-from .comparison_application import ComparisonRequest, run_comparison, store_comparison
+from . import __version__, embedded_workflow, experimental_workflow, link_workflow, state_workflow, statistics_workflow
+from . import sequence_workflow
+from .comparison_application import ComparisonRequest, comparison_work_bytes, run_comparison, store_comparison
 from .dft_application import DFTRequest, calculate_dft, store_dft
 from .dsp_application import (FIRDesignRequest, FIRRequest, IDFTRequest, accepts_causal_fir, apply_fir, calculate_idft,
                               design_fir, stage_signal, store_fir_design)
@@ -19,16 +20,20 @@ from .operation_provenance import encoded_digest, settings_digest
 from .operations import finite_measures
 from .project import Project
 from .resources import ResourceLimitError
+from .workflow_operation_catalog import CATALOG
 
 
 MAX_STEPS = 24
 MAX_DOCUMENT_BYTES = 128 * 1024
 _WORKFLOW_BASE_BYTES = 4096
 _LABEL = re.compile(r'[a-zA-Z][a-zA-Z0-9_]{0,47}')
-_ADAPTER_MODULES = (link_workflow,embedded_workflow,state_workflow,statistics_workflow)
+_ADAPTER_MODULES = (link_workflow,embedded_workflow,state_workflow,statistics_workflow,experimental_workflow,
+                    sequence_workflow)
 _ADAPTERS = {operation:adapter for adapter in _ADAPTER_MODULES for operation in adapter.ARITIES}
 _ARITY = {'dft':(1,), 'idft':(1,), 'compare':(2,), 'design_fir':(0,), 'apply_fir':(2,), 'measure':(1,),
           **{operation:adapter.ARITIES[operation] for operation,adapter in _ADAPTERS.items()}}
+if CATALOG.keys() != _ARITY.keys():
+    raise RuntimeError('El catálogo visual y las operaciones de flujo difieren.')
 _NAMES = {'dft':'DFT','idft':'DFT inversa','compare':'Comparar resultados',
           'design_fir':'Diseño FIR','apply_fir':'Filtrado FIR','measure':'Energía, potencia y RMS',
           **{operation:adapter.NAMES[operation] for operation,adapter in _ADAPTERS.items()}}
@@ -46,7 +51,7 @@ def _parameters(operation, sources, options):
     if operation in _ADAPTERS:
         return _ADAPTERS[operation].parameters(operation,options)
     if operation=='compare':
-        if not options.keys()<={'alignment','start','stop','count'}:
+        if not options.keys()<={'alignment','start','stop','count','experiment'}:
             raise ValueError('La etapa de comparación contiene parámetros desconocidos.')
         return ComparisonRequest(*sources,**options).settings()
     if operation=='design_fir':
@@ -181,9 +186,14 @@ def _check_step(step, descriptions):
     if step.operation=='design_fir':
         taps=step.options['taps']
         return dict(kind='system',domain='digital',sample_period_s=step.options['sample_period_s'],
-                    numerator_count=taps,denominator_count=1),4096+256*taps
+                    numerator_count=taps,denominator_count=1,complex_coefficients=False),4096+256*taps
     first=sources[0]
     if step.operation=='compare':
+        if step.options['alignment']=='experimental':
+            from .experimental_comparison import ExperimentAlignment, comparison_coordinates
+            adjustment = ExperimentAlignment.from_document(step.options['experiment'])
+            comparison_coordinates(*sources, adjustment)
+            return {'kind':'calculation'}, 16384
         physical = step.options['alignment'] == 'physical'
         if not compatible_descriptions(*sources) or (physical and first['domain'] != 'discrete'):
             raise ValueError('La comparación requiere registros y ejes compatibles con el modo elegido.')
@@ -209,15 +219,20 @@ def _check_step(step, descriptions):
         if (clock := first.get('physical_clock')) is not None:
             clock=input_period_clock(sources[1].get('sample_period_s'),clock,max(count,first['count']))
             output['physical_clock']=reindex_clock(clock,taps-1 if mode=='valid' else 0,count)
+        if 'origin' in first:
+            output.update(origin=first['origin']+(taps-1 if mode=='valid' else 0),step=1)
         return {**output,'count':count},4096+64*count+160*taps
     if step.operation=='idft':
         if not _accepts_source(step.operation,first,0):
             raise ValueError('La DFT inversa requiere un registro de bins DFT.')
         traits=(first['comparison_traits'][0],None,None,None,None)
-        return dict(kind='signal',domain='discrete',data_kind='temporal',count=first['count'],
-                    units=first.get('dft_input_units','n'),
-                    physical_clock=first.get('inverse_clock'),
-                    comparison_traits=traits),4096+64*first['count']
+        origin = first.get('inverse_origin', 0) if step.options['restore_origin'] else 0
+        output = dict(kind='signal',domain='discrete',data_kind='temporal',count=first['count'],
+                      units=first.get('dft_input_units','n'),physical_clock=first.get('inverse_clock'),
+                      comparison_traits=traits,step=1)
+        if origin is not None:
+            output['origin'] = origin
+        return output,4096+64*first['count']
     if not _accepts_source(step.operation,first,0):
         raise ValueError('La DFT requiere una secuencia temporal de índices enteros.')
     count=step.options['length'] or first['count']
@@ -226,7 +241,22 @@ def _check_step(step, descriptions):
     return dict(kind='signal',domain='frequency' if centered else 'discrete',count=count,
                 data_kind='spectrum' if centered else 'dft_bins',units='rad/muestra' if centered else 'bin k',
                 dft_input_units=first['units'],centered_dft=centered,comparison_traits=traits,
-                inverse_clock=first.get('physical_clock')),4096+64*count
+                inverse_clock=first.get('physical_clock'),inverse_origin=first.get('origin')),4096+64*count
+
+
+def _describe_step(step, descriptions):
+    """Describe an output and its allocations without evaluating the operation."""
+    adapter = _ADAPTERS.get(step.operation)
+    if adapter is not None:
+        return adapter.plan_step(step.operation, step.options, [descriptions[name] for name in step.sources])
+    info, storage = _check_step(step, descriptions)
+    decoded = 0
+    if step.operation != 'compare':
+        for source in step.sources:
+            entry = descriptions[source]
+            decoded += (4096+16*entry['count'] if entry['kind']=='signal' else
+                        4096+160*(entry['numerator_count']+entry['denominator_count']))
+    return info, storage, decoded
 
 
 def _plan(project, definition, bindings, context):
@@ -248,21 +278,18 @@ def _plan(project, definition, bindings, context):
     for step in definition.steps:
         context.checkpoint()
         try:
-            if step.operation in _ADAPTERS:
-                info,storage,decoded=_ADAPTERS[step.operation].plan_step(
-                    step.operation,step.options,[descriptions[name] for name in step.sources])
-                if step.operation=='monte_carlo_fir':
-                    statistics_workflow.validate_marginal_workflow(project,step.sources,bindings,planned)
-            else:
-                info,storage=_check_step(step,descriptions)
-                decoded=0
-                if step.operation!='compare':
-                    for source in step.sources:
-                        entry=descriptions[source]
-                        decoded+=4096+16*entry['count'] if entry['kind']=='signal' else (
-                            4096+160*(entry['numerator_count']+entry['denominator_count']))
+            info, storage, decoded = _describe_step(step, descriptions)
+            workspace=0
+            if (work_bytes := getattr(_ADAPTERS.get(step.operation), 'work_bytes', None)) is not None:
+                inputs=[descriptions[name] for name in step.sources]
+                workspace=work_bytes(step.operation,step.options,inputs,info)
+            if step.operation=='monte_carlo_fir':
+                statistics_workflow.validate_marginal_workflow(project,step.sources,bindings,planned)
             retained+=storage
-            estimate=retained+decoded
+            estimate=retained+decoded+workspace
+            if step.operation=='compare' and step.options['alignment']=='experimental':
+                estimate+=comparison_work_bytes([descriptions[name] for name in step.sources],
+                                                  step.options['count'], experimental=True)
             context.require(estimate)
         except ValueError as exc:
             raise ValueError(f'Etapa {step.label}. {exc}') from exc
@@ -355,9 +382,13 @@ def prepare_workflow(project: Project, definition: WorkflowDefinition, bindings,
         progress.checkpoint(0)
         last_reported=0
         memory.enter_context(ctx.reserve(_WORKFLOW_BASE_BYTES))
+        retained=_WORKFLOW_BASE_BYTES
         for index,(step,output_bytes,input_bytes,estimate) in enumerate(plan):
             memory.enter_context(ctx.reserve(output_bytes))
-            limit=None if ctx.max_work_bytes is None else max(1,ctx.max_work_bytes-estimate)
+            retained+=output_bytes
+            # The estimate includes engine workspace for experimental
+            # operations. Subtract only actual outer reservations here.
+            limit=None if ctx.max_work_bytes is None else max(1,ctx.max_work_bytes-retained-input_bytes)
             def emit(value, position=index):
                 nonlocal last_reported
                 translated=min(99,(position*100+value)//len(plan))

@@ -27,11 +27,13 @@ Volver a Stable/LTS cambia las próximas consultas. Una instalación Preview 2.1
 1. Elegí **Descargar actualización** cuando aparezca una versión posterior compatible del canal elegido.
 2. Continuá trabajando mientras se obtiene el instalador completo y se verifica su integridad.
 3. Guardá o exportá los resultados de la sesión que quieras conservar.
-4. Elegí **Instalar y reiniciar** cuando hayan terminado los cálculos y confirmá el cierre de la aplicación.
+4. Elegí **Instalar y reiniciar**. Al confirmar, autorizás el cierre y el descarte de los cambios sin guardar. SignalLab cancela los cálculos pendientes, termina el cierre y deja que el instalador reabra la aplicación.
 
 La nueva versión se instala sobre la existente y vuelve a abrir SignalLab. Los temas y la configuración persisten; los resultados sin guardar no se recuperan automáticamente como una sesión completa. Un fallo de conexión o de verificación deja disponible la instalación anterior y se informa en el diálogo.
 
 En Linux, los archivos nuevos se preparan antes de cambiar la versión activa. Se conserva la activa y una anterior, y se eliminan las versiones administradas más antiguas después de una actualización correcta. Si falla la activación, se restaura la versión previa.
+
+Si el actualizador de la 2.8.1 queda esperando el cierre, guardá tu trabajo, cerrá SignalLab y ejecutá el instalador de la 2.8.2 sobre la instalación existente. La confirmación única se aplica a las actualizaciones que inicies desde la 2.8.2.
 
 ## Qué verifica el actualizador
 

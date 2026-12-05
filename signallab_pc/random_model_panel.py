@@ -83,7 +83,7 @@ class RandomModelPanel(QWidget):
         self.generate.toggled.connect(generation_fields)
         self.initialization.currentIndexChanged.connect(generation_fields)
         generation_fields()
-        note=QLabel('Modelo real, causal y estable. Las curvas teóricas describen el proceso; una realización finita puede tener otros promedios. Las frecuencias se expresan en rad/muestra.');note.setWordWrap(True);form.addRow(note)
+        note=QLabel('Se requiere un modelo real, causal y estable. Las curvas teóricas se expresan en rad/muestra.');note.setWordWrap(True);form.addRow(note)
         self.calculate_button=QPushButton('Analizar modelo' if action=='model' else 'Estimar modelo AR');self.calculate_button.setObjectName('primary');self.calculate_button.clicked.connect(self.calculate);form.addRow(self.calculate_button)
         self.state=ResultState(widgets,self.calculate_button,self.sources);form.insertRow(0,self.state)
         scroll=QScrollArea();scroll.setWidgetResizable(True);scroll.setWidget(controls);root.addWidget(scroll,1)

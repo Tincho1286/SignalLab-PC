@@ -12,6 +12,7 @@ AREAS=[
  ('random','Señales aleatorias','Estadística, correlación y modelos AR/MA/ARMA.','random'),
  ('communications','Comunicaciones digitales','Modulación, pulsos, ruido, recepción y métricas.','constellation'),
  ('rf','RF y microondas','Redes multipuerto, adaptación, líneas y enlaces.','rf'),
+ ('experimental','Ingeniería experimental','Generar señales de prueba, recibir por SDR y capturar trazas de instrumentos.','sdr'),
 ]
 ENTRIES=[]
 def add(area,section,key,title,summary,tags=''):
@@ -120,7 +121,7 @@ add('random','Experimentos',('statistical_experiment','bootstrap'),'Incertidumbr
 add('spectra','Fourier discreta',('inverse_dtft',0),'DTFT inversa numérica','Obtener x[n] desde un período de X(ω) en rad/muestra.','inversa idtft periodo bilateral muestras')
 add('spectra','Fourier discreta',('dtft_symbolic',1),'DTFT inversa algebraica','Recuperar la expresión de x[n] por propiedades o integración.','inversa idtft expresion propiedades bilateral')
 add('signals','Transformar',('signal_product',0),'Multiplicar señales','Producto punto a punto para enventanar señales discretas o continuas.','multiplicacion producto ventana enventanado dos señales')
-add('filters','Diseñar',('fir_window',0),'FIR desde h[n] propia y ventana','Cargar h[n], aplicar una ventana y obtener el FIR.','enventanar respuesta impulso propia coeficientes ventana')
+add('filters','Diseñar',('fir_window',0),'FIR por ventana desde h[n] o H(ω)','Diseñá un FIR causal desde la respuesta al impulso o una respuesta discreta en frecuencia.','enventanar ideal por tramos respuesta impulso propia coeficientes ventana')
 for mode, group, title, description in (
     ('link','Experimentos','Enlace digital','Cadena PSK o QAM, pulso, AWGN y recuperación.'),
     ('sweep','Experimentos','Barridos y comparación','Variá parámetros, retomá corridas y compará BER, SER y EVM.'),
@@ -142,6 +143,18 @@ for mode, group, title, description in (
 add('rf','Redes',('rf','network'),'Redes multipuerto','Definí una red con una matriz por frecuencia o importá Touchstone. Analizá su transmisión o conectala a otra red.','S Z Y ABCD referencia impedancia cascada aislamiento definir red matriz frecuencia s11 s21 touchstone s2p vna')
 add('rf','Líneas',('rf','line'),'Líneas y adaptación','Líneas uniformes y RLGC, VSWR, adaptadores y carta de Smith.','transmision smith stub impedancia cuarto de onda')
 add('rf','Enlace',('rf','link'),'Enlace, ruido y dispositivos','Potencia, sensibilidad, ruido en cascada y distorsión de tercer orden.','friis EIRP IIP3 OIP3 IM3 p1db sfdr')
+add('experimental','Adquirir y grabar',('sdr_capture',0),'Recepción SDR y grabación',
+    'Usá un SDR virtual, reproducí un archivo SigMF o recibí desde un equipo compatible.',
+    'radio sdr captura grabacion sigmf waterfall espectro fft psd constelacion iq')
+add('experimental','Generar',('experimental_generate',0),'Generar registro experimental',
+    'Creá tonos, chirps, pulsos y secuencias PRBS o MLS con un reloj definido.',
+    'generador iq chirp multitone prbs mls ráfaga pulso gaussiano barrido senal prueba')
+add('experimental','Analizar',('experimental_wavelet',0),'Wavelets y escalograma',
+    'Localizá eventos por escala, reconstruí bandas y reducí ruido.',
+    'cwt dwt morlet haar daubechies umbral tiempo frecuencia')
+add('experimental','Instrumentación',('instrument_scope',0),'Leer traza de osciloscopio',
+    'Recuperá una traza analógica desde el simulador o un equipo VISA compatible.',
+    'SCPI VISA USB serie TCP instrumentacion osciloscopio tektronix traza disparo voltios')
 add('numerical','Matrices',('numerical_matrix',0),'Álgebra lineal numérica',
     'Resolvé sistemas, factorizá matrices y medí el rango, la condición y los residuos.',
     'matrices matriz compleja lu qr cholesky svd autovalores pseudoinversa mínimos cuadrados')
