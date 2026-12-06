@@ -194,6 +194,7 @@ def _run(destination, profile):
         from .symbolic_process import run_request
         tones=run_request(dict(operation='dtft_expression',expression='sin(pi*n/16+pi/6)+cos(16*pi*n/3+pi/3)+cos(32*pi*n/3+pi/4)',lower='-oo',upper='oo'))
         assert tones['evaluated'] and tones['method']=='periodic_spectrum'
+        report['checks']['exact_fourier_runtime'] = True
         report["checks"]["symbolic_runtime"] = True
         from .update_manifest import public_key
         from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey

@@ -13,6 +13,62 @@ TONES='sin(pi*n/16+pi/6)+cos(16*pi*n/3+pi/3)+cos(32*pi*n/3+pi/4)'
 
 
 class FourierAndSpectralFilter(unittest.TestCase):
+    def test_continuous_series_exact_result_survives_a_nonnumeric_parameter_or_scale(self):
+        from signallab_pc.series_algebra import analyze
+        from signallab_pc.symbolic import T
+        request=dict(operation='fourier_series',expression='a*t',start='0',period='1',harmonics='1')
+        result=execute(request);self.assertTrue(result['evaluated']);self.assertIsNone(result['numeric_coefficients'])
+        coefficient=restore(result['coefficient_encoded']);self.assertEqual(coefficient.subs(K,0),parse('a')/2)
+        huge=execute(dict(request,expression='10^400*cos(2*pi*t)'))
+        self.assertTrue(huge['evaluated']);self.assertIsNone(huge['numeric_coefficients'])
+        self.assertEqual(restore(huge['coefficient_encoded']).subs(K,1),sp.Integer(10)**400/2)
+        asymmetric=analyze('exp(2*pi*i*t)',period=sp.S.One)
+        self.assertEqual(asymmetric.at(1),1);self.assertEqual(asymmetric.at(-1),0)
+        self.assertEqual(sp.simplify(asymmetric.partial(sp.S.One)-sp.exp(2*sp.pi*sp.I*T)),0)
+
+    def test_series_inference_numeric_provenance_and_parameter_domain(self):
+        from signallab_pc.cas_engine import encode
+        request=dict(operation='fourier_series',expression='cos(2*pi*t)',start='0',period='',harmonics='1')
+        inferred=execute(request)
+        self.assertTrue(inferred['period_inferred']);self.assertEqual(inferred['numeric_period'],1.)
+        self.assertEqual(inferred['numeric_coefficients'],[[.5,0.],[0.,0.],[.5,0.]])
+        condition=sp.Gt(parse('a'),0)
+        guarded=execute(dict(request,expression='a*cos(2*pi*t)',input_domain=encode(condition)))
+        self.assertEqual(restore(guarded['cas_domain_condition']),condition);self.assertIsNone(guarded['numeric_coefficients'])
+        with self.assertRaisesRegex(ValueError,'condiciones de origen'):
+            execute(dict(request,input_domain=encode(sp.false)))
+        discrete=restore(execute(dict(operation='discrete_fourier_series',expression='a*cos(pi*n/2)',start='0',period='4'))['cas_encoded'])
+        self.assertEqual(discrete.subs(K,1),parse('a')/2)
+        enormous=execute(dict(request,expression='1',period='10^400',harmonics='0'))
+        self.assertEqual(restore(enormous['coefficient_encoded']).subs(K,0),1);self.assertIsNone(enormous['numeric_period'])
+
+    def test_continuous_series_respects_declared_period_bounds_and_missing_domain(self):
+        from signallab_pc.series_algebra import analyze
+        from signallab_pc.symbolic import T
+        series=analyze('exp(t)',period=sp.S.One,start=sp.S.Zero)
+        self.assertEqual(sp.simplify(series.at(1)-(sp.E-1)/(1-2*sp.pi*sp.I)),0)
+        with self.assertRaisesRegex(ValueError,'polo no integrable'):analyze('1/t',period=sp.Integer(2),start=-sp.S.One)
+        with self.assertRaisesRegex(ValueError,'en t'):analyze('cos(n)',period=sp.S.One)
+        with self.assertRaisesRegex(ValueError,'período completo'):
+            analyze('cos(2*pi*t)',period=sp.S.One,condition=sp.Lt(T,sp.S.Half))
+        ordinary=analyze('cos(2*pi*t)',period=sp.S.One,condition=sp.Ne(T,0))
+        self.assertEqual(ordinary.at(1),sp.Rational(1,2))
+        with self.assertRaisesRegex(ValueError,'peso de un impulso'):
+            analyze('Dirac(t)',period=sp.S.One,condition=sp.Ne(T,0))
+
+    def test_unresolved_continuous_coefficient_is_not_misreported_as_exact(self):
+        from signallab_pc.series_algebra import ContinuousSeries,analyze
+        from signallab_pc.symbolic import T
+        coefficient=sp.Integral(sp.Function('f')(T)*sp.exp(-2*sp.pi*sp.I*K*T),(T,0,1))
+        series=ContinuousSeries(coefficient,sp.S.One,sp.S.Zero,False)
+        self.assertFalse(series.evaluated)
+        self.assertTrue(series.partial(sp.S.One).has(sp.Sum,sp.Integral))
+        for harmonic in (-sp.S.One,sp.S.Half):
+            with self.assertRaisesRegex(ValueError,'no negativo'):series.partial(harmonic)
+            with self.assertRaisesRegex(ValueError,'no negativo'):series.coefficients(harmonic)
+        unresolved=analyze(sp.Function('f')(T),period=sp.S.One)
+        self.assertFalse(unresolved.evaluated);self.assertTrue(unresolved.coefficient.has(sp.Integral))
+
     def test_aliased_tones_have_only_four_lines_and_exact_series_coefficients(self):
         from signallab_pc.impulse_pairs import distribution_parts
         n=np.arange(-9,87)
@@ -35,6 +91,36 @@ class FourierAndSpectralFilter(unittest.TestCase):
         coefficient=restore(execute(request)['cas_encoded'])
         expected=np.exp(-2j*np.pi*np.outer(np.arange(3),[-2,-1,0])/3)@np.array([1/3,np.sqrt(2),1j])/3
         np.testing.assert_allclose([complex(coefficient.subs(K,k)) for k in range(3)],expected,atol=1e-14)
+
+    def test_declared_period_can_differ_from_a_tones_natural_period(self):
+        from signallab_pc.symbolic import N
+        for source in ('cos(pi*n/2)','Step(n)'):
+            r=execute(dict(operation='discrete_fourier_series',expression=source,start='-1',period='3'))
+            indices=np.arange(-1,2);values=np.array([complex(parse(source).subs(N,int(n))) for n in indices])
+            expected=np.exp(-2j*np.pi*np.outer(np.arange(3),indices)/3)@values/3
+            np.testing.assert_allclose([complex(restore(r['cas_encoded']).subs(K,k)) for k in range(3)],expected,atol=1e-14)
+        for changes in ({'period':'0'},{'start':'1/2'},{'expression':'cos(t)'},{'samples':['1'],'period':'3'}):
+            with self.subTest(changes=changes),self.assertRaises(ValueError):
+                execute(dict(operation='discrete_fourier_series',expression='cos(pi*n/2)',start='0',period='4')|changes)
+
+    def test_one_sided_tones_keep_the_selected_support(self):
+        from signallab_pc.symbolic import N
+        from signallab_pc.periodic_signals import PVCot
+        source='cos(pi*n/2)'
+        for low,high,active in (('2','oo',lambda n:n>=2),('-oo','-1',lambda n:n<=-1)):
+            result=execute(dict(operation='dtft_expression',expression=source,lower=low,upper=high))
+            self.assertTrue(result['evaluated']);self.assertTrue(parse(result['result']).has(PVCot))
+            recovered=execute(dict(operation='inverse_dtft_expression',expression=result['result']))
+            self.assertTrue(recovered['evaluated'])
+            for n in range(-5,7):
+                self.assertEqual(sp.simplify(parse(recovered['result']).subs(N,n)),sp.cos(sp.pi*n/2) if active(n) else 0)
+
+    def test_formula_presentation_does_not_confuse_an_additive_delta_with_a_product(self):
+        from signallab_pc.signal_notation import source
+        from signallab_pc.symbolic import N
+        original=parse('exp(i*pi*n/2)*(Step(n-1)+2*Impulse(n))')
+        displayed=parse(source(original))
+        for n in range(-4,7):self.assertEqual(sp.simplify(displayed.subs(N,n)-original.subs(N,n)),0)
 
     def test_spectral_workflow_matches_circular_convolution_finite_and_live(self):
         from signallab_pc.experimental_signal import ExperimentalClock,ExperimentalContext,SampleBlock
@@ -81,3 +167,28 @@ class FourierAndSpectralFilter(unittest.TestCase):
             processor.process(SampleBlock(source.values,0,ExperimentalContext(ExperimentalClock(4))))
         output,state=processor.process(SampleBlock(source.values,0,ExperimentalContext(ExperimentalClock(8))))
         self.assertIsNone(output);np.testing.assert_array_equal(state.pending,source.values)
+
+    def test_frequency_grid_and_live_resource_failures_are_actionable(self):
+        from signallab_pc.spectral_filter_workflow import finite,mask,StreamingSpectralFilter
+        from signallab_pc.experimental_signal import ExperimentalClock,ExperimentalContext,SampleBlock,MAX_BLOCK_SAMPLES
+        from signallab_pc.execution import ExecutionContext
+        from signallab_pc.jobs import OperationCancelled
+        from threading import Event
+        h=Signal([0,1,1,1,2],-np.pi,np.pi/2,'rad/muestra','H','frequency')
+        # The repeated endpoint represents a single bin with average weight.
+        self.assertAlmostEqual(mask(h,4)[2],1.)
+        extreme=Signal([1e308,-1e308,1e308,-1e308],0,np.pi/2,'rad/muestra','H','frequency')
+        weights=mask(extreme,8)
+        self.assertTrue(np.isfinite(weights).all());self.assertEqual(weights[1],0.)
+        with self.assertRaisesRegex(ValueError,'rad/muestra'):mask(Signal(h.values,h.origin,h.step,'rad/s','H','frequency'),4)
+        with self.assertRaisesRegex(ValueError,'crecientes'):mask(h.copy_with(step=-np.pi/2),4)
+        with self.assertRaisesRegex(ValueError,'discreta'):finite(Signal([1,2],0,1,'s','x','continuous'),h,4)
+        context=ExperimentalContext(ExperimentalClock(8.));processor=StreamingSpectralFilter.prepare(h,4)
+        cancel=Event();cancel.set()
+        with self.assertRaises(OperationCancelled):processor.process(SampleBlock(np.ones(4),0,context),execution=ExecutionContext(cancel=cancel))
+        # A direct caller must not combine a valid maximal block and a
+        # pending window into an output beyond the public block contract.
+        n=MAX_BLOCK_SAMPLES//4+1;large=StreamingSpectralFilter.prepare(h,n)
+        _,state=large.process(SampleBlock(np.ones(n-1),0,context))
+        with self.assertRaisesRegex(ValueError,'límite'):
+            large.process(SampleBlock(np.ones(MAX_BLOCK_SAMPLES),n-1,context),state)

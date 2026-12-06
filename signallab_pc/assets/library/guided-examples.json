@@ -3,7 +3,7 @@
   "examples": [
     {
       "id": "cascada-retardo-retencion",
-      "title": "Simular retardo y ganancia con dos relojes",
+      "title": "Retardo y ganancia con dos relojes",
       "category": "Análisis de sistemas",
       "tool": [
         "multirate_cascade",
@@ -118,7 +118,7 @@
     },
     {
       "id": "monte-carlo-bernoulli-extremos",
-      "title": "Comparar dos escenarios Bernoulli deterministas",
+      "title": "Escenarios Bernoulli deterministas",
       "category": "Estadística y estimación",
       "tool": [
         "statistical_experiment",
@@ -189,7 +189,7 @@
     },
     {
       "id": "muestreo-pasabanda-margen",
-      "title": "Elegir una tasa para una banda desplazada",
+      "title": "Muestreo de una banda desplazada",
       "category": "Muestreo y reconstrucción",
       "tool": [
         "course_tools",
@@ -210,7 +210,7 @@
     },
     {
       "id": "parseval-lineas-armonicas",
-      "title": "Potencia de una continua con tres armónicos",
+      "title": "Potencia de tres armónicos",
       "category": "Series y transformadas de Fourier",
       "tool": [
         "course_tools",
@@ -263,7 +263,7 @@
     },
     {
       "id": "evaluar-transferencia-plano",
-      "title": "Evaluar una transferencia en puntos complejos",
+      "title": "Transferencia en puntos complejos",
       "category": "Transformadas de Laplace y Z",
       "tool": [
         "transform_numeric",
@@ -288,7 +288,7 @@
     },
     {
       "id": "laplace-inversa-exponencial-numerica",
-      "title": "Laplace inversa de una exponencial causal",
+      "title": "Laplace inversa de una exponencial",
       "category": "Transformadas de Laplace y Z",
       "tool": [
         "transform_numeric",
@@ -313,7 +313,7 @@
     },
     {
       "id": "interpolacion-lineal-dos-nodos",
-      "title": "Interpolar dos nodos y obtener la función",
+      "title": "Fórmula de interpolación de dos nodos",
       "category": "Herramientas matemáticas complementarias",
       "tool": [
         "numerical_interpolation",
@@ -363,7 +363,7 @@
     },
     {
       "id": "minimo-cuadratico-acotado",
-      "title": "Minimizar una cuadrática en un intervalo",
+      "title": "Mínimo cuadrático acotado",
       "category": "Herramientas matemáticas complementarias",
       "tool": [
         "numerical_optimization",
@@ -441,7 +441,7 @@
     },
     {
       "id": "kalman-estado-constante",
-      "title": "Estimar un estado constante con dos mediciones",
+      "title": "Estimar un estado con dos medidas",
       "category": "Estadística y estimación",
       "tool": [
         "estimation",
@@ -472,7 +472,7 @@
     },
     {
       "id": "calidad-etiquetas-iq",
-      "title": "Medir BER, SER y EVM de cuatro símbolos",
+      "title": "BER, SER y EVM de cuatro símbolos",
       "category": "Comunicaciones digitales",
       "tool": [
         "communications",

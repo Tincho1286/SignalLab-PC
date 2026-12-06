@@ -72,7 +72,7 @@ def _periods(value, variable):
     if argument is not None:
         slope = sp.simplify(sp.diff(argument, variable))
         offset = sp.simplify(argument - slope*variable) if not slope.has(variable) else argument
-        if not offset.has(variable) and slope.is_finite is True and offset.is_finite is True:
+        if not offset.has(variable) and slope.is_finite is True and offset.is_finite is not False:
             frequency = slope / sp.I if operator == sp.exp else slope
             if frequency.is_real is True:
                 if frequency.is_zero is True:
@@ -94,7 +94,7 @@ def _periods(value, variable):
 
 def expression_period(value, variable):
     """Return a proven period, zero for a constant or None when unknown."""
-    if not isinstance(value, sp.Expr) or value.free_symbols - {variable}:
+    if not isinstance(value, sp.Expr):
         return None
     if len(list(islice(sp.preorder_traversal(value), 401))) > 400 or value.has(sp.nan, sp.zoo, sp.oo, -sp.oo):
         return None
@@ -102,7 +102,10 @@ def expression_period(value, variable):
         periods = _periods(value, variable)
         if periods is None:
             return None
-        return _common_period(periods) if periods else sp.S.Zero
+        # Free amplitudes and phases independent of the signal axis do not
+        # prevent proving a period. Unknown frequency parameters still do.
+        period=_common_period(periods) if periods else sp.S.Zero
+        return period if period is not None and not period.free_symbols else None
     except (ValueError, ArithmeticError, TypeError, NotImplementedError, RecursionError):
         return None
 

@@ -61,7 +61,10 @@ def normalize(expression):
         if value.func==sp.Mul:
             value=sp.Mul(*(visit(arg) for arg in value.args))
             # f(n) delta[n-k] = f(k) delta[n-k], only when f(k) is finite.
-            for impulse in value.atoms(sp.KroneckerDelta):
+            # Only an actual multiplicative factor restricts support. A delta
+            # inside a sum (for example exp(i*n)*(u[n]+delta[n])) must never
+            # restrict the entire product to its single nonzero sample.
+            for impulse in (factor for factor in sp.Mul.make_args(value) if factor.func==sp.KroneckerDelta):
                 a,b=impulse.args[:2]
                 for variable in integers:
                     point=b if a==variable else a if b==variable else None

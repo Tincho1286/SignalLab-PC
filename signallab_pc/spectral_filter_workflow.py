@@ -23,7 +23,8 @@ def response_grid(count,step):
 
 def mask(response, length):
     require_frequency_response(response)
-    if response.units!='rad/muestra':raise ValueError('H debe usar rad/muestra.')
+    if response.units!='rad/muestra':
+        raise ValueError('H debe usar rad/muestra.')
     count=len(response.values);closed=response_grid(count,response.step)
     ensure_working_set(count+length,live_arrays=8)
     bins=math.tau*np.fft.fftfreq(length)
@@ -37,10 +38,14 @@ def mask(response, length):
         axis=response.axis
         values=response.values
         if closed:
-            values=values[:-1].copy();values[0]=(response.values[0]+response.values[-1])/2
+            values=values[:-1].copy();values[0]=response.values[0]/2+response.values[-1]/2
             axis=axis[:-1]
-        weights=np.interp(bins,axis,values,period=math.tau)
-    if not np.isfinite(weights).all():raise ValueError('La respuesta espectral contiene valores no finitos.')
+        # Interpolation forms differences internally; a pair of finite values
+        # with opposite signs can otherwise produce an infinite difference.
+        scale=max(1.,float(np.max(np.abs(values.real))),float(np.max(np.abs(values.imag))))
+        weights=np.interp(bins,axis,values/scale,period=math.tau)*scale
+    if not np.isfinite(weights).all():
+        raise ValueError('La respuesta espectral contiene valores no finitos.')
     weights.setflags(write=False)
     return weights
 
@@ -53,7 +58,8 @@ def _filter(values,weights):
 
 def finite(source,response,length):
     require_temporal(source)
-    if source.domain!='discrete':raise ValueError('El filtro espectral requiere una secuencia discreta.')
+    if source.domain!='discrete':
+        raise ValueError('El filtro espectral requiere una secuencia discreta.')
     clock=input_period_metadata(validate_period(response.metadata.get('period_s')),source)
     weights=mask(response,length)
     output=np.empty_like(source.values)
@@ -88,7 +94,8 @@ class StreamingSpectralFilter:
             raise ValueError('El reloj de H no coincide con Fs de la señal SDR.')
         values,first,mark,loss=frame_input(block,state)
         n=len(self.weights);count=len(values)//n*n
-        if count>MAX_BLOCK_SAMPLES:raise ValueError('La ventana espectral supera el límite del bloque en vivo.')
+        if count>MAX_BLOCK_SAMPLES:
+            raise ValueError('La ventana espectral supera el límite del bloque en vivo.')
         pending=frame_state(block,values,count,mark,loss)
         if not count:return None,pending
         with ctx.reserve(96*len(values)):

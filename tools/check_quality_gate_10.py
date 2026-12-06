@@ -151,11 +151,13 @@ def _profile(row, rate, mode, duration):
     )
 
 
-def assess_performance(report, platform, version):
-    if not phase_ten_version(version):
-        raise ValueError('Se requiere una versión Preview 2.8.x.')
+def assess_performance(report, platform, version, *, require_radio=None):
+    if require_radio is None:
+        if not phase_ten_version(version):
+            raise ValueError('Se requiere una versión Preview 2.8.x.')
+        require_radio=int(version.rsplit('.',1)[1])>=6
     required_views={'fft','psd','waterfall','time','iq'}
-    if int(version.rsplit('.',1)[1]) >= 6:
+    if require_radio:
         required_views.add('radio')
     profiles=report.get('profiles',[])
     recovery=report.get('recovery',{})
@@ -245,8 +247,8 @@ def dependency_review(report):
             and set(observed)==expected)
 
 
-def evaluate(folder,candidate,version):
-    previous=evaluate_phase_nine(folder,candidate,version,from_previous=upgrade_fixture(version))
+def evaluate(folder,candidate,version, *, previous_preview=None, require_radio=None):
+    previous=evaluate_phase_nine(folder,candidate,version,from_previous=previous_preview or upgrade_fixture(version))
     security=json.loads(SECURITY_EVIDENCE.read_bytes()) if SECURITY_EVIDENCE.is_file() else {}
     platforms={}
     for platform in PLATFORMS:
@@ -271,7 +273,7 @@ def evaluate(folder,candidate,version):
                 'wavelet_native_wheel_origins':qualified_wavelet_wheels(native,platform),
                 **coverage.pop('checks'),
                 **assess_demonstrators(qualification.get('demonstrators',{}),platform),
-                **assess_performance(qualification.get('performance',{}),platform,version)}
+                **assess_performance(qualification.get('performance',{}),platform,version,require_radio=require_radio)}
         platforms[platform]={'checks':checks,**coverage,'requirements':requirements,
                              'demonstrators':qualification.get('demonstrators',{}),
                              'performance':qualification.get('performance',{}),

@@ -55,14 +55,16 @@ def discrete_coefficients(request):
         if coefficient is None:
             values=(value.subs(N,start+i) for i in range(int(length)))
     else:
-        if len(values)!=length:raise ValueError('Las muestras deben cubrir exactamente un período.')
+        if len(values)!=length:
+            raise ValueError('Las muestras deben cubrir exactamente un período.')
         values=[exact_constant(item) for item in values]
     if coefficient is None:
         terms=[]
         for offset,sample in enumerate(values):
             checkpoint()
             sample=sp.simplify(sample)
-            if sample.has(sp.nan,sp.zoo,sp.oo,-sp.oo):raise ValueError(f'La muestra n={start+offset} no es finita.')
+            if sample.has(sp.nan,sp.zoo,sp.oo,-sp.oo):
+                raise ValueError(f'La muestra n={start+offset} no es finita.')
             if sample!=0:terms.append(sample*sp.exp(-2*sp.pi*sp.I*K*((start+offset)%length)/length))
         coefficient=sp.Add(*terms)/length
     return dict(operation='discrete_fourier_series',result=source(coefficient),output_variable='k',evaluated=True,
@@ -75,13 +77,16 @@ def tone_dtft(value,index,frequency,lower,upper):
     from .harmonic_measures import _exponential_terms
     from .periodic_signals import ImpulseTrain
     from .periodic_generalized import _half_comb
-    if lower.is_finite and upper.is_finite:return None
+    if lower.is_finite and upper.is_finite:
+        return None
     tones=_exponential_terms(value,index)
-    if tones is None:return None
+    if tones is None:
+        return None
     grouped={}
     for slope,weight in tones:
         angle=sp.simplify(slope/sp.I)
-        if angle.is_real is not True or angle.free_symbols:return None
+        if angle.is_real is not True or angle.free_symbols:
+            return None
         angle=sp.simplify(sp.Mod(angle+sp.pi,2*sp.pi)-sp.pi)
         grouped[angle]=grouped.get(angle,0)+weight
     result=[]
@@ -304,8 +309,9 @@ def execute(request):
                 break
             converted.append([re,im])
         else:
-            period_value_float=float(series.period)
-            if isfinite(period_value_float) and period_value_float>0:
+            try:period_value_float=float(series.period)
+            except (ValueError,TypeError,OverflowError):period_value_float=None
+            if period_value_float is not None and isfinite(period_value_float) and period_value_float>0:
                 numeric=converted
                 numeric_period=period_value_float
     return {'operation':'fourier_series','result':source(expression),'output_variable':'t','evaluated':series.evaluated,

@@ -70,6 +70,8 @@ Presentar primero el resultado principal con la expresión final, magnitudes, un
 
 Auditar cada herramienta mediante una ficha de organización, accesibilidad, comprensión de parámetros, legibilidad, exactitud, equivalencia, errores, rendimiento, integración y documentación. Incluir proyectos históricos y paridad con Python y CLI donde compartan operación. Fijar previamente oráculos, tolerancias y criterios de recursos. Cada corrección requiere una regresión observable. Ejecutar las matrices oficiales Windows y Linux sobre el mismo SHA limpio y conservar informes, comprobantes de distribución y trazabilidad por caso. [Matriz de validación](../VALIDATION_MATRIX.md#calificación-de-fase-11)
 
+La calificación 2.9.x añade a los componentes críticos acumulativos `series_algebra.py` y `spectral_filter_workflow.py`: se exige ≥90 % de líneas y ≥85 % de ramas en cada uno. La cobertura global continúa en ≥85 % de líneas y ≥75 % de ramas. Se reutiliza el workflow de matemática y distribución con la opción `phase_11`; además de los controles heredados, exige las suites nuevas, la comprobación de Fourier exacta en el ejecutable, y tres repeticiones de los perfiles de navegación y cálculo algebraico enlazadas al mismo SHA. La transición aislada parte de 2.8.8 Preview y de 2.0.0 LTS, sin cambiar la distribución estable.
+
 ## Riesgos y controles
 
 | Riesgo | Control propuesto y evidencia de salida |
@@ -89,4 +91,4 @@ Auditar cada herramienta mediante una ficha de organización, accesibilidad, com
 5. El candidato común aprueba los controles de calidad, cobertura, seguridad, compatibilidad y distribución en Windows y Linux. Se conservan el alcance diagnóstico de las comprobaciones de escalado y el criterio de tratar regresiones por severidad. [Criterios vigentes](../VALIDATION_MATRIX.md#criterios-vigentes)
 6. La definición de terminado de la fase exige un Quality Gate aprobado, una Preview calificada según la política vigente, aceptación funcional del propietario y autorización expresa de integración. El merge se verifica y se registra como decisión separada. [Política de entregas](../RELEASE_POLICY.md#de-una-fase-autorizada-a-su-cierre)
 
-La documentación de planificación deja la fase preparada para solicitar autorización. El paso a Fase 12 requiere su propia autorización. [Plan de Fase 12](../phase_12/README.md)
+La fase cuenta con autorización de ejecución y publicación Preview tras aprobar su Quality Gate. El candidato se califica con los controles acumulativos y perfiles repetibles de navegación y cálculo algebraico. La aceptación funcional y el merge a `main` siguen sujetos a autorización expresa. El paso a Fase 12 requiere su propia autorización. [Plan de Fase 12](../phase_12/README.md)

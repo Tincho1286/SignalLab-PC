@@ -31,6 +31,9 @@ class ExpressionMeasureTests(unittest.TestCase):
             ('sin(t)*Step(t)','continuous',None),
             ('cos(where(t<0,t,t+1))','continuous',None),
             ('sin(t)+cos(sqrt(2)*t)','continuous',None),
+            ('a*cos(pi*n/2+phi)','discrete',4),
+            ('a*cos(2*pi*t)+b*sin(4*pi*t)','continuous',1),
+            ('a*cos(omega*t)','continuous',None),
         )
         for expression,domain,expected in cases:
             with self.subTest(expression=expression):

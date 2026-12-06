@@ -196,8 +196,12 @@ def _inverse_delayed_principal_value(term,frequency,index):
     if not isinstance(period,sp.Integer):return None
     coefficient,delay=pair
     position=index-delay
+    # On integer indices, sign(n) is the difference of two inclusive steps.
+    # Unlike sign(n).rewrite(Abs), this cannot manufacture 0/0 at the origin
+    # when SymPy later combines the comb, PV term and ordinary contribution.
+    direction=sp.Heaviside(position-1,1)-sp.Heaviside(-position-1,1) if position.is_integer is True else sp.sign(position)
     return (2*sp.pi*sp.I*orientation*coefficient*sp.exp(sp.I*origin*position)
-            *sp.sign(position)*sp.KroneckerDelta(sp.Mod(position,period),0))
+            *direction*sp.KroneckerDelta(sp.Mod(position,period),0))
 
 
 def inverse_periodic_impulses(value,frequency,index,lower,upper):
