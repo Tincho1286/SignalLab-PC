@@ -26,11 +26,11 @@ def coordinate_scope(calculator, name, arguments):
     return bind_axes(calculator,axes)
 
 
-def _coefficients(value):
+def vector_arguments(value, *, empty=False):
     if isinstance(value,sp.MatrixBase) and 1 in value.shape:
         value = list(value)
-    if not isinstance(value,(list,tuple,sp.Tuple)) or not value or not all(isinstance(item,sp.Expr) for item in value):
-        raise ValueError('Ingresá los coeficientes como una lista o vector de expresiones escalares finitas.')
+    if not isinstance(value,(list,tuple,sp.Tuple)) or (not empty and not value) or not all(isinstance(item,sp.Expr) for item in value):
+        raise ValueError('Ingresá los coeficientes o datos iniciales como una lista o vector de expresiones escalares finitas.')
     return value
 
 
@@ -41,8 +41,8 @@ def _transfer(args):
         raise ValueError('Usá tf(numerador,denominador,s) o tf(numerador,denominador,z).')
     coordinate = args[2]
     domain = 'digital' if coordinate==Z else 'analog'
-    result = execute(dict(operation='system_analysis',domain=domain,b=_coefficients(args[0]),
-                          a=_coefficients(args[1]),algebra_only=True))
+    result = execute(dict(operation='system_analysis',domain=domain,b=vector_arguments(args[0]),
+                          a=vector_arguments(args[1]),algebra_only=True))
     value = restore(result['cas_encoded'])
     condition = bare(restore(result['cas_domain_condition'])) if result.get('cas_domain_condition') else sp.true
     context = {'coordinate_variable':coordinate.name,**imported({'variable':coordinate.name},value,[])}

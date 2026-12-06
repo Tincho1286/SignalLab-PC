@@ -122,6 +122,12 @@ def check_cas_destination(answer,destination):
     if not answer.get('domain_condition') or destination in ('copy','cas'):
         return
     coordinate=answer.get('coordinate_variable')
+    if coordinate in ('n','t') and destination in ('direct','signal','continuous','discrete'):
+        from .temporal_domain import lower_bound
+        bound=lower_bound(coordinate,answer['domain_condition'])
+        compatible=destination=='signal' or (coordinate,destination) in (('t','continuous'),('n','discrete'))
+        if bound is not None and (compatible or destination=='direct' and (coordinate=='n' or bound==0)):
+            return bound
     if coordinate in ('n','k','t','tau','w'):
         from .cas_context import coordinate_domain
         from .cas_engine import restore
@@ -157,7 +163,17 @@ def check_cas_destination(answer,destination):
             except (SyntaxError,ValueError,TypeError):pass
     if destination in ('system','frequency','fourier_inverse','inverse_dtft','inverse_dtft_numeric') and answer.get('coordinate_variable')=='w' and answer.get('context_rewrite') is True:
         return
-    raise ValueError('Este destino no aplica las condiciones de validez del CAS. Revisá la condición en el informe y definí allí el dominio antes de reutilizar la fórmula.')
+    raise ValueError('Este destino no aplica las condiciones de validez de la expresión. Revisá el dominio en el informe antes de reutilizarla.')
+
+
+def destination_bound(record,destination):
+    if isinstance(record.get('cas_answer'),dict):
+        return check_cas_destination(record['cas_answer'],destination)
+    from .temporal_domain import record_condition
+    coordinate,encoded=record_condition(record)
+    if coordinate in ('n','t') and encoded:
+        return check_cas_destination({'coordinate_variable':coordinate,'domain_condition':encoded},destination)
+    return None
 
 
 def populate_reuse_menu(menu,window,key,*,before=None,handlers=None):
@@ -165,8 +181,13 @@ def populate_reuse_menu(menu,window,key,*,before=None,handlers=None):
     expression=window.project.expression(key)
     if expression is None:return
     from PySide6.QtGui import QAction
+    record=window.project.get(key)
     for label,destination in expression_destinations(expression):
         if destination=='cas':continue
+        try:
+            destination_bound(record,destination)
+        except ValueError:
+            continue
         title, callback = (handlers or {}).get(destination, (label, None))
         action=QAction(title,menu)
         if callback is None:
@@ -193,7 +214,7 @@ def send_expression(window,key,destination):
     if expression is None:raise ValueError('Este resultado no contiene una expresión única evaluada.')
     if expression.variable=='w' and expression.distribution and destination in ('system','inverse_dtft_numeric'):
         raise ValueError('Para reutilizar un espectro de líneas, elegí la inversa algebraica correspondiente.')
-    check_cas_destination(record.get('cas_answer',{}),destination)
+    bound=destination_bound(record,destination)
     text=expression.source;v=expression.variable
     if destination=='copy':QApplication.clipboard().setText(text);return
     if destination=='cas':
@@ -208,10 +229,10 @@ def send_expression(window,key,destination):
         if destination=='direct' and v=='n':panel.direct_input.setCurrentIndex(0)
         panel.expression.setText(text)
         field=panel.expression
-        if v=='n':panel.lower.setText('-oo');panel.upper.setText('oo')
+        if v=='n':panel.lower.setText(str(bound) if bound is not None else '-oo');panel.upper.setText('oo')
         if v in ('s','t'):
             stored=window.project.get(key);request=stored.get('request',{}) if isinstance(stored,dict) else {};result=stored.get('result',{}) if isinstance(stored,dict) else {}
-            panel.load_laplace_context({'interpretation':'bilateral'} if v=='t' else request,result,inverse=v=='s')
+            panel.load_laplace_context({'interpretation':'unilateral' if bound is not None else 'bilateral'} if v=='t' else request,result,inverse=v=='s')
         if destination=='inverse':panel.load_transform_context(window.project.get(key))
         panel._library_source=(text,key);panel._library_conditions=tuple(expression.conditions)
         panel.set_copy_note('Expresión cargada desde Resultados.'+(' Condiciones: '+'; '.join(expression.conditions) if expression.conditions else ''))
@@ -236,6 +257,7 @@ def send_expression(window,key,destination):
             prepared=re.sub(r'\b'+v+r'\b','n' if v=='k' else 't',prepared)
         window.open_tool(ROUTES['basic','generate']);page=window.pages[window.current_operation];page.source_domain.setCurrentIndex(0 if v in ('n','k') else 1)
         field=page.first;prepared=signal_source(prepared);field.mode.setCurrentIndex(0);field.expression.setText(prepared);field._expression_origin=(field.expression.text(),key)
+        if bound is not None:field.origin.setText(str(bound))
     elif destination=='measures':
         window.open_tool(ROUTES['expression_measures','global']);panel=window.pages[window.current_operation].panel;panel.load_expression(expression,key)
     elif destination=='fourier_direct':

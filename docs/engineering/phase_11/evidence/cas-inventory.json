@@ -60,6 +60,7 @@
     "eq",
     "erf",
     "erfc",
+    "erfi",
     "evalf",
     "exact",
     "exp",
@@ -114,6 +115,7 @@
     "not",
     "nsolve",
     "nullspace",
+    "ode_solve",
     "ones",
     "or",
     "piecewise",
@@ -128,6 +130,7 @@
     "pvcot",
     "rank",
     "re",
+    "recurrence",
     "rem",
     "repeat",
     "repeatsamples",
@@ -289,6 +292,14 @@
       {
         "title": "Ecuación diferencial",
         "syntax": "dsolve(expr,y(x))"
+      },
+      {
+        "title": "Diferencial lineal con datos iniciales",
+        "syntax": "ode_solve([a0,a1],expr,[y0])"
+      },
+      {
+        "title": "Recurrencia con historial",
+        "syntax": "recurrence([a0,a1],expr,n0,[y_anterior])"
       }
     ],
     "Matrices": [
@@ -542,5 +553,5 @@
       }
     ]
   },
-  "scope": "Inventario del motor y buscador actualizado en el lote de sistemas LTI racionales. Los alias se cuentan por nombre. La acreditación por comando requiere casos, condiciones y oráculos."
+  "scope": "Inventario del motor y buscador actualizado en el lote de ecuaciones iniciales. Los alias se cuentan por nombre. La acreditación por comando requiere casos, condiciones y oráculos."
 }

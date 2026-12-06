@@ -143,3 +143,18 @@ Se midió `symbolic.execute` con `operation='system_analysis'` y `domain='digita
 | 4 | 6,36 ms | 2,76 ms |
 | 16 | 30,79 ms | 10,40 ms |
 | 32 | 68,89 ms | 20,91 ms |
+
+## Ecuaciones iniciales y dominio temporal
+
+`ode_solve` y `recurrence` usan los motores de ecuaciones del escritorio. La solución conserva los datos de arranque, el dominio temporal y las restricciones de parámetros que afectan el orden o la multiplicidad. Al enviar una solución al generador o a Z directa se propone el primer índice válido y se rechaza un inicio anterior. Laplace directo utiliza la interpretación unilateral cuando la expresión se obtuvo desde t=0.
+
+Cuando la vía de Laplace queda pendiente, la EDO puede invertir sólo el operador e integrar la entrada sobre [0,t]. Se contrastaron el crecimiento exp(t²) y la entrada 1/(1+t) por cuadratura independiente. El informe conserva la distinción entre condiciones en 0− y el límite en 0+. En diferencias, se unen tramos sólo cuando los valores exactos coinciden en todas las muestras que se incorporan. Una suma de convolución pendiente se conserva con su dominio y puede abrirse en el CAS. El inventario reúne 166 nombres y 90 plantillas. [Casos y oráculos](CAS_VERIFICATION.md)
+
+En Windows aprobaron 183 pruebas dirigidas de cálculo e intercambio y 18 recorridos de escritorio y Biblioteca. Otras 17 pruebas comprobaron la transferencia final, incluida la procedencia de la entrada de EDO. La recurrencia se ejecutó sin cargar Qt y el control estático abarcó 628 archivos Python.
+
+Se midió `symbolic.execute` con `operation='difference_equation'`, coeficientes [1,−1/2], f[n]=1, n₀=4 y y[3]=4. Se alternaron diez ejecuciones por modalidad en el mismo proceso con OpenBLAS y OpenMP limitados a un hilo. La fórmula codificada coincidió en cada ejecución.
+
+| Tamaño del registro | Fórmula y registro de escritorio | Fórmula solicitada desde CAS |
+| --- | ---: | ---: |
+| 64 muestras | 90,79 ms | 87,46 ms |
+| 1024 muestras | 144,99 ms | 88,20 ms |

@@ -66,6 +66,7 @@ class SymbolicPanel(QWidget):
     def calculate(self):
         operation=["laplace","inverse_laplace","z_finite","inverse_z","ode"][self.operation.currentIndex()]
         request={"operation":operation,"expression":self.expression.text()}
+        parents=[]
         if operation=="z_finite":
             source=self.owner.signal
             if source is None or source.domain!="discrete":raise ValueError("Cargá una secuencia discreta con índices enteros.")
@@ -74,12 +75,22 @@ class SymbolicPanel(QWidget):
         if operation=="inverse_z":request["count"]=integer_field(self.count)
         if operation=="ode":
             from .coefficient_editor import split_coefficients
+            from .expression_import import expression_context
             request.update(coefficients=split_coefficients(self.coefficients.text()),
                            initial=[] if self.ode_order()==0 else split_coefficients(self.initial.text()))
+            parents,conditions=expression_context(self.expression)
+            request['input_conditions']=conditions
+            if parents:
+                from .temporal_domain import validate_forcing
+                window=getattr(self.owner,'window',None)
+                validate_forcing(window if window is not None and not callable(window) else self.owner,
+                                 parents,self.expression,self.expression,0,'t')
         def accept(result):
             self.result={"request":request,"result":result}
             remember=getattr(self.owner,"_remember_calculation",None)
-            if remember:remember(self.result)
+            if remember:
+                if parents:remember(self.result,input_parents=parents)
+                else:remember(self.result)
             lines=[result.get("operation","Resultado")]
             labels={"result":"Resultado", "convergence":"Semiplano de convergencia", "condition":"Condición",
                     "scope":"Alcance", "roc":"Región de convergencia", "roc_finite_plane":"ROC finita",

@@ -4,6 +4,7 @@ import sympy as sp
 from sympy.core.function import FunctionClass,AppliedUndef
 from sympy.core.relational import Relational
 from sympy.functions.special.hyper import TupleArg
+from sympy.integrals.risch import NonElementaryIntegral
 from .resources import ensure_working_set
 from .impulse_pairs import impulse
 from .cas_domains import bare, substitute, with_domain, scoped_result, solve_scalar, intrinsic_system_domain, function_domain
@@ -15,6 +16,7 @@ from .cas_series import COMMANDS as SERIES_COMMANDS
 from .cas_transforms import COMMANDS as TRANSFORM_COMMANDS
 from .cas_signal_products import FORMULA_COMMANDS as SIGNAL_FORMULAS, SAMPLE_COMMANDS as SIGNAL_RECORDS
 from .cas_lti import COMMANDS as LTI_COMMANDS
+from .cas_equations import COMMANDS as LINEAR_EQUATIONS
 from .chebyshev_basis import symbolic_term
 
 
@@ -27,7 +29,7 @@ CONSTANTS={'pi':sp.pi,'e':sp.E,'i':sp.I,'j':sp.I,'oo':sp.oo,'infinity':sp.oo,
     'naturals':sp.S.Naturals,'naturals0':sp.S.Naturals0,'emptyset':sp.S.EmptySet,
     **{name.lower():value for name,value in SERIALIZED_CONSTANTS.items()}}
 FUNCTIONS={name:getattr(sp,name) for name in ('sin','cos','tan','asin','acos','atan','atan2',
-    'sinh','cosh','tanh','asinh','acosh','atanh','exp','expint','log','polylog','lerchphi','sqrt','factorial','binomial','gamma','erf','erfc',
+    'sinh','cosh','tanh','asinh','acosh','atanh','exp','expint','log','polylog','lerchphi','sqrt','factorial','binomial','gamma','erf','erfc','erfi',
     'simplify','expand','factor','cancel','together','apart','trigsimp','expand_trig','powsimp',
     'diff','integrate','limit','series','summation','product','dsolve','nsolve','laplace_transform','inverse_laplace_transform',
     'gcd','lcm','div','rem','factorint','floor','ceiling','sign','conjugate')}
@@ -50,7 +52,7 @@ FUNCTIONS.update(symbolic_functions())
 FUNCTIONS.update({name.lower():getattr(sp,name) for name in ('Ei','Si','Ci')})
 from .periodic_signals import ImpulseTrain, PVCot, SYMBOLIC_FUNCTIONS as periodic_functions
 FUNCTIONS.update(periodic_functions)
-SPECIAL={'assume','solve','solve_real','linsolve','solve_in','poly_roots','approx','evalf','exact','subst','purge','ans'} | TRANSFORM_COMMANDS.keys() | FINITE_FOURIER_COMMANDS | SERIES_COMMANDS | SIGNAL_FORMULAS | SIGNAL_RECORDS | LTI_COMMANDS
+SPECIAL={'assume','solve','solve_real','linsolve','solve_in','poly_roots','approx','evalf','exact','subst','purge','ans'} | TRANSFORM_COMMANDS.keys() | FINITE_FOURIER_COMMANDS | SERIES_COMMANDS | SIGNAL_FORMULAS | SIGNAL_RECORDS | LTI_COMMANDS | LINEAR_EQUATIONS
 NAME=re.compile(r'[A-Za-z][A-Za-z0-9_]*\Z')
 
 
@@ -67,6 +69,7 @@ HEADS['PVCot']=PVCot
 from sympy.functions.elementary.piecewise import ExprCondPair
 HEADS['ExprCondPair']=ExprCondPair
 HEADS['TupleArg']=TupleArg
+HEADS['NonElementaryIntegral']=NonElementaryIntegral
 
 
 def restore(source):
@@ -350,13 +353,15 @@ class Calculator:
                         pairs.append((value,test))
                     self.domain_restrictions.append(sp.Or(*defined))
                     return sp.Piecewise(*pairs)
-                if (key in TRANSFORM_COMMANDS or key in SERIES_COMMANDS or key in SIGNAL_FORMULAS or key in LTI_COMMANDS) and name not in self.functions:
+                if (key in TRANSFORM_COMMANDS or key in SERIES_COMMANDS or key in SIGNAL_FORMULAS or key in LTI_COMMANDS or key in LINEAR_EQUATIONS) and name not in self.functions:
                     if key in SERIES_COMMANDS:
                         from .cas_series import calculate,coordinate_scope
                     elif key in SIGNAL_FORMULAS:
                         from .cas_signal_products import formula as calculate, coordinate_scope
                     elif key in LTI_COMMANDS:
                         from .cas_lti import calculate, coordinate_scope
+                    elif key in LINEAR_EQUATIONS:
+                        from .cas_equations import calculate, coordinate_scope
                     else:
                         from .cas_transforms import calculate,coordinate_scope
                     outer=self.locals

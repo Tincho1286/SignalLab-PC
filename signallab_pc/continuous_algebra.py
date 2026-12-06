@@ -137,7 +137,7 @@ def convolution(left, right, variable, *, causal=False, correlation=False, lag=N
             if inside is sp.false:
                 continue
             integrand = sp.simplify(a.subs(variable,x)*b.subs(variable,output-x))
-            area = sp.integrate(integrand,(x,start,stop))
+            area = _integrate_overlap(integrand,x,start,stop)
             result.append(area if inside is sp.true else sp.Piecewise((area,inside),(0,True)))
     for ordinary, impulses in ((right,left_impulses),(left,right_impulses)):
         if ordinary == 0:
@@ -152,6 +152,34 @@ def convolution(left, right, variable, *, causal=False, correlation=False, lag=N
         for right_point,right_order,right_gain in right_impulses:
             result.append(left_gain*right_gain*sp.DiracDelta(output-left_point-right_point,left_order+right_order))
     return sp.simplify(sp.Add(*result))
+
+
+def _integrate_overlap(integrand, variable, start, stop):
+    area = sp.integrate(integrand,(variable,start,stop))
+    if not area.has(sp.Integral):
+        return area
+    try:
+        singularities = sp.singularities(integrand,variable,domain=sp.S.Reals)
+    except (NotImplementedError,TypeError,ValueError):
+        return area
+    if not isinstance(singularities,sp.FiniteSet) or len(singularities)!=1:
+        return area
+    pole = next(iter(singularities))
+    distance = sp.Dummy('distance',positive=True)
+    # A shift to the distance from an exterior pole can expose a standard
+    # primitive. The original interval excludes the pole in both cases.
+    if (pole<start) is sp.true:
+        value,bounds = pole+distance,(start-pole,stop-pole)
+    elif (stop<pole) is sp.true:
+        value,bounds = pole-distance,(pole-stop,pole-start)
+    else:
+        return area
+    checkpoint()
+    transformed = sp.factor_terms(integrand.subs(variable,value))
+    candidate = sp.integrate(transformed,(distance,*bounds))
+    if candidate.has(sp.Integral,sp.nan,sp.zoo,sp.oo,-sp.oo):
+        return area
+    return candidate
 
 
 def calculate(request):

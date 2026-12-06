@@ -447,7 +447,7 @@ class CasWorksheet(QWidget):
                 key=entry.get('result_id');panel.load_expression(ExpressionResult(expression,'w',tuple(answer.get('notices',())),units),key,self.window.project.get(key) if key else None)
                 self.finish_send(origin,entry,panel.transfer_formula);return
             from .result_expressions import check_cas_destination
-            check_cas_destination(answer,destination)
+            bound=check_cas_destination(answer,destination)
             target=('t' if destination=='continuous' else 'n') if destination in ('continuous','discrete') else ('s' if destination=='analog' else 'z')
             if destination in ('analog','digital') and symbols and symbols[0] not in (target,'x'):
                 raise ValueError('Para esta transferencia usá '+target+' como variable de la fórmula en CAS.')
@@ -471,6 +471,7 @@ class CasWorksheet(QWidget):
                 self.window.open_tool(ROUTES['basic','generate']);page=self.window.pages[self.window.current_operation];page.source_domain.setCurrentIndex(0 if destination=='discrete' else 1)
                 source=page.first;source.mode.setCurrentIndex(0);source.expression.setText(expression)
                 source._expression_origin=(source.expression.text(),entry['result_id'])
+                if bound is not None:source.origin.setText(str(bound))
             else:
                 from .result_expressions import ExpressionResult
                 self.window.open_tool(ROUTES['system_analysis',0]);panel=self.window.pages[self.window.current_operation].panel

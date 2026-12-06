@@ -29,6 +29,8 @@ GROUPS = (
         ('Sistema de ecuaciones', 'solve([ecuacion1,ecuacion2],[x,y])'),
         ('Sistema lineal', 'linsolve([ecuacion1,ecuacion2],[x,y])'),
         ('Raíz numérica local', 'nsolve(expr,x,1)'), ('Ecuación diferencial', 'dsolve(expr,y(x))'),
+        ('Diferencial lineal con datos iniciales', 'ode_solve([a0,a1],expr,[y0])'),
+        ('Recurrencia con historial', 'recurrence([a0,a1],expr,n0,[y_anterior])'),
     )),
     ('Matrices', (
         ('Crear matriz', 'matrix([[a,b],[c,d]])'), ('Determinante', 'det(expr)'), ('Inversa', 'inv(expr)'),

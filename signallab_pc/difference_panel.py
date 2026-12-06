@@ -72,9 +72,9 @@ class DifferencePanel(QWidget):
 
     def prepare_cas(self):
         self.cas_menu.clear()
-        from .cas_transfer import send_to_cas
+        from .cas_transfer import can_send,send_to_cas
         for title,key in [('Solución y[n]',self.result_key),('H(z) · condiciones iniciales nulas',self.transfer_key)]:
-            if key is not None and self.window.project.expression(key):
+            if key is not None and can_send(self.window.project.get(key)):
                 self.cas_menu.addAction(title,lambda checked=False,record=key:send_to_cas(self.window,record))
 
     def calculate(self):
@@ -87,6 +87,9 @@ class DifferencePanel(QWidget):
             request={'operation':'difference_equation','expression':self.expression.text(),'coefficients':coefficients,'initial':split_coefficients(self.initial.text()) if needs_history else [],'rest':self.rest.isChecked(),'start':integer_field(self.start),'count':integer_field(self.count)}
             from .expression_import import expression_context
             parents,conditions=expression_context(self.expression);request['input_conditions']=conditions
+            if parents:
+                from .temporal_domain import validate_forcing
+                validate_forcing(self.window,parents,self.expression,self.start,request['start'],'n')
             snapshot=self.state.snapshot()
             def accept(result):
                 from .difference_equations import summary

@@ -400,6 +400,9 @@ class LocalInput(QGroupBox):
                 ensure_working_set(count)
                 from .continuous_expression import sample_continuous,has_dirac
                 if self.kind=='continuous':
+                    if mode==0:
+                        from .temporal_domain import validate_start
+                        validate_start(self,repeated=periodic and self.repeat_length.suggestion is None)
                     result=sample_continuous(expression,origin,step,count)
                     if definition_key:result.metadata[definition_key]=expression
                     return result
@@ -411,7 +414,11 @@ class LocalInput(QGroupBox):
         if mode==0 and getattr(self,'series_analysis',False):
             self.series_length.text()
             count_field=self.series_length.field
-        result=(sequence_from_expression(expression,integer_field(self.origin),integer_field(count_field,minimum=1)) if mode==0 or periodic else sequence_from_values(self.samples.text(),integer_field(self.origin)))
+        origin=integer_field(self.origin)
+        if mode==0:
+            from .temporal_domain import validate_start
+            validate_start(self,repeated=periodic and self.repeat_length.suggestion is None)
+        result=(sequence_from_expression(expression,origin,integer_field(count_field,minimum=1)) if mode==0 or periodic else sequence_from_values(self.samples.text(),origin))
         if definition_key:result.metadata[definition_key]=expression
         return result
 
@@ -658,9 +665,10 @@ class LocalContext:
         self.system_id,_=store_fir_design(self.window.project,design)
         self.last_system=design.transfer;self.last_system_id=self.system_id
         self.window.refresh_project()
-    def _remember_calculation(self,result):
+    def _remember_calculation(self,result,*,input_parents=()):
         if hasattr(self,'result_state') and not getattr(self,'_receiving',False):self.result_state.accept(self.result_state.snapshot())
-        key=self.window.publish(result,title=self.tool_title,operation=self.tool_title,parents=self.parents);self.output.bind_action_result(result,[key],exportable=False)
+        parents=tuple(dict.fromkeys((*self.parents,*input_parents)))
+        key=self.window.publish(result,title=self.tool_title,operation=self.tool_title,parents=parents);self.output.bind_action_result(result,[key],exportable=False)
         for button in getattr(self,'result_export_actions',()):button.setEnabled(True)
     def _set_signal(self,result):
         self._remember_signal(result);self.output.show_result(result);self.output.show()

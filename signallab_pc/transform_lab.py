@@ -294,6 +294,12 @@ class TransformLab(QWidget):
     def validate_fields(self):
         from .validation import invalid
         inverse=self.mode.currentIndex()==1
+        direct_bound=None
+        source=getattr(self,'_library_source',None)
+        if not inverse and source and source[0]==self.expression.text() and source[1]:
+            from .temporal_domain import lower_bound,record_condition
+            record=self.window.project.get(source[1])
+            direct_bound=lower_bound(*record_condition(record))
         if self.kind=='z':
             if inverse:
                 if self.roc.currentIndex()<0:invalid(self.roc,'elegí una región de convergencia.','La misma expresión puede representar secuencias distintas según su ROC.')
@@ -302,10 +308,16 @@ class TransformLab(QWidget):
                 lower_text=self.lower.text().strip().replace('−','-');upper_text=self.upper.text().strip()
                 low=None if lower_text=='-oo' else integer_field(self.lower)
                 high=None if upper_text=='oo' else integer_field(self.upper)
+                if direct_bound is not None and (low is None or low<direct_bound):
+                    invalid(self.lower,f'la fórmula de origen está definida desde n={direct_bound}.',
+                            'Ingresá un primer índice dentro de ese dominio.')
                 if low is not None and high is not None and high<low:invalid(self.upper,'debe ser mayor o igual al primer índice.','Los límites son inclusivos; usá oo para un soporte sin final.')
         elif inverse and self.interpretation.currentIndex()==1:
             if self.laplace_roc.currentIndex()<0:invalid(self.laplace_roc,'elegí una región de convergencia.','La misma expresión puede representar señales distintas según su ROC.')
             if self.laplace_roc.currentIndex()==2:real_field(self.sigma)
+        elif not inverse and direct_bound is not None and (direct_bound>0 or self.interpretation.currentIndex()==1):
+            invalid(self.interpretation,f'la fórmula de origen está definida desde t={direct_bound}.',
+                    'Elegí Laplace unilateral si la fórmula vale desde t=0. Para la bilateral, definí también los tramos anteriores.')
 
     def calculate(self):
         try:

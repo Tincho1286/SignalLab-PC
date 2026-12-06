@@ -163,6 +163,55 @@ class WorksheetControlContracts(DesktopSessionFixture):
         self.wait_for_calculation(window)
         error.assert_not_called()
 
+    def test_recurrence_handoff_uses_the_first_valid_sample(self):
+        from signallab_pc.result_expressions import send_expression
+        from signallab_pc.validation import FieldError
+
+        window,sheet=self.worksheet()
+        self.evaluation(window,sheet,'recurrence([1,-1/2],1,4,[4])')
+        key=sheet.selected_entry()['result_id']
+        sheet.send_result('discrete')
+        page=window.pages[ROUTES['basic','generate']]
+        self.assertEqual(page.first.origin.text(),'4')
+        page.first.count.setText('3')
+        signal=page.first.read(register=False)
+        np.testing.assert_allclose(signal.values,[3,2.5,2.25])
+        page.first.origin.setText('3')
+        with self.assertRaisesRegex(FieldError,'queda fuera del dominio'):
+            page.first.read(register=False)
+        send_expression(window,key,'direct')
+        panel=window.pages[ROUTES['transform_lab','z']].panel
+        self.assertEqual(panel.lower.text(),'4')
+        self.assertEqual(panel.upper.text(),'oo')
+        panel.lower.setText('-oo')
+        with self.assertRaisesRegex(FieldError,'definida desde n=4'):
+            panel.validate_fields()
+
+    def test_desktop_ode_keeps_the_forcing_reference_and_solution_domain(self):
+        from signallab_pc.cas_transfer import payload
+        from signallab_pc.symbolic import T
+
+        error=self.enterContext(patch('signallab_pc.runtime_diagnostics.report_error'))
+        window,sheet=self.worksheet()
+        self.evaluation(window,sheet,'exp(-t)')
+        parent=sheet.selected_entry()['result_id']
+        route=ROUTES['symbolic',4]
+        window.open_tool(route)
+        page=window.pages[route]
+        panel=page.panel
+        with patch.object(window,'choose_record',return_value=parent):
+            panel.expression._expression_import.click()
+        panel.coefficients.setText('1, 1')
+        panel.initial.setText('0')
+        window.calculate_active()
+        self.wait_for_calculation(window)
+        error.assert_not_called()
+        key=page.context.output.result_ids[0]
+        self.assertEqual(window.project.dependencies()[key],(parent,))
+        exported=payload(window.project.get(key))
+        self.assertEqual(restore(exported['encoded']),T*sp.exp(-T)*sp.Heaviside(T))
+        self.assertEqual(restore(exported['domain_condition']),sp.Symbol('t')>=0)
+
     def test_laplace_command_and_desktop_inverse_reuse_the_selected_interpretation(self):
         from signallab_pc.result_expressions import send_expression
         from signallab_pc.symbolic import S,T

@@ -104,16 +104,41 @@ def unilateral(value,start,parts=False):
 
 
 def forward_inverse(expression):
+    value,numeric,_ = _invert_forward(expression)
+    return value,numeric
+
+
+def _zero_on_prefix(value,index,stop):
+    for point in range(int(stop)):
+        checkpoint()
+        if sp.simplify(value.subs(index,point))!=0:
+            return False
+    return True
+
+
+def _join_initial_branch(value,index):
+    if not isinstance(value,sp.Piecewise) or len(value.args)!=2:
+        return value
+    (regular,active),(initial,otherwise)=value.args
+    if otherwise is not sp.true or not isinstance(active,sp.GreaterThan) or active.lhs!=index:
+        return value
+    stop=active.rhs
+    if isinstance(stop,sp.Integer) and _zero_on_prefix(regular-initial,index,stop):
+        return regular
+    return value
+
+
+def _invert_forward(expression):
     from .z_inverse import inverse
     from .cas_engine import restore
     expression=sp.cancel(expression)
-    if expression==0:return sp.S.Zero,False
+    if expression==0:return sp.S.Zero,False,sp.true
     numerator,denominator=map(lambda v:sp.Poly(v,Z),sp.fraction(expression))
     delay=max(0,int(denominator.degree()-numerator.degree()))
     # Decompose X(z)/z, then advance the inverse one index. This avoids
     # artificial delta[n] + delayed geometric terms for a plain exponential.
     rational=sp.cancel(expression*Z**delay/Z)
-    result=inverse({'expression':str(rational),'roc':'right','include_samples':False,'start':0,'count':1})
+    result=inverse({'expression':rational,'roc':'right','include_samples':False,'start':0,'count':1})
     k=sp.Dummy('m',integer=True,nonnegative=True)
     value=restore(result['cas_encoded']).subs(N,k+1)
     terms=[]
@@ -127,13 +152,15 @@ def forward_inverse(expression):
             amplitude=term.xreplace({gate:sp.S.One})
             # For repeated poles the binomial factor already vanishes on
             # the excluded initial indices, so the step is redundant.
-            if bound<=0 or all(sp.simplify(amplitude.subs(k,j))==0 for j in range(int(bound))):term=amplitude
+            if _zero_on_prefix(amplitude,k,bound):term=amplitude
         terms.append(term)
     value=sp.Add(*terms)
-    if not value.has(sp.CRootOf) and sp.count_ops(value)<250:value=sp.factor_terms(sp.simplify(value))
+    if not value.has(sp.CRootOf,sp.Sum) and sp.count_ops(value)<250:
+        value=_join_initial_branch(sp.factor_terms(sp.simplify(value)),k)
     value=value.subs(k,N-delay)
     if delay:value*=sp.Heaviside(N-delay,1)
-    return value,bool(result.get('display_numeric'))
+    condition=restore(result['cas_domain_condition']) if result.get('cas_domain_condition') else sp.true
+    return value,bool(result.get('display_numeric')),condition
 
 
 def solve(request):
@@ -141,6 +168,7 @@ def solve(request):
     from .cas_engine import encode
     from .scalar_expression import exact_constant,integer_value
     from .expression_definition import prepare
+    from .cas_domains import bare
     coefficients=[exact_constant(v,parameters=True) for v in request['coefficients']]
     if any(v.has(N,T,Z,S,W) or v.has(sp.nan,sp.zoo,sp.oo,-sp.oo) for v in coefficients):raise ValueError('Los coeficientes deben ser constantes finitas, independientes de n.')
     while coefficients and coefficients[-1]==0:coefficients.pop()
@@ -152,33 +180,38 @@ def solve(request):
     history=[] if order==0 else [sp.S.Zero]*order if request.get('rest',True) else [exact_constant(v,parameters=True) for v in request['initial']]
     if len(history)!=order:raise ValueError('Cargá '+str(order)+' valores: y['+str(start-1)+'], y['+str(start-2)+'], …, y['+str(start-order)+'].')
     if any(v.has(N,T,Z,S,W,sp.nan,sp.zoo,sp.oo,-sp.oo) for v in history):raise ValueError('Las condiciones iniciales deben ser constantes finitas.')
-    definition=prepare(request['expression'],N,'discrete',(sp.Integer(start),sp.oo),support_kind='recurrence_input')
+    definition=prepare(request['expression'],N,'discrete',(sp.Integer(start),sp.oo),
+                       conditions=request.get('input_conditions',()),support_kind='recurrence_input')
     forcing=definition.expression
-    if forcing.has(T,Z,S,W,sp.DiracDelta):raise ValueError('Usá n en f[n] e impulse(n−k) para impulsos discretos. No uses t, z ni DiracDelta.')
+    if forcing.has(sp.DiracDelta) or any(axis.name in {T.name,Z.name,S.name,W.name,'tau'} for axis in forcing.free_symbols):
+        raise ValueError('Usá n en f[n] e impulse(n−k) para impulsos discretos. Las variables t, z, s y w tienen otros dominios.')
     denominator=sum(a*Z**(-j) for j,a in enumerate(coefficients))
     correction=-sum(coefficients[j]*sum(history[r-1]*Z**(-(j-r)) for r in range(1,j+1)) for j in range(1,order+1))
-    transformed=None;closed=True
+    transformed=None;closed=True;conditions=[N>=start,sp.Ne(coefficients[0],0)]
     if order==0:
         zero_input=sp.S.Zero;zero_state=sp.cancel(forcing/coefficients[0]);numeric_display=False
     else:
-        zero_input,numeric_display=forward_inverse(sp.cancel(correction/denominator))
+        zero_input,numeric_display,valid=_invert_forward(sp.cancel(correction/denominator))
+        conditions.append(valid)
         try:
             transformed_parts=unilateral(forcing,start,parts=True)
             transformed=sp.cancel(sum(transformed_parts,sp.S.Zero));zero_state=sp.S.Zero
             for part in transformed_parts:
-                component,display=forward_inverse(sp.cancel(part/denominator));zero_state+=component;numeric_display|=display
+                component,display,valid=_invert_forward(sp.cancel(part/denominator))
+                conditions.append(valid);zero_state+=component;numeric_display|=display
         except NoRationalTransform:
-            kernel,display=forward_inverse(sp.cancel(1/denominator));numeric_display|=display
-            k=sp.Symbol('k',integer=True)
+            kernel,display,valid=_invert_forward(sp.cancel(1/denominator))
+            conditions.append(valid);numeric_display|=display
+            k=sp.Dummy('k',integer=True)
             zero_state=sp.Sum(kernel.subs(N,N-k)*forcing.subs(N,start+k),(k,0,N));closed=False
     def shift(value):return value.subs(N,N-start) if start and order else value
     exact=shift(zero_input+zero_state)
     if not exact.has(sp.CRootOf,sp.Sum) and sp.count_ops(exact)<250:exact=sp.factor_terms(sp.simplify(exact))
-    condition='n >= '+str(start)
-    if coefficients[0].is_zero is not False:condition+='; '+str(coefficients[0])+' != 0'
+    validity=sp.And(*conditions)
+    condition=str(validity)
     parameters=sorted(str(v) for v in forcing.free_symbols.union(*(a.free_symbols for a in [*coefficients,*history]))-{N})
     numeric=None;numeric_trace=None;numeric_notice='';residual_check={'status':'Sin muestras numéricas: residuo de registro no disponible.'}
-    if not parameters:
+    if request.get('include_samples',True) and not parameters:
         import numpy as np
         from scipy.signal import lfilter,lfiltic
         from .transform_samples import sample_pair,sample_budget,NumericSamplingError
@@ -226,7 +259,7 @@ def solve(request):
     else:
         procedure.append(step('Entrada no racional','Convolución finita con el núcleo calculado',forcing,zero_state,conditions='n >= n₀',interpretation='La suma se conserva exacta; no se presenta como una forma cerrada.',source='difference_equations.solve'))
     procedure.append(step('Solución y dominio','Suma de entrada cero y estado cero',str(shift(zero_input))+' + '+str(shift(zero_state)),'y[n] = '+str(exact),conditions=condition,source='difference_equations.solve'))
-    result = {'procedure':procedure,'input_definition':definition.metadata(),'calculation_notes':list(definition.extensions),'residual_check':residual_check,'operation':'Ecuación en diferencias','result':source(exact),'display_result':text(exact),'display_numeric':numeric_display,'cas_encoded':encode(exact),'evaluated':closed,'closed_form':closed,'output_variable':'n','condition':condition,
+    result = {'procedure':procedure,'input_definition':definition.metadata(),'calculation_notes':list(definition.extensions),'residual_check':residual_check,'operation':'Ecuación en diferencias','result':source(exact),'display_result':text(exact),'display_numeric':numeric_display,'cas_encoded':encode(exact),'cas_domain_condition':encode(bare(validity)),'evaluated':closed,'closed_form':closed,'output_variable':'n','condition':condition,
             'equation_lhs':str(sum(a*sp.IndexedBase('y')[N-j] for j,a in enumerate(coefficients))),'order':order,'origin':start,'numeric_samples':numeric,'numeric_notice':numeric_notice,'recurrence_trace':numeric_trace,'parameters':parameters,'coefficients':[str(v) for v in coefficients],'initial':[str(v) for v in history],
             'zero_input':text(shift(zero_input)),'zero_state':text(shift(zero_state)),'system_expression':str(sp.cancel(1/denominator)),
             'unilateral_output':str(sp.cancel((transformed+correction)/denominator)) if transformed is not None else None,
@@ -234,7 +267,8 @@ def solve(request):
             'method':'Despeje algebraico de una ecuación sin memoria' if order==0 else 'Transformada Z unilateral y propiedades racionales' if closed else 'Respuesta de entrada cero más convolución discreta finita; no se obtuvo forma cerrada para la entrada'}
 
     from .auxiliary import optional
-    check,notice=optional('Comprobación exacta de la recurrencia',lambda:difference_symbolic(request,result))
+    check,notice=optional('Comprobación exacta de la recurrencia',
+                          lambda:difference_symbolic(request,result,expressions=(exact,forcing,coefficients,history)))
     result['symbolic_check']=check or {'verified':None,'status':notice}
     return result
 
