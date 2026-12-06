@@ -139,6 +139,30 @@ class WorksheetControlContracts(DesktopSessionFixture):
         samples = sample_continuous(page.first.expression.text(),-1,.5,5)
         np.testing.assert_allclose(samples.values,[0,.5,1,.5,0])
 
+    def test_transfer_command_handoff_loads_the_exact_digital_model(self):
+        from signallab_pc.symbolic import Z,parse
+
+        error = self.enterContext(patch('signallab_pc.runtime_diagnostics.report_error'))
+        window,sheet = self.worksheet()
+        sheet.command_button.click()
+        sheet.command_dialog.search.setText('Transferencia discreta por coeficientes')
+        sheet.command_dialog.insert_button.click()
+        self.assertEqual(sheet.input.toPlainText(),'tf([b0,b1],[a0,a1],z)')
+        value = self.evaluation(window,sheet,'tf([1],[1,-1/2],z)')
+        key = sheet.selected_entry()['result_id']
+        self.assertEqual(value,2*Z/(2*Z-1))
+        sheet.send_result('digital')
+        route = ROUTES['system_analysis',0]
+        panel = window.pages[route].panel
+        self.assertEqual(window.current_operation,route)
+        self.assertEqual(panel.domain.currentIndex(),1)
+        self.assertEqual(panel.roc_choice.currentIndex(),3)
+        self.assertEqual(panel.input_id,key)
+        self.assertEqual(sp.cancel(parse(panel.transfer_formula.text())-value),0)
+        window.calculate_active()
+        self.wait_for_calculation(window)
+        error.assert_not_called()
+
     def test_laplace_command_and_desktop_inverse_reuse_the_selected_interpretation(self):
         from signallab_pc.result_expressions import send_expression
         from signallab_pc.symbolic import S,T

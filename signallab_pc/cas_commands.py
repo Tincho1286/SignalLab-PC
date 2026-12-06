@@ -56,6 +56,15 @@ GROUPS = (
         ('Coeficientes de un período discreto', 'dfs(expr)'),
         ('Reconstrucción de un período discreto', 'idfs(expr)'),
     )),
+    ('Sistemas LTI', (
+        ('Transferencia continua por coeficientes', 'tf([b0,b1],[a0,a1],s)'),
+        ('Transferencia discreta por coeficientes', 'tf([b0,b1],[a0,a1],z)'),
+        ('Polos y multiplicidades', 'poles(expr,s)'),
+        ('Ceros y multiplicidades', 'zeros_of(expr,s)'),
+        ('Estabilidad BIBO', 'bibo(expr,s,right)'),
+        ('Respuesta al impulso', 'impulse_response(expr,s,right)'),
+        ('Respuesta al escalón', 'step_response(expr,s,right)'),
+    )),
     ('Convolución y correlación', (
         ('Convolución continua causal', 'convolve(expr,h,t)'),
         ('Convolución continua bilateral', 'convolve(expr,h,t,bilateral)'),

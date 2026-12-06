@@ -124,7 +124,7 @@ def inverse_tails(request, raw):
     if rational != 0:
         from .z_inverse import inverse
         include_samples = request.get('include_samples', True) and not (raw.free_symbols - {Z})
-        rational_result = inverse(dict(request, expression=str(rational), include_samples=include_samples),
+        rational_result = inverse(dict(request, expression=rational, include_samples=include_samples),
                                   sample_sink=rational_samples)
         rational_lower, rational_upper = restore(rational_result['roc_bounds_encoded'])
         lower = sp.Max(lower, rational_lower)
@@ -133,9 +133,8 @@ def inverse_tails(request, raw):
     if region is sp.false:
         raise ValueError('Los términos no comparten una región abierta de convergencia.')
     if mode == 'radius':
-        radius = parse(request.get('radius', '1'))
-        if radius.free_symbols or radius.is_positive is not True or radius.is_finite is not True:
-            raise ValueError('El radio debe ser real, positivo y finito.')
+        from .radial_conditions import inversion_radius
+        radius = inversion_radius(request)
         if sp.And(lower < radius, radius < upper) is not sp.true:
             raise ValueError('El radio debe estar estrictamente dentro de la ROC de la serie.')
 

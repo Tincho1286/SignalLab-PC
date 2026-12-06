@@ -60,12 +60,12 @@ def _value(data,notices):
     if kind=='complex':return _complex(data['value'])
     if kind=='matrix':return sp.Matrix(data['rows'],data['cols'],[_complex(v) for v in data['values']])
     if kind=='system':
+        from .system_algebra import polynomial
         digital=data['domain']=='digital';v=sp.Symbol('z' if digital else 's')
-        def polynomial(coefficients):return sp.Add(*[_complex(c)*v**(-index if digital else len(coefficients)-index-1) for index,c in enumerate(coefficients)])
         notices.append('Transferencia con los coeficientes numéricos almacenados; no se inventa una representación racional exacta de sus decimales.')
         if data.get('roc') is not None:notices.append('ROC registrada del sistema: '+str(data['roc'])+'. Forma parte de su interpretación; la expresión CAS sola no impone el soporte.')
         if data.get('period') is not None:notices.append('Período físico del sistema: T='+str(data['period'])+' s.')
-        return (v**data.get('advance',0) if digital else 1)*polynomial(data['b'])/polynomial(data['a'])
+        return (v**data.get('advance',0) if digital else 1)*polynomial(list(map(_complex,data['b'])),v)/polynomial(list(map(_complex,data['a'])),v)
     if kind=='samples':
         matrix=sp.Matrix([[_number(x),_complex(y)] for x,y in zip(data['axis'],data['values'])])
         notices.append('Matriz de datos almacenados: primera columna = eje ('+data['units']+'); segunda = valor complejo. Cada fila conserva una muestra. Ejemplo de acceso: rN[0,1].')

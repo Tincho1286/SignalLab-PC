@@ -58,8 +58,8 @@ def inverse_pairs(request, raw=None, *, sample_sink=None):
         if pole is not None and sp.simplify(denominator.eval(pole))!=0:return None
     mode=request.get('roc','right')
     if mode not in ('right','left','radius'):raise ValueError('Elegí una ROC derecha, izquierda o por radio.')
-    radius=sp.simplify(parse(request.get('radius','1'))) if mode=='radius' else sp.S.One
-    if mode=='radius' and (radius.free_symbols or radius.is_real is not True or radius.is_positive is not True or radius.is_finite is not True):raise ValueError('El radio debe ser una constante real, positiva y finita.')
+    from .radial_conditions import inversion_radius
+    radius=inversion_radius(request)
     parameters=sorted(map(str,raw.free_symbols-{Z}));numeric=not parameters
     if mode=='radius' and not numeric:raise ValueError('Asigná los parámetros antes de elegir una ROC por radio.')
     values=PoleValues();context=values.context;sides={};groups={};impulses=[];numeric_terms=[]
@@ -81,12 +81,8 @@ def inverse_pairs(request, raw=None, *, sample_sink=None):
         numeric_terms.append((coefficient,delay,pole,order,right))
     result=sp.Add(*impulses,*[sp.Add(*items)*gate for gate,items in groups.items()])
     right_poles=[p for p,side in sides.items() if side];left_poles=[p for p,side in sides.items() if not side]
-    if numeric:
-        lower=sp.Abs(max(right_poles,key=lambda p:abs(values.value(p)))) if right_poles else sp.S.Zero
-        upper=sp.Abs(min(left_poles,key=lambda p:abs(values.value(p)))) if left_poles else sp.oo
-    else:
-        lower=sp.Max(*[sp.Abs(p) for p in right_poles]) if right_poles else sp.S.Zero
-        upper=sp.Min(*[sp.Abs(p) for p in left_poles]) if left_poles else sp.oo
+    lower=sp.Max(*(sp.Abs(p) for p in right_poles)) if right_poles else sp.S.Zero
+    upper=sp.Min(*(sp.Abs(p) for p in left_poles)) if left_poles else sp.oo
     zero_included=not right_poles and sp.limit(reduced,Z,0).is_finite is True
     infinity_included=not left_poles and sp.limit(reduced,Z,sp.oo).is_finite is True
     start=int(request.get('start',-16));count=int(request.get('count',65))

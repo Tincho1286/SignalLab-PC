@@ -125,3 +125,21 @@ En Windows aprobaron 136 pruebas dirigidas y el control estático sobre 623 arch
 `convolve_samples` y `correlate_samples` trabajan sobre registros discretos en doble precisión. Conservan los índices iniciales y la referencia de reloj cuando se cargan resultados compatibles. Cada argumento conserva su propio origen incluso si las dos tablas tienen los mismos valores. El resultado mantiene su registro para enviarlo a DFT directa. La Biblioteca describe los cuatro comandos y el buscador prioriza los que coinciden con el nombre de la operación. El inventario reúne 157 nombres y 81 plantillas. [Casos y oráculos](CAS_VERIFICATION.md)
 
 En Windows aprobaron 118 pruebas dirigidas de motores matemáticos, hoja CAS e intercambio y 27 recorridos de escritorio y Biblioteca. La repetición de 34 pruebas cubrió el ajuste final de períodos y la ayuda. Se verificaron expresiones por intervalos completos, cuadratura independiente, sumas directas de registros complejos, una correlación que se abre como señal continua y el rechazo de relojes incompatibles. Los cálculos se comprobaron sin cargar Qt. El control estático aprobó sobre 624 archivos Python.
+
+## Sistemas LTI en el CAS
+
+`tf` usa el mismo constructor de polinomios que Análisis LTI y la importación de transferencias. Las listas se interpretan en potencias descendentes de s o desde z⁰ en potencias de z⁻¹. El resultado analógico o digital puede abrirse en la herramienta de sistemas. El envío de una H(z) con avance conserva ahora la expresión original exacta y evita tomar la fórmula auxiliar de la simulación como definición del sistema.
+
+`poles` y `zeros_of` usan el solucionador con multiplicidades sobre la fracción racional reducida. `bibo` comprueba la estabilidad entrada–salida a partir de la ROC, incluida la condición de que H(s) sea propia. En Z se seleccionan las cotas con módulos exactos de los polos. Las aproximaciones de las raíces siguen disponibles para la vista.
+
+`impulse_response` invierte la transferencia con su región registrada o elegida. `step_response` intersecta esa región con la del escalón y reutiliza la inversa correspondiente. Una intersección vacía impide el cálculo de la convolución bilateral con el escalón. En sistemas discretos de orden bajo, las fracciones parciales se calculan en z⁻¹ para agrupar las secuencias elementales bajo un mismo escalón cuando corresponde. El inventario reúne 163 nombres y 88 plantillas. [Casos y oráculos](CAS_VERIFICATION.md)
+
+En Windows aprobaron 111 pruebas dirigidas de motores, CAS e intercambio y 16 pruebas de escritorio y Biblioteca. La repetición final de nueve pruebas comprobó el acceso directo de `tf` al cálculo algebraico y el recorrido desde la hoja hasta Análisis LTI. Se ejecutó el par de transferencia y escalón sin cargar Qt. El control estático abarcó 626 archivos Python.
+
+Se midió `symbolic.execute` con `operation='system_analysis'` y `domain='digital'`. Para un vector de longitud L se usaron b[i]=(i mod 7)−2 y a[i]=(i mod 5)−2, con a[0]=1. Tras obtener la expresión de referencia se alternaron 12 ejecuciones por modo en el mismo proceso con OpenBLAS y OpenMP limitados a un hilo. El modo algebraico omite la factorización para el informe y la conversión a doble precisión. En cada repetición, ambos modos devolvieron la misma expresión codificada.
+
+| Coeficientes por vector | Cálculo con informe y coeficientes numéricos | Cálculo algebraico |
+| --- | ---: | ---: |
+| 4 | 6,36 ms | 2,76 ms |
+| 16 | 30,79 ms | 10,40 ms |
+| 32 | 68,89 ms | 20,91 ms |

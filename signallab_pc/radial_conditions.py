@@ -3,6 +3,18 @@ import sympy as sp
 from sympy.core.relational import Relational
 
 
+def inversion_radius(request):
+    if request.get('roc')!='radius':
+        return sp.S.One
+    from .symbolic import parse
+
+    source = request.get('radius','1')
+    radius = sp.simplify(source if isinstance(source,sp.Expr) else parse(source))
+    if radius.free_symbols or radius.is_positive is not True or radius.is_finite is not True:
+        raise ValueError('El radio de la ROC debe ser real, positivo y finito.')
+    return radius
+
+
 def simplify_radial(condition, coordinate):
     radius = sp.Dummy('radius', nonnegative=True)
     radial = condition.subs(sp.Abs(coordinate), radius)

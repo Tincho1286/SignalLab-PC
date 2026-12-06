@@ -5,10 +5,10 @@ import sympy as sp
 
 def exact_constant(source, *, parameters=False):
     from .symbolic import parse, T, N, S, Z, W, TAU
-    value=parse(str(source))
+    value=source if isinstance(source,sp.Expr) else parse(str(source))
     if not isinstance(value,sp.Expr):raise ValueError('Ingresá un número o una expresión escalar, no una condición ni una lista.')
-    reserved={T,N,S,Z,W,TAU,sp.Symbol('k')}
-    if value.free_symbols & reserved:raise ValueError('Se requiere una constante, sin variables de tiempo, índice o frecuencia.')
+    reserved={str(axis) for axis in (T,N,S,Z,W,TAU)} | {'k'}
+    if any(axis.name in reserved for axis in value.free_symbols):raise ValueError('Se requiere una constante, sin variables de tiempo, índice o frecuencia.')
     if value.free_symbols and not parameters:raise ValueError('Asigná un número a cada parámetro: '+', '.join(sorted(map(str,value.free_symbols)))+'.')
     value=sp.simplify(value)
     if value.has(sp.nan,sp.zoo,sp.oo,-sp.oo) or value.is_finite is False:raise ValueError('El valor debe ser finito; revisá divisiones por cero y el dominio de las funciones.')

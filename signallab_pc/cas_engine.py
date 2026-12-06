@@ -14,6 +14,7 @@ from .cas_dft import COMMANDS as FINITE_FOURIER_COMMANDS
 from .cas_series import COMMANDS as SERIES_COMMANDS
 from .cas_transforms import COMMANDS as TRANSFORM_COMMANDS
 from .cas_signal_products import FORMULA_COMMANDS as SIGNAL_FORMULAS, SAMPLE_COMMANDS as SIGNAL_RECORDS
+from .cas_lti import COMMANDS as LTI_COMMANDS
 from .chebyshev_basis import symbolic_term
 
 
@@ -49,7 +50,7 @@ FUNCTIONS.update(symbolic_functions())
 FUNCTIONS.update({name.lower():getattr(sp,name) for name in ('Ei','Si','Ci')})
 from .periodic_signals import ImpulseTrain, PVCot, SYMBOLIC_FUNCTIONS as periodic_functions
 FUNCTIONS.update(periodic_functions)
-SPECIAL={'assume','solve','solve_real','linsolve','solve_in','poly_roots','approx','evalf','exact','subst','purge','ans'} | TRANSFORM_COMMANDS.keys() | FINITE_FOURIER_COMMANDS | SERIES_COMMANDS | SIGNAL_FORMULAS | SIGNAL_RECORDS
+SPECIAL={'assume','solve','solve_real','linsolve','solve_in','poly_roots','approx','evalf','exact','subst','purge','ans'} | TRANSFORM_COMMANDS.keys() | FINITE_FOURIER_COMMANDS | SERIES_COMMANDS | SIGNAL_FORMULAS | SIGNAL_RECORDS | LTI_COMMANDS
 NAME=re.compile(r'[A-Za-z][A-Za-z0-9_]*\Z')
 
 
@@ -349,16 +350,19 @@ class Calculator:
                         pairs.append((value,test))
                     self.domain_restrictions.append(sp.Or(*defined))
                     return sp.Piecewise(*pairs)
-                if (key in TRANSFORM_COMMANDS or key in SERIES_COMMANDS or key in SIGNAL_FORMULAS) and name not in self.functions:
+                if (key in TRANSFORM_COMMANDS or key in SERIES_COMMANDS or key in SIGNAL_FORMULAS or key in LTI_COMMANDS) and name not in self.functions:
                     if key in SERIES_COMMANDS:
                         from .cas_series import calculate,coordinate_scope
                     elif key in SIGNAL_FORMULAS:
                         from .cas_signal_products import formula as calculate, coordinate_scope
+                    elif key in LTI_COMMANDS:
+                        from .cas_lti import calculate, coordinate_scope
                     else:
                         from .cas_transforms import calculate,coordinate_scope
                     outer=self.locals
                     context_start=len(self.contexts)
-                    self.locals={**outer, **coordinate_scope(self,key)}
+                    scope=coordinate_scope(self,key,node.args) if key in LTI_COMMANDS else coordinate_scope(self,key)
+                    self.locals={**outer, **scope}
                     try:
                         arguments=[collect(arg) for arg in node.args]
                     finally:

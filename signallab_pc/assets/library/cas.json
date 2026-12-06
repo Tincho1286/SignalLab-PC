@@ -50,6 +50,10 @@
       "Escribí el comando en una celda o insertalo desde Comandos → Fourier y DTFT. Usá t para el tiempo continuo, n para el índice entero y w para la frecuencia angular. Fourier trabaja en rad/s y DTFT en rad/muestra. La hoja conserva esas unidades al guardar el espectro como rN. Para invertirlo, pasá esa referencia a la inversa correspondiente.\n\nLa transformada continua usa todo el eje temporal. Definí los recortes con un escalón o una expresión por tramos con valor cero fuera del soporte. En DTFT podés indicar explícitamente un primer y un último índice. La inversa de DTFT integra un período entre −π y π."
     ],
     [
+      "Sistemas lineales invariantes en el tiempo",
+      "Usá tf(b,a,s) para armar H(s) con coeficientes en potencias descendentes de s. En tf(b,a,z), el primer coeficiente acompaña z⁰ y los siguientes a z⁻¹, z⁻² y así sucesivamente. También podés escribir la fórmula directamente en los comandos de análisis.\n\npoles y zeros_of devuelven las raíces y sus multiplicidades en la fracción reducida. bibo verifica estabilidad entrada–salida. impulse_response y step_response devuelven una expresión en t o n. Si la referencia tiene una región de convergencia (ROC) guardada, los comandos la usan. Para elegirla explícitamente, usá right, left, una recta σ en s o un radio positivo en z. En la respuesta al escalón, la ROC de H debe compartir una región con la del escalón a partir de cero."
+    ],
+    [
       "Convolución y correlación",
       "Usá convolve(x,h,t) para convolucionar dos expresiones causales. Con bilateral como cuarto argumento, el soporte se toma de las fórmulas. Escribí correlate(x,y,t) para obtener la correlación bilateral en el retardo tau. Con un período común T como cuarto argumento se integra un ciclo. Ambas correlaciones aplican el conjugado a la segunda señal y conservan la integral sin normalizar.\n\nUsá convolve_samples o correlate_samples con dos registros discretos. Cada lista comienza en n=0. Las referencias a registros conservan sus índices iniciales y, cuando ambos tienen un reloj compatible, la escala temporal. El cálculo usa doble precisión."
     ],
@@ -401,6 +405,48 @@
       "syntax": "idfs(coeficientes)",
       "arguments": [["coeficientes", "Lista completa c[0]…c[N−1] o referencia a una serie discreta guardada. Una referencia conserva el eje y el reloj."]],
       "examples": [["idfs([0,1])", "Reconstruye [1,−1] desde el índice cero."]]
+    },
+    {
+      "title": "Función de transferencia",
+      "syntax": "tf(b, a, s) / tf(b, a, z)",
+      "arguments": [
+        ["b, a", "Vectores o listas de coeficientes del numerador y del denominador. Para H(z), el primer coeficiente de a debe ser distinto de cero."],
+        ["s, z", "En s se leen los coeficientes en potencias descendentes. En z se leen desde la potencia cero en potencias de z⁻¹."]
+      ],
+      "examples": [
+        ["tf([2],[1,3],s)", "Devuelve 2/(s+3)."],
+        ["tf([1],[1,-1/2],z)", "Devuelve 1/(1−z⁻¹/2), equivalente a 2z/(2z−1)."]
+      ]
+    },
+    {
+      "title": "Polos y ceros",
+      "syntax": "poles(H, s) / zeros_of(H, s)",
+      "arguments": [
+        ["H", "Transferencia racional o referencia rN. Se analizan los polos y ceros finitos de la fracción reducida. Las multiplicidades se certifican con los coeficientes asignados."],
+        ["s, z", "Indicá la variable compleja del modelo. El mismo comando acepta s para tiempo continuo o z para tiempo discreto."]
+      ],
+      "examples": [["poles(1/(s^2+1)^2,s)", "Devuelve los polos −i e i, cada uno de multiplicidad 2."]]
+    },
+    {
+      "title": "Estabilidad BIBO",
+      "syntax": "bibo(H, s[, ROC]) / bibo(H, z[, ROC])",
+      "arguments": [
+        ["H", "Transferencia racional con coeficientes definidos. H(s) debe ser propia para que el sistema sea BIBO estable."],
+        ["ROC", "right o left, una recta σ real en s o un radio positivo en z. El valor puede omitirse al reutilizar una ROC registrada o un modelo sin ambigüedad de soporte."]
+      ],
+      "examples": [["bibo(z/(z-2),z,left)", "Devuelve verdadero. El círculo unitario está dentro de la ROC |z|<2."]]
+    },
+    {
+      "title": "Respuestas al impulso y al escalón",
+      "syntax": "impulse_response(H, s[, ROC]) / step_response(H, z[, ROC])",
+      "arguments": [
+        ["H, s o z", "Transferencia racional y su variable. La respuesta continua usa t, en segundos. La discreta usa n, en muestras."],
+        ["ROC", "Usá right para la región exterior o derecha y left para la interior o izquierda. Un número elige una recta σ en s o un radio positivo en z. Una referencia puede aportar su ROC."]
+      ],
+      "examples": [
+        ["impulse_response(1/(s+2),s,right)", "Devuelve e^(−2t)·u(t)."],
+        ["step_response(z/(z-1/2),z,right)", "Devuelve (2−(1/2)^n)·u[n]."]
+      ]
     },
     {
       "title": "Convolución continua",

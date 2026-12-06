@@ -24,6 +24,7 @@
     "atan",
     "atan2",
     "atanh",
+    "bibo",
     "binomial",
     "cancel",
     "ceil",
@@ -83,6 +84,7 @@
     "idft",
     "im",
     "impulse",
+    "impulse_response",
     "impulsetrain",
     "int",
     "integral",
@@ -115,6 +117,7 @@
     "ones",
     "or",
     "piecewise",
+    "poles",
     "poly_roots",
     "polylog",
     "powsimp",
@@ -143,11 +146,13 @@
     "solve_real",
     "sqrt",
     "step",
+    "step_response",
     "subst",
     "sum",
     "summation",
     "tan",
     "tanh",
+    "tf",
     "together",
     "trace",
     "transpose",
@@ -156,7 +161,8 @@
     "vector",
     "where",
     "z_transform",
-    "zeros"
+    "zeros",
+    "zeros_of"
   ],
   "documented_templates": {
     "Álgebra": [
@@ -385,6 +391,36 @@
         "syntax": "idfs(expr)"
       }
     ],
+    "Sistemas LTI": [
+      {
+        "title": "Transferencia continua por coeficientes",
+        "syntax": "tf([b0,b1],[a0,a1],s)"
+      },
+      {
+        "title": "Transferencia discreta por coeficientes",
+        "syntax": "tf([b0,b1],[a0,a1],z)"
+      },
+      {
+        "title": "Polos y multiplicidades",
+        "syntax": "poles(expr,s)"
+      },
+      {
+        "title": "Ceros y multiplicidades",
+        "syntax": "zeros_of(expr,s)"
+      },
+      {
+        "title": "Estabilidad BIBO",
+        "syntax": "bibo(expr,s,right)"
+      },
+      {
+        "title": "Respuesta al impulso",
+        "syntax": "impulse_response(expr,s,right)"
+      },
+      {
+        "title": "Respuesta al escalón",
+        "syntax": "step_response(expr,s,right)"
+      }
+    ],
     "Convolución y correlación": [
       {
         "title": "Convolución continua causal",
@@ -506,5 +542,5 @@
       }
     ]
   },
-  "scope": "Inventario del motor y buscador actualizado en el lote de convolución y correlación. Los alias se cuentan por nombre. La acreditación por comando requiere casos, condiciones y oráculos."
+  "scope": "Inventario del motor y buscador actualizado en el lote de sistemas LTI racionales. Los alias se cuentan por nombre. La acreditación por comando requiere casos, condiciones y oráculos."
 }

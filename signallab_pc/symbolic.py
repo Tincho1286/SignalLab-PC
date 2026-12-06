@@ -490,6 +490,7 @@ def _execute(request):
         return dict(operation=operation,domain=domain,model_kind='frequency',transfer=str(expr),factored=str(expr),evaluated=not pending,output_variable='w',frequency_units='rad/muestra' if domain=='digital' else 'rad/s',
             parameters=sorted(map(str,expr.free_symbols-{W})),scope='Respuesta en frecuencia definida directamente en w. No implica una transformada Z o Laplace en una región abierta ni una realización finita con coeficientes b/a.')
     if operation == "system_formula":
+        from .cas_engine import encode
         from .periodic_signals import ImpulseTrain, PVCot
         domain=request['domain']
         if domain not in ('analog','digital'):raise ValueError('Dominio de sistema inválido.')
@@ -507,34 +508,40 @@ def _execute(request):
         b=sp.Poly(numerator,variable).all_coeffs();a=sp.Poly(denominator,variable).all_coeffs()
         advance=max(0,len(b)-len(a)) if domain=='digital' else 0
         if domain=='digital':b=[sp.S.Zero]*max(0,len(a)-len(b))+b
-        result=execute(dict(operation='system_analysis',domain=domain,b=list(map(str,b)),a=list(map(str,a)),impulse=request.get('impulse',False)))
-        result.update(transfer=str(expr),factored=str(sp.factor(expr)),advance=advance,scope=('Expresión racional ingresada. Las potencias de z positivas y negativas se convierten algebraicamente; una fórmula sola no fija la ROC ni prueba estabilidad interna tras cancelaciones.' if domain=='digital' else 'Expresión racional en s. La fórmula no fija por sí sola causalidad ni prueba estabilidad interna tras cancelaciones.'))
+        result=execute(dict(operation='system_analysis',domain=domain,b=b,a=a,impulse=request.get('impulse',False)))
+        result.update(transfer=str(expr),cas_encoded=encode(expr),factored=str(sp.factor(expr)),advance=advance,scope=('Expresión racional ingresada. Las potencias de z positivas y negativas se convierten algebraicamente; una fórmula sola no fija la ROC ni prueba estabilidad interna tras cancelaciones.' if domain=='digital' else 'Expresión racional en s. La fórmula no fija por sí sola causalidad ni prueba estabilidad interna tras cancelaciones.'))
         return result
     if operation == "system_analysis":
         domain=request['domain']
         if domain not in ('analog','digital'):raise ValueError('Dominio de sistema inválido.')
+        from .cas_engine import encode
         from .scalar_expression import exact_constant,numerical_value
+        from .system_algebra import coefficient_domain,polynomial
         b=[exact_constant(v,parameters=True) for v in request['b']]
         a=[exact_constant(v,parameters=True) for v in request['a']]
         if not b or not a or all(v==0 for v in a):raise ValueError('El denominador no puede ser nulo.')
         if any(v.has(S,Z,T,N,sp.oo,sp.zoo,sp.nan) for v in b+a):raise ValueError('Los coeficientes deben ser constantes finitas o parámetros.')
         if domain=='digital' and a[0]==0:raise ValueError('La representación digital requiere a0 distinto de cero.')
         variable=S if domain=='analog' else Z
-        def polynomial(coefficients):
-            return sum(v*variable**(len(coefficients)-i-1 if domain=='analog' else -i) for i,v in enumerate(coefficients))
-        numerator=polynomial(b);denominator=polynomial(a)
+        numerator=polynomial(b,variable);denominator=polynomial(a,variable)
         expression=sp.cancel(numerator/denominator)
-        result={'operation':'system_analysis','domain':domain,'original_numerator':str(numerator),'original_denominator':str(denominator),
+        validity=coefficient_domain(a,digital=domain=='digital')
+        result={'operation':'system_analysis','domain':domain,'evaluated':True,
+                'output_variable':str(variable),'cas_encoded':encode(expression)}
+        if validity is not sp.true:
+            result['cas_domain_condition']=encode(validity)
+        if request.get('algebra_only'):
+            return result
+        result.update({'original_numerator':str(numerator),'original_denominator':str(denominator),
                 'transfer':str(expression),'factored':str(sp.factor(expression)),
                 'coefficient_convention':'descending powers of s' if domain=='analog' else 'ascending powers of z^-1',
                 'exact_b':[str(v) for v in b],'exact_a':[str(v) for v in a],
                 'scope':'Representación algebraica de los coeficientes ingresados. Simplificar H no prueba estabilidad interna ni identifica una ROC.',
-                'parameters':sorted(str(v) for coefficient in b+a for v in coefficient.free_symbols)}
+                'parameters':sorted(str(v) for coefficient in b+a for v in coefficient.free_symbols)})
         from .procedure import step
         condition=str(sp.Ne(denominator,0))
         result['procedure']=[step('Construir los polinomios','Aplicar la convención de coeficientes',None,str(numerator)+' / ('+str(denominator)+')',conditions='Potencias descendentes de s' if domain=='analog' else 'Potencias ascendentes de z⁻¹',source='symbolic.system_analysis'),
             step('Simplificar la transferencia','Cancelación algebraica exacta',str(numerator)+' / ('+str(denominator)+')',expression,conditions=condition,interpretation='No se infiere estabilidad interna ni una ROC de una cancelación.',source='sympy.cancel')]
-        result.update(evaluated=True,output_variable=str(variable))
         if not any(v.free_symbols for v in b+a):
             normalizer=next(v for v in a if v!=0)
             try:
