@@ -156,6 +156,9 @@ def _execute(request):
     if operation=='cas_sample_record':
         from .cas_dft import export_record
         return export_record(request)
+    if operation=='cas_state_record':
+        from .cas_states import export_model
+        return export_model(request)
     if operation=='fourier_series':
         from .series_algebra import execute as series
         return series(request)

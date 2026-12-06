@@ -35,7 +35,8 @@ GROUPS = (
     ('Matrices', (
         ('Crear matriz', 'matrix([[a,b],[c,d]])'), ('Determinante', 'det(expr)'), ('Inversa', 'inv(expr)'),
         ('Transpuesta', 'transpose(expr)'), ('Rango', 'rank(expr)'),
-        ('Autovalores', 'eigenvalues(expr)'), ('Forma escalonada reducida', 'rref(expr)'),
+        ('Autovalores', 'eigenvalues(expr)'), ('Autovectores y multiplicidades', 'eigenvectors(expr)'),
+        ('Forma escalonada reducida', 'rref(expr)'),
         ('Polinomio característico', 'charpoly(expr,s)'), ('Resolver sistema matricial', 'linear_solve(expr,vector([a,b]))'),
     )),
     ('Fourier y DTFT', (
@@ -66,6 +67,13 @@ GROUPS = (
         ('Estabilidad BIBO', 'bibo(expr,s,right)'),
         ('Respuesta al impulso', 'impulse_response(expr,s,right)'),
         ('Respuesta al escalón', 'step_response(expr,s,right)'),
+    )),
+    ('Espacio de estados', (
+        ('Modelo continuo A, B, C, D', 'ss(A,B,C,D)'),
+        ('Modelo discreto con período', 'ss(A,B,C,D,T)'),
+        ('Modelo de estados a transferencia', 'ss2tf(expr,entrada,salida)'),
+        ('Transferencia continua a estados', 'tf2ss(expr,s)'),
+        ('Transferencia discreta a estados', 'tf2ss(expr,z,T)'),
     )),
     ('Convolución y correlación', (
         ('Convolución continua causal', 'convolve(expr,h,t)'),

@@ -57,6 +57,7 @@
     "dtft",
     "ei",
     "eigenvalues",
+    "eigenvectors",
     "eq",
     "erf",
     "erfc",
@@ -148,6 +149,8 @@
     "solve_in",
     "solve_real",
     "sqrt",
+    "ss",
+    "ss2tf",
     "step",
     "step_response",
     "subst",
@@ -156,6 +159,7 @@
     "tan",
     "tanh",
     "tf",
+    "tf2ss",
     "together",
     "trace",
     "transpose",
@@ -328,6 +332,10 @@
         "syntax": "eigenvalues(expr)"
       },
       {
+        "title": "Autovectores y multiplicidades",
+        "syntax": "eigenvectors(expr)"
+      },
+      {
         "title": "Forma escalonada reducida",
         "syntax": "rref(expr)"
       },
@@ -430,6 +438,28 @@
       {
         "title": "Respuesta al escalón",
         "syntax": "step_response(expr,s,right)"
+      }
+    ],
+    "Espacio de estados": [
+      {
+        "title": "Modelo continuo A, B, C, D",
+        "syntax": "ss(A,B,C,D)"
+      },
+      {
+        "title": "Modelo discreto con período",
+        "syntax": "ss(A,B,C,D,T)"
+      },
+      {
+        "title": "Modelo de estados a transferencia",
+        "syntax": "ss2tf(expr,entrada,salida)"
+      },
+      {
+        "title": "Transferencia continua a estados",
+        "syntax": "tf2ss(expr,s)"
+      },
+      {
+        "title": "Transferencia discreta a estados",
+        "syntax": "tf2ss(expr,z,T)"
       }
     ],
     "Convolución y correlación": [
@@ -553,5 +583,5 @@
       }
     ]
   },
-  "scope": "Inventario del motor y buscador actualizado en el lote de ecuaciones iniciales. Los alias se cuentan por nombre. La acreditación por comando requiere casos, condiciones y oráculos."
+  "scope": "Inventario del motor y buscador actualizado en el lote de modelos de estado y autovectores. Los alias se cuentan por nombre. La acreditación por comando requiere casos, condiciones y oráculos."
 }

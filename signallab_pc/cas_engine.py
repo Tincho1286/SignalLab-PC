@@ -8,7 +8,7 @@ from sympy.integrals.risch import NonElementaryIntegral
 from .resources import ensure_working_set
 from .impulse_pairs import impulse
 from .cas_domains import bare, substitute, with_domain, scoped_result, solve_scalar, intrinsic_system_domain, function_domain
-from .cas_calculus import (characteristic, compare, gradient, hessian, jacobian, linear_solve, matrix_rank_condition,
+from .cas_calculus import (characteristic, compare, eigenvectors, gradient, hessian, jacobian, linear_solve, matrix_rank_condition,
                            numeric_root_seed)
 from .cas_result_status import classify
 from .cas_dft import COMMANDS as FINITE_FOURIER_COMMANDS
@@ -17,6 +17,7 @@ from .cas_transforms import COMMANDS as TRANSFORM_COMMANDS
 from .cas_signal_products import FORMULA_COMMANDS as SIGNAL_FORMULAS, SAMPLE_COMMANDS as SIGNAL_RECORDS
 from .cas_lti import COMMANDS as LTI_COMMANDS
 from .cas_equations import COMMANDS as LINEAR_EQUATIONS
+from .cas_states import COMMANDS as STATE_COMMANDS
 from .chebyshev_basis import symbolic_term
 
 
@@ -43,7 +44,7 @@ FUNCTIONS.update({'sinc':lambda x:sp.Piecewise((sp.S.One,sp.Eq(x,0)),(sp.sin(sp.
     'rref':lambda a:a.rref(),'diag':sp.diag,'eye':sp.eye,'zeros':sp.zeros,'ones':sp.ones,
     'eq':lambda a,b:sp.Eq(a,b,evaluate=False),'ne':lambda a,b:sp.Ne(a,b,evaluate=False)})
 FUNCTIONS.update({'int':sp.integrate,'derive':sp.diff,'chebyshevt':symbolic_term,
-    'gradient':gradient,'jacobian':jacobian,'hessian':hessian,'charpoly':characteristic,
+    'gradient':gradient,'jacobian':jacobian,'hessian':hessian,'charpoly':characteristic,'eigenvectors':eigenvectors,
     'linear_solve':linear_solve,'compare':compare,
     'trig2exp':lambda value: value.applyfunc(lambda entry:entry.rewrite(sp.exp)) if isinstance(value,sp.MatrixBase) else value.rewrite(sp.exp),
     'exp2trig':lambda value:value.replace(lambda v:v.func==sp.exp,lambda v:sp.cos(v.args[0]/sp.I)+sp.I*sp.sin(v.args[0]/sp.I))})
@@ -52,7 +53,8 @@ FUNCTIONS.update(symbolic_functions())
 FUNCTIONS.update({name.lower():getattr(sp,name) for name in ('Ei','Si','Ci')})
 from .periodic_signals import ImpulseTrain, PVCot, SYMBOLIC_FUNCTIONS as periodic_functions
 FUNCTIONS.update(periodic_functions)
-SPECIAL={'assume','solve','solve_real','linsolve','solve_in','poly_roots','approx','evalf','exact','subst','purge','ans'} | TRANSFORM_COMMANDS.keys() | FINITE_FOURIER_COMMANDS | SERIES_COMMANDS | SIGNAL_FORMULAS | SIGNAL_RECORDS | LTI_COMMANDS | LINEAR_EQUATIONS
+SCOPED_COMMANDS=TRANSFORM_COMMANDS.keys() | SERIES_COMMANDS | SIGNAL_FORMULAS | LTI_COMMANDS | LINEAR_EQUATIONS | STATE_COMMANDS
+SPECIAL={'assume','solve','solve_real','linsolve','solve_in','poly_roots','approx','evalf','exact','subst','purge','ans'} | SCOPED_COMMANDS | FINITE_FOURIER_COMMANDS | SIGNAL_RECORDS
 NAME=re.compile(r'[A-Za-z][A-Za-z0-9_]*\Z')
 
 
@@ -353,7 +355,7 @@ class Calculator:
                         pairs.append((value,test))
                     self.domain_restrictions.append(sp.Or(*defined))
                     return sp.Piecewise(*pairs)
-                if (key in TRANSFORM_COMMANDS or key in SERIES_COMMANDS or key in SIGNAL_FORMULAS or key in LTI_COMMANDS or key in LINEAR_EQUATIONS) and name not in self.functions:
+                if key in SCOPED_COMMANDS and name not in self.functions:
                     if key in SERIES_COMMANDS:
                         from .cas_series import calculate,coordinate_scope
                     elif key in SIGNAL_FORMULAS:
@@ -362,11 +364,13 @@ class Calculator:
                         from .cas_lti import calculate, coordinate_scope
                     elif key in LINEAR_EQUATIONS:
                         from .cas_equations import calculate, coordinate_scope
+                    elif key in STATE_COMMANDS:
+                        from .cas_states import calculate, coordinate_scope
                     else:
                         from .cas_transforms import calculate,coordinate_scope
                     outer=self.locals
                     context_start=len(self.contexts)
-                    scope=coordinate_scope(self,key,node.args) if key in LTI_COMMANDS else coordinate_scope(self,key)
+                    scope=coordinate_scope(self,key,node.args) if key in LTI_COMMANDS or key in STATE_COMMANDS else coordinate_scope(self,key)
                     self.locals={**outer, **scope}
                     try:
                         arguments=[collect(arg) for arg in node.args]

@@ -30,15 +30,8 @@ def _channel_models(model, input_index=None, output_index=None):
     count_outputs,count_inputs = matrices[-1].shape
     ensure_working_set(model.states**2 + (model.states+1)*count_outputs*count_inputs,
                        bytes_per_sample=256, live_arrays=8)
-    A, B, C, D = (_matrix(matrix) for matrix in matrices)
-    denominator = A.charpoly().all_coeffs()
-    coefficients = [D]
-    block = B
-    for index in range(model.states):
-        checkpoint()
-        coefficients.append(C*block + denominator[index+1]*D)
-        if index+1 < model.states:
-            block = A*block + denominator[index+1]*B
+    from .state_algebra import channel_coefficients
+    coefficients,denominator=channel_coefficients(*(_matrix(matrix) for matrix in matrices))
     den = tuple(map(_rational, denominator))
     return [[RationalModel(tuple(_rational(coefficient[i,j]) for coefficient in coefficients), den)
              for j in range(count_inputs)] for i in range(count_outputs)]

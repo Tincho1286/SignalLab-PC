@@ -85,6 +85,10 @@ def numerical_cas_destinations(answer):
     from .cas_result_status import UNAVAILABLE_FOR_REUSE
     if not isinstance(answer,dict) or not answer.get('encoded_value') or answer.get('result_status') in UNAVAILABLE_FOR_REUSE:
         return ()
+    state=answer.get('state_record')
+    if isinstance(state,dict) and not state.get('parameters') and not answer.get('domain_condition'):
+        return (('Analizar espacio de estados','state_analysis'),
+                ('Simular espacio de estados','state_simulation'))
     record=answer.get('sample_record')
     sample_destinations=()
     if isinstance(record,dict) and not answer.get('domain_condition'):

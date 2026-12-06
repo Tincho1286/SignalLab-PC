@@ -158,3 +158,11 @@ Se midió `symbolic.execute` con `operation='difference_equation'`, coeficientes
 | --- | ---: | ---: |
 | 64 muestras | 90,79 ms | 87,46 ms |
 | 1024 muestras | 144,99 ms | 88,20 ms |
+
+## Espacio de estados y autovectores en el CAS
+
+`ss` registra las matrices A, B, C y D junto con el dominio y el período discreto. La referencia permite recuperar cualquier matriz por separado. El vínculo con el reloj se conserva al reutilizar el modelo guardado. Si se editan las matrices, `ss` permite declarar el dominio y el período de la definición nueva.
+
+`ss2tf` usa el cálculo de polinomios de la respuesta por canal del escritorio. En modelos MIMO se eligen la entrada y la salida con índices desde 1. `tf2ss` usa la forma canónica causal y conserva el período registrado al convertir. Calcula la realización desde los coeficientes, incluso cuando el motor no puede expresar por separado todos los polos simbólicos. Los modelos con coeficientes asignados pueden abrirse en Análisis y Simulación de estados. `eigenvectors` entrega cada autovalor, su multiplicidad algebraica y una base del autoespacio. Así pueden examinarse modos internos que se cancelan en la transferencia de un canal.
+
+En Windows aprobaron 111 pruebas de estados, CAS e intercambio y 17 recorridos de escritorio y Biblioteca. Las verificaciones incluyen cofactores de dos canales, comparación con la respuesta numérica en rad/s, reconstrucción de un retardo, rechazo de una ROC anticausal, un bloque de Jordan y la transferencia de matrices y reloj al escritorio. El recorrido de ida y vuelta funcionó sin cargar Qt. El control estático abarcó 631 archivos Python. El inventario reúne 170 nombres y 96 plantillas. [Casos y oráculos](CAS_VERIFICATION.md)

@@ -13,6 +13,13 @@ def remember(state,cell,context):
 def imported(data,value,notices,*,encoded=None):
     from .cas_system_context import imported as imported_system
     context=imported_system(data,value,notices)
+    if data.get('kind')=='states':
+        from .cas_states import describe
+        context['state_record']=describe(value,data.get('period'),data.get('name','Modelo de estados importado'),encoded=encoded)
+    elif data.get('state_record'):
+        from .cas_states import matching_record
+        record=matching_record(value,[data],encoded=encoded)
+        if record is not None:context['state_record']=record
     if isinstance(value,sp.MatrixBase) and data.get('sample_record'):
         from .cas_dft import bind_record,matching_record
         if data.get('kind')=='samples':
@@ -57,6 +64,10 @@ def imported(data,value,notices,*,encoded=None):
 def combine(calculator,value,source,notices,*,encoded=None):
     from .cas_system_context import combine as combine_system
     context=frequency_context(calculator,value,source,notices)
+    if isinstance(value,(tuple,list,sp.Tuple)):
+        from .cas_states import matching_record
+        record=matching_record(value,calculator.contexts,encoded=encoded)
+        if record is not None:context['state_record']=record
     if isinstance(value,sp.MatrixBase):
         from .cas_dft import matching_record
         record=matching_record(value,calculator.contexts,encoded=encoded)

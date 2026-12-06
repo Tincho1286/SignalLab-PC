@@ -27,10 +27,8 @@ class StateModel:
             value=np.asarray(getattr(self,key),dtype=np.complex128)
             if value.ndim!=2 or not np.isfinite(value).all():raise ValueError(f'{key} debe ser una matriz de números finitos.')
             setattr(self,key,value.copy())
-        n=self.A.shape[0]
-        if self.A.shape!=(n,n):raise ValueError('A debe ser cuadrada.')
-        if self.B.shape[0]!=n or self.C.shape[1]!=n:raise ValueError('B y C deben ser compatibles con la cantidad de estados de A.')
-        if self.B.shape[1]<1 or self.C.shape[0]<1 or self.D.shape!=(self.C.shape[0],self.B.shape[1]):raise ValueError('D debe tener una fila por salida y una columna por entrada.')
+        from .state_algebra import validate_shapes
+        validate_shapes(self.A,self.B,self.C,self.D)
         if self.dt is not None:
             self.dt=float(self.dt)
             if not np.isfinite(self.dt) or self.dt<=0:raise ValueError('El periodo de muestreo debe ser positivo y finito.')

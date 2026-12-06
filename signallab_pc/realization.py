@@ -24,6 +24,7 @@ class Realization:
     def states(self):return sum(stage.order for stage in self.stages)
 
     def to_model(self,dt=None):
+        from .state_algebra import companion_terms
         from .state_space import StateModel
         if self.domain=='digital':
             if dt is None or not np.isfinite(dt) or dt<=0:raise ValueError('Indicá un período T positivo y finito para el modelo discreto.')
@@ -33,9 +34,10 @@ class Realization:
         for stage in self.stages:
             checkpoint();size=stage.order
             a=np.zeros((size,size),complex);b=np.zeros((size,1),complex)
+            feedback,output,direct=companion_terms(stage.b,stage.a)
             if size:
-                a[0]=-stage.a[1:];a[1:,:-1]=np.eye(size-1);b[0,0]=1
-            c=(stage.b[1:]-stage.b[0]*stage.a[1:]).reshape(1,size);d=np.array([[stage.b[0]]])
+                a[0]=feedback;a[1:,:-1]=np.eye(size-1);b[0,0]=1
+            c=np.asarray(output,dtype=complex).reshape(1,size);d=np.array([[direct]])
             # Downstream section is driven by the upstream output, including D.
             previous=A.shape[0];joined=np.zeros((previous+size,previous+size),complex)
             joined[:previous,:previous]=A;joined[previous:,:previous]=b@C;joined[previous:,previous:]=a

@@ -50,6 +50,10 @@
       "Escribí el comando en una celda o insertalo desde Comandos → Fourier y DTFT. Usá t para el tiempo continuo, n para el índice entero y w para la frecuencia angular. Fourier trabaja en rad/s y DTFT en rad/muestra. La hoja conserva esas unidades al guardar el espectro como rN. Para invertirlo, pasá esa referencia a la inversa correspondiente.\n\nLa transformada continua usa todo el eje temporal. Definí los recortes con un escalón o una expresión por tramos con valor cero fuera del soporte. En DTFT podés indicar explícitamente un primer y un último índice. La inversa de DTFT integra un período entre −π y π."
     ],
     [
+      "Espacio de estados",
+      "Usá ss(A,B,C,D) para definir un modelo continuo y ss(A,B,C,D,T) para uno discreto. La hoja guarda las cuatro matrices y el período del modelo discreto. Para recuperar las matrices por separado usá rN[0] para A, rN[1] para B, rN[2] para C y rN[3] para D. Desde Usar resultado en… podés abrir un modelo con coeficientes numéricos en Análisis o Simulación de estados.\n\nss2tf(rN,entrada,salida) calcula la transferencia del canal con estado inicial nulo. Los canales comienzan en 1. Para un modelo con una entrada y una salida podés omitir esos números. tf2ss construye una realización causal a partir de una transferencia propia y conserva su período cuando ya está registrado. Algunos modos internos pueden quedar fuera de la transferencia de un canal. Para estudiar todos los autoespacios del modelo, usá eigenvectors(A)."
+    ],
+    [
       "Ecuaciones diferenciales y en diferencias",
       "Usá ode_solve(a,f,iniciales) para resolver una ecuación lineal de coeficientes constantes desde t=0. Los coeficientes empiezan por el término y(t) y siguen por las derivadas. Los datos iniciales son los valores en 0−. Para obtener el valor de arranque de la respuesta ordinaria, calculá el límite por la derecha. Un impulso en t=0 puede producir un salto.\n\nUsá recurrence(a,f,n0,historial) para resolver una ecuación discreta desde n0. Ingresá los valores anteriores del más reciente al más antiguo. Si omitís el historial se parte de reposo. La fórmula de salida conserva el primer instante o índice válido al reutilizarse."
     ],
@@ -409,6 +413,43 @@
       "syntax": "idfs(coeficientes)",
       "arguments": [["coeficientes", "Lista completa c[0]…c[N−1] o referencia a una serie discreta guardada. Una referencia conserva el eje y el reloj."]],
       "examples": [["idfs([0,1])", "Reconstruye [1,−1] desde el índice cero."]]
+    },
+    {
+      "title": "Definir un modelo de estados",
+      "syntax": "ss(A, B, C, D[, T])",
+      "arguments": [
+        ["A", "Matriz cuadrada de la dinámica. Sus filas y columnas corresponden a los estados."],
+        ["B, C", "B tiene una columna por entrada. C tiene una fila por salida."],
+        ["D", "Transmisión directa, con una fila por salida y una columna por entrada."],
+        ["T", "Período positivo en segundos. Omitilo para un modelo continuo."]
+      ],
+      "examples": [["ss([[-2]],[[1]],[[3]],[[0]])", "Define un estado continuo con dinámica −2x, una entrada y salida 3x."]]
+    },
+    {
+      "title": "De estados a transferencia",
+      "syntax": "ss2tf(modelo[, entrada, salida])",
+      "arguments": [
+        ["modelo", "Referencia al resultado de ss, tf2ss o a un modelo enviado desde Espacio de estados."],
+        ["entrada, salida", "Canales numerados desde 1. Se requieren si hay más de una entrada o salida."]
+      ],
+      "examples": [["ss2tf(ss([[-2]],[[1]],[[3]],[[0]]))", "Devuelve 3/(s+2)."]]
+    },
+    {
+      "title": "De transferencia a estados",
+      "syntax": "tf2ss(H, s) / tf2ss(H, z[, T])",
+      "arguments": [
+        ["H, s o z", "Transferencia racional propia y su variable compleja. La realización usa la región causal."],
+        ["T", "Período positivo en segundos para H(z). Podés omitirlo cuando la referencia ya tiene reloj."]
+      ],
+      "examples": [["tf2ss(z/(z-1/2),z,1/8)", "Devuelve A=1/2, B=1, C=1/2 y D=1, con período 0,125 s."]]
+    },
+    {
+      "title": "Autovectores y multiplicidades",
+      "syntax": "eigenvectors(A)",
+      "arguments": [
+        ["A", "Matriz cuadrada con coeficientes finitos. Para cada autovalor se devuelve su multiplicidad algebraica y una base del autoespacio."]
+      ],
+      "examples": [["eigenvectors(matrix([[2,1],[0,2]]))", "El valor 2 tiene multiplicidad algebraica 2 y un autoespacio de dimensión 1."]]
     },
     {
       "title": "Ecuación diferencial lineal",

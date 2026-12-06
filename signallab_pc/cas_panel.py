@@ -421,6 +421,8 @@ class CasWorksheet(QWidget):
         answer=entry['answer'];expression=answer.get('expression')
         if destination in ('dft_samples','idft_samples','dfs_samples','cfs_samples'):
             return self.send_sample_record(entry,destination)
+        if destination in ('state_analysis','state_simulation'):
+            return self.send_state_model(entry,destination)
         if destination in ('matrix_a','matrix_b','differentiate','integrate','root'):
             from .cas_numerical_desktop import open_numeric_source
             return open_numeric_source(self.window,entry['result_id'],destination)
@@ -501,6 +503,26 @@ class CasWorksheet(QWidget):
             window.finish_handoff(origin,f'Registro r{entry["cell"]} cargado desde CAS',key,field)
 
         window._run_view_operation(f'Cargando datos en {route[0]}…',lambda:run_request(request),load)
+
+    def send_state_model(self,entry,destination):
+        from .project import decode
+        from .workspaces import ROUTES
+
+        answer=entry['answer']
+        request={'operation':'cas_state_record','encoded_value':answer['encoded_value'],
+                 'state_record':answer['state_record'],'domain_condition':answer.get('domain_condition')}
+        window=self.window
+        project=window.project
+        route=ROUTES['state_space','analysis' if destination=='state_analysis' else 'simulation']
+
+        def load(result):
+            if window.project is not project:
+                return
+            model=decode(result['type'],result['data'])
+            key=window.publish(model,operation='Modelo de estados recuperado de CAS',parents=(entry['result_id'],))
+            window.send_model(model,key,route)
+
+        window._run_view_operation('Verificando las matrices del modelo…',lambda:run_request(request),load)
 
     def finish_send(self,origin,entry,field):
         if hasattr(self.window,'finish_handoff'):

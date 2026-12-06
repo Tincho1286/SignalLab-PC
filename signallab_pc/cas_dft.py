@@ -1,7 +1,5 @@
 """Finite Fourier records in the worksheet, backed by the DSP application."""
 from copy import deepcopy
-from hashlib import sha256
-import json
 from math import isfinite
 
 import sympy as sp
@@ -9,6 +7,7 @@ import sympy as sp
 from .jobs import checkpoint
 from .model import Signal
 from .resources import ensure_working_set
+from .cas_records import digest as _digest, record_signature as _record_signature
 
 
 COMMANDS = frozenset(('dft','idft','dfs','idfs'))
@@ -43,21 +42,8 @@ def describe(signal, *, axis_unit=None):
                             domain=domain,metadata=metadata))
 
 
-def _digest(value, encoded=None):
-    if encoded is None:
-        from .cas_engine import encode
-        encoded=encode(value)
-    return sha256(encoded.encode('utf-8')).hexdigest()
-
-
 def _matches(record,digest):
     return isinstance(record,dict) and record.get('version')==1 and record.get('digest')==_record_signature(record,digest)
-
-
-def _record_signature(record,digest):
-    descriptor={key:value for key,value in record.items() if key!='digest'}
-    text=json.dumps(descriptor,sort_keys=True,separators=(',',':'),allow_nan=False)
-    return sha256((digest+text).encode('utf-8')).hexdigest()
 
 
 def bind_record(value, description, *, encoded=None):

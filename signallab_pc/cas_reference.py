@@ -1,6 +1,7 @@
 """Locations and contextual usage for the general CAS worksheet."""
 CAS_ROUTE=('Calculadora CAS','cas',0,None)
 CAS_SEARCH='calculadora cas xcas algebra simbolica ecuaciones resolver raices raiz solve nsolve solve_in poly_roots multiplicidad intervalo derivadas integrales limites matrices simplificar factorizar desarrollar exacto numeros complejos assume supuestos exp2trig trig2exp fourier_transform inverse_fourier_transform dtft inverse_dtft dft idft fft ifft fourier_coefficient fourier_series dfs idfs coeficientes armonicos laplace inverse_laplace unilateral bilateral z_transform inverse_z_transform roc convolve correlate convolve_samples correlate_samples convolucion correlacion tf poles zeros_of bibo impulse_response step_response sistemas polos ceros impulso escalon estabilidad ode_solve recurrence diferencias datos iniciales historial'
+CAS_SEARCH+=' ss ss2tf tf2ss espacio estados realizacion autovectores eigenvectors'
 
 
 def cas_sections():

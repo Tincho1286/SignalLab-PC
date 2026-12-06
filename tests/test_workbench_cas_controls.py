@@ -163,6 +163,26 @@ class WorksheetControlContracts(DesktopSessionFixture):
         self.wait_for_calculation(window)
         error.assert_not_called()
 
+    def test_state_model_from_cas_reaches_the_state_workbench_with_its_clock(self):
+        error=self.enterContext(patch('signallab_pc.runtime_diagnostics.report_error'))
+        window,sheet=self.worksheet()
+        self.evaluation(window,sheet,'tf2ss(z/(z-1/2),z,1/8)')
+        root=sheet.selected_entry()['result_id']
+        sheet.update_numeric_actions()
+        next(action for action in sheet.numeric_actions if action.text()=='Analizar espacio de estados').trigger()
+        self.wait_for_calculation(window)
+        error.assert_not_called()
+        route=ROUTES['state_space','analysis']
+        self.assertEqual(window.current_operation,route)
+        panel=window.pages[route].panel
+        model=panel.read_model()
+        self.assertEqual(model.dt,.125)
+        np.testing.assert_allclose([model.A.item(),model.B.item(),model.C.item(),model.D.item()],[.5,1,.5,1])
+        self.assertEqual(window.project.dependencies()[panel.model_parent],(root,))
+        window.calculate_active()
+        self.wait_for_calculation(window)
+        error.assert_not_called()
+
     def test_recurrence_handoff_uses_the_first_valid_sample(self):
         from signallab_pc.result_expressions import send_expression
         from signallab_pc.validation import FieldError
