@@ -4,6 +4,10 @@ La identidad de una fila es la ruta de catálogo y, cuando corresponde, la guía
 
 [Matriz de configuraciones observadas](evidence/operation-inventory.json) · [Inventario y verificaciones de la hoja CAS](CAS_VERIFICATION.md) · [Auditoría y línea base](AUDIT_AND_BASELINE.md)
 
+La captura reproducible del commit `6939d49` incluye 125 formularios iniciales, 199 guías y 571 selecciones individuales. Registra los campos visibles y, para los formularios iniciales, sus valores, los campos avanzados identificados y el tiempo de primera apertura. Para reproducirla, ejecutá `python -B -X utf8 tools/audit_workbench_ux.py --output work/workbench.json --operations work/operations.json`. Se usó Qt fuera de pantalla en Windows a 1280 × 850, con CPython 3.14.10 y un hilo de BLAS.
+
+En esa pasada, el inicio llevó 4,18 s, la mediana de primera apertura fue de 364 ms y el pico de memoria al recorrer el catálogo fue de 1,60 GiB. Los tiempos más altos correspondieron al análisis temporal de sistemas, al enlace digital y al generador de señales, con 1,03 s, 750 ms y 740 ms respectivamente. Son observaciones de una pasada y sirven para seleccionar los próximos perfiles. La comparación con la línea base requiere repeticiones controladas y mediciones de reapertura y cálculo propias de cada operación.
+
 ## Muestreo, diezmado y cuantización
 
 | Ruta y operación | Contraste independiente y salida verificada | Error y recuperación | Evidencia |
@@ -18,6 +22,6 @@ Cuantización almacenaba el error mediante el mismo método que vinculaba el res
 
 La fase del diezmado queda en Opciones avanzadas. El informe de diezmado usaba L para una reducción que el formulario identificaba como M. La fórmula y sus condiciones usan ahora M. En cuantización, las filas de SNR y la alineación de cero también son ajustes avanzados. El intervalo predeterminado abarca el registro completo, mientras que los errores de rango y de filas se detectan antes del cálculo de niveles. La Biblioteca describe los dos métodos, el efecto de alinear cero y la interpretación del error firmado.
 
-Las pruebas se ejecutan con `python -m unittest test_workbench_error_recovery test_math_sampling_fourier test_workbench_filter_studies`, con `PYTHONPATH=tests`, `QT_QPA_PLATFORM=offscreen` y un hilo de BLAS, en el entorno fijado de Windows. El grupo dio 36 aprobadas. Los casos de escritorio usan el botón principal, la entrega de resultados, el proyecto y los estados de los campos. Se mantiene pendiente la ejecución acumulativa sobre Windows y Linux y la revisión de rendimiento y reuso para cada modo.
+Las pruebas se ejecutan con `python -m unittest test_workbench_help_catalog test_math_gate_02c test_workbench_error_recovery test_math_sampling_fourier test_workbench_filter_studies`, con `PYTHONPATH=tests`, `QT_QPA_PLATFORM=offscreen` y un hilo de BLAS, en el entorno fijado de Windows. El grupo dio 61 aprobadas en `6939d49`. Los casos de escritorio usan el botón principal, la entrega de resultados, el proyecto y los estados de los campos. Una prueba posterior verifica que el informe conserva la precisión de extremos cercanos del cuantizador. Se mantiene pendiente la ejecución acumulativa sobre Windows y Linux y la revisión de rendimiento y reuso para cada modo.
 
 [Recorridos de escritorio](../../../tests/test_workbench_error_recovery.py) · [Oráculos matemáticos](../../../tests/test_math_sampling_fourier.py)

@@ -17,6 +17,8 @@ La arquitectura vigente usa motores compartidos e independientes de Qt, adaptado
 
 [Inventario inicial de formularios](evidence/workbench-inventory.json) · [Inventario del CAS](evidence/cas-inventory.json) · [Auditor de Workbench](../../../tools/audit_workbench_ux.py)
 
+El inventario de configuraciones de la implementación actual y las primeras verificaciones por operación se registran en la [matriz de seguimiento](OPERATION_VERIFICATION.md). Allí se distingue el montaje de formularios del cálculo, la recuperación y la entrega a proyecto y CAS.
+
 ## Línea base de rendimiento en Windows
 
 La inspección de las 125 rutas se hizo con Qt fuera de pantalla a 1280 × 850. La pasada instrumentada obtuvo 368 ms de mediana de primera apertura por ruta con módulos compartidos ya cargados según el orden del recorrido. El pico de memoria de 1,60 GiB corresponde a recorrer el catálogo completo dentro del mismo proceso. Incluye páginas abiertas durante la auditoría. No es una medida del uso de memoria al abrir una sola herramienta.

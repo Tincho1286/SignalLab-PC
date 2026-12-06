@@ -466,8 +466,8 @@ def quantization_summary(result):
         snr=number(result.snr_db)+' dB'
     return Summary('Cuantización y ruido',[
         Section('Resultado',rows=[('SNR',snr),('Muestras saturadas',str(result.clipped_samples)),
-                                  ('Niveles',str(result.levels)),('Paso Δ',number(result.step)),
-                                  ('Rango efectivo',f'{number(result.effective_min)} a {number(result.effective_max)}'),
+                                  ('Niveles',str(result.levels)),('Paso Δ',format(result.step,'.17g')),
+                                  ('Rango efectivo',f'{result.effective_min:.17g} a {result.effective_max:.17g}'),
                                   ('Filas incluidas en SNR',f'{first} a {last} · {result.selected_samples} muestras')]),
         Section('Interpretación',paragraphs=[
             'El gráfico, la tabla y las acciones de resultado incluyen la señal cuantizada y el error firmado, definido como valor cuantizado menos valor de entrada.',
