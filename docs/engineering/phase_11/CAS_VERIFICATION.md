@@ -54,4 +54,6 @@ El catálogo del CAS contiene 179 nombres registrados, incluidos alias y operado
 
 Reproducir el índice con `python -B -X utf8 tools/audit_cas_commands.py --output work/cas-inventory.json`. Las pruebas del lote incluyen cálculo exacto, especialización inválida de un parámetro, reconstrucción de fasores y procedencia de dos vectores de coeficientes al construir una transferencia. En la edición de la hoja probada también se comprueba que el buscador elija el comando exacto y reconozca un alias hiperbólico.
 
+En Windows aprobaron 60 pruebas del primer grupo de hoja, supuestos, integración y controles de escritorio. Después de consolidar también `div` y `rem`, la clasificación de series, el buscador y el arranque, aprobaron 22 pruebas de cálculo, presentación, transferencia numérica, proyecto y pantalla de inicio. El guardia estático pasó en 633 archivos Python. El índice actualizado corresponde a `6462250`.
+
 La calificación acumulativa se realiza con la matriz de Windows y Linux sobre un mismo candidato.
