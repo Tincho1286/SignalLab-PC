@@ -210,6 +210,7 @@ FIELDS = {
         )) for window in _WINDOW.labels
     }),
     'signal_taper': dict(repeat=False),
+    'spectral_filter': dict(window_length=1024),
     'signal_convolution': dict(mode=_SEQUENCE_MODES),
     'signal_correlation': Variant('mode', _SEQUENCE_MODES, {
         'linear': dict(normalization=choice('sum', sum='Suma', energy='Coeficiente energético')),

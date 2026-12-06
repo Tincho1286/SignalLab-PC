@@ -162,6 +162,9 @@ def _execute(request):
     if operation=='fourier_series':
         from .series_algebra import execute as series
         return series(request)
+    if operation=='discrete_fourier_series':
+        from .series_algebra import discrete_coefficients
+        return discrete_coefficients(request)
     if operation=="cas_worksheet":
         from .cas_engine import calculate
         return calculate(request)
@@ -196,6 +199,15 @@ def _execute(request):
         if lower.is_finite and upper.is_finite:ensure_working_set(int(upper-lower+1),bytes_per_sample=1024,live_arrays=8)
         definition=prepare(expression,N,'discrete',(lower,upper),request.get('input_conditions',()));value=definition.expression
         if value.has(W,T,S,Z):raise ValueError('La secuencia usa n y no puede contener variables temporales continuas o de frecuencia.')
+        from .series_algebra import tone_dtft
+        tones=tone_dtft(value,N,W,lower,upper)
+        if tones is not None:
+            bilateral=lower==-sp.oo and upper==sp.oo
+            from .periodic_generalized import SCOPE
+            return attach({'operation':'dtft_expression','result':str(tones),'condition':'True','output_variable':'w',
+                'evaluated':True,'method':'periodic_spectrum' if bilateral else 'periodic_abel_limit',
+                'frequency_units':'rad/muestra','convention':'X(w) = sum x[n] exp(-i*w*n)',
+                'scope':'Espectro de líneas: se suman los tonos equivalentes módulo 2π.' if bilateral else SCOPE},definition,exact=tones)
         if lower==-sp.oo and upper==sp.oo:
             from .periodic_signals import cycle_dtft, discrete_cycle
             cycle=discrete_cycle(value,N)

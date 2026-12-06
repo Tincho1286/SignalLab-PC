@@ -636,11 +636,36 @@ class PlotProbe:
             self.update(defer_table=defer_table)
         elif self.b is None and previous!=(self.active_axis,self.live,self.live_key,self.unavailable_key):self.update(defer_table=defer_table)
 
+    def _refresh_live_traces(self,signature,traces):
+        """Replace live measurements without rebuilding markers or ending a drag."""
+        if len(traces)!=len(self.traces) or any((old.key,old.axis,type(old),old.spatial)!=(new.key,new.axis,type(new),new.spatial)
+                                              for old,new in zip(self.traces,traces)):
+            return False
+        self.signature=signature;self.traces=traces
+        self.trace_by_key={trace.key:trace for trace in traces}
+        axes=dict.fromkeys(trace.axis for trace in traces)
+        self._axis_traces={axis:tuple(trace for trace in traces if trace.axis is axis) for axis in axes}
+        self._linked_traces={axis:tuple(trace for trace in traces if trace.axis is not axis and compatible(axis,trace.axis)) for axis in axes}
+        for points in (self.a,self.b,self.live):
+            if not points:continue
+            for key,point in points.items():
+                trace=self.trace_by_key.get(key)
+                if trace is None:continue
+                if getattr(trace,'cell_values',False):
+                    reading=trace.point(point[0],point[1])
+                    points[key]=(*point[:2],reading[2] if reading is not None else float('nan'))
+                elif not trace.spatial:
+                    reading=trace.point(point[0])
+                    points[key]=(point[0],*reading[1:]) if reading is not None else (point[0],float('nan'))
+        return True
+
     def drawn(self,event):
         if self.exporting:return
         # A queued MouseEvent was mapped with the view before this draw.
         self.discard_motion()
         signature=figure_revision(self.canvas.figure)
+        if signature!=self.signature and getattr(self.canvas,'_signallab_live',False) and self.signature is not None:
+            self._refresh_live_traces(signature,collect(self.canvas.figure))
         if signature!=self.signature:
             traces=collect(self.canvas.figure)
             self.release(None)

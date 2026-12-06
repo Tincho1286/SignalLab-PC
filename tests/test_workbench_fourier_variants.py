@@ -14,6 +14,33 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class FourierVariantContracts(DesktopSessionFixture):
+    def test_discrete_series_defaults_to_an_exact_coefficient_with_cas_reuse(self):
+        from signallab_pc.series_algebra import K
+        window=self.window();route=ROUTES['fourier',5];window.open_tool(route)
+        page=window.pages[route];panel=page.panel
+        self.assertEqual(panel.series_method.currentIndex(),0)
+        page.context.source.mode.setCurrentIndex(1)
+        page.context.source.samples.setText('1, 0, -1, 0')
+        page.context.source.origin.setText('0')
+        window.calculate_active();self.wait_for_calculation(window)
+        self.assertIn('Coeficientes algebraicos',panel.report.toPlainText())
+        key=dict(page.context.output.formula_keys)['Coeficientes a[k]']
+        expression=restore(window.project.get(key)['result']['cas_encoded'])
+        self.assertEqual(sp.simplify(expression.subs(K,1)),sp.Rational(1,2))
+        self.assertEqual(sp.simplify(expression.subs(K,0)),0)
+        np.testing.assert_allclose(panel.result.values,[0,.5,0,.5])
+
+    def test_symbolic_discrete_series_is_not_blocked_by_a_missing_numerical_amplitude(self):
+        from signallab_pc.series_algebra import K
+        window=self.window();route=ROUTES['fourier',5];window.open_tool(route)
+        page=window.pages[route];entry=page.context.source
+        entry.expression.setText('a*cos(pi*n/2)');entry.series_length.field.setText('4')
+        window.calculate_active();self.wait_for_calculation(window)
+        self.assertIsNone(page.panel.result)
+        key=dict(page.context.output.formula_keys)['Coeficientes a[k]']
+        expression=restore(window.project.get(key)['result']['cas_encoded'])
+        self.assertEqual(str(expression.subs(K,1)),'a/2')
+
     def test_algebraic_series_reuses_exact_coefficients_and_reconstruction(self):
         from signallab_pc.series_algebra import K
         window=self.window()

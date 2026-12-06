@@ -605,6 +605,20 @@
       ]
     },
     {
+      "block": "spectral_filter",
+      "title": "Filtrar en frecuencia por ventanas",
+      "diagram": ["Muestras y respuesta H", "FFT · producto por H · IFFT", "Muestras filtradas"],
+      "blocks": [
+        ["Qué calcula", "Aplica una respuesta compleja digital a la señal. Se puede usar con registros o con muestras en vivo de un SDR."],
+        ["Relación matemática", "Por ventana de N muestras, Y[k] = X[k] H(2πk/N) e y = IFFT(Y). El producto conserva la fase de H."],
+        ["Parámetros de entrada", "Conectá la señal al primer puerto y un resultado H en rad/muestra al segundo. Longitud indica N, la cantidad de muestras de cada FFT."],
+        ["Cómo usarlo", "Diseñá una respuesta ideal en Filtros, guardá H y asignala al segundo puerto. Conectá la salida a una DFT, una vista temporal o a otro procesamiento compatible."],
+        ["Cómo interpretar la salida", "Se entregan ventanas independientes, con convolución circular de N muestras. En vivo se aguarda una ventana completa; en un registro se rellena la última con ceros y se conserva el largo original. Esto no equivale a filtrado causal continuo con superposición."],
+        ["Ejemplo reproducible", "Para N=1024, una H que vale uno cuando |ω| ≤ π/4 y cero fuera suprime los bins fuera de esa banda."],
+        ["Condiciones de validez", "H debe cubrir 2π rad/muestra y ser ordinaria, no una distribución. Si tiene una fórmula se evalúa en los bins; de otro modo se interpola periódicamente. Para un FIR causal con estado entre bloques, usá Filtrar un registro por bloques."]
+      ]
+    },
+    {
       "block": "signal_convolution",
       "title": "Convolucionar secuencias discretas",
       "blocks": [

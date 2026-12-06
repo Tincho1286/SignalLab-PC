@@ -176,11 +176,11 @@
         ["Periodicidad", "ω se expresa en rad/muestra. El factor exponencial toma el mismo valor al sumar 2π a ω, para cada n entero."]
       ],
       "fields": {"expression":"Expresión de x[n]. Usá n para el índice e i para la unidad imaginaria.",
-                 "lower":"Primer índice incluido. Usá -oo si la suma se extiende hacia la izquierda.",
+                 "lower":"Primer índice incluido. El valor inicial -oo calcula la señal bilateral; usá 0 u otro entero si la señal empieza allí.",
                  "upper":"Último índice incluido. Usá oo si la suma se extiende hacia la derecha."},
       "field_labels": {"expression":"x[n]","lower":"Índice inicial (entero o -oo)","upper":"Índice final (entero u oo)"},
       "procedure": "Ingresá la expresión e indicá el soporte que debe entrar en la suma. Después de calcular, revisá las condiciones y abrí el gráfico de la expresión si es evaluable en el intervalo elegido.",
-      "reading": "El informe conserva la expresión de X y sus condiciones. Una suma simbólica que queda indicada representa la definición para los índices y condiciones informados.",
+      "reading": "El informe conserva la expresión de X y sus condiciones. En una suma de tonos bilaterales, cada frecuencia equivalente módulo 2π se combina en una sola línea con peso complejo. Para tonos truncados en un semieje, la DTFT generalizada agrega un valor principal.",
       "limits": "Una secuencia absolutamente sumable tiene una DTFT ordinaria continua. Algunas señales periódicas se representan mediante impulsos espectrales. Revisá las condiciones antes de tratar el resultado como una curva ordinaria.",
       "example": "Ingresá (1/2)^n de n=0 a oo. La suma geométrica da X(ω)=1/(1−(1/2)·exp(−jω)), y X(0)=2.",
       "references": "dtft"
@@ -330,10 +330,10 @@
         ["Relación matemática", "c[k] = Sum(x[n]*exp(-i*2*pi*k*n/N),(n,n0,n0+N-1))/N"],
         ["Comparación con DFT", "Para la misma referencia de fase sobre un período, c[k] es X[k]/N. En la serie, k y k+N describen el mismo armónico."]
       ],
-      "fields": {"source":"Cargá las N muestras de un período. Con fórmula, revisá si se detectó N o ingresá su período entero."},
-      "field_labels": {"source":"Un período de la señal"},
+      "fields": {"source":"Cargá las N muestras de un período. Con fórmula, revisá si se detectó N o ingresá su período entero.","series_method":"Algebraico obtiene a[k] en función del índice armónico. Numérico (FFT) entrega solo los coeficientes evaluados; es apropiado para registros grandes."},
+      "field_labels": {"source":"Un período de la señal","series_method":"Cálculo de coeficientes"},
       "procedure": "Elegí Obtener coeficientes. Proporcioná un período completo y su primer índice n₀. Si la secuencia fue importada, comprobá que la lista describa un solo período.",
-      "reading": "Se guardan c[0]…c[N−1]. El primer índice de la señal modifica la fase de los coeficientes y se conserva para la síntesis.",
+      "reading": "En modo algebraico se obtiene a[k] para cualquier k entero, con periodicidad a[k+N]=a[k], y se puede enviar la fórmula al CAS. Las N muestras independientes también se guardan cuando pueden evaluarse. El primer índice fija la referencia de fase.",
       "limits": "Cargar una porción de un período cambia el modelo periódico. Para analizar un registro aislado con ceros fuera de sus datos, usá DFT o DTFT.",
       "example": "Cargá [1, −1] desde n=0. c[0]=0 y c[1]=1.",
       "references": "dfs"

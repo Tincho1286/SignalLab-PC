@@ -127,6 +127,7 @@ class SdrView(QWidget):
             artist.axes.draw_artist(artist)
 
     def _paint_frame(self):
+        self.canvas._signallab_live = True
         if not self.canvas.isVisible() or self._background is None or self._render_key != self._scene_key():
             self.canvas.draw_idle()
             return
@@ -254,6 +255,12 @@ class SdrView(QWidget):
                 self._artists = (points,)
             else:
                 self._artists[0].set_offsets(offsets)
+            if axis.get_autoscalex_on() and axis.get_autoscaley_on():
+                bound=max(float(np.max(np.abs(offsets),initial=0.)),1e-12)*1.15
+                if not np.any(offsets):bound=1.
+                current=max(abs(v) for v in (*axis.get_xlim(),*axis.get_ylim()))
+                if rebuild or bound>current or bound<current*.4:
+                    axis.set_xlim(-bound,bound,auto=None);axis.set_ylim(-bound,bound,auto=None)
         self._paint_frame()
 
     def _lines(self, rebuild, x, ys, names, xlabel, ylabel):

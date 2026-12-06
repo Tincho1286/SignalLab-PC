@@ -111,6 +111,46 @@ class Interaction(unittest.TestCase):
         if self.probe.inspector is not None:self.probe.inspector.close()
         self.widget.close();self.widget.deleteLater();self.app.processEvents()
 
+    def test_live_frame_changes_keep_pinned_frequency_and_refresh_ordinate(self):
+        self.axis.clear()
+        self.canvas._signallab_live=True
+        line,=self.axis.plot([-2.,-1.,0.,1.,2.],[1.,2.,3.,4.,5.],label='FFT')
+        self.canvas.draw();key=id(line)
+        self.probe.live={key:(-1.,2.)};self.probe.live_key=key;self.probe.pin('a')
+        self.probe.live={key:(1.,4.)};self.probe.live_key=key;self.probe.pin('b')
+        marker=self.probe.markers[key][0]
+        line.set_ydata([10.,20.,30.,40.,50.]);self.canvas.draw()
+        self.assertEqual(self.probe.a[key],(-1.,20.));self.assertEqual(self.probe.b[key],(1.,40.))
+        self.assertIs(self.probe.markers[key][0],marker)
+        self.assertTrue(self.probe.markers[key][0].get_visible());self.assertTrue(self.probe.markers[key][1].get_visible())
+
+    def test_live_waterfall_cursor_updates_the_cell_reading(self):
+        self.axis.clear();self.canvas._signallab_live=True
+        image=self.axis.imshow([[1.,2.],[3.,4.]],origin='lower')
+        self.canvas.draw();key=id(image)
+        self.probe.live={key:(0.,1.,3.)};self.probe.live_key=key;self.probe.pin('a')
+        image.set_data([[5.,6.],[7.,8.]]);self.canvas.draw()
+        self.assertEqual(self.probe.a[key],(0.,1.,7.))
+
+    def test_iq_live_limits_are_symmetric_and_grow_with_the_signal(self):
+        from signallab_pc.sdr_view import SdrView
+        from signallab_pc.sdr_acquisition import DisplayFrame
+        from signallab_pc.experimental_signal import ExperimentalContext,ExperimentalClock
+        view=SdrView();view.mode.setCurrentIndex(view.mode.findData('iq'))
+        context=ExperimentalContext(ExperimentalClock(1000.))
+        empty=np.empty(0)
+        def frame(values):return DisplayFrame(0,np.asarray(values),context,empty,empty,empty,empty,(),{})
+        try:
+            view.update_frame(frame([1j*.01,1+.01j,-1+.01j]));view.canvas.draw()
+            self.assertEqual(view.axes.get_xlim(),view.axes.get_ylim())
+            view.update_frame(frame([10+1j,-10-1j]));view.canvas.draw()
+            self.assertGreater(view.axes.get_xlim()[1],10)
+            self.assertEqual(view.axes.get_xlim(),view.axes.get_ylim())
+            view.axes.set_xlim(-2,2);view.axes.set_ylim(-2,2)
+            view.update_frame(frame([100+1j,-100-1j]))
+            self.assertEqual(view.axes.get_xlim(),(-2.,2.))
+        finally:view.close();view.deleteLater()
+
     def test_hover_and_leave_do_not_resize_the_plot_when_readings_are_open(self):
         self.probe.table_toggle.setChecked(True)
         self.app.processEvents()

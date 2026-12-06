@@ -350,6 +350,10 @@ def compile_live_workflow(project, definition, bindings, source, output):
             processor = LiveGain(complex(*step.options['factor']), complex(*step.options['offset']))
         elif step.operation == 'signal_taper':
             processor = LiveTaper(resource_for(step.sources[1]), step.options['repeat'])
+        elif step.operation=='spectral_filter':
+            from .spectral_filter_workflow import StreamingSpectralFilter
+            processor=StreamingSpectralFilter.prepare(resource_for(step.sources[1]),step.options['window_length'])
+            margin[label]+=step.options['window_length']-1
         elif step.operation in ('exp_normalize', 'exp_wavelet', 'exp_stft'):
             if step.operation == 'exp_wavelet' and len(step.sources) != 1:
                 raise ValueError('En vivo, la reconstrucción wavelet opera por ventanas sin registro de referencia.')

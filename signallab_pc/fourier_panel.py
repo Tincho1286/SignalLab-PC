@@ -158,7 +158,7 @@ class FourierPanel(QWidget):
             ("Serie continua", "Calculá coeficientes de una expresión periódica o sintetizá los coeficientes activos.",
              [self.expression,self.t0,self.t1,self.nt,self.period,self.synthesis_period,self.harmonics,self.series_method],["Serie continua de la expresión","Reconstruir serie continua cargada"]),
             ("Serie discreta", "Interpretá el registro de entrada como un periodo de la secuencia.",
-             [],["Serie discreta: registro = un periodo","Reconstruir serie discreta cargada"]),
+             [self.series_method],["Serie discreta: registro = un periodo","Reconstruir serie discreta cargada"]),
             ("Densidad de energía", "Obtené |X|² del último espectro calculado en este panel.",
              [],["Densidad de energía del último espectro"]),
             ("PSD y Welch", "Elegí un estimador de potencia, su ventana y la frecuencia de muestreo.",
@@ -316,8 +316,59 @@ class FourierPanel(QWidget):
         self._job(lambda: fourier.synthesize_continuous(*args),register)
 
     def discrete_series(self):
-        source,register = self._source()
-        self._job(lambda: fourier.discrete_series(source),register)
+        if self.series_method.currentIndex()!=0:
+            source,register=self._source()
+            self._job(lambda:fourier.discrete_series(source),register)
+            return
+        entry=self.owner.source
+        numeric_notice=None
+        try:source,register=self._source()
+        except ValueError as error:
+            # An algebraically valid sequence may not have numerical values
+            # yet (for example A*cos(pi*n/2)). Its coefficient is still useful.
+            if entry.mode.currentIndex()!=0:raise
+            definition=entry.expression.text()
+            if not definition.strip():raise
+            period=entry.series_length.text();start=integer_field(entry.origin)
+            if hasattr(entry,'repeat_period') and entry.repeat_period.isChecked() and entry.repeat_length.suggestion is None:
+                definition=f'Repeat(({definition}), n, ({entry.repeat_length.text()}), ({entry.period_origin.text()}))'
+            request=dict(operation='discrete_fourier_series',start=str(start),period=period,expression=definition)
+            source=register=None;numeric_notice=str(error)
+        else:
+            request=dict(operation='discrete_fourier_series',start=str(source.origin),period=str(len(source.values)))
+            definition=source.full_definition or (source.expression if entry.mode.currentIndex()==0 else '')
+        if definition:
+            request['expression']=definition
+        elif entry.mode.currentIndex()==1:
+            from .engine import sequence_parts
+            request['samples']=sequence_parts(entry.samples.text())
+        else:
+            request['samples']=[f'({value.real!r})+i*({value.imag!r})' for value in map(complex,source.values)]
+        from .symbolic_process import run_request
+        def calculate():
+            result=run_request(request)
+            return result,fourier.discrete_series(source) if source is not None else None
+        def accept(pair):
+            from .result_summary import Formula,Section,Summary
+            result,signal=pair
+            expression='a[k] = '+result['result']
+            summary=Summary('Serie discreta de Fourier',[Section('Coeficientes algebraicos',formulas=[Formula(expression,expression)]),
+                Section('Período y fase',[result['scope']],rows=[('Período N',result['period_exact']),('Inicio del período',result['period_start'])])])
+            if signal is not None:self._accept(signal,summary=summary)
+            else:
+                self.result=None;self.owner.result=None;self.comparison=None
+                self.spectral_interval=None;self.cross_report=None;self.psd_reference=None
+                self.figure.clear()
+                from .plot_view import hide_plot
+                hide_plot(self.canvas);self.canvas.draw_idle()
+                summary.sections.append(Section('Gráfico de coeficientes',['Asigná los parámetros para evaluar los coeficientes numéricamente.',numeric_notice]))
+                self.report.set_readable(summary)
+            if host:=self._project_host:
+                key=host.publish({'request':request,'result':result},title='Serie discreta · coeficientes a[k]',
+                                 operation='Serie discreta algebraica',parents=self.owner.output.result_ids[:1] if signal is not None else self.owner.parents)
+                if signal is None:self.owner.output.bind_action_result(result,[key],exportable=False)
+                self.owner.output.formula_keys=[('Coeficientes a[k]',key)]
+        self._job(calculate,register,title='Calculando coeficientes algebraicos…',accept=accept)
 
     def discrete_synthesis(self):
         source,register=self._source()

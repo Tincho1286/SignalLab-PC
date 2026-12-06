@@ -12,6 +12,91 @@ from .symbolic import T
 K=sp.Symbol('k',integer=True)
 
 
+def _tone_weight(value):
+    # Prefer rectangular exact weights to fractional powers of -1 (whose
+    # branch is not apparent to the reader of a textbook expression).
+    if not value.free_symbols:
+        real,imag=sp.expand_complex(value).as_real_imag()
+        return sp.simplify(real)+sp.I*sp.simplify(imag)
+    return sp.factor_terms(value)
+
+
+def discrete_coefficients(request):
+    """Exact DFS, referred to global index zero, for the declared period."""
+    from .symbolic import N,S,W,T,Z,parse
+    from .expression_definition import prepare
+    from .harmonic_measures import _exponential_terms
+    from .scalar_expression import exact_constant
+    from .cas_engine import encode
+    from .signal_notation import source
+
+    start=parse(str(request['start']));length=parse(str(request['period']))
+    if not isinstance(start,sp.Integer) or not isinstance(length,sp.Integer) or length<=0:
+        raise ValueError('El inicio y el período deben ser índices enteros y el período debe ser positivo.')
+    ensure_working_set(int(length),bytes_per_sample=1024,live_arrays=8)
+    values=request.get('samples')
+    coefficient=None
+    if values is None:
+        definition=prepare(request['expression'],N,'discrete',(start,start+length-1))
+        value=definition.expression
+        if value.has(T,S,W,Z) or any(symbol.name=='k' for symbol in value.free_symbols):
+            raise ValueError('La señal de entrada se define en n; k es el índice armónico del resultado.')
+        tones=_exponential_terms(value,N)
+        if tones is not None:
+            residues={}
+            for slope,weight in tones:
+                order=sp.simplify(slope*length/(2*sp.pi*sp.I))
+                if not isinstance(order,sp.Integer):break
+                residue=order%length
+                residues[residue]=residues.get(residue,0)+weight
+            else:
+                coefficient=sp.Add(*(_tone_weight(weight)*sp.KroneckerDelta(sp.Mod(K,length),order)
+                                     for order,weight in residues.items()))
+        if coefficient is None:
+            values=(value.subs(N,start+i) for i in range(int(length)))
+    else:
+        if len(values)!=length:raise ValueError('Las muestras deben cubrir exactamente un período.')
+        values=[exact_constant(item) for item in values]
+    if coefficient is None:
+        terms=[]
+        for offset,sample in enumerate(values):
+            checkpoint()
+            sample=sp.simplify(sample)
+            if sample.has(sp.nan,sp.zoo,sp.oo,-sp.oo):raise ValueError(f'La muestra n={start+offset} no es finita.')
+            if sample!=0:terms.append(sample*sp.exp(-2*sp.pi*sp.I*K*((start+offset)%length)/length))
+        coefficient=sp.Add(*terms)/length
+    return dict(operation='discrete_fourier_series',result=source(coefficient),output_variable='k',evaluated=True,
+                cas_encoded=encode(coefficient),period_exact=str(length),period_start=str(start),
+                scope='a[k] = (1/N) Σ x[n] exp(−i·2π·k·n/N) sobre un período. k es entero; a[k+N] = a[k].')
+
+
+def tone_dtft(value,index,frequency,lower,upper):
+    """Combine aliased exponential tones before constructing distributions."""
+    from .harmonic_measures import _exponential_terms
+    from .periodic_signals import ImpulseTrain
+    from .periodic_generalized import _half_comb
+    if lower.is_finite and upper.is_finite:return None
+    tones=_exponential_terms(value,index)
+    if tones is None:return None
+    grouped={}
+    for slope,weight in tones:
+        angle=sp.simplify(slope/sp.I)
+        if angle.is_real is not True or angle.free_symbols:return None
+        angle=sp.simplify(sp.Mod(angle+sp.pi,2*sp.pi)-sp.pi)
+        grouped[angle]=grouped.get(angle,0)+weight
+    result=[]
+    for angle,weight in grouped.items():
+        weight=_tone_weight(weight)
+        difference=frequency-angle
+        if lower==-sp.oo and upper==sp.oo:
+            result.append(2*sp.pi*weight*ImpulseTrain(difference,2*sp.pi))
+        else:
+            direction=1 if lower.is_finite else -1
+            start=lower if direction==1 else upper
+            result.append(weight*sp.exp(-sp.I*difference*start)*_half_comb(1,1,direction,difference))
+    return sp.Add(*result)
+
+
 @dataclass(frozen=True)
 class ContinuousSeries:
     coefficient:sp.Expr

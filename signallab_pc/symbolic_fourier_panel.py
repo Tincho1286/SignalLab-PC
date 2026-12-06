@@ -12,11 +12,11 @@ class SymbolicFourierPanel(QWidget):
         super().__init__();self.window=window;self.inverse=inverse;self.discrete=discrete;self.input_id=None;self.last=None
         from .toolbox import ResultView
         root=QHBoxLayout(self);controls=QWidget();form=QFormLayout(controls);form.setProperty("stackFields",True);form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapAllRows)
-        self.expression=ExpressionEditor('1/(1-0.5*exp(-i*w))' if discrete and inverse else '(1/2)^n' if discrete else 'sqrt(pi)*exp(-w^2/4)' if inverse else 'exp(-t^2)')
+        self.expression=ExpressionEditor('1/(1-0.5*exp(-i*w))' if discrete and inverse else '(1/2)^n*Step(n)' if discrete else 'sqrt(pi)*exp(-w^2/4)' if inverse else 'exp(-t^2)')
         self.expression.setProperty('variableHint', 'w' if inverse else 'n' if discrete else 't')
         form.addRow('X(w), con w en rad/muestra' if discrete and inverse else 'x[n]' if discrete else 'X(w), con w en rad/s' if inverse else 'x(t), con t en segundos',self.expression)
         self.expression.symbolic=True
-        self.lower=QLineEdit('0');self.upper=QLineEdit('oo')
+        self.lower=QLineEdit('-oo');self.upper=QLineEdit('oo')
         if discrete and not inverse:
             form.addRow('Índice inicial (entero o -oo)',self.lower);form.addRow('Índice final (entero u oo)',self.upper)
         note=QLabel('DTFT inversa: x[n] = ∫ de −π a π X(w) exp(iwn) dw / (2π), con n entero.' if discrete and inverse else 'DTFT: X(w) = Σ x[n] exp(−iwn). w en rad/muestra; espectro periódico cada 2π.' if discrete else 'Inversa: x(t) = ∫ X(w) exp(iwt) dw / (2π).' if inverse else 'Directa: X(w) = ∫ x(t) exp(−iwt) dt.');note.setWordWrap(True);form.addRow(note)

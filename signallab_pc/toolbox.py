@@ -1018,6 +1018,9 @@ class ToolPage(QWidget):
                 else:
                     source.series_analysis=not synthesis
                     source.refresh_series_fields()
+                    self.panel.series_method.setItemText(1,'Numérico (FFT)')
+                    form.setRowVisible(self.panel.series_method,not synthesis)
+                    self.panel.series_method.setProperty('calculationInput',not synthesis)
                 source.setTitle('Coeficientes c[k]' if synthesis else 'Un período de la señal');source.set_role('series_coefficients' if synthesis else 'time')
                 for button in series_buttons:
                     direct='Serie continua de la expresión' if index==4 else 'Serie discreta: registro = un periodo'
