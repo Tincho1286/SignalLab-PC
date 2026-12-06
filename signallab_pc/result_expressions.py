@@ -29,10 +29,11 @@ def expression_result(value):
     if not isinstance(value,dict):return None
     cas=value.get('cas_answer')
     if isinstance(cas,dict):
-        source=cas.get('expression');symbols=cas.get('symbols',[])
+        from .cas_result_status import reusable_expression
+        source=reusable_expression(cas);symbols=cas.get('symbols',[])
         symbols=sorted(set(symbols) | set(cas.get('domain_symbols',())))
         if not source:return None
-        known=[v for v in symbols if v in ('n','t','s','z','w')]
+        known=[v for v in symbols if v in ('n','k','t','tau','s','z','w')]
         variable=cas.get('coordinate_variable') if not known and cas.get('coordinate_variable') else known[0] if len(known)==1 else 'mixed' if len(known)>1 else symbols[0] if len(symbols)==1 else None
         return ExpressionResult(source,variable,tuple(dict.fromkeys([*['Supuesto '+str(k)+': '+str(v) for k,v in cas.get('assumptions',[])],*map(str,cas.get('notices',[]))])),cas.get('frequency_units',''),distribution=variable=='w' and distribution_source(source))
     result=value.get('result');request=value.get('request',{})
@@ -81,8 +82,8 @@ def signal_source(source):
 
 
 def numerical_cas_destinations(answer):
-    if not isinstance(answer,dict) or not answer.get('encoded_value') or answer.get('result_status') in (
-            'pending','unevaluated','undefined','extended'):
+    from .cas_result_status import UNAVAILABLE_FOR_REUSE
+    if not isinstance(answer,dict) or not answer.get('encoded_value') or answer.get('result_status') in UNAVAILABLE_FOR_REUSE:
         return ()
     record=answer.get('sample_record')
     sample_destinations=()

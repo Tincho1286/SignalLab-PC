@@ -34,6 +34,10 @@
     "compare",
     "conj",
     "conjugate",
+    "convolve",
+    "convolve_samples",
+    "correlate",
+    "correlate_samples",
     "cos",
     "cosh",
     "coth",
@@ -381,6 +385,32 @@
         "syntax": "idfs(expr)"
       }
     ],
+    "Convolución y correlación": [
+      {
+        "title": "Convolución continua causal",
+        "syntax": "convolve(expr,h,t)"
+      },
+      {
+        "title": "Convolución continua bilateral",
+        "syntax": "convolve(expr,h,t,bilateral)"
+      },
+      {
+        "title": "Correlación continua bilateral",
+        "syntax": "correlate(expr,y,t)"
+      },
+      {
+        "title": "Correlación continua periódica",
+        "syntax": "correlate(expr,y,t,T)"
+      },
+      {
+        "title": "Convolución discreta de registros",
+        "syntax": "convolve_samples(expr,h)"
+      },
+      {
+        "title": "Correlación discreta de registros",
+        "syntax": "correlate_samples(expr,y)"
+      }
+    ],
     "Laplace": [
       {
         "title": "Laplace unilateral",
@@ -476,5 +506,5 @@
       }
     ]
   },
-  "scope": "Inventario del motor y buscador actualizado en el lote de Laplace. Los alias se cuentan por nombre. La acreditación por comando requiere casos, condiciones y oráculos."
+  "scope": "Inventario del motor y buscador actualizado en el lote de convolución y correlación. Los alias se cuentan por nombre. La acreditación por comando requiere casos, condiciones y oráculos."
 }

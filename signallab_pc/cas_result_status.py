@@ -12,6 +12,13 @@ LABELS={
     'extended':'Resultado en el dominio extendido',
 }
 
+UNAVAILABLE_FOR_REUSE = frozenset(('pending','unevaluated','undefined','extended'))
+
+
+def reusable_expression(answer):
+    return answer.get('expression') if answer.get('result_status') not in UNAVAILABLE_FOR_REUSE else None
+
+
 def _values(value,sp):
     if isinstance(value,dict):
         for key,item in value.items():

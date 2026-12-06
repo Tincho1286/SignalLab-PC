@@ -294,10 +294,12 @@ class CasWorksheet(QWidget):
         if hasattr(self,'result_actions'):
             entry=self.selected_entry();ready=entry is not None and self.pending is None
             answer=entry['answer'] if ready else {}
+            from .cas_result_status import reusable_expression
             from .result_expressions import numerical_cas_destinations
             destinations=numerical_cas_destinations(answer)
-            self.enlarge_result.setEnabled(ready);self.copy_result_button.setEnabled(ready);self.result_tools.setEnabled(ready);self.reuse_result.setEnabled(bool(answer.get('expression') or destinations));self.export_sheet.setEnabled(bool(self.entries))
-            self.reuse_result.setText('Usar expresión en…' if answer.get('expression') else 'Usar resultado en…')
+            expression=reusable_expression(answer)
+            self.enlarge_result.setEnabled(ready);self.copy_result_button.setEnabled(ready);self.result_tools.setEnabled(ready);self.reuse_result.setEnabled(bool(expression or destinations));self.export_sheet.setEnabled(bool(self.entries))
+            self.reuse_result.setText('Usar expresión en…' if expression else 'Usar resultado en…')
         entry=self.selected_entry()
         status=RESULT_LABELS.get(entry['answer'].get('result_status'),'CAS') if entry else 'CAS'
         self.selection_note.setText(status+' · radianes · '+(str(len(self.state.get('assumptions',{})))+' símbolos con supuestos' if self.state.get('assumptions') else 'sin supuestos declarados')+(' · Seleccionado r'+str(self.selected) if entry is not None else ''))
@@ -308,6 +310,7 @@ class CasWorksheet(QWidget):
         return next((item for item in self.entries if item['cell']==self.selected and item['status']=='done'),None)
 
     def update_numeric_actions(self):
+        from .cas_result_status import reusable_expression
         from .result_expressions import numerical_cas_destinations
         for action in self.numeric_actions:
             self.numeric_menu.removeAction(action)
@@ -315,10 +318,11 @@ class CasWorksheet(QWidget):
         self.numeric_actions=[]
         entry=self.selected_entry()
         answer=entry['answer'] if entry else {}
+        expression=reusable_expression(answer)
         for action in self.expression_actions:
-            action.setVisible(bool(answer.get('expression')))
+            action.setVisible(bool(expression))
         choices=numerical_cas_destinations(answer)
-        self.numeric_separator.setVisible(bool(answer.get('expression') and choices))
+        self.numeric_separator.setVisible(bool(expression and choices))
         for title,destination in choices:
             self.numeric_actions.append(self.numeric_menu.addAction(title,lambda checked=False,target=destination:self.send_result(target)))
 
@@ -423,6 +427,9 @@ class CasWorksheet(QWidget):
         origin=self.window.capture_handoff() if hasattr(self.window,'capture_handoff') else None
         try:
             if not expression:raise ValueError('Seleccioná un resultado que sea una expresión escalar. Las listas, matrices y ecuaciones pueden copiarse desde Resultado.')
+            from .cas_result_status import UNAVAILABLE_FOR_REUSE
+            if answer.get('result_status') in UNAVAILABLE_FOR_REUSE:
+                raise ValueError('Este destino requiere una fórmula evaluada y finita. Revisá las condiciones del resultado en la hoja.')
             symbols=sorted(set(answer.get('symbols',[])) | set(answer.get('domain_symbols',[])))
             if len(symbols)>1:raise ValueError('Asigná valores a los parámetros antes de enviar una expresión de una sola variable.')
             if destination=='frequency':

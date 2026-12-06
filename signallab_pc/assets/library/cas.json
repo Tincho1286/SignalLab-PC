@@ -50,6 +50,10 @@
       "Escribí el comando en una celda o insertalo desde Comandos → Fourier y DTFT. Usá t para el tiempo continuo, n para el índice entero y w para la frecuencia angular. Fourier trabaja en rad/s y DTFT en rad/muestra. La hoja conserva esas unidades al guardar el espectro como rN. Para invertirlo, pasá esa referencia a la inversa correspondiente.\n\nLa transformada continua usa todo el eje temporal. Definí los recortes con un escalón o una expresión por tramos con valor cero fuera del soporte. En DTFT podés indicar explícitamente un primer y un último índice. La inversa de DTFT integra un período entre −π y π."
     ],
     [
+      "Convolución y correlación",
+      "Usá convolve(x,h,t) para convolucionar dos expresiones causales. Con bilateral como cuarto argumento, el soporte se toma de las fórmulas. Escribí correlate(x,y,t) para obtener la correlación bilateral en el retardo tau. Con un período común T como cuarto argumento se integra un ciclo. Ambas correlaciones aplican el conjugado a la segunda señal y conservan la integral sin normalizar.\n\nUsá convolve_samples o correlate_samples con dos registros discretos. Cada lista comienza en n=0. Las referencias a registros conservan sus índices iniciales y, cuando ambos tienen un reloj compatible, la escala temporal. El cálculo usa doble precisión."
+    ],
+    [
       "Transformada de Laplace",
       "Usá laplace(señal,t,s) para integrar desde 0−, incluyendo el peso completo de un impulso en t=0. Agregá bilateral como cuarto argumento para integrar en ambos semiejes. El resultado muestra la región de convergencia en el plano s.\n\nAl invertir inverse_laplace(r1,s,t) se recupera la interpretación guardada. Para una fórmula nueva, el valor predeterminado es unilateral. Elegí right para una ROC a la derecha de todos los polos, left para una a la izquierda o ingresá un número real σ para elegir la franja que lo contiene. Si σ coincide con la parte real de un polo, elegí otro valor."
     ],
@@ -397,6 +401,38 @@
       "syntax": "idfs(coeficientes)",
       "arguments": [["coeficientes", "Lista completa c[0]…c[N−1] o referencia a una serie discreta guardada. Una referencia conserva el eje y el reloj."]],
       "examples": [["idfs([0,1])", "Reconstruye [1,−1] desde el índice cero."]]
+    },
+    {
+      "title": "Convolución continua",
+      "syntax": "convolve(x, h, t[, soporte])",
+      "arguments": [
+        ["x, h", "Fórmulas escalares en tiempo continuo."],
+        ["t", "Variable de tiempo, medida en segundos."],
+        ["soporte", "causal toma ambas entradas como cero antes de t=0. bilateral utiliza los escalones o tramos de cada fórmula. El valor predeterminado es causal."]
+      ],
+      "examples": [["convolve(exp(-t),exp(-2*t),t)", "Devuelve exp(−t)−exp(−2t) para t≥0 y cero antes."]]
+    },
+    {
+      "title": "Correlación continua",
+      "syntax": "correlate(x, y, t[, T])",
+      "arguments": [
+        ["x, y", "Fórmulas en t. La segunda se conjuga y evalúa en t−τ."],
+        ["t", "Tiempo de entrada. El resultado queda en la variable de retardo tau, en segundos."],
+        ["T", "Período común en segundos. Con T se integra de 0 a T, sin dividir por T. Si se omite, se integra todo el eje temporal."]
+      ],
+      "examples": [["correlate(sin(t),i*sin(t),t,2*pi)", "Devuelve −iπ·cos(τ)."]]
+    },
+    {
+      "title": "Convolución y correlación de muestras",
+      "syntax": "convolve_samples(x, h) / correlate_samples(x, y)",
+      "arguments": [
+        ["x, h, y", "Listas, vectores o referencias rN a registros discretos temporales. Las listas empiezan en n=0."],
+        ["Resultado", "Tabla con el índice n de convolución o el retardo k de correlación y el valor complejo en doble precisión. Las secuencias valen cero fuera de sus registros."]
+      ],
+      "examples": [
+        ["convolve_samples([1,2],[1,1])", "Devuelve 1, 3 y 2 en los índices 0, 1 y 2."],
+        ["correlate_samples([i,2],[1,i])", "Devuelve 1, −i y 2 en los retardos −1, 0 y 1."]
+      ]
     },
     {
       "title": "Laplace directa",

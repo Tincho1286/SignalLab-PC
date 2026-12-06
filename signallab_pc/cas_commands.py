@@ -56,6 +56,14 @@ GROUPS = (
         ('Coeficientes de un período discreto', 'dfs(expr)'),
         ('Reconstrucción de un período discreto', 'idfs(expr)'),
     )),
+    ('Convolución y correlación', (
+        ('Convolución continua causal', 'convolve(expr,h,t)'),
+        ('Convolución continua bilateral', 'convolve(expr,h,t,bilateral)'),
+        ('Correlación continua bilateral', 'correlate(expr,y,t)'),
+        ('Correlación continua periódica', 'correlate(expr,y,t,T)'),
+        ('Convolución discreta de registros', 'convolve_samples(expr,h)'),
+        ('Correlación discreta de registros', 'correlate_samples(expr,y)'),
+    )),
     ('Laplace', (
         ('Laplace unilateral', 'laplace(expr,t,s)'),
         ('Laplace bilateral', 'laplace(expr,t,s,bilateral)'),
@@ -122,6 +130,7 @@ class CasCommandDialog(QDialog):
         words = normalize(value).split()
         self.commands.clear()
         first = None
+        preferred = None
         for group, records in GROUPS:
             entries = [(name, template) for name, template in records
                        if all(word in normalize(f'{group} {name} {template}') for word in words)]
@@ -137,9 +146,11 @@ class CasCommandDialog(QDialog):
                 branch.addChild(item)
                 if first is None:
                     first = item
+                if words and preferred is None and all(word in normalize(f'{name} {template}') for word in words):
+                    preferred = item
             branch.setExpanded(bool(words) or group == 'Álgebra')
         if first is not None:
-            self.commands.setCurrentItem(first)
+            self.commands.setCurrentItem(preferred or first)
         self.update_selection()
 
     def update_selection(self, *_):

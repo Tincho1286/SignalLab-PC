@@ -22,7 +22,7 @@ RECORD_FIELDS = (
 )
 
 
-def describe(signal, *, indices=False):
+def describe(signal, *, axis_unit=None):
     from .operations import is_centered_dft
     domain=signal.domain
     centered=is_centered_dft(signal)
@@ -38,7 +38,7 @@ def describe(signal, *, indices=False):
         return None
     metadata={field:deepcopy(signal.metadata[field]) for field in RECORD_FIELDS if field in signal.metadata}
     return dict(version=1,role=role,
-                axis_unit='bin k' if indices else signal.units,
+                axis_unit=axis_unit or signal.units,
                 header=dict(origin=signal.origin,step=signal.step,units=signal.units,name=signal.name,
                             domain=domain,metadata=metadata))
 
@@ -100,7 +100,7 @@ def _signal(value, record):
     return Signal(_samples(value[:,1]), **deepcopy(record['header']))
 
 
-def _input_signal(value, contexts, *, origin=None, role):
+def input_signal(value, contexts, *, origin=None, role):
     record=matching_record(value,contexts)
     if record:
         if origin is not None:
@@ -108,7 +108,7 @@ def _input_signal(value, contexts, *, origin=None, role):
         if record['role']!=role:
             message={'bins':'La IDFT requiere bins de una DFT.',
                      'series_discrete':'La síntesis discreta requiere coeficientes de una serie discreta de Fourier.',
-                     'time':'La transformada requiere una secuencia temporal.'}[role]
+                     'time':'Esta operación requiere una secuencia temporal.'}[role]
             raise ValueError(message)
         return _signal(value,record)
     if isinstance(value,sp.MatrixBase) and value.cols==2 and any(c.get('sample_record') for c in contexts):
@@ -125,7 +125,7 @@ def _input_signal(value, contexts, *, origin=None, role):
                   units='bin k' if role=='bins' else 'n',name='X[k]' if role=='bins' else 'x[n]')
 
 
-def _table(signal, *, centered):
+def sample_table(signal, *, centered=False):
     size=signal.values.size
     first=-(size//2) if centered else signal.origin
     rows=[]
@@ -135,6 +135,10 @@ def _table(signal, *, centered):
         number=sp.Float(float(sample.real),17)+sp.I*sp.Float(float(sample.imag),17)
         rows.append((sp.Integer(first+offset),number))
     return sp.Matrix(rows)
+
+
+def record_context(signal, table, *, axis_unit=None):
+    return {'sample_record':bind_record(table,describe(signal,axis_unit=axis_unit)),'numeric_origin':True}
 
 
 def calculate(calculator,name,args,domains,context_start):
@@ -153,8 +157,8 @@ def calculate(calculator,name,args,domains,context_start):
     if origin is not None and not -(1<<63) <= origin < (1<<63):
         raise ValueError('El índice inicial n0 debe estar en el rango de enteros de 64 bits.')
     role={'idft':'bins','idfs':'series_discrete'}.get(name,'time')
-    source=_input_signal(args[0],calculator.contexts[context_start:],
-                         origin=None if origin is None else int(origin),role=role)
+    source=input_signal(args[0],calculator.contexts[context_start:],
+                        origin=None if origin is None else int(origin),role=role)
     ensure_working_set(source.values.size if length is None else int(length),bytes_per_sample=2048)
     if name in ('dfs','idfs'):
         from . import fourier
@@ -174,9 +178,9 @@ def calculate(calculator,name,args,domains,context_start):
         if output.values.size != source.values.size:
             action='se agregaron ceros al final' if output.values.size>source.values.size else 'se usaron las primeras N muestras'
             calculator.operation_notices.append(f'Con N = {output.values.size} y un registro de {source.values.size} muestras, {action}.')
-    table=_table(output,centered=name=='dft')
+    table=sample_table(output,centered=name=='dft')
     calculator.contexts[context_start:]=[
-        {'sample_record':bind_record(table,describe(output,indices=name=='dft')),'numeric_origin':True}
+        record_context(output,table,axis_unit='bin k' if name=='dft' else None)
     ]
     return table
 

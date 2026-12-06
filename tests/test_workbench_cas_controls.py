@@ -117,6 +117,28 @@ class WorksheetControlContracts(DesktopSessionFixture):
         np.testing.assert_allclose(result.values,[2-1j,3,-1,0,0],atol=2e-14)
         self.assertEqual((result.origin,result.metadata['time_start_s']),(-4,-.25))
 
+    def test_correlation_command_reuses_the_lag_formula_as_a_continuous_signal(self):
+        from signallab_pc.continuous_expression import sample_continuous
+        from signallab_pc.result_expressions import expression_result
+
+        window, sheet = self.worksheet()
+        pulse = 'Step(t)-Step(t-1)'
+        sheet.input.setPlainText(pulse)
+        sheet.command_button.click()
+        sheet.command_dialog.search.setText('Correlación continua bilateral')
+        sheet.command_dialog.insert_button.click()
+        self.assertEqual(sheet.input.toPlainText(),f'correlate({pulse},y,t)')
+        self.evaluation(window,sheet,f'correlate({pulse},{pulse},t)')
+        key = sheet.selected_entry()['result_id']
+        self.assertEqual(expression_result(window.project.get(key)).variable,'tau')
+        sheet.send_result('continuous')
+        page = window.pages[ROUTES['basic','generate']]
+        self.assertEqual(window.current_operation,ROUTES['basic','generate'])
+        self.assertEqual(page.source_domain.currentIndex(),1)
+        self.assertEqual(page.first._expression_origin[1],key)
+        samples = sample_continuous(page.first.expression.text(),-1,.5,5)
+        np.testing.assert_allclose(samples.values,[0,.5,1,.5,0])
+
     def test_laplace_command_and_desktop_inverse_reuse_the_selected_interpretation(self):
         from signallab_pc.result_expressions import send_expression
         from signallab_pc.symbolic import S,T

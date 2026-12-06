@@ -154,6 +154,72 @@ def convolution(left, right, variable, *, causal=False, correlation=False, lag=N
     return sp.simplify(sp.Add(*result))
 
 
+def calculate(request):
+    from .cas_engine import encode
+    from .expression_definition import prepare
+    from .periodic_signals import ImpulseTrain
+    from .symbolic import N, S, T, TAU, W, Z, parse
+    from .transform_status import closed
+
+    operation = request['operation']
+    correlation = operation == 'continuous_correlation'
+    causal = not correlation and bool(request.get('causal',True))
+    axis = TAU if correlation else T
+    period = request.get('period') if correlation else None
+    support = (sp.S.Zero,sp.oo) if causal else (-sp.oo,sp.oo)
+    definitions = [prepare(request[name],T,'continuous',support) for name in ('left','right')]
+    left, right = (item.expression for item in definitions)
+    if any(value.has(TAU) for value in (left,right)):
+        raise ValueError('Usá t en las dos fórmulas de entrada. La variable de retardo tau aparece en el resultado de la correlación.')
+    if any(value.has(N,S,W,Z) for value in (left,right)):
+        raise ValueError('Usá t como variable temporal en las dos fórmulas. La convolución y la correlación continuas operan en el tiempo.')
+    duration = None
+    if period not in (None,''):
+        duration = sp.simplify(period if isinstance(period,sp.Expr) else parse(period))
+        if duration.free_symbols or duration.is_positive is not True or duration.is_finite is not True:
+            raise ValueError('El período común T debe ser una constante real, positiva y finita, en segundos.')
+        for signal in (left,right):
+            _require_period(signal,T,duration)
+        integrand = left*sp.conjugate(right.subs(T,T-TAU))
+        integral = sp.Integral(integrand,(T,0,duration))
+        result = integral if integrand.has(ImpulseTrain) else sp.simplify(integral.doit())
+        scope = 'Integral sobre un período común T, sin normalizar. El retardo positivo desplaza la segunda señal hacia la derecha.'
+    elif correlation:
+        result = convolution(left,right,T,correlation=True,lag=TAU)
+        scope = 'Integral bilateral sin normalizar. El retardo τ desplaza la segunda señal y se aplica conjugación a sus valores.'
+    else:
+        result = convolution(left,right,T,causal=causal)
+        scope = ('Ambas entradas son cero para t<0; las fórmulas valen para t≥0.' if causal else
+                 'Convolución bilateral. Cada expresión incluye su soporte temporal.')
+    text = str(result)
+    evaluated = closed(text)
+    divergent = not evaluated and result.has(sp.oo,-sp.oo,sp.zoo,sp.nan) and not result.has(sp.Integral)
+    if not evaluated:
+        scope += (' La integral produjo un valor no finito o indefinido.' if divergent else
+                  ' La fórmula incluye una integral pendiente. Revisá el soporte y las condiciones de convergencia.')
+    response = {'operation':operation,'result':text,'evaluated':evaluated,'output_variable':axis.name,
+                'scope':scope,'cas_encoded':encode(result),'period':str(duration) if duration is not None else None,
+                'divergent':divergent,
+                'input_definitions':{key:item.metadata() for key,item in zip(('left','right'),definitions)},
+                'convention':('R(tau) = integral x(t) conjugate(h(t-tau)) dt' if correlation else
+                              'integral x(tau) h(t-tau) d tau')}
+    return plot_preview(response,result,axis,request.get('plot_window'))
+
+
+def _require_period(signal, variable, duration):
+    from .signal_period import expression_period
+
+    known = expression_period(signal,variable)
+    if known == 0 or (known is not None and (duration/known).is_integer is True):
+        return
+    # Deduced periods need not be fundamental. Reject only when there is an
+    # exact finite counterexample to x(t+T)=x(t).
+    for point in (sp.S.Zero,duration/2):
+        before, after = signal.subs(variable,point), signal.subs(variable,point+duration)
+        if before.is_finite is True and after.is_finite is True and sp.simplify(after-before).is_zero is False:
+            raise ValueError(f'{duration} s no es un período común. La señal cambia entre t={point} y t={point+duration}.')
+
+
 def plot_preview(result, value, variable, window):
     """Attach equivalent interval notation and sample it when a plot is requested."""
     if not result['evaluated']:
@@ -163,7 +229,8 @@ def plot_preview(result, value, variable, window):
 
     shown, _ = presentation('Notación por intervalos', lambda: explicit_intervals(value, variable), lambda: value)
     if shown != value:
-        result = {**result, 'display_result': str(shown)}
+        from .cas_engine import encode
+        result = {**result, 'display_result': str(shown),'cas_encoded':encode(shown)}
     if window is None:
         return result
     from .symbolic import T, execute

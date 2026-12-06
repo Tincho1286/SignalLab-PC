@@ -9,8 +9,12 @@ class ConvolutionAlgebraPanel(QWidget):
         controls=QWidget();form=QFormLayout(controls);form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapAllRows)
         self.left=ExpressionEditor('exp(-t^2)' if correlation else 'exp(-t)',symbolic=True);self.right=ExpressionEditor('exp(-t^2)' if correlation else 'exp(-2*t)',symbolic=True)
         from .expression_import import install_expression_import
-        for editor in (self.left,self.right):install_expression_import(editor,window,['t'])
-        form.addRow('x(t)',self.left);form.addRow('y(t)' if correlation else 'h(t)',self.right)
+        for editor in (self.left,self.right):
+            editor.setProperty('variableHint','t')
+            install_expression_import(editor,window,['t'])
+        form.addRow('Primera señal x(t)',self.left);form.addRow('Segunda señal y(t)' if correlation else 'Respuesta h(t)',self.right)
+        self.left.setToolTip('Ingresá una expresión en t, en segundos. Ejemplo: exp(-t)*Step(t).')
+        self.right.setToolTip('Ingresá una expresión en t, en segundos. Ejemplo: exp(-2*t)*Step(t).')
         self.support=QComboBox();self.support.addItems(['Entradas causales: cero para t < 0','Bilateral: soporte incluido en las expresiones']);form.addRow('Soporte',self.support)
         if correlation:form.setRowVisible(self.support,False)
         self.period=QLineEdit()
@@ -31,7 +35,7 @@ class ConvolutionAlgebraPanel(QWidget):
                 self.period.setProperty('calculationInput',index!=2)
             self.model.currentIndexChanged.connect(show_period)
             inputs.append(self.model)
-        note=QLabel('En Periódica, indicá T. Automática usa el período común si logra determinarlo; en el caso aperiódico se integra sobre todo t.' if correlation else 'En causal, las entradas empiezan en t = 0. En bilateral, definí su soporte con escalones o tramos.');note.setWordWrap(True);form.addRow(note)
+        note=QLabel('Automática usa el período común si lo detecta. En Periódica podés indicarlo en segundos. Bilateral integra sobre todo el eje temporal.' if correlation else 'En causal, la aplicación toma ambas entradas como cero antes de t = 0. En bilateral, indicá el soporte con escalones o tramos.');note.setWordWrap(True);form.addRow(note)
         axis = 'Retardo' if correlation else 'Tiempo'
         self.plot_start = QLineEdit()
         self.plot_stop = QLineEdit()
@@ -58,6 +62,9 @@ class ConvolutionAlgebraPanel(QWidget):
 
         parents,conditions=expression_context(self.left,self.right);request['input_conditions']=conditions
         try:
+            for editor in (self.left,self.right):
+                if not editor.text().strip():
+                    invalid(editor, 'falta la fórmula de esta señal.', 'Ingresá una función en t o cargá una expresión desde Resultados.')
             if self.correlation and self.model.currentIndex()!=2:
                 request['period']=self.period_input.text(required=self.model.currentIndex()==1)
             request['plot_window'] = []
@@ -106,7 +113,9 @@ class ConvolutionAlgebraPanel(QWidget):
             sections.append(Section('Gráfico', rows=[('Intervalo (s)', f'[{number(output.axis[0])}, {number(output.axis[-1])}]')],
                                     paragraphs=['Los puntos se evalúan sobre la fórmula obtenida. El intervalo solo limita la vista.']))
         elif not value['evaluated']:
-            sections.append(Section('Gráfico', paragraphs=['La integral quedó pendiente de evaluación. Para aproximarla a partir de muestras, usá la variante numérica.']))
+            note = ('El gráfico requiere una respuesta finita. Revisá si las señales tienen soporte o decaimiento suficientes.' if value.get('divergent') else
+                    'La integral quedó pendiente de evaluación. Para aproximarla a partir de muestras, usá la variante numérica.')
+            sections.append(Section('Gráfico', paragraphs=[note]))
         elif notice := value.get('plot_notice'):
             sections.append(Section('Gráfico', paragraphs=[notice]))
         if self.correlation:
