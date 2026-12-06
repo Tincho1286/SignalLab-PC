@@ -62,13 +62,21 @@ def mark_field(widget, message):
 
 def reveal_field(widget):
     from PySide6.QtCore import Qt
-    from PySide6.QtWidgets import QScrollArea
+    from PySide6.QtWidgets import QScrollArea,QTabWidget
+    tabs=[]
     parent = widget.parentWidget()
     while parent is not None:
         open_options = getattr(parent, '_open_advanced_options', None)
         if open_options is not None:
             open_options()
+        if isinstance(parent,QTabWidget):
+            for index in range(parent.count()):
+                page=parent.widget(index)
+                if page is widget or page.isAncestorOf(widget):
+                    if parent.isTabVisible(index) and parent.isTabEnabled(index):tabs.append((parent,index))
+                    break
         parent = parent.parentWidget()
+    for tab,index in reversed(tabs):tab.setCurrentIndex(index)
     target = widget.focusProxy() or widget
     target.setFocus(Qt.FocusReason.OtherFocusReason)
     if hasattr(target, 'selectAll'):

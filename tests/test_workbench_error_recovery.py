@@ -10,6 +10,83 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class CalculationDeliveryContracts(DesktopSessionFixture):
+    def test_quality_labels_validate_the_active_fields_and_reuse_label_records(self):
+        window=self.window();route=ROUTES['communications','measure'];window.open_tool(route)
+        page=window.pages[route];panel=page.panel;fields=panel.fields
+        fields['order'].setText('3');fields['tx_labels'].setText('0,1,2,3');fields['rx_labels'].setText('0,1,5,3')
+        window.calculate_active()
+        issue=page.workspace.input_issue
+        self.assertIs(issue.field(),fields['order']);self.assertIn('potencia de dos',issue.message.text())
+        fields['order'].setText('4');window.calculate_active()
+        self.assertIs(issue.field(),fields['rx_labels']);self.assertIn('etiqueta 3',issue.message.text())
+        self.assertIn('«5»',issue.message.text());self.assertEqual(window.project.headers(),[])
+        fields['rx_labels'].setText('0,1,3,3');window.calculate_active();self.wait_for_calculation(window)
+        rows=window.project.headers()
+        result=next(row for row in rows if isinstance(value:=window.project.get(row['id']),dict) and 'ber' in value)
+        parents=result['parents'];self.assertEqual(len(parents),2)
+        self.assertAlmostEqual(window.project.get(result['id'])['ber']['value'],.125)
+        for side,key in zip(('tx','rx'),parents,strict=True):
+            selector=fields[side+'_record'];selector.refresh();selector.setCurrentIndex(selector.findData(key))
+        self.assertTrue(fields['order'].isHidden())
+        fields['order'].setText('borrador inactivo')
+        window.calculate_active();self.wait_for_calculation(window)
+        new=[row for row in window.project.headers() if row['id'] not in {old['id'] for old in rows}]
+        self.assertEqual(len(new),1);self.assertEqual(new[0]['parents'],parents)
+        self.assertAlmostEqual(window.project.get(new[0]['id'])['ser']['value'],.25)
+
+    def test_kalman_reveals_the_invalid_matrix_inside_the_correct_tabs(self):
+        from signallab_pc.library_actions import fill_example
+        from signallab_pc.library_catalog import guided_example_records
+        window=self.window();window.show()
+        route=ROUTES['estimation','kalman'];window.open_tool(route)
+        page=window.pages[route];panel=page.panel
+        example=next(value for value in guided_example_records() if value['id']=='kalman-estado-constante')
+        fill_example(panel,example['form']);panel.matrices['R'].setText('')
+        window.calculate_active();self.app.processEvents()
+        issue=page.workspace.input_issue
+        self.assertIs(issue.field(),panel.matrices['R'])
+        self.assertIn('Medición R',issue.message.text())
+        self.assertTrue(panel.matrices['R'].isVisible())
+        self.assertEqual(window.project.headers(),[])
+        panel.matrices['R'].setText('1');window.calculate_active();self.wait_for_calculation(window)
+        self.assertTrue(issue.isHidden())
+        np.testing.assert_allclose(panel.results[0][1][1].values,[1,4/3],atol=1e-13)
+
+    def test_hilbert_does_not_register_a_failed_input_and_preserves_its_source_after_recovery(self):
+        window=self.window();route=ROUTES['dsp_extensions','hilbert'];window.open_tool(route)
+        page=window.pages[route];panel=page.panel
+        panel.sources[0].set_source(Signal([1j,2]))
+        window.calculate_active();self.wait_for_calculation(window)
+        self.assertEqual(window.project.headers(),[])
+        self.assertIn('real',page.workspace.input_issue.message.text().lower())
+        panel.sources[0].set_source(Signal([1,0,-1,0],-2))
+        window.calculate_active();self.wait_for_calculation(window)
+        self.assertTrue(page.workspace.input_issue.isHidden())
+        np.testing.assert_allclose(panel.outputs[1].values,[0,1,0,-1],atol=1e-13)
+        parent=panel.sources[0].reference_id
+        self.assertIsNotNone(parent)
+        headers={row['id']:row for row in window.project.headers()}
+        self.assertTrue(all(parent in headers[key]['parents'] for key in panel.output_keys))
+
+    def test_filter_application_rejects_invalid_grid_without_substituting_a_partial_result(self):
+        window=self.window();route=ROUTES['frequency_filter',0];window.open_tool(route)
+        page=window.pages[route];panel=page.panel
+        panel.operation.setCurrentIndex(1);panel.h.expression.setText('1');panel.h.origin.setText('-pi')
+        panel.h.count.setText('5');panel.h.step.setText('pi/2');panel.step.setText('borrador no aplicable')
+        values=[1,3,-2,4,5];panel.xd.set_source(Signal(values,-3))
+        window.calculate_active();self.wait_for_calculation(window)
+        self.assertEqual(window.project.headers(),[])
+        self.assertIn('frecuencias independientes',page.workspace.input_issue.message.text())
+        panel.h.count.setText('9');panel.h.step.setText('pi/4')
+        window.calculate_active();self.wait_for_calculation(window)
+        self.assertTrue(page.workspace.input_issue.isHidden())
+        result=panel.results[-1];np.testing.assert_allclose(result.values,values,atol=2e-14)
+        self.assertEqual(result.origin,-3)
+        headers={row['id']:row for row in window.project.headers()}
+        self.assertEqual(headers[panel.result_keys[3]]['parents'],[panel.result_keys[0],panel.result_keys[2]])
+        self.assertEqual(headers[panel.result_keys[-1]]['parents'],[panel.result_keys[3],panel.xd.reference_id])
+        self.assertIn('Expresión del registro calculado',panel.report.toPlainText())
+
     def test_detached_figure_prepares_only_when_requested_and_never_reopens_stale_samples(self):
         window=self.window();window.show()
         route=ROUTES['basic','generate'];window.open_tool(route)

@@ -68,3 +68,33 @@ El error interno se originaba al evaluar un coeficiente vacío de una tabla: la 
 En las transformaciones discretas con soporte finito, incluida la reflexión y las partes par e impar, se presenta la fórmula del registro y se vincula cada resultado de longitud admisible a su propia expresión. Los modelos globales conservan su dominio. Los informes continuos usan t; no se afirma extensión por ceros en transformaciones de registros continuos que no extrapolan. Se evita producir dos informes consecutivos en la entrega de una transformación.
 
 La [repetición de las siete rutas afectadas](evidence/calculations-targeted-after.json) dio seis entregas y un rechazo de entrada esperado sin alertas internas. En Windows pasaron 84 pruebas dirigidas (`test_workbench_error_recovery`, `test_computed_formulas`, `test_workbench_formula_entry`, `test_frontend_workspace`, `test_math_algebra_workflows`, `test_workbench_help_catalog`) y dos casos adicionales de fórmula periódica y presupuestos. El control estático pasó en 633 archivos. La matriz Windows/Linux permanece pendiente hasta completar las demás operaciones de la fase.
+
+## Ejemplos de entradas completas y recuperación de cálculos
+
+Se incorporaron doce ejemplos precargables a la Biblioteca con una finalidad, los parámetros del caso, las condiciones de validez y un resultado verificable. No se guardan registros ni se calcula al cargar el ejemplo. La acción principal se ejecuta sólo después de que el usuario revisa los datos. En la auditoría de Windows, las doce formas de once rutas entregaron registros sin alertas: [evidencia de ejecución](evidence/calculations-guided-new.json). Se registró el SHA `e235715164891ac30e9971a4d70da63a7f99fc73` y la huella del parche durante la ejecución.
+
+| Ruta | Caso y oráculo independiente |
+| --- | --- |
+| `course_tools/bandpass_sampling` | ΩL=80, ΩH=100 rad/s; cinco intervalos. La tasa 52 pertenece al interior de la cuarta zona, 50<Ωs<160/3, y habilita reutilizar la tasa. |
+| `course_tools/lines` | Los coeficientes de 1+cos(πt) dan pesos π/2, 2π, π/2 y potencia 3/2 por Parseval. |
+| `frequency_filter/0` | Pasabajos ideal con corte π/2. Se sustituye cada índice −4…4 en la fórmula exportada y se compara con sin(πn/2)/(πn) y el límite 1/2; la cuadratura se contrasta por separado. |
+| `transform_numeric/0` | Evaluar 1/(s+1) en 0 y 1+j produce 1 y (2−j)/5 dentro de la ROC. |
+| `transform_numeric/laplace` | Invertir 1/(s+2) para t=1/4,1/2,3/4,1 coincide con exp(−2t). |
+| `numerical_interpolation/0` | La expresión de los nodos (0,1),(2,5) es 1+2x limitada al intervalo y se evalúa en tres puntos. |
+| `numerical_methods/roots` | Brent para x²−2 en [0,2]. Se verifica la raíz positiva y su residuo al sustituirla. |
+| `numerical_optimization/0` | La función (x−1/3)² tiene candidato factible y mínimo en 1/3. |
+| `estimation/wiener` · Correlaciones | Ecuación normal diagonal 2I·h=[1,0], h=[1/2,0], MSE=1/2. |
+| `estimation/wiener` · Registros | d=2x, un coeficiente y una muestra de validación reservada. Ganancia 2 y ambos errores cuadráticos nulos dentro del redondeo. |
+| `estimation/kalman` | Estado constante, observaciones 2 y 2, varianzas inicial y de medición 1. Las medias corregidas son 1,4/3 y las varianzas 1/2,1/3. |
+| `communications/measure` | Las etiquetas TX [0,1,2,3] y RX [0,1,3,3] producen BER=1/8 y SER=1/4. Un vector I/Q cambiado de −1 a −j da EVM RMS=1/√2. Se comprueban los cuatro registros de origen. |
+
+El requisito de calcular no se acredita sólo por el registro: `test_guided_examples` ejecuta todos los 31 ejemplos y comprueba cada oráculo mediante la interfaz, además de que cargar un ejemplo no crea resultados. El conjunto original de rutas ejecutadas con campos iniciales y ejemplos cubre 120 de las 123 rutas no dependientes de instrumentos; una corresponde a cargar el editor de muestras. Quedan tres rutas que requieren preparar un destino o modelos (campañas estadísticas, barridos digitales y cascada multitasa). También quedan por calificar casos alternativos de operación y los accesos a instrumentos; las ejecuciones iniciales no acreditan la matriz integral de las 895 configuraciones observadas.
+
+### Defectos corregidos durante estos recorridos
+
+- Las matrices de Kalman tienen nombres accesibles, instrucciones por dimensión y validación en el campo. La navegación del diagnóstico abre las pestañas exteriores e interiores pertinentes cuando el campo está en una pestaña no visible. Se comprueba el caso R vacío, apertura de su pestaña y cálculo corregido con la misma tabla.
+- En el filtro definido en frecuencia, aplicar una señal ya no sustituye un filtrado fallido por la sola H algebraica. El análisis de H por separado conserva la posibilidad de entregar una solución simbólica sin su vista numérica. Se ignora el paso de tiempo continuo cuando el dominio es discreto. El informe usa la salida temporal y no el espectro de entrada para la sección temporal. Los registros guardan las dependencias H→h, (x, rejilla de H)→X, (H,X)→Y y (Y,x)→y. Se verifica una rejilla de cuatro frecuencias independientes insuficiente para cinco muestras, sin registros persistidos, seguida de un cálculo con H=1 correctamente alineado.
+- Hilbert, convolución por bloques y STFT capturan las entradas y las registran al aceptar el cálculo, no al leer el formulario. Hilbert rechaza muestras complejas sin persistir entradas nuevas; al corregirlas se recuperan los tres resultados con el origen registrado.
+- BER/SER identifica las etiquetas inválidas, su posición y el rango permitido. El orden manual sólo es relevante si se introducen etiquetas manuales. La medición conserva los registros TX y RX y, cuando se pide EVM, las referencias I/Q. Reutilizar ambas listas del proyecto no depende de un valor inactivo de M ni duplica las entradas.
+
+En Windows aprobaron los cinco casos del primer grupo (incluido el recorrido de los 31 ejemplos y tres recuperaciones específicas), y después 21 casos de recuperación de BER/SER, escritorio de estimación, calidad y figuras de comunicaciones, reutilización del filtro y Biblioteca. El control estático aprobó en 633 archivos. La matriz acumulativa de Windows/Linux sigue pendiente.

@@ -49,11 +49,22 @@ class KalmanPanel(QWidget):
         ):
             group = QTabWidget()
             for key, label in items:
-                field = MatrixEditor()
+                hints={'A':'Una fila y columna por estado. Relaciona x[n] con x[n+1].',
+                       'B':'Una fila por estado y una columna por entrada de control.',
+                       'C':'Una fila por medición y una columna por estado.',
+                       'D':'Una fila por medición y una columna por entrada de control. Escribí 0 si es escalar y no hay paso directo.',
+                       'Q':'Covarianza del ruido de proceso: estados × estados, hermítica y semidefinida positiva.',
+                       'R':'Covarianza del ruido de medición: salidas × salidas, hermítica y semidefinida positiva.',
+                       'P':'Covarianza inicial P₀: estados × estados.',
+                       'y':'Una fila por instante y una columna por medición.',
+                       'u':'Opcional. Una fila por instante y una columna por entrada.',
+                       'mask':'Opcional. Misma forma que y; 1 indica medición presente y 0 indica ausente.'}
+                field = MatrixEditor(hint=hints[key]);field.setAccessibleName(label);field.setProperty('calculationInput',True)
                 self.matrices[key] = field
                 group.addTab(field, label)
             pages.addTab(group, title)
         form.addRow(pages)
+        self.fields=self.matrices  # Named editors are also used by the Library.
         self.button = QPushButton('Estimar estados')
         self.button.setObjectName('primary')
         self.button.clicked.connect(self.calculate)
@@ -98,14 +109,20 @@ class KalmanPanel(QWidget):
 
     def calculate(self):
         try:
-            fields = {key: matrix(field.text()) for key, field in self.matrices.items()}
+            from .validation import invalid
             period = real_field(self.period, minimum=0, strict=True)
             origin = integer_field(self.origin)
-            initial = parse_list(self.initial.text())
+            try:initial = parse_list(self.initial.text())
+            except ValueError as error:invalid(self.initial,str(error),'Ingresá una media por estado.',value=self.initial.text())
+            fields={}
+            for key,field in self.matrices.items():
+                try:fields[key]=matrix(field.text())
+                except ValueError as error:invalid(field,str(error),'Revisá los coeficientes y dimensiones de la tabla.')
+                if key not in ('u','mask') and not fields[key].size:invalid(field,'la matriz está vacía.','Completá las dimensiones y los coeficientes según el modelo.')
             control = fields['u'] if fields['u'].size else None
             raw_mask = fields['mask']
             if raw_mask.size and not np.isin(raw_mask, (0, 1)).all():
-                raise ValueError('La máscara solo admite 0 para ausente y 1 para presente.')
+                invalid(self.matrices['mask'],'La máscara solo admite 0 para ausente y 1 para presente.')
             mask = raw_mask.real.astype(bool) if raw_mask.size else None
             parent = self.model_parent
             registered = self.window.project.get(parent) if parent is not None else None

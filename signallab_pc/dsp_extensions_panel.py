@@ -68,10 +68,10 @@ class DspExtensionsPanel(QWidget):
 
     def calculate(self):
         try:
-            local=self.sources[self.domain.currentIndex() if len(self.sources)>1 else 0];source=local.read();parents=[local.reference_id];snapshot=self.state.snapshot()
+            local=self.sources[self.domain.currentIndex() if len(self.sources)>1 else 0];source,register_source=local.capture_input();registrations=[register_source];snapshot=self.state.snapshot()
             if self.action=='hilbert':job=lambda:calc.analytic_signal(source)
             elif self.action=='blocks':
-                kernel=self.kernel.read();parents.append(self.kernel.reference_id)
+                kernel,register_kernel=self.kernel.capture_input();registrations.append(register_kernel)
                 length=integer_field(self.fields['length'],minimum=1,default=min(32,len(source.values)))
                 method='ola' if self.method.currentIndex()==0 else 'ols'
                 def job():
@@ -85,8 +85,8 @@ class DspExtensionsPanel(QWidget):
                 beta=real_field(self.fields['beta'],minimum=0,default=5) if taper=='kaiser' else 5
                 args=(source,length,overlap,nfft,taper,beta)
                 boundary='centered' if self.padding.isChecked() else 'tail';job=lambda:calc.time_frequency(*args,boundary=boundary)
-            parents=[key for key in parents if key]
             def accept(calculated):
+                parents=[key for register in registrations if (key:=register())]
                 self.parents=parents
                 if self.action=='stft':
                     self.result=calculated;self.explorer.show();self.empty_output.hide();self.explorer.set_data(calculated,parents)

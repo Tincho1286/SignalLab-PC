@@ -3,6 +3,7 @@
 import numpy as np
 from numpy.testing import assert_allclose
 from PySide6.QtWidgets import QMessageBox
+from unittest.mock import patch
 
 from signallab_pc.library_catalog import guided_example_records
 from signallab_pc.rf_storage import load_network
@@ -11,6 +12,13 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class GuidedExampleTests(DesktopSessionFixture):
+    def setUp(self):
+        super().setUp()
+        self.diagnostic=self.enterContext(patch('signallab_pc.runtime_diagnostics.report_error'))
+
+    def tearDown(self):
+        if self.diagnostic.called:self.fail(self.diagnostic.call_args.kwargs.get('details') or str(self.diagnostic.call_args.args))
+
     def test_network_draft_replacement_requires_an_explicit_choice(self):
         window = self.window()
         route = ROUTES['rf','network']
@@ -48,6 +56,18 @@ class GuidedExampleTests(DesktopSessionFixture):
             'matriz-ajuste-minimos-cuadrados': self.least_squares,
             'poisson-contorno-campo-armonico': self.harmonic,
             'z-inversa-roc-interior-numero': self.left_sequence,
+            'muestreo-pasabanda-margen':self.bandpass_margin,
+            'parseval-lineas-armonicas':self.periodic_power,
+            'filtro-ideal-pasabajos-sinc':self.ideal_lowpass,
+            'evaluar-transferencia-plano':self.complex_plane,
+            'laplace-inversa-exponencial-numerica':self.right_exponential,
+            'interpolacion-lineal-dos-nodos':self.linear_interpolation,
+            'raiz-real-brent':self.brent_root,
+            'minimo-cuadratico-acotado':self.bounded_minimum,
+            'wiener-correlaciones-escalar':self.wiener_model,
+            'wiener-ajuste-ganancia':self.wiener_records,
+            'kalman-estado-constante':self.kalman_scalar,
+            'calidad-etiquetas-iq':self.quality_labels,
         }
         examples = guided_example_records()
         self.assertEqual(set(expected), {example['id'] for example in examples})
@@ -161,3 +181,90 @@ class GuidedExampleTests(DesktopSessionFixture):
         result,=[project.get(row['id']) for row in records if row['kind']=='signal']
         assert_allclose(result.values,[-8,-4,-2,0,0,0,0],atol=2e-11)
         self.assertEqual(result.origin,-3)
+
+    @staticmethod
+    def payload(project,records,field,kind=None):
+        return next(value for row in records if row['kind']=='calculation'
+                    and isinstance(value:=project.get(row['id']),dict) and field in value
+                    and (kind is None or value.get('kind')==kind))
+
+    def bandpass_margin(self,panel,project,records):
+        result=panel.bandpass_result
+        assert_allclose(result['m'],[1,2,3,4,5])
+        assert_allclose(result['lower'],[200,100,200/3,50,40])
+        assert_allclose(result['upper'],[np.inf,160,80,160/3,40])
+        self.assertEqual(result['status'],'Admisible con margen espectral')
+        self.assertTrue(panel.use_rate_button.isEnabled())
+
+    def periodic_power(self,panel,project,records):
+        weights,=[project.get(row['id']) for row in records if row['kind']=='signal' and 'Pesos de líneas' in row['title']]
+        assert_allclose(weights.axis,[-np.pi,0,np.pi]);assert_allclose(weights.values,[np.pi/2,2*np.pi,np.pi/2])
+        self.assertAlmostEqual(weights.values.real.sum()/(2*np.pi),1.5)
+        self.assertIn('Potencia de los armónicos disponibles: 1.5',panel.report.toPlainText())
+
+    def ideal_lowpass(self,panel,project,records):
+        import sympy as sp
+        from signallab_pc.symbolic import N,parse
+        self.assertIsNotNone(panel.impulse_key)
+        inverse=project.get(panel.impulse_key)['result']
+        self.assertTrue(inverse['evaluated'])
+        formula=parse(inverse['result'])
+        for n in range(-4,5):
+            exact=sp.Rational(1,2) if n==0 else sp.sin(sp.pi*n/2)/(sp.pi*n)
+            self.assertEqual(sp.simplify(formula.subs(N,n)-exact),0)
+        impulse=panel.results[1]
+        assert_allclose(impulse.values,.5*np.sinc(impulse.axis/2),atol=6e-4)
+
+    def complex_plane(self,panel,project,records):
+        result=self.payload(project,records,'result','numerical-transform')['result']
+        assert_allclose([complex(*pair) for pair in result['values']['values']],[1,(2-1j)/5],atol=1e-13)
+        self.assertEqual(result['inside_roc']['values'],[True,True])
+
+    def right_exponential(self,panel,project,records):
+        signal,=[project.get(row['id']) for row in records if row['kind']=='signal']
+        assert_allclose(signal.axis,[.25,.5,.75,1.]);assert_allclose(signal.values,np.exp(-2*signal.axis),rtol=1e-8,atol=1e-10)
+
+    def linear_interpolation(self,panel,project,records):
+        from signallab_pc.symbolic import parse
+        result=self.payload(project,records,'result','numerical-method')['result']
+        formula=parse(result['result']);x,=formula.free_symbols
+        self.assertEqual([complex(formula.subs(x,value)) for value in (0,1,2)],[1,3,5])
+        self.assertTrue(panel.cas.isEnabled())
+
+    def brent_root(self,panel,project,records):
+        result=self.payload(project,records,'result','numerical-method')['result']
+        self.assertTrue(result['converged']);root,=result['estimate']['values']
+        self.assertAlmostEqual(root,np.sqrt(2),places=10);self.assertAlmostEqual(root*root-2,0,places=9)
+
+    def bounded_minimum(self,panel,project,records):
+        result=self.payload(project,records,'result','numerical-method')['result']
+        self.assertTrue(result['converged']);self.assertTrue(result['feasible'])
+        self.assertAlmostEqual(result['point']['values'][0],1/3,places=6);self.assertLess(result['objective'],1e-12)
+
+    def wiener_model(self,panel,project,records):
+        system,=[project.get(row['id']) for row in records if row['kind']=='system']
+        assert_allclose(system.b,[.5,0],atol=1e-14)
+        report=self.payload(project,records,'theoretical_mse')
+        self.assertAlmostEqual(report['theoretical_mse']['value'],.5)
+
+    def wiener_records(self,panel,project,records):
+        system,=[project.get(row['id']) for row in records if row['kind']=='system']
+        assert_allclose(system.b,[2],atol=1e-13)
+        report=self.payload(project,records,'training_mse')
+        self.assertLess(report['training_mse']['value'],1e-25);self.assertLess(report['validation_mse']['value'],1e-25)
+
+    def kalman_scalar(self,panel,project,records):
+        correction=panel.results[0][1][1];variance=panel.results[1][0][1]
+        assert_allclose(correction.values,[1,4/3],atol=1e-13);assert_allclose(variance.values,[.5,1/3],atol=1e-13)
+        self.assertEqual(correction.metadata['sample_rate_hz'],1)
+
+    def quality_labels(self,panel,project,records):
+        report=self.payload(project,records,'ber')
+        self.assertEqual((report['ber']['errors'],report['ber']['evaluated']),(1,8))
+        self.assertEqual((report['ser']['errors'],report['ser']['evaluated']),(1,4))
+        self.assertAlmostEqual(report['evm']['rms'],1/np.sqrt(2))
+        row=next(row for row in records if row['kind']=='calculation' and project.get(row['id'])==report)
+        self.assertEqual(len(row['parents']),4)
+        symbols=[project.get(key) for key in row['parents'][:2]]
+        from signallab_pc.communications_storage import decode_symbols
+        assert_allclose(decode_symbols(symbols[0]).labels,[0,1,2,3]);assert_allclose(decode_symbols(symbols[1]).labels,[0,1,3,3])

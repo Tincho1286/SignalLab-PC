@@ -599,13 +599,17 @@ class CommunicationsPanel(QWidget):
         self._line('valid_bits', 'Bits útiles', '', 'Opcional. Si la señal registra relleno, conserva la longitud útil.')
 
     def _build_measure(self):
-        self._line('order', 'Orden de las etiquetas M', 4)
+        self._line('order', 'Orden de las etiquetas M', 4,'Cantidad de símbolos posibles; debe ser una potencia de dos. Las etiquetas manuales van de 0 a M−1.')
         for side, label in (('tx', 'Transmitidas'), ('rx', 'Recibidas')):
             choose = self._set(side+'_record', label+' del proyecto', _SymbolChoice(self.window))
             manual = self._line(side+'_labels', 'Etiquetas '+label.lower(), '', 'Ingresá enteros separados por espacios o comas.')
             choose.currentIndexChanged.connect(lambda _, a=choose, b=manual: self._visible(b, a.currentData() is None))
-            self._line(side+'_start', 'Primer símbolo '+('TX' if side == 'tx' else 'RX'), 0)
-        self._line('count', 'Símbolos a comparar')
+            self._line(side+'_start', 'Primer símbolo '+('TX' if side == 'tx' else 'RX'), 0,'Posición dentro de la lista, contando desde cero.')
+        self._line('count', 'Símbolos a comparar',tip='Vacío: usa la longitud común disponible después de alinear TX y RX.').setPlaceholderText('Automático · longitud común')
+        def update_order(*_):
+            self._visible(self.fields['order'],any(self.fields[side+'_record'].currentData() is None for side in ('tx','rx')))
+        for side in ('tx','rx'):self.fields[side+'_record'].currentIndexChanged.connect(update_order)
+        update_order()
         enabled = self._check('measure_evm', 'Incluir EVM con referencias I/Q')
         self.reference, self.observation = self._source('Símbolos I/Q de referencia'), self._source('Símbolos I/Q observados')
         for widget in (self.reference, self.observation):
@@ -1305,22 +1309,37 @@ class CommunicationsPanel(QWidget):
         return task, accept
 
     def _run_measure(self):
-        order = self._int('order')
-        chosen, parents = [], []
+        from .validation import invalid
+        manual=any(self._choice(side+'_record') is None for side in ('tx','rx'))
+        order=integer_field(self.fields['order'],minimum=2,maximum=2**32) if manual else None
+        if manual and order & (order-1):invalid(self.fields['order'],'M debe ser una potencia de dos.','Por ejemplo, 2, 4, 8 o 16.',value=self.fields['order'].text())
+        chosen, parents,manual_labels = [], [], []
         for side in ('tx', 'rx'):
             identifier = self._choice(side+'_record')
             if identifier is not None:
                 chosen.append(decode_symbols(self.window.project.get(identifier)))
                 parents.append(identifier)
             else:
-                text = self.fields[side+'_labels'].text().replace(',', ' ')
-                chosen.append(SymbolSequence([int(value) for value in text.split()], order))
-        spec = QualitySpec(self._int('tx_start'), self._int('rx_start'), self._int('count'))
+                field=self.fields[side+'_labels'];text=field.text().replace(',', ' ')
+                expected=f'Ingresá una lista de etiquetas enteras de 0 a {order-1}, separadas por coma o espacio.'
+                tokens=text.split()
+                if not tokens:invalid(field,'la lista está vacía.',expected,value=field.text())
+                labels=[]
+                for index,token in enumerate(tokens,1):
+                    try:value=int(token)
+                    except ValueError:invalid(field,f'la etiqueta {index} no es un entero decimal.',expected,value=token)
+                    if not 0<=value<order:invalid(field,f'la etiqueta {index} está fuera del intervalo 0…{order-1}.',expected,value=token)
+                    labels.append(value)
+                sequence=SymbolSequence(labels,order)
+                manual_labels.append((len(parents),side,sequence));parents.append(None);chosen.append(sequence)
+        spec = QualitySpec(integer_field(self.fields['tx_start'],minimum=0,default=0),integer_field(self.fields['rx_start'],minimum=0,default=0),integer_field(self.fields['count'],minimum=1) if self.fields['count'].text().strip() else None)
         capture = self.fields['measure_evm'].isChecked()
         reference, register_ref = self.reference.capture_input() if capture else (None, None)
         observation, register_obs = self.observation.capture_input() if capture else (None, None)
 
         def accept(metrics):
+            for index,side,sequence in manual_labels:
+                parents[index]=self.window.publish(encode_symbols(sequence),title='Etiquetas transmitidas' if side=='tx' else 'Etiquetas recibidas',operation='Entrada de medición BER/SER')
             axes = {_ALIGNED_RATES: (figures.quality_rates_figure, partial(quality_error_trace, *chosen, metrics))}
             if capture:
                 parents.extend((register_ref(), register_obs()))

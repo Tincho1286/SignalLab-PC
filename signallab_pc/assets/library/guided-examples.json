@@ -2,6 +2,326 @@
   "version": 1,
   "examples": [
     {
+      "id": "muestreo-pasabanda-margen",
+      "title": "Elegir una tasa para una banda desplazada",
+      "category": "Muestreo y reconstrucción",
+      "tool": [
+        "course_tools",
+        "bandpass_sampling"
+      ],
+      "statement": "Una señal real ocupa las bandas de ±80 a ±100 rad/s. Comprobar si Ωs = 52 rad/s es admisible.",
+      "objective": "Distinguir la tasa mínima por ancho de banda de los intervalos realmente admisibles.",
+      "data": "ΩL=80 rad/s, ΩH=100 rad/s y Ωs=52 rad/s.",
+      "form": {
+        "low": "80",
+        "high": "100",
+        "candidate": "52"
+      },
+      "procedure": "Calculá y abrí el gráfico de intervalos. Localizá la tasa en la zona m=4.",
+      "expected": "Zona m=4: 50 < Ωs < 160/3 rad/s. La tasa 52 es admisible con margen.",
+      "conditions": "Espectro limitado a las dos bandas, muestreo uniforme ideal; los extremos sin margen no aseguran reconstrucción.",
+      "interpretation": "La separación entre réplicas depende de la posición y del ancho de la banda; Ωs ≥ 2B no basta por sí solo."
+    },
+    {
+      "id": "parseval-lineas-armonicas",
+      "title": "Potencia de una continua con tres armónicos",
+      "category": "Series y transformadas de Fourier",
+      "tool": [
+        "course_tools",
+        "lines"
+      ],
+      "statement": "Obtener las líneas de potencia de x(t)=1+cos(πt).",
+      "objective": "Relacionar los coeficientes complejos de Fourier con Parseval y los pesos de Dirac.",
+      "data": "c[−1]=1/2, c[0]=1, c[1]=1/2. Período T=2 s.",
+      "form": {
+        "source": {
+          "view": 1,
+          "samples": "1/2, 1, 1/2",
+          "origin": "-1"
+        },
+        "period": "2"
+      },
+      "procedure": "Calculá y compará los pesos ubicados en −π, 0 y π rad/s.",
+      "expected": "Potencia media P=3/2. Pesos de las líneas: π/2, 2π, π/2.",
+      "conditions": "Los tres coeficientes constituyen la serie completa; los pesos son áreas de deltas, no alturas de densidad.",
+      "interpretation": "La constante aporta 1 a la potencia y el coseno aporta 1/2."
+    },
+    {
+      "id": "filtro-ideal-pasabajos-sinc",
+      "title": "Antitransformar un pasabajos ideal",
+      "category": "Diseño de filtros FIR e IIR",
+      "tool": [
+        "frequency_filter",
+        0
+      ],
+      "statement": "Calcular h[n] a partir de H(ω)=1 para |ω|≤π/2, y cero en el resto del período.",
+      "objective": "Verificar el valor central de la sinc y la fórmula algebraica reutilizable.",
+      "data": "Dominio discreto, intervalo principal −π a π. Visualizar n=−4…4.",
+      "form": {
+        "domain": 0,
+        "operation": 0,
+        "h": {
+          "view": 0,
+          "expression": "where(abs(w)<=pi/2,1,0)",
+          "origin": "-pi",
+          "step": "pi/1024",
+          "count": "2049"
+        },
+        "start": "-4",
+        "count": "9"
+      },
+      "procedure": "Calculá. Elegí la respuesta al impulso y abrí el informe; enviá su fórmula al CAS.",
+      "expected": "h[0]=1/2, h[n]=sin(πn/2)/(πn) para n≠0.",
+      "conditions": "La respuesta ideal es periódica en frecuencia y su impulso bilateral no es causal ni de longitud finita.",
+      "interpretation": "El valor en n=0 se obtiene por límite. Las muestras son una ventana para visualizar la respuesta ideal completa."
+    },
+    {
+      "id": "evaluar-transferencia-plano",
+      "title": "Evaluar una transferencia en puntos complejos",
+      "category": "Transformadas de Laplace y Z",
+      "tool": [
+        "transform_numeric",
+        0
+      ],
+      "statement": "Evaluar H(s)=1/(s+1) en s=0 y s=1+j.",
+      "objective": "Interpretar las listas real e imaginaria por parejas y distinguir la evaluación de una inversión.",
+      "data": "Partes reales [0,1], partes imaginarias [0,1]; ROC a la derecha de −1.",
+      "form": {
+        "domain": "analog",
+        "operation": "evaluate",
+        "formula": "1/(s+1)",
+        "region": 1,
+        "formal": false,
+        "real": "0,1",
+        "imag": "0,1"
+      },
+      "procedure": "Calculá y leé los dos valores complejos en el informe.",
+      "expected": "H(0)=1 y H(1+j)=(2−j)/5.",
+      "conditions": "Los dos puntos pertenecen a la ROC y no coinciden con el polo s=−1.",
+      "interpretation": "Evaluar H(s) en puntos no implica obtener la señal temporal; para ello se usa la inversa."
+    },
+    {
+      "id": "laplace-inversa-exponencial-numerica",
+      "title": "Laplace inversa de una exponencial causal",
+      "category": "Transformadas de Laplace y Z",
+      "tool": [
+        "transform_numeric",
+        "laplace"
+      ],
+      "statement": "Invertir X(s)=1/(s+2) para tiempos positivos.",
+      "objective": "Comparar la inversión numérica con la forma de tabla e^(−2t).",
+      "data": "ROC derecha, tiempos 1/4, 1/2, 3/4 y 1 s.",
+      "form": {
+        "domain": "analog",
+        "operation": "inverse",
+        "formula": "1/(s+2)",
+        "region": 1,
+        "start": "1/4",
+        "stop": "1",
+        "count": "4"
+      },
+      "procedure": "Calculá y compará las muestras con exp(−2t). Reutilizá la señal mediante el botón de resultados.",
+      "expected": "Valores exp(−1/2), exp(−1), exp(−3/2), exp(−2).",
+      "conditions": "Inversa causal, todos los tiempos estrictamente positivos; se trata de valores numéricos aproximados.",
+      "interpretation": "La solución numérica produce un registro temporal, no una expresión simbólica de toda la señal."
+    },
+    {
+      "id": "interpolacion-lineal-dos-nodos",
+      "title": "Interpolar dos nodos y obtener la función",
+      "category": "Herramientas matemáticas complementarias",
+      "tool": [
+        "numerical_interpolation",
+        0
+      ],
+      "statement": "Interpolar (0,1) y (2,5) con segmentos lineales.",
+      "objective": "Leer el resultado algebraico y comprobar que la rejilla no cambia la función.",
+      "data": "Dos filas x,y. Tres puntos de consulta entre 0 y 2.",
+      "form": {
+        "method": "linear",
+        "data": "0, 1; 2, 5",
+        "start": "0",
+        "stop": "2",
+        "count": "3",
+        "extrapolate": false
+      },
+      "procedure": "Calculá y abrí la gráfica. Copiá la función o enviala al CAS.",
+      "expected": "f(x)=1+2x para 0≤x≤2; valores 1, 3 y 5.",
+      "conditions": "Sin extrapolación; x debe ser real y los nodos estrictamente crecientes.",
+      "interpretation": "La cantidad de puntos sólo cambia la evaluación del modelo, no su pendiente."
+    },
+    {
+      "id": "raiz-real-brent",
+      "title": "Localizar la raíz positiva de x²−2",
+      "category": "Herramientas matemáticas complementarias",
+      "tool": [
+        "numerical_methods",
+        "roots"
+      ],
+      "statement": "Resolver x²−2=0 dentro del intervalo [0,2] por Brent.",
+      "objective": "Distinguir una raíz localizada de todas las soluciones de una ecuación.",
+      "data": "Expresión x^2−2, extremos 0 y 2.",
+      "form": {
+        "operation": "brent",
+        "expression": "x^2-2",
+        "start": "0",
+        "stop": "2",
+        "xtol": "1e-12",
+        "rtol": "1e-10",
+        "ftol": "1e-9",
+        "max_iterations": "200"
+      },
+      "procedure": "Calculá, revisá la estimación y el residuo al sustituirla.",
+      "expected": "x≈√2, residuo x²−2 próximo a cero.",
+      "conditions": "Función continua en el intervalo y signos opuestos en los extremos. No se busca la raíz negativa.",
+      "interpretation": "El intervalo selecciona la raíz positiva, a diferencia de un solucionador simbólico que puede hallar ambas."
+    },
+    {
+      "id": "minimo-cuadratico-acotado",
+      "title": "Minimizar una cuadrática en un intervalo",
+      "category": "Herramientas matemáticas complementarias",
+      "tool": [
+        "numerical_optimization",
+        0
+      ],
+      "statement": "Minimizar (x−1/3)² en −2≤x≤3.",
+      "objective": "Contrastar el minimizador numérico con el vértice exacto de la parábola.",
+      "data": "Método acotado, una fila de límites inferior y superior.",
+      "form": {
+        "method": "bounded",
+        "objective": "(x-1/3)^2",
+        "bounds": "-2,3",
+        "tolerance": "1e-7",
+        "max_iterations": "500",
+        "max_evaluations": "20000"
+      },
+      "procedure": "Calculá y compará x y el valor de la función objetivo. Abrí la evolución del objetivo.",
+      "expected": "x≈1/3 y f(x)≈0.",
+      "conditions": "La función es continua y estrictamente convexa en el intervalo elegido.",
+      "interpretation": "En este caso la solución es también el mínimo global; el algoritmo en general busca un candidato dentro de los límites."
+    },
+    {
+      "id": "wiener-correlaciones-escalar",
+      "title": "Diseñar Wiener desde correlaciones",
+      "category": "Estadística y estimación",
+      "tool": [
+        "estimation",
+        "wiener"
+      ],
+      "statement": "Estimar d[n] a partir de x[n] con un FIR causal de dos coeficientes.",
+      "objective": "Resolver las ecuaciones normales y leer el error cuadrático mínimo teórico.",
+      "data": "Rxx[0]=2, Rxx[1]=0; Rdx[0]=1, Rdx[1]=0; E(|d|²)=1.",
+      "form": {
+        "mode": 1,
+        "autocorrelation": "2,0",
+        "cross": "1,0",
+        "power": "1"
+      },
+      "procedure": "Calculá. Revisá los coeficientes y utilizá el filtro resultante en Análisis LTI.",
+      "expected": "h=[1/2,0], MSE=1/2.",
+      "conditions": "Modelo estacionario, correlaciones dadas desde retardo cero y filtro causal de dos coeficientes.",
+      "interpretation": "El segundo retardo no aporta información; el estimador óptimo es una ganancia de 1/2."
+    },
+    {
+      "id": "wiener-ajuste-ganancia",
+      "title": "Ajustar Wiener con registros alineados",
+      "category": "Estadística y estimación",
+      "tool": [
+        "estimation",
+        "wiener"
+      ],
+      "statement": "Identificar la ganancia d[n]=2x[n] a partir de cuatro pares de muestras.",
+      "objective": "Separar entrenamiento y validación en un ajuste causal de un coeficiente.",
+      "data": "x=[1,2,3,4], d=[2,4,6,8]. Longitud FIR 1; última muestra reservada.",
+      "form": {
+        "mode": 0,
+        "observed": {
+          "view": 1,
+          "samples": "1,2,3,4",
+          "origin": "0"
+        },
+        "desired": {
+          "view": 1,
+          "samples": "2,4,6,8",
+          "origin": "0"
+        },
+        "length": "1",
+        "reserve": "1",
+        "offset": false
+      },
+      "procedure": "Calculá y compará la ganancia y los MSE de entrenamiento y validación.",
+      "expected": "h[0]=2, error cuadrático medio cero en ambos subconjuntos dentro del redondeo.",
+      "conditions": "Registros discretos alineados, sin término constante; la última muestra no se utiliza al ajustar.",
+      "interpretation": "El coeficiente se verifica con un dato que no intervino en el entrenamiento."
+    },
+    {
+      "id": "kalman-estado-constante",
+      "title": "Estimar un estado constante con dos mediciones",
+      "category": "Estadística y estimación",
+      "tool": [
+        "estimation",
+        "kalman"
+      ],
+      "statement": "Estimar un escalar constante a partir de y[0]=y[1]=2.",
+      "objective": "Leer cómo cambian la media y varianza posterior de dos correcciones consecutivas.",
+      "data": "A=B=C=1, D=0, Q=0, R=P₀=1, x̂ inicial=0 y T=1 s.",
+      "form": {
+        "period": "1",
+        "origin": "0",
+        "initial": "0",
+        "A": "1",
+        "B": "1",
+        "C": "1",
+        "D": "0",
+        "Q": "0",
+        "R": "1",
+        "P": "1",
+        "y": "2;2",
+        "u": "",
+        "mask": ""
+      },
+      "procedure": "Completá las matrices mediante el ejemplo. Estimá estados y elegí las trayectorias de corrección y varianza.",
+      "expected": "Media posterior [1,4/3] y varianza [1/2,1/3].",
+      "conditions": "Modelo lineal con estado constante, sin control ni ruido de proceso. Mediciones independientes, ruido de varianza uno.",
+      "interpretation": "Cada medición reduce la incertidumbre; la segunda corrección tiene ganancia menor que la primera."
+    },
+    {
+      "id": "calidad-etiquetas-iq",
+      "title": "Medir BER, SER y EVM de cuatro símbolos",
+      "category": "Comunicaciones digitales",
+      "tool": [
+        "communications",
+        "measure"
+      ],
+      "statement": "Comparar cuatro símbolos con un único error de etiqueta.",
+      "objective": "Distinguir errores de bits, errores de símbolos y distancia I/Q.",
+      "data": "M=4, TX=[0,1,2,3], RX=[0,1,3,3]. Referencia [1,j,−1,−j]; observado [1,j,−j,−j].",
+      "form": {
+        "order": "4",
+        "tx_record": null,
+        "rx_record": null,
+        "tx_labels": "0,1,2,3",
+        "rx_labels": "0,1,3,3",
+        "tx_start": "0",
+        "rx_start": "0",
+        "count": "4",
+        "measure_evm": true,
+        "reference": {
+          "view": 1,
+          "samples": "1,i,-1,-i",
+          "origin": "0"
+        },
+        "observation": {
+          "view": 1,
+          "samples": "1,i,-i,-i",
+          "origin": "0"
+        }
+      },
+      "procedure": "Calculá y compará las tasas y la EVM RMS. Abrí las figuras de errores alineados y de vectores I/Q.",
+      "expected": "SER=1/4, BER=1/8 y EVM RMS=1/√2 ≈ 70,71 %.",
+      "conditions": "Etiquetas binarias de dos bits, cuatro símbolos alineados y referencias complejas de igual energía unitaria.",
+      "interpretation": "Un error de símbolo puede cambiar uno o varios bits; la EVM mide la distancia compleja, no la cantidad de etiquetas erróneas."
+    },
+    {
       "id": "edo-oscilador-segundo-orden",
       "title": "Escalón y condición inicial en una EDO",
       "category": "Ecuaciones diferenciales y en diferencias",
