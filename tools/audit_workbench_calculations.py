@@ -41,7 +41,7 @@ def records(project):
     return rows
 
 
-def audit_case(app, route, example=None, *, open_figure=False):
+def audit_case(app, route, example=None, *, open_figure=False,isolated_destinations=False):
     from PySide6.QtCore import QSettings, QCoreApplication, QEvent
     from PySide6.QtWidgets import QDialog, QFileDialog, QMessageBox
     from signallab_pc.workbench import WorkbenchWindow
@@ -86,6 +86,11 @@ def audit_case(app, route, example=None, *, open_figure=False):
                 page=window.pages[route]
                 if example:
                     fill_example(page.panel,example['form'])
+                    if isolated_destinations and tuple(route[1:3]) in (('statistical_experiment','campaign'),('communications','sweep')):
+                        from signallab_pc.operation_guides import panel_fields
+                        destination=Path(directory)/'campaign-output'
+                        panel_fields(page.panel)['directory'].setText(str(destination))
+                        result['destination']='isolated temporary campaign directory'
                     app.processEvents()
                 window._refresh_primary_action()
                 if window.current_calculate is None or not window.current_calculate.isEnabled():
@@ -139,6 +144,7 @@ def main():
     parser.add_argument('--examples',action='store_true',help='Run all authored example forms within the selected areas')
     parser.add_argument('--repeat',type=int,default=1)
     parser.add_argument('--open-figure',action='store_true',help='Measure opening the primary result figure as a separate action')
+    parser.add_argument('--isolated-destinations',action='store_true',help='Provide an explicit temporary destination for authored campaign examples')
     parser.add_argument('--output',type=Path,required=True)
     args=parser.parse_args()
     if args.repeat<1:parser.error('--repeat debe ser positivo')
@@ -170,7 +176,7 @@ def main():
     rows=[]
     for repetition in range(args.repeat):
         for route,example in cases:
-            row=audit_case(app,route,example,open_figure=args.open_figure)
+            row=audit_case(app,route,example,open_figure=args.open_figure,isolated_destinations=args.isolated_destinations)
             if args.repeat>1:row['repetition']=repetition+1
             rows.append(row)
             print(row['route'],row['case'],row['outcome'],row.get('calculate_ms'),flush=True)

@@ -429,7 +429,7 @@
         ],
         [
           "Procedimiento",
-          "Configurá el modelo y el estadístico. Si querés comparar un parámetro, configurá su eje en Opciones avanzadas. Elegí una carpeta y simulá."
+          "Configurá la distribución y el estadístico. En Comparar escenarios podés elegir un parámetro y cargar los valores que sustituyen su valor individual. Las opciones avanzadas permiten definir una semilla, el semiancho objetivo y las réplicas mínimas. Elegí una carpeta y simulá."
         ],
         [
           "Resultados",
@@ -454,11 +454,15 @@
         "confidence": "Confianza (%)",
         "directory": "Carpeta de la campaña",
         "family": "Distribución",
+        "axis": "Comparar escenarios",
+        "axis_values": "Valores del barrido",
         "replicas": "Réplicas",
         "samples": "Muestras por réplica"
       },
       "fields": {
         "family": "Distribución que genera los datos de cada réplica.",
+        "axis": "Sin barrido produce un escenario; al elegir un parámetro, cada valor del eje crea un escenario distinto.",
+        "axis_values": "Lista separada por comas, con expresiones constantes. Reemplaza el valor individual del parámetro seleccionado.",
         "samples": "Cantidad de observaciones por réplica.",
         "replicas": "Cantidad máxima de réplicas por configuración.",
         "directory": "Carpeta con la configuración y los registros para reanudar.",

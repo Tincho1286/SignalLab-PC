@@ -10,6 +10,10 @@ def fill_example(owner, values):
     from .rf_matrix_editor import RFMatrixEditor
     from .toolbox import LocalInput
 
+    typed_loader=getattr(owner,'load_example_form',None)
+    if typed_loader is not None:
+        typed_loader(values)
+        return
     fields = panel_fields(owner)
     if not values.keys() <= fields.keys():
         raise ValueError('El ejemplo contiene campos que la herramienta no reconoce.')

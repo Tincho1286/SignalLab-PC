@@ -5,13 +5,7 @@ from PySide6.QtWidgets import QWidget,QVBoxLayout,QHBoxLayout,QTableView,QHeader
 from .report_view import ReportView
 from .wrapping_row import WrappingRow
 
-def split_coefficients(value):
-    parts=[];start=0;depth=0
-    for index,char in enumerate(value):
-        if char in '([{':depth+=1
-        elif char in ')]}':depth=max(0,depth-1)
-        elif char in ',;' and depth==0:parts.append(value[start:index].strip());start=index+1
-    parts.append(value[start:].strip());return parts
+from .math_source import split_coefficients
 
 class CoefficientRows(QAbstractTableModel):
     def __init__(self,parent=None):

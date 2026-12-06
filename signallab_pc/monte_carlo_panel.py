@@ -15,7 +15,7 @@ from .input_files import read_json
 from .monte_carlo import (CampaignSpec, Scenario, campaign_spec, campaign_trajectory, export_campaign_csv,
                          load_campaign, run_campaign, store_campaign)
 from .monte_carlo_bootstrap import bootstrap_record
-from .numeric_input import integer_field, real_field
+from .numeric_input import integer_field, real_field, list_field
 from .probability import Distribution, FAMILIES
 from .random_panel import _PARAMETERS
 from .report_view import ReportView, report_panel
@@ -121,17 +121,18 @@ class MonteCarloPanel(QWidget):
         self.form.addRow('Distribución',self.family)
         self.fields.append(self.family)
         self.parameters = {name:self._line(label,default) for name,(label,default) in _PARAMETERS.items()}
+        self.example_fields={f'distribution_{name}':field for name,field in self.parameters.items()}
         self.samples = self._line('Muestras por réplica','128')
         self.directory = self._line('Carpeta de la campaña',placeholder='Elegí una carpeta para simular')
         folder_button = QPushButton('Elegir carpeta…')
         folder_button.clicked.connect(self.choose_directory)
         self.form.addRow(folder_button)
+        self.axis = QComboBox()
+        self.form.addRow('Comparar escenarios',self.axis)
+        self.fields.append(self.axis)
+        self.axis_values = self._line('Valores del barrido',placeholder='Separados por comas')
         self.advanced_options = AdvancedOptions(self.form, (self.seed,))
         self.advanced = self.advanced_options.form
-        self.axis = QComboBox()
-        self.advanced.addRow('Parámetro a variar',self.axis)
-        self.fields.append(self.axis)
-        self.axis_values = self._line('Valores del barrido',placeholder='Separados por comas',form=self.advanced)
         self.width = self._line('Semiancho objetivo',placeholder='Opcional',form=self.advanced)
         self.minimum_replicas = self._line('Réplicas mínimas','2',form=self.advanced)
         self.batch = self._line('Réplicas por bloque','16',form=self.advanced)
@@ -141,18 +142,37 @@ class MonteCarloPanel(QWidget):
         definition = QPushButton('Ejecutar definición JSON…')
         definition.clicked.connect(self.calculate_file)
         self.advanced.addRow(definition)
+        self.axis.currentIndexChanged.connect(self.configure_axis)
+        self.width.textChanged.connect(self.configure_target)
 
     def configure_family(self):
         definitions = {key:rule for key,_,rule in FAMILIES[self.family.currentData()].parameters}
+        previous=self.axis.currentData();self.axis.blockSignals(True)
         self.axis.clear()
         self.axis.addItem('Sin barrido',None)
-        for key,field in self.parameters.items():
-            shown = key in definitions
-            self.form.setRowVisible(field,shown)
-            field.setProperty('calculationInput',shown)
-            if shown and definitions[key]!='vector':
+        for key in self.parameters:
+            if key in definitions and definitions[key]!='vector':
                 self.axis.addItem(_PARAMETERS[key][0],key)
+        self.axis.setCurrentIndex(max(0,self.axis.findData(previous)));self.axis.blockSignals(False)
+        self.configure_axis();self.configure_target()
+
+    def configure_axis(self,*_):
+        definitions={key:rule for key,_,rule in FAMILIES[self.family.currentData()].parameters}
+        axis=self.axis.currentData()
+        for key,field in self.parameters.items():
+            shown=key in definitions and key!=axis
+            self.form.setRowVisible(field,shown);field.setProperty('calculationInput',shown)
+        self.form.setRowVisible(self.axis_values,axis is not None);self.axis_values.setProperty('calculationInput',axis is not None)
+        self.advanced.setRowVisible(self.common,axis is not None);self.common.setProperty('calculationInput',axis is not None)
+        self.form.labelForField(self.axis_values).setText('Valores · '+_PARAMETERS[axis][0] if axis is not None else 'Valores del barrido')
+        self.axis_values.setToolTip('Ingresá un valor del parámetro por escenario, separados por coma. El barrido reemplaza el valor individual.')
         self.state.refresh()
+
+    def configure_target(self,*_):
+        active=bool(self.width.text().strip())
+        self.advanced.setRowVisible(self.minimum_replicas,active)
+        self.minimum_replicas.setProperty('calculationInput',active)
+        if hasattr(self,'state'):self.state.refresh()
 
     def configure_metric(self):
         event = self.metric.currentData()=='probability'
@@ -175,20 +195,21 @@ class MonteCarloPanel(QWidget):
     def _recipe(self):
         family = self.family.currentData()
         rules = dict((key,rule) for key,_,rule in FAMILIES[family].parameters)
+        axis=self.axis.currentData()
         parameters = {}
         for key,rule in rules.items():
+            if key==axis:continue
             field = self.parameters[key]
             if rule=='vector':
-                parameters[key] = [real_value(item.strip()) for item in field.text().split(',')]
+                parameters[key] = list(list_field(field,real_value))
             elif rule in ('integer','count','positive_count'):
                 parameters[key] = integer_field(field)
             else:
                 parameters[key] = real_field(field)
-        axis = self.axis.currentData()
         if axis is None:
             return (Scenario(FAMILIES[family].label,Distribution(family,parameters)),)
         parser = integer_value if rules[axis] in ('integer','count','positive_count') else real_value
-        values = [parser(item.strip()) for item in self.axis_values.text().split(',')]
+        values = list_field(self.axis_values,parser)
         return tuple(Scenario(f'{_PARAMETERS[axis][0]} = {number(value)}',
                               Distribution(family,parameters|{axis:value})) for value in values)
 
@@ -196,21 +217,25 @@ class MonteCarloPanel(QWidget):
         metric = self.metric.currentData()
         if not self.seed.text().strip():
             self.seed.setText(str(secrets.randbits(128)))
+        confidence=real_field(self.confidence,minimum=0,strict=True)
+        if confidence>=100:invalid(self.confidence,'la confianza debe ser inferior a 100 %.','Ingresá un porcentaje mayor que 0 y menor que 100.',value=self.confidence.text())
+        low=real_field(self.low) if metric=='probability' else None
+        high=real_field(self.high) if metric=='probability' else None
+        if low is not None and high<low:invalid(self.high,'el extremo superior debe ser mayor o igual al inferior.',f'El extremo inferior actual es {number(low)}.',value=self.high.text())
         return {'metric':metric,'seed':integer_field(self.seed,minimum=0),
                 'replicas':integer_field(self.replicas,minimum=2),
-                'confidence':real_field(self.confidence,minimum=0,strict=True)/100,
-                'low':real_field(self.low) if metric=='probability' else None,
-                'high':real_field(self.high) if metric=='probability' else None}
+                'confidence':confidence/100,'low':low,'high':high}
 
     def calculate(self):
         try:
             directory = self._output_directory() if self.task=='campaign' else None
             metrics = self._metrics()
             if self.task=='campaign':
-                spec = CampaignSpec(self._recipe(),**metrics,samples=integer_field(self.samples,minimum=1),
-                                    common_random_numbers=self.common.isChecked(),batch=integer_field(self.batch,minimum=1),
-                                    minimum_replicas=integer_field(self.minimum_replicas,minimum=2),
-                                    target_half_width=real_field(self.width) if self.width.text().strip() else None)
+                target=real_field(self.width,minimum=0,strict=True) if self.width.text().strip() else None
+                spec = CampaignSpec(self._recipe(),**metrics,samples=integer_field(self.samples,minimum=2 if metrics['metric']=='variance' else 1),
+                                    common_random_numbers=self.axis.currentData() is not None and self.common.isChecked(),batch=integer_field(self.batch,minimum=1),
+                                    minimum_replicas=integer_field(self.minimum_replicas,minimum=2,maximum=metrics['replicas']) if target is not None else 2,
+                                    target_half_width=target)
                 snapshot = self.state.snapshot()
                 self.window._run_operation('Simulando réplicas…',lambda:run_campaign(spec,directory),
                                            lambda result:self.accept_campaign(result,snapshot))

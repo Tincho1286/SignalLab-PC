@@ -3,6 +3,16 @@ import io
 import tokenize
 
 
+def split_coefficients(value):
+    """Split scalar expressions only at top-level list delimiters."""
+    parts=[];start=0;depth=0
+    for index,char in enumerate(value):
+        if char in '([{':depth+=1
+        elif char in ')]}':depth=max(0,depth-1)
+        elif char in ',;' and depth==0:parts.append(value[start:index].strip());start=index+1
+    parts.append(value[start:].strip());return parts
+
+
 def normalize(source):
     source=source.strip().replace('π','pi').replace('−','-').replace('^','**')
     try:

@@ -369,7 +369,7 @@ class CommunicationsPanel(QWidget):
         self._visible(editor, False)
 
     def _build_sweep(self):
-        self._line('directory', 'Carpeta del barrido')
+        self._line('directory', 'Carpeta del barrido',tip='Elegí una carpeta para guardar y reanudar corridas. No se mezclan barridos con configuraciones distintas.').setPlaceholderText('Elegí una carpeta para las corridas')
         select = QPushButton('Elegir carpeta…')
         select.clicked.connect(self._choose_sweep_folder)
         self.form.addRow(select)
@@ -377,7 +377,7 @@ class CommunicationsPanel(QWidget):
         restore.clicked.connect(self._open_sweep)
         self.form.addRow(restore)
         axis = self._combo('axis', 'Parámetro que varía', [(caption, name) for name, caption in AXES.items()])
-        self._line('axis_values', 'Valores separados por coma', '0, 2, 4, 6, 8', 'Para decimales usá punto.')
+        self._line('axis_values', 'Valores del parámetro', '0, 2, 4, 6, 8', 'Separá por comas. Admite números y expresiones constantes como 2^3 o 1/2; los parámetros enteros requieren resultados enteros.')
         extra = QPlainTextEdit()
         extra.setMaximumHeight(78)
         extra.setPlaceholderText('Opcional · un parámetro=valores por línea')
@@ -695,7 +695,8 @@ class CommunicationsPanel(QWidget):
     def _campaign_directory(self):
         text = self.fields['directory'].text().strip()
         if not text:
-            raise ValueError('Elegí una carpeta para los archivos del barrido.')
+            from .validation import invalid
+            invalid(self.fields['directory'],'elegí una carpeta para los archivos del barrido.','Usá Elegir carpeta… para continuar.',value=text)
         return Path(text).expanduser()
 
     def _choose_sweep_folder(self):
@@ -711,15 +712,18 @@ class CommunicationsPanel(QWidget):
             show_input_error(self, 'Revisá la carpeta', exc)
 
     def _run_sweep(self):
+        from .validation import invalid
         directory = self._campaign_directory()
-        axis = axis_from_text(self._choice('axis'), self.fields['axis_values'].text())
+        try:axis=axis_from_text(self._choice('axis'),self.fields['axis_values'].text())
+        except ValueError as error:invalid(self.fields['axis_values'],str(error),'Ingresá los valores correspondientes al parámetro seleccionado.',value=self.fields['axis_values'].text())
         axes = [axis]
         for line in self.fields['extra_axes'].toPlainText().splitlines():
             if line.strip():
                 name, separator, values = line.partition('=')
                 if not separator:
-                    raise ValueError('Usá parámetro=valor1,valor2 para cada eje adicional.')
-                axes.append(axis_from_text(name.strip(), values))
+                    invalid(self.fields['extra_axes'],'falta el signo =.','Usá parámetro=valor1,valor2 para cada eje adicional.',value=line)
+                try:axes.append(axis_from_text(name.strip(),values))
+                except ValueError as error:invalid(self.fields['extra_axes'],str(error),'Revisá el nombre del parámetro y sus valores.',value=line)
         experiment = self._experiment_spec(self._int('bit_count'))
         external = self._pipeline_sources() if experiment.channel_pipeline is not None else {}
         plan = SweepSpec(experiment, tuple(axes), self._choice('seed_policy'), self._int('repetitions', 1))

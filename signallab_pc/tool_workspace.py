@@ -66,7 +66,8 @@ class ToolWorkspace(QWidget):
         self.edit_inputs.clicked.connect(self.edit_current_inputs)
         self.edit_inputs.hide()
         self.results.header.addWidget(self.edit_inputs)
-        self.inputs.content.widget().installEventFilter(self)
+        self._width_body=self.inputs.content.widget()
+        self._width_body.installEventFilter(self)
         self.results.installEventFilter(self)
         self.inputs.setObjectName('inputSurface');self.results.setObjectName('resultSurface')
     def minimumSizeHint(self):return QSize(300,max(160 if self.compact else 240,self.modes.minimumSizeHint().height()+12))
@@ -112,10 +113,12 @@ class ToolWorkspace(QWidget):
             self.split.setSizes([width, available - width])
 
     def eventFilter(self, watched, event):
-        if watched is self.results and event.type() == QEvent.Type.LayoutRequest:
-            self.schedule_height()
-        if watched is self.inputs.content.widget() and event.type() == QEvent.Type.LayoutRequest:
-            self.schedule_width()
+        # Qt may dispatch events during destruction, after the Python-side
+        # attributes have been released. Don't walk the widget hierarchy on
+        # unrelated events (including ChildRemoved during disposal).
+        if event.type()==QEvent.Type.LayoutRequest:
+            if watched is getattr(self,'results',None):self.schedule_height()
+            elif watched is getattr(self,'_width_body',None):self.schedule_width()
         return super().eventFilter(watched, event)
 
     def schedule_height(self, *_):

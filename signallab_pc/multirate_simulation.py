@@ -22,7 +22,7 @@ MAX_STAGES=8
 MAX_CHANNELS=8
 MAX_STATES=32
 MAX_COUNT=65_536
-_MAX_RATIO=128
+MAX_CLOCK_RATIO=128
 _MAX_CYCLE_TICKS=1_000_000
 _MAX_RECORDED_VALUES=1_000_000
 
@@ -71,8 +71,8 @@ class ClockBridge:
         if any(type(value) is not int or value<1 for value in (self.up,self.down)) or self.method not in ('hold','linear','polyphase'):
             raise ValueError('El puente requiere una relación positiva L/M y un método de conversión.')
         ratio=Fraction(self.up,self.down)
-        if max(ratio.numerator,ratio.denominator)>_MAX_RATIO:
-            raise ResourceLimitError(f'L y M reducidos deben ser menores o iguales a {_MAX_RATIO}.')
+        if max(ratio.numerator,ratio.denominator)>MAX_CLOCK_RATIO:
+            raise ResourceLimitError(f'L y M reducidos deben ser menores o iguales a {MAX_CLOCK_RATIO}.')
         object.__setattr__(self,'up',ratio.numerator)
         object.__setattr__(self,'down',ratio.denominator)
 

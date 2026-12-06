@@ -68,6 +68,9 @@ class GuidedExampleTests(DesktopSessionFixture):
             'wiener-ajuste-ganancia':self.wiener_records,
             'kalman-estado-constante':self.kalman_scalar,
             'calidad-etiquetas-iq':self.quality_labels,
+            'cascada-retardo-retencion':self.multirate_hold,
+            'monte-carlo-bernoulli-extremos':self.deterministic_campaign,
+            'barrido-qpsk-sin-ruido':self.noiseless_sweep,
         }
         examples = guided_example_records()
         self.assertEqual(set(expected), {example['id'] for example in examples})
@@ -84,6 +87,12 @@ class GuidedExampleTests(DesktopSessionFixture):
                 self.assertEqual(window.current_operation, route)
                 self.assertEqual({record['id'] for record in window.project.headers()}, original)
                 self.assertFalse(window._workers)
+                if tuple(example['tool']) in (('statistical_experiment','campaign'),('communications','sweep')):
+                    from signallab_pc.operation_guides import panel_fields
+                    field=panel_fields(window.pages[route].panel)['directory']
+                    self.assertEqual(field.text(),'')
+                    folder=self.path/example['id'];self.assertFalse(folder.exists())
+                    field.setText(str(folder))
                 window.calculate_active()
                 self.wait_for_calculation(window)
                 records = [record for record in window.project.headers() if record['id'] not in original]
@@ -268,3 +277,37 @@ class GuidedExampleTests(DesktopSessionFixture):
         symbols=[project.get(key) for key in row['parents'][:2]]
         from signallab_pc.communications_storage import decode_symbols
         assert_allclose(decode_symbols(symbols[0]).labels,[0,1,2,3]);assert_allclose(decode_symbols(symbols[1]).labels,[0,1,3,3])
+
+    def multirate_hold(self,panel,project,records):
+        outputs=[project.get(row['id']) for row in records if row['kind']=='signal' and row['title'].startswith('y1 · etapa')]
+        self.assertEqual(len(outputs),2)
+        first,second=outputs
+        assert_allclose(first.values,[0,1,2]);assert_allclose(second.values,[0,0,2,2,4])
+        self.assertEqual((first.metadata['sample_rate_hz'],second.metadata['sample_rate_hz']),(10,20))
+        self.assertEqual(second.metadata['time_start_s'],0);self.assertEqual(second.metadata['amplitude_units'],'V')
+        self.assertTrue(panel.cas.isEnabled());self.assertTrue(panel.reuse.isEnabled())
+        key=next(row['id'] for row in records if row['kind']=='calculation' and project.get(row['id']).get('kind')=='multirate-cascade')
+        panel.load_run(key)
+        self.assertEqual(panel.rows[1].up.text(),'2');self.assertEqual(panel.rows[1].down.text(),'1')
+        self.assertTrue(all(row.key is not None for row in panel.rows))
+
+    def deterministic_campaign(self,panel,project,records):
+        from signallab_pc.monte_carlo import load_campaign
+        result=panel.campaign
+        assert_allclose(result.replicas,[[0,1]]*4)
+        self.assertEqual(result.report['status'],'max_replicas')
+        self.assertAlmostEqual(result.report['differences'][0]['value'],1)
+        recovered=load_campaign(result.folder)
+        self.assertEqual(recovered.fingerprint,result.fingerprint);self.assertEqual(recovered.replicas,result.replicas)
+        self.assertTrue(panel.export_button.isEnabled());self.assertFalse(panel.resume_button.isEnabled())
+
+    def noiseless_sweep(self,panel,project,records):
+        from signallab_pc.communications_sweep import load_sweep
+        result=panel.campaign;self.assertTrue(result.complete);self.assertEqual(result.planned,2)
+        self.assertEqual([row['parameters']['symbol_count'] for row in result.runs],[4,8])
+        for row,count in zip(result.runs,(4,8),strict=True):
+            metrics=row['metrics'];self.assertEqual((metrics['ser']['errors'],metrics['ser']['evaluated']),(0,count))
+            self.assertEqual((metrics['ber']['errors'],metrics['ber']['evaluated']),(0,2*count))
+            self.assertLess(metrics['evm']['rms'],1e-12)
+        recovered=load_sweep(result.directory);self.assertEqual(recovered.runs,result.runs)
+        self.assertTrue(panel.import_run.isEnabled());self.assertEqual(panel.run_choice.count(),2)

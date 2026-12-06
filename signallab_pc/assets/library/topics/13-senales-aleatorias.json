@@ -228,7 +228,7 @@
       "key": ["statistical_experiment", "campaign"],
       "blocks": [
         ["Qué podés hacer", "Estimá una media, una varianza o la probabilidad de un evento repitiendo experimentos simulados."],
-        ["Cómo preparar el cálculo", "Elegí una distribución, cantidad de muestras por réplica y carpeta. Para comprobar sensibilidad, variá un parámetro y compará los resultados entre escenarios."],
+        ["Cómo preparar el cálculo", "Elegí una distribución, muestras por réplica y carpeta. Para comparar, seleccioná el parámetro en Comparar escenarios e ingresá sus valores separados por coma. Esa lista reemplaza el valor individual del parámetro. Si usás un objetivo de precisión, configurá el semiancho y las réplicas mínimas en Opciones avanzadas."],
         ["Cómo interpretar la salida", "La curva muestra cómo evoluciona la media de las estimaciones al acumular réplicas. El intervalo expresa incertidumbre estadística. Si no observaste eventos, conservá la cota superior."],
         ["Qué tener en cuenta", "Las réplicas tienen subflujos reproducibles de una semilla maestra. Para continuar tras la interrupción, reabrí la carpeta o ejecutá de nuevo con los mismos parámetros."]
       ]

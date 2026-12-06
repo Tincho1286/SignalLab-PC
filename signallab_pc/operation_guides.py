@@ -93,7 +93,7 @@ def panel_fields(panel):
     for scope in (getattr(panel,'panel',None), panel):
         if scope is not None:
             fields.update(vars(scope))
-            for attribute in ('fields', 'editors'):
+            for attribute in ('fields', 'editors', 'example_fields'):
                 controls = getattr(scope, attribute, {})
                 if isinstance(controls, dict):
                     fields.update(controls)

@@ -25,11 +25,8 @@ def parse_list(text, allow_empty=False):
     if not str(text).strip():
         if allow_empty:return np.array([],dtype=complex)
         raise ValueError('Ingresá al menos un coeficiente.')
-    values=[]
-    for index,part in enumerate(split_coefficients(str(text)),1):
-        try:values.append(constant_value(part))
-        except ValueError as exc:raise ValueError(f'Coeficiente {index} ({part or "vacío"}): {exc}') from exc
-    return np.array(values,dtype=complex)
+    from .scalar_expression import scalar_list
+    return np.array(scalar_list(text),dtype=complex)
 
 
 def list_text(values):

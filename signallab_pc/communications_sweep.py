@@ -123,11 +123,9 @@ class SweepAxis:
 
 
 def axis_from_text(parameter, text):
-    convert = int if _integer_axis(parameter) else float
-    try:
-        values = tuple(convert(value.strip()) for value in text.split(','))
-    except (AttributeError, ValueError) as exc:
-        raise ValueError('Separá los valores del eje con comas y usá punto decimal.') from exc
+    from .scalar_expression import integer_value,real_value,scalar_list
+    if not isinstance(text,str):raise ValueError('Ingresá los valores del eje como una lista separada por comas.')
+    values=scalar_list(text,integer_value if _integer_axis(parameter) else real_value,label='Valor del eje',maximum=_MAX_RUNS)
     return SweepAxis(parameter, values)
 
 

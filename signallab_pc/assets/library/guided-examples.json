@@ -2,6 +2,192 @@
   "version": 1,
   "examples": [
     {
+      "id": "cascada-retardo-retencion",
+      "title": "Simular retardo y ganancia con dos relojes",
+      "category": "Análisis de sistemas",
+      "tool": [
+        "multirate_cascade",
+        0
+      ],
+      "statement": "Conectar un retardo discreto de período 0,1 s a una ganancia 2 de período 0,05 s.",
+      "objective": "Comprobar el estado inicial, la relación L/M de las etapas y los instantes de salida.",
+      "data": "u=[1,2,3] V a 10 Hz. Primer modelo A=0, B=C=1, D=0; segundo A=B=C=0, D=2; retención L/M=2/1.",
+      "form": {
+        "models": [
+          {
+            "A": [
+              [
+                0
+              ]
+            ],
+            "B": [
+              [
+                1
+              ]
+            ],
+            "C": [
+              [
+                1
+              ]
+            ],
+            "D": [
+              [
+                0
+              ]
+            ],
+            "dt": 0.1,
+            "name": "Retardo de una muestra"
+          },
+          {
+            "A": [
+              [
+                0
+              ]
+            ],
+            "B": [
+              [
+                0
+              ]
+            ],
+            "C": [
+              [
+                0
+              ]
+            ],
+            "D": [
+              [
+                2
+              ]
+            ],
+            "dt": 0.05,
+            "name": "Ganancia 2"
+          }
+        ],
+        "sources": [
+          {
+            "values": [
+              1,
+              2,
+              3
+            ],
+            "origin": 0,
+            "name": "Entrada de demostración",
+            "metadata": {
+              "sample_rate_hz": 10,
+              "time_start_s": 0,
+              "amplitude_units": "V"
+            }
+          }
+        ],
+        "plan": {
+          "schema": 1,
+          "operation": "multirate",
+          "stages": [
+            {
+              "input_units": [
+                "V"
+              ],
+              "output_units": [
+                "V"
+              ],
+              "initial": []
+            },
+            {
+              "input_units": [
+                "V"
+              ],
+              "output_units": [
+                "V"
+              ],
+              "initial": []
+            }
+          ],
+          "bridges": [
+            {
+              "up": 2,
+              "down": 1,
+              "method": "hold"
+            }
+          ]
+        }
+      },
+      "procedure": "Revisá las dos etapas y su entrada. Simulá, seleccioná la salida de la etapa 2 y abrí la figura. Podés vaciar L y M para usar la relación automática.",
+      "expected": "y₁=[0,1,2] V a 10 Hz; y₂=[0,0,2,2,4] V a 20 Hz, hasta t=0,2 s.",
+      "conditions": "Ambos modelos discretos parten del reposo; la retención conserva la unidad y el primer instante.",
+      "interpretation": "La primera etapa retrasa una muestra. El puente repite la salida disponible en el reloj nuevo, y D=2 aplica la ganancia."
+    },
+    {
+      "id": "monte-carlo-bernoulli-extremos",
+      "title": "Comparar dos escenarios Bernoulli deterministas",
+      "category": "Estadística y estimación",
+      "tool": [
+        "statistical_experiment",
+        "campaign"
+      ],
+      "statement": "Comparar la media estimada para una distribución Bernoulli con p=0 y p=1.",
+      "objective": "Verificar el barrido, las réplicas y la recuperación desde un catálogo persistente.",
+      "data": "8 muestras por réplica; 4 réplicas por escenario; semilla 2026; confianza 95 %. Debe elegirse una carpeta nueva.",
+      "form": {
+        "metric": "mean",
+        "family": "bernoulli",
+        "axis": "p",
+        "axis_values": "0,1",
+        "samples": "8",
+        "replicas": "4",
+        "seed": "2026",
+        "confidence": "95",
+        "width": "",
+        "minimum_replicas": "2",
+        "batch": "2",
+        "common": true,
+        "directory": ""
+      },
+      "procedure": "Cargá el ejemplo, elegí una carpeta vacía y simulá. Abrí Convergencia y luego reabrí la misma campaña desde su carpeta.",
+      "expected": "Cuatro réplicas con media 0 para p=0 y cuatro con media 1 para p=1. No hay dispersión entre réplicas.",
+      "conditions": "Los dos extremos de Bernoulli son deterministas. El ejemplo no representa el comportamiento de un intervalo de confianza aleatorio interior a (0,1).",
+      "interpretation": "Las dos trayectorias deben permanecer en 0 y 1. Los resultados guardados permiten verificar el procedimiento y reanudar si se interrumpe."
+    },
+    {
+      "id": "barrido-qpsk-sin-ruido",
+      "title": "Comparar dos longitudes de enlace QPSK",
+      "category": "Comunicaciones digitales",
+      "tool": [
+        "communications",
+        "sweep"
+      ],
+      "statement": "Variar la cantidad de símbolos de un enlace QPSK ideal entre 4 y 8.",
+      "objective": "Verificar que un barrido conserva la configuración de enlace y registra cada corrida por separado.",
+      "data": "Pulso rectangular, L=2 muestras/símbolo, Rs=1000 símbolos/s, semilla 2026, sin ruido ni canal adicional. Se requiere una carpeta nueva.",
+      "form": {
+        "directory": "",
+        "axis": "symbol_count",
+        "axis_values": "2^2,2^3",
+        "extra_axes": "",
+        "repetitions": "1",
+        "seed_policy": "per_run",
+        "bit_count": "8",
+        "seed": "2026",
+        "symbol_rate": "1000",
+        "padding": false,
+        "family": "psk",
+        "order": "4",
+        "labeling": "gray",
+        "rotation": "pi/4",
+        "normalization": "unit_energy",
+        "pulse": "rectangular",
+        "sps": "2",
+        "span": "1",
+        "pulse_normalization": "unit_energy",
+        "noise_enabled": false,
+        "sync": "ideal",
+        "channel_enabled": false
+      },
+      "procedure": "Elegí una carpeta vacía, ejecutá el barrido y abrí la comparación. Seleccioná una corrida e importala a Resultados si querés inspeccionar sus señales.",
+      "expected": "Dos corridas con 4 y 8 símbolos: BER=0, SER=0 y EVM RMS próxima a cero en ambas.",
+      "conditions": "Sin ruido ni dispersión, sincronización conocida y bits completos por símbolo. Cero errores observados no acredita BER poblacional nula para canales reales.",
+      "interpretation": "El cambio de cantidad modifica el registro y la cantidad de observaciones, sin alterar el enlace ideal."
+    },
+    {
       "id": "muestreo-pasabanda-margen",
       "title": "Elegir una tasa para una banda desplazada",
       "category": "Muestreo y reconstrucción",

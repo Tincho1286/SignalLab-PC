@@ -3,8 +3,12 @@ import re
 from .scalar_expression import constant_value,real_value,integer_value
 
 def _form_label(layout,field):
-    if layout is None:return None
-    if hasattr(layout,'labelForField'):
+    from PySide6.QtWidgets import QBoxLayout,QFormLayout,QGridLayout
+    # Only inspect public form layouts. Stacked/tab/main-window layouts are
+    # not form rows and inspecting their private items can invalidate Qt
+    # wrappers owned by an unrelated page.
+    if not isinstance(layout,(QFormLayout,QBoxLayout,QGridLayout)):return None
+    if isinstance(layout,QFormLayout):
         label=layout.labelForField(field)
         if label is not None and hasattr(label,'text'):return label.text()
     for index in range(layout.count()):
@@ -16,15 +20,16 @@ def _form_label(layout,field):
 def field_name(widget):
     if not hasattr(widget, 'parentWidget'):
         return 'Este campo'
+    from PySide6.QtCore import Qt
+    from PySide6.QtWidgets import QLabel,QMainWindow,QScrollArea,QStackedWidget,QTabWidget
     field = widget
     while field is not None:
         if field.accessibleName():
             return field.accessibleName()
         parent = field.parentWidget()
         if parent is not None:
+            if isinstance(parent,(QMainWindow,QScrollArea,QStackedWidget,QTabWidget)):break
             if label:=_form_label(parent.layout(),field):return label
-            from PySide6.QtCore import Qt
-            from PySide6.QtWidgets import QLabel
             for label in parent.findChildren(QLabel,options=Qt.FindChildOption.FindDirectChildrenOnly):
                 if label.buddy() is field:return label.text()
         field = parent
@@ -59,9 +64,14 @@ def integer_field(widget,*,minimum=None,maximum=None,default=None):
 
 
 def real_list(text):
-    from .systems_panel import parse_list
+    from .scalar_expression import scalar_list
+    return scalar_list(text,real_value,label='Valor')
 
-    values=tuple(complex(value) for value in parse_list(text))
-    if any(value.imag for value in values):
-        raise ValueError('Ingresá coordenadas reales.')
-    return tuple(value.real for value in values)
+
+def list_field(widget,reader=constant_value,*,allow_empty=False,maximum=None):
+    from .validation import invalid
+    from .scalar_expression import scalar_list
+    try:return scalar_list(widget.text(),reader,allow_empty=allow_empty,label='Valor',maximum=maximum)
+    except ValueError as exc:
+        example='2, 4, 2^3' if reader is integer_value else '1/2, pi/4, 10^(-3)'
+        invalid(widget,str(exc),'Separá los valores por coma, por ejemplo '+example+'.',value=widget.text())

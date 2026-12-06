@@ -177,7 +177,7 @@
         0
       ],
       "references": "state",
-      "example": "Guardá dos modelos discretos de un estado con A=0, B=1, C=1, D=0 y T=0.1 s. Usalos como primera y segunda etapa. Cargá una secuencia [1,2,3] con Fs=10 Hz y simulá en reposo. Cada etapa aporta una demora de una muestra. La segunda salida vale [0,0,1] durante los tres primeros índices."
+      "example": "Abrí el ejemplo Simular retardo y ganancia con dos relojes. La primera etapa (A=0, B=C=1, D=0, T=0,1 s) retrasa una muestra. La segunda (A=B=C=0, D=2, T=0,05 s) tiene ganancia directa 2. Con entrada [1,2,3] a 10 Hz y retención, la segunda salida vale [0,0,2,2,4] a 20 Hz. Podés definir las matrices y la entrada dentro de la herramienta, sin crear resultados previamente."
     },
     {
       "route": [

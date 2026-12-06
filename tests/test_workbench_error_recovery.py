@@ -10,6 +10,77 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class CalculationDeliveryContracts(DesktopSessionFixture):
+    def test_cascade_local_model_and_signal_drafts_use_automatic_compatible_clocks(self):
+        from signallab_pc.multirate_panel import StageModelDialog,CascadeSourceDialog
+        from shiboken6 import isValid
+        from signallab_pc.numeric_input import field_name
+        diagnostic=self.enterContext(patch('signallab_pc.runtime_diagnostics.report_error'))
+        window=self.window();window.show();route=ROUTES['multirate_cascade',0];window.open_tool(route)
+        page=window.pages[route];panel=page.panel
+        button=panel.rows[0].model_button;name=button.accessibleName();button.setAccessibleName('')
+        # A diagnostic without a label must not inspect unrelated Qt page
+        # layouts and invalidate the figure navigation actions.
+        self.assertEqual(field_name(button),'Este campo')
+        self.assertTrue(all(isValid(action) for action in panel.canvas.toolbar._actions.values()))
+        button.setAccessibleName(name)
+        window.calculate_active();issue=page.workspace.input_issue
+        self.assertIs(issue.field(),panel.rows[0].model_button)
+        for index,row in enumerate(panel.rows):
+            def fill_model(dialog):
+                dialog.period.setText('1/10' if index==0 else '1/20')
+                if index:
+                    dialog.matrices['B'].setText('0');dialog.matrices['C'].setText('0');dialog.matrices['D'].setText('2')
+                dialog.confirm();self.assertIsNotNone(dialog.result_model)
+                return dialog.result()
+            with patch.object(StageModelDialog,'exec',fill_model):row.define_button.click()
+            self.assertIsNotNone(row.model)
+        self.assertTrue(issue.isHidden())
+        self.assertIn('L/M = 2/1',panel.rows[1].clock_hint.text())
+        def fill_source(entry):
+            entry.source.samples.setText('1,2,3');entry.source.origin.setText('-2')
+            entry.confirm();self.assertIsNotNone(entry.result_signal)
+            return entry.result()
+        with patch.object(CascadeSourceDialog,'exec',fill_source):panel.define_source_button.click()
+        self.assertIn(0,panel.sources)
+        self.assertEqual(window.project.headers(),[])
+        panel.rows[1].up.setText('1');window.calculate_active()
+        self.assertIs(issue.field(),panel.rows[1].down);self.assertEqual(window.project.headers(),[])
+        panel.rows[1].down.setText('1');window.calculate_active()
+        self.assertIs(issue.field(),panel.rows[1].up);self.assertIn('períodos físicos',issue.message.text())
+        panel.rows[1].up.clear();panel.rows[1].down.clear();window.calculate_active();self.wait_for_calculation(window)
+        self.assertTrue(issue.isHidden())
+        output=next(signal for signal,key in (panel.plot_choices.itemData(i) for i in range(panel.plot_choices.count())) if signal.name=='y1 · etapa 2')
+        np.testing.assert_allclose(output.values,[0,0,2,2,4]);self.assertEqual(output.metadata['sample_rate_hz'],20)
+        self.assertAlmostEqual(output.metadata['time_start_s'],-.2)
+        diagnostic.assert_not_called()
+        launcher=page.workspace.results.graph_launcher
+        self.assertTrue(launcher.isEnabled())
+        launcher.open_default();self.app.processEvents()
+        self.assertTrue(panel.canvas._signallab_window.isVisible())
+        self.assertTrue(panel.canvas.figure.axes[0].lines)
+
+    def test_campaign_uses_the_selected_axis_not_hidden_scalar_or_precision_drafts(self):
+        from signallab_pc.library_actions import fill_example
+        from signallab_pc.library_catalog import guided_example_records
+        window=self.window();route=ROUTES['statistical_experiment','campaign'];window.open_tool(route)
+        page=window.pages[route];panel=page.panel
+        example=next(value for value in guided_example_records() if value['id']=='monte-carlo-bernoulli-extremos')
+        fill_example(panel,example['form']);panel.parameters['p'].setText('2^(');panel.minimum_replicas.setText('999')
+        self.assertTrue(panel.parameters['p'].isHidden());self.assertTrue(panel.minimum_replicas.isHidden())
+        panel.directory.setText(str(self.path/'axis-campaign'));window.calculate_active();self.wait_for_calculation(window)
+        np.testing.assert_allclose(panel.campaign.replicas,[[0,1]]*4)
+        accepted=window.project.headers();panel.axis.setCurrentIndex(0);window.calculate_active()
+        issue=page.workspace.input_issue;self.assertIs(issue.field(),panel.parameters['p']);self.assertIn('2^(',issue.message.text())
+        self.assertEqual(window.project.headers(),accepted)
+
+    def test_sweep_missing_destination_and_invalid_axis_are_contextual_without_writes(self):
+        window=self.window();route=ROUTES['communications','sweep'];window.open_tool(route)
+        page=window.pages[route];panel=page.panel;fields=panel.fields
+        window.calculate_active();issue=page.workspace.input_issue;self.assertIs(issue.field(),fields['directory'])
+        folder=self.path/'invalid-sweep';fields['directory'].setText(str(folder));fields['axis'].setCurrentIndex(fields['axis'].findData('symbol_count'));fields['axis_values'].setText('2^(')
+        window.calculate_active();self.assertIs(issue.field(),fields['axis_values']);self.assertIn('2^(',issue.message.text())
+        self.assertFalse(folder.exists());self.assertEqual(window.project.headers(),[])
+
     def test_quality_labels_validate_the_active_fields_and_reuse_label_records(self):
         window=self.window();route=ROUTES['communications','measure'];window.open_tool(route)
         page=window.pages[route];panel=page.panel;fields=panel.fields

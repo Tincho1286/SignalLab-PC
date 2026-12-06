@@ -71,7 +71,7 @@
         ],
         [
           "Parámetros de entrada",
-          "Elegí el parámetro de diseño que varía. Los valores usan la unidad física de ese parámetro. Ingresá valores separados por coma. Usá punto para decimales. Cantidad entera de réplicas en cada combinación. Carpeta donde se guardan parámetros y corridas para poder retomar el estudio."
+          "Elegí el parámetro de diseño que varía. Los valores usan su unidad física; separalos por comas. Se admiten expresiones constantes como 1/2 y 2^3, con resultado entero cuando el parámetro lo requiere. Indicá las réplicas por combinación y una carpeta para guardar las corridas verificadas y retomar el estudio."
         ],
         [
           "Procedimiento",
@@ -98,13 +98,13 @@
       ],
       "field_labels": {
         "axis": "Parámetro que varía",
-        "axis_values": "Valores separados por coma",
+        "axis_values": "Valores del parámetro",
         "directory": "Carpeta del barrido",
         "repetitions": "Réplicas por punto"
       },
       "fields": {
         "axis": "Elegí el parámetro de diseño que varía. Los valores usan la unidad física de ese parámetro.",
-        "axis_values": "Ingresá valores separados por coma. Usá punto para decimales.",
+        "axis_values": "Ingresá valores o expresiones constantes separados por coma. Usá punto para decimales; los parámetros enteros requieren valores enteros.",
         "repetitions": "Cantidad entera de réplicas en cada combinación.",
         "directory": "Carpeta donde se guardan parámetros y corridas para poder retomar el estudio."
       }

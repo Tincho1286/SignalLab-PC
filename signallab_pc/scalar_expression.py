@@ -44,3 +44,21 @@ def integer_value(source):
     value=exact_constant(source)
     if value.is_Integer is not True:raise ValueError('Se requiere un entero exacto, sin parte decimal.')
     return int(value)
+
+
+def scalar_list(source,reader=constant_value,*,allow_empty=False,label='Coeficiente',maximum=None):
+    """Shared finite scalar list grammar for scientific forms and headless APIs."""
+    from .math_source import split_coefficients
+    text=str(source).strip()
+    if not text:
+        if allow_empty:return ()
+        raise ValueError('Ingresá al menos un valor separado por comas.')
+    parts=split_coefficients(text)
+    if maximum is not None and len(parts)>maximum:raise ValueError(f'Ingresá hasta {maximum} valores.')
+    from .resources import ensure_working_set
+    ensure_working_set(len(parts),bytes_per_sample=128,live_arrays=3)
+    values=[]
+    for index,part in enumerate(parts,1):
+        try:values.append(reader(part))
+        except ValueError as exc:raise ValueError(f'{label} {index} ({part or "vacío"}): {exc}') from exc
+    return tuple(values)
