@@ -28,6 +28,29 @@ def fir_magnitude(system):
     return magnitude
 
 
+def polynomial_resolution(system, omega, magnitude):
+    """Local scale of rounding in the quotient of two stored polynomials.
+
+    This is a refinement heuristic, not an interval-arithmetic certificate.
+    Expanded IIR coefficients can lose many digits through cancellation even
+    when |H| is close to one. A relative epsilon on |H| alone then mistakes
+    numerical noise for thousands of separate extrema.
+    """
+    digital=system.domain=='digital'
+    point=np.exp(-1j*omega) if digital else 1j*omega
+    b,a=(system.b[::-1],system.a[::-1]) if digital else (system.b,system.a)
+    with np.errstate(all='ignore'):
+        denominator=abs(np.polyval(a,point))
+        radius=abs(point)
+        numerator_bound=np.polyval(abs(b),radius)
+        denominator_bound=np.polyval(abs(a),radius)
+        gamma=(32+8*max(len(a),len(b)))*np.finfo(float).eps
+        uncertainty=gamma*(numerator_bound+np.asarray(magnitude)*denominator_bound)/denominator
+    # A nonrepresentable error estimate is not grounds for suppressing a
+    # candidate. Leave the original relative threshold in place there.
+    return np.where(np.isfinite(uncertainty),uncertainty,0.)
+
+
 def measure(system, wp, ws, kind):
     analog = system.domain == 'analog'; edges = np.r_[wp, ws].astype(float)
     scale = float(np.sqrt(edges.min())*np.sqrt(edges.max()))
@@ -65,7 +88,7 @@ def measure(system, wp, ws, kind):
         values = abs(system.response(from_u(seeds)))
         order = np.argsort(np.r_[base, seeds]);base = np.r_[base, seeds][order];h = np.r_[h, values][order]
         base, indices = np.unique(base, return_index=True);h = h[indices]
-    failures = 0
+    failures = 0;roundoff_filtered=0
     fast_fir = fir_magnitude(system) if not analog and system.sos is None and len(system.a)==1 else None
     def value(u):
         if analog and u>=1:return infinity
@@ -74,18 +97,28 @@ def measure(system, wp, ws, kind):
             return fast_fir(w)
         return float(abs(system.response(np.array([w]))[0]))
     def band(lo, hi):
-        nonlocal failures
+        nonlocal failures,roundoff_filtered
         low, high = float(to_u(lo)), (1. if np.isinf(hi) else float(to_u(hi)))
         select = (base>=low)&(base<=high)
         x = np.r_[low, base[select], high];y = np.r_[value(low), h[select], value(high)]
         x, ids = np.unique(x, return_index=True);y = y[ids]
         if not np.isfinite(y).all():raise ValueError('La respuesta no es finita en una banda exigida; no se declara válido el diseño.')
         points = [(float(y.min()), float(x[y.argmin()])), (float(y.max()), float(x[y.argmax()]))]
+        resolution=np.zeros_like(y)
+        if len(system.a)>1 and system.sos is None:
+            finite=x<1 if analog else np.ones_like(x,dtype=bool)
+            resolution[finite]=polynomial_resolution(system,from_u(x[finite]),y[finite])
         for sign, slot in ((1., 0), (-1., 1)):
             # Strict on at least one side: constant responses need no searches.
             q = sign*y
             noise = 64*np.finfo(float).eps*np.maximum(np.maximum(abs(q[:-2]), abs(q[2:])), np.finfo(float).tiny)
-            candidates = np.flatnonzero((q[1:-1]<=q[:-2])&(q[1:-1]<=q[2:])&((q[:-2]-q[1:-1]>noise)|(q[2:]-q[1:-1]>noise)))+1
+            left,right=q[:-2]-q[1:-1],q[2:]-q[1:-1]
+            extrema=(left>=0)&(right>=0)
+            raw=extrema&((left>noise)|(right>noise))
+            resolved=extrema&((left>np.maximum(noise,resolution[:-2]+resolution[1:-1]))|
+                              (right>np.maximum(noise,resolution[2:]+resolution[1:-1])))
+            roundoff_filtered+=int(np.count_nonzero(raw&~resolved))
+            candidates=np.flatnonzero(resolved)+1
             for index in candidates:
                 checkpoint()
                 left, right = float(x[index-1]), float(x[index+1])
@@ -101,7 +134,7 @@ def measure(system, wp, ws, kind):
         def frequency(u):return float('inf') if analog and u>=1 else float(from_u(u))
         return {'minimum':points[0][0], 'minimum_at':frequency(points[0][1]), 'maximum':points[1][0], 'maximum_at':frequency(points[1][1])}
     pass_values = [band(*item) for item in passing];stop_values = [band(*item) for item in stopping]
-    return {'passing':pass_values, 'stopping':stop_values, 'failed_refinements':failures,
+    return {'passing':pass_values, 'stopping':stop_values, 'failed_refinements':failures,'roundoff_filtered_candidates':roundoff_filtered,
             'scope':'Estimación numérica con rejilla, bordes exactos, vecindades de polos y refinamiento local de extremos. En analógico se incluye el límite en infinito. No es una certificación global ni prueba un orden mínimo.'}
 
 
@@ -129,5 +162,6 @@ def evaluate(system, spec, *, return_metrics=False):
     verdict = 'dentro de tolerancias.' if accepted else 'al límite numérico; no se declara cumplimiento estricto.' if 0<excess<=1e-10*scale else 'fuera de tolerancias o con extremos pendientes de resolver; revisá el diseño.'
     rows.extend([f'Margen mínimo respecto de los límites: {-excess:.12g} en amplitud (positivo: holgura; negativo: exceso).', 'Comprobación con extremos refinados: '+verdict, metrics['scope']])
     if metrics['failed_refinements']:rows.append(f'Búsquedas locales sin convergencia: {metrics["failed_refinements"]}; no se declara válido el diseño.')
+    if metrics.get('roundoff_filtered_candidates'):rows.append(f'Variaciones locales por debajo de la resolución estimada de los polinomios: {metrics["roundoff_filtered_candidates"]}. Se conservan los extremos observados en la rejilla y se refinan los candidatos distinguibles del redondeo.')
     report='\n'.join(rows)
     return (bool(accepted), report, metrics) if return_metrics else (bool(accepted), report)

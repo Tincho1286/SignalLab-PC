@@ -119,3 +119,27 @@ La unión de los recorridos iniciales y guiados ya comprende 123 de 123 rutas qu
 - El filtro de eventos de las superficies consultaba atributos del resultado para eventos ajenos a la geometría, incluso durante la destrucción. Se limita a eventos de layout y al cuerpo de entrada o resultado registrado.
 
 Reproducción: `python tools/audit_workbench_calculations.py --examples --isolated-destinations --open-figure --route multirate_cascade/0 --route statistical_experiment/campaign --route communications/sweep --output work/phase11/calculations-prepared.json`. Se aprobaron los tres recorridos de recuperación y 40 pruebas dirigidas de ejemplos, cascadas, campañas, barridos, Biblioteca y figuras, además del control estático en 633 archivos. Tras corregir el filtro de eventos se repitieron 25 pruebas de recuperación y escritorio sin la excepción observada. No se lanzó la matriz oficial.
+
+## Cálculo de variantes declaradas de señales, sistemas, filtros, muestreo y transformadas
+
+El banco admite `--guides` y `--guide` para seleccionar las condiciones de una guía en los controles reales de su herramienta. Verifica que el contexto activo sea precisamente esa operación antes de ejecutar Calcular. Los estudios dependientes de un resultado previo no se sustituyen por el cálculo de la herramienta anfitriona. La [primera pasada de 60 guías](evidence/guide-execution-core-before.json) registró 45 entregas, 3 estudios que necesitan preparar un resultado, 11 rechazos y un cálculo que excedió 45 s. Esta pasada no constituye 60 comprobaciones algebraicas independientes.
+
+| Pendiente de la primera pasada | Observación y siguiente verificación |
+| --- | --- |
+| Lugar de raíces, sensibilidad y barrido de parámetro | Preparar H válida, abrir el estudio de lazo y calcular específicamente su resultado. |
+| Bessel por tolerancias | El conjunto inicial no se alcanza dentro del intervalo de órdenes buscado; verificar una especificación alcanzable y que las limitaciones se informen correctamente. |
+| Filtros definidos en frecuencia (4 modos) | Requieren definición de H y, al aplicar, una entrada compatible. Preparar los casos sin sustituirlos por los valores de otro modo. |
+| CIC por bloques | Los factores iniciales corresponden a cambio racional, no al CIC entero. Revisar la adaptación del formulario al modo. |
+| Reconstrucción DAC | La señal inicial contiene valores que no son códigos enteros. Preparar un registro válido y revisar la entrada inicial al seleccionar DAC. |
+| Transformadas racionales numéricas (4 modos) | Exigen H(s) o X(z) explícita; preparar una función y un dominio válidos. |
+| Butterworth por invarianza al impulso | Defecto de rendimiento corregido en la misma iteración: [repetición con figura](evidence/guide-impulse-after.json). |
+
+La ejecución se reproduce con `python tools/audit_workbench_calculations.py --guides --area signals --area systems --area filters --area sampling --area transforms --output work/phase11/guide-execution-core.json`. Para la repetición: `--guides --route course_tools/iir --guide iir-impulse --open-figure`. La referencia de ambas pasadas es `cb09cff6a6416602b51e88d9f448f1c9c153dbf2` con sus respectivas huellas de parche.
+
+### Rendimiento y precisión de la búsqueda de extremos IIR
+
+Con los valores iniciales (ωp=0,3π, ωs=0,4π, δp=0,05, δs=0,01, T=1 s), la invarianza del prototipo Butterworth de orden 19 producía miles de candidatos de extremo en una banda de paso casi plana. El criterio de redondeo dependía únicamente de |H|, sin tener en cuenta la pérdida de precisión al evaluar polinomios de coeficientes expandidos. En una inspección aislada se contaron 2015 mínimos y 2016 máximos aparentes en la rejilla de paso, con una variación máxima del orden de 10⁻¹⁰ cerca de la meseta unitaria.
+
+La detección de candidatos tiene ahora en cuenta la resolución numérica local estimada del cociente de polinomios. Conserva todos los valores de la rejilla, incluidas las muestras de borde y las vecindades de polos, y refina los cambios que se distinguen del redondeo. El informe indica las variaciones no refinadas. No cambia los coeficientes, las tolerancias ni los criterios para aceptar el diseño; tampoco presenta el refinamiento como certificación global.
+
+En Windows el perfil anterior no completó el cálculo en 45 s. Tras el cambio, el mismo formulario entregó dos sistemas y su informe en **194,65 ms**, con apertura de la figura de tres ejes en 497,09 ms. Son observaciones de una ejecución local, no percentiles ni una calificación multiplataforma. La prueba de regresión limita los refinamientos innecesarios y contrasta cada extremo informado contra una evaluación independiente de 65 dígitos de la transferencia almacenada; también verifica que un resonador físico de radio 0,997 conserve su pico analítico. Aprobaron 26 pruebas dirigidas de extremos, filtros y perfiles.
