@@ -18,6 +18,28 @@ class Frontend(unittest.TestCase):
         self.app.processEvents()
     def settle(self):self.app.processEvents();QTest.qWait(20);self.app.processEvents()
 
+    def test_deferred_report_can_export_formatted_math_before_opening(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+        from PySide6.QtWidgets import QFileDialog
+        from signallab_pc.report_view import ReportView
+        from signallab_pc.result_summary import Formula, Section, Summary
+
+        report = ReportView()
+        self.widgets.append(report)
+        report.set_readable(Summary('Desarrollo de prueba', [Section('Paso', formulas=[Formula('s^2', 's^2')])]),
+                            defer=True)
+        self.assertIn('s^2', report.toPlainText())
+        self.assertEqual(report.document().toPlainText(), '')
+        with TemporaryDirectory() as directory:
+            target = Path(directory) / 'report.html'
+            with patch.object(QFileDialog, 'getSaveFileName', return_value=(str(target), 'Documento HTML')):
+                report.export_document(formatted=True)
+            exported = target.read_text(encoding='utf-8')
+        self.assertIn('Desarrollo de prueba', exported)
+        self.assertIn('data:image/svg+xml;base64,', exported)
+
     def test_origin_notice_keeps_its_actions_and_close_inside_a_narrow_cas_form(self):
         from PySide6.QtWidgets import QLabel,QToolButton
         from signallab_pc.input_handoff import InputHandoff

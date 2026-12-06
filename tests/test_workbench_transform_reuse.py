@@ -48,7 +48,11 @@ class TransformReuseContracts(DesktopSessionFixture):
         self.assertIn(formula['display_result'], view.text.toPlainText())
         self.assertNotIn('Max(', view.text.toPlainText())
         self.assertNotIn('Min(', view.text.toPlainText())
-        self.assertIn('R(tau) = Integral(x(v)*conjugate(y(v-tau)),(v,-oo,oo))', view.text.toPlainText())
+        self.assertIn('R(tau) = Integral(x(v)*conjugate(y(v-tau)),(v,-oo,oo))', view.development.toPlainText())
+        self.assertNotIn('Definición integral', view.development.document().toPlainText())
+        view.views.setCurrentIndex(view.development_index)
+        self.app.processEvents()
+        self.assertIn('Definición integral', view.development.document().toPlainText())
         self.assertTrue(view.cas_button.isEnabled())
         self.assertTrue(view.send.isEnabled())
 

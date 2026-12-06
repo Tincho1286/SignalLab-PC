@@ -90,6 +90,19 @@ class ReportView(QTextBrowser):
     def __init__(self,parent=None):
         super().__init__(parent);self._calculation_notes=[];self._base_html='';self._report_revision=0;self._raw='';self.setOpenExternalLinks(False);self.setOpenLinks(False);self.setObjectName('resultReport')
         self._math_resources={};self._formula_number=0;self._math_handler=MathImageHandler(self.document(),self._math_resources)
+        self._pending_summary = None
+
+    def _render_pending_summary(self):
+        if self._pending_summary is not None:
+            self.set_readable(self._pending_summary)
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        self._render_pending_summary()
+
+    def toHtml(self):
+        self._render_pending_summary()
+        return super().toHtml()
     def reading_anchor(self):
         cursor=self.cursorForPosition(QPoint(0,0));bar=self.verticalScrollBar()
         return dict(position=cursor.position(),offset=self.cursorRect(cursor).top(),horizontal=self.horizontalScrollBar().value(),bottom=bar.maximum()>0 and bar.value()>=bar.maximum()-1)
@@ -104,6 +117,7 @@ class ReportView(QTextBrowser):
             bar.setValue(bar.value()+self.cursorRect(cursor).top()-anchor['offset'])
         self.horizontalScrollBar().setValue(anchor['horizontal'])
     def setHtml(self,text):
+        self._pending_summary = None
         self._base_html=str(text);self._report_revision+=1
         if self._calculation_notes:
             from .calculation_notes import callout_html
@@ -116,6 +130,8 @@ class ReportView(QTextBrowser):
         super().setHtml(paper_html(text))
         self._math_handler.prune({html.unescape(value) for value in re.findall(r'src="([^"]+)"',str(text))})
     def refresh_theme(self,previous,*,anchor=None):
+        if self._pending_summary is not None:
+            return  # The deferred document will use the active theme when rendered.
         revision=self._report_revision;anchor=self.reading_anchor() if anchor is None else anchor
         for name,formula in list(self._math_resources.items()):
             value=retint_formula(formula,C['text'])
@@ -124,7 +140,8 @@ class ReportView(QTextBrowser):
         self.restore_reading_anchor(anchor);self.viewport().update()
     def set_calculation_notes(self,records):
         self._calculation_notes=[dict(record) for record in records]
-        self.setHtml(self._base_html)
+        if self._pending_summary is None:
+            self.setHtml(self._base_html)
     def vector_math_html(self,formula,source='',width=None):
         formula=retint_formula(formula,C['text'])
         self._formula_number+=1;name='formula:'+str(self._formula_number)
@@ -134,7 +151,14 @@ class ReportView(QTextBrowser):
         return '<img src="'+name+'" width="'+str(max(1,round(width)))+'" height="'+str(max(1,round(height)))+'" alt="'+html.escape(source,quote=True)+'">'
     def setPlainText(self,text):
         self._raw=str(text);self._formula_number=0;self.setHtml(report_html(self._raw,self._render_formula))
-    def set_readable(self,summary):
+    def set_readable(self,summary,*,defer=False):
+        if defer and not self.isVisible():
+            self._pending_summary = summary
+            self._raw = summary.plain_text()
+            self._report_revision += 1
+            self.textChanged.emit()
+            return
+        self._pending_summary = None
         self._formula_number=0;self._raw=summary.plain_text();parts=['<h1>'+html.escape(summary.title)+'</h1>']
         for section in summary.sections:
             if section.title:parts.append('<h2>'+html.escape(section.title)+'</h2>')

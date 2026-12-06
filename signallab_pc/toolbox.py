@@ -521,17 +521,23 @@ class ResultView(QWidget):
         if isinstance(result,dict) and result.get('procedure'):
             from .procedure import views
             steps+=views(result['procedure'])
-        self.views.setTabVisible(self.development_index,bool(steps))
         if steps:
             from .transform_steps import summary as steps_summary
-            self.development.set_readable(steps_summary(steps))
+            self.set_development(steps_summary(steps))
+        else:
+            self.set_development(None)
         if numeric and self.details and self.views.currentIndex()==0:self.views.setCurrentIndex(1)
         self.canvas.draw_idle()
+
+    def set_development(self, summary):
+        if summary is not None:
+            self.development.set_readable(summary, defer=True)
+        self.views.setTabVisible(self.development_index, summary is not None)
+
     def set_procedure(self,records):
         from .procedure import views
         from .transform_steps import summary
-        self.views.setTabVisible(self.development_index,bool(records))
-        if records:self.development.set_readable(summary(views(records)))
+        self.set_development(summary(views(records)) if records else None)
     def displayed_signals(self):
         signals=self.result if isinstance(self.result,tuple) else (self.result,)
         if self.physical_samples and all(isinstance(signal, Signal) for signal in signals):

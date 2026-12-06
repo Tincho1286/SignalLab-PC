@@ -116,8 +116,10 @@ class ConvolutionAlgebraPanel(QWidget):
             lower, upper = '-oo', 'oo'
             integrand = 'x(v)*h(t-v)'
         definition = f'{left} = Integral({integrand},(v,{lower},{upper}))'
-        sections.append(Section('Definición integral', formulas=[Formula(definition, definition)]))
         self.result.show_result(output, summary=Summary(title, sections))
+        self.result.set_development(Summary('Definición integral', [
+            Section('', formulas=[Formula(definition, definition)], paragraphs=[value['scope']]),
+        ]))
         if value['evaluated']:
             self.result.expression_key = key
             self.result.send.setText('Usar resultado en…' if grid is not None else 'Usar expresión en…')
