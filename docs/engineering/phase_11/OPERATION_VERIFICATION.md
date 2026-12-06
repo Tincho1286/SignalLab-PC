@@ -25,3 +25,13 @@ La fase del diezmado queda en Opciones avanzadas. El informe de diezmado usaba L
 Las pruebas se ejecutan con `python -m unittest test_workbench_help_catalog test_math_gate_02c test_workbench_error_recovery test_math_sampling_fourier test_workbench_filter_studies`, con `PYTHONPATH=tests`, `QT_QPA_PLATFORM=offscreen` y un hilo de BLAS, en el entorno fijado de Windows. El grupo dio 61 aprobadas en `6939d49`. Los casos de escritorio usan el botón principal, la entrega de resultados, el proyecto y los estados de los campos. Una prueba posterior verifica que el informe conserva la precisión de extremos cercanos del cuantizador. Se mantiene pendiente la ejecución acumulativa sobre Windows y Linux y la revisión de rendimiento y reuso para cada modo.
 
 [Recorridos de escritorio](../../../tests/test_workbench_error_recovery.py) · [Oráculos matemáticos](../../../tests/test_math_sampling_fourier.py)
+
+## Generador, respuesta temporal y enlace digital
+
+| Operación | Cálculo y recorrido observado | Evidencia |
+| --- | --- | --- |
+| `basic/generate` · Fórmula discreta | Resultado y eje de `cos(pi*n/3)` desde −2. La detección se activa al repetir y una fórmula nueva invalida el período anterior. El campo manual se conserva al ocultar la opción para la misma fórmula. | Perfil de navegación y `test_generator_detects_period_only_when_repetition_needs_it`. |
+| `systems/9` · Escalón continuo | La salida de `1/(s+1)` coincide con `1−exp(−t)` en 33 puntos de 0 a 1 s. Se abre la figura de salida desde el resultado. | Perfil de navegación, más recorridos de entrega y cambio de tamaño en el grupo de sistemas. |
+| `communications/link` · Transmisión y recepción | Se recuperan 160 bits sin error en ausencia de ruido. El informe medido se conserva en el proyecto. La prueba de escritorio contrasta señales y métricas con Python, cambia de figura y exporta una constelación. | Perfil de navegación y `test_workbench_link_matches_python_and_has_reopenable_figures`. |
+
+[Cambios y perfiles reproducibles](NAVIGATION_PERFORMANCE.md)

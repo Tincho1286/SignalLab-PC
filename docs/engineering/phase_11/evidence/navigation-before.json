@@ -1,0 +1,192 @@
+{
+  "source": {
+    "commit": "641c7a38ed238b218b9fb22741b151e456e6b0cf",
+    "patch_sha256": "712b455a901cab5060e9128f7b31aa34e4e24a9422c31a49914107e9e86fe620",
+    "untracked_source": {}
+  },
+  "system": "Windows-11-10.0.26300-SP0",
+  "python": "3.14.10",
+  "cpu": "AMD64 Family 23 Model 96 Stepping 1, AuthenticAMD",
+  "backend": "offscreen",
+  "window": [
+    1280,
+    850
+  ],
+  "openblas_threads": "1",
+  "results": {
+    "generate": {
+      "route": [
+        "basic",
+        "generate"
+      ],
+      "median": {
+        "startup_ms": 3998.899,
+        "open_ms": 746.428,
+        "open_cpu_ms": 656.25,
+        "reopen_ms": 14.517,
+        "calculate_ms": 225.848,
+        "largest_calculation_gap_ms": 204.579,
+        "figure_ms": 172.843,
+        "open_peak_rss_bytes": 331272192,
+        "end_peak_rss_bytes": 347467776
+      },
+      "trials": [
+        {
+          "startup_ms": 3999.664399991161,
+          "open_ms": 713.9842999895336,
+          "open_cpu_ms": 656.25,
+          "reopen_ms": 14.556299996911548,
+          "calculate_ms": 224.43979998934083,
+          "largest_calculation_gap_ms": 204.578600008972,
+          "figure_ms": 173.1928999943193,
+          "open_peak_rss_bytes": 331272192,
+          "end_peak_rss_bytes": 347353088,
+          "qt": "6.12.0",
+          "layout": "compact"
+        },
+        {
+          "startup_ms": 3998.898999998346,
+          "open_ms": 754.1799999889918,
+          "open_cpu_ms": 609.375,
+          "reopen_ms": 13.959299991256557,
+          "calculate_ms": 225.84790000109933,
+          "largest_calculation_gap_ms": 206.22049999656156,
+          "figure_ms": 172.84339999605436,
+          "open_peak_rss_bytes": 331157504,
+          "end_peak_rss_bytes": 347467776,
+          "qt": "6.12.0",
+          "layout": "compact"
+        },
+        {
+          "startup_ms": 3981.06980000739,
+          "open_ms": 746.4275999955134,
+          "open_cpu_ms": 687.5,
+          "reopen_ms": 14.516900002490729,
+          "calculate_ms": 227.5402000086615,
+          "largest_calculation_gap_ms": 202.37679999263491,
+          "figure_ms": 171.82089999550954,
+          "open_peak_rss_bytes": 331386880,
+          "end_peak_rss_bytes": 347496448,
+          "qt": "6.12.0",
+          "layout": "compact"
+        }
+      ]
+    },
+    "temporal": {
+      "route": [
+        "systems",
+        9
+      ],
+      "median": {
+        "startup_ms": 3947.722,
+        "open_ms": 1047.687,
+        "open_cpu_ms": 953.125,
+        "reopen_ms": 12.695,
+        "calculate_ms": 1604.962,
+        "largest_calculation_gap_ms": 390.382,
+        "figure_ms": 143.532,
+        "open_peak_rss_bytes": 349913088,
+        "end_peak_rss_bytes": 371134464
+      },
+      "trials": [
+        {
+          "startup_ms": 3947.7224000002025,
+          "open_ms": 1046.6324000008171,
+          "open_cpu_ms": 953.125,
+          "reopen_ms": 12.869800004409626,
+          "calculate_ms": 1598.315299997921,
+          "largest_calculation_gap_ms": 390.381699995487,
+          "figure_ms": 143.53200000186916,
+          "open_peak_rss_bytes": 350027776,
+          "end_peak_rss_bytes": 371269632,
+          "qt": "6.12.0",
+          "layout": "compact"
+        },
+        {
+          "startup_ms": 3776.96570000262,
+          "open_ms": 1047.6874000014504,
+          "open_cpu_ms": 953.125,
+          "reopen_ms": 12.314599996898323,
+          "calculate_ms": 1801.4808000007179,
+          "largest_calculation_gap_ms": 453.60759999311995,
+          "figure_ms": 144.91820000694133,
+          "open_peak_rss_bytes": 349913088,
+          "end_peak_rss_bytes": 371134464,
+          "qt": "6.12.0",
+          "layout": "compact"
+        },
+        {
+          "startup_ms": 4034.4942000083392,
+          "open_ms": 1074.2322000005515,
+          "open_cpu_ms": 1000.0,
+          "reopen_ms": 12.694899996859021,
+          "calculate_ms": 1604.9615000083577,
+          "largest_calculation_gap_ms": 386.7698999965796,
+          "figure_ms": 142.7043000003323,
+          "open_peak_rss_bytes": 349691904,
+          "end_peak_rss_bytes": 370601984,
+          "qt": "6.12.0",
+          "layout": "compact"
+        }
+      ]
+    },
+    "link": {
+      "route": [
+        "communications",
+        "link"
+      ],
+      "median": {
+        "startup_ms": 3703.397,
+        "open_ms": 567.302,
+        "open_cpu_ms": 484.375,
+        "reopen_ms": 8.644,
+        "calculate_ms": 88.051,
+        "largest_calculation_gap_ms": 46.929,
+        "figure_ms": 134.364,
+        "open_peak_rss_bytes": 333508608,
+        "end_peak_rss_bytes": 345849856
+      },
+      "trials": [
+        {
+          "startup_ms": 3703.396700002486,
+          "open_ms": 584.163699997589,
+          "open_cpu_ms": 500.0,
+          "reopen_ms": 8.64430000365246,
+          "calculate_ms": 88.05130000109784,
+          "largest_calculation_gap_ms": 45.93170000589453,
+          "figure_ms": 134.24980000127107,
+          "open_peak_rss_bytes": 333414400,
+          "end_peak_rss_bytes": 345055232,
+          "qt": "6.12.0",
+          "layout": "compact"
+        },
+        {
+          "startup_ms": 3645.6062000070233,
+          "open_ms": 567.3019000096247,
+          "open_cpu_ms": 484.375,
+          "reopen_ms": 8.696899996721186,
+          "calculate_ms": 93.452500004787,
+          "largest_calculation_gap_ms": 46.92929999146145,
+          "figure_ms": 134.36350000847597,
+          "open_peak_rss_bytes": 333508608,
+          "end_peak_rss_bytes": 345849856,
+          "qt": "6.12.0",
+          "layout": "compact"
+        },
+        {
+          "startup_ms": 3735.7005000085337,
+          "open_ms": 551.090099994326,
+          "open_cpu_ms": 484.375,
+          "reopen_ms": 8.618500010925345,
+          "calculate_ms": 78.00029999634717,
+          "largest_calculation_gap_ms": 50.16300000716001,
+          "figure_ms": 137.77289999416098,
+          "open_peak_rss_bytes": 334233600,
+          "end_peak_rss_bytes": 346468352,
+          "qt": "6.12.0",
+          "layout": "compact"
+        }
+      ]
+    }
+  }
+}
