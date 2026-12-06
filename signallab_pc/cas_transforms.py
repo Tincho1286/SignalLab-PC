@@ -21,16 +21,20 @@ SEQUENCE_ARGUMENT = sp.Symbol('n', real=True)
 
 def coordinate_scope(calculator, name):
     _, source, target, _ = COMMANDS[name]
-    for axis in (source, target):
+    return bind_axes(calculator,(source,target),sequence=source==N)
+
+
+def bind_axes(calculator, axes, *, sequence=False):
+    for axis in axes:
         if axis.name in calculator.variables or (axis.name in calculator.locals and calculator.locals[axis.name] not in (axis, SEQUENCE_ARGUMENT)):
             raise ValueError(f'Liberá {axis} con purge({axis}) o cambiá el nombre del parámetro antes de calcular la transformada.')
         if axis.name in calculator.assumptions:
-            required = {N:sp.S.Integers,Z:sp.S.Complexes}.get(axis,sp.S.Reals)
+            required = sp.S.Integers if axis.is_integer else sp.S.Complexes if axis==Z else sp.S.Reals
             allowed = solution_domain(symbol(axis.name, calculator.assumptions), calculator.assumptions)
             if required.is_subset(allowed) is not True:
                 raise ValueError(f'El supuesto de {axis} restringe la coordenada de la transformada. Definí el soporte o la ROC en el cálculo.')
     # Delay integer identities until removable samples have been completed.
-    return {source.name: SEQUENCE_ARGUMENT if source == N else source, target.name: target}
+    return {axis.name:SEQUENCE_ARGUMENT if axis==N and sequence else axis for axis in axes}
 
 
 def _split_domain(condition, axis, expression):

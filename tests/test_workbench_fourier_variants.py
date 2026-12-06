@@ -14,6 +14,30 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class FourierVariantContracts(DesktopSessionFixture):
+    def test_algebraic_series_reuses_exact_coefficients_and_reconstruction(self):
+        from signallab_pc.series_algebra import K
+        window=self.window()
+        route=ROUTES['fourier',4]
+        window.open_tool(route)
+        page=window.pages[route]
+        panel=page.panel
+        self.assertTrue(panel.nt.isHidden())
+        panel.series_method.setCurrentIndex(1)
+        self.assertFalse(panel.nt.isHidden())
+        panel.series_method.setCurrentIndex(0)
+        panel.expression.setText('PulseTrain(t,2,1)+1')
+        panel.harmonics.setText('1')
+        window.calculate_active()
+        self.wait_for_calculation(window)
+        np.testing.assert_allclose(panel.result.values,[1j/np.pi,1.5,-1j/np.pi],atol=1e-15)
+        self.assertEqual(panel.result.metadata['period_s'],2)
+        self.assertIn('Reconstrucción con los armónicos elegidos',panel.report.toPlainText())
+        exact=dict(page.context.output.formula_keys)
+        coefficient=window.project.get(exact['Coeficientes c[k]'])
+        labelled=restore(coefficient['result']['cas_encoded'])
+        self.assertEqual(labelled.subs(K,0),sp.Rational(3,2))
+        self.assertEqual(window.project.dependencies()[exact['Coeficientes c[k]']],(exact['Reconstrucción algebraica'],))
+
     def test_dft_preview_uses_list_length_and_shows_padding_or_truncation(self):
         window=self.window()
         route=ROUTES['basic','dft']

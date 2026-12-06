@@ -698,8 +698,8 @@
           "Entero no negativo; produce 2K+1 armónicos."
         ],
         [
-          "Puntos temporales",
-          "Resolución para integrar un período; no cantidad de armónicos."
+          "Método",
+          "Algebraico presenta c[k] y la suma parcial. Cuadratura numérica usa celdas de integración de un período y permite ajustar su cantidad."
         ],
         [
           "Importar o reutilizar",

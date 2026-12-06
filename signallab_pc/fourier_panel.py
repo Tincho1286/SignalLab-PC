@@ -56,6 +56,10 @@ class FourierPanel(QWidget):
         self._button(form, "Crear registro temporal para CTFT", self.temporal)
         self._button(form, "Inversa del espectro continuo cargado", self.inverse)
         self._section(form, "Series de Fourier")
+        self.series_method=QComboBox()
+        self.series_method.addItems(['Algebraico','Cuadratura numérica'])
+        self.series_method.setToolTip('Obtené c[k] con expresiones exactas o aproximá sus valores con celdas de un período.')
+        form.addRow('Cálculo de coeficientes',self.series_method)
         self.period = self._field(form, "Período continuo T (s)", "")
         self.synthesis_period = self._field(form, "Período de los coeficientes T (s)", "")
         from .period_input import PeriodInput
@@ -152,7 +156,7 @@ class FourierPanel(QWidget):
             ("Fourier continua · inversa", "Reconstruí en tiempo a partir del espectro continuo activo.",
              [self.t0,self.t1,self.nt],["Inversa del espectro continuo cargado"]),
             ("Serie continua", "Calculá coeficientes de una expresión periódica o sintetizá los coeficientes activos.",
-             [self.expression,self.t0,self.t1,self.nt,self.period,self.synthesis_period,self.harmonics],["Serie continua de la expresión","Reconstruir serie continua cargada"]),
+             [self.expression,self.t0,self.t1,self.nt,self.period,self.synthesis_period,self.harmonics,self.series_method],["Serie continua de la expresión","Reconstruir serie continua cargada"]),
             ("Serie discreta", "Interpretá el registro de entrada como un periodo de la secuencia.",
              [],["Serie discreta: registro = un periodo","Reconstruir serie discreta cargada"]),
             ("Densidad de energía", "Obtené |X|² del último espectro calculado en este panel.",
@@ -220,9 +224,76 @@ class FourierPanel(QWidget):
         self._job(calculate)
 
     def continuous_series(self):
-        self.series_period.text()
+        period=self.series_period.text()
+        from .expression_import import expression_context
+        parents,conditions=expression_context(self.expression)
+        register=(lambda:parents[0]) if parents else None
+        if self.series_method.currentIndex()==0:
+            start=real_field(self.t0)
+            harmonics=integer_field(self.harmonics,minimum=0)
+            from .symbolic_process import run_request
+            request=dict(operation='fourier_series',expression=self.expression.text(),
+                         start=self.t0.text(),period=period,harmonics=str(harmonics),input_conditions=conditions)
+            if parents and self._project_host is not None:
+                record=self._project_host.project.get(parents[0])
+                answer=record.get('cas_answer',{}) if isinstance(record,dict) else {}
+                if answer.get('domain_condition'):
+                    request['input_domain']=answer['domain_condition']
+            self._job(lambda:run_request(request),register,title='Calculando serie continua…',
+                      accept=lambda result:self._accept_algebraic_series(request,result,start))
+            return
         args = self.expression.text(), real_field(self.t0), real_field(self.period,minimum=0,strict=True), integer_field(self.nt), integer_field(self.harmonics)
-        self._job(lambda: fourier.continuous_series(*args))
+        self._job(lambda: fourier.continuous_series(*args),register)
+
+    def _accept_algebraic_series(self,request,result,start):
+        from .result_summary import Formula,Section,Summary
+        coefficient='c[k] = '+result['coefficient']
+        synthesis='x(t) = '+result['result']
+        sections=[Section('Coeficientes armónicos',formulas=[Formula(coefficient,coefficient)]),
+                  Section('Reconstrucción con los armónicos elegidos',formulas=[Formula(synthesis,synthesis)]),
+                  Section('Período y fase',[result['scope']],
+                          rows=[('Período T',result['period_exact']+' s'),('Inicio del período',result['period_start']+' s'),
+                                ('Armónicos por lado',result['harmonics'])])]
+        summary=Summary('Serie continua de Fourier',sections)
+        numeric=result['numeric_coefficients']
+        if numeric is None:
+            message=('Para graficar, el período y los coeficientes deben poder evaluarse en doble precisión.' if result['evaluated']
+                     else 'Quedan integrales pendientes. Podés cambiar a Cuadratura numérica para calcular los armónicos en un registro de celdas.')
+            sections.append(Section('Gráfico de coeficientes',[message]))
+            self.result=None;self.owner.result=None;self.comparison=None
+            self.spectral_interval=None;self.cross_report=None;self.psd_reference=None
+            self.figure.clear()
+            from .plot_view import hide_plot
+            hide_plot(self.canvas)
+            self.canvas.draw_idle()
+        else:
+            values=np.array([complex(*pair) for pair in numeric])
+            signal=Signal(values,-result['harmonics'],1,'k','Coeficientes_FS','discrete',request['expression'],
+                          dict(operation='continuous_fourier_series',period_s=result['numeric_period'],period_exact=result['period_exact'],
+                               period_start_s=start,harmonics_each_side=result['harmonics'],convention=result['scope']))
+            self._accept(signal,summary=summary)
+        if host:=self._project_host:
+            parents=self.owner.output.result_ids[:1] if numeric is not None else self.owner.parents
+            publication={key:value for key,value in result.items() if key not in ('numeric_coefficients','numeric_period')}
+            key=host.publish({'request':request,'result':publication},title='Serie continua · expresión',
+                             operation='Serie continua algebraica',parents=parents)
+            harmonic_key=None
+            if result['evaluated']:
+                harmonic=dict(result=result['coefficient'],cas_encoded=result['coefficient_encoded'],
+                              output_variable='k',evaluated=True,period_exact=result['period_exact'],
+                              scope='Coeficientes evaluados en un período de '+result['period_exact']+' s. k es un entero.')
+                if result.get('cas_domain_condition'):
+                    harmonic['cas_domain_condition']=result['cas_domain_condition']
+                harmonic_key=host.publish({'request':request,'result':harmonic},title='Serie continua · coeficientes c[k]',
+                                           operation='Serie continua algebraica',parents=[key])
+            if numeric is None:
+                self.owner.output.bind_action_result(publication,[key],exportable=False)
+            self.owner.output.formula_keys=[('Reconstrucción algebraica',key),('Coeficientes c[k]',harmonic_key)] if harmonic_key else []
+            journal=getattr(host,'_result_journal',None)
+            if journal is not None:
+                journal.reported(result,outputs_registered=True)
+        if numeric is None:
+            self.report.set_readable(summary)
 
     def _recorded_series_period(self):
         source = getattr(self.owner,'source',None)
@@ -232,6 +303,7 @@ class FourierPanel(QWidget):
 
     def continuous_synthesis(self):
         source,register=self._source()
+        fourier.check_series_kind(source,'continuous')
         recorded = source.metadata.get('period_s')
         entered = self.coefficient_period.text(required=False)
         if entered or recorded is None:
@@ -249,6 +321,7 @@ class FourierPanel(QWidget):
 
     def discrete_synthesis(self):
         source,register=self._source()
+        fourier.check_series_kind(source,'discrete')
         if source.metadata.get('operation')!='discrete_fourier_series':
             if source.origin!=0:raise ValueError('Para síntesis discreta manual, ingresá c[0]…c[N−1] con inicio 0.')
             source=source.copy_with(metadata={**source.metadata,'operation':'discrete_fourier_series','period_samples':len(source.values),'input_origin':0})
@@ -426,8 +499,12 @@ class FourierPanel(QWidget):
             spectrum,samples=pair;self._accept(spectrum,comparison=samples)
         self._job(lambda:fourier.dtft_with_dft(*args),register,title='Superponiendo DFT y DTFT…',accept=accept)
 
-    def _accept(self, result, *, comparison=None):
+    def _accept(self, result, *, comparison=None, summary=None):
         self.result = result; self.comparison=comparison;self.spectral_interval=None;self.cross_report=None;self.psd_reference=None;self.owner._remember_signal(result)
+        if summary is not None:
+            self.report.set_readable(summary)
+            self.draw_result()
+            return
         from .finite_formula import stored
         if stored(result):
             from .result_summary import Section,signal_summary

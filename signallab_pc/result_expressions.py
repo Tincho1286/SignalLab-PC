@@ -91,6 +91,10 @@ def numerical_cas_destinations(answer):
             sample_destinations=(('DFT inversa','idft_samples'),)
         if record.get('role')=='time':
             sample_destinations=(('DFT directa','dft_samples'),)
+        if record.get('role')=='series_discrete':
+            sample_destinations=(('Reconstruir serie discreta','dfs_samples'),)
+        if record.get('role')=='series_continuous':
+            sample_destinations=(('Reconstruir serie continua','cfs_samples'),)
     presentation=answer.get('presentation')
     symbols=set(answer.get('symbols',())) | set(answer.get('domain_symbols',()))
     if isinstance(presentation,dict) and presentation.get('kind')=='matrix':

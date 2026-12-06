@@ -86,34 +86,57 @@ def dtft_with_dft(x,start,stop,count):
 
 def discrete_series(x):
     _discrete(x)
-    from .system_clock import spectrum_clock
+    from .system_clock import complex_baseband_clock,spectrum_clock
     n = x.values.size
     ensure_working_set(int(n), live_arrays=8)
-    k = np.arange(n, dtype=float)
-    # Origen reducido módulo N antes de pasarlo a float.
+    origin=x.origin%n
     samples, exponent = bounded(x.values)
-    coefficients = np.fft.fft(samples) * np.exp(-2j*np.pi*k*((int(x.origin)%n)/n))
+    coefficients = np.fft.fft(np.roll(samples,origin) if origin else samples)
     coefficients = restore_scale(coefficients,exponent,1/n)
+    timing=spectrum_clock(x)
+    timing['input_clock'].update(complex_baseband_clock(x.metadata,timing['input_clock'].get('sample_rate_hz')))
+    if isinstance(units:=x.metadata.get('amplitude_units'),str):
+        timing['amplitude_units']=units
     return Signal(_finite_output(coefficients, "La serie discreta"), 0, 1, "k", f"DFS_{x.name}", "discrete", "",
                   {"operation": "discrete_fourier_series", "period_samples": int(n),
-                   **spectrum_clock(x), "convention": "c[k]=(1/N) sum over one period x[n] exp(-j*2*pi*k*n/N)"})
+                   **timing, "convention": "c[k]=(1/N) sum over one period x[n] exp(-j*2*pi*k*n/N)"})
+
+
+def check_series_kind(coefficients,domain):
+    operation=coefficients.metadata.get('operation')
+    if domain=='continuous' and operation=='discrete_fourier_series':
+        raise ValueError('Estos coeficientes pertenecen a una serie discreta. Abrí Reconstruir en Serie discreta.')
+    if domain=='discrete' and operation=='continuous_fourier_series':
+        raise ValueError('Estos coeficientes pertenecen a una serie continua. Abrí Reconstruir en Serie continua.')
 
 
 def synthesize_discrete(coefficients):
     if coefficients.metadata.get("operation") != "discrete_fourier_series":
         raise ValueError("Cargá coeficientes producidos por Serie discreta.")
+    if coefficients.domain!='discrete' or coefficients.units not in ('n','k') or coefficients.metadata.get('distribution'):
+        raise ValueError('La síntesis discreta necesita coeficientes c[k] sobre un eje de índices enteros.')
     n = coefficients.values.size
-    origin = int(coefficients.metadata["input_origin"])
+    if coefficients.metadata.get('period_samples',n)!=n:
+        raise ValueError('La serie discreta necesita sus N coeficientes completos para reconstruir un período.')
+    origin = coefficients.metadata.get('input_origin',0)
+    if type(origin) is not int:
+        raise ValueError('El índice inicial registrado para la serie debe ser entero.')
     ensure_working_set(int(n), live_arrays=8)
     bins, exponent = bounded(coefficients.values)
-    values = np.fft.ifft(bins * np.exp(2j*np.pi*np.arange(n)*((origin%n)/n)))
+    first=coefficients.origin%n
+    ordered=np.roll(bins,first) if first else bins
+    values=np.fft.ifft(ordered)
+    if origin%n:
+        values=np.roll(values,-(origin%n))
     values = restore_scale(values,exponent,n)
     from .system_clock import inverse_spectrum_clock
     from .finite_formula import synthesis_formula
     clock = inverse_spectrum_clock(coefficients,origin,n)
+    if isinstance(units:=coefficients.metadata.get('amplitude_units'),str):
+        clock['amplitude_units']=units
     return Signal(_finite_output(values, "La síntesis"), origin, 1, "n", "Síntesis_DFS", "discrete", "",
                   {**clock, "operation": "discrete_series_synthesis", "period_samples": int(n),
-                   "calculated_formula":synthesis_formula(coefficients.values,0)})
+                   "calculated_formula":synthesis_formula(coefficients.values,coefficients.origin)})
 
 
 def ctft(x, start, stop, count):

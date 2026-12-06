@@ -219,6 +219,23 @@ class FourierReferences(unittest.TestCase):
         assert_allclose(coefficients.values, expected, rtol=0, atol=2e-15)
         self.assertEqual(coefficients.metadata['input_dirac_terms'], [[.5, [1.0, 0.0]]])
 
+    def test_discrete_series_requires_a_complete_period_and_uses_explicit_harmonics(self):
+        coefficient=Signal([1j,2,3],-1,units='k',metadata={
+            'operation':'discrete_fourier_series','period_samples':3,'input_origin':-2,
+            'amplitude_units':'V',
+        })
+        output=fourier.synthesize_discrete(coefficient)
+        reference=[sum(v*exp(2j*math.pi*int(k)*int(n)/3) for k,v in zip(coefficient.axis,coefficient.values))
+                   for n in output.axis]
+        assert_allclose(output.values,reference,atol=2e-14)
+        self.assertEqual(output.metadata['amplitude_units'],'V')
+        with self.assertRaisesRegex(ValueError,'coeficientes completos'):
+            fourier.synthesize_discrete(coefficient.copy_with(values=coefficient.values[:-1]))
+        with self.assertRaisesRegex(ValueError,'serie discreta'):
+            fourier.check_series_kind(coefficient,'continuous')
+        with self.assertRaisesRegex(ValueError,'serie continua'):
+            fourier.check_series_kind(coefficient.copy_with(metadata={'operation':'continuous_fourier_series'}),'discrete')
+
     def test_ctft_preserves_dirac_phase_and_complex_weight(self):
         origin, weight = .375, 2-3j
         impulse = Signal([0, 0, 0], -.25, .25, 's', 'h', 'continuous',

@@ -41,6 +41,7 @@
     "derivative",
     "derive",
     "det",
+    "dfs",
     "dft",
     "diag",
     "diff",
@@ -66,12 +67,15 @@
     "factorial",
     "factorint",
     "floor",
+    "fourier_coefficient",
+    "fourier_series",
     "fourier_transform",
     "gamma",
     "gcd",
     "gradient",
     "heaviside",
     "hessian",
+    "idfs",
     "idft",
     "im",
     "impulse",
@@ -353,6 +357,28 @@
         "syntax": "idft(expr)"
       }
     ],
+    "Series de Fourier": [
+      {
+        "title": "Coeficiente continuo c[k]",
+        "syntax": "fourier_coefficient(expr,t,k)"
+      },
+      {
+        "title": "Coeficiente continuo con período",
+        "syntax": "fourier_coefficient(expr,t,k,T,t0)"
+      },
+      {
+        "title": "Reconstrucción continua parcial",
+        "syntax": "fourier_series(expr,t,K)"
+      },
+      {
+        "title": "Coeficientes de un período discreto",
+        "syntax": "dfs(expr)"
+      },
+      {
+        "title": "Reconstrucción de un período discreto",
+        "syntax": "idfs(expr)"
+      }
+    ],
     "Transformada Z": [
       {
         "title": "Z directa bilateral",
@@ -430,5 +456,5 @@
       }
     ]
   },
-  "scope": "Inventario del motor y buscador actualizado en el lote DFT e IDFT. Los alias se cuentan por nombre. La acreditación por comando requiere casos, condiciones y oráculos."
+  "scope": "Inventario del motor y buscador actualizado en el lote de series de Fourier. Los alias se cuentan por nombre. La acreditación por comando requiere casos, condiciones y oráculos."
 }

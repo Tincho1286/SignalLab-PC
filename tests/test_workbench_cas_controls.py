@@ -117,6 +117,27 @@ class WorksheetControlContracts(DesktopSessionFixture):
         np.testing.assert_allclose(result.values,[2-1j,3,-1,0,0],atol=2e-14)
         self.assertEqual((result.origin,result.metadata['time_start_s']),(-4,-.25))
 
+    def test_cas_discrete_series_handoff_keeps_the_synthesis_mode(self):
+        error=self.enterContext(patch('signallab_pc.runtime_diagnostics.report_error'))
+        window,sheet=self.worksheet()
+        self.evaluation(window,sheet,'dfs([1+i,2,-3],-5)')
+        sheet.update_numeric_actions()
+        next(action for action in sheet.numeric_actions if action.text()=='Reconstruir serie discreta').trigger()
+        self.wait_for_calculation(window)
+        error.assert_not_called()
+        route=ROUTES['fourier',5]
+        self.assertEqual(window.current_operation,route)
+        page=window.pages[route]
+        self.assertEqual(page.series_operation.currentIndex(),1)
+        record=page.context.source.loaded
+        self.assertEqual(record.metadata['input_origin'],-5)
+        window.calculate_active()
+        self.wait_for_calculation(window)
+        error.assert_not_called()
+        result=page.panel.result
+        np.testing.assert_allclose(result.values,[1+1j,2,-3],atol=2e-14)
+        self.assertEqual(result.origin,-5)
+
     def test_matrix_from_cas_reaches_the_solver_and_roundtrips_as_approximate(self):
         window,sheet=self.worksheet()
         self.evaluation(window,sheet,'matrix([[2,1],[1,2]])')

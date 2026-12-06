@@ -58,6 +58,10 @@
       "Escribí dft([1,2,3,4]) para transformar cuatro muestras. La salida tiene dos columnas, índice k centrado y coeficiente complejo X[k]. La frecuencia angular del bin es 2πk/N en rad/muestra. El cálculo utiliza el motor numérico de la aplicación con doble precisión.\n\nSi el resultado quedó como r1, escribí idft(r1) para ver el índice n y la muestra reconstruida. Para ingresar los coeficientes directamente como lista, empezá por k=0 y seguí hasta k=N−1. La inversa divide por N. Un registro completo conserva la referencia de fase y el reloj que tenía al guardarse.\n\nDesde Usar resultado en… podés abrir un espectro en DFT inversa o una secuencia reconstruida en DFT directa para graficarla y continuar el análisis."
     ],
     [
+      "Series de Fourier",
+      "Usá fourier_coefficient(señal,t,k) para obtener la fórmula de c[k] o reemplazá k por un entero para calcular un armónico. El período T se detecta cuando la expresión lo permite. Podés indicar T y t0 para analizar el tramo que empieza en t0 y dura T segundos. La fase está referida a t=0. Un impulso en el inicio del período aporta su peso completo y el del extremo final se cuenta en el siguiente período.\n\nCon fourier_series(señal,t,K) se reconstruye la suma de los índices −K a K. En tiempo discreto, dfs transforma un período completo de muestras e idfs lo reconstruye. Los coeficientes de dfs incluyen el factor 1/N, donde N es la cantidad de muestras de un período."
+    ],
+    [
       "Cómo cambiar o quitar supuestos",
       "Los supuestos se acumulan en la hoja actual. Para consultarlos, abrí Opciones de hoja → Variables y supuestos. assume(x>2,x<4) agrega límites reales finitos sobre x. Para reemplazar esas condiciones, usá primero purge(x).\n\nSi un supuesto nuevo contradice uno existente, el CAS conserva las condiciones anteriores. Las soluciones se restringen al dominio declarado y el resultado indica las condiciones pendientes. Las hipótesis se aplican a cada símbolo por separado, como en assume(x>2)."
     ],
@@ -350,6 +354,45 @@
         ["bins", "Referencia al espectro completo guardado en la hoja, o lista de coeficientes en orden k=0 a N−1. Con una referencia se recupera el índice inicial y el reloj registrados."]
       ],
       "examples": [["idft([1,1,1,1])", "Devuelve una muestra unitaria en n=0 y tres ceros."]]
+    },
+    {
+      "title": "Coeficientes de serie continua",
+      "syntax": "fourier_coefficient(señal, t, k[, T[, t0]])",
+      "arguments": [
+        ["señal, t", "Expresión de tiempo continuo y su variable t."],
+        ["k", "Escribí k para obtener el coeficiente general, o un entero para evaluar un solo armónico."],
+        ["T, t0", "Período en segundos e inicio del tramo a analizar. Si omitís T, se intenta detectarlo. El inicio predeterminado es cero."]
+      ],
+      "examples": [
+        ["fourier_coefficient(ImpulseTrain(t,2),t,k)", "Cada coeficiente vale 1/2."],
+        ["fourier_coefficient(PulseTrain(t,2,1)+1,t,0)", "El valor medio es 3/2."],
+        ["fourier_coefficient(PulseTrain(t,2,1)+1,t,1)", "El primer coeficiente positivo es −i/π."]
+      ]
+    },
+    {
+      "title": "Reconstrucción continua parcial",
+      "syntax": "fourier_series(señal, t, K[, T[, t0]])",
+      "arguments": [
+        ["señal, t", "Expresión de tiempo continuo y su variable t."],
+        ["K", "Cantidad entera de armónicos a cada lado de cero. Se incluyen los índices desde −K hasta K."],
+        ["T, t0", "Período e inicio en segundos. Si omitís T, se intenta detectarlo. El inicio predeterminado es cero."]
+      ],
+      "examples": [["fourier_series(PulseTrain(t,2,1)+1,t,1)", "Devuelve 3/2+(2/π)·sin(πt)."]]
+    },
+    {
+      "title": "Coeficientes de serie discreta",
+      "syntax": "dfs(muestras[, n0])",
+      "arguments": [
+        ["muestras", "Lista, vector o resultado de una secuencia discreta. Sus valores describen un período completo."],
+        ["n0", "Índice entero inicial de una lista o un vector. Por defecto vale cero. Una referencia ya incluye su índice."]
+      ],
+      "examples": [["dfs([1,-1])", "Devuelve c[0]=0 y c[1]=1."]]
+    },
+    {
+      "title": "Reconstrucción de un período discreto",
+      "syntax": "idfs(coeficientes)",
+      "arguments": [["coeficientes", "Lista completa c[0]…c[N−1] o referencia a una serie discreta guardada. Una referencia conserva el eje y el reloj."]],
+      "examples": [["idfs([0,1])", "Reconstruye [1,−1] desde el índice cero."]]
     },
     {
       "title": "Transformada Z directa",

@@ -948,10 +948,17 @@ class ToolPage(QWidget):
             def series_mode(mode):
                 synthesis=mode==1
                 if index==4:
+                    algebraic=self.panel.series_method.currentIndex()==0
                     form.setRowVisible(source,synthesis);form.setRowVisible(self.panel.expression,not synthesis);form.setRowVisible(self.panel.harmonics,not synthesis);form.setRowVisible(self.panel.t1,synthesis)
                     form.setRowVisible(self.panel.period,not synthesis);form.setRowVisible(self.panel.synthesis_period,synthesis)
+                    form.setRowVisible(self.panel.series_method,not synthesis)
+                    form.setRowVisible(self.panel.nt,synthesis or not algebraic)
+                    form.labelForField(self.panel.t0).setText('Tiempo inicial de reconstrucción t₀ (s)' if synthesis else 'Inicio del período t₀ (s)')
+                    form.labelForField(self.panel.nt).setText('Puntos de reconstrucción' if synthesis else 'Celdas por período')
                     self.panel.period.setProperty('calculationInput',not synthesis)
                     self.panel.synthesis_period.setProperty('calculationInput',synthesis)
+                    self.panel.series_method.setProperty('calculationInput',not synthesis)
+                    self.panel.nt.setProperty('calculationInput',synthesis or not algebraic)
                 else:
                     source.series_analysis=not synthesis
                     source.refresh_series_fields()
@@ -963,6 +970,7 @@ class ToolPage(QWidget):
                     elif action_title(button)==inverse:form.setRowVisible(button,synthesis);button.setProperty('primaryAction',synthesis)
                     elif action_title(button) in ('Serie continua de la expresión','Serie discreta: registro = un periodo','Reconstruir serie continua cargada','Reconstruir serie discreta cargada'):form.setRowVisible(button,False);button.setProperty('primaryAction',False)
             operation.currentIndexChanged.connect(series_mode);series_mode(0)
+            if index==4:self.panel.series_method.currentIndexChanged.connect(lambda:series_mode(operation.currentIndex()))
         self.context.ready=True
         if kind=='symbolic':
             if index==1:self.panel.expression.setText('1/(s+1)')
@@ -1444,49 +1452,50 @@ class ToolboxWindow(SignalLabWindow):
         return entry[1] if entry and entry[0]() is value else None
     def send_signal(self,value,key,item):
         self.open_tool(item)
+        page=self.pages.get(tuple(item),self.stack.currentWidget())
+        page=getattr(page,'active_page',page)
         if value.data_kind=='harmonics' and item[1:3] in (('fourier',4),('fourier',5)):
-            page=self.stack.currentWidget();page.series_operation.setCurrentIndex(1)
+            page.series_operation.setCurrentIndex(1)
             page.context.source.set_source(value,key);return page.context.source
         if item[1:3] in (('transform_lab','z'),('symbolic',2)):
             if value.domain!='discrete':raise ValueError('La Z finita requiere una secuencia discreta.')
-            panel=self.stack.currentWidget().panel;panel.use_finite_input()
+            panel=page.panel;panel.use_finite_input()
             if key is None:key=self.publish(value,operation='Secuencia enviada a Z finita')
             panel.source.set_source(self.project.get(key),key)
             self.statusBar().showMessage('Secuencia cargada en Z directa, conservando todos sus índices.');return panel.source
         if item[1:3]==('fourier',6):
             if key is None:key=self.publish(value,operation='Resultado enviado a densidad de energía')
-            target=self.stack.currentWidget().panel.receive(self.project.get(key),key)
+            target=page.panel.receive(self.project.get(key),key)
             self.statusBar().showMessage('Entrada cargada en Densidad de energía.')
             return target
         if item[1:3]==('estimation','wiener'):
-            self.stack.currentWidget().panel.mode.setCurrentIndex(0)
+            page.panel.mode.setCurrentIndex(0)
         if item[1:3] in (('dsp_extensions','hilbert'),('dsp_extensions','stft'),('experimental_wavelet',0)):
-            panel=self.stack.currentWidget().panel
+            panel=page.panel
             if key is None:key=self.publish(value,operation='Resultado enviado a '+item[0])
             target=panel.receive(self.project.get(key),key)
             self.statusBar().showMessage('Entrada cargada en '+item[0]+'.')
             return target
         if item[1]=='signal_editor':
             if key is None:key=self.publish(value,operation='Resultado enviado al editor de muestras')
-            self.stack.currentWidget().panel.receive(self.project.get(key),key)
-            return self.stack.currentWidget().panel
+            page.panel.receive(self.project.get(key),key)
+            return page.panel
         if item[1]=='frequency_filter':
-            panel=self.stack.currentWidget().panel
+            panel=page.panel
             if value.domain=='frequency':panel.receive_response(value,key);return panel.h
             else:
                 panel.domain.setCurrentIndex(0 if value.domain=='discrete' else 1);panel.operation.setCurrentIndex(1)
                 target=panel.xd if value.domain=='discrete' else panel.xc
                 target.set_source(value,key);return target
         if item[1:3]==('sampling',5):
-            panel=self.stack.currentWidget().panel
+            panel=page.panel
             if panel.study.currentIndex()!=4:panel.study.setCurrentIndex(2)
         if item[1]=='systems' and item[2]==9:
-            panel=self.stack.currentWidget().panel
+            panel=page.panel
             panel.domain.setCurrentIndex(1 if value.domain=='discrete' else 0)
             panel.stimulus.setCurrentIndex(2)
-        active=getattr(self.stack.currentWidget(),'active_page',self.stack.currentWidget())
-        fields=[field for field in active.findChildren(LocalInput)
-                if _available_signal_input(field,active) and (
+        fields=[field for field in page.findChildren(LocalInput)
+                if _available_signal_input(field,page) and (
                     field.kind in ('import',value.domain)
                     or (getattr(field,'dft_input',False) and ops.is_centered_dft(value))
                     or value.data_kind in getattr(field,'cross_domain_kinds',()))]

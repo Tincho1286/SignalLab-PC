@@ -49,6 +49,13 @@ GROUPS = (
         ('DFT con longitud e índice inicial', 'dft(expr,N,n0)'),
         ('DFT inversa de un espectro', 'idft(expr)'),
     )),
+    ('Series de Fourier', (
+        ('Coeficiente continuo c[k]', 'fourier_coefficient(expr,t,k)'),
+        ('Coeficiente continuo con período', 'fourier_coefficient(expr,t,k,T,t0)'),
+        ('Reconstrucción continua parcial', 'fourier_series(expr,t,K)'),
+        ('Coeficientes de un período discreto', 'dfs(expr)'),
+        ('Reconstrucción de un período discreto', 'idfs(expr)'),
+    )),
     ('Transformada Z', (
         ('Z directa bilateral', 'z_transform(expr,n,z)'),
         ('Z directa con soporte explícito', 'z_transform(expr,n,z,inicio,fin)'),

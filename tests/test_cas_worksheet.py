@@ -92,6 +92,60 @@ class CasWorksheetTests(unittest.TestCase):
         expected = 2*quad(lambda t: math.exp(-t**4)*math.cos(t), 0, math.inf)[0]
         self.assertAlmostEqual(complex(spectrum.subs(W,1).evalf(17)).real, expected, places=12)
 
+    def test_continuous_fourier_series_keeps_the_exact_coefficient_and_phase(self):
+        from signallab_pc.series_algebra import K
+        from signallab_pc.symbolic import T
+        coeff=self.run_cas('fourier_coefficient(PulseTrain(t,2,1)+1,t,k)')
+        self.assertEqual([sp.simplify(coeff.subs(K,k)) for k in (-1,0,1,2)],
+                         [sp.I/sp.pi,sp.Rational(3,2),-sp.I/sp.pi,0])
+        self.assertEqual(self.run_cas('subst(r1,k,0)'),sp.Rational(3,2))
+        with self.assertRaisesRegex(ValueError,'fuera del dominio'):
+            self.run_cas('subst(r1,k,1/2)')
+        signal=self.run_cas('fourier_series(PulseTrain(t,2,1)+1,t,1)')
+        self.assertEqual(signal,sp.Rational(3,2)+2*sp.sin(sp.pi*T)/sp.pi)
+
+    def test_continuous_series_counts_the_left_boundary_impulse_once(self):
+        result=self.run_cas('fourier_coefficient(ImpulseTrain(t,2),t,k)')
+        self.assertEqual(result,sp.Rational(1,2))
+        phase=self.run_cas('fourier_coefficient(Dirac(t-1/2)+Dirac(t-5/2),t,1,2,1/2)')
+        self.assertEqual(phase,-sp.I/2)
+        for expression,error in (
+            ('fourier_coefficient(exp(-t),t,k)','Indicá T'),
+            ('fourier_coefficient(i/t,t,k,2,-1)','polo no integrable'),
+            ('fourier_coefficient(1/sin(pi*t),t,k,1)','polo no integrable'),
+            ('fourier_coefficient(Piecewise((1,t<1)),t,k,2)','período completo'),
+        ):
+            with self.subTest(expression=expression),self.assertRaisesRegex(ValueError,error):
+                self.run_cas(expression)
+
+    def test_integrable_singularity_recovers_the_missing_dc_coefficient(self):
+        import math
+        from scipy.integrate import quad
+        from signallab_pc.series_algebra import K
+        coefficient=self.run_cas('fourier_coefficient(t^(-1/2),t,k,1)')
+        self.assertEqual(coefficient.subs(K,0),2)
+        numeric=complex(coefficient.subs(K,1).evalf(17))
+        expected=complex(quad(lambda u:2*math.cos(math.tau*u*u),0,1)[0],
+                         quad(lambda u:-2*math.sin(math.tau*u*u),0,1)[0])
+        self.assertLess(abs(expected-numeric),1e-12)
+
+    def test_discrete_series_has_distinct_normalization_and_recovers_one_period(self):
+        from cmath import exp
+        from math import tau
+        from numpy.testing import assert_allclose
+        start=-2**60+3
+        values=[1+1j,2,-3]
+        result=self.run_cas(f'dfs([1+i,2,-3],{start})')
+        expected=[sum(v*exp(-1j*tau*((k*(start+i))%3)/3) for i,v in enumerate(values))/3
+                  for k in range(3)]
+        assert_allclose([complex(v) for v in result[:,1]],expected,atol=2e-14)
+        self.assertEqual(list(result[:,0]),[0,1,2])
+        result=self.run_cas('idfs(r1)')
+        self.assertEqual(list(result[:,0]),list(range(start,start+3)))
+        assert_allclose([complex(v) for v in result[:,1]],values,atol=2e-14)
+        with self.assertRaisesRegex(ValueError,'bins de una DFT'):
+            self.run_cas('idft(r1)')
+
     def test_cancelled_dtft_keeps_the_previous_result(self):
         from threading import Event
         from signallab_pc.jobs import OperationCancelled,bind,clear,observe
