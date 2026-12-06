@@ -15,7 +15,7 @@ from audit_workbench_ux import ROOT, source_identity
 from desktop_measurement import close_profile, measure_calculation
 
 
-def records(project):
+def records(project, *, exclude=()):
     from signallab_pc.model import Signal
     from signallab_pc.filters import Transfer
     from signallab_pc.state_space import StateModel
@@ -24,6 +24,7 @@ def records(project):
     identifiers={header['id'] for header in headers}
     rows=[]
     for header in headers:
+        if header['id'] in exclude:continue
         value=project.get(header['id'])
         row={name:header[name] for name in ('kind','title','operation')}
         row['parents']=len(header['parents'])
@@ -41,6 +42,61 @@ def records(project):
     return rows
 
 
+def prepared_input(window,page,route,guide,directory):
+    """Provide real reusable records or complete the essential blank inputs."""
+    import numpy as np
+    from signallab_pc.model import Signal
+    from signallab_pc.library_actions import fill_example
+    key=tuple(route[1:3]);panel=page.panel
+    def attach(editor,signal):
+        identifier=window.publish(signal,operation='Entrada de referencia de auditoría')
+        editor.set_source(signal,identifier)
+    if key==('fourier',4) and guide.key=='cfs-sintesis':
+        page.context.source.entry_modes.select(1)
+        fill_example(page.context.source,{'samples':'1/2,0,1/2','origin':'-1'})
+        panel.synthesis_period.setText('1')
+    elif key==('fourier',7) and guide.key=='psd-lomb':
+        times=np.array([0,.11,.30,.57,.81,1.06])
+        attach(page.context.source,Signal(np.cos(2*np.pi*times)))
+        panel.observation_times.setText(','.join(map(str,times)))
+        panel.minimum_hz.setText('.1');panel.maximum_hz.setText('3');panel.frequency_points.setText('100')
+    elif key==('statistical_experiment','bootstrap') and guide.key=='evento':
+        panel.low.setText('0');panel.high.setText('1')
+    elif key in (('communications','fading'),('communications','impairments'),('communications','propagation')):
+        attach(panel.source,Signal(np.exp(2j*np.pi*np.arange(256)/16),metadata={'sample_rate_hz':1000.}))
+        if key[1]=='propagation':panel.fields['carrier_hz'].setText('433e6')
+    elif key==('communications','receive') and guide.key=='estimated':
+        pilot=np.array([1.,-1.,-1.,1.]);samples=np.zeros(16);samples[::4]=pilot
+        attach(panel.source,Signal(samples,metadata={'sample_rate_hz':4000.}))
+        attach(panel.pilot_input,Signal(pilot));panel.fields['count'].setText('4');panel.fields['sps'].setText('4')
+    elif key==('rf','network') and guide.key!='definir':
+        from signallab_pc.rf_network import RFNetwork
+        from signallab_pc.rf_storage import store_network
+        network=RFNetwork([100e6,150e6,200e6],np.repeat([[[0,.02],[.8,0]]],3,axis=0),name='Red de referencia de auditoría')
+        identifier=store_network(window.project,network)
+        panel._set_input(0,network.name,identifier)
+        if guide.key=='cascada':panel._set_input(1,network.name,identifier)
+        elif guide.key=='convertir':panel.editors['conversion_representation'].setCurrentIndex(panel.editors['conversion_representation'].findData('Z'))
+        elif guide.key=='referencias':panel.editors['new_reference'].setText('75')
+        elif guide.key=='interpolar':panel.editors['frequencies'].setText('125e6,175e6')
+    elif key==('rf','link') and guide.key=='incertidumbre':
+        panel.editors['directory'].setText(str(Path(directory)/'rf-campaign'))
+    elif key==('course_tools','analog') and guide.key=='bessel':
+        panel.band_edges.edits[0].setText('1');panel.band_edges.edits[1].setText('10')
+        panel.fields['dp'].setText('.2');panel.fields['ds'].setText('.2')
+    elif key==('frequency_filter',0):
+        discrete=panel.domain.currentIndex()==0
+        panel.h.expression.setText('where(abs(w)<=pi/3,1,0)' if discrete else 'where(abs(w)<=2,1,0)')
+        panel.h.origin.setText('-pi' if discrete else '-8');panel.h.step.setText('pi/32' if discrete else '1/8')
+        panel.h.count.setText('65' if discrete else '129')
+        if panel.operation.currentIndex()==1:
+            if discrete:attach(panel.xd,Signal([1,2,1],-1))
+            else:
+                t=np.linspace(-4,4,65);attach(panel.xc,Signal(np.exp(-t*t),-4,.125,'s','x','continuous'))
+    else:return None
+    return 'Referencia explícita para '+guide.key
+
+
 def select_guide(page, route, guide):
     """Select the authored configuration using the real controls and context.
 
@@ -50,7 +106,9 @@ def select_guide(page, route, guide):
     from PySide6.QtWidgets import QAbstractButton,QComboBox
     from signallab_pc.guide_context import configured_guide
     from signallab_pc.operation_guides import field_option,panel_fields
-    fields=panel_fields(page)
+    panel=getattr(page,'panel',page);study=getattr(panel,'loop_study',None)
+    scope=study if study is not None and panel.result_tabs.currentWidget() is study else page
+    fields=panel_fields(scope)
     for name,value in guide.when.items():
         control=fields.get(name)
         if field_option(control)==value and control is not None:continue
@@ -65,7 +123,7 @@ def select_guide(page, route, guide):
     return None
 
 
-def audit_case(app, route, example=None, *, guide=None,open_figure=False,isolated_destinations=False):
+def audit_case(app, route, example=None, *, guide=None,open_figure=False,isolated_destinations=False,prepared_guides=False):
     from PySide6.QtCore import QSettings, QCoreApplication, QEvent
     from PySide6.QtWidgets import QDialog, QFileDialog, QMessageBox
     from signallab_pc.workbench import WorkbenchWindow
@@ -109,6 +167,7 @@ def audit_case(app, route, example=None, *, guide=None,open_figure=False,isolate
                 app.processEvents()
                 result['open_ms']=round((perf_counter()-started)*1000,2)
                 page=window.pages[route]
+                action=None
                 if example:
                     fill_example(page.panel,example['form'])
                     if isolated_destinations and tuple(route[1:3]) in (('statistical_experiment','campaign'),('communications','sweep')):
@@ -118,16 +177,48 @@ def audit_case(app, route, example=None, *, guide=None,open_figure=False,isolate
                         result['destination']='isolated temporary campaign directory'
                     app.processEvents()
                 if guide is not None:
+                    if prepared_guides and tuple(route[1:3])==('system_analysis',0) and guide.key in ('locus','sensitivity','parameter'):
+                        measure_calculation(window)
+                        panel=page.panel
+                        panel.result_tabs.setCurrentIndex(panel.loop_study_index)
+                        app.processEvents()
+                        action=panel.loop_study.calculate
+                        result['fixture']='Sistema analizado y estudio de lazo abierto'
                     unresolved=select_guide(page,route,guide)
                     app.processEvents()
                     if unresolved is not None:
                         result.update(outcome='guide-needs-setup',guide_selection=unresolved)
                         return result
+                    if prepared_guides and action is None:
+                        prepare=getattr(page.panel,'load_example',None)
+                        if callable(prepare):
+                            prepare()
+                            result['fixture']='Ejemplo del método seleccionado'
+                            app.processEvents()
+                        else:
+                            examples=json.loads((ROOT/'signallab_pc/assets/library/guided-examples.json').read_text(encoding='utf-8'))['examples']
+                            compatible=[item for item in examples if tuple(item['tool'])==tuple(route[1:3]) and 'form' in item
+                                        and all(item['form'].get(name,value)==value for name,value in guide.when.items())]
+                            if compatible:
+                                chosen=compatible[0];fill_example(page.panel,chosen['form'])
+                                result['fixture']=chosen['id']
+                                if isolated_destinations and tuple(route[1:3]) in (('statistical_experiment','campaign'),('communications','sweep')):
+                                    from signallab_pc.operation_guides import panel_fields
+                                    panel_fields(page.panel)['directory'].setText(str(Path(directory)/'campaign-output'))
+                                app.processEvents()
+                            elif fixture:=prepared_input(window,page,route,guide,directory):
+                                result['fixture']=fixture
+                                app.processEvents()
+                        unresolved=select_guide(page,route,guide)
+                        if unresolved is not None:
+                            result.update(outcome='guide-needs-setup',guide_selection=unresolved)
+                            return result
                 window._refresh_primary_action()
-                if window.current_calculate is None or not window.current_calculate.isEnabled():
+                if action is None and (window.current_calculate is None or not window.current_calculate.isEnabled()):
                     result['outcome']='requires-action'
                 else:
-                    started,finished,ticks=measure_calculation(window)
+                    existing={header['id'] for header in window.project.headers()}
+                    started,finished,ticks=measure_calculation(window,action)
                     app.processEvents()
                     result['calculate_ms']=round((finished-started)*1000,2)
                     times=[started,*ticks,finished]
@@ -136,7 +227,7 @@ def audit_case(app, route, example=None, *, guide=None,open_figure=False,isolate
                     issue=getattr(workspace,'input_issue',None)
                     if issue is not None and not issue.isHidden():
                         result['input_issue']=issue.message.toolTip() or issue.message.text()
-                    result['records']=records(window.project)
+                    result['records']=records(window.project,exclude=existing)
                     result['outcome']='internal' if any(alert['kind']=='internal' for alert in alerts) else (
                         'rejected' if alerts or result.get('input_issue') else
                         'records-delivered' if result['records'] else 'no-records')
@@ -176,6 +267,7 @@ def main():
     modes.add_argument('--examples',action='store_true',help='Run all authored example forms within the selected areas')
     modes.add_argument('--guides',action='store_true',help='Run the actual primary action after selecting each authored operation configuration')
     parser.add_argument('--guide',action='append',help='Restrict --guides to these guide identifiers')
+    parser.add_argument('--prepared-guides',action='store_true',help='Populate the method-specific built-in or authored example after selecting its guide')
     parser.add_argument('--repeat',type=int,default=1)
     parser.add_argument('--open-figure',action='store_true',help='Measure opening the primary result figure as a separate action')
     parser.add_argument('--isolated-destinations',action='store_true',help='Provide an explicit temporary destination for authored campaign examples')
@@ -183,6 +275,7 @@ def main():
     args=parser.parse_args()
     if args.repeat<1:parser.error('--repeat debe ser positivo')
     if args.guide and not args.guides:parser.error('--guide requiere --guides')
+    if args.prepared_guides and not args.guides:parser.error('--prepared-guides requiere --guides')
     sys.path.insert(0,str(ROOT))
     os.environ.setdefault('QT_QPA_PLATFORM','offscreen')
     os.environ.setdefault('OPENBLAS_NUM_THREADS','1')
@@ -215,7 +308,7 @@ def main():
     rows=[]
     for repetition in range(args.repeat):
         for route,example,guide in cases:
-            row=audit_case(app,route,example,guide=guide,open_figure=args.open_figure,isolated_destinations=args.isolated_destinations)
+            row=audit_case(app,route,example,guide=guide,open_figure=args.open_figure,isolated_destinations=args.isolated_destinations,prepared_guides=args.prepared_guides)
             if args.repeat>1:row['repetition']=repetition+1
             rows.append(row)
             print(row['route'],row['case'],row['outcome'],row.get('calculate_ms'),flush=True)

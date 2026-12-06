@@ -1,0 +1,1123 @@
+{
+  "source": {
+    "commit": "ef760a95d30da3891367957db294e288806ed773",
+    "patch_sha256": "138261c64d79247a2c8ccb9ad463b684cd18e9e6c3f3f1500d19ee98e8bec94c",
+    "untracked_source": {}
+  },
+  "backend": "offscreen",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "python": "3.14.10",
+  "scope": "Desktop execution and publication smoke audit; individual mathematical oracles remain required.",
+  "counts": {
+    "records-delivered": 24
+  },
+  "cases": [
+    {
+      "route": [
+        "fourier",
+        4
+      ],
+      "case": "cfs-sintesis",
+      "conditions": {
+        "series_operation": 1
+      },
+      "open_ms": 877.46,
+      "fixture": "Referencia explícita para cfs-sintesis",
+      "calculate_ms": 99.29,
+      "largest_gap_ms": 75.38,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada: Coeficientes c[k]",
+          "parents": 0,
+          "samples": 3,
+          "origin": -1,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Síntesis_FS",
+          "operation": "Serie de Fourier continua",
+          "parents": 1,
+          "samples": 1024,
+          "origin": 0.0,
+          "step": 0.0009775171065493646,
+          "domain": "continuous",
+          "units": "s",
+          "sample_rate": null
+        },
+        {
+          "kind": "calculation",
+          "title": "Fórmula · Síntesis_FS",
+          "operation": "Serie de Fourier continua",
+          "parents": 1
+        }
+      ],
+      "outcome": "records-delivered",
+      "figure_before_open": {
+        "axes": 2,
+        "window": false
+      },
+      "figure_open_ms": 287.35,
+      "figure_axes": 2,
+      "alerts": []
+    },
+    {
+      "route": [
+        "course_tools",
+        "lines"
+      ],
+      "case": "potencia-lineas",
+      "conditions": {},
+      "open_ms": 271.99,
+      "fixture": "parseval-lineas-armonicas",
+      "calculate_ms": 57.07,
+      "largest_gap_ms": 41.57,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada: Coeficientes de serie continua c[k]",
+          "parents": 0,
+          "samples": 3,
+          "origin": -1,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Pesos de líneas de potencia",
+          "operation": "Potencia periódica y líneas espectrales",
+          "parents": 1,
+          "samples": 3,
+          "origin": -3.141592653589793,
+          "step": 3.141592653589793,
+          "domain": "frequency",
+          "units": "rad/s",
+          "sample_rate": null
+        },
+        {
+          "kind": "calculation",
+          "title": "Potencia periódica y líneas espectrales",
+          "operation": "Informe de Potencia periódica y líneas espectrales",
+          "parents": 2
+        }
+      ],
+      "outcome": "records-delivered",
+      "figure_before_open": {
+        "axes": 2,
+        "window": false
+      },
+      "figure_open_ms": 429.77,
+      "figure_axes": 2,
+      "alerts": []
+    },
+    {
+      "route": [
+        "fourier",
+        7
+      ],
+      "case": "psd-lomb",
+      "conditions": {
+        "estimator": "lomb"
+      },
+      "open_ms": 457.77,
+      "fixture": "Referencia explícita para psd-lomb",
+      "calculate_ms": 40.45,
+      "largest_gap_ms": 21.31,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "Lomb–Scargle normalizado",
+          "operation": "PSD y Welch",
+          "parents": 1,
+          "samples": 100,
+          "origin": 0.1,
+          "step": 0.02929292929292929,
+          "domain": "frequency",
+          "units": "Hz",
+          "sample_rate": null
+        }
+      ],
+      "outcome": "records-delivered",
+      "figure_before_open": {
+        "axes": 1,
+        "window": false
+      },
+      "figure_open_ms": 146.98,
+      "figure_axes": 1,
+      "alerts": []
+    },
+    {
+      "route": [
+        "estimation",
+        "gaussian"
+      ],
+      "case": "modelo-dos-mediciones",
+      "conditions": {},
+      "open_ms": 256.38,
+      "fixture": "estimacion-ruido-independiente",
+      "calculate_ms": 18.56,
+      "largest_gap_ms": 16.9,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Estimación gaussiana lineal",
+          "operation": "Estimación ML y bayesiana",
+          "parents": 0
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "estimation",
+        "wiener"
+      ],
+      "case": "wiener-0",
+      "conditions": {
+        "mode": 0
+      },
+      "open_ms": 306.63,
+      "fixture": "wiener-ajuste-ganancia",
+      "calculate_ms": 70.34,
+      "largest_gap_ms": 68.54,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada estadística",
+          "parents": 0,
+          "samples": 4,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada estadística",
+          "parents": 0,
+          "samples": 4,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "calculation",
+          "title": "Filtro FIR de Wiener · x",
+          "operation": "Filtro FIR de Wiener",
+          "parents": 2
+        },
+        {
+          "kind": "system",
+          "title": "Filtro FIR de Wiener",
+          "operation": "Filtro FIR de Wiener",
+          "parents": 1,
+          "domain": "digital",
+          "numerator": 1,
+          "denominator": 1
+        },
+        {
+          "kind": "signal",
+          "title": "Estimación de Wiener",
+          "operation": "Estimación de Wiener",
+          "parents": 1,
+          "samples": 4,
+          "origin": 0,
+          "step": 1,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Error residual de Wiener",
+          "operation": "Error residual de Wiener",
+          "parents": 1,
+          "samples": 4,
+          "origin": 0,
+          "step": 1,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Señal de referencia",
+          "operation": "Señal de referencia",
+          "parents": 1,
+          "samples": 4,
+          "origin": 0,
+          "step": 1,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Señal observada",
+          "operation": "Señal observada",
+          "parents": 1,
+          "samples": 4,
+          "origin": 0,
+          "step": 1,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        }
+      ],
+      "outcome": "records-delivered",
+      "figure_before_open": {
+        "axes": 0,
+        "window": false
+      },
+      "figure_open_ms": 433.69,
+      "figure_axes": 2,
+      "alerts": []
+    },
+    {
+      "route": [
+        "estimation",
+        "wiener"
+      ],
+      "case": "wiener-1",
+      "conditions": {
+        "mode": 1
+      },
+      "open_ms": 289.87,
+      "fixture": "wiener-correlaciones-escalar",
+      "calculate_ms": 20.41,
+      "largest_gap_ms": 17.02,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Ecuaciones de Wiener–Hopf",
+          "operation": "Diseño estadístico",
+          "parents": 0
+        },
+        {
+          "kind": "system",
+          "title": "Filtro FIR de Wiener–Hopf",
+          "operation": "Filtro FIR de Wiener–Hopf",
+          "parents": 1,
+          "domain": "digital",
+          "numerator": 2,
+          "denominator": 1
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "estimation",
+        "kalman"
+      ],
+      "case": "mediciones-estado",
+      "conditions": {},
+      "open_ms": 324.58,
+      "fixture": "kalman-estado-constante",
+      "calculate_ms": 37.71,
+      "largest_gap_ms": 21.3,
+      "records": [
+        {
+          "kind": "state_space",
+          "title": "Modelo para Kalman",
+          "operation": "Modelo discreto para Kalman",
+          "parents": 0,
+          "states": 1,
+          "inputs": 1,
+          "outputs": 1
+        },
+        {
+          "kind": "calculation",
+          "title": "Filtrado de Kalman",
+          "operation": "Estimar estados",
+          "parents": 1
+        },
+        {
+          "kind": "signal",
+          "title": "Predicción · estado 1",
+          "operation": "Predicción · estado 1",
+          "parents": 1,
+          "samples": 2,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": 1.0
+        },
+        {
+          "kind": "signal",
+          "title": "Corrección · estado 1",
+          "operation": "Corrección · estado 1",
+          "parents": 1,
+          "samples": 2,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": 1.0
+        },
+        {
+          "kind": "signal",
+          "title": "Varianza posterior · estado 1",
+          "operation": "Varianza posterior · estado 1",
+          "parents": 1,
+          "samples": 2,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": 1.0
+        },
+        {
+          "kind": "calculation",
+          "title": "Filtro de Kalman",
+          "operation": "Filtro de Kalman",
+          "parents": 5
+        }
+      ],
+      "outcome": "records-delivered",
+      "figure_before_open": {
+        "axes": 0,
+        "window": false
+      },
+      "figure_open_ms": 357.01,
+      "figure_axes": 2,
+      "alerts": []
+    },
+    {
+      "route": [
+        "statistical_experiment",
+        "campaign"
+      ],
+      "case": "replicas",
+      "conditions": {},
+      "open_ms": 187.14,
+      "fixture": "monte-carlo-bernoulli-extremos",
+      "calculate_ms": 57.52,
+      "largest_gap_ms": 22.74,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Campaña de Monte Carlo",
+          "operation": "Medir incertidumbre por simulación",
+          "parents": 0
+        },
+        {
+          "kind": "calculation",
+          "title": "Monte Carlo",
+          "operation": "Monte Carlo",
+          "parents": 1
+        }
+      ],
+      "outcome": "records-delivered",
+      "figure_before_open": {
+        "axes": 1,
+        "window": false
+      },
+      "figure_open_ms": 148.68,
+      "figure_axes": 1,
+      "alerts": []
+    },
+    {
+      "route": [
+        "statistical_experiment",
+        "bootstrap"
+      ],
+      "case": "evento",
+      "conditions": {
+        "metric": "probability"
+      },
+      "open_ms": 147.16,
+      "fixture": "Referencia explícita para evento",
+      "calculate_ms": 127.43,
+      "largest_gap_ms": 74.89,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada estadística",
+          "parents": 0,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "calculation",
+          "title": "Incertidumbre por bootstrap · x",
+          "operation": "Incertidumbre por bootstrap",
+          "parents": 1
+        }
+      ],
+      "outcome": "records-delivered",
+      "figure_before_open": {
+        "axes": 1,
+        "window": false
+      },
+      "figure_open_ms": 169.12,
+      "figure_axes": 1,
+      "alerts": []
+    },
+    {
+      "route": [
+        "communications",
+        "sweep"
+      ],
+      "case": "barrido",
+      "conditions": {},
+      "open_ms": 274.95,
+      "fixture": "barrido-qpsk-sin-ruido",
+      "calculate_ms": 130.41,
+      "largest_gap_ms": 26.44,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Barrido de comunicaciones",
+          "operation": "Barrido paramétrico",
+          "parents": 0
+        }
+      ],
+      "outcome": "records-delivered",
+      "figure_before_open": {
+        "axes": 0,
+        "window": false
+      },
+      "figure_open_ms": 514.88,
+      "figure_axes": 3,
+      "alerts": []
+    },
+    {
+      "route": [
+        "communications",
+        "fading"
+      ],
+      "case": "clarke",
+      "conditions": {
+        "process": "clarke"
+      },
+      "open_ms": 272.53,
+      "fixture": "Referencia explícita para clarke",
+      "calculate_ms": 47.18,
+      "largest_gap_ms": 32.08,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "Salida con fading",
+          "operation": "communications_fading",
+          "parents": 1,
+          "samples": 260,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": 1000.0
+        },
+        {
+          "kind": "signal",
+          "title": "Coeficientes de fading 1",
+          "operation": "Realización de fading",
+          "parents": 1,
+          "samples": 256,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": 1000.0
+        },
+        {
+          "kind": "signal",
+          "title": "Coeficientes de fading 2",
+          "operation": "Realización de fading",
+          "parents": 1,
+          "samples": 256,
+          "origin": 4,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": 1000.0
+        }
+      ],
+      "outcome": "records-delivered",
+      "figure_before_open": {
+        "axes": 0,
+        "window": false
+      },
+      "figure_open_ms": 215.07,
+      "figure_axes": 2,
+      "alerts": []
+    },
+    {
+      "route": [
+        "communications",
+        "impairments"
+      ],
+      "case": "fase",
+      "conditions": {
+        "impairment": "phase_noise"
+      },
+      "open_ms": 216.82,
+      "fixture": "Referencia explícita para fase",
+      "calculate_ms": 32.62,
+      "largest_gap_ms": 28.38,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "Salida con ruido de fase",
+          "operation": "communications_phase_noise",
+          "parents": 1,
+          "samples": 256,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": 1000.0
+        },
+        {
+          "kind": "signal",
+          "title": "Trayectoria de fase",
+          "operation": "Trayectoria de fase Wiener",
+          "parents": 1,
+          "samples": 256,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": 1000.0
+        }
+      ],
+      "outcome": "records-delivered",
+      "figure_before_open": {
+        "axes": 0,
+        "window": false
+      },
+      "figure_open_ms": 245.95,
+      "figure_axes": 2,
+      "alerts": []
+    },
+    {
+      "route": [
+        "communications",
+        "propagation"
+      ],
+      "case": "free-space",
+      "conditions": {
+        "propagation_model": "free_space"
+      },
+      "open_ms": 227.84,
+      "fixture": "Referencia explícita para free-space",
+      "calculate_ms": 28.66,
+      "largest_gap_ms": 17.56,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "Salida de propagación",
+          "operation": "communications_propagation",
+          "parents": 1,
+          "samples": 256,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": 1000.0
+        }
+      ],
+      "outcome": "records-delivered",
+      "figure_before_open": {
+        "axes": 0,
+        "window": false
+      },
+      "figure_open_ms": 268.75,
+      "figure_axes": 2,
+      "alerts": []
+    },
+    {
+      "route": [
+        "communications",
+        "propagation"
+      ],
+      "case": "log-distance",
+      "conditions": {
+        "propagation_model": "log_distance"
+      },
+      "open_ms": 234.68,
+      "fixture": "Referencia explícita para log-distance",
+      "calculate_ms": 29.97,
+      "largest_gap_ms": 22.48,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "Salida de propagación",
+          "operation": "communications_propagation",
+          "parents": 1,
+          "samples": 256,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": 1000.0
+        }
+      ],
+      "outcome": "records-delivered",
+      "figure_before_open": {
+        "axes": 0,
+        "window": false
+      },
+      "figure_open_ms": 274.0,
+      "figure_axes": 2,
+      "alerts": []
+    },
+    {
+      "route": [
+        "communications",
+        "receive"
+      ],
+      "case": "estimated",
+      "conditions": {
+        "sync": "estimated"
+      },
+      "open_ms": 240.64,
+      "fixture": "Referencia explícita para estimated",
+      "calculate_ms": 25.93,
+      "largest_gap_ms": 14.59,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "Símbolos recibidos I/Q",
+          "operation": "Recuperar símbolos",
+          "parents": 2,
+          "samples": 4,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": 1000.0
+        },
+        {
+          "kind": "calculation",
+          "title": "Sincronización",
+          "operation": "",
+          "parents": 2
+        }
+      ],
+      "outcome": "records-delivered",
+      "figure_before_open": {
+        "axes": 0,
+        "window": false
+      },
+      "figure_open_ms": 230.5,
+      "figure_axes": 2,
+      "alerts": []
+    },
+    {
+      "route": [
+        "communications",
+        "measure"
+      ],
+      "case": "calidad",
+      "conditions": {},
+      "open_ms": 282.52,
+      "fixture": "calidad-etiquetas-iq",
+      "calculate_ms": 29.48,
+      "largest_gap_ms": 22.06,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Etiquetas transmitidas",
+          "operation": "Entrada de medición BER/SER",
+          "parents": 0
+        },
+        {
+          "kind": "calculation",
+          "title": "Etiquetas recibidas",
+          "operation": "Entrada de medición BER/SER",
+          "parents": 0
+        },
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada: Símbolos I/Q de referencia",
+          "parents": 0,
+          "samples": 4,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada: Símbolos I/Q observados",
+          "parents": 0,
+          "samples": 4,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "calculation",
+          "title": "BER, SER y EVM",
+          "operation": "",
+          "parents": 4
+        }
+      ],
+      "outcome": "records-delivered",
+      "figure_before_open": {
+        "axes": 0,
+        "window": false
+      },
+      "figure_open_ms": 295.02,
+      "figure_axes": 2,
+      "alerts": []
+    },
+    {
+      "route": [
+        "rf",
+        "network"
+      ],
+      "case": "definir",
+      "conditions": {
+        "mode": "define"
+      },
+      "open_ms": 203.73,
+      "fixture": "red-s-dos-puertos",
+      "calculate_ms": 30.52,
+      "largest_gap_ms": 26.63,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Demostración de red S",
+          "operation": "RF · define",
+          "parents": 0
+        },
+        {
+          "kind": "calculation",
+          "title": "RF · define",
+          "operation": "RF · define",
+          "parents": 1
+        },
+        {
+          "kind": "calculation",
+          "title": "Redes multipuerto",
+          "operation": "Redes multipuerto",
+          "parents": 0
+        }
+      ],
+      "outcome": "records-delivered",
+      "figure_before_open": {
+        "axes": 1,
+        "window": false
+      },
+      "figure_open_ms": 181.89,
+      "figure_axes": 1,
+      "alerts": []
+    },
+    {
+      "route": [
+        "rf",
+        "network"
+      ],
+      "case": "analizar",
+      "conditions": {
+        "mode": "analyze"
+      },
+      "open_ms": 185.27,
+      "fixture": "Referencia explícita para analizar",
+      "calculate_ms": 29.67,
+      "largest_gap_ms": 24.98,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "RF · analyze",
+          "operation": "RF · analyze",
+          "parents": 1
+        },
+        {
+          "kind": "calculation",
+          "title": "Redes multipuerto",
+          "operation": "Redes multipuerto",
+          "parents": 0
+        }
+      ],
+      "outcome": "records-delivered",
+      "figure_before_open": {
+        "axes": 1,
+        "window": false
+      },
+      "figure_open_ms": 182.02,
+      "figure_axes": 1,
+      "alerts": []
+    },
+    {
+      "route": [
+        "rf",
+        "network"
+      ],
+      "case": "convertir",
+      "conditions": {
+        "mode": "convert"
+      },
+      "open_ms": 224.49,
+      "fixture": "Referencia explícita para convertir",
+      "calculate_ms": 29.41,
+      "largest_gap_ms": 24.06,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Red de referencia de auditoría",
+          "operation": "RF · convert",
+          "parents": 1
+        },
+        {
+          "kind": "calculation",
+          "title": "RF · convert",
+          "operation": "RF · convert",
+          "parents": 2
+        },
+        {
+          "kind": "calculation",
+          "title": "Redes multipuerto",
+          "operation": "Redes multipuerto",
+          "parents": 0
+        }
+      ],
+      "outcome": "records-delivered",
+      "figure_before_open": {
+        "axes": 1,
+        "window": false
+      },
+      "figure_open_ms": 154.96,
+      "figure_axes": 1,
+      "alerts": []
+    },
+    {
+      "route": [
+        "rf",
+        "network"
+      ],
+      "case": "referencias",
+      "conditions": {
+        "mode": "renormalize"
+      },
+      "open_ms": 195.48,
+      "fixture": "Referencia explícita para referencias",
+      "calculate_ms": 33.31,
+      "largest_gap_ms": 29.25,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Red de referencia de auditoría",
+          "operation": "RF · renormalize",
+          "parents": 1
+        },
+        {
+          "kind": "calculation",
+          "title": "RF · renormalize",
+          "operation": "RF · renormalize",
+          "parents": 2
+        },
+        {
+          "kind": "calculation",
+          "title": "Redes multipuerto",
+          "operation": "Redes multipuerto",
+          "parents": 0
+        }
+      ],
+      "outcome": "records-delivered",
+      "figure_before_open": {
+        "axes": 1,
+        "window": false
+      },
+      "figure_open_ms": 164.29,
+      "figure_axes": 1,
+      "alerts": []
+    },
+    {
+      "route": [
+        "rf",
+        "network"
+      ],
+      "case": "cascada",
+      "conditions": {
+        "mode": "cascade"
+      },
+      "open_ms": 175.62,
+      "fixture": "Referencia explícita para cascada",
+      "calculate_ms": 29.37,
+      "largest_gap_ms": 25.31,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Cascada de dos puertos",
+          "operation": "RF · cascade",
+          "parents": 1
+        },
+        {
+          "kind": "calculation",
+          "title": "RF · cascade",
+          "operation": "RF · cascade",
+          "parents": 2
+        },
+        {
+          "kind": "calculation",
+          "title": "Redes multipuerto",
+          "operation": "Redes multipuerto",
+          "parents": 0
+        }
+      ],
+      "outcome": "records-delivered",
+      "figure_before_open": {
+        "axes": 1,
+        "window": false
+      },
+      "figure_open_ms": 175.27,
+      "figure_axes": 1,
+      "alerts": []
+    },
+    {
+      "route": [
+        "rf",
+        "network"
+      ],
+      "case": "terminar",
+      "conditions": {
+        "mode": "terminate"
+      },
+      "open_ms": 196.04,
+      "fixture": "Referencia explícita para terminar",
+      "calculate_ms": 29.53,
+      "largest_gap_ms": 25.71,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Red de referencia de auditoría",
+          "operation": "RF · terminate",
+          "parents": 1
+        },
+        {
+          "kind": "calculation",
+          "title": "RF · terminate",
+          "operation": "RF · terminate",
+          "parents": 2
+        },
+        {
+          "kind": "calculation",
+          "title": "Redes multipuerto",
+          "operation": "Redes multipuerto",
+          "parents": 0
+        }
+      ],
+      "outcome": "records-delivered",
+      "figure_before_open": {
+        "axes": 1,
+        "window": false
+      },
+      "figure_open_ms": 171.97,
+      "figure_axes": 1,
+      "alerts": []
+    },
+    {
+      "route": [
+        "rf",
+        "network"
+      ],
+      "case": "interpolar",
+      "conditions": {
+        "mode": "interpolate"
+      },
+      "open_ms": 174.51,
+      "fixture": "Referencia explícita para interpolar",
+      "calculate_ms": 28.14,
+      "largest_gap_ms": 24.02,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Red de referencia de auditoría",
+          "operation": "RF · interpolate",
+          "parents": 1
+        },
+        {
+          "kind": "calculation",
+          "title": "RF · interpolate",
+          "operation": "RF · interpolate",
+          "parents": 2
+        },
+        {
+          "kind": "calculation",
+          "title": "Redes multipuerto",
+          "operation": "Redes multipuerto",
+          "parents": 0
+        }
+      ],
+      "outcome": "records-delivered",
+      "figure_before_open": {
+        "axes": 1,
+        "window": false
+      },
+      "figure_open_ms": 167.73,
+      "figure_axes": 1,
+      "alerts": []
+    },
+    {
+      "route": [
+        "rf",
+        "link"
+      ],
+      "case": "incertidumbre",
+      "conditions": {
+        "mode": "link_campaign"
+      },
+      "open_ms": 180.98,
+      "fixture": "Referencia explícita para incertidumbre",
+      "calculate_ms": 124.87,
+      "largest_gap_ms": 20.37,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Campaña de Monte Carlo",
+          "operation": "Medir incertidumbre por simulación",
+          "parents": 0
+        },
+        {
+          "kind": "calculation",
+          "title": "RF · link_campaign",
+          "operation": "RF · link_campaign",
+          "parents": 1
+        },
+        {
+          "kind": "calculation",
+          "title": "Enlace, ruido y dispositivos",
+          "operation": "Enlace, ruido y dispositivos",
+          "parents": 0
+        }
+      ],
+      "outcome": "records-delivered",
+      "figure_before_open": {
+        "axes": 1,
+        "window": false
+      },
+      "figure_open_ms": 137.56,
+      "figure_axes": 1,
+      "alerts": []
+    }
+  ]
+}
