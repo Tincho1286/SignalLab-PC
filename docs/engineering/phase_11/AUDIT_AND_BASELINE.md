@@ -46,4 +46,24 @@ En Windows local aprobaron las 25 pruebas dirigidas de la hoja, los supuestos y 
 
 ## Estado frente a la definición de terminado
 
-WP00 cuenta con un primer inventario instrumental y una línea base parcial. WP03 y WP07 tienen la primera mejora de raíces y sus recorridos en la hoja. La auditoría individual de cálculos, formularios, integración, ergonomía y límites permanece abierta. También queda la calificación ampliada del CAS y de las expresiones, la medición comparativa y la matriz acumulativa oficial. La versión objetivo entra en empaquetado y distribución después de completar los paquetes y aprobar el Quality Gate. [Definición de terminado](README.md#criterios-de-aceptación-y-definición-de-terminado)
+WP00 cuenta con un primer inventario instrumental y una línea base parcial. WP03 y WP07 tienen la primera mejora de raíces y sus recorridos en la hoja. El segundo lote aporta evidencia a WP01, WP02, WP04, WP05, WP06 y WP07 sobre convolución y correlación algebraicas. La auditoría individual de cálculos, formularios, integración, ergonomía y límites permanece abierta. También quedan la calificación ampliada del CAS y de las expresiones, los perfiles adicionales de rendimiento y la matriz acumulativa oficial. La versión objetivo entra en empaquetado y distribución después de completar los paquetes y aprobar el Quality Gate. [Definición de terminado](README.md#criterios-de-aceptación-y-definición-de-terminado)
+
+## Solapamientos por intervalos y desarrollo diferido
+
+El motor de presentación obtiene los cruces exactos de los límites afines racionales de una variable real. Esos cruces determinan los intervalos donde se puede elegir cada rama de `Min` y `Max`. Los valores en los bordes se comprueban por separado, incluidos puntos aislados. Se conserva la forma original en el registro y se usa la expresión equivalente en el informe, el gráfico y el envío al CAS. Las condiciones paramétricas o que queden fuera del criterio de equivalencia conservan su forma matemática.
+
+Los extremos manuales de tiempo o retardo están en **Opciones avanzadas**. El rango automático sigue disponible con los dos campos vacíos. Si falta un extremo, la validación abre la sección y señala el dato requerido. Este comportamiento usa la marca de relevancia de la clase compartida `AdvancedOptions`. El resultado exacto se muestra en Informe y la definición integral se puede consultar en Desarrollo. Los informes de Desarrollo conservan su texto desde que se calculan y preparan la vista vectorial al abrir o exportar el informe con formato.
+
+Las 63 pruebas dirigidas de Windows verifican equivalencia en intervalos completos, discontinuidades, puntos aislados, conjugación, reuso en CAS, gráfico, formulario y exportación del informe antes de abrir la pestaña. El control estático aprobó sobre 617 archivos. También se comprobó que Fourier angular de `3*exp(-2*t)*Step(t)` obtiene `3/(2+i*w)` y que el desplazamiento temporal conserva su factor exponencial. Estos son contrastes dirigidos. La calificación integral de 2.9.0 aún está pendiente.
+
+El perfil triangular se repitió con el mismo Python, Qt y tamaño de ventana. El primer candidato por intervalos renderizaba también la integral al preparar el resultado. El segundo carga Desarrollo cuando se consulta. Cada columna es la mediana de tres procesos distintos.
+
+| Medida | Línea base `253cdec` | Informe inicial `d72a20c` | Desarrollo diferido `1fd5c16` |
+| --- | ---: | ---: | ---: |
+| Cálculo y entrega | 2,82 s | 3,05 s | 2,84 s |
+| CPU del escritorio durante el cálculo | 219 ms | 266 ms | 188 ms |
+| Mayor intervalo observado entre eventos de GUI | 139 ms | 163 ms | 140 ms |
+| Primer dibujo de la figura | 138 ms | 122 ms | 122 ms |
+| Pico de RSS del escritorio | 327 MiB | 327 MiB | 327 MiB |
+
+El tiempo total volvió cerca de la línea base y el costo observado de CPU del escritorio bajó en este recorrido. La comparación corresponde a un único perfil de Windows fuera de pantalla. Los objetivos generales de rendimiento requieren mediciones comparables de otros dominios y de Linux. [Mediciones por intento](evidence/algebraic-desktop-intervals.json)
