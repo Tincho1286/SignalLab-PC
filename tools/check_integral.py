@@ -12,8 +12,12 @@ class RecordedResult(unittest.TextTestResult):
     def __init__(self,*args,**kwargs):
         super().__init__(*args,**kwargs);self.records=[];self.started={};self.bad=set()
     def startTest(self,test):self.started[test.id()]=time.monotonic();super().startTest(test)
-    def addFailure(self,test,err):self.bad.add(test.id());super().addFailure(test,err)
-    def addError(self,test,err):self.bad.add(test.id());super().addError(test,err)
+    def addFailure(self,test,err):
+        self.bad.add(test.id());super().addFailure(test,err)
+        self.stream.writeln(self.failures[-1][1]);self.stream.flush()
+    def addError(self,test,err):
+        self.bad.add(test.id());super().addError(test,err)
+        self.stream.writeln(self.errors[-1][1]);self.stream.flush()
     def addSkip(self,test,reason):self.bad.add(test.id());super().addSkip(test,reason)
     def addSubTest(self,test,subtest,outcome):
         if outcome is not None:self.bad.add(test.id())
@@ -50,6 +54,7 @@ def main(argv=None):
     parser.add_argument('--list',action='store_true',help='Show test count without executing calculations.')
     parser.add_argument('--verbose',action='store_true',help='Print each test before it starts.')
     parser.add_argument('--fail-fast',action='store_true',help='Check desktop contracts first and stop at the first failure.')
+    parser.add_argument('--desktop-first',action='store_true',help='Prioritize desktop regressions without stopping the remaining suite.')
     parser.add_argument('--report',type=Path,default=ROOT/'work/integral-checks.json')
     args=parser.parse_args(argv)
     sys.path[:0]=[str(ROOT),str(ROOT/'tools'),str(ROOT/'tests')]
@@ -60,7 +65,7 @@ def main(argv=None):
     suite=unittest.defaultTestLoader.discover(str(ROOT/'tests'));expected=list(identifiers(suite))
     print('Complete test discovery:',len(expected),flush=True)
     if args.list:return 0
-    if args.fail_fast:suite=desktop_first(suite)
+    if args.fail_fast or args.desktop_first:suite=desktop_first(suite)
     result=unittest.TextTestRunner(verbosity=2 if args.verbose else 1,resultclass=RecordedResult,
                                    failfast=args.fail_fast).run(suite)
     families={}
