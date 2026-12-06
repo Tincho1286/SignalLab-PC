@@ -100,7 +100,7 @@ def import_result(request):
     state['results'][str(cell)]=encoded;state['ans']=cell
     expression=sp.sstr(value) if isinstance(value,sp.Expr) else None
     from .cas_context import imported,remember
-    context=imported(data,value,notices)
+    context=imported(data,value,notices,encoded=encoded)
     status,qualifiers=classify(value,conditioned=bool(context.get('domain_condition') or context.get('system_context')),
                               approximate=bool(data.get('numeric_source') or data.get('numeric_origin')))
     if status=='approximate' or 'approximate' in qualifiers:context['numeric_origin']=True

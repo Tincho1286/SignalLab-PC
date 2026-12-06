@@ -1170,7 +1170,33 @@ class ToolPage(QWidget):
             self.restore_dft_origin=QCheckBox('Restaurar el índice inicial')
             self.restore_dft_origin.setToolTip('Recuperar el índice de la primera muestra de la señal original, si quedó guardado con la DFT.')
             self.restore_dft_origin.setChecked(True);box.addWidget(self.restore_dft_origin)
-            guidance=QLabel('Cargá una DFT calculada para recuperar su referencia de fase y su reloj. Para listas, ingresá X[k] desde k=0 con fase referida a la primera muestra. La inversa usa 1/N.');guidance.setWordWrap(True);box.addWidget(guidance)
+            guidance=QLabel();guidance.setWordWrap(True);box.addWidget(guidance)
+            def refresh_inverse_source(*_):
+                from .fourier_phase import DFT_REFERENCES,dft_reference
+                value=self.first.loaded if self.first.mode.currentIndex()==2 else None
+                metadata=value.metadata if value is not None else {}
+                saved=metadata.get('operation')=='DFT'
+                origin=metadata.get('input_origin',metadata.get('source_origin')) if saved else None
+                has_origin=type(origin) is int and origin!=0
+                self.restore_dft_origin.setVisible(has_origin)
+                self.restore_dft_origin.setProperty('calculationInput',has_origin)
+                if saved:
+                    phase=DFT_REFERENCES.get(dft_reference(value),'Revisá la referencia de fase del registro')
+                    text=f'{value.values.size} bins · {phase}.'
+                    if has_origin:
+                        output_origin=origin if self.restore_dft_origin.isChecked() else 0
+                        text+=f' Primera muestra de salida en n = {output_origin}.'
+                elif self.first.mode.currentIndex()==2 and value is None:
+                    text='Elegí un espectro DFT completo para recuperar su referencia de fase y su reloj.'
+                elif value is not None and value.units=='bin k':
+                    text=f'{value.values.size} bins desde k = {value.origin}. La primera muestra de salida queda en n=0.'
+                else:
+                    text='Ingresá o cargá los coeficientes en orden desde k=0. La primera muestra de salida queda en n=0.'
+                guidance.setText(text+' La inversa aplica 1/N.')
+            self.first.sourceChanged.connect(refresh_inverse_source)
+            self.first.mode.currentIndexChanged.connect(refresh_inverse_source)
+            self.restore_dft_origin.toggled.connect(refresh_inverse_source)
+            refresh_inverse_source()
         self.first.bind_project(window)
         if operation in ('generate','measures'):
             from .choice_buttons import ChoiceButtons

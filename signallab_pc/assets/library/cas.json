@@ -54,6 +54,10 @@
       "La directa suma x[n]·z^(−n) y guarda su región de convergencia (ROC). Podés limitar la secuencia a un intervalo de índices, con valor cero por fuera. Si omitís el intervalo, la suma es bilateral. Usá Step o una definición por tramos para indicar las colas que realmente existen.\n\nLa misma fórmula X(z) puede corresponder a secuencias diferentes. Al invertir una referencia rN se usa la ROC de origen, si está determinada. Con una fórmula nueva, indicá right para la región exterior a los polos, left para la interior o un radio positivo dentro del anillo. Para un polinomio de Laurent, como 1−18/z, hay una única secuencia finita y podés omitir la ROC."
     ],
     [
+      "DFT e IDFT con registros finitos",
+      "Escribí dft([1,2,3,4]) para transformar cuatro muestras. La salida tiene dos columnas, índice k centrado y coeficiente complejo X[k]. La frecuencia angular del bin es 2πk/N en rad/muestra. El cálculo utiliza el motor numérico de la aplicación con doble precisión.\n\nSi el resultado quedó como r1, escribí idft(r1) para ver el índice n y la muestra reconstruida. Para ingresar los coeficientes directamente como lista, empezá por k=0 y seguí hasta k=N−1. La inversa divide por N. Un registro completo conserva la referencia de fase y el reloj que tenía al guardarse.\n\nDesde Usar resultado en… podés abrir un espectro en DFT inversa o una secuencia reconstruida en DFT directa para graficarla y continuar el análisis."
+    ],
+    [
       "Cómo cambiar o quitar supuestos",
       "Los supuestos se acumulan en la hoja actual. Para consultarlos, abrí Opciones de hoja → Variables y supuestos. assume(x>2,x<4) agrega límites reales finitos sobre x. Para reemplazar esas condiciones, usá primero purge(x).\n\nSi un supuesto nuevo contradice uno existente, el CAS conserva las condiciones anteriores. Las soluciones se restringen al dominio declarado y el resultado indica las condiciones pendientes. Las hipótesis se aplican a cada símbolo por separado, como en assume(x>2)."
     ],
@@ -328,6 +332,24 @@
         ["w, n", "Frecuencia angular de entrada e índice entero de salida."]
       ],
       "examples": [["inverse_dtft(exp(-3*i*w),w,n)", "Devuelve un impulso unitario en n=3."]]
+    },
+    {
+      "title": "DFT de muestras",
+      "syntax": "dft(muestras) / dft(muestras, N) / dft(muestras, N, n0)",
+      "arguments": [
+        ["muestras", "Lista o vector de números reales o complejos, o referencia rN de un registro temporal discreto."],
+        ["N", "Cantidad de bins. Si se omite, coincide con el tamaño del registro. Un valor mayor agrega ceros. Un valor menor conserva las primeras N muestras."],
+        ["n0", "Primer índice de una lista o vector. Si se omite, vale cero. Los registros guardados ya incluyen su índice inicial."]
+      ],
+      "examples": [["dft([1,0,0],4,1)", "Transforma un impulso en n=1. Los cuatro bins aparecen desde k=−2 hasta k=1."]]
+    },
+    {
+      "title": "DFT inversa de un espectro",
+      "syntax": "idft(bins)",
+      "arguments": [
+        ["bins", "Referencia al espectro completo guardado en la hoja, o lista de coeficientes en orden k=0 a N−1. Con una referencia se recupera el índice inicial y el reloj registrados."]
+      ],
+      "examples": [["idft([1,1,1,1])", "Devuelve una muestra unitaria en n=0 y tres ceros."]]
     },
     {
       "title": "Transformada Z directa",

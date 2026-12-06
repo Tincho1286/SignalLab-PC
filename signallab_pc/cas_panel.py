@@ -415,6 +415,8 @@ class CasWorksheet(QWidget):
         entry=self.selected_entry()
         if entry is None:return
         answer=entry['answer'];expression=answer.get('expression')
+        if destination in ('dft_samples','idft_samples'):
+            return self.send_sample_record(entry,destination)
         if destination in ('matrix_a','matrix_b','differentiate','integrate','root'):
             from .cas_numerical_desktop import open_numeric_source
             return open_numeric_source(self.window,entry['result_id'],destination)
@@ -469,6 +471,31 @@ class CasWorksheet(QWidget):
                 source=panel.transfer_formula
             self.finish_send(origin,entry,source)
         except Exception as exc:QMessageBox.information(self,'Usar resultado CAS',str(exc))
+
+    def send_sample_record(self,entry,destination):
+        from .project import decode
+        from .workspaces import ROUTES
+        answer=entry['answer']
+        record=answer['sample_record']
+        request={'operation':'cas_sample_record','encoded_value':answer['encoded_value'],'sample_record':record}
+        window=self.window
+        origin=window.capture_handoff()
+        project=window.project
+        operation='idft' if destination=='idft_samples' else 'dft'
+        title='DFT inversa' if operation=='idft' else 'DFT directa'
+
+        def load(result):
+            if window.project is not project:
+                return
+            signal=decode(result['type'],result['data'])
+            key=window.publish(signal,title=signal.name,operation='Registro recuperado de CAS',parents=(entry['result_id'],))
+            route=ROUTES['basic',operation]
+            window.open_tool(route)
+            field=window.pages[route].first
+            field.set_source(signal,key)
+            window.finish_handoff(origin,f'Registro r{entry["cell"]} cargado desde CAS',key,field)
+
+        window._run_view_operation(f'Cargando datos para {title}…',lambda:run_request(request),load)
 
     def finish_send(self,origin,entry,field):
         if hasattr(self.window,'finish_handoff'):

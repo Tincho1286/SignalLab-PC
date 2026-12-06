@@ -5,9 +5,10 @@ from math import pi
 from PySide6.QtCore import QSignalBlocker
 from PySide6.QtWidgets import QCheckBox, QComboBox, QFormLayout, QGroupBox, QLabel, QLineEdit, QPushButton
 
-from .dft_study import analyze, publish
+from .dft_study import analyze, observation_dimensions, publish
 from .fourier_phase import DFT_REFERENCES, dft_reference
 from .form_options import AdvancedOptions, automatic_entry
+from .input_grid import entry_count
 from .numeric_input import integer_field, real_field
 from .validation import invalid, passive_fields
 from .wrapping_row import WrappingRow
@@ -63,7 +64,7 @@ class DFTStudyPanel(QGroupBox):
         self.overlay.toggled.connect(self.refresh)
         self.observed.textChanged.connect(self.refresh)
         self.length.textChanged.connect(self.refresh)
-        source.count.textChanged.connect(self.refresh)
+        source.input_grid.timer.timeout.connect(self.refresh)
         source.sourceChanged.connect(self.refresh)
         source.mode.currentIndexChanged.connect(self.refresh)
         self.refresh()
@@ -77,20 +78,28 @@ class DFTStudyPanel(QGroupBox):
             self.advanced.set_relevant(field, visible)
         try:
             observed = integer_field(self.observed, minimum=1) if self.observed.text().strip() else None
-            size = integer_field(self.length, minimum=1) if self.length.text().strip() else observed
+            size = integer_field(self.length, minimum=1) if self.length.text().strip() else None
+            available=entry_count(self.source)
             loaded = self.source.loaded if self.source.mode.currentIndex() == 2 else None
-            if size is None and loaded is not None:
-                size = loaded.values.size
-            if size is None and self.source.mode.currentIndex() == 0:
-                size = integer_field(self.source.count, minimum=1)
+            outcome=None
+            if available is not None:
+                count,size=observation_dimensions(available,observed,size)
+                outcome=f'Se observan {count} de {available} muestras · N = {size}'
+                if size>count:
+                    outcome+=f' · {size-count} ceros al final'
+                elif count<available:
+                    outcome+=' · sólo el inicio del registro'
+            elif size is None:
+                size=observed
             spacing = f'{2*pi/size:.6g} rad/muestra' if size else '2π/N rad/muestra'
             rate = loaded.metadata.get('sample_rate_hz') if loaded is not None else None
             if rate and size:
                 spacing += f' · {rate/size:.6g} Hz'
-        except (ValueError, OverflowError):
-            spacing = 'Revisá L y N'
-        self.spacing.setText('Separación entre bins · ' + spacing + '\n'
-                             'La duración observada y la ventana determinan qué tonos se pueden separar.')
+        except (ValueError, OverflowError) as exc:
+            self.spacing.setText(str(exc).split(' Detalle:',1)[0])
+            return
+        self.spacing.setText('\n'.join(filter(None,(outcome,'Separación entre bins · '+spacing,
+                             'La duración observada y la ventana determinan qué tonos se pueden separar.'))))
 
     def attach_result(self, view):
         self.view = view

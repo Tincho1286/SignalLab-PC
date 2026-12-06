@@ -84,10 +84,17 @@ def numerical_cas_destinations(answer):
     if not isinstance(answer,dict) or not answer.get('encoded_value') or answer.get('result_status') in (
             'pending','unevaluated','undefined','extended'):
         return ()
+    record=answer.get('sample_record')
+    sample_destinations=()
+    if isinstance(record,dict) and not answer.get('domain_condition'):
+        if record.get('role')=='bins':
+            sample_destinations=(('DFT inversa','idft_samples'),)
+        if record.get('role')=='time':
+            sample_destinations=(('DFT directa','dft_samples'),)
     presentation=answer.get('presentation')
     symbols=set(answer.get('symbols',())) | set(answer.get('domain_symbols',()))
     if isinstance(presentation,dict) and presentation.get('kind')=='matrix':
-        return () if symbols else (('Álgebra lineal · matriz A','matrix_a'),('Álgebra lineal · lado derecho B','matrix_b'))
+        return sample_destinations if symbols else (*sample_destinations,('Álgebra lineal · matriz A','matrix_a'),('Álgebra lineal · lado derecho B','matrix_b'))
     if (len(symbols)>1 or symbols.intersection(('s','z','n','k')) or answer.get('coordinate_variable') in ('s','z','n','k')
             or answer.get('frequency_units')=='incompatible' or answer.get('system_context')):
         return ()

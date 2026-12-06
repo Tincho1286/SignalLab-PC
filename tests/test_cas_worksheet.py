@@ -171,6 +171,67 @@ class CasWorksheetTests(unittest.TestCase):
         repeated=self.run_cas('inverse_z_transform(1/(z+1)^2,z,n,right)')
         self.assertEqual([repeated.subs(N,k) for k in (1,2,3)],[0,1,-2])
 
+    def test_finite_fourier_commands_preserve_grid_and_phase(self):
+        from cmath import exp
+        from math import tau
+        from numpy.testing import assert_allclose
+        origin=-2**60+3
+        source=[1+1j,2,-3]
+        for length in (2,5,6):
+            with self.subTest(length=length):
+                spectrum=self.run_cas(f'dft([1+i,2,-3],{length},{origin})')
+                bins=list(range(-(length//2),length-length//2))
+                self.assertEqual(list(spectrum[:,0]),bins)
+                expected=[sum(x*exp(-1j*tau*(k*(origin+offset)%length)/length)
+                              for offset,x in enumerate(source[:length])) for k in bins]
+                assert_allclose([complex(x) for x in spectrum[:,1]],expected,atol=2e-14)
+                recovered=self.run_cas('idft(ans)')
+                self.assertEqual(list(recovered[:,0]),list(range(origin,origin+length)))
+                assert_allclose([complex(x) for x in recovered[:,1]],(source+[0]*length)[:length],atol=2e-14)
+
+    def test_sample_record_handoff_preserves_clock_through_save_and_reimport(self):
+        from numpy.testing import assert_allclose
+        from signallab_pc.cas_dft import export_record
+        from signallab_pc.cas_import import import_result
+        from signallab_pc.cas_transfer import payload,saved_answer
+        from signallab_pc.model import Signal
+        from signallab_pc.project import decode
+        source=Signal([2-1j,3,-1],-4,units='índice',metadata={
+            'sample_rate_hz':16.,'time_start_s':-.25,'amplitude_units':'V',
+        })
+        imported=import_result({'cell':1,'payload':payload(source)})
+        transformed=calculate({'cell':2,'source':'dft(r1)','state':imported['state']})
+        self.assertEqual(transformed['result_status'],'approximate')
+        saved=saved_answer(transformed,transformed['state'],2)
+        imported=import_result({'cell':1,'payload':payload({'cas_answer':saved})})
+        recovered=calculate({'cell':2,'source':'idft(r1)','state':imported['state']})
+        model=export_record(saved_answer(recovered,recovered['state'],2))
+        result=decode(model['type'],model['data'])
+        assert_allclose(result.values,source.values,atol=2e-14)
+        self.assertEqual((result.origin,result.units),(source.origin,source.units))
+        for name in ('sample_rate_hz','time_start_s','amplitude_units'):
+            self.assertEqual(result.metadata[name],source.metadata[name])
+
+    def test_finite_fourier_rejects_wrong_signal_roles_and_edited_axes(self):
+        from signallab_pc.cas_import import import_result
+        from signallab_pc.cas_transfer import payload
+        from signallab_pc.model import Signal
+        self.run_cas('dft([4])')
+        with self.assertRaisesRegex(ValueError,'secuencia temporal'):
+            self.run_cas('dft(r1)')
+        with self.assertRaisesRegex(ValueError,'tabla cambió'):
+            self.run_cas('idft(2*r1)')
+        with self.assertRaisesRegex(ValueError,'entero positivo'):
+            self.run_cas('dft([1],0)')
+        with self.assertRaisesRegex(ValueError,'64 bits'):
+            self.run_cas('dft([1],1,10^25)')
+        imported=import_result({'cell':6,'state':self.state,'payload':payload(Signal([1,2,3],-2))})
+        self.state,self.cell=imported['state'],6
+        with self.assertRaisesRegex(ValueError,'bins de una DFT'):
+            self.run_cas('idft(r6)')
+        result=self.run_cas('idft([1,1,1,1])')
+        self.assertEqual([complex(x) for x in result[:,1]],[1,0,0,0])
+
     def test_calculus_and_serialized_pending_result(self):
         x=sp.Symbol('x');self.assertEqual(self.run_cas('diff(sin(x),x)'),sp.cos(x))
         self.assertEqual(self.run_cas('integrate(x^2,x,0,1)'),sp.Rational(1,3));self.assertEqual(self.run_cas('limit(sin(x)/x,x,0)'),1)

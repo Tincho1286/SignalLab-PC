@@ -10,9 +10,16 @@ def coordinate_domain(variable):
 def remember(state,cell,context):
     state.setdefault('result_contexts',{})[str(cell)]=deepcopy(context)
 
-def imported(data,value,notices):
+def imported(data,value,notices,*,encoded=None):
     from .cas_system_context import imported as imported_system
     context=imported_system(data,value,notices)
+    if isinstance(value,sp.MatrixBase) and data.get('sample_record'):
+        from .cas_dft import bind_record,matching_record
+        if data.get('kind')=='samples':
+            context['sample_record']=bind_record(value,data['sample_record'],encoded=encoded)
+        else:
+            record=matching_record(value,[data],encoded=encoded)
+            if record is not None:context['sample_record']=record
     condition=sp.true
     if data.get('domain_condition'):
         from .cas_engine import restore
@@ -47,9 +54,13 @@ def imported(data,value,notices):
                     result['periodic_fourier_pair']={'signal':original,'spectrum':spectrum}
     return result
 
-def combine(calculator,value,source,notices):
+def combine(calculator,value,source,notices,*,encoded=None):
     from .cas_system_context import combine as combine_system
     context=frequency_context(calculator,value,source,notices)
+    if isinstance(value,sp.MatrixBase):
+        from .cas_dft import matching_record
+        record=matching_record(value,calculator.contexts,encoded=encoded)
+        if record is not None:context['sample_record']=record
     if not context and isinstance(value,sp.Expr):
         axes={c.get('coordinate_variable') for c in calculator.contexts}&{'n','k','t','tau'}
         axes-=calculator.removed_coordinates

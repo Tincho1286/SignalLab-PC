@@ -10,6 +10,7 @@ from .cas_domains import bare, substitute, with_domain, scoped_result, solve_sca
 from .cas_calculus import (characteristic, compare, gradient, hessian, jacobian, linear_solve, matrix_rank_condition,
                            numeric_root_seed)
 from .cas_result_status import classify
+from .cas_dft import COMMANDS as FINITE_FOURIER_COMMANDS
 from .cas_transforms import COMMANDS as TRANSFORM_COMMANDS
 from .chebyshev_basis import symbolic_term
 
@@ -46,7 +47,7 @@ FUNCTIONS.update(symbolic_functions())
 FUNCTIONS.update({name.lower():getattr(sp,name) for name in ('Ei','Si','Ci')})
 from .periodic_signals import ImpulseTrain, PVCot, SYMBOLIC_FUNCTIONS as periodic_functions
 FUNCTIONS.update(periodic_functions)
-SPECIAL={'assume','solve','solve_real','linsolve','solve_in','poly_roots','approx','evalf','exact','subst','purge','ans'} | TRANSFORM_COMMANDS.keys()
+SPECIAL={'assume','solve','solve_real','linsolve','solve_in','poly_roots','approx','evalf','exact','subst','purge','ans'} | TRANSFORM_COMMANDS.keys() | FINITE_FOURIER_COMMANDS
 NAME=re.compile(r'[A-Za-z][A-Za-z0-9_]*\Z')
 
 
@@ -101,6 +102,10 @@ def encode(value):
     if isinstance(value,dict):return '{'+','.join(encode(k)+':'+encode(v) for k,v in value.items())+'}'
     if isinstance(value,list):return '['+','.join(encode(v) for v in value)+']'
     if isinstance(value,tuple):return '('+','.join(encode(v) for v in value)+(',' if len(value)==1 else '')+')'
+    if isinstance(value,sp.MatrixBase):
+        # Matrix entries already hold canonical SymPy trees. Skip the second
+        # ordering pass on every sum while keeping the same constructors.
+        return sp.srepr(value,order='none')
     return sp.srepr(value)
 
 
@@ -352,6 +357,11 @@ class Calculator:
                     finally:
                         self.locals=outer
                     return calculate(self,key,[value for value,_ in arguments],[domain for _,domain in arguments],context_start)
+                if key in FINITE_FOURIER_COMMANDS and name not in self.functions:
+                    from .cas_dft import calculate
+                    context_start=len(self.contexts)
+                    arguments=[collect(arg) for arg in node.args]
+                    return calculate(self,key,[value for value,_ in arguments],[domain for _,domain in arguments],context_start)
                 evaluated=(scoped_arguments(key,node.args) if name not in self.functions else [collect(arg) for arg in node.args])
                 args=[value for value,_ in evaluated]
                 domains=[domain for _,domain in evaluated]
@@ -590,7 +600,7 @@ def calculate(request):
     if calculator.numeric_root:notice.append('Raíz numérica local: depende de la aproximación inicial y no representa todas las soluciones.')
     if defined:notice.append('Definición guardada: '+defined+'.')
     from .cas_context import combine,remember
-    context=combine(calculator,value,body if assignment else source,notice)
+    context=combine(calculator,value,body if assignment else source,notice,encoded=encoded)
     inherited=any(origin.get('numeric_origin') is True for origin in calculator.contexts)
     result_status,qualifiers=classify(value,conditioned=domain is not sp.true or bool(context.get('system_context')),
                                       source=body if assignment else source,

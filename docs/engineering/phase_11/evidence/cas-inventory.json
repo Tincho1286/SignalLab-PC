@@ -41,6 +41,7 @@
     "derivative",
     "derive",
     "det",
+    "dft",
     "diag",
     "diff",
     "dirac",
@@ -71,6 +72,7 @@
     "gradient",
     "heaviside",
     "hessian",
+    "idft",
     "im",
     "impulse",
     "impulsetrain",
@@ -333,6 +335,24 @@
         "syntax": "inverse_dtft(expr,w,n)"
       }
     ],
+    "DFT e IDFT": [
+      {
+        "title": "DFT de muestras",
+        "syntax": "dft(expr)"
+      },
+      {
+        "title": "DFT con longitud N",
+        "syntax": "dft(expr,N)"
+      },
+      {
+        "title": "DFT con longitud e índice inicial",
+        "syntax": "dft(expr,N,n0)"
+      },
+      {
+        "title": "DFT inversa de un espectro",
+        "syntax": "idft(expr)"
+      }
+    ],
     "Transformada Z": [
       {
         "title": "Z directa bilateral",
@@ -410,5 +430,5 @@
       }
     ]
   },
-  "scope": "Inventario del motor y buscador actualizado en el lote de transformada Z. Los alias se cuentan por nombre. La acreditación por comando requiere casos, condiciones y oráculos."
+  "scope": "Inventario del motor y buscador actualizado en el lote DFT e IDFT. Los alias se cuentan por nombre. La acreditación por comando requiere casos, condiciones y oráculos."
 }

@@ -14,6 +14,22 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class FourierVariantContracts(DesktopSessionFixture):
+    def test_dft_preview_uses_list_length_and_shows_padding_or_truncation(self):
+        window=self.window()
+        route=ROUTES['basic','dft']
+        window.open_tool(route)
+        page=window.pages[route]
+        page.first.mode.setCurrentIndex(1)
+        page.first.samples.setText('1, 2, 1')
+        page.dft_length.setText('5')
+        self.assertIn('Se observan 3 de 3 muestras',page.dft_study.spacing.text())
+        self.assertIn('2 ceros',page.dft_study.spacing.text())
+        page.dft_length.setText('2')
+        self.assertIn('Se observan 2 de 3 muestras',page.dft_study.spacing.text())
+        self.assertIn('inicio del registro',page.dft_study.spacing.text())
+        page.dft_observed.setText('3')
+        self.assertIn('N debe ser mayor o igual',page.dft_study.spacing.text())
+
     def test_direct_dft_adjusts_window_and_resolution_in_the_same_workspace(self):
         from scipy.signal.windows import hann
 

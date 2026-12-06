@@ -10,6 +10,16 @@ from .result_summary import number
 from .validation import passive_fields
 
 
+def entry_count(source):
+    mode=source.mode.currentIndex()
+    if mode==2:
+        return source.loaded.values.size if source.loaded is not None else None
+    repeated=hasattr(source,'repeat_period') and source.repeat_period.isChecked()
+    if mode==0 or repeated:
+        return integer_field(source.count,minimum=1)
+    return len(sequence_parts(source.samples.text()))
+
+
 class InputGrid(QObject):
     def __init__(self, source):
         super().__init__(source)
@@ -34,13 +44,8 @@ class InputGrid(QObject):
         mode = source.mode.currentIndex()
         if mode == 2:
             return
-        formula = mode == 0
-        repeated = hasattr(source, 'repeat_period') and source.repeat_period.isChecked()
         try:
-            if formula or repeated:
-                count = integer_field(source.count, minimum=1)
-            else:
-                count = len(sequence_parts(source.samples.text()))
+            count = entry_count(source)
             if source.kind not in ('continuous', 'frequency'):
                 first = integer_field(source.origin)
                 last = first + count - 1

@@ -12,7 +12,7 @@ from .resources import ensure_working_set
 _SAVED_ANSWER_FIELDS=(
     'text','presentation','notices','expression','symbols','assumptions','calculation_notes','provenance',
     'frequency_units','frequency_condition','coordinate_variable','origin_conditions','context_rewrite','system_context','periodic_fourier_pair',
-    'domain_condition','domain_symbols','domain_condition_implicit','domain_condition_analysis','result_status','result_qualifiers',
+    'domain_condition','domain_symbols','domain_condition_implicit','domain_condition_analysis','result_status','result_qualifiers','sample_record',
 )
 
 
@@ -67,7 +67,7 @@ def payload(value,window=None,seen=None):
     if isinstance(value,dict):
         if value.get('format')=='signallab-expression-grid':raise ValueError('Este registro contiene posiciones no definidas. Enviá la expresión algebraica al CAS; no se descartan las filas N/D.')
         if isinstance(value.get('cas_answer'),dict) and value['cas_answer'].get('encoded_value'):
-            answer=value['cas_answer'];return {'kind':'encoded','encoded':answer['encoded_value'],'conditions':answer.get('notices',[]),'provenance':answer.get('provenance'),'frequency_units':answer.get('frequency_units',''),'frequency_condition':answer.get('frequency_condition','True'),'coordinate_variable':answer.get('coordinate_variable'),'system_context':answer.get('system_context'),'domain_condition':answer.get('domain_condition'),'context_rewrite':answer.get('context_rewrite'),'periodic_fourier_pair':answer.get('periodic_fourier_pair'),'numeric_origin':answer.get('result_status')=='approximate' or 'approximate' in answer.get('result_qualifiers',())}
+            answer=value['cas_answer'];return {'kind':'encoded','encoded':answer['encoded_value'],'conditions':answer.get('notices',[]),'provenance':answer.get('provenance'),'frequency_units':answer.get('frequency_units',''),'frequency_condition':answer.get('frequency_condition','True'),'coordinate_variable':answer.get('coordinate_variable'),'system_context':answer.get('system_context'),'domain_condition':answer.get('domain_condition'),'context_rewrite':answer.get('context_rewrite'),'periodic_fourier_pair':answer.get('periodic_fourier_pair'),'sample_record':answer.get('sample_record'),'numeric_origin':answer.get('result_status')=='approximate' or 'approximate' in answer.get('result_qualifiers',())}
         expression=expression_result(value)
         if expression is not None:
             from .result_expressions import frequency_validity
@@ -96,10 +96,12 @@ def payload(value,window=None,seen=None):
         return {'kind':'system','b':pairs(value.b),'a':pairs(value.a),'domain':value.domain,'advance':value.advance,'period':value.sample_period_s,'roc':value.roc}
     if isinstance(value,Signal):
         ensure_working_set(int(value.values.size),bytes_per_sample=2048,live_arrays=4)
+        from .cas_dft import describe
         from .distributions import dirac_terms
         return {'kind':'samples','axis':[int(v) if value.domain=='discrete' else float(v) for v in value.axis],
                 'values':pairs(value.values),'units':value.units,'domain':value.domain,
-                'dirac':[[float(t),[float(w.real),float(w.imag)]] for t,w in dirac_terms(value)]}
+                'dirac':[[float(t),[float(w.real),float(w.imag)]] for t,w in dirac_terms(value)],
+                'sample_record':describe(value)}
     if isinstance(value,StateModel):
         return {'kind':'states','matrices':[{'rows':v.shape[0],'cols':v.shape[1],'values':pairs(v.reshape(-1))} for v in (value.A,value.B,value.C,value.D)],'period':value.dt}
     if is_dataclass(value):value=asdict(value)

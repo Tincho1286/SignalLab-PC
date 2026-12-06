@@ -291,6 +291,7 @@ def idft(X: Signal, *, restore_origin=False) -> Signal:
 
     n = X.values.size
     centered = is_centered_dft(X)
+    source_meta = X.metadata
     if centered:
         spacing = 2*np.pi/n
         if (X.metadata.get("N") != n or not np.isclose(X.step, spacing, rtol=1e-12, atol=0)
@@ -299,17 +300,20 @@ def idft(X: Signal, *, restore_origin=False) -> Signal:
     else:
         _discrete(X,temporal=False)
         if X.data_kind=='harmonics':raise ValueError('Para coeficientes de serie usá la síntesis de Fourier, que emplea otra normalización.')
+        if source_meta.get('operation')=='DFT' and (source_meta.get('N',n)!=n or (X.origin!=0 and X.units!='bin k')):
+            raise ValueError('La DFT requiere sus N bins completos. Cargá el espectro original o ingresá una lista completa de coeficientes desde k=0.')
     ensure_working_set(n, bytes_per_sample=16, live_arrays=8)
-    source_meta = X.metadata
     reference = dft_reference(X) if source_meta.get('operation') == 'DFT' else 'record_offset'
     if reference is None:
         raise ValueError('La referencia de fase de la DFT no es válida.')
     initial = source_meta.get('input_origin', source_meta.get('source_origin')) if source_meta.get('operation') == 'DFT' else None
     if initial is not None and type(initial) is not int:
         raise ValueError('El índice original de la DFT debe ser entero.')
-    if reference == 'sample_indices' and (initial is None or (not centered and (source_meta.get('N') != n or X.origin != 0))):
+    if reference == 'sample_indices' and (initial is None or source_meta.get('N') != n):
         raise ValueError('La DFT con fase en n requiere el origen y sus N bins completos en la rejilla original.')
     coefficients = np.fft.ifftshift(X.values) if centered else X.values
+    if not centered and X.units=='bin k' and X.origin % n:
+        coefficients=np.roll(coefficients,X.origin % n)
     from .spectral_scaling import fft_values
     values = _finite_output(fft_values(coefficients,inverse=True), "La IDFT")
     if reference == 'sample_indices' and initial % n:

@@ -91,6 +91,32 @@ class WorksheetControlContracts(DesktopSessionFixture):
         self.assertEqual(system.roc_choice.currentIndex(),2)
         self.assertEqual(system.roc_radius.text(),'1.25')
 
+    def test_cas_dft_reuses_centered_bins_in_desktop_idft(self):
+        from signallab_pc.model import Signal
+        window,sheet=self.worksheet()
+        source=Signal([2-1j,3,-1],-4,metadata={'sample_rate_hz':16.,'time_start_s':-.25})
+        key=window.publish(source,operation='Entrada DFT')
+        send_to_cas(window,key)
+        self.wait_for_calculation(window)
+        self.evaluation(window,sheet,'dft(r1,5)')
+        spectrum_id=sheet.selected_entry()['result_id']
+        sheet.update_numeric_actions()
+        next(action for action in sheet.numeric_actions if action.text()=='DFT inversa').trigger()
+        self.wait_for_calculation(window)
+        route=ROUTES['basic','idft']
+        self.assertEqual(window.current_operation,route)
+        page=window.pages[route]
+        spectrum=page.first.loaded
+        self.assertEqual(window.project.dependencies()[page.first.loaded_reference_id],(spectrum_id,))
+        self.assertEqual(spectrum.metadata['dft_order'],'centered')
+        self.assertEqual(spectrum.metadata['input_clock']['sample_rate_hz'],16.)
+        self.assertFalse(page.restore_dft_origin.isHidden())
+        window.calculate_active()
+        self.wait_for_calculation(window)
+        result=page.basic_result.result
+        np.testing.assert_allclose(result.values,[2-1j,3,-1,0,0],atol=2e-14)
+        self.assertEqual((result.origin,result.metadata['time_start_s']),(-4,-.25))
+
     def test_matrix_from_cas_reaches_the_solver_and_roundtrips_as_approximate(self):
         window,sheet=self.worksheet()
         self.evaluation(window,sheet,'matrix([[2,1],[1,2]])')

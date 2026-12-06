@@ -83,3 +83,21 @@ El CAS llama a los motores Z directa e inversa. Se registran el soporte de la su
 La inversa de una fórmula nueva con polos exige especificar la ROC. En los polinomios de Laurent se reconoce directamente el soporte finito. Las descomposiciones simbólicas también conservan las condiciones sobre parámetros que cambian los polos o el grado. Cuando una expresión bilateral carece de anillo abierto y se conoce su DTFT, el mensaje dirige a ese cálculo.
 
 Durante el lote aprobaron 153 pruebas locales de Windows. La comprobación final reunió 44 pruebas de la hoja, referencias algebraicas y reutilización de la ROC en el escritorio. El recorrido encadenado de Z se ejecutó sin cargar Qt. El inventario registra 145 nombres y 62 plantillas. La [matriz de comandos](CAS_VERIFICATION.md) detalla los oráculos, las condiciones y los casos adversos verificados.
+
+## DFT e IDFT de registros finitos
+
+El CAS usa las fronteras de aplicación de DFT e IDFT. Una lista admite longitud y origen explícitos. Una referencia a un resultado conserva el eje, la fase, las unidades y el reloj del registro. La huella vincula esa información con la tabla que se guardó. Al editar la tabla se necesita una nueva definición del orden de sus valores. En el escritorio, el comando de reutilización reconstruye el registro en el trabajador del CAS y lo vincula al resultado de origen.
+
+La DFT muestra cuántas muestras se observan, si se recorta el registro y cuántos ceros agrega N, tanto para fórmulas como para listas y registros cargados. En la inversa, la opción de restaurar el índice aparece cuando cambia el inicio de la salida. El motor rechaza espectros registrados con bins faltantes. Para un registro de coeficientes con eje k explícito, aplica el orden cíclico de ese eje.
+
+El perfil sin Qt compara la misma ida y vuelta compleja con las fronteras DSP y con la hoja. Cada número es la mediana de tres repeticiones después de una de calentamiento. La conversión de matrices en la hoja dejó de reordenar sumas para serializarlas. También se reutiliza la serialización disponible al verificar las huellas y se convierten las componentes numéricas directamente.
+
+| Muestras | Primera integración del CAS | CAS optimizado | Frontera DSP en la pasada final |
+| --- | ---: | ---: | ---: |
+| 16 | 65 ms | 54 ms | 0,95 ms |
+| 128 | 502 ms | 331 ms | 1,00 ms |
+| 512 | 2,27 s | 1,39 s | 1,14 ms |
+
+El pico de memoria del proceso pasó de 155 a 153 MiB en esas pasadas. La hoja sigue incluyendo el costo de persistir números y construir el texto y la vista matemática. Este perfil local no mide el gráfico, la apertura de la aplicación ni el comportamiento en Linux. Se reproduce con `python -B -X utf8 tools/measure_cas_dft.py`. [Mediciones por intento](evidence/cas-dft-profile.json)
+
+En Windows aprobaron 89 pruebas dirigidas durante el lote y 35 en la repetición posterior a la optimización. Una última pasada de cinco pruebas comprobó sesiones CAS y las rutas de bins y formulario modificadas. Se contrastaron fases por sumas independientes, origen, reloj, sesiones históricas de DFT, selección de campos, reutilización en escritorio y errores por bins faltantes. El inventario registra 147 nombres y 66 plantillas. La validación acumulativa y los paquetes de 2.9.0 permanecen pendientes.

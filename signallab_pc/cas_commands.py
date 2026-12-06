@@ -43,6 +43,12 @@ GROUPS = (
         ('DTFT con soporte explícito', 'dtft(expr,n,w,inicio,fin)'),
         ('DTFT inversa', 'inverse_dtft(expr,w,n)'),
     )),
+    ('DFT e IDFT', (
+        ('DFT de muestras', 'dft(expr)'),
+        ('DFT con longitud N', 'dft(expr,N)'),
+        ('DFT con longitud e índice inicial', 'dft(expr,N,n0)'),
+        ('DFT inversa de un espectro', 'idft(expr)'),
+    )),
     ('Transformada Z', (
         ('Z directa bilateral', 'z_transform(expr,n,z)'),
         ('Z directa con soporte explícito', 'z_transform(expr,n,z,inicio,fin)'),
