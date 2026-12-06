@@ -258,6 +258,8 @@ def ensure_figure_window(canvas):
 
 def open_result_plot(view, owner):
     canvas = view.canvas
+    prepare=getattr(view,'prepare_plot',None)
+    if prepare is not None:prepare()
     ensure_figure_window(canvas)
     view.views.setCurrentIndex(0)
     canvas.draw()
@@ -308,13 +310,15 @@ def install_enlarge(toolbar, *, standalone=False, defer_empty=False):
         artists=[artist for axis in canvas.figure.axes for artist in [*axis.lines,*axis.collections,*axis.images,*axis.patches]
                  if artist is not axis.patch and not getattr(artist,'_signallab_probe',False)]
         ready=bool(artists)
-        window=ensure_figure_window(canvas) if ready else getattr(canvas,'_signallab_window',None)
+        explicit=getattr(canvas,'_signallab_explicit_plot',False)
+        window=getattr(canvas,'_signallab_window',None)
         if ready != getattr(canvas,'_signallab_has_plot_result',None):
             canvas._signallab_has_plot_result=ready
             refresh=getattr(canvas,'_signallab_plot_action_refresh',None)
             if refresh is not None:refresh()
         signature=tuple(id(artist) for artist in artists)
-        if artists and signature!=last[0] and not getattr(canvas, '_signallab_explicit_plot', False):
+        if artists and signature!=last[0] and not explicit:
+            window=ensure_figure_window(canvas)
             last[0]=signature
             if not pending[0]:pending[0]=True;QTimer.singleShot(0,window,open_result)
     def draw(*args,**kwargs):
@@ -323,6 +327,10 @@ def install_enlarge(toolbar, *, standalone=False, defer_empty=False):
             # A queued draw can outlive the page layout that scheduled it.
             refresh_result()
             return
+        if window is None and getattr(canvas,'_signallab_has_plot_result',False):
+            # An explicit synchronous draw (e.g. cursor reads or export) is a
+            # demand for the figure, unlike an idle repaint of a hidden canvas.
+            ensure_figure_window(canvas)
         result=original_draw(*args,**kwargs)
         refresh_result()
         return result

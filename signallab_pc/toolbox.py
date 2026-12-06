@@ -425,9 +425,10 @@ class LocalInput(QGroupBox):
         return result
 
 class ResultView(QWidget):
-    def __init__(self,details=True,*,physical_samples=False):
+    def __init__(self,details=True,*,physical_samples=False,defer_plot=True):
         super().__init__();self.result=None;self.result_ids=[];self.expression_key=None;self.details=details;self.show_action_bar=True;layout=QVBoxLayout(self);layout.setContentsMargins(0,0,0,0);root=layout
         self.physical_samples=physical_samples
+        self.defer_plot=defer_plot;self._plot_pending=False
         from .active_stack import ActiveTabs
         self.views=ActiveTabs();layout.addWidget(self.views,1);plot=QWidget();layout=QVBoxLayout(plot);self.views.addTab(plot,'Gráfico')
         from .result_toolbar import ResultActionBar,attach
@@ -449,7 +450,7 @@ class ResultView(QWidget):
         self.figure=Figure(figsize=(7,3));self.canvas=FigureCanvasQTAgg(self.figure);self.canvas.setMinimumHeight(260);layout.addWidget(NavigationToolbar2QT(self.canvas,self));layout.addWidget(self.canvas,1)
         self.text=ReportView();self.views.addTab(report_panel(self.text),'Informe');self.views.setTabVisible(1,details)
         from .result_table import ResultTable
-        self.table_view=ResultTable();self.table_view.link_figure(self.canvas);self.table_index=self.views.addTab(self.table_view,'Valores');self.views.setTabVisible(self.table_index,False)
+        self.table_view=ResultTable();self.table_view.link_figure(self.canvas,prepare=self.plot_canvas);self.table_index=self.views.addTab(self.table_view,'Valores');self.views.setTabVisible(self.table_index,False)
         self.details_view=ReportView();self.details_index=self.views.addTab(report_panel(self.details_view),'Datos del cálculo');self.views.setTabVisible(self.details_index,False)
         if not details:self.views.tabBar().hide()
         from PySide6.QtWidgets import QSizePolicy
@@ -470,12 +471,14 @@ class ResultView(QWidget):
         """Bind captured output to commands without rebuilding its plot or report."""
         from .cas_transfer import can_send
         from .result_expressions import expression_result
+        if result is not self.result:self.cancel_pending_plot()
         self.result=result;self.result_ids=list(keys);self.expression_key=None;values=result if isinstance(result,tuple) else (result,);numeric=all(isinstance(value,Signal) for value in values);window=self.window();formula=expression_result(result)
         if formula is not None and keys:self.expression_key=keys[0]
         reusable=(numeric and hasattr(window,'send_signal')) or self.expression_key is not None
         self.send.setText('Usar expresión en…' if self.expression_key else 'Usar filtro en…' if numeric and values[0].data_kind=='frequency_response' else 'Usar señal en…' if numeric and values[0].data_kind=='temporal' else 'Usar resultado en…');self.send.setEnabled(reusable);self.send.setVisible(reusable)
         cas=hasattr(window,'open_cas') and can_send(result);self.cas_button.setEnabled(cas);self.cas_button.setVisible(cas);self.save.setEnabled(exportable);self.actions.setVisible(self.show_action_bar)
     def clear_result(self,message='El resultado aparecerá después de calcular.'):
+        self.cancel_pending_plot()
         self.result=None;self.result_ids=[];self.expression_key=None
         for button in (self.send,self.cas_button,self.save):button.setEnabled(False)
         self.figure.clear();self.canvas._signallab_has_plot_result=False;self.canvas.draw_idle()
@@ -486,6 +489,7 @@ class ResultView(QWidget):
         self.operation=operation
         candidates=result if isinstance(result,tuple) else (result,)
         if all(isinstance(value,Signal) for value in candidates):validate_overlay(candidates)
+        self.cancel_pending_plot()
         self.show_content();self.result=result;self.expression_key=None;self.save.setEnabled(True);self.figure.clear()
         signals=result if isinstance(result,tuple) else (result,)
         numeric=all(isinstance(value,Signal) for value in signals)
@@ -506,12 +510,12 @@ class ResultView(QWidget):
             if getattr(self,'_shown_domain',None)!=domain:
                 self.plot_mode.blockSignals(True);self.plot_mode.setCurrentIndex(0 if domain=='frequency' else 1);self.plot_mode.blockSignals(False)
             self._shown_domain=domain
-            self.draw_signal()
+            self.request_plot()
             self.label.setText(f'Resultado · {signals[0].values.size:,} valores')
             from .result_summary import signal_summary
             self.text.set_readable(summary or signal_summary(result,operation),defer=True)
             self.details_view.setPlainText('\n\n'.join(f'{x.name}\n'+json.dumps(
-                {key:value for key,value in x.metadata.items() if key!='calculated_formula'},ensure_ascii=False,indent=2) for x in signals))
+                {key:value for key,value in x.metadata.items() if key!='calculated_formula'},ensure_ascii=False,indent=2) for x in signals),defer=True)
         else:
             from dataclasses import is_dataclass
             from .result_summary import measurement_summary,calculation_summary
@@ -521,7 +525,7 @@ class ResultView(QWidget):
                 document=json.dumps(payload,ensure_ascii=False,indent=2)
                 if structured is not None:self.text.set_readable(structured,defer=True)
                 else:self.text.setPlainText(document)
-                self.details_view.setPlainText(document)
+                self.details_view.setPlainText(document,defer=True)
             else:
                 self.text.set_readable(summary,defer=True)
                 self.details_view.clear()
@@ -561,12 +565,43 @@ class ResultView(QWidget):
     def update_dft_axis(self,*_):
         if not self.dft_axis.isHidden():
             self.table_view.set_signals(self.displayed_signals(),preserve_position=True)
+            self.request_plot()
+
+    def cancel_pending_plot(self):
+        if self._plot_pending:
+            self._plot_pending=False
+            self.canvas._signallab_prepare_plot=None
+
+    def request_plot(self):
+        """For detached figures keep the data ready, without creating hidden axes."""
+        window=getattr(self.canvas,'_signallab_window',None)
+        if (self.defer_plot and getattr(self.canvas,'_signallab_explicit_plot',False)
+                and callable(getattr(self.canvas,'_signallab_build_window',None))
+                and (window is None or not window.isVisible())):
+            self.figure.clear()
+            self._plot_pending=True
+            self.canvas._signallab_has_plot_result=False
+            self.canvas._signallab_prepare_plot=self.prepare_plot
+            refresh=getattr(self.canvas,'_signallab_plot_action_refresh',None)
+            if refresh is not None:refresh()
+        else:
             self.draw_signal()
+
+    def prepare_plot(self,present=None):
+        if self._plot_pending:
+            self.cancel_pending_plot()
+            self.draw_signal()
+        if present is not None:present()
+
+    def plot_canvas(self):
+        self.prepare_plot()
+        return self.canvas
 
     def draw_signal(self,*_):
         if self.result is None:return
         result=self.result if isinstance(self.result,tuple) else (self.result,)
         if not isinstance(result[0],Signal):return
+        self.cancel_pending_plot()
         from .signal_figure import draw_signal_figure, polar_label
         signals=self.displayed_signals()
         self.plot_mode.setItemText(0,polar_label(signals))
@@ -583,7 +618,10 @@ class ResultView(QWidget):
             signals = plotted
         draw_signal_figure(self.figure,signals,polar=self.plot_mode.currentIndex()==0,
                            select_indices=SignalLabWindow._plot_indices,sampled_time=self.physical_samples)
-        if self.figure.get_layout_engine() is None:self.figure.tight_layout()
+        # Detached figures compute their final constrained layout at the real
+        # viewport size. A preliminary tight layout at the placeholder size
+        # would render text twice and can shrink scientific labels needlessly.
+        if self.figure.get_layout_engine() is None and not getattr(self.canvas,'_signallab_layout',False):self.figure.tight_layout()
         self.canvas.draw_idle()
     def prepare_cas(self):
         self.cas_menu.clear();window=self.window()

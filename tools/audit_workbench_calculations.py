@@ -41,7 +41,7 @@ def records(project):
     return rows
 
 
-def audit_case(app, route, example=None):
+def audit_case(app, route, example=None, *, open_figure=False):
     from PySide6.QtCore import QSettings, QCoreApplication, QEvent
     from PySide6.QtWidgets import QDialog, QFileDialog, QMessageBox
     from signallab_pc.workbench import WorkbenchWindow
@@ -104,6 +104,23 @@ def audit_case(app, route, example=None):
                     result['outcome']='internal' if any(alert['kind']=='internal' for alert in alerts) else (
                         'rejected' if alerts or result.get('input_issue') else
                         'records-delivered' if result['records'] else 'no-records')
+                    if open_figure and result['outcome']=='records-delivered' and workspace is not None:
+                        graph=workspace.results.action_dock.graph
+                        if graph is not None and hasattr(graph,'available') and graph.isEnabled():
+                            entries=graph.available()
+                            if entries:
+                                canvas=max(entries,key=graph.active_path_score)[0]()
+                                if hasattr(canvas,'figure'):
+                                    result['figure_before_open']={'axes':len(canvas.figure.axes),'window':getattr(canvas,'_signallab_window',None) is not None}
+                                    started,_,_=measure_calculation(window,graph.click)
+                                    app.processEvents()
+                                    figure=getattr(canvas,'_signallab_window',None)
+                                    if figure is None or not figure.isVisible() or not canvas.figure.axes:
+                                        raise RuntimeError('La acción gráfica no abrió una figura con ejes.')
+                                    canvas.draw()
+                                    result['figure_open_ms']=round((perf_counter()-started)*1000,2)
+                                    result['figure_axes']=len(canvas.figure.axes)
+                                    figure.hide()
             except Exception as error:
                 result.update(outcome='exception',error_type=type(error).__name__,error=str(error))
             finally:
@@ -120,8 +137,11 @@ def main():
     parser.add_argument('--area',action='append')
     parser.add_argument('--route',action='append',help='Restrict to a public key, e.g. basic/shift or numerical_interpolation/0')
     parser.add_argument('--examples',action='store_true',help='Run all authored example forms within the selected areas')
+    parser.add_argument('--repeat',type=int,default=1)
+    parser.add_argument('--open-figure',action='store_true',help='Measure opening the primary result figure as a separate action')
     parser.add_argument('--output',type=Path,required=True)
     args=parser.parse_args()
+    if args.repeat<1:parser.error('--repeat debe ser positivo')
     sys.path.insert(0,str(ROOT))
     os.environ.setdefault('QT_QPA_PLATFORM','offscreen')
     os.environ.setdefault('OPENBLAS_NUM_THREADS','1')
@@ -148,10 +168,12 @@ def main():
     else:
         cases=[(ROUTES[key],None) for key in keys]
     rows=[]
-    for route,example in cases:
-        row=audit_case(app,route,example)
-        rows.append(row)
-        print(row['route'],row['case'],row['outcome'],row.get('calculate_ms'),flush=True)
+    for repetition in range(args.repeat):
+        for route,example in cases:
+            row=audit_case(app,route,example,open_figure=args.open_figure)
+            if args.repeat>1:row['repetition']=repetition+1
+            rows.append(row)
+            print(row['route'],row['case'],row['outcome'],row.get('calculate_ms'),flush=True)
     if source_identity()!=source:
         raise RuntimeError('Cambió el árbol de código durante la auditoría.')
     result=dict(source=source,backend=app.platformName(),platform=platform.platform(),python=platform.python_version(),

@@ -291,7 +291,7 @@ class CourseToolsPanel(QWidget):
         scroll=QScrollArea();scroll.setWidgetResizable(True);scroll.setWidget(controls);left=QWidget();box=QVBoxLayout(left);box.addWidget(scroll,1)
         button=QPushButton('Calcular');self.calculate_button=button;button.setObjectName('primary');button.clicked.connect(self.calculate);box.addWidget(button);root.addWidget(left,1)
         right=QWidget();out=QVBoxLayout(right);self.selector=QComboBox();self.selector.setProperty('sessionTransient',True);self.selector.hide();self.selector.currentIndexChanged.connect(self.display);result_options=QHBoxLayout();result_options.addWidget(self.selector,1);out.addLayout(result_options)
-        self.view=ResultView();self.view.layout().setContentsMargins(0,0,0,0);self.tabs=self.view.views;self.report=TransferResultReport() if action=='phase' else ReportView();self.tabs.removeTab(1);self.tabs.insertTab(1,report_panel(self.report),"Informe");out.addWidget(self.view,1)
+        self.view=ResultView(defer_plot=False);self.view.layout().setContentsMargins(0,0,0,0);self.tabs=self.view.views;self.report=TransferResultReport() if action=='phase' else ReportView();self.tabs.removeTab(1);self.tabs.insertTab(1,report_panel(self.report),"Informe");out.addWidget(self.view,1)
         if action in ('fir','iir','analog'):
             self.view.send.setText('Usar filtro en…')
             self.band_preview=QWidget()

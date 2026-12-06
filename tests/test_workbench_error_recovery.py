@@ -10,6 +10,33 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class CalculationDeliveryContracts(DesktopSessionFixture):
+    def test_detached_figure_prepares_only_when_requested_and_never_reopens_stale_samples(self):
+        window=self.window();window.show()
+        route=ROUTES['basic','generate'];window.open_tool(route)
+        page=window.pages[route];view=page.basic_result
+        graph=page.workspace.results.action_dock.graph
+        page.first.set_source(Signal([1,3,-2],-1))
+        window.calculate_active();self.wait_for_calculation(window)
+        self.assertTrue(graph.isEnabled())
+        self.assertTrue(view._plot_pending)
+        self.assertEqual(len(view.figure.axes),0)
+        self.assertIsNone(getattr(view.canvas,'_signallab_window',None))
+        graph.click();self.app.processEvents()
+        figure=view.canvas._signallab_window
+        self.assertTrue(figure.isVisible());self.assertFalse(view._plot_pending)
+        np.testing.assert_array_equal(view.figure.axes[0].containers[0].markerline.get_ydata(),[1,3,-2])
+        figure.hide()
+        page.first.set_source(Signal([7,9],5))
+        window.calculate_active();self.wait_for_calculation(window)
+        self.assertTrue(graph.isEnabled());self.assertTrue(view._plot_pending)
+        self.assertEqual(len(view.figure.axes),0)
+        graph.click();self.app.processEvents()
+        self.assertIs(view.canvas._signallab_window,figure)
+        markers=view.figure.axes[0].containers[0].markerline
+        np.testing.assert_array_equal(markers.get_xdata(),[5,6]);np.testing.assert_array_equal(markers.get_ydata(),[7,9])
+        figure.hide();view.clear_result();self.app.processEvents()
+        self.assertFalse(graph.isEnabled());self.assertFalse(view._plot_pending)
+
     def test_interpolation_missing_and_incomplete_cells_recover_with_the_same_table(self):
         window=self.window()
         route=ROUTES['numerical_interpolation',0]
