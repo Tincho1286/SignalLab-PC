@@ -1,8 +1,8 @@
-from .validation import show_input_error
+"""Formularios de muestreo, cambio de tasa y cuantización."""
+from .validation import invalid, show_input_error
 from .numeric_input import real_field,integer_field
 from .expression_editor import ExpressionEditor
 from .report_view import ReportView
-"""Herramientas de muestreo y conversión accesibles desde la navegación HP."""
 import json
 from PySide6.QtWidgets import (QWidget, QHBoxLayout, QFormLayout, QScrollArea,
     QPlainTextEdit, QLineEdit, QComboBox, QCheckBox, QPushButton, QLabel,
@@ -32,10 +32,12 @@ class SamplingPanel(QWidget):
         self._button(form, "Muestrear expresión", self.sample)
         self._button(form, "Leer Fs y tiempo de la señal de entrada", self.read_clock)
         self.frequency = self._field(form, "Frecuencia angular del tono Ω (rad/s)", "140*pi")
+        self.frequency.setToolTip('Ingresá Ω en rad/s. Para un tono de 70 Hz, escribí 2*pi*70.')
         self._button(form, "Analizar alias del tono", self.alias)
         self._section(form, "Cambiar tasa de la señal de entrada")
         self.factor = self._field(form, "Factor entero M / L", "2")
         self.phase = self._field(form, "Fase local para diezmado (0…M-1)", "0")
+        self.phase.setToolTip('Fila de la primera muestra conservada, contando desde 0. Debe ser menor que M y existir en el registro.')
         self.rate_method = QComboBox()
         self.rate_method.addItems(["Diezmar (sin filtro)", "Expandir con ceros", "Interpolar lineal", "Interpolar ZOH", "Interpolar SINC"])
         form.addRow("Método", self.rate_method)
@@ -56,8 +58,12 @@ class SamplingPanel(QWidget):
         self.quant_method = QComboBox(); self.quant_method.addItems(["Redondeo", "Nivel inferior (FLOOR)"])
         form.addRow("Conversión", self.quant_method)
         self.zero = QCheckBox("Alinear un nivel con cero"); form.addRow(self.zero)
-        self.first = self._field(form, "SNR: primera fila incluida (desde 0)", "0")
+        self.first = self._field(form, "SNR: primera fila incluida (desde 0)", "")
         self.last = self._field(form, "SNR: última fila incluida (vacío = final)", "")
+        self.first.setPlaceholderText('Primera fila del registro')
+        self.last.setPlaceholderText('Última fila del registro')
+        for field in (self.first,self.last):
+            field.setToolTip('Se cuenta la primera fila como 0, con independencia del índice n de la señal. El extremo se incluye.')
         self._button(form, "Cuantizar y calcular SNR", self.quantize)
         self._section(form, "Punto fijo con aritmética exacta")
         self.fixed_value = self._field(form, "Valor decimal", "0.7")
@@ -116,7 +122,8 @@ class SamplingPanel(QWidget):
         self.owner._set_signal(result)
 
     def sample(self):
-        args = self.expression.text(), real_field(self.start), real_field(self.rate), integer_field(self.count)
+        args = (self.expression.text(), real_field(self.start), real_field(self.rate,minimum=0,strict=True),
+                integer_field(self.count,minimum=1))
         self._job("Muestreando expresión…", lambda: sampling.sample_expression(*args), self._accept_signal)
 
     def read_clock(self):
@@ -127,7 +134,7 @@ class SamplingPanel(QWidget):
         if "time_start_s" in source.metadata:self.start.setText(str(source.metadata["time_start_s"]))
 
     def alias(self):
-        result = sampling.alias_angular_frequency(real_field(self.frequency), real_field(self.rate))
+        result = sampling.alias_angular_frequency(real_field(self.frequency), real_field(self.rate,minimum=0,strict=True))
         remember=getattr(self.owner,'_remember_calculation',None)
         if remember:remember(result)
         callback=getattr(self.owner,'on_alias',None)
@@ -137,9 +144,9 @@ class SamplingPanel(QWidget):
 
     def change_rate(self):
         source, register = self._source()
-        factor = integer_field(self.factor)
+        factor = integer_field(self.factor,minimum=1)
         method = ["decimate", "expand", "linear", "zoh", "sinc"][self.rate_method.currentIndex()]
-        phase = integer_field(self.phase) if method == 'decimate' else 0
+        phase = integer_field(self.phase,minimum=0,maximum=min(factor,len(source.values))-1,default=0) if method == 'decimate' else 0
         self._job("Cambiando tasa…", lambda: sampling.resample(source, factor, method, phase), self._accept_signal, register)
 
     def reconstruct(self):
@@ -150,18 +157,22 @@ class SamplingPanel(QWidget):
         self._job("Reconstruyendo registro…", lambda: sampling.reconstruct(source,rate,start,factor,method,override_clock=override), self._accept_signal, register)
 
     def quantize(self):
-        source,register = self._source()
-        args = (source, integer_field(self.bits), real_field(self.low), real_field(self.high),
-                ["round", "floor"][self.quant_method.currentIndex()], self.zero.isChecked(),
-                integer_field(self.first), integer_field(self.last) if self.last.text().strip() else None)
+        bits=integer_field(self.bits,minimum=1,maximum=52)
+        low,high=real_field(self.low),real_field(self.high)
+        if high<=low:
+            invalid(self.high,'el máximo debe superar al mínimo.',f'Ingresá un valor mayor que {low:.12g}.')
+        align_zero=self.zero.isChecked()
+        if align_zero and not low<=0<=high:
+            invalid(self.zero,'el rango no contiene cero.','Ajustá el mínimo y el máximo o desactivá la alineación.')
+        source,register=self._source()
+        end=len(source.values)-1
+        first=integer_field(self.first,minimum=0,maximum=end,default=0)
+        last=integer_field(self.last,minimum=first,maximum=end,default=end)
+        args=(source,bits,low,high,["round", "floor"][self.quant_method.currentIndex()],align_zero,first,last)
         def accept(result):
-            self.owner._set_signal(result.signal)
-            self.owner._remember_signal(result.error)
-            if result.snr_db is None: snr = "N/D: señal y error nulos"
-            elif result.snr_db == float("inf"): snr = "+∞: error nulo con señal no nula"
-            elif result.snr_db == -float("inf"): snr = "−∞: señal nula con error no nulo"
-            else: snr = f"{result.snr_db:.12g} dB"
-            self.report.setPlainText(f"Cuantización completada\nPaso Δ: {result.step:.17g}\nNiveles: {result.levels}\nRango efectivo: {result.effective_min:.17g} … {result.effective_max:.17g}\nMuestras saturadas: {result.clipped_samples}\nSNR: {snr}\nFilas incluidas en SNR: {result.selected_samples}\n\nSNR usa energía de señal / energía del error sobre el mismo intervalo, sin restar la media. Incluye saturación. Se conserva también el error firmado xq−x durante esta sesión.")
+            from .result_summary import quantization_summary
+            self.report.set_readable(quantization_summary(result),defer=True)
+            self.owner._set_signal(result.signal,additional=(result.error,))
             self.owner.tabs.setCurrentIndex(self.owner.sampling_tab)
         self._job("Cuantizando…", lambda: sampling.quantize(*args), accept, register)
 

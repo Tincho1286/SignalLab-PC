@@ -475,9 +475,10 @@ class SignalLabWindow(QMainWindow):
             suffix += 1
         self.signal_bank[key] = signal
 
-    def _set_signal(self, signal: Signal):
+    def _set_signal(self, signal: Signal, *, additional=()):
         self.signal = signal; self.last_path = None
         self._remember_signal(signal)
+        for value in additional:self._remember_signal(value)
         self.table_offset = 0
         self._refresh()
 

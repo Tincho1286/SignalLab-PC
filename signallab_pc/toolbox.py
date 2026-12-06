@@ -651,9 +651,12 @@ class LocalContext:
             finally:self._receiving=False
             if state is not None:state.accept(snapshot)
         return self.window._run_operation(message,function,accept)
+    def _persist_signal(self,result):
+        self.saved.append(result)
+        return self.window.publish(result,operation=self.tool_title,parents=self.parents)
     def _remember_signal(self,result):
-        self.saved.append(result);self.result=result
-        key=self.window.publish(result,operation=self.tool_title,parents=self.parents);self.output.bind_action_result(result,[key])
+        self.result=result
+        key=self._persist_signal(result);self.output.bind_action_result(result,[key])
         from .finite_formula import publish
         self.output.expression_key=publish(self.window,result,parent=key,operation=self.tool_title)
     def _remember_system(self,system):
@@ -670,8 +673,13 @@ class LocalContext:
         parents=tuple(dict.fromkeys((*self.parents,*input_parents)))
         key=self.window.publish(result,title=self.tool_title,operation=self.tool_title,parents=parents);self.output.bind_action_result(result,[key],exportable=False)
         for button in getattr(self,'result_export_actions',()):button.setEnabled(True)
-    def _set_signal(self,result):
-        self._remember_signal(result);self.output.show_result(result);self.output.show()
+    def _set_signal(self,result,*,additional=()):
+        self._remember_signal(result)
+        formula_key=self.output.expression_key
+        for signal in additional:self._persist_signal(signal)
+        self.output.show_result((result,*additional) if additional else result)
+        self.output.expression_key=formula_key
+        self.output.show()
         if hasattr(self,'on_result'):self.on_result()
     _plot_indices=staticmethod(SignalLabWindow._plot_indices)
 
@@ -1088,7 +1096,9 @@ class ToolPage(QWidget):
         if kind=='sampling':
             from .tool_guide import ToolGuide
             if index==4:
-                form.insertRow(0,ToolGuide('Los límites de amplitud definen el rango del cuantizador. Los valores exteriores se saturan.'))
+                from .form_options import AdvancedOptions
+                self.panel.advanced=AdvancedOptions(form,(self.panel.zero,self.panel.first,self.panel.last))
+                form.insertRow(0,ToolGuide('Definí los niveles de amplitud con los bits, el mínimo y el máximo. Los valores exteriores se saturan. La SNR usa todo el registro salvo que elijas un intervalo.'))
             if index==0:
                 form.labelForField(self.panel.rate).setText('Frecuencia de muestreo Fs (muestras/s)')
                 timing=QLabel();timing.setWordWrap(True);form.addRow(timing)
@@ -1098,7 +1108,7 @@ class ToolPage(QWidget):
                         rate=real_field(self.panel.rate);count=integer_field(self.panel.count);start=real_field(self.panel.start)
                         if rate<=0 or count<1 or not np.isfinite([rate,start]).all():raise ValueError()
                         end=start+(count-1)/rate
-                        if not np.isfinite(end):raise ValueError()
+                        if not np.isfinite([end,1/rate]).all():raise ValueError()
                         timing.setText(f'Intervalo entre muestras: {1/rate:.6g} s.\nPrimera muestra: {start:.6g} s · última: {end:.6g} s.')
                     except (ValueError,OverflowError):timing.setText('Ingresá Fs positiva, un inicio finito y una cantidad entera de muestras mayor que cero.')
                 for field in (self.panel.rate,self.panel.count,self.panel.start):field.textChanged.connect(update_timing)
@@ -1116,11 +1126,14 @@ class ToolPage(QWidget):
                         limit.setText('Ingresá una frecuencia de muestreo positiva.')
                 self.panel.rate.textChanged.connect(update_nyquist);update_nyquist()
             elif index==2:
+                from .form_options import AdvancedOptions
+                self.panel.advanced=AdvancedOptions(form,(self.panel.phase,))
                 rate_note=QLabel();rate_note.setWordWrap(True);form.addRow(rate_note)
                 def update_rate_method(*_):
                     down=self.panel.rate_method.currentIndex()==0
-                    form.setRowVisible(self.panel.phase,down);form.labelForField(self.panel.factor).setText('Factor de reducción M' if down else 'Factor de expansión L')
-                    rate_note.setText('Se conserva una muestra de cada M. La fase elige la primera dentro del bloque. Este método no filtra: para reducir aliasing, usá Cambio racional de tasa con antialias.' if down else 'Se aumenta la tasa por L. Expandir con ceros inserta valores nulos; los métodos de interpolación estiman los valores intermedios.')
+                    self.panel.advanced.set_relevant(self.panel.phase,down)
+                    form.labelForField(self.panel.factor).setText('Factor de reducción M' if down else 'Factor de expansión L')
+                    rate_note.setText('Se conserva una muestra de cada M, desde la primera del registro. Podés cambiar la fila inicial en Opciones avanzadas. Para reducir aliasing, usá la conversión con antialias.' if down else 'La tasa aumenta por L. Expandir con ceros inserta valores nulos. Los métodos de interpolación estiman los valores intermedios.')
                 self.panel.rate_method.currentIndexChanged.connect(update_rate_method);update_rate_method()
             elif index==3:
                 form.labelForField(self.panel.factor).setText('Puntos por intervalo entre muestras (L)')

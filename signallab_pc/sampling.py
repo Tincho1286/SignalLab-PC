@@ -136,11 +136,12 @@ def resample(x, factor, method, phase=0):
         validate_clock_resolution(metadata['time_start_s'],metadata['sample_rate_hz'],count)
         metadata['time_mapping'] = CLOCK_MAPPING
     from .procedure import step,views
-    formulas={'decimate':'y[m] = x[n0+phase+L*m]','expand':'y[L*k] = x[n0+k]; y[L*k+r] = 0, r != 0','linear':'y[L*k+r] = (1-r/L)*x[n0+k] + (r/L)*x[n0+k+1]',
+    formulas={'decimate':'y[m] = x[n0+phase+M*m]','expand':'y[L*k] = x[n0+k]; y[L*k+r] = 0, r != 0','linear':'y[L*k+r] = (1-r/L)*x[n0+k] + (r/L)*x[n0+k+1]',
               'zoh':'y[L*k+r] = x[n0+k]','sinc':'y[m] = Sum(x[n0+k]*sinc(m/L-k),(k,0,N-1))'}
     interpretation='Se reindexa desde cero y se conserva el primer instante seleccionado. No se aplica filtrado antialias.' if method=='decimate' else 'Se conserva el origen multiplicado por L y se termina en la última muestra original.'
     if method=='sinc':interpretation+=' Se usan todas las muestras, con extensión nula; la convolución se evalúa por FFT y los nudos originales se restauran exactamente.'
-    records=[step('Cambio de tasa registrado',{'decimate':'Selección de una de cada L muestras','expand':'Inserción de ceros','linear':'Interpolación lineal','zoh':'Retención de orden cero','sinc':'Interpolación SINC del registro finito'}[method],after=formulas[method],conditions='L = '+str(factor)+'; N = '+str(len(x.values))+'; n0 = '+str(x.origin)+('; phase = '+str(phase) if method=='decimate' else ''),interpretation=interpretation,source='sampling.resample')]
+    factor_symbol='M' if method=='decimate' else 'L'
+    records=[step('Cambio de tasa registrado',{'decimate':'Selección de una de cada M muestras','expand':'Inserción de ceros','linear':'Interpolación lineal','zoh':'Retención de orden cero','sinc':'Interpolación SINC del registro finito'}[method],after=formulas[method],conditions=f'{factor_symbol} = {factor}; N = {len(x.values)}; n0 = {x.origin}'+(f'; phase = {phase}' if method=='decimate' else ''),interpretation=interpretation,source='sampling.resample')]
     metadata.update(procedure=records,derivation=views(records),derivation_operation='resample')
     return Signal(_finite_output(values, "El remuestreo"), origin, 1, x.units,
                   f"{x.name}_{method}", "discrete", "", metadata)
@@ -222,6 +223,9 @@ def quantize(x, bits, low, high, method="round", align_zero=False, first=0, last
         raise ValueError("Elegí redondeo o nivel inferior.")
     if align_zero and not low <= 0 <= high:
         raise ValueError("Alinear cero requiere que el rango incluya cero.")
+    last = x.values.size-1 if last is None else last
+    if any(isinstance(v, bool) or not isinstance(v, (int, np.integer)) for v in (first, last)) or not 0 <= first <= last < x.values.size:
+        raise ValueError("El intervalo SNR debe contener filas válidas, con ambos extremos incluidos.")
     levels = 1 << bits
     span=high-low
     wide=not math.isfinite(span)
@@ -279,22 +283,20 @@ def quantize(x, bits, low, high, method="round", align_zero=False, first=0, last
         codes = np.where(choose_upper, upper, codes)
     values=code_values(codes)
     error = _finite_output(values-original, "El error de cuantización")
-    last = x.values.size-1 if last is None else last
-    if any(isinstance(v, bool) or not isinstance(v, (int, np.integer)) for v in (first, last)) or not 0 <= first <= last < x.values.size:
-        raise ValueError("El intervalo SNR debe contener filas válidas, con ambos extremos incluidos.")
-    # Escala común antes de restar evita overflow en energías; error firmado se conserva.
+    # Las energías se comparan en escala logarítmica para evitar desbordamientos.
     signal_energy = _log_energy(original[first:last+1])
     error_energy = _log_energy(error.real[first:last+1])
     snr = None if signal_energy == error_energy == -math.inf else 10*(signal_energy-error_energy)
-    metadata = {**x.metadata, "operation": "quantization", "bits": bits, "step": step,
+    axis_metadata = {key:x.metadata[key] for key in ('sample_rate_hz','time_start_s','time_mapping','amplitude_units')
+                     if key in x.metadata}
+    metadata = {**axis_metadata, "operation": "quantization", "bits": bits, "step": step,
                 "method": method, "zero_aligned": bool(align_zero), "effective_range": [low, high],
                 "snr_rows_inclusive": [int(first), int(last)],
                 "snr_db": snr if snr is None or math.isfinite(snr) else str(snr),
                 "convention": "Endpoints; floor is lower level, not truncation toward zero"}
     result = Signal(values, x.origin, x.step, x.units, f"{x.name}_q", x.domain, "", metadata)
     residual = Signal(error, x.origin, x.step, x.units, f"error_{x.name}", x.domain, "",
-                      {**{key:x.metadata[key] for key in ('sample_rate_hz','time_start_s','time_mapping') if key in x.metadata},
-                       "operation": "quantization_error", "convention": "xq-x"})
+                      {**axis_metadata, "operation": "quantization_error", "convention": "xq-x"})
     return QuantizationResult(result, residual, step, levels, low, high,
                               int(np.count_nonzero(original != clipped)), snr, int(last-first+1))
 

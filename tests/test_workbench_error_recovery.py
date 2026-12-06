@@ -10,6 +10,124 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class CalculationDeliveryContracts(DesktopSessionFixture):
+    def test_sampling_and_nyquist_validate_the_same_physical_rate_and_recover(self):
+        window=self.window()
+        for key in (('sampling',0),('sampling',1)):
+            route=ROUTES[key]
+            window.open_tool(route)
+            page=window.pages[route]
+            panel=page.panel
+            accepted=window.project.headers()
+            panel.rate.setText('-8')
+            window.calculate_active()
+            self.assertIs(page.workspace.input_issue.field(),panel.rate)
+            self.assertEqual(window.project.headers(),accepted)
+            panel.rate.setText('2^3')
+            if key[1]==0:
+                panel.expression.setText('1+2*t')
+                panel.start.setText('-1/4')
+                panel.count.setText('5')
+            else:
+                panel.frequency.setText('2*pi*6')
+            window.calculate_active()
+            self.wait_for_calculation(window)
+            self.assertTrue(page.workspace.input_issue.isHidden())
+            value=window.project.get(page.output.result_ids[0])
+            if key[1]==0:
+                np.testing.assert_array_equal(value.values,[.5,.75,1,1.25,1.5])
+                self.assertEqual(value.metadata['sample_rate_hz'],8)
+                self.assertEqual(value.metadata['time_start_s'],-.25)
+            else:
+                self.assertAlmostEqual(value['signed_alias_hz'],-2)
+                self.assertAlmostEqual(value['digital_alias_rad_sample'],-np.pi/2)
+                self.assertFalse(value['strict_nyquist'])
+                self.assertTrue(page.result_tabs.isTabVisible(0))
+                self.assertTrue(page.result_tabs.isTabVisible(1))
+
+    def test_decimation_phase_is_optional_and_ignored_when_interpolating(self):
+        window=self.window()
+        route=ROUTES['sampling',2]
+        window.open_tool(route)
+        page=window.pages[route]
+        panel=page.panel
+        signal=Signal([2,7,0,4],-2,metadata={'sample_rate_hz':8,'time_start_s':-.25})
+        page.context.source.set_source(signal)
+        panel.factor.setText('2')
+        self.assertFalse(panel.advanced.button.isChecked())
+        panel.phase.setText('2')
+        window.calculate_active()
+        self.assertIs(page.workspace.input_issue.field(),panel.phase)
+        self.assertTrue(panel.advanced.button.isChecked())
+        self.assertEqual(window.project.headers(),[])
+        panel.phase.setText('1')
+        window.calculate_active()
+        self.wait_for_calculation(window)
+        value=page.output.result
+        np.testing.assert_array_equal(value.values,[7,4])
+        self.assertEqual(value.origin,0)
+        self.assertEqual(value.metadata['sample_rate_hz'],4)
+        self.assertEqual(value.metadata['time_start_s'],-.125)
+        self.assertIn('M*m',value.metadata['procedure'][0]['after'])
+        panel.rate_method.setCurrentIndex(2)
+        self.assertTrue(panel.advanced.button.isHidden())
+        self.assertEqual(panel.phase.text(),'1')
+        window.calculate_active()
+        self.wait_for_calculation(window)
+        value=page.output.result
+        np.testing.assert_array_equal(value.values,[2,4.5,7,3.5,0,2,4])
+        self.assertEqual(value.origin,-4)
+        self.assertEqual(value.metadata['sample_rate_hz'],16)
+        self.assertEqual(value.metadata['time_start_s'],-.25)
+
+    def test_quantizer_keeps_both_outputs_on_their_clock_and_reveals_invalid_snr_rows(self):
+        window=self.window()
+        route=ROUTES['sampling',4]
+        window.open_tool(route)
+        page=window.pages[route]
+        panel=page.panel
+        source=Signal([-2,.25,.75,2],-3,
+                      metadata={'sample_rate_hz':8,'time_start_s':.125,
+                                'amplitude_units':'V','calculated_formula':{'source':'n'}})
+        page.context.source.set_source(source)
+        panel.bits.setText('2')
+        panel.low.setText('-1.5')
+        panel.high.setText('1.5')
+        window.calculate_active()
+        self.wait_for_calculation(window)
+        quantized,residual=page.output.result
+        np.testing.assert_array_equal(quantized.values,[-1.5,.5,.5,1.5])
+        np.testing.assert_array_equal(residual.values,[.5,.25,-.25,-.5])
+        for value,key in zip((quantized,residual),page.output.result_ids,strict=True):
+            self.assertEqual(window.project.get(key).name,value.name)
+            self.assertEqual(value.origin,-3)
+            self.assertEqual(value.metadata['sample_rate_hz'],8)
+            self.assertEqual(value.metadata['time_start_s'],.125)
+            self.assertEqual(value.metadata['amplitude_units'],'V')
+            self.assertNotIn('calculated_formula',value.metadata)
+        self.assertIs(page.context.result,quantized)
+        self.assertEqual(quantized.metadata['snr_rows_inclusive'],[0,3])
+        self.assertAlmostEqual(quantized.metadata['snr_db'],10*np.log10(8.625/.625))
+        page.output.prepare_cas()
+        self.assertEqual([action.text() for action in page.output.cas_menu.actions()],
+                         [quantized.name,residual.name])
+        accepted=window.project.headers()
+        self.assertFalse(panel.advanced.button.isChecked())
+        panel.last.setText('4')
+        window.calculate_active()
+        self.assertTrue(panel.advanced.button.isChecked())
+        self.assertIs(page.workspace.input_issue.field(),panel.last)
+        self.assertEqual(window.project.headers(),accepted)
+        self.assertIs(page.output.result[0],quantized)
+        panel.last.setText('1')
+        panel.quant_method.setCurrentIndex(1)
+        window.calculate_active()
+        self.wait_for_calculation(window)
+        quantized,residual=page.output.result
+        np.testing.assert_array_equal(quantized.values,[-1.5,-.5,.5,1.5])
+        self.assertEqual(quantized.metadata['method'],'floor')
+        self.assertEqual(quantized.metadata['snr_rows_inclusive'],[0,1])
+        self.assertAlmostEqual(quantized.metadata['snr_db'],10*np.log10(4.0625/.8125))
+
     def test_late_input_error_does_not_switch_tools_or_replace_the_accepted_result(self):
         window=self.window()
         route=ROUTES['basic','dft']

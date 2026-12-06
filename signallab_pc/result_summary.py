@@ -454,6 +454,27 @@ def alias_summary(value):
     return Summary('Nyquist y aliasing',sections)
 
 
+def quantization_summary(result):
+    first,last=result.signal.metadata['snr_rows_inclusive']
+    if result.snr_db is None:
+        snr='Indefinida con señal y error nulos'
+    elif result.snr_db==float('inf'):
+        snr='+∞ dB con error nulo'
+    elif result.snr_db==-float('inf'):
+        snr='−∞ dB con señal nula'
+    else:
+        snr=number(result.snr_db)+' dB'
+    return Summary('Cuantización y ruido',[
+        Section('Resultado',rows=[('SNR',snr),('Muestras saturadas',str(result.clipped_samples)),
+                                  ('Niveles',str(result.levels)),('Paso Δ',number(result.step)),
+                                  ('Rango efectivo',f'{number(result.effective_min)} a {number(result.effective_max)}'),
+                                  ('Filas incluidas en SNR',f'{first} a {last} · {result.selected_samples} muestras')]),
+        Section('Interpretación',paragraphs=[
+            'El gráfico, la tabla y las acciones de resultado incluyen la señal cuantizada y el error firmado, definido como valor cuantizado menos valor de entrada.',
+            'La SNR compara la energía de la señal y la del error en las mismas filas. Incluye el error de saturación y conserva la componente media.'],
+            formulas=[Formula('e(n) = x_q(n) - x(n)','e[n] = xq[n] − x[n]')])])
+
+
 def transform_summary(request,result):
     op=request['operation'];inverse=op in ('inverse_laplace','z_inverse_expression');z=op.startswith('z_')
     title={'laplace':'Laplace directa','inverse_laplace':'Laplace inversa causal','z_expression':'Transformada Z directa','z_inverse_expression':'Transformada Z inversa','z_finite':'Z de una secuencia finita'}[op]

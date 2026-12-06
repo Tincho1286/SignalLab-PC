@@ -67,6 +67,39 @@ def selectors(page):
     return sorted(by_id.values(), key=lambda row: row[0])
 
 
+def operation_rows(tools):
+    """List actionable configurations and keep observation distinct from qualification."""
+    for tool in tools:
+        base={'route':tool['route'],'area':tool['area'],'title':tool['title'],'variant':tool['variant']}
+        initial={**base,'configuration':'initial','form':'observed',
+                 'fields':tool['default_fields'],
+                 'first_open_ms':round(1000*tool['open_seconds'],2),'review':'pending'}
+        if 'expanded_fields' in tool:
+            initial['expanded_fields']=[field for field in tool['expanded_fields'] if field not in tool['default_fields']]
+        yield initial
+        for guide in tool['guides']:
+            yield {**base,'configuration':'guide','operation':guide['id'],'label':guide['title'],
+                   'when':guide['conditions'],'form':'observed' if guide['active'] else 'unconfirmed',
+                   'fields':[field['name'] for field in guide.get('fields',())],'review':'pending'}
+        for choice in tool['choices']:
+            yield {**base,'configuration':'selector','selector':choice['selector'],'option':choice['option'],
+                   'option_index':choice['index'],
+                   'form':'observed','fields':[field['name'] for field in choice['fields']],
+                   'review':'pending'}
+
+
+def write_operation_inventory(path, data):
+    path.parent.mkdir(parents=True,exist_ok=True)
+    rows=list(operation_rows(data['tools']))
+    counts=Counter((row['configuration'] for row in rows))
+    index={key:data[key] for key in ('source','platform','python','graphics','window')}
+    index.update(counts=dict(counts),scope='Public calculation routes, declared guides and individually observed choices',
+                 qualification='Form observations only; see OPERATION_VERIFICATION.md for calculations and reuse')
+    header=json.dumps(index,ensure_ascii=False,indent=2)
+    body=',\n'.join('    '+json.dumps(row,ensure_ascii=False) for row in rows)
+    path.write_text(header[:-2]+',\n  "operations": [\n'+body+'\n  ]\n}\n',encoding='utf-8',newline='\n')
+
+
 def review(window, application, screenshots):
     from PySide6.QtCore import Qt
     from PySide6.QtWidgets import QAbstractButton, QComboBox, QTabWidget
@@ -83,6 +116,9 @@ def review(window, application, screenshots):
                 if section['content_kind'] == 'tool' and section.get('route') is not None}
     if set(TOOL_FLOWS) != set(DETAILS_BY_KEY):
         raise ValueError('Cada ruta del catálogo requiere un recorrido propio.')
+    keys=[key for entry in ENTRIES for key,_ in entry['variants']]
+    if set(keys)!=set(DETAILS_BY_KEY) or len(keys)!=len(set(keys)):
+        raise ValueError('Las variantes de las herramientas deben incluir cada ruta del catálogo una vez.')
     counts = Counter()
     tools = []
     navigation = {}
@@ -132,7 +168,7 @@ def review(window, application, screenshots):
                         selector.setCurrentIndex(index)
                         application.processEvents()
                         context = configured_guide(route, page)
-                        record['choices'].append({'selector': name, 'option': title, 'fields': labels(form),
+                        record['choices'].append({'selector': name, 'option': title, 'index': index, 'fields': labels(form),
                                                   'context': context.label if context is not None else None})
                         counts['choices'] += 1
                     selector.setCurrentIndex(default)
@@ -224,6 +260,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--screenshots', type=Path)
+    parser.add_argument('--operations', type=Path, help='Save a compact matrix of routes, guides and observed alternatives')
     args = parser.parse_args()
     sys.path.insert(0, str(ROOT))
     os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
@@ -259,6 +296,8 @@ def main():
                 python=sys.version.split()[0], window=[1280, 850], startup_seconds=startup_seconds,
                 peak_rss_bytes=peak_rss(), process_cpu_seconds=process_time()-cpu_start)
     args.output.write_text(json.dumps(data, indent=2, ensure_ascii=False) + '\n', encoding='utf-8', newline='\n')
+    if args.operations:
+        write_operation_inventory(args.operations,data)
     print(json.dumps(data['counts']), flush=True)
 
 
