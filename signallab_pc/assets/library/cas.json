@@ -50,6 +50,10 @@
       "Escribí el comando en una celda o insertalo desde Comandos → Fourier y DTFT. Usá t para el tiempo continuo, n para el índice entero y w para la frecuencia angular. Fourier trabaja en rad/s y DTFT en rad/muestra. La hoja conserva esas unidades al guardar el espectro como rN. Para invertirlo, pasá esa referencia a la inversa correspondiente.\n\nLa transformada continua usa todo el eje temporal. Definí los recortes con un escalón o una expresión por tramos con valor cero fuera del soporte. En DTFT podés indicar explícitamente un primer y un último índice. La inversa de DTFT integra un período entre −π y π."
     ],
     [
+      "Transformada Z y soporte",
+      "La directa suma x[n]·z^(−n) y guarda su región de convergencia (ROC). Podés limitar la secuencia a un intervalo de índices, con valor cero por fuera. Si omitís el intervalo, la suma es bilateral. Usá Step o una definición por tramos para indicar las colas que realmente existen.\n\nLa misma fórmula X(z) puede corresponder a secuencias diferentes. Al invertir una referencia rN se usa la ROC de origen, si está determinada. Con una fórmula nueva, indicá right para la región exterior a los polos, left para la interior o un radio positivo dentro del anillo. Para un polinomio de Laurent, como 1−18/z, hay una única secuencia finita y podés omitir la ROC."
+    ],
+    [
       "Cómo cambiar o quitar supuestos",
       "Los supuestos se acumulan en la hoja actual. Para consultarlos, abrí Opciones de hoja → Variables y supuestos. assume(x>2,x<4) agrega límites reales finitos sobre x. Para reemplazar esas condiciones, usá primero purge(x).\n\nSi un supuesto nuevo contradice uno existente, el CAS conserva las condiciones anteriores. Las soluciones se restringen al dominio declarado y el resultado indica las condiciones pendientes. Las hipótesis se aplican a cada símbolo por separado, como en assume(x>2)."
     ],
@@ -324,6 +328,29 @@
         ["w, n", "Frecuencia angular de entrada e índice entero de salida."]
       ],
       "examples": [["inverse_dtft(exp(-3*i*w),w,n)", "Devuelve un impulso unitario en n=3."]]
+    },
+    {
+      "title": "Transformada Z directa",
+      "syntax": "z_transform(secuencia, n, z) / z_transform(secuencia, n, z, inicio, fin)",
+      "arguments": [
+        ["secuencia", "Expresión escalar en índices enteros."],
+        ["n, z", "Índice de entrada y variable compleja de salida."],
+        ["inicio, fin", "Extremos incluidos. Admiten enteros, −oo y oo. Si se omiten, se usan ambos infinitos."]
+      ],
+      "examples": [["z_transform((1/2)^n,n,z,0,oo)", "Devuelve 2z/(2z−1) con |z|>1/2."]]
+    },
+    {
+      "title": "Transformada Z inversa",
+      "syntax": "inverse_z_transform(expresión, z, n) / inverse_z_transform(expresión, z, n, ROC)",
+      "arguments": [
+        ["expresión", "Fórmula escalar de X(z) o referencia a un resultado rN."],
+        ["z, n", "Variable compleja de entrada e índice entero de salida."],
+        ["ROC", "right elige el exterior, left el interior y un número positivo el anillo que contiene ese radio. Omitila si se conserva una ROC de origen o si la secuencia es de soporte finito."]
+      ],
+      "examples": [
+        ["inverse_z_transform(1-18/z,z,n)", "Devuelve δ[n]−18δ[n−1]."],
+        ["inverse_z_transform(z/(z-1/2),z,n,right)", "Devuelve (1/2)^n·u[n], con n≥0."]
+      ]
     },
     {
       "title": "Declarar un supuesto",

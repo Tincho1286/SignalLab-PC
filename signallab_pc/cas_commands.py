@@ -43,6 +43,14 @@ GROUPS = (
         ('DTFT con soporte explícito', 'dtft(expr,n,w,inicio,fin)'),
         ('DTFT inversa', 'inverse_dtft(expr,w,n)'),
     )),
+    ('Transformada Z', (
+        ('Z directa bilateral', 'z_transform(expr,n,z)'),
+        ('Z directa con soporte explícito', 'z_transform(expr,n,z,inicio,fin)'),
+        ('Z inversa con ROC de origen', 'inverse_z_transform(expr,z,n)'),
+        ('Z inversa exterior', 'inverse_z_transform(expr,z,n,right)'),
+        ('Z inversa interior', 'inverse_z_transform(expr,z,n,left)'),
+        ('Z inversa por radio', 'inverse_z_transform(expr,z,n,radio)'),
+    )),
     ('Hiperbólicas', tuple((name, f'{name}(x)') for name in
                           ('sinh', 'cosh', 'tanh', 'sech', 'csch', 'coth', 'asinh', 'acosh', 'atanh', 'asech', 'acsch', 'acoth'))),
 )

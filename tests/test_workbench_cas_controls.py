@@ -66,6 +66,31 @@ class WorksheetControlContracts(DesktopSessionFixture):
         self.assertEqual(command, 'poly_roots((x-2)^3,x)')
         self.assertEqual(self.evaluation(window, sheet, command), {sp.Integer(2): sp.Integer(3)})
 
+    def test_z_command_reuses_the_bilateral_roc_in_desktop_tools(self):
+        from signallab_pc.result_expressions import send_expression
+        from signallab_pc.symbolic import N
+        window,sheet=self.worksheet()
+        source='(1/2)^n*Step(n)-2^n*Step(-n-1)'
+        sheet.input.setPlainText(source)
+        sheet.command_button.click()
+        sheet.command_dialog.search.setText('Z directa bilateral')
+        sheet.command_dialog.insert_button.click()
+        self.assertEqual(sheet.input.toPlainText(),f'z_transform({source},n,z)')
+        self.evaluation(window,sheet,sheet.input.toPlainText())
+        key=sheet.selected_entry()['result_id']
+        solved=self.evaluation(window,sheet,'inverse_z_transform(r1,z,n)')
+        self.assertEqual(solved.subs(N,-2),-sp.Rational(1,4))
+        self.assertEqual(solved.subs(N,2),sp.Rational(1,4))
+        send_expression(window,key,'inverse')
+        panel=window.pages[ROUTES['transform_lab','z']].panel
+        self.assertEqual(panel.mode.currentIndex(),1)
+        self.assertEqual(panel.roc.currentIndex(),2)
+        self.assertEqual(panel.radius.text(),'1.25')
+        send_expression(window,key,'system')
+        system=window.pages[ROUTES['system_analysis',0]].panel
+        self.assertEqual(system.roc_choice.currentIndex(),2)
+        self.assertEqual(system.roc_radius.text(),'1.25')
+
     def test_matrix_from_cas_reaches_the_solver_and_roundtrips_as_approximate(self):
         window,sheet=self.worksheet()
         self.evaluation(window,sheet,'matrix([[2,1],[1,2]])')

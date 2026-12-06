@@ -189,5 +189,8 @@ def direct_pairs(expression,lower,upper):
     boundary={'segments':segments,'boundary_result':closed,'boundary_condition':boundary_condition,'periodic_tail':periodic_tail}
     if condition is sp.false:
         return {'result':sp.Sum(expression*Z**(-N),(N,lower,upper)),'condition':condition,'empty':True,**boundary}
-    finite_support=all(value==0 or (lo.is_finite and hi.is_finite) for value,lo,hi in parts)
-    return {'result':closed,'condition':condition,'empty':False,'finite_support':bool(finite_support),**boundary}
+    left_tail=any(value!=0 and lo==-sp.oo for value,lo,hi in parts)
+    right_tail=any(value!=0 and hi==sp.oo for value,lo,hi in parts)
+    support_hint=None if left_tail and right_tail else 'left' if left_tail else 'right'
+    return {'result':closed,'condition':condition,'empty':False,'finite_support':not (left_tail or right_tail),
+            'inverse_roc_hint':support_hint,**boundary}

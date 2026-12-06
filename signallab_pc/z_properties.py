@@ -32,6 +32,19 @@ def _pair(term):
     return sp.simplify(coefficient),delay,pole,order
 
 
+def inverse_parameter_condition(coefficients, poles, leading=sp.S.One):
+    """An algebraic decomposition can change order when a parameter vanishes."""
+    values=(*coefficients,*poles)
+    requirements={sp.Ne(pole,0) for pole in poles if pole.free_symbols and pole.is_zero is not False}
+    if leading.free_symbols:
+        requirements.add(sp.Ne(leading,0))
+    for value in values:
+        if value.free_symbols:
+            requirements.update(sp.Ne(power.base,0) for power in value.atoms(sp.Pow)
+                                if power.exp.is_negative is True and power.base.free_symbols)
+    return sp.And(*requirements)
+
+
 def inverse_pairs(request, raw=None, *, sample_sink=None):
     if raw is None:
         raw = parse(request['expression'])
@@ -102,10 +115,11 @@ def inverse_pairs(request, raw=None, *, sample_sink=None):
             samples.append(sample_pair(value))
     from .cas_engine import encode
     text=SignalPrinter({'order':'none'}).doprint(result)
-    conditions=[sp.Ne(pole,0) for pole in sides if pole.free_symbols and pole.is_zero is not False]
+    condition=inverse_parameter_condition(tuple(v[0] for v in terms),tuple(sides),denominator.LC())
     pairs=[{'coefficient':str(c),'delay':str(d),'pole':str(p) if p is not None else None,'order':int(m),'right':bool(sides[p]) if p is not None else True} for c,d,p,m in terms]
     return {'geometric_terms':pairs,'operation':'Z inversa por propiedades','result':str(result),'display_result':text,'display_numeric':False,'display_terms':[],
             'evaluated':True,'output_variable':'n','origin':start,'numeric_samples':samples or None,'parameters':parameters,
             'roc':str(lower)+(' ≤ ' if zero_included else ' < ')+'|z| < '+str(upper),'infinity_included':bool(infinity_included),'roc_bounds_encoded':encode(sp.Tuple(lower, upper)),'zero_included':bool(zero_included),
-            'cas_encoded':encode(result),'method':'geometric_pairs','condition':str(sp.And(*conditions)),
+            'cas_encoded':encode(result),'method':'geometric_pairs','condition':str(condition),
+            'cas_domain_condition':encode(condition) if condition is not sp.true else None,
             'scope':'Se aplicaron linealidad, desplazamiento y pares de secuencias geométricas. La ROC decide el soporte derecho o izquierdo. La fórmula conserva exponenciales y coeficientes exactos; las muestras sólo cubren el intervalo elegido.'}

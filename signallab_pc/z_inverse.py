@@ -10,8 +10,9 @@ from .jobs import checkpoint
 
 
 def inverse(request, *, sample_sink=None):
-    from .z_properties import inverse_pairs
-    raw = parse(request['expression'])
+    from .z_properties import inverse_pairs,inverse_parameter_condition
+    source=request['expression']
+    raw = source if isinstance(source,sp.Expr) else parse(source)
     if not raw.has(N, T, S, W, sp.zoo, sp.nan, sp.oo):
         from .z_series_inverse import inverse_tails
         answer = inverse_tails(request, raw)
@@ -201,7 +202,9 @@ def inverse(request, *, sample_sink=None):
         coefficient=str(values.complex_number(numeric_c)) if numeric else str(c)
         decomposition.append('('+coefficient+')/(z-('+pole+'))^'+str(order))
     from .cas_engine import encode
+    condition=inverse_parameter_condition(tuple(item[2] for item in terms)+(common,),tuple(info['pole'] for info in poles),den.LC())
     return {'decomposition':'+'.join(decomposition) or '0','cas_encoded':encode(result),'operation':'Z inversa algebraica','result':sp.sstr(result,order='none'),'display_result':display_text,'display_terms':display_terms,'display_numeric':display_numeric,'display_precision':17 if display_numeric else None,'evaluated':True,'roc':roc,'infinity_included':bool(infinity_included),'roc_bounds_encoded':encode(sp.Tuple(low, high)),'zero_included':bool(zero_included),
+        'condition':str(condition),'cas_domain_condition':encode(condition) if condition is not sp.true else None,
         'scope':'La descomposición es algebraica exacta. La ROC decide qué términos son derechos o izquierdos; los términos polinómicos se representan por impulsos discretos. Las muestras describen sólo el intervalo elegido.'+(' El texto completo de la fórmula evalúa polos y coeficientes con al menos 17 cifras significativas y es una aproximación numérica; el cálculo conserva la definición algebraica. La vista redondeada facilita su lectura.' if display_numeric else ''),
         'origin':start,'numeric_samples':samples or None,'output_variable':'n','parameters':parameters,'pole_definitions':pole_rows,'coefficient_definitions':coefficient_rows if alias_needed else [],
         'root_note':'p[k] identifica una raíz exacta del polinomio indicado. Su decimal sólo ayuda a reconocerla; no reemplaza la definición algebraica. A[k] es el coeficiente exacto del término mostrado.' if alias_needed else ''}

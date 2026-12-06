@@ -81,6 +81,7 @@
     "inverse_dtft",
     "inverse_fourier_transform",
     "inverse_laplace_transform",
+    "inverse_z_transform",
     "jacobian",
     "kroneckerdelta",
     "laplace_transform",
@@ -142,6 +143,7 @@
     "trigsimp",
     "vector",
     "where",
+    "z_transform",
     "zeros"
   ],
   "documented_templates": {
@@ -331,6 +333,32 @@
         "syntax": "inverse_dtft(expr,w,n)"
       }
     ],
+    "Transformada Z": [
+      {
+        "title": "Z directa bilateral",
+        "syntax": "z_transform(expr,n,z)"
+      },
+      {
+        "title": "Z directa con soporte explícito",
+        "syntax": "z_transform(expr,n,z,inicio,fin)"
+      },
+      {
+        "title": "Z inversa con ROC de origen",
+        "syntax": "inverse_z_transform(expr,z,n)"
+      },
+      {
+        "title": "Z inversa exterior",
+        "syntax": "inverse_z_transform(expr,z,n,right)"
+      },
+      {
+        "title": "Z inversa interior",
+        "syntax": "inverse_z_transform(expr,z,n,left)"
+      },
+      {
+        "title": "Z inversa por radio",
+        "syntax": "inverse_z_transform(expr,z,n,radio)"
+      }
+    ],
     "Hiperbólicas": [
       {
         "title": "sinh",
@@ -382,5 +410,5 @@
       }
     ]
   },
-  "scope": "Inventario del motor y buscador actualizado en el lote Fourier y DTFT. Los alias se cuentan por nombre. La acreditación por comando requiere casos, condiciones y oráculos."
+  "scope": "Inventario del motor y buscador actualizado en el lote de transformada Z. Los alias se cuentan por nombre. La acreditación por comando requiere casos, condiciones y oráculos."
 }

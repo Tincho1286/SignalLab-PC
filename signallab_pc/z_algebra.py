@@ -63,9 +63,12 @@ def direct(request):
         result=sp.Piecewise(*parts,evaluate=False)
     else:result=sp.simplify(result)
     branches=[]
+    closed_values=[]
     if isinstance(result,sp.Piecewise):
         for value,condition in result.args:
-            if not value.has(sp.Sum,sp.oo,sp.zoo,sp.nan):branches.append({'expression':str(value),'condition':str(condition)})
+            if not value.has(sp.Sum,sp.oo,sp.zoo,sp.nan):
+                branches.append({'expression':str(value),'condition':str(condition)})
+                closed_values.append((value,condition))
     evaluated=not result.has(sp.Sum,sp.oo,sp.zoo,sp.nan) or bool(branches)
     answer={'operation':'Transformada Z algebraica','result':str(result),'branches':branches,'evaluated':evaluated,'output_variable':'z','inverse_roc_hint':'right' if lower.is_finite else 'left' if upper.is_finite else None,'scope':f'X(z)=Σ x[n] z^(−n), desde n={lower} hasta {upper}. Fuera del soporte indicado x[n]=0. Las condiciones de convergencia acompañan la expresión; no se descartan al simplificar.'}
     if pair is not None:
@@ -75,7 +78,7 @@ def direct(request):
         recorded.append(step('Resultado global','Suma de transformadas compatibles' if not pair['empty'] else 'Conservar la definición: no existe ROC abierta común',expression,result,conditions=str(pair['condition']),source='z_algebra.direct'))
         answer['procedure']=recorded
         answer['method']='table_pairs'
-        if pair.get('finite_support'):answer['inverse_roc_hint']='right'
+        if pair.get('inverse_roc_hint'):answer['inverse_roc_hint']=pair['inverse_roc_hint']
         if pair['empty']:
             answer['convergence_empty']=True;answer['evaluated']=False;answer['roc']='No existe un anillo abierto de convergencia absoluta. La convergencia de Fourier sobre |z|=1 se comprueba por separado.'
             if lower==-sp.oo and upper==sp.oo:
@@ -98,7 +101,30 @@ def direct(request):
             zero=sp.limit(result,Z,0).is_finite;infinity=sp.limit(result,Z,sp.oo).is_finite
             answer['roc_finite_plane']='Todo z finito' if zero is True else 'Todo z finito salvo z=0' if zero is False else 'Converge para 0<|z|<∞; z=0 no determinado'
             if infinity is not None:answer['infinity_included']=bool(infinity)
-    return attach(answer,definition)
+    if answer.get('convergence_empty') or not answer['evaluated']:
+        return attach(answer,definition)
+    if len(closed_values) > 1:
+        from .cas_engine import encode
+        answer['cas_piecewise_encoded']=encode(result)
+        return attach(answer,definition)
+    value,condition=closed_values[0] if closed_values else (result,sp.true)
+    if condition is not sp.true:
+        from .radial_conditions import inverse_selector
+        answer.update(roc=str(condition),condition=str(condition))
+        selector=inverse_selector(condition,Z)
+        if selector is not None:answer['inverse_roc_spec']=selector
+    return attach(answer,definition,exact=value,condition=condition)
+
+
+def laurent_support(value):
+    """Indices of a finite sequence, or None if its inverse needs a ROC."""
+    value=sp.cancel(value)
+    if not value.is_rational_function(Z):
+        return None
+    num,den=(sp.Poly(v,Z) for v in sp.fraction(value))
+    if len(den.terms()) != 1:
+        return None
+    return [den.monoms()[0][0]-m[0] for m,c in num.terms() if c!=0]
 
 
 def inverse(request):
@@ -107,13 +133,8 @@ def inverse(request):
     request = dict(request)
     scope = None
     if request.get('complete_finite'):
-        value = sp.cancel(parse(request['expression']))
-        support = None
-        if value.is_rational_function(Z):
-            num, den = (sp.Poly(v, Z) for v in sp.fraction(value))
-            if len(den.terms()) == 1:
-                power = den.monoms()[0][0]
-                support = [power-m[0] for m, c in num.terms() if c != 0]
+        source=request['expression']
+        support=laurent_support(source if isinstance(source,sp.Expr) else parse(source))
         if support is not None:
             request.update(start=min(support) if support else 0,
                            count=max(support)-min(support)+1 if support else 1)

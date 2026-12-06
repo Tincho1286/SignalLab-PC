@@ -165,7 +165,7 @@ def inverse_tails(request, raw):
 
     zero_included = not right and all(term.edge <= 0 for term in tails) and (not rational_result or rational_result['zero_included'])
     infinity_included = not left and all(term.edge >= 0 for term in tails) and (not rational_result or rational_result['infinity_included'])
-    rational_condition = parse(rational_result.get('condition', 'True')) if rational_result else sp.true
+    rational_condition = restore(rational_result['cas_domain_condition']) if rational_result and rational_result.get('cas_domain_condition') else sp.true
     condition = sp.And(region, rational_condition, *(sp.Ne(term.base, 0) for term in tails))
     from .signal_notation import SignalPrinter
     return {
@@ -175,6 +175,6 @@ def inverse_tails(request, raw):
         'origin': start, 'numeric_samples': samples, 'parameters': parameters,
         'roc': f"{lower}{' ≤ ' if zero_included else ' < '}|z| < {upper}",
         'infinity_included': infinity_included, 'zero_included': zero_included, 'roc_bounds_encoded': encode(sp.Tuple(lower, upper)),
-        'cas_encoded': encode(expression), 'condition': str(condition),
+        'cas_encoded': encode(expression), 'condition': str(condition), 'cas_domain_condition':encode(condition),
         'scope': 'Se aplicaron linealidad, desplazamiento y los coeficientes de las series logarítmicas o de potencias recíprocas. La ROC indicada es abierta en sus radios no nulos.',
     }

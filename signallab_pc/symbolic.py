@@ -110,7 +110,7 @@ def execute(request):
     if request.get('operation') not in OPERATIONS:return _execute(request)
     from .calculation_notes import capture
     with capture() as records:result=_execute(request)
-    if 'input_definition' not in result and request.get('expression'):
+    if 'input_definition' not in result and request.get('expression') is not None:
         from .expression_definition import prepare
         variable=Z if request['operation']=='z_inverse_expression' else S
         definition=prepare(request['expression'],variable,'complex',conditions=request.get('input_conditions',()))

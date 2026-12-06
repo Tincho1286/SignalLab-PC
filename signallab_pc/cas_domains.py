@@ -117,15 +117,16 @@ def solve_scalar(expression, variable, domain):
     return sp.Union(*solutions)
 
 
-def intrinsic_system_domain(value, condition, *, analysis=False):
+def intrinsic_system_domain(value, condition, *, analysis=False, coordinate=None):
     if not isinstance(value,sp.Expr):return False
     symbols=bare(value).free_symbols | condition.free_symbols
-    if len(symbols)!=1:return False
-    variable=next(iter(symbols))
+    if coordinate is None and len(symbols)!=1:return False
+    variable=bare(coordinate) if coordinate is not None else next(iter(symbols))
     if variable.name not in {'s','z'}:
         return False
     restrictions=sp.And.make_args(condition)
-    if not all(isinstance(term,sp.Unequality) and term.free_symbols=={variable} for term in restrictions):
+    if not all(isinstance(term,sp.Unequality) and variable in term.free_symbols and
+               (coordinate is not None or term.free_symbols=={variable}) for term in restrictions):
         return False
     try:
         denominator=sp.cancel(bare(value)).as_numer_denom()[1]

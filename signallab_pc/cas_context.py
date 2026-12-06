@@ -55,7 +55,10 @@ def combine(calculator,value,source,notices):
         axes-=calculator.removed_coordinates
         if len(axes)==1 and {s.name for s in value.free_symbols}<=axes:
             context['coordinate_variable']=axes.pop()
-    return {**context,**combine_system(calculator,value,notices)}
+    system=combine_system(calculator.contexts,value,notices)
+    if system.get('system_context',{}).get('preserved') and any(c.get('coordinate_variable')=='z' for c in calculator.contexts):
+        context.setdefault('coordinate_variable','z')
+    return {**context,**system}
 
 
 def frequency_context(calculator,value,source,notices):

@@ -1,11 +1,11 @@
-"""Worksheet commands using the shared angular Fourier and DTFT engines."""
+"""Worksheet commands using the shared symbolic transform engines."""
 import sympy as sp
 
 from .cas_assumptions import solution_domain, symbol
 from .cas_domains import bare
 from .inverse_frequency_domain import exclusions, require_inverse_domain
 from .jobs import checkpoint
-from .symbolic import N, T, W, execute
+from .symbolic import N, T, W, Z, execute
 
 
 COMMANDS = {
@@ -13,6 +13,8 @@ COMMANDS = {
     'inverse_fourier_transform': ('inverse_fourier_angular', W, T, 'rad/s'),
     'dtft': ('dtft_expression', N, W, 'rad/muestra'),
     'inverse_dtft': ('inverse_dtft_expression', W, N, 'rad/muestra'),
+    'z_transform': ('z_expression', N, Z, None),
+    'inverse_z_transform': ('z_inverse_expression', Z, N, None),
 }
 SEQUENCE_ARGUMENT = sp.Symbol('n', real=True)
 
@@ -23,20 +25,27 @@ def coordinate_scope(calculator, name):
         if axis.name in calculator.variables or (axis.name in calculator.locals and calculator.locals[axis.name] not in (axis, SEQUENCE_ARGUMENT)):
             raise ValueError(f'Liberá {axis} con purge({axis}) o cambiá el nombre del parámetro antes de calcular la transformada.')
         if axis.name in calculator.assumptions:
-            required = sp.S.Integers if axis is N else sp.S.Reals
+            required = {N:sp.S.Integers,Z:sp.S.Complexes}.get(axis,sp.S.Reals)
             allowed = solution_domain(symbol(axis.name, calculator.assumptions), calculator.assumptions)
             if required.is_subset(allowed) is not True:
-                raise ValueError(f'El supuesto de {axis} restringe la coordenada de Fourier. Usá una definición por tramos para expresar ese soporte.')
+                raise ValueError(f'El supuesto de {axis} restringe la coordenada de la transformada. Definí el soporte o la ROC en el cálculo.')
     # Delay integer identities until removable samples have been completed.
     return {source.name: SEQUENCE_ARGUMENT if source == N else source, target.name: target}
 
 
-def _split_domain(condition, axis):
+def _split_domain(condition, axis, expression):
     axis_terms, parameters = [], []
     for term in sp.And.make_args(condition):
         (axis_terms if any(s.name == axis.name for s in term.free_symbols) else parameters).append(term)
     on_axis = sp.And(*axis_terms)
-    on_axis = on_axis.xreplace({s:axis for s in on_axis.free_symbols if s.name == axis.name})
+    symbols={}
+    for parameter in expression.free_symbols:
+        # A parameter can justify an axis condition, while its original
+        # assumption stays on the output as a worksheet restriction.
+        symbols.setdefault(parameter.name,set()).add(parameter)
+    replacements={name:next(iter(matches)) for name,matches in symbols.items() if len(matches)==1}
+    replacements[axis.name]=axis
+    on_axis = on_axis.xreplace({s:replacements[s.name] for s in on_axis.free_symbols if s.name in replacements})
     return on_axis, sp.And(*parameters)
 
 
@@ -87,33 +96,42 @@ def _check_time_domain(condition, expression):
 def _pending_formula(operation, definition):
     from .cas_engine import restore
     value = restore(definition['encoded_expression'])
-    if operation == 'dtft_expression':
+    if operation in ('dtft_expression','z_expression'):
         from .symbolic import parse
         bounds = definition['support']
-        return sp.Sum(value*sp.exp(-sp.I*W*N), (N, parse(bounds['lower']), parse(bounds['upper'])))
+        kernel=Z**(-N) if operation=='z_expression' else sp.exp(-sp.I*W*N)
+        return sp.Sum(value*kernel, (N, parse(bounds['lower']), parse(bounds['upper'])))
     if operation == 'fourier_angular':
         return sp.Integral(value*sp.exp(-sp.I*W*T), (T, -sp.oo, sp.oo))
     if operation == 'inverse_fourier_angular':
         return sp.Integral(value*sp.exp(sp.I*W*T), (W, -sp.oo, sp.oo))/(2*sp.pi)
+    if operation == 'z_inverse_expression':
+        raise ValueError('La inversa Z no obtuvo una expresión que se pueda guardar en el CAS.')
     return sp.Integral(value*sp.exp(sp.I*W*N), (W, -sp.pi, sp.pi))/(2*sp.pi)
 
 
 def calculate(calculator, name, args, domains, context_start):
     from .cas_engine import encode, restore
     operation, source, target, units = COMMANDS[name]
-    valid_arity = len(args) == 3 or name == 'dtft' and len(args) == 5
+    valid_extra = {'dtft':5,'z_transform':5,'inverse_z_transform':4}
+    valid_arity = len(args) in (3,valid_extra.get(name,3))
     input_coordinate = SEQUENCE_ARGUMENT if source == N else source
     if not valid_arity or args[1:3] != [input_coordinate, target] or not isinstance(args[0], sp.Expr):
-        suffix = ' o dtft(expr,n,w,inicio,fin)' if name == 'dtft' else ''
+        suffix = {'dtft':' o dtft(expr,n,w,inicio,fin)',
+                  'z_transform':' o z_transform(expr,n,z,inicio,fin)',
+                  'inverse_z_transform':' con una ROC de origen o un cuarto argumento right, left o un radio interior'}.get(name,'')
         raise ValueError(f'Usá {name}(expr,{source},{target}){suffix} con una expresión escalar.')
     expression = args[0]
     source_contexts = calculator.contexts[context_start:]
-    on_axis, parameters = _split_domain(domains[0], source)
+    on_axis, parameters = _split_domain(domains[0], source, expression)
     if parameters is sp.false:
         raise ValueError('La entrada de la transformada no está definida. Revisá sus denominadores y condiciones.')
     request = {'operation':operation, 'expression':expression,
                'input_conditions':[] if parameters is sp.true else [str(parameters)]}
-    if source == W:
+    if source == Z:
+        from .cas_z import inverse_request
+        system_context=inverse_request(request,expression,args[3:],source_contexts)
+    elif source == W:
         incoming_units = {c.get('frequency_units') for c in source_contexts} - {None, ''}
         if incoming_units - {units}:
             raise ValueError(f'Este comando espera una frecuencia en {units}. Usá la inversa que corresponde al espectro original.')
@@ -131,7 +149,7 @@ def calculate(calculator, name, args, domains, context_start):
     else:
         lower, upper = args[3:] if len(args) == 5 else (-sp.oo, sp.oo)
         if not (lower is -sp.oo or isinstance(lower, sp.Integer)) or not (upper is sp.oo or isinstance(upper, sp.Integer)) or lower > upper:
-            raise ValueError('El soporte de DTFT requiere límites enteros ordenados. Usá -oo u oo para un extremo infinito.')
+            raise ValueError('El soporte de la transformada requiere límites enteros ordenados. Usá -oo u oo para un extremo infinito.')
         request.update(expression=_complete_sequence_domain(calculator, expression, on_axis, lower, upper),
                        lower=str(lower), upper=str(upper))
 
@@ -139,13 +157,22 @@ def calculate(calculator, name, args, domains, context_start):
     result = execute(request)
     checkpoint()
     if result['calculation_status']['code'] == 'no_convergence':
-        raise ValueError(result['scope'])
+        extra=' Podés consultar el espectro con dtft(expr,n,w).' if result.get('boundary_dtft') and target==Z else ''
+        raise ValueError(result['scope']+extra)
+    if source == Z:
+        from .cas_z import verify_inverse
+        verify_inverse(expression,result,system_context,on_axis)
+        calculator.operation_notices.append('Región de convergencia de la expresión en z: '+result['roc']+'.')
     condition = restore(result['cas_domain_condition']) if result.get('cas_domain_condition') else sp.true
     calculator.domain_restrictions.extend((parameters, *domains[3:], bare(condition)))
     context = {'coordinate_variable':target.name}
     calculator.frequency_axis_removed = target != W
     if target == W:
         context['frequency_units'] = units
+    if target == Z:
+        roc=result.get('roc',result.get('roc_finite_plane'))
+        if roc:
+            calculator.operation_notices.append('Región de convergencia: '+roc+'.')
     if result.get('periodic_fourier_source') and result.get('cas_encoded') and target == W:
         context['periodic_fourier_pair'] = {'signal':encode(expression), 'spectrum':result['cas_encoded']}
     for origin in source_contexts:
@@ -158,12 +185,20 @@ def calculate(calculator, name, args, domains, context_start):
     calculator.operation_notices.append(result['scope'])
     if result.get('evaluated') and result.get('cas_encoded'):
         try:
-            return restore(result['cas_encoded'])
+            value=restore(result['cas_encoded'])
         except ValueError:
             context.pop('periodic_fourier_pair', None)
             calculator.operation_notices.append('La forma obtenida incluye una función que la hoja no admite. Se conserva la definición de la transformada.')
+        else:
+            if target == Z:
+                from .cas_z import direct_context
+                context.update(direct_context(request,result,value))
+            return value
     else:
         calculator.operation_notices.append('El motor no obtuvo una forma cerrada. Se conserva la definición de la transformada.')
     if result.get('condition') not in (None, 'True'):
         calculator.operation_notices.append('Condición informada por el motor: '+result['condition']+'.')
+    if result.get('cas_piecewise_encoded'):
+        calculator.operation_notices.append('Cada rama conserva su condición. Elegí la región aplicable antes de invertir el resultado.')
+        return restore(result['cas_piecewise_encoded'])
     return _pending_formula(operation, result['input_definition'])

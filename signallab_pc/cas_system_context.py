@@ -31,7 +31,7 @@ def origin(record):
         current=nested
     if not isinstance(current,dict) or not isinstance(current.get('request'),dict):return None
     req_names=('operation','expression','lower','upper','domain','roc_spec','input_conditions','interpretation','roc','radius','laplace_roc','sigma')
-    res_names=('result','transfer','output_variable','branches','evaluated','convergence_empty','boundary_dtft','condition','roc','roc_finite_plane','inverse_roc_hint','inverse_laplace_hint','frequency_units','model_kind')
+    res_names=('result','transfer','output_variable','branches','evaluated','convergence_empty','boundary_dtft','condition','roc','roc_finite_plane','inverse_roc_hint','inverse_roc_spec','cas_domain_condition','inverse_laplace_hint','frequency_units','model_kind')
     return {'request':{k:deepcopy(v) for k,v in current['request'].items() if k in req_names},
             'result':{k:deepcopy(v) for k,v in current.get('result',{}).items() if k in res_names}}
 
@@ -59,20 +59,25 @@ def imported(data,value,notices):
         roc=data.get('roc',data.get('system_roc'));period=data.get('period');source=data.get('system_origin')
     if domain not in ('analog','digital'):raise ValueError('Dominio de sistema CAS inválido.')
     result=dict(schema_version=1,preserved=True,domain=domain,roc=validate_roc(roc,domain),period=validate_period(period,domain),expression=encode(value))
-    if source is not None:result['source_calculation']=deepcopy(source)
+    if source is not None:
+        result['source_calculation']=deepcopy(source)
+        if domain=='digital' and source.get('request',{}).get('operation')=='z_expression':
+            condition=source.get('result',{}).get('cas_domain_condition')
+            if condition:
+                result['roc_condition']=condition
     return {'system_context':result}
 
 
-def combine(calculator,value,notices):
+def combine(source_contexts,value,notices):
     from .cas_engine import restore
-    contexts=[c['system_context'] for c in calculator.contexts if 'system_context' in c]
+    contexts=[c['system_context'] for c in source_contexts if 'system_context' in c]
     if not contexts:return {}
     def refuse():
         notices.append('No se verificó que el resultado sea el mismo sistema de origen. La ROC y el período no se heredan: deben definirse para el sistema resultante.')
         return invalidated()
     if not isinstance(value,sp.Expr) or any(not c.get('preserved') for c in contexts):return refuse()
     reference=contexts[0]
-    if any(any(c.get(k)!=reference.get(k) for k in ('domain','roc','period')) for c in contexts[1:]):
+    if any(any(c.get(k)!=reference.get(k) for k in ('domain','roc','period','roc_condition')) for c in contexts[1:]):
         notices.append('Los sistemas de origen tienen dominios, regiones de convergencia o períodos distintos. No se elige uno automáticamente.')
         return invalidated()
     if not all(equivalent(value,restore(c['expression'])) for c in contexts):return refuse()

@@ -106,6 +106,71 @@ class CasWorksheetTests(unittest.TestCase):
         self.assertEqual(self.state['ans'],1)
         self.assertEqual(self.run_cas('ans+1'),8)
 
+    def test_z_of_finite_support_has_the_exact_laurent_expression(self):
+        from signallab_pc.symbolic import N,Z
+        self.assertEqual(self.run_cas('z_transform(Dirac(n-3)+2*Dirac(n+1),n,z,-1,2)'),2*Z)
+        result=self.run_cas('z_transform(sin(pi*(n-4))/(pi*(n-4)),n,z)')
+        self.assertEqual(result,Z**(-4))
+        self.assertEqual(self.run_cas('inverse_z_transform(r2,z,n)'),sp.KroneckerDelta(N,4))
+        self.assertEqual(self.run_cas('inverse_z_transform(1-18/z,z,n)'),sp.KroneckerDelta(N,0)-18*sp.KroneckerDelta(N,1))
+
+    def test_rational_z_inverse_requires_a_roc_and_chooses_the_correct_tail(self):
+        from signallab_pc.symbolic import N
+        with self.assertRaisesRegex(ValueError,'cuarto argumento'):
+            self.run_cas('inverse_z_transform(-18/(z+1),z,n)')
+        right=self.run_cas('inverse_z_transform(-18/(z+1),z,n,right)')
+        left=self.run_cas('inverse_z_transform(-18/(z+1),z,n,left)')
+        self.assertEqual([right.subs(N,k) for k in (-2,-1,0,1,2)],[0,0,0,-18,18])
+        self.assertEqual([left.subs(N,k) for k in (-2,-1,0,1,2)],[-18,18,-18,0,0])
+        with self.assertRaisesRegex(ValueError,'radio coincide'):
+            self.run_cas('inverse_z_transform(-18/(z+1),z,n,1)')
+
+    def test_bilateral_z_preserves_both_roc_edges_and_the_inverse_after_reimport(self):
+        from signallab_pc.cas_import import import_result
+        from signallab_pc.cas_transfer import payload,saved_answer
+        from signallab_pc.result_expressions import check_cas_destination
+        from signallab_pc.symbolic import N,Z
+        answer=calculate({'source':'z_transform((1/2)^n*Step(n)-2^n*Step(-n-1),n,z)','cell':1})
+        value=restore(answer['state']['results']['1'])
+        self.assertEqual(sp.cancel(value-(Z/(Z-sp.Rational(1,2))+Z/(Z-2))),0)
+        condition=restore(answer['domain_condition'])
+        self.assertEqual([condition.subs(Z,k) for k in (sp.Rational(1,2),sp.I,2)], [sp.false,sp.true,sp.false])
+        self.assertEqual(answer['system_context']['roc'],{'mode':'radius','radius':1.25})
+        check_cas_destination(answer,'inverse')
+        record={'cas_answer':saved_answer(answer,answer['state'],1)}
+        self.state=import_result({'cell':1,'payload':payload(record)})['state']
+        self.cell=1
+        self.run_cas('factor(r1)')
+        result=self.run_cas('inverse_z_transform(r2,z,n)')
+        self.assertEqual([result.subs(N,k) for k in (-2,-1,0,1,2)],[-sp.Rational(1,4),-sp.Rational(1,2),1,sp.Rational(1,2),sp.Rational(1,4)])
+        with self.assertRaisesRegex(ValueError,'ROC elegida'):
+            self.run_cas('inverse_z_transform(r2,z,n,3)')
+
+    def test_z_boundary_spectrum_is_available_without_an_open_roc(self):
+        with self.assertRaisesRegex(ValueError,'Podés consultar el espectro con dtft'):
+            self.run_cas('z_transform(sin(0.3*pi*(n-4))/(pi*(n-4)),n,z)')
+        self.assertIsNone(self.state['ans'])
+        conditioned=self.run_cas('z_transform((1/2)^n*Step(n),n,z)')
+        self.assertTrue(conditioned.is_rational_function())
+        with self.assertRaisesRegex(ValueError,'fuera del dominio'):
+            self.run_cas('subst(r2,z,1/4)')
+
+    def test_z_inverse_retains_parameter_assumptions_and_degenerate_coefficients(self):
+        from signallab_pc.symbolic import N
+        self.run_cas('assume(a>0)')
+        self.run_cas('z_transform(a^n*Step(n),n,z)')
+        result=self.run_cas('inverse_z_transform(r2,z,n)')
+        a=sp.Symbol('a',positive=True)
+        self.assertEqual(result.subs(N,2),a**2)
+        self.assertEqual(result.subs(N,-2),0)
+        with self.assertRaisesRegex(ValueError,'fuera del dominio'):
+            self.run_cas('subst(r3,a,-1)')
+        self.run_cas('inverse_z_transform(1/(z^2+(a+1)*z+a),z,n,right)')
+        with self.assertRaisesRegex(ValueError,'fuera del dominio'):
+            self.run_cas('subst(r5,a,1)')
+        repeated=self.run_cas('inverse_z_transform(1/(z+1)^2,z,n,right)')
+        self.assertEqual([repeated.subs(N,k) for k in (1,2,3)],[0,1,-2])
+
     def test_calculus_and_serialized_pending_result(self):
         x=sp.Symbol('x');self.assertEqual(self.run_cas('diff(sin(x),x)'),sp.cos(x))
         self.assertEqual(self.run_cas('integrate(x^2,x,0,1)'),sp.Rational(1,3));self.assertEqual(self.run_cas('limit(sin(x)/x,x,0)'),1)

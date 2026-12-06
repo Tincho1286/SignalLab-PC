@@ -37,6 +37,9 @@ def result_roc(value):
             if not radius.imag and radius.real>0:return {'mode':'radius','radius':float(radius.real)}
         except ValueError:pass
         return None
+    if result.get('inverse_roc_spec') is not None:
+        from .filters import validate_roc
+        return validate_roc(result['inverse_roc_spec'])
     hint=result.get('inverse_roc_hint')
     if hint in ('right','left'):return {'mode':hint}
     if request.get('operation')=='z_finite' or 'roc_finite_plane' in result:return {'mode':'right'}
