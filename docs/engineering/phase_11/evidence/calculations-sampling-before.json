@@ -1,0 +1,466 @@
+{
+  "source": {
+    "commit": "373001b1033278bda046c624c62e743dea3cbe28",
+    "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "untracked_source": {}
+  },
+  "backend": "offscreen",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "python": "3.14.10",
+  "scope": "Desktop execution and publication smoke audit; individual mathematical oracles remain required.",
+  "counts": {
+    "records-delivered": 9,
+    "rejected": 1
+  },
+  "cases": [
+    {
+      "route": [
+        "sampling",
+        0
+      ],
+      "case": "defaults",
+      "open_ms": 440.68,
+      "calculate_ms": 350.29,
+      "largest_gap_ms": 325.34,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x[n]",
+          "operation": "Muestrear una expresión",
+          "parents": 0,
+          "samples": 101,
+          "origin": 0,
+          "step": 1,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": 100.0
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "sampling",
+        1
+      ],
+      "case": "defaults",
+      "open_ms": 304.48,
+      "calculate_ms": 347.25,
+      "largest_gap_ms": 347.25,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Nyquist y aliasing",
+          "operation": "Nyquist y aliasing",
+          "parents": 0
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "course_tools",
+        "bandpass_sampling"
+      ],
+      "case": "defaults",
+      "open_ms": 222.65,
+      "calculate_ms": 12.59,
+      "largest_gap_ms": 12.59,
+      "input_issue": "Borde inferior ΩL (rad/s): no se pudo interpretar el valor. Ingresá una constante real finita: pi/4, 10^(-3), 1e-3 o 1/100. Detalle: invalid syntax (<unknown>, line 0)",
+      "records": [],
+      "outcome": "rejected",
+      "alerts": []
+    },
+    {
+      "route": [
+        "sampling",
+        3
+      ],
+      "case": "defaults",
+      "open_ms": 472.93,
+      "calculate_ms": 830.5,
+      "largest_gap_ms": 370.02,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada: Muestras x[n]",
+          "parents": 0,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "ZOH · x",
+          "operation": "Reconstrucción: ZOH · x",
+          "parents": 1,
+          "samples": 1009,
+          "origin": 0.0,
+          "step": 0.000625,
+          "domain": "continuous",
+          "units": "s",
+          "sample_rate": 1600.0
+        },
+        {
+          "kind": "signal",
+          "title": "Lineal · x",
+          "operation": "Reconstrucción: Lineal · x",
+          "parents": 1,
+          "samples": 1009,
+          "origin": 0.0,
+          "step": 0.000625,
+          "domain": "continuous",
+          "units": "s",
+          "sample_rate": 1600.0
+        },
+        {
+          "kind": "signal",
+          "title": "SINC · x",
+          "operation": "Reconstrucción: SINC · x",
+          "parents": 1,
+          "samples": 1009,
+          "origin": 0.0,
+          "step": 0.000625,
+          "domain": "continuous",
+          "units": "s",
+          "sample_rate": 1600.0
+        },
+        {
+          "kind": "calculation",
+          "title": "Fórmula · ZOH · x",
+          "operation": "Comparar reconstrucciones",
+          "parents": 1
+        },
+        {
+          "kind": "calculation",
+          "title": "Fórmula · Lineal · x",
+          "operation": "Comparar reconstrucciones",
+          "parents": 1
+        },
+        {
+          "kind": "calculation",
+          "title": "Fórmula · SINC · x",
+          "operation": "Comparar reconstrucciones",
+          "parents": 1
+        },
+        {
+          "kind": "calculation",
+          "title": "Comparación de reconstrucciones",
+          "operation": "Comparar reconstrucciones",
+          "parents": 7
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "rational_resampling",
+        0
+      ],
+      "case": "defaults",
+      "open_ms": 301.81,
+      "calculate_ms": 309.35,
+      "largest_gap_ms": 280.91,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada: Señal de entrada",
+          "parents": 0,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "system",
+          "title": "FIR antialias · rejilla intermedia",
+          "operation": "Filtro antialias de conversión",
+          "parents": 1,
+          "domain": "digital",
+          "numerator": 3201,
+          "denominator": 1
+        },
+        {
+          "kind": "signal",
+          "title": "x_147_160",
+          "operation": "Cambio racional de tasa con antialias",
+          "parents": 2,
+          "samples": 59,
+          "origin": 0,
+          "step": 1,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": 44100.0
+        },
+        {
+          "kind": "calculation",
+          "title": "Fórmula · x_147_160",
+          "operation": "Cambio racional de tasa con antialias",
+          "parents": 1
+        },
+        {
+          "kind": "calculation",
+          "title": "Cambio racional de tasa con antialias",
+          "operation": "Cambio racional de tasa con antialias",
+          "parents": 4
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "sampling",
+        2
+      ],
+      "case": "defaults",
+      "open_ms": 305.67,
+      "calculate_ms": 224.15,
+      "largest_gap_ms": 224.14,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada: Datos de entrada de esta herramienta",
+          "parents": 0,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "x_decimate",
+          "operation": "Cambiar tasa de muestreo",
+          "parents": 1,
+          "samples": 32,
+          "origin": 0,
+          "step": 1,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "course_tools",
+        "mapping"
+      ],
+      "case": "defaults",
+      "open_ms": 201.11,
+      "calculate_ms": 26.55,
+      "largest_gap_ms": 22.08,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Mapeo de frecuencias",
+          "operation": "Informe de Mapeo de frecuencias",
+          "parents": 0
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "sampling",
+        4
+      ],
+      "case": "defaults",
+      "open_ms": 352.2,
+      "calculate_ms": 203.43,
+      "largest_gap_ms": 203.42,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada: Datos de entrada de esta herramienta",
+          "parents": 0,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "x_q",
+          "operation": "Cuantización y SNR",
+          "parents": 1,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "error_x",
+          "operation": "Cuantización y SNR",
+          "parents": 1,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "calculation",
+          "title": "Cuantización y SNR",
+          "operation": "Cuantización y SNR",
+          "parents": 3
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "sampling",
+        5
+      ],
+      "case": "defaults",
+      "open_ms": 646.94,
+      "calculate_ms": 108.59,
+      "largest_gap_ms": 44.26,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Representación I2Q14",
+          "operation": "Representación numérica",
+          "parents": 0
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "converter",
+        0
+      ],
+      "case": "defaults",
+      "open_ms": 395.18,
+      "calculate_ms": 257.33,
+      "largest_gap_ms": 257.32,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x(t)",
+          "operation": "Entrada de convertidor",
+          "parents": 0,
+          "samples": 64,
+          "origin": 0.0,
+          "step": 0.01,
+          "domain": "continuous",
+          "units": "s",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Salida cuantizada del ADC",
+          "operation": "Simulación de ADC",
+          "parents": 1,
+          "samples": 128,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": 1024.0
+        },
+        {
+          "kind": "signal",
+          "title": "Códigos del ADC",
+          "operation": "Simulación de ADC",
+          "parents": 1,
+          "samples": 128,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": 1024.0
+        },
+        {
+          "kind": "signal",
+          "title": "Error del ADC",
+          "operation": "Simulación de ADC",
+          "parents": 1,
+          "samples": 128,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": 1024.0
+        },
+        {
+          "kind": "calculation",
+          "title": "Simulación de ADC",
+          "operation": "Simulación de ADC",
+          "parents": 3
+        },
+        {
+          "kind": "signal",
+          "title": "Salida cuantizada del ADC",
+          "operation": "Convertidores ADC y DAC",
+          "parents": 0,
+          "samples": 128,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": 1024.0
+        },
+        {
+          "kind": "signal",
+          "title": "Códigos del ADC",
+          "operation": "Convertidores ADC y DAC",
+          "parents": 1,
+          "samples": 128,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": 1024.0
+        },
+        {
+          "kind": "signal",
+          "title": "Error del ADC",
+          "operation": "Convertidores ADC y DAC",
+          "parents": 2,
+          "samples": 128,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": 1024.0
+        },
+        {
+          "kind": "calculation",
+          "title": "Convertidores ADC y DAC",
+          "operation": "Convertidores ADC y DAC",
+          "parents": 3
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    }
+  ]
+}

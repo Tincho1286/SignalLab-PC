@@ -5,7 +5,12 @@ import sympy as sp
 
 def exact_constant(source, *, parameters=False):
     from .symbolic import parse, T, N, S, Z, W, TAU
-    value=source if isinstance(source,sp.Expr) else parse(str(source))
+    if isinstance(source,sp.Expr):
+        value=source
+    else:
+        if not str(source).strip():raise ValueError('Ingresá un valor; el campo está vacío.')
+        try:value=parse(str(source))
+        except SyntaxError as exc:raise ValueError('Revisá los paréntesis, operadores y la sintaxis de la expresión.') from exc
     if not isinstance(value,sp.Expr):raise ValueError('Ingresá un número o una expresión escalar, no una condición ni una lista.')
     reserved={str(axis) for axis in (T,N,S,Z,W,TAU)} | {'k'}
     if any(axis.name in reserved for axis in value.free_symbols):raise ValueError('Se requiere una constante, sin variables de tiempo, índice o frecuencia.')

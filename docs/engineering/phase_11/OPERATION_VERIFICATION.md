@@ -35,3 +35,36 @@ Las pruebas se ejecutan con `python -m unittest test_workbench_help_catalog test
 | `communications/link` · Transmisión y recepción | Se recuperan 160 bits sin error en ausencia de ruido. El informe medido se conserva en el proyecto. La prueba de escritorio contrasta señales y métricas con Python, cambia de figura y exporta una constelación. | Perfil de navegación y `test_workbench_link_matches_python_and_has_reopenable_figures`. |
 
 [Cambios y perfiles reproducibles](NAVIGATION_PERFORMANCE.md)
+
+## Ejecución inicial de las rutas de escritorio
+
+Se activó la acción principal real de cada una de 123 rutas con un proyecto nuevo y los datos iniciales del formulario. El banco aísla la configuración y recuperación por caso. No selecciona dispositivos físicos, destinos de archivos ni acepta diálogos que requieran una decisión del operador. El SHA base es `373001b1033278bda046c624c62e743dea3cbe28`, con código limpio, CPython 3.14.10 y Qt offscreen en Windows.
+
+| Resultado inicial | Rutas |
+| --- | ---: |
+| Entrega de registros sin alertas (101 cálculos y la carga de una señal en el editor) | 102 |
+| Datos aún necesarios, advertencias o rechazo de entrada | 20 |
+| Error interno | 1 |
+| Total | 123 |
+
+Las [10 rutas de muestreo](evidence/calculations-sampling-before.json) y las [113 restantes](evidence/calculations-other-before.json) incluyen ruta, caso, tiempos, mensajes y los registros efectivamente almacenados (clase, operación, cantidad de padres y características de la señal o sistema). En las 102 entregas se registraron 329 elementos; no se encontraron referencias de origen inexistentes. La entrega de un registro no certifica por sí sola su exactitud matemática ni las operaciones alternativas. Quedan fuera de este perfil los dos accesos que requieren una fuente física o preparada, y deben probarse con fuentes virtuales, registradas o instrumentos habilitados.
+
+Se probaron además las 19 formas de los [ejemplos precargables de Biblioteca](evidence/calculations-examples-after.json): todas entregaron registros. Entre ellas hubo una EDO de segundo orden, ajuste de matriz, Poisson, Z inversa con ROC interior, CIC, ADC/DAC, filtros de precisión, enlace QPSK, RF y estimación. El perfil conserva su propia huella de cambios; no equivale a una matriz integral ni a una evaluación independiente de cada variante de operación.
+
+Los comandos reproducibles son `python tools/audit_workbench_calculations.py --area sampling --output work/phase11/calculations-sampling-before.json`, el mismo comando con las áreas `signals`, `systems`, `filters`, `spectra`, `transforms`, `numerical`, `random`, `communications`, `rf` y `experimental` para el segundo perfil, y `--examples` para las formas de Biblioteca. La opción `--route clave/variante` permite verificar una herramienta específica.
+
+### Validación y transformaciones
+
+El error interno se originaba al evaluar un coeficiente vacío de una tabla: la gramática recibía una cadena sin expresión y lanzaba `SyntaxError`, que escapaba al tratamiento de errores de datos. Una expresión a medio escribir podía producir un error equivalente en el analizador léxico. Se corrigió la frontera compartida de normalización y constantes, la identificación de campos en formularios anidados y los mensajes con el valor ingresado. Las matrices identifican la fila; la tabla de interpolación muestra el error en el formulario y elimina la marca al corregir sus celdas. Las excepciones de memoria y de tiempo no se presentan como errores de sintaxis.
+
+| Recorrido | Oráculo y recuperación | Evidencia |
+| --- | --- | --- |
+| Interpolación lineal | La tabla incompleta y la expresión `2^(` no crean registros. Corregidas las filas a (0,1) y (2,5), la fórmula exportable da 1,3,5 en x=0,1,2. | `test_interpolation_missing_and_incomplete_cells_recover_with_the_same_table` |
+| Desplazamiento discreto | Se conservan las muestras [2,3,−1], originalmente en n=−2…0, al desplazar 4 índices. La expresión almacenada vale cero fuera de n=2…4. Una entrada parcial no interrumpe la escritura; al calcular se identifica el campo y el dato inválido. | `test_scalar_drafts_do_not_mark_fields_and_the_completed_shift_exports_its_formula` |
+| Transformación afín continua | A=1+i, a=−2 y t₀=1/2. Se invierte el registro, se modifica el paso de 1/2 a 1/4 y se aplica el factor complejo. Los errores de amplitud y de escala cero señalan campos diferentes. | `test_affine_form_marks_the_active_parameter_and_names_the_nested_fields` |
+| Ajuste periódico | Para 2 cos(πn/2)+1/2, se publica la fórmula de todo el eje, no la extensión por ceros de cuatro muestras. Se contrasta sobre índices fuera del registro. | `test_periodic_transform_reuses_the_global_formula_not_a_zero_extended_record` |
+| Presupuestos de cálculo | La validación escalar conserva MemoryError y TimeoutError, sin atribuirlos a los datos ingresados. | `test_scalar_validation_does_not_reclassify_resource_exhaustion` |
+
+En las transformaciones discretas con soporte finito, incluida la reflexión y las partes par e impar, se presenta la fórmula del registro y se vincula cada resultado de longitud admisible a su propia expresión. Los modelos globales conservan su dominio. Los informes continuos usan t; no se afirma extensión por ceros en transformaciones de registros continuos que no extrapolan. Se evita producir dos informes consecutivos en la entrega de una transformación.
+
+La [repetición de las siete rutas afectadas](evidence/calculations-targeted-after.json) dio seis entregas y un rechazo de entrada esperado sin alertas internas. En Windows pasaron 84 pruebas dirigidas (`test_workbench_error_recovery`, `test_computed_formulas`, `test_workbench_formula_entry`, `test_frontend_workspace`, `test_math_algebra_workflows`, `test_workbench_help_catalog`) y dos casos adicionales de fórmula periódica y presupuestos. El control estático pasó en 633 archivos. La matriz Windows/Linux permanece pendiente hasta completar las demás operaciones de la fase.

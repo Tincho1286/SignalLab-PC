@@ -5,7 +5,11 @@ import tokenize
 
 def normalize(source):
     source=source.strip().replace('π','pi').replace('−','-').replace('^','**')
-    tokens=list(tokenize.generate_tokens(io.StringIO(source).readline));out=[];previous=None
+    try:
+        tokens=list(tokenize.generate_tokens(io.StringIO(source).readline))
+    except tokenize.TokenError as error:
+        raise SyntaxError('La expresión está incompleta. Revisá paréntesis, operadores y comillas.') from error
+    out=[];previous=None
     for token in tokens:
         if previous is not None and previous.type==tokenize.NUMBER and (token.type==tokenize.NAME and token.string not in ('and','or','not','if','else') or token.string=='('):
             out.append((tokenize.OP,'*'))

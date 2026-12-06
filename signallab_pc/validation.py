@@ -45,6 +45,12 @@ def mark_field(widget, message):
                 signal.connect(lambda *_: clear_field(widget))
                 widget._input_clear_bound = True
                 break
+        if not getattr(widget,'_input_clear_bound',False):
+            model=getattr(widget,'model',None)
+            if hasattr(model,'dataChanged') and hasattr(model,'modelReset'):
+                model.dataChanged.connect(lambda *_:clear_field(widget))
+                model.modelReset.connect(lambda *_:clear_field(widget))
+                widget._input_clear_bound=True
     if not widget.property('inputError'):
         widget._input_help_tip = widget.toolTip()
     widget.setToolTip(message)
@@ -74,10 +80,15 @@ def reveal_field(widget):
         parent = parent.parentWidget()
 
 
-def invalid(widget, detail, expected='', name=None):
+def invalid(widget, detail, expected='', name=None, *, value=None):
     from .numeric_input import field_name
     label = (name or field_name(widget)).strip().rstrip(':')
-    message = label+': '+detail+(' '+expected if expected else '')
+    message = label+': '+detail
+    if value is not None:
+        entered=' '.join(str(value).split())
+        if len(entered)>72:entered=entered[:69]+'…'
+        message+=f' Valor ingresado: «{entered}».' if entered else ' El campo está vacío.'
+    if expected:message+=' '+expected
     # Parsing may also be used without a GUI or by a calculation worker.
     from PySide6.QtWidgets import QApplication
     from PySide6.QtCore import QThread
@@ -94,6 +105,8 @@ def show_input_error(parent, title, error):
     """Use the originating form for data errors and the normal dialog elsewhere."""
     from PySide6.QtWidgets import QMessageBox, QWidget
     window = QWidget.window(parent)
+    if isinstance(error,SyntaxError) and error.filename in (None,'<unknown>','<string>'):
+        error=ValueError('Revisá la expresión ingresada: completá los paréntesis y corregí los operadores o la sintaxis.')
     keys = getattr(window, 'desktop_keys', None)
     workspace = keys.workspace() if keys is not None else None
     field = error.field() if isinstance(error, FieldError) else None
@@ -128,5 +141,5 @@ def calculation_failure(error_type, detail):
 
 
 def ordered_interval(start_widget,stop_widget,start,stop,*,logarithmic=False):
-    if stop<=start:invalid(stop_widget,'debe ser mayor que el inicio.',f'El inicio actual es {start:.12g}; ingresá un intervalo creciente.')
-    if logarithmic and start<=0:invalid(start_widget,'debe ser mayor que cero para una escala logarítmica.','Usá una frecuencia positiva o elegí escala lineal.')
+    if stop<=start:invalid(stop_widget,'debe ser mayor que el inicio.',f'El inicio actual es {start:.12g}; ingresá un intervalo creciente.',value=stop_widget.text())
+    if logarithmic and start<=0:invalid(start_widget,'debe ser mayor que cero para una escala logarítmica.','Usá una frecuencia positiva o elegí escala lineal.',value=start_widget.text())

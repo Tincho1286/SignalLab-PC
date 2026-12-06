@@ -187,8 +187,8 @@ def even_odd_parts(x: Signal) -> tuple[Signal, Signal]:
     metadata = _clock_for_index_transform(x,start,"even_odd_decomposition")
     metadata.update(input=x.name,scope=scope)
     return (
-        Signal(even, start, 1, x.units, f"{x.name}_par", "discrete", "", dict(metadata)),
-        Signal(odd, start, 1, x.units, f"{x.name}_impar", "discrete", "", dict(metadata)),
+        Signal(even, start, 1, x.units, f"{x.name}_par", "discrete", "", dict(metadata,component='par')),
+        Signal(odd, start, 1, x.units, f"{x.name}_impar", "discrete", "", dict(metadata,component='impar')),
     )
 
 

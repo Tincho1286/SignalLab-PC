@@ -1,0 +1,313 @@
+{
+  "source": {
+    "commit": "373001b1033278bda046c624c62e743dea3cbe28",
+    "patch_sha256": "d4c985e0e2ba3cac03684a61e48fe4d8af66ec97511904401bb8e78989aa972b",
+    "untracked_source": {}
+  },
+  "backend": "offscreen",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "python": "3.14.10",
+  "scope": "Desktop execution and publication smoke audit; individual mathematical oracles remain required.",
+  "counts": {
+    "records-delivered": 6,
+    "rejected": 1
+  },
+  "cases": [
+    {
+      "route": [
+        "basic",
+        "shift"
+      ],
+      "case": "defaults",
+      "open_ms": 487.65,
+      "calculate_ms": 331.34,
+      "largest_gap_ms": 291.88,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada: Señal x[n]",
+          "parents": 0,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Desplazar señal",
+          "parents": 1,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "calculation",
+          "title": "Fórmula · x",
+          "operation": "Desplazar señal",
+          "parents": 1
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "basic",
+        "reverse"
+      ],
+      "case": "defaults",
+      "open_ms": 306.51,
+      "calculate_ms": 281.62,
+      "largest_gap_ms": 269.32,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada: Señal x[n]",
+          "parents": 0,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "x[-n]",
+          "operation": "Invertir señal",
+          "parents": 1,
+          "samples": 64,
+          "origin": -63,
+          "step": 1,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "calculation",
+          "title": "Fórmula · x[-n]",
+          "operation": "Invertir señal",
+          "parents": 1
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "basic",
+        "scale"
+      ],
+      "case": "defaults",
+      "open_ms": 308.59,
+      "calculate_ms": 209.73,
+      "largest_gap_ms": 209.72,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada: Señal x[n]",
+          "parents": 0,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Ajustar amplitud",
+          "parents": 1,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "calculation",
+          "title": "Fórmula · x",
+          "operation": "Ajustar amplitud",
+          "parents": 1
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "basic",
+        "parity"
+      ],
+      "case": "defaults",
+      "open_ms": 299.46,
+      "calculate_ms": 509.19,
+      "largest_gap_ms": 509.17,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada: Señal x[n]",
+          "parents": 0,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "x_par",
+          "operation": "Obtener partes par e impar",
+          "parents": 1,
+          "samples": 127,
+          "origin": -63,
+          "step": 1,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "x_impar",
+          "operation": "Obtener partes par e impar",
+          "parents": 1,
+          "samples": 127,
+          "origin": -63,
+          "step": 1,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "calculation",
+          "title": "Fórmula · x_par",
+          "operation": "Obtener partes par e impar",
+          "parents": 1
+        },
+        {
+          "kind": "calculation",
+          "title": "Fórmula · x_impar",
+          "operation": "Obtener partes par e impar",
+          "parents": 1
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "time_transform",
+        0
+      ],
+      "case": "defaults",
+      "open_ms": 332.45,
+      "calculate_ms": 211.03,
+      "largest_gap_ms": 188.06,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x(t)",
+          "operation": "Entrada: Señal x(t)",
+          "parents": 0,
+          "samples": 64,
+          "origin": 0.0,
+          "step": 0.01,
+          "domain": "continuous",
+          "units": "s",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Señal transformada y(t)",
+          "operation": "Transformación afín",
+          "parents": 1,
+          "samples": 64,
+          "origin": 0.0,
+          "step": 0.01,
+          "domain": "continuous",
+          "units": "s",
+          "sample_rate": 100.0
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "time_transform",
+        4
+      ],
+      "case": "defaults",
+      "open_ms": 327.69,
+      "calculate_ms": 268.13,
+      "largest_gap_ms": 268.11,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x(t)",
+          "operation": "Entrada: Señal x(t)",
+          "parents": 0,
+          "samples": 64,
+          "origin": 0.0,
+          "step": 0.01,
+          "domain": "continuous",
+          "units": "s",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "x(t) · par",
+          "operation": "Obtener partes par e impar",
+          "parents": 1,
+          "samples": 127,
+          "origin": -0.63,
+          "step": 0.01,
+          "domain": "continuous",
+          "units": "s",
+          "sample_rate": 100.0
+        },
+        {
+          "kind": "signal",
+          "title": "x(t) · impar",
+          "operation": "Obtener partes par e impar",
+          "parents": 1,
+          "samples": 127,
+          "origin": -0.63,
+          "step": 0.01,
+          "domain": "continuous",
+          "units": "s",
+          "sample_rate": 100.0
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "numerical_interpolation",
+        0
+      ],
+      "case": "defaults",
+      "open_ms": 159.16,
+      "calculate_ms": 23.94,
+      "largest_gap_ms": 23.94,
+      "input_issue": "Pares de datos: Fila 1: Coeficiente 1 (vacío): Ingresá un valor; el campo está vacío. Completá ambos valores de cada fila: nodo x y valor y.",
+      "records": [],
+      "outcome": "rejected",
+      "alerts": []
+    }
+  ]
+}

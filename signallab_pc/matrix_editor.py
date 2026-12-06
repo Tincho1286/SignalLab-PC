@@ -69,6 +69,7 @@ class MatrixEditor(QWidget):
             pair=QWidget();row=QHBoxLayout(pair);row.setContentsMargins(0,0,0,0);row.addWidget(QLabel(title));row.addWidget(field);bar.addWidget(pair)
         dimensions.setVisible(editable_dimensions)
         self.model=MatrixCells(self);self.table=MatrixTable(self);self.table.setSelectionMode(QAbstractItemView.SelectionMode.ContiguousSelection);self.table.setModel(self.model);self.table.setMinimumHeight(160);self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Interactive);self.table.horizontalHeader().setDefaultSectionSize(145);box.addWidget(self.table)
+        self.setFocusProxy(self.table)
         self.rows.setMaximum(maximum_rows)
         self.model.column_labels=self.fixed_columns
         if self.fixed_columns:

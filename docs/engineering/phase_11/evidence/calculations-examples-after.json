@@ -1,0 +1,1140 @@
+{
+  "source": {
+    "commit": "373001b1033278bda046c624c62e743dea3cbe28",
+    "patch_sha256": "96b572f40d6228109c502e7303407ab9969cbfe9867f805add0eda8c91ca6933",
+    "untracked_source": {}
+  },
+  "backend": "offscreen",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "python": "3.14.10",
+  "scope": "Desktop execution and publication smoke audit; individual mathematical oracles remain required.",
+  "counts": {
+    "records-delivered": 19
+  },
+  "cases": [
+    {
+      "route": [
+        "numerical_ode",
+        0
+      ],
+      "case": "edo-oscilador-segundo-orden",
+      "open_ms": 213.75,
+      "calculate_ms": 571.76,
+      "largest_gap_ms": 405.72,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Integración numérica de EDO",
+          "operation": "EDO rk4",
+          "parents": 0
+        },
+        {
+          "kind": "signal",
+          "title": "y1(t)",
+          "operation": "Estado de la integración",
+          "parents": 1,
+          "samples": 401,
+          "origin": 0.0,
+          "step": 0.005,
+          "domain": "continuous",
+          "units": "s",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "y2(t)",
+          "operation": "Estado de la integración",
+          "parents": 1,
+          "samples": 401,
+          "origin": 0.0,
+          "step": 0.005,
+          "domain": "continuous",
+          "units": "s",
+          "sample_rate": null
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "numerical_methods",
+        "calculus"
+      ],
+      "case": "integrar-una-onda-senoidal",
+      "open_ms": 167.4,
+      "calculate_ms": 84.82,
+      "largest_gap_ms": 77.01,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Método numérico",
+          "operation": "integrate",
+          "parents": 0
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "numerical_matrix",
+        0
+      ],
+      "case": "matriz-ajuste-minimos-cuadrados",
+      "open_ms": 94.01,
+      "calculate_ms": 33.19,
+      "largest_gap_ms": 19.84,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Álgebra lineal numérica",
+          "operation": "least_squares",
+          "parents": 0
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "numerical_field",
+        0
+      ],
+      "case": "poisson-contorno-campo-armonico",
+      "open_ms": 155.46,
+      "calculate_ms": 210.85,
+      "largest_gap_ms": 204.89,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Método numérico",
+          "operation": "field",
+          "parents": 0
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "transform_numeric",
+        "z"
+      ],
+      "case": "z-inversa-roc-interior-numero",
+      "open_ms": 132.61,
+      "calculate_ms": 1918.42,
+      "largest_gap_ms": 48.62,
+      "records": [
+        {
+          "kind": "system",
+          "title": "Sistema definido por fórmula",
+          "operation": "Transformada racional",
+          "parents": 0,
+          "domain": "digital",
+          "numerator": 2,
+          "denominator": 2
+        },
+        {
+          "kind": "calculation",
+          "title": "Transformada numérica",
+          "operation": "inverse",
+          "parents": 1
+        },
+        {
+          "kind": "signal",
+          "title": "Inversa Z numérica",
+          "operation": "Muestras verificadas de transformada inversa",
+          "parents": 1,
+          "samples": 7,
+          "origin": -3,
+          "step": 1,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "sampling",
+        5
+      ],
+      "case": "empate-q-par",
+      "open_ms": 655.54,
+      "calculate_ms": 32.64,
+      "largest_gap_ms": 28.44,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Punto fijo · convert",
+          "operation": "Punto fijo · convert",
+          "parents": 0
+        },
+        {
+          "kind": "calculation",
+          "title": "Precisión numérica",
+          "operation": "Precisión numérica",
+          "parents": 0
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "sampling",
+        5
+      ],
+      "case": "fir-q-impulso",
+      "open_ms": 519.17,
+      "calculate_ms": 503.43,
+      "largest_gap_ms": 270.11,
+      "records": [
+        {
+          "kind": "system",
+          "title": "Sistema de entrada",
+          "operation": "Entrada para realizar en punto fijo",
+          "parents": 0,
+          "domain": "digital",
+          "numerator": 3,
+          "denominator": 1
+        },
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada para realizar en punto fijo",
+          "parents": 0,
+          "samples": 4,
+          "origin": -2,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "system",
+          "title": "Filtro con coeficientes de punto fijo",
+          "operation": "Cuantización de coeficientes para realizar",
+          "parents": 1,
+          "domain": "digital",
+          "numerator": 3,
+          "denominator": 1
+        },
+        {
+          "kind": "signal",
+          "title": "Salida de punto fijo",
+          "operation": "Realización en punto fijo",
+          "parents": 3,
+          "samples": 4,
+          "origin": -2,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Referencia en coma flotante",
+          "operation": "Referencia en coma flotante",
+          "parents": 2,
+          "samples": 4,
+          "origin": -2,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Referencia con entradas y coeficientes cuantizados",
+          "operation": "Referencia con entradas y coeficientes cuantizados",
+          "parents": 3,
+          "samples": 4,
+          "origin": -2,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "calculation",
+          "title": "Códigos y estados de la realización",
+          "operation": "Realización en punto fijo",
+          "parents": 4
+        },
+        {
+          "kind": "signal",
+          "title": "Salida de punto fijo",
+          "operation": "Precisión numérica",
+          "parents": 0,
+          "samples": 4,
+          "origin": -2,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "system",
+          "title": "Filtro con coeficientes de punto fijo",
+          "operation": "Precisión numérica",
+          "parents": 1,
+          "domain": "digital",
+          "numerator": 3,
+          "denominator": 1
+        },
+        {
+          "kind": "calculation",
+          "title": "Precisión numérica",
+          "operation": "Precisión numérica",
+          "parents": 2
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "sampling",
+        5
+      ],
+      "case": "iir-ciclo-dos-muestras",
+      "open_ms": 597.14,
+      "calculate_ms": 118.48,
+      "largest_gap_ms": 88.11,
+      "records": [
+        {
+          "kind": "system",
+          "title": "Sistema de entrada",
+          "operation": "Entrada para realizar en punto fijo",
+          "parents": 0,
+          "domain": "digital",
+          "numerator": 1,
+          "denominator": 2
+        },
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada para realizar en punto fijo",
+          "parents": 0,
+          "samples": 1,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "system",
+          "title": "Filtro con coeficientes de punto fijo",
+          "operation": "Cuantización de coeficientes para realizar",
+          "parents": 1,
+          "domain": "digital",
+          "numerator": 1,
+          "denominator": 2
+        },
+        {
+          "kind": "signal",
+          "title": "Salida de punto fijo",
+          "operation": "Realización en punto fijo",
+          "parents": 3,
+          "samples": 11,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Referencia en coma flotante",
+          "operation": "Referencia en coma flotante",
+          "parents": 2,
+          "samples": 11,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Referencia con entradas y coeficientes cuantizados",
+          "operation": "Referencia con entradas y coeficientes cuantizados",
+          "parents": 3,
+          "samples": 11,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "calculation",
+          "title": "Códigos y estados de la realización",
+          "operation": "Realización en punto fijo",
+          "parents": 4
+        },
+        {
+          "kind": "signal",
+          "title": "Salida de punto fijo",
+          "operation": "Precisión numérica",
+          "parents": 0,
+          "samples": 11,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "system",
+          "title": "Filtro con coeficientes de punto fijo",
+          "operation": "Precisión numérica",
+          "parents": 1,
+          "domain": "digital",
+          "numerator": 1,
+          "denominator": 2
+        },
+        {
+          "kind": "calculation",
+          "title": "Precisión numérica",
+          "operation": "Precisión numérica",
+          "parents": 2
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "rational_resampling",
+        0
+      ],
+      "case": "cic-decimacion-por-bloques",
+      "open_ms": 327.31,
+      "calculate_ms": 283.49,
+      "largest_gap_ms": 242.74,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada de cambio de tasa",
+          "parents": 0,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": 8192.0
+        },
+        {
+          "kind": "signal",
+          "title": "Salida de cambio de tasa",
+          "operation": "Cambio de tasa por bloques",
+          "parents": 1,
+          "samples": 16,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": 2048.0
+        },
+        {
+          "kind": "calculation",
+          "title": "Cadena de cambio de tasa",
+          "operation": "Cambio de tasa por bloques",
+          "parents": 1
+        },
+        {
+          "kind": "signal",
+          "title": "Salida de cambio de tasa",
+          "operation": "Cambio racional de tasa con antialias",
+          "parents": 0,
+          "samples": 16,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": 2048.0
+        },
+        {
+          "kind": "calculation",
+          "title": "Cambio racional de tasa con antialias",
+          "operation": "Cambio racional de tasa con antialias",
+          "parents": 1
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "converter",
+        0
+      ],
+      "case": "adc-dac-escalones",
+      "open_ms": 398.6,
+      "calculate_ms": 170.32,
+      "largest_gap_ms": 150.89,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada de convertidor",
+          "parents": 0,
+          "samples": 4,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Salida cuantizada del ADC",
+          "operation": "Simulación de ADC",
+          "parents": 1,
+          "samples": 4,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": 16.0
+        },
+        {
+          "kind": "signal",
+          "title": "Códigos del ADC",
+          "operation": "Simulación de ADC",
+          "parents": 1,
+          "samples": 4,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": 16.0
+        },
+        {
+          "kind": "signal",
+          "title": "Error del ADC",
+          "operation": "Simulación de ADC",
+          "parents": 1,
+          "samples": 4,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": 16.0
+        },
+        {
+          "kind": "calculation",
+          "title": "Simulación de ADC",
+          "operation": "Simulación de ADC",
+          "parents": 3
+        },
+        {
+          "kind": "signal",
+          "title": "Salida cuantizada del ADC",
+          "operation": "Convertidores ADC y DAC",
+          "parents": 0,
+          "samples": 4,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": 16.0
+        },
+        {
+          "kind": "signal",
+          "title": "Códigos del ADC",
+          "operation": "Convertidores ADC y DAC",
+          "parents": 1,
+          "samples": 4,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": 16.0
+        },
+        {
+          "kind": "signal",
+          "title": "Error del ADC",
+          "operation": "Convertidores ADC y DAC",
+          "parents": 2,
+          "samples": 4,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": 16.0
+        },
+        {
+          "kind": "calculation",
+          "title": "Convertidores ADC y DAC",
+          "operation": "Convertidores ADC y DAC",
+          "parents": 3
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "converter",
+        0
+      ],
+      "case": "sigma-delta-continua",
+      "open_ms": 346.13,
+      "calculate_ms": 341.36,
+      "largest_gap_ms": 311.69,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada de convertidor",
+          "parents": 0,
+          "samples": 512,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Salida de sobremuestreo",
+          "operation": "Sobremuestreo y ruido",
+          "parents": 1,
+          "samples": 512,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": 8192.0
+        },
+        {
+          "kind": "signal",
+          "title": "Error de sobremuestreo",
+          "operation": "Sobremuestreo y ruido",
+          "parents": 1,
+          "samples": 512,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": 8192.0
+        },
+        {
+          "kind": "signal",
+          "title": "PSD_periodogram_Error de sobremuestreo",
+          "operation": "Sobremuestreo y ruido",
+          "parents": 1,
+          "samples": 512,
+          "origin": -4096.0,
+          "step": 16.0,
+          "domain": "frequency",
+          "units": "Hz",
+          "sample_rate": 8192.0
+        },
+        {
+          "kind": "signal",
+          "title": "Salida de sobremuestreo_1_8",
+          "operation": "Sobremuestreo y ruido",
+          "parents": 1,
+          "samples": 64,
+          "origin": 0,
+          "step": 1,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": 1024.0
+        },
+        {
+          "kind": "calculation",
+          "title": "Sobremuestreo y ruido",
+          "operation": "Sobremuestreo y ruido",
+          "parents": 4
+        },
+        {
+          "kind": "signal",
+          "title": "Salida de sobremuestreo",
+          "operation": "Convertidores ADC y DAC",
+          "parents": 0,
+          "samples": 512,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": 8192.0
+        },
+        {
+          "kind": "signal",
+          "title": "Error de sobremuestreo",
+          "operation": "Convertidores ADC y DAC",
+          "parents": 1,
+          "samples": 512,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": 8192.0
+        },
+        {
+          "kind": "signal",
+          "title": "PSD_periodogram_Error de sobremuestreo",
+          "operation": "Convertidores ADC y DAC",
+          "parents": 2,
+          "samples": 512,
+          "origin": -4096.0,
+          "step": 16.0,
+          "domain": "frequency",
+          "units": "Hz",
+          "sample_rate": 8192.0
+        },
+        {
+          "kind": "signal",
+          "title": "Salida de sobremuestreo_1_8",
+          "operation": "Convertidores ADC y DAC",
+          "parents": 3,
+          "samples": 64,
+          "origin": 0,
+          "step": 1,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": 1024.0
+        },
+        {
+          "kind": "calculation",
+          "title": "Convertidores ADC y DAC",
+          "operation": "Convertidores ADC y DAC",
+          "parents": 4
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "systems",
+        0
+      ],
+      "case": "fir-halfband-exportacion",
+      "open_ms": 371.49,
+      "calculate_ms": 208.48,
+      "largest_gap_ms": 189.89,
+      "records": [
+        {
+          "kind": "system",
+          "title": "FIR · Half-band",
+          "operation": "Diseño FIR",
+          "parents": 0,
+          "domain": "digital",
+          "numerator": 31,
+          "denominator": 1
+        },
+        {
+          "kind": "calculation",
+          "title": "Cálculo",
+          "operation": "Especificación FIR",
+          "parents": 1
+        },
+        {
+          "kind": "system",
+          "title": "FIR · Half-band",
+          "operation": "Filtro FIR",
+          "parents": 0,
+          "domain": "digital",
+          "numerator": 31,
+          "denominator": 1
+        },
+        {
+          "kind": "calculation",
+          "title": "Filtro FIR",
+          "operation": "Filtro FIR",
+          "parents": 1
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "rf",
+        "network"
+      ],
+      "case": "red-s-dos-puertos",
+      "open_ms": 179.54,
+      "calculate_ms": 62.43,
+      "largest_gap_ms": 52.84,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Demostración de red S",
+          "operation": "RF · define",
+          "parents": 0
+        },
+        {
+          "kind": "calculation",
+          "title": "RF · define",
+          "operation": "RF · define",
+          "parents": 1
+        },
+        {
+          "kind": "calculation",
+          "title": "Redes multipuerto",
+          "operation": "Redes multipuerto",
+          "parents": 0
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "rf",
+        "line"
+      ],
+      "case": "adaptacion-un-cuarto-de-onda",
+      "open_ms": 175.02,
+      "calculate_ms": 92.16,
+      "largest_gap_ms": 73.67,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Línea de transmisión",
+          "operation": "RF · match",
+          "parents": 0
+        },
+        {
+          "kind": "calculation",
+          "title": "RF · match",
+          "operation": "RF · match",
+          "parents": 1
+        },
+        {
+          "kind": "calculation",
+          "title": "Líneas y adaptación",
+          "operation": "Líneas y adaptación",
+          "parents": 0
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "communications",
+        "link"
+      ],
+      "case": "enlace-qpsk-sin-ruido",
+      "open_ms": 301.95,
+      "calculate_ms": 81.42,
+      "largest_gap_ms": 50.6,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Bits transmitidos",
+          "operation": "Comunicaciones · Bits transmitidos",
+          "parents": 0
+        },
+        {
+          "kind": "calculation",
+          "title": "Etiquetas transmitidas",
+          "operation": "Comunicaciones · Etiquetas transmitidas",
+          "parents": 1
+        },
+        {
+          "kind": "system",
+          "title": "Pulso RECTANGULAR",
+          "operation": "Comunicaciones · pulse_tx",
+          "parents": 0,
+          "domain": "digital",
+          "numerator": 4,
+          "denominator": 1
+        },
+        {
+          "kind": "system",
+          "title": "Adaptado de Pulso RECTANGULAR",
+          "operation": "Comunicaciones · pulse_rx",
+          "parents": 0,
+          "domain": "digital",
+          "numerator": 4,
+          "denominator": 1
+        },
+        {
+          "kind": "signal",
+          "title": "Símbolos I/Q",
+          "operation": "Comunicaciones · symbols",
+          "parents": 1,
+          "samples": 4,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": 12000.0
+        },
+        {
+          "kind": "signal",
+          "title": "Tren de símbolos I/Q",
+          "operation": "Comunicaciones · upsampled",
+          "parents": 1,
+          "samples": 13,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": 48000.0
+        },
+        {
+          "kind": "signal",
+          "title": "Pulso RECTANGULAR(Tren de símbolos I/Q)",
+          "operation": "Comunicaciones · tx",
+          "parents": 2,
+          "samples": 16,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": 48000.0
+        },
+        {
+          "kind": "signal",
+          "title": "Adaptado de Pulso RECTANGULAR(Pulso RECTANGULAR(Tren de símbolos I/Q))",
+          "operation": "Comunicaciones · matched",
+          "parents": 2,
+          "samples": 19,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": 48000.0
+        },
+        {
+          "kind": "signal",
+          "title": "Símbolos recibidos I/Q",
+          "operation": "Comunicaciones · observed",
+          "parents": 1,
+          "samples": 4,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": 12000.0
+        },
+        {
+          "kind": "calculation",
+          "title": "Etiquetas recibidas",
+          "operation": "Comunicaciones · Etiquetas recibidas",
+          "parents": 1
+        },
+        {
+          "kind": "calculation",
+          "title": "Bits recuperados",
+          "operation": "Comunicaciones · Bits recuperados",
+          "parents": 1
+        },
+        {
+          "kind": "calculation",
+          "title": "Experimento de comunicaciones",
+          "operation": "Comunicaciones · Experimento de comunicaciones",
+          "parents": 11
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "communications",
+        "multipath"
+      ],
+      "case": "canal-dos-trayectorias",
+      "open_ms": 247.85,
+      "calculate_ms": 43.34,
+      "largest_gap_ms": 33.11,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada: Señal de entrada",
+          "parents": 0,
+          "samples": 8,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Salida multitrayecto",
+          "operation": "communications_multipath",
+          "parents": 1,
+          "samples": 12,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "calculation",
+          "title": "Análisis multitrayecto",
+          "operation": "",
+          "parents": 1
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "random",
+        "generate"
+      ],
+      "case": "markov-alternante",
+      "open_ms": 416.56,
+      "calculate_ms": 200.82,
+      "largest_gap_ms": 182.31,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Proceso generador",
+          "operation": "Modelo de proceso estocástico",
+          "parents": 0
+        },
+        {
+          "kind": "signal",
+          "title": "Cadena de Markov · realización 1",
+          "operation": "Generar realización",
+          "parents": 1,
+          "samples": 6,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "estimation",
+        "gaussian"
+      ],
+      "case": "estimacion-ruido-independiente",
+      "open_ms": 253.71,
+      "calculate_ms": 20.16,
+      "largest_gap_ms": 16.0,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Estimación gaussiana lineal",
+          "operation": "Estimación ML y bayesiana",
+          "parents": 0
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "estimation",
+        "adaptive"
+      ],
+      "case": "lms-identificar-ganancia",
+      "open_ms": 344.03,
+      "calculate_ms": 124.77,
+      "largest_gap_ms": 124.76,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada estadística",
+          "parents": 0,
+          "samples": 4,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada estadística",
+          "parents": 0,
+          "samples": 4,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "calculation",
+          "title": "Filtrado adaptativo LMS · x",
+          "operation": "Filtrado adaptativo LMS",
+          "parents": 2
+        },
+        {
+          "kind": "system",
+          "title": "Filtro fijo final LMS",
+          "operation": "Filtro fijo final LMS",
+          "parents": 1,
+          "domain": "digital",
+          "numerator": 1,
+          "denominator": 1
+        },
+        {
+          "kind": "signal",
+          "title": "Predicción adaptativa",
+          "operation": "Predicción adaptativa",
+          "parents": 1,
+          "samples": 4,
+          "origin": 0,
+          "step": 1,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Error adaptativo",
+          "operation": "Error adaptativo",
+          "parents": 1,
+          "samples": 4,
+          "origin": 0,
+          "step": 1,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Señal deseada",
+          "operation": "Señal deseada",
+          "parents": 1,
+          "samples": 4,
+          "origin": 0,
+          "step": 1,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "calculation",
+          "title": "Filtrado adaptativo",
+          "operation": "Filtrado adaptativo",
+          "parents": 7
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    }
+  ]
+}

@@ -451,7 +451,8 @@ class SystemsPanel(QWidget):
             axis.plot(np.cos(theta), np.sin(theta), "--", color="grey")
         axis.axhline(0, color="grey", lw=.5); axis.axvline(0, color="grey", lw=.5)
         from .pole_zero_marks import frame_root_plane
-        frame_root_plane(axis,zeros,poles,digital=domain=='digital');axis.grid(alpha=.25);axis.legend()
+        frame_root_plane(axis,zeros,poles,digital=domain=='digital');axis.grid(alpha=.25)
+        if axis.get_legend_handles_labels()[0]:axis.legend()
         axis.set_xlabel("Parte real"); axis.set_ylabel("Parte imaginaria")
         self.figure.tight_layout(); self.canvas.draw_idle()
 

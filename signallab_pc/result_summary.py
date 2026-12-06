@@ -206,6 +206,15 @@ def signal_summary(value,operation=None):
     sections=[]
     for signal in signals:
         meta=signal.metadata
+        op=meta.get('operation','')
+        transformed=signal.full_definition and op in ('time_shift','time_reversal','scale','even_odd_decomposition','continuous_time_transform')
+        if transformed:
+            component=meta.get('component','impar' if signal.name.endswith('impar') else 'par')
+            section_title='Definición de la parte '+component if op=='even_odd_decomposition' else 'Definición de la señal transformada'
+            symbol=('p' if component=='par' else 'q') if op=='even_odd_decomposition' else 'y'
+            lhs=symbol+'[n]' if signal.domain=='discrete' else symbol+'(t)'
+            equation=lhs+' = '+signal.full_definition
+            sections.append(Section(section_title,paragraphs=['La fórmula describe la señal en todo su eje; el gráfico muestra la ventana evaluada.'],formulas=[Formula(equation,equation)]))
         from .finite_formula import sections as calculated_sections
         calculated=calculated_sections(signal)
         sections.extend(calculated)
@@ -213,9 +222,9 @@ def signal_summary(value,operation=None):
         from .temporal_formula import sections as temporal_sections
         if not calculated:
             sections.extend(temporal_sections(signal))
-        if signal.expression and signal.expression!='lista ingresada':
+        if signal.expression and signal.expression!='lista ingresada' and not transformed:
             sections.append(Section('Expresión de origen',formulas=[Formula(signal.expression,signal.expression)]))
-        op=meta.get('operation','');reading=[];formulas=[]
+        reading=[];formulas=[]
         if op=='DFT':
             from .fourier_phase import dft_reference
 
@@ -254,8 +263,11 @@ def signal_summary(value,operation=None):
             rows=[('Multiplicador L',str(meta['up'])),('Divisor M',str(meta['down'])),('Fs de entrada',number(meta['input_rate_hz'])+' muestras/s'),('Coeficientes del filtro',str(meta['filter_taps']))]
             sections.append(Section('Conversión de tasa',rows=rows))
         elif op=='even_odd_decomposition':
-            formulas=[Formula('p[n] = (x[n]+x[-n])/2','Parte par: p[n] = (x[n]+x[−n])/2'),Formula('q[n] = (x[n]-x[-n])/2','Parte impar: q[n] = (x[n]−x[−n])/2')]
-            reading=['La suma de las dos partes recupera la señal extendida con ceros.']
+            if signal.domain=='continuous':
+                formulas=[Formula('p(t) = (x(t)+x(-t))/2','Parte par: p(t) = (x(t)+x(−t))/2'),Formula('q(t) = (x(t)-x(-t))/2','Parte impar: q(t) = (x(t)−x(−t))/2')]
+            else:
+                formulas=[Formula('p[n] = (x[n]+x[-n])/2','Parte par: p[n] = (x[n]+x[−n])/2'),Formula('q[n] = (x[n]-x[-n])/2','Parte impar: q[n] = (x[n]−x[−n])/2')]
+            reading=[meta.get('scope','La suma de las partes recupera la señal dentro del intervalo de cálculo.')]
         if reading or formulas:sections.append(Section('Cómo leer el resultado',paragraphs=reading,formulas=formulas))
         from .inverse_fourier_report import numeric_section,stored_model
         inverse=stored_model(signal)

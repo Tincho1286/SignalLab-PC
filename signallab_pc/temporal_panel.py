@@ -24,7 +24,7 @@ class TemporalPanel(QWidget):
         interval=QWidget();interval_layout=QHBoxLayout(interval);interval_layout.setContentsMargins(0,0,0,0)
         self.window_labels={}
         for field in (self.duration,self.count):
-            taken=form.takeRow(field);self.window_labels[field]=taken.labelItem.widget();column=QVBoxLayout();column.addWidget(taken.labelItem.widget());column.addWidget(field);interval_layout.addLayout(column)
+            taken=form.takeRow(field);label=taken.labelItem.widget();self.window_labels[field]=label;label.setBuddy(field);column=QVBoxLayout();column.addWidget(label);column.addWidget(field);interval_layout.addLayout(column)
         form.insertRow(3,interval)
         form.takeRow(self.preview);form.insertRow(4,self.preview)
         from .transfer_input import install_formula_editor

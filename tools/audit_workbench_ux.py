@@ -27,13 +27,13 @@ def source_identity():
 
 
 def labels(form):
-    from PySide6.QtWidgets import QAbstractItemView, QCheckBox, QComboBox, QDoubleSpinBox, QLineEdit, QPlainTextEdit, QSpinBox, QWidget
+    from PySide6.QtWidgets import QAbstractItemView, QCheckBox, QComboBox, QDoubleSpinBox, QHeaderView, QLineEdit, QPlainTextEdit, QSpinBox, QWidget
     from signallab_pc.numeric_input import field_name
 
     editors = (QLineEdit, QPlainTextEdit, QSpinBox, QDoubleSpinBox, QComboBox, QCheckBox, QAbstractItemView)
     fields = []
     for item in form.findChildren(QWidget):
-        if not isinstance(item, editors) or not item.isVisibleTo(form):
+        if not isinstance(item, editors) or isinstance(item,QHeaderView) or not item.isVisibleTo(form):
             continue
         if isinstance(item, (QLineEdit, QAbstractItemView)) and isinstance(item.parentWidget(), (QSpinBox, QDoubleSpinBox, QComboBox)):
             continue

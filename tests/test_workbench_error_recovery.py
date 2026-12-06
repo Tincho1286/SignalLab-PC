@@ -10,6 +10,121 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class CalculationDeliveryContracts(DesktopSessionFixture):
+    def test_interpolation_missing_and_incomplete_cells_recover_with_the_same_table(self):
+        window=self.window()
+        route=ROUTES['numerical_interpolation',0]
+        window.open_tool(route)
+        page=window.pages[route];panel=page.panel
+        window.calculate_active()
+        issue=panel.workspace.input_issue
+        self.assertIs(issue.field(),panel.data)
+        self.assertIn('Fila 1',issue.message.text())
+        self.assertIn('vacío',issue.message.text())
+        self.assertEqual(window.project.headers(),[])
+        self.warning.assert_not_called()
+        panel.data.setText('0, 1; 2, 2^(')
+        self.assertTrue(issue.isHidden())
+        window.calculate_active()
+        self.assertIs(issue.field(),panel.data)
+        self.assertIn('Fila 2',issue.message.text())
+        self.assertIn('2^(',issue.message.text())
+        self.assertEqual(window.project.headers(),[])
+        panel.data.setText('0, 1; 2, 5')
+        panel.method.setCurrentIndex(panel.method.findData('linear'))
+        panel.count.setText('3')
+        window.calculate_active()
+        self.wait_for_calculation(window)
+        self.assertTrue(issue.isHidden())
+        self.assertTrue(panel.cas.isEnabled())
+        self.assertIsNotNone(panel.result_key)
+        self.assertEqual(len(window.project.headers()),1)
+        from signallab_pc.symbolic import parse
+        formula=parse(panel.model.formula())
+        x,=formula.free_symbols
+        self.assertEqual([complex(formula.subs(x,value)) for value in (0,1,2)],[1,3,5])
+
+    def test_scalar_drafts_do_not_mark_fields_and_the_completed_shift_exports_its_formula(self):
+        from signallab_pc.engine import evaluate_expression
+
+        window=self.window();route=ROUTES['basic','shift'];window.open_tool(route)
+        page=window.pages[route];panel=page.panel
+        source=Signal([2,3,-1],-2)
+        panel.source.set_source(source)
+        panel.delay.setText('2^(')
+        self.assertFalse(panel.delay.property('inputError'))
+        window.calculate_active()
+        issue=page.workspace.input_issue
+        self.assertIs(issue.field(),panel.delay)
+        self.assertIn('Desplazamiento',issue.message.text())
+        self.assertIn('2^(',issue.message.text())
+        self.assertEqual(window.project.headers(),[])
+        panel.delay.setText('2^2')
+        window.calculate_active();self.wait_for_calculation(window)
+        self.assertTrue(issue.isHidden())
+        result=panel.output.result
+        self.assertEqual(result.origin,2)
+        np.testing.assert_array_equal(result.values,[2,3,-1])
+        key=panel.output.expression_key
+        self.assertIsNotNone(key)
+        formula=window.project.get(key)['result']['result']
+        np.testing.assert_array_equal(evaluate_expression(formula,np.arange(0,7)),[0,0,2,3,-1,0,0])
+
+    def test_affine_form_marks_the_active_parameter_and_names_the_nested_fields(self):
+        window=self.window();route=ROUTES['time_transform',0];window.open_tool(route)
+        page=window.pages[route];panel=page.panel
+        panel.source.set_source(Signal([1,2,3],0,.5,'s','x','continuous'))
+        panel.amplitude.setText('1+(')
+        self.assertFalse(panel.amplitude.property('inputError'))
+        window.calculate_active()
+        issue=page.workspace.input_issue
+        self.assertIs(issue.field(),panel.amplitude)
+        self.assertIn('Factor de amplitud A',issue.message.text())
+        panel.amplitude.setText('1+i')
+        panel.scale.setText('0')
+        window.calculate_active()
+        self.assertIs(issue.field(),panel.scale)
+        self.assertIn('Escala temporal a',issue.message.text())
+        panel.scale.setText('-2')
+        panel.delay.setText('1/2')
+        window.calculate_active();self.wait_for_calculation(window)
+        result=panel.output.result
+        self.assertEqual(result.origin,0)
+        self.assertEqual(result.step,.25)
+        np.testing.assert_array_equal(result.values,[3+3j,2+2j,1+1j])
+        self.assertTrue(issue.isHidden())
+
+    def test_periodic_transform_reuses_the_global_formula_not_a_zero_extended_record(self):
+        from signallab_pc.engine import evaluate_expression
+        from signallab_pc.finite_formula import stored
+        from signallab_pc.result_summary import signal_summary
+
+        window=self.window();route=ROUTES['basic','scale'];window.open_tool(route)
+        panel=window.pages[route].panel
+        expression='cos(pi*n/2)'
+        source=Signal([1,0,-1,0],expression=expression,metadata={'periodic_definition':expression})
+        panel.source.set_source(source)
+        panel.amplitude.setText('2');panel.offset.setText('1/2')
+        window.calculate_active();self.wait_for_calculation(window)
+        result=panel.output.result
+        self.assertIsNone(stored(result))
+        key=panel.output.expression_key
+        payload=window.project.get(key)['result']
+        self.assertEqual(payload['result'],result.full_definition)
+        indices=np.arange(-7,11)
+        np.testing.assert_allclose(evaluate_expression(payload['result'],indices),2*np.cos(np.pi*indices/2)+.5,atol=1e-13)
+        self.assertEqual(signal_summary(result).sections[0].title,'Definición de la señal transformada')
+
+    def test_scalar_validation_does_not_reclassify_resource_exhaustion(self):
+        from PySide6.QtWidgets import QLineEdit
+        from signallab_pc.numeric_input import integer_field,real_field
+        field=QLineEdit('3')
+        for reader,field_reader in [('real_value',real_field),('integer_value',integer_field)]:
+            for error in (MemoryError('presupuesto agotado'),TimeoutError('plazo agotado')):
+                with patch('signallab_pc.numeric_input.'+reader,side_effect=error):
+                    with self.assertRaisesRegex(type(error),'agotado'):field_reader(field)
+                self.assertFalse(field.property('inputError'))
+        field.deleteLater()
+
     def test_sampling_and_nyquist_validate_the_same_physical_rate_and_recover(self):
         window=self.window()
         for key in (('sampling',0),('sampling',1)):

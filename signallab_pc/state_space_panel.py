@@ -25,7 +25,10 @@ def matrix(text):
     text=text.strip()
     if not text:return np.empty((0,0),complex)
     from .systems_panel import parse_list
-    rows=[parse_list(row.strip()) for row in text.split(';')]
+    rows=[]
+    for index,row in enumerate(text.split(';'),1):
+        try:rows.append(parse_list(row.strip()))
+        except ValueError as error:raise ValueError(f'Fila {index}: {error}') from error
     if not rows or any(len(row)!=len(rows[0]) for row in rows):raise ValueError('Todas las filas de una matriz deben tener igual cantidad de columnas.')
     ensure_working_set(len(rows)*len(rows[0]),live_arrays=4)
     return np.asarray(rows,dtype=complex)
