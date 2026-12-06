@@ -48,4 +48,10 @@ Esta matriz registra los comandos contrastados por lote. Los nombres restantes s
 | `sum(expr,n,a,b)` y `prod(expr,n,a,b)` | Iteración con límites inclusivos | Suma de 1 a 10 igual a 55 y producto de 1 a 5 igual a 120 | Los símbolos ligados de las iteraciones se tratan en su propio dominio | El resultado escalar se puede volver a usar en la hoja. |
 | `series(expr,x,p,N)` | Desarrollo local y orden solicitado del resto | Coeficientes exactos 1/k! de la exponencial hasta k=4 y término O(x⁵) | Una expresión con término de orden no representa una función puntual completa. Un desarrollo de un polinomio exacto se distingue del truncado. | Las series con resto se clasifican como desarrollos asintóticos. La derivación, integración numérica y generación de señales requieren una expresión completa. |
 
+## Inventario actualizado
+
+El catálogo del CAS contiene 179 nombres registrados, incluidos alias y operadores de sintaxis. Puede buscarse por el nombre de 172 de ellos en Comandos. Se incluyeron plantillas de funciones elementales, señales, enteros, matrices y otras operaciones ya implementadas, además de los nuevos comandos de coeficientes y fasores. La búsqueda de un nombre exacto tiene prioridad sobre coincidencias parciales y los alias admitidos llevan a su comando equivalente. El [inventario de la versión en desarrollo](evidence/cas-inventory-current.json) registra las referencias a la ayuda y las filas de comprobación matemática. Las 64 referencias directas en esta matriz aún no cubren todas las variantes matemáticas y de interfaz.
+
+Reproducir el índice con `python -B -X utf8 tools/audit_cas_commands.py --output work/cas-inventory.json`. Las pruebas del lote incluyen cálculo exacto, especialización inválida de un parámetro, reconstrucción de fasores y procedencia de dos vectores de coeficientes al construir una transferencia. En la edición de la hoja probada también se comprueba que el buscador elija el comando exacto y reconozca un alias hiperbólico.
+
 La calificación acumulativa se realiza con la matriz de Windows y Linux sobre un mismo candidato.

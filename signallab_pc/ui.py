@@ -1,6 +1,5 @@
 """Interfaz de escritorio SignalLab PC (primera entrega)."""
 
-import sys
 import threading
 import textwrap
 from pathlib import Path
@@ -824,22 +823,8 @@ class SignalLabWindow(QMainWindow):
 
 
 def main():
-    # Stable identity lets Windows associate all windows with the portable icon.
-    if sys.platform=='win32':
-        import ctypes
-        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID('SignalLab.PC.Desktop')
-    from .desktop_settings import apply_interface_scale
-    apply_interface_scale()
-    app = QApplication(sys.argv)
-    from PySide6.QtGui import QIcon
-    app.setWindowIcon(QIcon(str(Path(__file__).parent/'assets'/'signallab.ico')))
-    app.setStyle("Fusion")
-    app.setApplicationName("SignalLab PC")
-    from .runtime_diagnostics import install_exception_hook
-    install_exception_hook(app)
-    from .workbench import WorkbenchWindow
-    window = WorkbenchWindow(); window.show()
-    raise SystemExit(app.exec())
+    from .desktop_startup import main as start_desktop
+    raise SystemExit(start_desktop())
 
 
 
