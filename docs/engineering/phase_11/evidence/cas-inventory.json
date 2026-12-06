@@ -47,6 +47,7 @@
     "diracdelta",
     "div",
     "dsolve",
+    "dtft",
     "ei",
     "eigenvalues",
     "eq",
@@ -64,6 +65,7 @@
     "factorial",
     "factorint",
     "floor",
+    "fourier_transform",
     "gamma",
     "gcd",
     "gradient",
@@ -76,6 +78,8 @@
     "integral",
     "integrate",
     "inv",
+    "inverse_dtft",
+    "inverse_fourier_transform",
     "inverse_laplace_transform",
     "jacobian",
     "kroneckerdelta",
@@ -305,6 +309,28 @@
         "syntax": "linear_solve(expr,vector([a,b]))"
       }
     ],
+    "Fourier y DTFT": [
+      {
+        "title": "Fourier angular directa",
+        "syntax": "fourier_transform(expr,t,w)"
+      },
+      {
+        "title": "Fourier angular inversa",
+        "syntax": "inverse_fourier_transform(expr,w,t)"
+      },
+      {
+        "title": "DTFT bilateral",
+        "syntax": "dtft(expr,n,w)"
+      },
+      {
+        "title": "DTFT con soporte explícito",
+        "syntax": "dtft(expr,n,w,inicio,fin)"
+      },
+      {
+        "title": "DTFT inversa",
+        "syntax": "inverse_dtft(expr,w,n)"
+      }
+    ],
     "Hiperbólicas": [
       {
         "title": "sinh",
@@ -356,5 +382,5 @@
       }
     ]
   },
-  "scope": "Inventario del motor y buscador en el primer lote. Los alias se cuentan por nombre. La acreditación por comando requiere casos, condiciones y oráculos."
+  "scope": "Inventario del motor y buscador actualizado en el lote Fourier y DTFT. Los alias se cuentan por nombre. La acreditación por comando requiere casos, condiciones y oráculos."
 }

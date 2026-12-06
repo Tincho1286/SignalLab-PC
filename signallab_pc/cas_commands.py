@@ -36,6 +36,13 @@ GROUPS = (
         ('Autovalores', 'eigenvalues(expr)'), ('Forma escalonada reducida', 'rref(expr)'),
         ('Polinomio característico', 'charpoly(expr,s)'), ('Resolver sistema matricial', 'linear_solve(expr,vector([a,b]))'),
     )),
+    ('Fourier y DTFT', (
+        ('Fourier angular directa', 'fourier_transform(expr,t,w)'),
+        ('Fourier angular inversa', 'inverse_fourier_transform(expr,w,t)'),
+        ('DTFT bilateral', 'dtft(expr,n,w)'),
+        ('DTFT con soporte explícito', 'dtft(expr,n,w,inicio,fin)'),
+        ('DTFT inversa', 'inverse_dtft(expr,w,n)'),
+    )),
     ('Hiperbólicas', tuple((name, f'{name}(x)') for name in
                           ('sinh', 'cosh', 'tanh', 'sech', 'csch', 'coth', 'asinh', 'acosh', 'atanh', 'asech', 'acsch', 'acoth'))),
 )

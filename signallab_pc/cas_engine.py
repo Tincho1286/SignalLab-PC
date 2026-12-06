@@ -3,12 +3,14 @@ import ast,io,math,re,tokenize
 import sympy as sp
 from sympy.core.function import FunctionClass,AppliedUndef
 from sympy.core.relational import Relational
+from sympy.functions.special.hyper import TupleArg
 from .resources import ensure_working_set
 from .impulse_pairs import impulse
 from .cas_domains import bare, substitute, with_domain, scoped_result, solve_scalar, intrinsic_system_domain, function_domain
 from .cas_calculus import (characteristic, compare, gradient, hessian, jacobian, linear_solve, matrix_rank_condition,
                            numeric_root_seed)
 from .cas_result_status import classify
+from .cas_fourier import COMMANDS as FOURIER_COMMANDS
 from .chebyshev_basis import symbolic_term
 
 
@@ -44,7 +46,7 @@ FUNCTIONS.update(symbolic_functions())
 FUNCTIONS.update({name.lower():getattr(sp,name) for name in ('Ei','Si','Ci')})
 from .periodic_signals import ImpulseTrain, PVCot, SYMBOLIC_FUNCTIONS as periodic_functions
 FUNCTIONS.update(periodic_functions)
-SPECIAL={'assume','solve','solve_real','linsolve','solve_in','poly_roots','approx','evalf','exact','subst','purge','ans'}
+SPECIAL={'assume','solve','solve_real','linsolve','solve_in','poly_roots','approx','evalf','exact','subst','purge','ans'} | FOURIER_COMMANDS.keys()
 NAME=re.compile(r'[A-Za-z][A-Za-z0-9_]*\Z')
 
 
@@ -60,6 +62,7 @@ HEADS['ImpulseTrain']=ImpulseTrain
 HEADS['PVCot']=PVCot
 from sympy.functions.elementary.piecewise import ExprCondPair
 HEADS['ExprCondPair']=ExprCondPair
+HEADS['TupleArg']=TupleArg
 
 
 def restore(source):
@@ -339,6 +342,16 @@ class Calculator:
                         pairs.append((value,test))
                     self.domain_restrictions.append(sp.Or(*defined))
                     return sp.Piecewise(*pairs)
+                if key in FOURIER_COMMANDS and name not in self.functions:
+                    from .cas_fourier import calculate, coordinate_scope
+                    outer=self.locals
+                    context_start=len(self.contexts)
+                    self.locals={**outer, **coordinate_scope(self,key)}
+                    try:
+                        arguments=[collect(arg) for arg in node.args]
+                    finally:
+                        self.locals=outer
+                    return calculate(self,key,[value for value,_ in arguments],[domain for _,domain in arguments],context_start)
                 evaluated=(scoped_arguments(key,node.args) if name not in self.functions else [collect(arg) for arg in node.args])
                 args=[value for value,_ in evaluated]
                 domains=[domain for _,domain in evaluated]

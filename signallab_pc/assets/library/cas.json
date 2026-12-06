@@ -46,6 +46,10 @@
       "Podés usar Repeat(n,n,4), RepeatSamples(n,0,(1,3,2)), PulseTrain(n-1,5,2) e ImpulseTrain(t-1,4). Usá n para índices discretos y t para tiempo continuo. La hoja conserva una Dirac continua como distribución. En los resultados de Fourier o Laplace, Usar espectro en… abre el análisis correspondiente y Enviar a CAS lleva la fórmula a esta hoja."
     ],
     [
+      "Fourier y DTFT desde la hoja",
+      "Escribí el comando en una celda o insertalo desde Comandos → Fourier y DTFT. Usá t para el tiempo continuo, n para el índice entero y w para la frecuencia angular. Fourier trabaja en rad/s y DTFT en rad/muestra. La hoja conserva esas unidades al guardar el espectro como rN. Para invertirlo, pasá esa referencia a la inversa correspondiente.\n\nLa transformada continua usa todo el eje temporal. Definí los recortes con un escalón o una expresión por tramos con valor cero fuera del soporte. En DTFT podés indicar explícitamente un primer y un último índice. La inversa de DTFT integra un período entre −π y π."
+    ],
+    [
       "Cómo cambiar o quitar supuestos",
       "Los supuestos se acumulan en la hoja actual. Para consultarlos, abrí Opciones de hoja → Variables y supuestos. assume(x>2,x<4) agrega límites reales finitos sobre x. Para reemplazar esas condiciones, usá primero purge(x).\n\nSi un supuesto nuevo contradice uno existente, el CAS conserva las condiciones anteriores. Las soluciones se restringen al dominio declarado y el resultado indica las condiciones pendientes. Las hipótesis se aplican a cada símbolo por separado, como en assume(x>2)."
     ],
@@ -283,6 +287,43 @@
         ["variable", "Incógnita libre. La hoja conserva los supuestos de dominio."]
       ],
       "examples": [["poly_roots((x-2)^3*(x+1)^2,x)", "Devuelve −1 → 2 y 2 → 3, la multiplicidad de cada raíz."]]
+    },
+    {
+      "title": "Fourier angular directa",
+      "syntax": "fourier_transform(señal, t, w)",
+      "arguments": [
+        ["señal", "Expresión escalar en tiempo continuo. Definí el soporte con Step o por tramos."],
+        ["t, w", "Variable de entrada y variable de salida. La frecuencia se expresa en rad/s."]
+      ],
+      "examples": [["fourier_transform(3*exp(-2*t)*Step(t),t,w)", "Devuelve 3/(2+i*w)."]]
+    },
+    {
+      "title": "Fourier angular inversa",
+      "syntax": "inverse_fourier_transform(espectro, w, t)",
+      "arguments": [
+        ["espectro", "Expresión completa en w o referencia rN de un espectro en rad/s."],
+        ["w, t", "Frecuencia angular de entrada y tiempo continuo de salida."]
+      ],
+      "examples": [["inverse_fourier_transform(3/(2+i*w),w,t)", "Devuelve la exponencial derecha 3·exp(−2t)·u(t)."]]
+    },
+    {
+      "title": "DTFT directa",
+      "syntax": "dtft(secuencia, n, w) / dtft(secuencia, n, w, inicio, fin)",
+      "arguments": [
+        ["secuencia", "Expresión escalar para índices enteros."],
+        ["n, w", "Índice de entrada y frecuencia angular de salida en rad/muestra."],
+        ["inicio, fin", "Extremos enteros incluidos. Admiten −oo y oo. Si se omiten se usa todo el eje entero. Fuera del soporte indicado la secuencia vale cero."]
+      ],
+      "examples": [["dtft(1,n,w,-1,1)", "Las muestras en −1, 0 y 1 producen 1+2*cos(w)."]]
+    },
+    {
+      "title": "DTFT inversa",
+      "syntax": "inverse_dtft(espectro, w, n)",
+      "arguments": [
+        ["espectro", "Expresión de un período completo, o referencia rN de un espectro en rad/muestra."],
+        ["w, n", "Frecuencia angular de entrada e índice entero de salida."]
+      ],
+      "examples": [["inverse_dtft(exp(-3*i*w),w,n)", "Devuelve un impulso unitario en n=3."]]
     },
     {
       "title": "Declarar un supuesto",

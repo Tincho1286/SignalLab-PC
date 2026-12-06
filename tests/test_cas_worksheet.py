@@ -15,6 +15,97 @@ class CasWorksheetTests(unittest.TestCase):
         self.run_cas('a:=3');self.run_cas('f(x):=a*x^2');self.assertEqual(self.run_cas('f(2)'),12)
         self.assertEqual(self.run_cas('ans+r1'),15);self.run_cas('purge(a)');self.assertEqual(self.run_cas('a'),sp.Symbol('a'))
         self.run_cas('n:=5');self.assertEqual(self.run_cas('n+1'),6)
+    def test_angular_fourier_round_trip_preserves_units_and_support(self):
+        from signallab_pc.symbolic import T,W
+        self.assertEqual(self.run_cas('fourier_transform(3*exp(-2*t)*Step(t),t,w)'), 3/(2+sp.I*W))
+        self.assertEqual(self.state['result_contexts']['1']['frequency_units'], 'rad/s')
+        self.assertEqual(self.run_cas('inverse_fourier_transform(r1,w,t)'), 3*sp.exp(-2*T)*sp.Heaviside(T))
+        self.assertEqual(self.run_cas('inverse_fourier_transform(3/(2-i*w),w,t)'), 3*sp.exp(2*T)*sp.Heaviside(-T))
+        self.assertEqual(self.state['result_contexts']['2']['coordinate_variable'], 't')
+        self.assertNotIn('frequency_units', self.state['result_contexts']['2'])
+
+    def test_fourier_periodic_reference_recovers_the_signal_and_its_edges(self):
+        from signallab_pc.symbolic import T
+        self.run_cas('fourier_transform(PulseTrain(t,2,1),t,w)')
+        signal = self.run_cas('inverse_fourier_transform(r1,w,t)')
+        self.assertEqual([signal.subs(T, t) for t in (0, sp.Rational(1,2), 1, sp.Rational(3,2), 2)],
+                         [sp.Rational(1,2), 1, sp.Rational(1,2), 0, sp.Rational(1,2)])
+        self.run_cas('2*r1')
+        self.assertNotIn('periodic_fourier_pair', self.state['result_contexts']['3'])
+
+    def test_fourier_periodic_provenance_survives_a_stored_result(self):
+        from signallab_pc.cas_import import import_result
+        from signallab_pc.cas_transfer import payload,saved_answer
+        from signallab_pc.symbolic import T
+        answer = calculate({'source':'fourier_transform(PulseTrain(t,2,1),t,w)','cell':1})
+        record = {'cas_answer':saved_answer(answer,answer['state'],1)}
+        self.state = import_result({'cell':1,'payload':payload(record)})['state']
+        self.cell = 1
+        result = self.run_cas('inverse_fourier_transform(r1,w,t)')
+        self.assertEqual(result.subs(T,1),sp.Rational(1,2))
+        self.assertEqual(result.subs(T,sp.Rational(5,2)),1)
+
+    def test_dtft_preserves_removable_samples_before_integer_simplification(self):
+        from signallab_pc.symbolic import W
+        for support in ('', ',1,5'):
+            with self.subTest(support=support):
+                result = self.run_cas(f'dtft(sin(pi*(n-4))/(pi*(n-4)),n,w{support})')
+                self.assertEqual(result, sp.exp(-4*sp.I*W))
+        ideal = self.run_cas('dtft(sin(0.3*pi*(n-4))/(pi*(n-4)),n,w)')
+        self.assertEqual(ideal.subs(W, sp.pi/2), 0)
+        self.assertEqual(ideal.subs(W, 0), 1)
+        edge = 3*sp.pi/10
+        self.assertEqual(sp.simplify(ideal.subs(W,edge)-sp.exp(-4*sp.I*edge)/2), 0)
+
+    def test_dtft_round_trip_keeps_the_axis_and_impulse_shift(self):
+        from signallab_pc.symbolic import N,W
+        self.assertEqual(self.run_cas('dtft(1,n,w,-1,1)'), 1+2*sp.cos(W))
+        self.assertEqual(self.state['result_contexts']['1']['frequency_units'], 'rad/muestra')
+        self.assertEqual(self.run_cas('inverse_dtft(dtft(Dirac(n-3),n,w),w,n)'), sp.KroneckerDelta(N,3))
+        self.assertEqual(self.state['result_contexts']['2']['coordinate_variable'], 'n')
+        with self.assertRaisesRegex(ValueError, 'rad/s'):
+            self.run_cas('inverse_fourier_transform(r1,w,t)')
+
+    def test_fourier_rejects_partial_domains_invalid_support_and_poles(self):
+        for expression, error in (
+            ('inverse_fourier_transform(Piecewise((1,w>0)),w,t)', 'intervalo de la inversa'),
+            ('dtft(1,n,w,3,2)', 'límites enteros ordenados'),
+            ('dtft(1/(n-1),n,w,-1,1)', 'polo'),
+            ('dtft(Piecewise((1,n<0),(2,n>0)),n,w)', 'extensión finita'),
+            ('fourier_transform(1/t,t,w)', 'polo'),
+            ('inverse_fourier_transform(1/w,w,t)', 'eje imaginario'),
+        ):
+            with self.subTest(expression=expression), self.assertRaisesRegex(ValueError, error):
+                self.run_cas(expression)
+        self.assertIsNone(self.state['ans'])
+        self.run_cas('assume(t>0)')
+        with self.assertRaisesRegex(ValueError, 'restringe la coordenada'):
+            self.run_cas('fourier_transform(exp(-t),t,w)')
+
+    def test_fourier_special_function_result_survives_sheet_serialization(self):
+        import math
+        from scipy.integrate import quad
+        from signallab_pc.symbolic import W
+        spectrum = self.run_cas('fourier_transform(exp(-t^4),t,w)')
+        self.assertTrue(spectrum.has(sp.meijerg))
+        self.assertEqual(self.run_cas('r1'), spectrum)
+        expected = 2*quad(lambda t: math.exp(-t**4)*math.cos(t), 0, math.inf)[0]
+        self.assertAlmostEqual(complex(spectrum.subs(W,1).evalf(17)).real, expected, places=12)
+
+    def test_cancelled_dtft_keeps_the_previous_result(self):
+        from threading import Event
+        from signallab_pc.jobs import OperationCancelled,bind,clear,observe
+        self.run_cas('7')
+        stop = Event()
+        bind(stop,None)
+        try:
+            with observe(lambda _:stop.set()),self.assertRaises(OperationCancelled):
+                self.run_cas('dtft(n,n,w,-80,80)')
+        finally:
+            clear()
+        self.assertEqual(self.state['ans'],1)
+        self.assertEqual(self.run_cas('ans+1'),8)
+
     def test_calculus_and_serialized_pending_result(self):
         x=sp.Symbol('x');self.assertEqual(self.run_cas('diff(sin(x),x)'),sp.cos(x))
         self.assertEqual(self.run_cas('integrate(x^2,x,0,1)'),sp.Rational(1,3));self.assertEqual(self.run_cas('limit(sin(x)/x,x,0)'),1)

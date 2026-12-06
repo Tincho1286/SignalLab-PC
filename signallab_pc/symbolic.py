@@ -263,7 +263,10 @@ def _execute(request):
                 input_signal=prepare(request['periodic_fourier_source'],T,'continuous')
                 original=input_signal.integral_expression()
                 pair=periodic_fourier_pair(original,T,W)
-                if pair is not None and parse(str(pair[0]))==parse(expression):
+                def matches_spectrum(spectrum):
+                    if isinstance(expression,sp.Expr):return spectrum==expression or sp.simplify(spectrum-value)==0
+                    return parse(str(spectrum))==parse(expression)
+                if pair is not None and matches_spectrum(pair[0]):
                     exact=pair[1]
                     return attach({'operation':operation,'result':str(exact),'condition':'True','evaluated':True,
                         'output_variable':'t','frequency_units':'rad/s','method':'periodic_fourier_pair',
@@ -271,7 +274,7 @@ def _execute(request):
                         'scope':'Se recupera la señal que genera estas líneas. En un salto se toma el promedio de ambos límites laterales. El espectro no distingue cambios en instantes aislados.'},definition,exact=exact)
                 spectrum=(continuous_spectrum(original,T,W) if value.has(PVCot) or original.has(ImpulseTrain)
                           else windowed_periodic_fourier(original,T,W))
-                if spectrum is not None and (parse(str(spectrum))==parse(expression) or sp.simplify(spectrum-value)==0):
+                if spectrum is not None and (matches_spectrum(spectrum) or sp.simplify(spectrum-value)==0):
                     recovered=input_signal.expression
                     return attach({'operation':operation,'result':str(recovered),'condition':'True','evaluated':True,
                         'output_variable':'t','frequency_units':'rad/s','method':'periodic_source_inverse',
@@ -304,20 +307,37 @@ def _execute(request):
                     'output_variable':'t','frequency_units':'rad/s',
                     'convention':'x(t) = integral X(w) exp(i*w*t) dw / (2*pi)',
                     'scope':'Inversa por integración de bandas y pares de Fourier. Los valores aislados de frecuencia tienen medida nula.'},definition,exact=exact)
+            # A rational spectrum is the restriction of a Laplace expression
+            # to Re(s)=0. Use the same ROC and pole-side logic as Laplace.
+            if value.free_symbols == {W} and value.is_rational_function(W):
+                from .cas_engine import restore
+                from .laplace_algebra import PoleOnInversionLine, inverse as inverse_laplace
+                try:
+                    rational_inverse = inverse_laplace({'expression':value.subs(W,S/sp.I), 'laplace_roc':'line', 'sigma':'0'})
+                except PoleOnInversionLine as error:
+                    raise ValueError('La inversa ordinaria requiere confirmar que el eje imaginario esté dentro de la ROC. Revisá los polos sobre el eje y definí el espectro generalizado si corresponde.') from error
+                except ValueError:
+                    pass  # The generic Fourier engine can still try this expression.
+                else:
+                    exact=restore(rational_inverse['cas_encoded'])+principal_inverse
+                    return attach({'operation':operation,'result':str(exact),'condition':'True','evaluated':True,
+                        'output_variable':'t','frequency_units':'rad/s','method':'laplace_on_imaginary_axis',
+                        'convention':'x(t) = integral X(w) exp(i*w*t) dw / (2*pi)',
+                        'scope':'Se invierte la expresión racional tomando s=i·ω. La ROC contiene el eje imaginario; los polos a cada lado determinan qué términos son derechos e izquierdos.'},definition,exact=exact)
         else:
             pair=periodic_fourier_pair(value,T,W)
             if pair is not None:
                 exact=pair[0]
                 return attach({'operation':operation,'result':str(exact),'condition':'True','evaluated':True,
                     'output_variable':'w','frequency_units':'rad/s','method':'periodic_fourier_pair',
-                    'periodic_fourier_source':expression,
+                    'periodic_fourier_source':str(expression),
                     'convention':'X(w) = integral x(t) exp(-i*w*t) dt',
                     'scope':'Cada componente con período T aporta líneas separadas por 2π/T. Las líneas que coinciden suman sus áreas.'},definition,exact=exact)
             windowed=windowed_periodic_fourier(value,T,W)
             if windowed is not None:
                 return attach({'operation':operation,'result':str(windowed),'condition':'True','evaluated':True,
                     'output_variable':'w','frequency_units':'rad/s','method':'windowed_periodic_fourier',
-                    'periodic_fourier_source':expression,
+                    'periodic_fourier_source':str(expression),
                     'convention':'X(w) = integral x(t) exp(-i*w*t) dt',
                     'scope':'Se integra exactamente la parte afectada por el recorte. Si queda una repetición común a ambos lados, sus líneas se suman a la corrección continua.'},definition,exact=windowed)
             generalized=continuous_spectrum(value,T,W)
@@ -325,7 +345,7 @@ def _execute(request):
                 scope=SCOPE if generalized.has(PVCot) else 'Se conserva el área de cada impulso y se suman los aportes de los intervalos activos del tren.'
                 return attach({'operation':operation,'result':str(generalized),'condition':'True','evaluated':True,
                     'output_variable':'w','frequency_units':'rad/s','method':'periodic_abel_limit' if generalized.has(PVCot) else 'impulse_train_spectrum',
-                    'periodic_fourier_source':expression,'convention':'X(w) = integral x(t) exp(-i*w*t) dt',
+                    'periodic_fourier_source':str(expression),'convention':'X(w) = integral x(t) exp(-i*w*t) dt',
                     'scope':scope},definition,exact=generalized)
             if has_nonzero_periodic_tail(value,T):
                 integral=sp.Integral(value*sp.exp(-sp.I*W*T),(T,-sp.oo,sp.oo))

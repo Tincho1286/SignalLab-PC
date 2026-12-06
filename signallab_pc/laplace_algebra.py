@@ -145,12 +145,16 @@ def direct(request):
     return attach(answer,definition)
 
 
+class PoleOnInversionLine(ValueError):
+    """A vertical line cannot be certified within the convergence strip."""
+
+
 def _right_of(pole, sigma, values):
     """Prove the selected vertical line is strictly to the right of a pole."""
     approximation = values.value(pole)
     sigma_numeric = values.value(sigma).real
     if abs(sigma_numeric-approximation.real) <= values.context.mpf('1e-65')*max(1, abs(approximation), abs(sigma_numeric)):
-        raise ValueError('La línea coincide con la parte real de un polo o queda demasiado cerca para distinguirla con precisión. Elegí otro σ dentro de la ROC.')
+        raise PoleOnInversionLine('La línea coincide con la parte real de un polo o queda demasiado cerca para distinguirla con precisión. Elegí otro σ dentro de la ROC.')
     if isinstance(pole, sp.CRootOf):
         interval = pole._get_interval()
         for _ in range(256):
@@ -166,7 +170,7 @@ def _right_of(pole, sigma, values):
             return True
         if distance.is_negative is True:
             return False
-    raise ValueError('La línea coincide con la parte real de un polo o no puede separarse de ella. Elegí otro valor de σ dentro de la ROC.')
+    raise PoleOnInversionLine('La línea coincide con la parte real de un polo o no puede separarse de ella. Elegí otro valor de σ dentro de la ROC.')
 
 
 def rational_shift(expression):
@@ -239,7 +243,8 @@ def inverse_shifted_sum(expression, request, mode, sigma, values):
 
 def inverse(request, *, split_shifts=True):
     from .numeric_modes import PoleValues, modal_expression, expression_source
-    expression = sp.powsimp(parse(request['expression']))
+    source_expression = request['expression']
+    expression = sp.powsimp(source_expression if isinstance(source_expression,sp.Expr) else parse(source_expression))
     if expression.has(T, N, Z, W, sp.zoo, sp.nan, sp.oo):
         raise ValueError('Laplace inversa: ingresá X(s) usando s, con constantes finitas.')
     mode = request.get('laplace_roc', 'right')

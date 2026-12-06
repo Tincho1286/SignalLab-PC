@@ -31,8 +31,21 @@ def imported(data,value,notices):
     condition=frequency_condition(condition)
     unit=data.get('frequency_units','')
     if unit not in ('','rad/s','rad/muestra','incompatible'):return context
-    return {**context,**dict(frequency_units=unit,coordinate_variable='w',frequency_condition=str(condition),
+    result={**context,**dict(frequency_units=unit,coordinate_variable='w',frequency_condition=str(condition),
                               origin_conditions=list(notices),context_rewrite=not (condition.has(sp.Contains) or any(s.name!='w' for s in condition.free_symbols)))}
+    if unit=='rad/s':
+        provenance=data.get('provenance') or {}
+        pair=data.get('periodic_fourier_pair')
+        if pair or provenance.get('periodic_fourier_source'):
+            from .cas_engine import encode
+            spectrum=encode(value)
+            if isinstance(pair,dict) and pair.get('spectrum')==spectrum and isinstance(pair.get('signal'),str):
+                result['periodic_fourier_pair']=pair
+            elif provenance.get('periodic_fourier_source'):
+                original=provenance.get('input_definition',{}).get('encoded_expression')
+                if isinstance(original,str):
+                    result['periodic_fourier_pair']={'signal':original,'spectrum':spectrum}
+    return result
 
 def combine(calculator,value,source,notices):
     from .cas_system_context import combine as combine_system
@@ -59,9 +72,17 @@ def frequency_context(calculator,value,source,notices):
         notices.append('Los resultados de origen usan unidades de frecuencia incompatibles. No se asigna una unidad común ni se convierte la frecuencia automáticamente.')
         return dict(frequency_units='incompatible',coordinate_variable='w',origin_conditions=original)
     condition=frequency_condition(condition)
-    return dict(frequency_units=next(iter(units)) if units else '',coordinate_variable='w',
+    result=dict(frequency_units=next(iter(units)) if units else '',coordinate_variable='w',
                 frequency_condition=str(condition),origin_conditions=original,
                 context_rewrite=not bool(symbols-{'w'} or condition.has(sp.Contains)))
+    for context in contexts:
+        pair=context.get('periodic_fourier_pair')
+        if isinstance(pair,dict):
+            from .cas_engine import encode
+            if pair.get('spectrum')==encode(value):
+                result['periodic_fourier_pair']=pair
+                break
+    return result
 
 def frequency_condition(condition):
     from .symbolic import W

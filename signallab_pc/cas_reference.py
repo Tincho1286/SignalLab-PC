@@ -1,6 +1,6 @@
 """Locations and contextual usage for the general CAS worksheet."""
 CAS_ROUTE=('Calculadora CAS','cas',0,None)
-CAS_SEARCH='calculadora cas xcas algebra simbolica ecuaciones resolver raices raiz solve nsolve solve_in poly_roots multiplicidad intervalo derivadas integrales limites matrices simplificar factorizar desarrollar exacto numeros complejos assume supuestos exp2trig trig2exp'
+CAS_SEARCH='calculadora cas xcas algebra simbolica ecuaciones resolver raices raiz solve nsolve solve_in poly_roots multiplicidad intervalo derivadas integrales limites matrices simplificar factorizar desarrollar exacto numeros complejos assume supuestos exp2trig trig2exp fourier_transform inverse_fourier_transform dtft inverse_dtft'
 
 
 def cas_sections():

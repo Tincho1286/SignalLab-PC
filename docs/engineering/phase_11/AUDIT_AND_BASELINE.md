@@ -67,3 +67,11 @@ El perfil triangular se repitió con el mismo Python, Qt y tamaño de ventana. E
 | Pico de RSS del escritorio | 327 MiB | 327 MiB | 327 MiB |
 
 El tiempo total volvió cerca de la línea base y el costo observado de CPU del escritorio bajó en este recorrido. La comparación corresponde a un único perfil de Windows fuera de pantalla. Los objetivos generales de rendimiento requieren mediciones comparables de otros dominios y de Linux. [Mediciones por intento](evidence/algebraic-desktop-intervals.json)
+
+## Fourier y DTFT en el CAS
+
+El inventario registra 143 nombres ejecutables y 56 plantillas. Los cuatro comandos nuevos llaman al servicio simbólico de las herramientas de Fourier. Los espectros conservan rad/s o rad/muestra y las inversas comprueban la unidad y la cobertura del dominio. Las referencias a espectros periódicos conservan su definición de origen mientras la expresión coincide con el espectro certificado. Si falta una forma cerrada compatible con la hoja, la salida conserva la integral o suma como cálculo pendiente.
+
+La evaluación del CAS simplificaba prematuramente el seno de un múltiplo entero de π. En una sinc eso borraba una muestra cuyo denominador se anula. El comando completa primero las indeterminaciones en el índice real auxiliar y sólo entonces impone que el índice sea entero. Una muestra ausente se completa si existe un límite bilateral finito verificable. También se incorporó al motor compartido una vía para invertir espectros racionales mediante la misma selección de soporte que usa Laplace bilateral. La línea Re(s)=0 debe quedar dentro de la región de convergencia.
+
+Durante el lote aprobaron 147 pruebas locales de Windows de CAS, Fourier, Laplace e intercambio de resultados. Tras ajustar la conservación de muestras y añadir las comprobaciones de persistencia y cancelación, se volvieron a ejecutar las 22 pruebas de la hoja. Incluyen pares independientes, desplazamientos, valores de borde, procedencia al guardar y recuperar, polos y soporte incompleto. La evaluación de la transformada y su inversa encadenadas funcionó sin cargar Qt. El control estático abarcó 618 archivos Python. Los comandos se pueden reproducir en la [guía del CAS](../../../signallab_pc/assets/library/cas.json). La calificación acumulativa de 2.9.0 queda pendiente.

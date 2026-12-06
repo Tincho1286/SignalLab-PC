@@ -15,11 +15,11 @@ def exclusions(condition,domain,variable):
 
 
 def require_inverse_domain(request,value,domain,variable):
-    text=request.get('input_frequency_condition','True')
-    if text=='True':return
+    condition=request.get('input_frequency_condition','True')
+    if condition=='True':return
     from .symbolic import parse
     try:
-        condition=parse(text)
+        if isinstance(condition,str):condition=parse(condition)
         if condition.free_symbols-{variable}:raise ValueError('La condición de frecuencia contiene parámetros sin asignar.')
         omitted=exclusions(condition,domain,variable)
     except (SyntaxError,TypeError,NotImplementedError) as exc:
