@@ -1,7 +1,7 @@
 """Select and preserve regions of convergence for worksheet Z transforms."""
 import sympy as sp
 
-from .cas_domains import bare, intrinsic_system_domain
+from .cas_domains import bare, intrinsic_system_domain, remaining_domain
 from .cas_system_context import combine, imported, origin
 from .symbolic import Z
 from .transform_context import result_roc
@@ -11,12 +11,6 @@ from .z_algebra import laurent_support
 def direct_context(request, result, value):
     record={'request':{**request,'expression':str(request['expression'])},'result':result}
     return imported({'variable':'z','system_roc':result_roc(record),'system_origin':origin(record)},value,[])
-
-
-def remaining_domain(condition, roc_condition):
-    constraints=set(sp.And.make_args(condition))
-    certified=set(sp.And.make_args(roc_condition))
-    return sp.And(*sorted(constraints-certified,key=sp.default_sort_key)) if certified<=constraints else condition
 
 
 def _matching_context(contexts, value):

@@ -172,8 +172,17 @@ def _execute(request):
         from .z_algebra import direct,inverse
         return (direct if operation=='z_expression' else inverse)(request)
     if operation in ("laplace", "inverse_laplace") and request.get("interpretation") == "bilateral":
-        from .laplace_algebra import direct, inverse
-        return (direct if operation == "laplace" else inverse)(request)
+        from .laplace_algebra import direct, inverse, require_source_roc
+
+        if operation == "laplace":
+            return direct(request)
+        result = inverse(request)
+        if request.get('source_roc_condition'):
+            from .cas_engine import restore
+            expression = request['expression']
+            value = expression if isinstance(expression,sp.Expr) else parse(expression)
+            require_source_roc(value,result,restore(request['source_roc_condition']))
+        return result
     expression = request.get("expression", "")
     if operation == 'dtft_expression':
         from .expression_definition import prepare,attach
@@ -569,21 +578,36 @@ def _execute(request):
         return result
     if operation == "laplace":
         from .expression_definition import prepare,attach
+        from .cas_engine import encode
+        from .laplace_algebra import convergence_condition,roc_fields
+
         definition=prepare(expression,T,'continuous',(sp.S.Zero,sp.oo),request.get('input_conditions',()),'unilateral_0minus');value=definition.integral_expression()
         if value.has(S,N,Z,W):raise ValueError('Laplace directa: ingresá x(t) usando t. Para una expresión en s elegí Inversa.')
         from .impulse_pairs import unilateral_laplace
         result, plane, condition = unilateral_laplace(value, T, S)
-        return attach({"operation": "Laplace unilateral", "result": str(result), "convergence": f"Re(s) > {plane}", "convergence_abscissa":str(plane),
-                "condition": str(condition), "output_variable":"s", "scope": "Laplace unilateral: se integra desde 0− hasta infinito. Los valores para t<0 no forman parte de esta transformada.", "evaluated": not result.has(sp.LaplaceTransform,sp.Integral,sp.oo,sp.zoo,sp.nan)},definition)
+        scope = "Laplace unilateral: se integra desde 0− hasta infinito. El soporte anterior a cero queda fuera de la integral."
+        region = convergence_condition(plane,sp.oo)
+        empty = condition is sp.false or region is sp.false
+        if empty:
+            scope = "La integral unilateral no converge. Revisá las singularidades y el crecimiento de la señal para t≥0."
+        answer = {"operation":"Laplace unilateral", "result":str(result), "convergence_abscissa":str(plane),
+                  "condition":str(condition), "output_variable":"s",
+                  "scope":scope,
+                  "evaluated":not empty and not result.has(sp.LaplaceTransform,sp.Integral,sp.oo,sp.zoo,sp.nan),
+                  "convergence_empty":empty}
+        if answer['evaluated']:
+            answer.update(roc_fields(plane,sp.oo),roc_condition_encoded=encode(region))
+            answer['convergence'] = answer['roc']
+        return attach(answer,definition,exact=result,condition=sp.And(condition,region))
     if operation == "inverse_laplace":
-        value=parse(expression)
+        from .cas_engine import encode
+
+        value=expression if isinstance(expression,sp.Expr) else parse(expression)
         if value.has(T,N,Z,W):raise ValueError('Laplace inversa: ingresá X(s) usando s. Para una expresión en t elegí Directa.')
         from .laplace_impulse_inverse import inverse_impulse_laplace
 
         train=inverse_impulse_laplace(value,S,T,unilateral=True)
         if train is not None:
-            from .cas_engine import encode
-
             waveform,lower,_=train
             return {'operation':'Laplace inversa','result':str(waveform),'cas_encoded':encode(waveform),
                     'output_variable':'t','evaluated':True,'method':'impulse_geometric_series',
@@ -593,7 +617,13 @@ def _execute(request):
         numeric_result=laplace_numeric(value,S,T)
         if numeric_result is not None:return numeric_result
         result = sp.inverse_laplace_transform(value, S, T)
-        return {"operation": "Laplace inversa", "result": str(result), "output_variable":"t", "scope": "Interpretación causal: la salida es cero para t<0. No determina otras regiones de convergencia bilaterales.", "evaluated": not result.has(sp.InverseLaplaceTransform,sp.Integral,sp.zoo,sp.nan)}
+        from .partial_fractions import coefficient_condition
+
+        condition = coefficient_condition((result,),coordinate=T)
+        return {"operation": "Laplace inversa", "result": str(result), "output_variable":"t", "cas_encoded":encode(result),
+                "cas_domain_condition":encode(condition),
+                "scope":"Se usa la convención unilateral. Para determinar una señal bilateral, elegí su región de convergencia.",
+                "evaluated":not result.has(sp.InverseLaplaceTransform,sp.Integral,sp.zoo,sp.nan)}
     if operation == "z_finite":
         origin_value=sp.simplify(parse(str(request["origin"])))
         if not isinstance(origin_value,sp.Integer):raise ValueError("El primer índice debe ser un entero exacto.")

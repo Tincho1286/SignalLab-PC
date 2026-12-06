@@ -27,7 +27,8 @@ def classify(value,*,conditioned=False,source='',approximate=False):
     import sympy as sp
     from sympy.core.function import AppliedUndef
 
-    unresolved=(sp.Integral,sp.Sum,sp.Product,sp.Derivative,sp.Limit,sp.ConditionSet)
+    unresolved=(sp.Integral,sp.Sum,sp.Product,sp.Derivative,sp.Limit,sp.ConditionSet,
+                sp.LaplaceTransform,sp.InverseLaplaceTransform)
     pending=undefined=extended=unknown=False
     for term in _values(value,sp):
         approximate=approximate or term.has(sp.Float)

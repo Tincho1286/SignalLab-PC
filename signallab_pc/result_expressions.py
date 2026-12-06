@@ -129,15 +129,19 @@ def check_cas_destination(answer,destination):
         if condition==sp.Contains(sp.Symbol(coordinate),coordinate_domain(coordinate)):return
     if destination in ('system','analog','digital','inverse') and answer.get('domain_condition_implicit'):
         return
-    if destination in ('system','digital','inverse'):
+    if destination in ('system','analog','digital','inverse'):
         system=answer.get('system_context',{})
-        if system.get('preserved') and system.get('domain')=='digital' and system.get('roc') and system.get('roc_condition'):
+        domain=system.get('domain')
+        if system.get('preserved') and domain in ('analog','digital') and system.get('roc') and system.get('roc_condition'):
             from .cas_engine import restore
-            from .cas_domains import bare,intrinsic_system_domain
-            from .cas_z import remaining_domain
+            from .cas_domains import bare,intrinsic_system_domain,remaining_domain
             import sympy as sp
+            from .symbolic import S,Z
+
             condition=remaining_domain(restore(answer['domain_condition']),bare(restore(system['roc_condition'])))
-            if condition is sp.true or intrinsic_system_domain(restore(system['expression']),condition,analysis=True):
+            axis=S if domain=='analog' else Z
+            if destination in ('system','inverse',domain) and (condition is sp.true or
+                    intrinsic_system_domain(restore(system['expression']),condition,analysis=True,coordinate=axis)):
                 return
     if destination in ('system','digital'):
         if answer.get('domain_condition_analysis'):return

@@ -50,6 +50,10 @@
       "Escribí el comando en una celda o insertalo desde Comandos → Fourier y DTFT. Usá t para el tiempo continuo, n para el índice entero y w para la frecuencia angular. Fourier trabaja en rad/s y DTFT en rad/muestra. La hoja conserva esas unidades al guardar el espectro como rN. Para invertirlo, pasá esa referencia a la inversa correspondiente.\n\nLa transformada continua usa todo el eje temporal. Definí los recortes con un escalón o una expresión por tramos con valor cero fuera del soporte. En DTFT podés indicar explícitamente un primer y un último índice. La inversa de DTFT integra un período entre −π y π."
     ],
     [
+      "Transformada de Laplace",
+      "Usá laplace(señal,t,s) para integrar desde 0−, incluyendo el peso completo de un impulso en t=0. Agregá bilateral como cuarto argumento para integrar en ambos semiejes. El resultado muestra la región de convergencia en el plano s.\n\nAl invertir inverse_laplace(r1,s,t) se recupera la interpretación guardada. Para una fórmula nueva, el valor predeterminado es unilateral. Elegí right para una ROC a la derecha de todos los polos, left para una a la izquierda o ingresá un número real σ para elegir la franja que lo contiene. Si σ coincide con la parte real de un polo, elegí otro valor."
+    ],
+    [
       "Transformada Z y soporte",
       "La directa suma x[n]·z^(−n) y guarda su región de convergencia (ROC). Podés limitar la secuencia a un intervalo de índices, con valor cero por fuera. Si omitís el intervalo, la suma es bilateral. Usá Step o una definición por tramos para indicar las colas que realmente existen.\n\nLa misma fórmula X(z) puede corresponder a secuencias diferentes. Al invertir una referencia rN se usa la ROC de origen, si está determinada. Con una fórmula nueva, indicá right para la región exterior a los polos, left para la interior o un radio positivo dentro del anillo. Para un polinomio de Laurent, como 1−18/z, hay una única secuencia finita y podés omitir la ROC."
     ],
@@ -393,6 +397,32 @@
       "syntax": "idfs(coeficientes)",
       "arguments": [["coeficientes", "Lista completa c[0]…c[N−1] o referencia a una serie discreta guardada. Una referencia conserva el eje y el reloj."]],
       "examples": [["idfs([0,1])", "Reconstruye [1,−1] desde el índice cero."]]
+    },
+    {
+      "title": "Laplace directa",
+      "syntax": "laplace(señal, t, s[, interpretación])",
+      "arguments": [
+        ["señal, t", "Expresión escalar de tiempo continuo y su variable."],
+        ["s", "Variable compleja de salida."],
+        ["interpretación", "Escribí unilateral para integrar desde 0− o bilateral para integrar sobre todo el tiempo. Si lo omitís, se usa unilateral."]
+      ],
+      "examples": [
+        ["laplace(Dirac(t),t,s)", "Devuelve 1, con convergencia en todo el plano s finito."],
+        ["laplace(exp(-2*t)*Step(t),t,s,bilateral)", "Devuelve 1/(s+2), con Re(s)>−2."]
+      ]
+    },
+    {
+      "title": "Laplace inversa",
+      "syntax": "inverse_laplace(expresión, s, t[, ROC])",
+      "arguments": [
+        ["expresión", "Fórmula en s o referencia rN a una transformada guardada."],
+        ["s, t", "Variable compleja de entrada y tiempo real de salida."],
+        ["ROC", "Admite unilateral, right, left o un número real dentro de la franja. Por defecto usa la interpretación guardada o unilateral si ingresás una fórmula nueva."]
+      ],
+      "examples": [
+        ["inverse_laplace(1/(s+1),s,t,left)", "Devuelve −exp(−t)·u(−t), correspondiente a Re(s)<−1."],
+        ["inverse_laplace(1/(s+1)+1/(2-s),s,t,0)", "Recupera exp(−t)·u(t)+exp(2t)·u(−t), pues −1<0<2."]
+      ]
     },
     {
       "title": "Transformada Z directa",

@@ -86,10 +86,12 @@
     "inv",
     "inverse_dtft",
     "inverse_fourier_transform",
+    "inverse_laplace",
     "inverse_laplace_transform",
     "inverse_z_transform",
     "jacobian",
     "kroneckerdelta",
+    "laplace",
     "laplace_transform",
     "lcm",
     "lerchphi",
@@ -379,6 +381,24 @@
         "syntax": "idfs(expr)"
       }
     ],
+    "Laplace": [
+      {
+        "title": "Laplace unilateral",
+        "syntax": "laplace(expr,t,s)"
+      },
+      {
+        "title": "Laplace bilateral",
+        "syntax": "laplace(expr,t,s,bilateral)"
+      },
+      {
+        "title": "Laplace inversa con ROC de origen",
+        "syntax": "inverse_laplace(expr,s,t)"
+      },
+      {
+        "title": "Laplace inversa con línea interior",
+        "syntax": "inverse_laplace(expr,s,t,sigma)"
+      }
+    ],
     "Transformada Z": [
       {
         "title": "Z directa bilateral",
@@ -456,5 +476,5 @@
       }
     ]
   },
-  "scope": "Inventario del motor y buscador actualizado en el lote de series de Fourier. Los alias se cuentan por nombre. La acreditación por comando requiere casos, condiciones y oráculos."
+  "scope": "Inventario del motor y buscador actualizado en el lote de Laplace. Los alias se cuentan por nombre. La acreditación por comando requiere casos, condiciones y oráculos."
 }

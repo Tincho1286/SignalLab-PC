@@ -31,7 +31,7 @@ def origin(record):
         current=nested
     if not isinstance(current,dict) or not isinstance(current.get('request'),dict):return None
     req_names=('operation','expression','lower','upper','domain','roc_spec','input_conditions','interpretation','roc','radius','laplace_roc','sigma')
-    res_names=('result','transfer','output_variable','branches','evaluated','convergence_empty','boundary_dtft','condition','roc','roc_finite_plane','inverse_roc_hint','inverse_roc_spec','cas_domain_condition','inverse_laplace_hint','frequency_units','model_kind')
+    res_names=('result','transfer','output_variable','branches','evaluated','convergence_empty','boundary_dtft','condition','roc','roc_finite_plane','inverse_roc_hint','inverse_roc_spec','cas_domain_condition','inverse_laplace_hint','roc_bounds_encoded','roc_condition_encoded','frequency_units','model_kind')
     return {'request':{k:deepcopy(v) for k,v in current['request'].items() if k in req_names},
             'result':{k:deepcopy(v) for k,v in current.get('result',{}).items() if k in res_names}}
 
@@ -63,6 +63,10 @@ def imported(data,value,notices):
         result['source_calculation']=deepcopy(source)
         if domain=='digital' and source.get('request',{}).get('operation')=='z_expression':
             condition=source.get('result',{}).get('cas_domain_condition')
+            if condition:
+                result['roc_condition']=condition
+        if domain=='analog' and source.get('request',{}).get('operation')=='laplace':
+            condition=source.get('result',{}).get('roc_condition_encoded')
             if condition:
                 result['roc_condition']=condition
     return {'system_context':result}

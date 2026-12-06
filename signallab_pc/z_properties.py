@@ -34,15 +34,10 @@ def _pair(term):
 
 def inverse_parameter_condition(coefficients, poles, leading=sp.S.One):
     """An algebraic decomposition can change order when a parameter vanishes."""
-    values=(*coefficients,*poles)
-    requirements={sp.Ne(pole,0) for pole in poles if pole.free_symbols and pole.is_zero is not False}
-    if leading.free_symbols:
-        requirements.add(sp.Ne(leading,0))
-    for value in values:
-        if value.free_symbols:
-            requirements.update(sp.Ne(power.base,0) for power in value.atoms(sp.Pow)
-                                if power.exp.is_negative is True and power.base.free_symbols)
-    return sp.And(*requirements)
+    from .partial_fractions import coefficient_condition
+
+    requirements = [sp.Ne(pole,0) for pole in poles if pole.free_symbols and pole.is_zero is not False]
+    return sp.And(coefficient_condition((*coefficients,*poles),leading),*requirements)
 
 
 def inverse_pairs(request, raw=None, *, sample_sink=None):

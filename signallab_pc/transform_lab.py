@@ -152,15 +152,21 @@ class TransformLab(QWidget):
             self.laplace_roc.setCurrentIndex({'right':0,'left':1,'line':2}.get(hint.get('laplace_roc'),0))
             if hint.get('sigma') is not None:self.sigma.setText(str(hint['sigma']))
     def load_transform_context(self,record):
+        from .cas_system_context import origin
         from .transform_context import result_roc
         spec=result_roc(record)
         if self.kind=='z':
             self.roc.setCurrentIndex({'right':0,'left':1,'radius':2}.get(spec.get('mode'),-1) if spec else -1)
             if spec and 'radius' in spec:self.radius.setText(str(spec['radius']))
         else:
-            self.interpretation.setCurrentIndex(1)
+            origin_record=origin(record) or {}
+            source=origin_record.get('request',{})
+            unilateral=source.get('operation')=='laplace' and source.get('interpretation')!='bilateral'
+            self.interpretation.setCurrentIndex(0 if unilateral else 1)
             self.laplace_roc.setCurrentIndex({'right':0,'left':1,'line':2}.get(spec.get('mode'),-1) if spec else -1)
-            if spec and 'sigma' in spec:self.sigma.setText(str(spec['sigma']))
+            if spec and 'sigma' in spec:
+                direct=origin_record.get('result',{}).get('inverse_laplace_hint') or {}
+                self.sigma.setText(str(direct.get('sigma',spec['sigma'])))
     def select_legacy(self,key):
         self.mode.setCurrentIndex(1 if key in (('symbolic',1),('symbolic',3),('course_tools','inverse_z')) else 0)
         if key==('symbolic',2):self.use_finite_input()
@@ -312,6 +318,11 @@ class TransformLab(QWidget):
                 request.update(operation='inverse_laplace' if index==1 else 'laplace',interpretation='bilateral' if self.interpretation.currentIndex()==1 else 'unilateral')
                 if self.interpretation.currentIndex()==1 and index==1:
                     request.update(laplace_roc=['right','left','line'][self.laplace_roc.currentIndex()],sigma=self.sigma.text())
+                    if parents:
+                        from .cas_system_context import origin
+                        original=origin(self.window.project.get(parents[0])) or {}
+                        region=original.get('result',{}).get('roc_condition_encoded')
+                        if region:request['source_roc_condition']=region
             elif index==0 and not finite:request.update(operation='z_expression',lower=self.lower.text(),upper=self.upper.text())
             elif index==1:
                 samples=self.include_samples.isChecked();request.update(operation='z_inverse_expression',complete_finite=samples and self.sample_scope.currentIndex()==1,roc=['right','left','radius'][self.roc.currentIndex()],radius=self.radius.text(),include_samples=samples,start=self.start.text() if samples else 0,count=self.count.text() if samples else 1)

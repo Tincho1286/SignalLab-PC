@@ -117,6 +117,39 @@ class WorksheetControlContracts(DesktopSessionFixture):
         np.testing.assert_allclose(result.values,[2-1j,3,-1,0,0],atol=2e-14)
         self.assertEqual((result.origin,result.metadata['time_start_s']),(-4,-.25))
 
+    def test_laplace_command_and_desktop_inverse_reuse_the_selected_interpretation(self):
+        from signallab_pc.result_expressions import send_expression
+        from signallab_pc.symbolic import S,T
+
+        error = self.enterContext(patch('signallab_pc.runtime_diagnostics.report_error'))
+        window, sheet = self.worksheet()
+        source = 'exp(-t)*Step(t)+exp(2*t)*Step(-t)'
+        sheet.input.setPlainText(source)
+        sheet.command_button.click()
+        sheet.command_dialog.search.setText('Laplace bilateral')
+        sheet.command_dialog.insert_button.click()
+        command = sheet.input.toPlainText()
+        self.assertEqual(command,f'laplace({source},t,s,bilateral)')
+        transform = self.evaluation(window,sheet,command)
+        self.assertEqual(transform,1/(S+1)+1/(2-S))
+        parent = sheet.selected_entry()['result_id']
+        send_expression(window,parent,'inverse')
+        panel = window.pages[ROUTES['transform_lab','laplace']].panel
+        self.assertEqual(panel.interpretation.currentIndex(),1)
+        self.assertEqual(panel.laplace_roc.currentIndex(),2)
+        self.assertEqual(panel.sigma.text(),'1/2')
+        window.calculate_active()
+        self.wait_for_calculation(window)
+        error.assert_not_called()
+        request,result,key,_,_ = panel.records[panel.record_key()]
+        self.assertEqual(request['sigma'],'1/2')
+        self.assertEqual(restore(result['cas_encoded']),sp.exp(-T)*sp.Heaviside(T)+sp.exp(2*T)*sp.Heaviside(-T))
+        self.assertEqual(window.project.dependencies()[key],(parent,))
+        window.open_cas()
+        self.evaluation(window,sheet,'laplace(Dirac(t),t,s)')
+        send_expression(window,sheet.selected_entry()['result_id'],'inverse')
+        self.assertEqual(panel.interpretation.currentIndex(),0)
+
     def test_cas_discrete_series_handoff_keeps_the_synthesis_mode(self):
         error=self.enterContext(patch('signallab_pc.runtime_diagnostics.report_error'))
         window,sheet=self.worksheet()

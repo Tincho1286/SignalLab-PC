@@ -7,6 +7,12 @@ def bare(value):
     return value.xreplace({s:sp.Symbol(s.name) for s in value.free_symbols})
 
 
+def remaining_domain(condition, certified):
+    constraints = set(sp.And.make_args(condition))
+    known = set(sp.And.make_args(certified))
+    return sp.And(*sorted(constraints-known,key=sp.default_sort_key)) if known <= constraints else condition
+
+
 def substitute(value, pairs):
     if isinstance(value, list):
         return [substitute(item, pairs) for item in value]
@@ -122,7 +128,7 @@ def intrinsic_system_domain(value, condition, *, analysis=False, coordinate=None
     symbols=bare(value).free_symbols | condition.free_symbols
     if coordinate is None and len(symbols)!=1:return False
     variable=bare(coordinate) if coordinate is not None else next(iter(symbols))
-    if variable.name not in {'s','z'}:
+    if coordinate is None and variable.name not in {'s','z'}:
         return False
     restrictions=sp.And.make_args(condition)
     if not all(isinstance(term,sp.Unequality) and variable in term.free_symbols and

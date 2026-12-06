@@ -67,8 +67,10 @@ def combine(calculator,value,source,notices,*,encoded=None):
         if len(axes)==1 and {s.name for s in value.free_symbols}<=axes:
             context['coordinate_variable']=axes.pop()
     system=combine_system(calculator.contexts,value,notices)
-    if system.get('system_context',{}).get('preserved') and any(c.get('coordinate_variable')=='z' for c in calculator.contexts):
-        context.setdefault('coordinate_variable','z')
+    origin=system.get('system_context',{})
+    axis={'analog':'s','digital':'z'}.get(origin.get('domain'))
+    if origin.get('preserved') and any(c.get('coordinate_variable')==axis for c in calculator.contexts):
+        context.setdefault('coordinate_variable',axis)
     return {**context,**system}
 
 

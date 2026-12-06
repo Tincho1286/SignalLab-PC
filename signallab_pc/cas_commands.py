@@ -56,6 +56,12 @@ GROUPS = (
         ('Coeficientes de un período discreto', 'dfs(expr)'),
         ('Reconstrucción de un período discreto', 'idfs(expr)'),
     )),
+    ('Laplace', (
+        ('Laplace unilateral', 'laplace(expr,t,s)'),
+        ('Laplace bilateral', 'laplace(expr,t,s,bilateral)'),
+        ('Laplace inversa con ROC de origen', 'inverse_laplace(expr,s,t)'),
+        ('Laplace inversa con línea interior', 'inverse_laplace(expr,s,t,sigma)'),
+    )),
     ('Transformada Z', (
         ('Z directa bilateral', 'z_transform(expr,n,z)'),
         ('Z directa con soporte explícito', 'z_transform(expr,n,z,inicio,fin)'),
