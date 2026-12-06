@@ -4,7 +4,7 @@ from unittest.mock import patch
 from time import perf_counter
 
 
-def measure_calculation(window):
+def measure_calculation(window, action=None):
     """Observe a real Qt event loop while the calculation runs in its worker."""
     from PySide6.QtCore import QEventLoop, QTimer, Qt
 
@@ -27,7 +27,7 @@ def measure_calculation(window):
     heartbeat.start()
     watchdog.start(45_000)
     try:
-        window.calculate_active()
+        (action or window.calculate_active)()
         if window._workers:
             loop.exec()
         end = perf_counter()

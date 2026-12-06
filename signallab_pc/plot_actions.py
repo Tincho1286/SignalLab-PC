@@ -171,17 +171,19 @@ class PlotLauncher(SplitPlotButton):
 
     def switch_figure(self, source, entry):
         canvas = _alive(entry[0])
-        target = getattr(canvas, '_signallab_window', None)
-        if target is None or target is source:
+        if canvas is None or canvas is source.canvas:
             return
 
         def replace():
             if not source.isVisible():
                 return
+            from .plot_view import enlarge_plot, ensure_figure_window
+            target = ensure_figure_window(canvas)
+            if target is None:
+                return
             if not target.isVisible() and not source.isMaximized() and not target.isMaximized():
                 target.setGeometry(source.geometry())
             target.focus_action.setChecked(source.focus_action.isChecked())
-            from .plot_view import enlarge_plot
             enlarge_plot(canvas, self)
             source.hide()
 
@@ -192,7 +194,7 @@ class PlotLauncher(SplitPlotButton):
         options = []
         for entry, label in self.labeled_entries(self.available() if entries is None else entries):
             sibling = _alive(entry[0])
-            if sibling is not None and getattr(sibling, '_signallab_window', None) is not None:
+            if sibling is not None and callable(getattr(sibling, '_signallab_build_window', None)):
                 options.append((entry, label, sibling is canvas))
         window.set_figure_choices(options, lambda entry: self.switch_figure(window, entry))
 

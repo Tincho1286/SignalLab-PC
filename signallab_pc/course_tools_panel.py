@@ -548,8 +548,9 @@ class CourseToolsPanel(QWidget):
                     self.phase_adjustment=result.get('phase_adjustment');self.phase_input=system;self.phase_report=result['report'];self._phase_report_value=None;self.compensation_data=result.get('compensation');self.reconstruction_data=result.get('reconstruction')
                     self.compensation_export.setText('Exportar reconstrucción CSV…' if self.reconstruction_data is not None else 'Exportar comparación CSV…');self.compensation_export.setVisible(self.compensation_data is not None or self.reconstruction_data is not None)
                     self.compensation_export.setEnabled(self.compensation_data is not None or self.reconstruction_data is not None)
-                    figure_window=getattr(self.view.canvas,'_signallab_window',None)
-                    if figure_window is not None:figure_window.setWindowTitle(('Reconstrucción de módulo/fase' if self.reconstruction_data is not None else 'Compensación FIR' if self.compensation_data is not None else 'Ajuste de fase')+' · SignalLab')
+                    from .plot_view import set_figure_title
+                    title='Reconstrucción de módulo/fase' if self.reconstruction_data is not None else 'Compensación FIR' if self.compensation_data is not None else 'Ajuste de fase'
+                    set_figure_title(self.view.canvas,title+' · SignalLab')
                     self.show_all_systems.setText('Comparar original, compensado y objetivo');self.show_all_systems.setToolTip('Las acciones de exportación y reutilización toman el sistema elegido en el selector, aunque la figura muestre las tres curvas.')
                     self.show_all_systems.setVisible(self.compensation_data is not None)
                 self.conversion_info=result.get('conversion_details')

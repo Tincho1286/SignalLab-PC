@@ -346,13 +346,13 @@ class PrecisionPanel(QWidget):
                 is_system='system' in result;self.tabs.setTabVisible(1,is_system);self.tabs.setTabVisible(2,is_system);self.actions.setVisible(is_system)
                 if is_system:
                     original_key=self.window.publish(result['source'],operation='Entrada para precisión de coeficientes',parents=[parent] if parent else [])
-                    self.result_id=self.window.publish(result['system'],operation='Cuantización de coeficientes',parents=[original_key]);self.actions.set_result(result['system'],self.result_id);self.table_model.set_rows(result['rows'],result['encoding']);figure_window=getattr(self.canvas,'_signallab_window',None)
-                    if figure_window is not None:figure_window.setWindowTitle('Precisión de coeficientes · SignalLab')
+                    self.result_id=self.window.publish(result['system'],operation='Cuantización de coeficientes',parents=[original_key]);self.actions.set_result(result['system'],self.result_id);self.table_model.set_rows(result['rows'],result['encoding'])
+                    from .plot_view import set_figure_title
+                    set_figure_title(self.canvas,'Ejecución con precisión finita · SignalLab' if simulation else 'Precisión de coeficientes · SignalLab')
                     self.draw()
                     if simulation:
                         source_key=self.window.publish(result['source_signal'],operation='Entrada de precisión finita',parents=[input_parent] if input_parent else [])
                         self.window.publish(result['output'],operation='Ejecución con precisión finita',parents=[original_key,self.result_id,source_key]);self.output_view.show_result(result['output'])
-                        if figure_window is not None:figure_window.setWindowTitle('Ejecución con precisión finita · SignalLab')
                     self.window.publish({'format':result['encoding'].name,'metrics':result['metrics'],'report':self.report.toPlainText()},title='Ejecución con precisión finita' if simulation else 'Precisión de coeficientes',operation='Comparación de ejecución' if simulation else 'Comparación de almacenamiento',parents=[original_key,self.result_id])
                 else:self.result_id=self.window.publish(result,title='Representación '+result['format'],operation='Representación numérica');self.table_model.set_rows([])
                 self.export.setText('Exportar comparación CSV…' if simulation else 'Exportar coeficientes CSV…' if is_system else 'Exportar representación JSON…');self.export.setEnabled(True);self.result_state.accept(snapshot)

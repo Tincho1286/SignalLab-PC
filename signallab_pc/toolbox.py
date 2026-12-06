@@ -147,12 +147,14 @@ class LocalInput(QGroupBox):
         form.insertRow(index+2,'Período N (muestras)' if self.kind=='discrete' else 'Período T (s)',self.period)
         form.insertRow(index+3,'Inicio del período',self.period_origin)
         from .period_input import PeriodInput
-        self.repeat_length=PeriodInput.for_formula(self.period,self.expression.text,lambda:self.kind,self.expression.textChanged)
+        self.repeat_length=PeriodInput.for_formula(self.period,self.expression.text,lambda:self.kind,
+                                                  self.expression.textChanged,active=False)
         self.repeat_period.setToolTip('La fórmula o las muestras describen un período. Inicio y cantidad del gráfico determinan la ventana visible.')
         def refresh(*_):
             formula=self.mode.currentIndex()==0
             available=self.mode.currentIndex() in (0,1)
             enabled=available and self.repeat_period.isChecked()
+            self.repeat_length.set_active(formula and enabled)
             form.setRowVisible(self.repeat_period,available)
             form.setRowVisible(self.period,formula and enabled)
             choose_start=enabled and (not formula or self.repeat_length.suggestion is None)
@@ -444,7 +446,7 @@ class ResultView(QWidget):
         self.dft_axis.hide()
         self.dft_axis.currentIndexChanged.connect(self.update_dft_axis)
         root.insertWidget(1,self.dft_axis)
-        self.figure=Figure(figsize=(7,3));empty=self.figure.add_subplot(111);empty.set_axis_off();empty.text(.5,.5,'Completá las entradas y presioná Calcular',ha='center',color='#8194ae',transform=empty.transAxes);self.canvas=FigureCanvasQTAgg(self.figure);self.canvas.setMinimumHeight(260);layout.addWidget(NavigationToolbar2QT(self.canvas,self));layout.addWidget(self.canvas,1)
+        self.figure=Figure(figsize=(7,3));self.canvas=FigureCanvasQTAgg(self.figure);self.canvas.setMinimumHeight(260);layout.addWidget(NavigationToolbar2QT(self.canvas,self));layout.addWidget(self.canvas,1)
         self.text=ReportView();self.views.addTab(report_panel(self.text),'Informe');self.views.setTabVisible(1,details)
         from .result_table import ResultTable
         self.table_view=ResultTable();self.table_view.link_figure(self.canvas);self.table_index=self.views.addTab(self.table_view,'Valores');self.views.setTabVisible(self.table_index,False)
@@ -507,7 +509,7 @@ class ResultView(QWidget):
             self.draw_signal()
             self.label.setText(f'Resultado · {signals[0].values.size:,} valores')
             from .result_summary import signal_summary
-            self.text.set_readable(summary or signal_summary(result,operation))
+            self.text.set_readable(summary or signal_summary(result,operation),defer=True)
             self.details_view.setPlainText('\n\n'.join(f'{x.name}\n'+json.dumps(
                 {key:value for key,value in x.metadata.items() if key!='calculated_formula'},ensure_ascii=False,indent=2) for x in signals))
         else:
@@ -517,11 +519,11 @@ class ResultView(QWidget):
             if summary is None:
                 structured=measurement_summary(payload,source) or calculation_summary(payload)
                 document=json.dumps(payload,ensure_ascii=False,indent=2)
-                if structured is not None:self.text.set_readable(structured)
+                if structured is not None:self.text.set_readable(structured,defer=True)
                 else:self.text.setPlainText(document)
                 self.details_view.setPlainText(document)
             else:
-                self.text.set_readable(summary)
+                self.text.set_readable(summary,defer=True)
                 self.details_view.clear()
             self.label.setText('Resultado del cálculo');self.views.setCurrentIndex(1)
         steps=[step for value in signals if isinstance(value,Signal) for step in value.metadata.get('derivation',[]) if value.metadata.get('derivation_operation',value.metadata.get('operation'))==value.metadata.get('operation')]

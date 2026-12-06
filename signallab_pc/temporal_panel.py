@@ -163,8 +163,9 @@ class TemporalPanel(QWidget):
         outputs=list(snapshot['outputs'])
         if not separate:outputs[0]=outputs[0].copy_with(name=title)
         snapshot['outputs']=tuple(outputs);ids=[]
+        summary=signal_summary(outputs[0]);summary.sections.extend(context_sections(snapshot))
         for output,view in zip(outputs,(self.output,self.zero_state_view,self.zero_input_view)):
-            result_id=self.window.publish(output,operation=output.name,parents=[key,input_key]);view.show_result(output);view.result_ids=[result_id];ids.append(result_id)
+            result_id=self.window.publish(output,operation=output.name,parents=[key,input_key]);view.show_result(output,summary=summary if view is self.output else None);view.result_ids=[result_id];ids.append(result_id)
         if not separate:
             from .plot_view import hide_plot
             for view in (self.zero_state_view,self.zero_input_view):view.clear_result();hide_plot(view.canvas)
@@ -174,10 +175,9 @@ class TemporalPanel(QWidget):
         formula=outputs[0].metadata.get('temporal_formula')
         if formula:
             self.output.expression_key=self.window.publish({'result':{'result':formula['source'],'display_result':formula['expression'],'display_numeric':formula['numeric'],'output_variable':formula['variable'],'evaluated':True,'scope':formula['scope']}},title='Expresión temporal · '+title,operation=title,parents=[ids[0],key])
-        summary=signal_summary(outputs[0]);summary.sections.extend(context_sections(snapshot));self.output.text.set_readable(summary)
         self.last_snapshot=snapshot;self.last_ids=dict(input=input_key,outputs=ids)
         self.compare_parts.setVisible(separate);self.draw_comparison();self.result_tabs.setTabVisible(self.comparison_index,True)
-        metrics=snapshot['metrics'];self.measure_report.set_readable(measurement_summary(metrics));self.result_tabs.setTabVisible(self.measure_index,metrics is not None)
+        metrics=snapshot['metrics'];self.measure_report.set_readable(measurement_summary(metrics),defer=True);self.result_tabs.setTabVisible(self.measure_index,metrics is not None)
         if metrics is not None:self.window.publish({'operation':'temporal_step_measures','data':metrics,'report':self.measure_report.toPlainText()},title='Medidas del escalón',operation='Medidas del escalón',parents=[ids[0],key])
         self.steps.set_snapshot(snapshot if digital else None);self.result_tabs.setTabVisible(self.steps_index,digital)
         self.result_tabs.setCurrentIndex(0);self.result_state.accept(calculated_inputs)

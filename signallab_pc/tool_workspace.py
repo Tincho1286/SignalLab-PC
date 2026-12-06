@@ -53,6 +53,9 @@ class ToolWorkspace(QWidget):
         self.tabs=ActiveTabs();self.tabs.setObjectName('workspaceModes');self.modes.addWidget(self.tabs)
         self.tabs.currentChanged.connect(self.schedule_height)
         self.inputs=Surface(titles[0],captions[0],inputs,True);self.results=Surface(titles[1],captions[1],results)
+        # Wait for real geometry before mounting in the splitter or in the tabs.
+        self.inputs.setParent(self)
+        self.results.setParent(self)
         self.input_transition = QLabel()
         self.input_transition.setObjectName('muted')
         self.input_transition.setWordWrap(True)
@@ -65,7 +68,7 @@ class ToolWorkspace(QWidget):
         self.results.header.addWidget(self.edit_inputs)
         self.inputs.content.widget().installEventFilter(self)
         self.results.installEventFilter(self)
-        self.inputs.setObjectName('inputSurface');self.results.setObjectName('resultSurface');self.switch_mode(False)
+        self.inputs.setObjectName('inputSurface');self.results.setObjectName('resultSurface')
     def minimumSizeHint(self):return QSize(300,max(160 if self.compact else 240,self.modes.minimumSizeHint().height()+12))
     def sizeHint(self):return QSize(1040,620)
     def resizeEvent(self,event):
@@ -75,6 +78,11 @@ class ToolWorkspace(QWidget):
         if event.oldSize().width() != event.size().width():
             self.schedule_width()
             self.schedule_height()
+
+    def showEvent(self,event):
+        if self.compact is None:
+            self.switch_mode(self.width() < 870)
+        super().showEvent(event)
 
     def remember_input_width(self, *_):
         self._input_width_chosen = True

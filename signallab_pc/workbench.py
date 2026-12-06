@@ -882,7 +882,7 @@ class WorkbenchWindow(ToolboxWindow):
             return
         document_widgets = page.findChildren
 
-        for toolbar in document_widgets(NavigationToolbar2QT):install_enlarge(toolbar)
+        for toolbar in document_widgets(NavigationToolbar2QT):install_enlarge(toolbar,defer_empty=True)
         for guide in document_widgets(ToolGuide):guide.hide()
         for field in document_widgets(QLineEdit)+document_widgets(QComboBox):
             if isinstance(field.parentWidget(), QAbstractSpinBox):
