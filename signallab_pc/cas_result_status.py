@@ -8,15 +8,23 @@ LABELS={
     'conditioned':'Resultado sujeto a condiciones',
     'pending':'Resultado simbólico pendiente',
     'unevaluated':'Expresión sin evaluar por solicitud',
+    'asymptotic':'Desarrollo asintótico con resto',
     'undefined':'Resultado indefinido',
     'extended':'Resultado en el dominio extendido',
 }
 
-UNAVAILABLE_FOR_REUSE = frozenset(('pending','unevaluated','undefined','extended'))
+UNAVAILABLE_FOR_REUSE = frozenset(('pending','unevaluated','asymptotic','undefined','extended'))
+
+
+def result_can_be_reused(answer):
+    encoded=answer.get('encoded_value') or ''
+    # Older sheets may have labelled expansions with an O term as exact.
+    return (answer.get('result_status') not in UNAVAILABLE_FOR_REUSE
+            and isinstance(encoded,str) and 'Order(' not in encoded)
 
 
 def reusable_expression(answer):
-    return answer.get('expression') if answer.get('result_status') not in UNAVAILABLE_FOR_REUSE else None
+    return answer.get('expression') if result_can_be_reused(answer) else None
 
 
 def _values(value,sp):
@@ -36,10 +44,11 @@ def classify(value,*,conditioned=False,source='',approximate=False):
 
     unresolved=(sp.Integral,sp.Sum,sp.Product,sp.Derivative,sp.Limit,sp.ConditionSet,
                 sp.LaplaceTransform,sp.InverseLaplaceTransform)
-    pending=undefined=extended=unknown=False
+    pending=undefined=extended=unknown=asymptotic=False
     for term in _values(value,sp):
         approximate=approximate or term.has(sp.Float)
         pending=pending or term.has(*unresolved)
+        asymptotic=asymptotic or term.has(sp.Order)
         undefined=undefined or term.has(sp.zoo,sp.nan)
         extended=extended or term.has(sp.oo,-sp.oo)
         unknown=unknown or term.has(AppliedUndef)
@@ -47,6 +56,7 @@ def classify(value,*,conditioned=False,source='',approximate=False):
     if undefined:primary='undefined'
     elif pending:primary='unevaluated' if constructor else 'pending'
     elif unknown:primary='pending'
+    elif asymptotic:primary='asymptotic'
     elif conditioned:primary='conditioned'
     elif approximate:primary='approximate'
     elif extended:primary='extended'

@@ -2,6 +2,7 @@
 
 import sympy as sp
 
+from .cas_algebra import check_polynomial_size
 from .cas_domains import bare, solve_scalar, with_domain
 from .jobs import checkpoint
 from .resources import ensure_working_set
@@ -25,6 +26,7 @@ def polynomial_roots(expression, variable, domain, condition):
         raise ValueError('Ingresá un polinomio en la incógnita y asigná valores a sus coeficientes.')
     if expression.has(sp.Float):
         raise ValueError('Para acreditar multiplicidades usá coeficientes exactos, como 1/3 o sqrt(2).')
+    check_polynomial_size(expression, variable)
     try:
         polynomial = sp.Poly(expression, variable, extension=True)
     except sp.PolynomialError as error:

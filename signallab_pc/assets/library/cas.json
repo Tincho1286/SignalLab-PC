@@ -38,6 +38,14 @@
       "simplify(expr) busca una forma más sencilla, expand(expr) desarrolla productos y factor(expr) busca factores. Para reunir fracciones usá together(expr). Con apart(expr,x) podés separarlas en fracciones parciales. Buscá cualquiera de estas opciones en Comandos para insertar su plantilla.\n\nsubst(expr,x,valor) reemplaza una variable. Para varios reemplazos simultáneos usá subst(expr,{x:valor,y:valor}). También se admite subst(expr,x=valor)."
     ],
     [
+      "Polinomios y coeficientes",
+      "collect(p,x) agrupa las potencias de x, coeff(p,x,k) extrae el coeficiente de x elevado a k y coeffs(p,x) devuelve el vector completo en orden descendente. Las potencias ausentes conservan su cero. Por ejemplo, s^2+2 tiene el vector [1,0,2], que podés usar al definir H(s). Para potencias de z inversa, podés usar q como variable que representa z^(-1) y tener en cuenta que tf espera los coeficientes desde la potencia cero.\n\npoly_div(p,d,x) devuelve [cociente,resto]. Se cumple p=d·cociente+resto. Si el coeficiente principal de d depende de parámetros, la hoja conserva la condición de que sea distinto de cero. Volvé a calcular al elegir valores que cambien el grado."
+    ],
+    [
+      "Números complejos y fasores",
+      "Usá rectangular(expr) para ver las partes real e imaginaria combinadas, polar(expr) para obtener [módulo,fase] y exponential(expr) para ver el mismo número en forma exponencial. La fase principal se expresa en radianes, en el intervalo (−π, π]. Para el número cero la fase queda indefinida. Usá from_polar(módulo,fase) para reconstruir un complejo a partir de un módulo real no negativo y una fase real. La hoja conserva las condiciones cuando alguno de esos datos es simbólico."
+    ],
+    [
       "Qué significa declarar un supuesto",
       "Un símbolo libre no se supone real ni positivo automáticamente. Por eso sqrt(x^2) no se reemplaza siempre por x. assume(x,real) permite obtener abs(x), mientras que assume(x>0) permite obtener x.\n\nTambién podés declarar assume(n,integer) o usar las propiedades complex, positive, negative, nonnegative, nonpositive, nonzero y zero. En esta lista, nonzero significa real no nulo; la condición x!=0 no exige por sí sola que x sea real."
     ],
@@ -147,6 +155,48 @@
     ]
   ],
   "forms": [
+    {
+      "title": "Simplificación y factorización",
+      "syntax": "simplify(expresión) / expand(expresión) / factor(expresión)",
+      "arguments": [["expresión", "Escalar algebraico. simplify intenta una forma más breve, expand desarrolla productos y factor busca factores. Los símbolos libres y sus supuestos se conservan."]],
+      "examples": [["factor(x^2-4)", "Devuelve (x−2)(x+2)."], ["expand((x+2)*(x-3))", "Devuelve x²−x−6."]]
+    },
+    {
+      "title": "Fracciones racionales",
+      "syntax": "cancel(expresión) / together(expresión) / apart(expresión, variable)",
+      "arguments": [["expresión", "Fracción o suma de fracciones. cancel reduce factores comunes, together reúne denominadores y apart descompone en fracciones parciales."], ["variable", "Símbolo libre para la descomposición en fracciones parciales."]],
+      "examples": [["cancel((x^2-1)/(x-1))", "Devuelve x+1 con la restricción x≠1."], ["apart(1/(x*(x+1)),x)", "Devuelve 1/x−1/(x+1)."]]
+    },
+    {
+      "title": "Formas trigonométricas y exponenciales",
+      "syntax": "trigsimp(expresión) / expand_trig(expresión) / exp2trig(expresión) / trig2exp(expresión) / powsimp(expresión)",
+      "arguments": [["expresión", "Expresión escalar con las funciones indicadas. trigsimp busca identidades trigonométricas, expand_trig desarrolla ángulos compuestos y powsimp agrupa potencias válidas según sus supuestos."]],
+      "examples": [["trigsimp(sin(x)^2+cos(x)^2)", "Devuelve 1."], ["exp2trig(exp(i*x))", "Devuelve cos(x)+i·sin(x)."]]
+    },
+    {
+      "title": "Aproximación numérica y forma exacta candidata",
+      "syntax": "approx(expresión[, dígitos]) / exact(expresión)",
+      "arguments": [["expresión", "Número o expresión. approx evalúa con la precisión indicada; exact busca una posible representación exacta de un valor aproximado."], ["dígitos", "Entero positivo de dígitos significativos. Por defecto, 15."]],
+      "examples": [["approx(pi,10)", "Devuelve 3,141592654."], ["exact(0.125)", "Devuelve 1/8. Para un dato aproximado, verificá que la forma propuesta represente el valor que necesitás."]]
+    },
+    {
+      "title": "Serie de Taylor y Maclaurin",
+      "syntax": "series(expresión, variable, punto, orden)",
+      "arguments": [["expresión", "Función que se desarrolla cerca del punto elegido."], ["variable y punto", "Símbolo libre y centro de expansión. Para Maclaurin, usá 0."], ["orden", "Orden solicitado para el término de resto, por ejemplo 5 conserva las potencias hasta 4 en una expansión ordinaria."]],
+      "examples": [["series(exp(x),x,0,5)", "Devuelve 1+x+x²/2+x³/6+x⁴/24+O(x⁵). El término de orden indica un desarrollo local con resto."]]
+    },
+    {
+      "title": "Sumas y productos",
+      "syntax": "sum(expresión, índice, inicio, fin) / prod(expresión, índice, inicio, fin)",
+      "arguments": [["expresión", "Término que se suma o multiplica."], ["índice", "Variable entera de la iteración."], ["inicio, fin", "Extremos inclusivos del recorrido. Para un desarrollo infinito, indicá oo y revisá las condiciones de convergencia."]],
+      "examples": [["sum(n,n,1,10)", "Devuelve 55."], ["prod(n+1,n,0,4)", "Devuelve 120."]]
+    },
+    {
+      "title": "Operaciones de cálculo sin evaluar",
+      "syntax": "integral(expresión,(variable,inicio,fin)) / derivative(expresión,variable)",
+      "arguments": [["expresión", "Función o fórmula cuya integral o derivada se representa."], ["variable, inicio, fin", "Variable de cálculo y límites para una integral definida. La operación queda indicada en forma simbólica."]],
+      "examples": [["integral(x^2,(x,0,1))", "Muestra la integral definida; usá integrate(x^2,x,0,1) para calcular 1/3."]]
+    },
     {
       "title": "Gradiente y hessiana",
       "syntax": "gradient(expresión, [x, y, …]) / hessian(expresión, [x, y, …])",
@@ -319,6 +369,98 @@
         ["variable", "Incógnita libre. La hoja conserva los supuestos de dominio."]
       ],
       "examples": [["poly_roots((x-2)^3*(x+1)^2,x)", "Devuelve −1 → 2 y 2 → 3, la multiplicidad de cada raíz."]]
+    },
+    {
+      "title": "Agrupar potencias",
+      "syntax": "collect(polinomio, variable)",
+      "arguments": [
+        ["polinomio", "Expresión polinómica, incluso si está factorizada o tiene coeficientes simbólicos."],
+        ["variable", "Símbolo libre cuyas potencias se agrupan."]
+      ],
+      "examples": [["collect((x+1)*(a*x+b),x)", "Devuelve a·x²+(a+b)·x+b."]]
+    },
+    {
+      "title": "Extraer un coeficiente",
+      "syntax": "coeff(polinomio, variable, potencia)",
+      "arguments": [
+        ["polinomio", "Expresión escalar polinómica en la variable elegida."],
+        ["variable", "Símbolo libre del polinomio."],
+        ["potencia", "Entero no negativo. Una potencia ausente devuelve cero."]
+      ],
+      "examples": [["coeff((x-1)^4,x,2)", "Devuelve 6."]]
+    },
+    {
+      "title": "Vector de coeficientes",
+      "syntax": "coeffs(polinomio, variable)",
+      "arguments": [
+        ["polinomio", "Expresión polinómica, con coeficientes numéricos o simbólicos."],
+        ["variable", "Símbolo libre. El vector va desde la potencia mayor hasta cero e incluye los términos ausentes."]
+      ],
+      "examples": [["coeffs(s^3+2*s-3,s)", "Devuelve [1,0,2,−3]."]]
+    },
+    {
+      "title": "Dividir polinomios",
+      "syntax": "poly_div(dividendo, divisor, variable)",
+      "arguments": [
+        ["dividendo", "Polinomio que se divide."],
+        ["divisor", "Polinomio distinto de cero."],
+        ["variable", "Símbolo libre común. El resultado [Q,R] cumple dividendo=divisor·Q+R, con grado del resto menor que el del divisor."]
+      ],
+      "examples": [["poly_div(x^2+1,x-1,x)", "Devuelve [x+1,2]."]]
+    },
+    {
+      "title": "Cociente y resto polinómico",
+      "syntax": "div(dividendo, divisor, variable) / rem(dividendo, divisor, variable)",
+      "arguments": [
+        ["dividendo, divisor", "Polinomios que se dividen, con divisor distinto de cero."],
+        ["variable", "Símbolo libre. Con div se obtienen cociente y resto; con rem se obtiene sólo el resto."]
+      ],
+      "examples": [["div(x^2+1,x-1,x)", "Devuelve (x+1,2)."], ["rem(x^2+1,x-1,x)", "Devuelve 2."]]
+    },
+    {
+      "title": "Partes real e imaginaria",
+      "syntax": "re(valor) / im(valor)",
+      "arguments": [["valor", "Complejo escalar. re obtiene su componente real e im la componente imaginaria sin el factor i. Se conservan los supuestos sobre los símbolos libres."]],
+      "examples": [["re(3-4*i)", "Devuelve 3."], ["im(3-4*i)", "Devuelve −4."]]
+    },
+    {
+      "title": "Conjugado complejo",
+      "syntax": "conj(valor)",
+      "arguments": [["valor", "Complejo escalar. Conserva la parte real y cambia de signo la parte imaginaria."]],
+      "examples": [["conj(3-4*i)", "Devuelve 3+4i."]]
+    },
+    {
+      "title": "Módulo y argumento",
+      "syntax": "abs(valor) / arg(valor)",
+      "arguments": [["valor", "Complejo escalar. abs devuelve el módulo no negativo. arg devuelve el argumento principal en radianes en (−π, π], indefinido en cero."]],
+      "examples": [["abs(3-4*i)", "Devuelve 5."], ["arg(-1-i)", "Devuelve −3π/4."]]
+    },
+    {
+      "title": "Forma rectangular",
+      "syntax": "rectangular(valor)",
+      "arguments": [["valor", "Complejo escalar finito. El resultado separa parte real e imaginaria, con los supuestos vigentes."]],
+      "examples": [["rectangular(exp(i*pi/4))", "Devuelve √2/2+i·√2/2."]]
+    },
+    {
+      "title": "Módulo y fase polar",
+      "syntax": "polar(valor)",
+      "arguments": [["valor", "Complejo escalar finito. Devuelve una lista [módulo,fase principal en radianes]. El argumento del cero queda indefinido."]],
+      "examples": [["polar(-1-i)", "Devuelve [√2,−3π/4]."]]
+    },
+    {
+      "title": "Forma exponencial",
+      "syntax": "exponential(valor)",
+      "arguments": [["valor", "Complejo escalar finito. La hoja muestra módulo por exponencial de i por fase (en radianes). Si el valor es cero, devuelve cero. El dato sigue siendo el mismo complejo para otras operaciones."]],
+      "examples": [["exponential(1+i)", "Muestra √2·exp(i·π/4)."]]
+    },
+    {
+      "title": "Complejo desde módulo y fase",
+      "syntax": "from_polar(módulo, fase)",
+      "arguments": [
+        ["módulo", "Real, finito y mayor o igual que cero."],
+        ["fase", "Real y finita en radianes. Puede ser mayor que π porque no hace falta normalizarla antes de reconstruir el complejo."]
+      ],
+      "examples": [["from_polar(2,pi/6)", "Devuelve √3+i."]]
     },
     {
       "title": "Fourier angular directa",

@@ -4,19 +4,59 @@ from PySide6.QtWidgets import (QDialog, QDialogButtonBox, QHeaderView, QLineEdit
                                QPushButton, QTreeWidget, QTreeWidgetItem, QVBoxLayout)
 
 from .tool_catalog import normalize
+from .hyperbolic import ALIASES as HYPERBOLIC_ALIASES
+
+
+COMMAND_ALIASES = {**HYPERBOLIC_ALIASES,'n':'approx','evalf':'approx','ln':'log',
+                   'derive':'diff','int':'integrate','summation':'sum','product':'prod',
+                   'conjugate':'conj','ceil':'ceiling','dirac':'impulse','diracdelta':'impulse'}
 
 
 GROUPS = (
     ('Álgebra', (
         ('Simplificar', 'simplify(expr)'), ('Desarrollar', 'expand(expr)'), ('Factorizar', 'factor(expr)'),
-        ('Unificar fracción', 'together(expr)'), ('Fracciones parciales', 'apart(expr,x)'),
+        ('Unificar fracción', 'together(expr)'), ('Reducir fracción', 'cancel(expr)'),
+        ('Fracciones parciales', 'apart(expr,x)'),
+        ('Agrupar potencias', 'collect(expr,x)'), ('Extraer un coeficiente', 'coeff(expr,x,potencia)'),
+        ('Listar coeficientes', 'coeffs(expr,x)'), ('Dividir polinomios', 'poly_div(expr,divisor,x)'),
+        ('Cociente y resto', 'div(expr,divisor,x)'), ('Resto polinómico', 'rem(expr,divisor,x)'),
         ('Sustituir', 'subst(expr,x,valor)'), ('Aproximar', 'approx(expr,15)'),
         ('Proponer forma exacta', 'exact(expr)'), ('Declarar supuesto', 'assume(x>0)'),
         ('Exponenciales a trigonometría', 'exp2trig(expr)'), ('Trigonometría a exponenciales', 'trig2exp(expr)'),
+        ('Simplificar trigonometría', 'trigsimp(expr)'), ('Desarrollar trigonometría', 'expand_trig(expr)'),
+        ('Simplificar potencias', 'powsimp(expr)'),
         ('Comparar expresiones', 'compare(expr,referencia)'),
+    )),
+    ('Funciones elementales', (
+        ('Seno', 'sin(expr)'), ('Coseno', 'cos(expr)'), ('Tangente', 'tan(expr)'),
+        ('Arcoseno', 'asin(expr)'), ('Arcocoseno', 'acos(expr)'), ('Arcotangente', 'atan(expr)'),
+        ('Ángulo de un vector', 'atan2(y,x)'), ('Exponencial', 'exp(expr)'), ('Logaritmo natural', 'log(expr)'),
+        ('Raíz cuadrada', 'sqrt(expr)'), ('Signo', 'sign(expr)'),
+        ('Entero inferior', 'floor(expr)'), ('Entero superior', 'ceiling(expr)'),
+        ('Resto módulo', 'mod(expr,P)'), ('Mínimo', 'min(expr,b)'), ('Máximo', 'max(expr,b)'),
+    )),
+    ('Funciones de señales', (
+        ('Escalón', 'step(expr)'), ('Heaviside con valor en cero', 'heaviside(expr,1/2)'),
+        ('Impulso o delta', 'impulse(expr)'), ('Delta de Kronecker', 'kroneckerdelta(n,n0)'),
+        ('Seno cardinal normalizado', 'sinc(expr)'), ('Repetir una expresión', 'repeat(expr,t,T)'),
+        ('Repetir muestras', 'repeatsamples(n,0,(1,3,2))'), ('Tren de pulsos', 'pulsetrain(expr,P,D)'),
+        ('Tren de impulsos', 'impulsetrain(expr,P)'), ('Condición y dos tramos', 'where(x<0,0,expr)'),
+        ('Función por tramos', 'piecewise((expr,x<0),(0,true))'),
+    )),
+    ('Enteros y combinatoria', (
+        ('Factorial', 'factorial(expr)'), ('Coeficiente binomial', 'binomial(n,k)'),
+        ('Máximo común divisor', 'gcd(expr,b)'), ('Mínimo común múltiplo', 'lcm(expr,b)'),
+        ('Factorización de entero', 'factorint(expr)'),
+    )),
+    ('Números complejos', (
+        ('Parte real', 're(expr)'), ('Parte imaginaria', 'im(expr)'), ('Conjugado', 'conj(expr)'),
+        ('Módulo', 'abs(expr)'), ('Fase principal en radianes', 'arg(expr)'),
+        ('Forma rectangular', 'rectangular(expr)'), ('Módulo y fase polar', 'polar(expr)'),
+        ('Forma exponencial', 'exponential(expr)'), ('Complejo desde módulo y fase', 'from_polar(modulo,fase)'),
     )),
     ('Cálculo', (
         ('Derivar', 'diff(expr,x)'), ('Integral', 'integrate(expr,x)'), ('Integral definida', 'integrate(expr,x,a,b)'),
+        ('Derivada pendiente de evaluar', 'derivative(expr,x)'), ('Integral sin evaluar', 'integral(expr,(x,a,b))'),
         ('Límite', 'limit(expr,x,0)'), ('Serie', 'series(expr,x,0,6)'),
         ('Sumatoria', 'sum(expr,n,a,b)'), ('Producto', 'prod(expr,n,a,b)'),
         ('Gradiente', 'gradient(expr,[x,y])'), ('Jacobiano', 'jacobian([expr,g],[x,y])'),
@@ -34,7 +74,10 @@ GROUPS = (
     )),
     ('Matrices', (
         ('Crear matriz', 'matrix([[a,b],[c,d]])'), ('Determinante', 'det(expr)'), ('Inversa', 'inv(expr)'),
-        ('Transpuesta', 'transpose(expr)'), ('Rango', 'rank(expr)'),
+        ('Vector columna', 'vector([a,b])'), ('Matriz diagonal', 'diag(a,b)'), ('Matriz identidad', 'eye(n)'),
+        ('Matriz de ceros', 'zeros(filas,columnas)'), ('Matriz de unos', 'ones(filas,columnas)'),
+        ('Transpuesta', 'transpose(expr)'), ('Rango', 'rank(expr)'), ('Traza', 'trace(expr)'),
+        ('Espacio nulo', 'nullspace(expr)'),
         ('Autovalores', 'eigenvalues(expr)'), ('Autovectores y multiplicidades', 'eigenvectors(expr)'),
         ('Forma escalonada reducida', 'rref(expr)'),
         ('Polinomio característico', 'charpoly(expr,s)'), ('Resolver sistema matricial', 'linear_solve(expr,vector([a,b]))'),
@@ -99,6 +142,14 @@ GROUPS = (
     )),
     ('Hiperbólicas', tuple((name, f'{name}(x)') for name in
                           ('sinh', 'cosh', 'tanh', 'sech', 'csch', 'coth', 'asinh', 'acosh', 'atanh', 'asech', 'acsch', 'acoth'))),
+    ('Funciones especiales', (
+        ('Gamma', 'gamma(expr)'), ('Error de Gauss', 'erf(expr)'), ('Error complementaria', 'erfc(expr)'),
+        ('Error imaginaria', 'erfi(expr)'), ('Integral de seno', 'si(expr)'), ('Integral de coseno', 'ci(expr)'),
+        ('Integral exponencial Ei', 'ei(expr)'), ('Integral exponencial generalizada', 'expint(n,expr)'),
+        ('Polilogaritmo', 'polylog(n,expr)'), ('Trascendente de Lerch', 'lerchphi(expr,s,a)'),
+        ('Polinomio de Chebyshev', 'chebyshevt(n,expr)'), ('Cotangente en valor principal', 'pvcot(expr,P)'),
+    )),
+    ('Hoja CAS', (('Liberar una variable', 'purge(x)'), ('Última respuesta', 'ans()'))),
 )
 
 
@@ -147,9 +198,12 @@ class CasCommandDialog(QDialog):
 
     def populate(self, value):
         words = normalize(value).split()
+        if len(words)==1:
+            words[0]=COMMAND_ALIASES.get(words[0],words[0])
         self.commands.clear()
         first = None
         preferred = None
+        exact = None
         for group, records in GROUPS:
             entries = [(name, template) for name, template in records
                        if all(word in normalize(f'{group} {name} {template}') for word in words)]
@@ -165,11 +219,13 @@ class CasCommandDialog(QDialog):
                 branch.addChild(item)
                 if first is None:
                     first = item
+                if len(words)==1 and words[0]==template.split('(',1)[0] and exact is None:
+                    exact=item
                 if words and preferred is None and all(word in normalize(f'{name} {template}') for word in words):
                     preferred = item
             branch.setExpanded(bool(words) or group == 'Álgebra')
         if first is not None:
-            self.commands.setCurrentItem(preferred or first)
+            self.commands.setCurrentItem(exact or preferred or first)
         self.update_selection()
 
     def update_selection(self, *_):

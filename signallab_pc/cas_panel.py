@@ -429,8 +429,8 @@ class CasWorksheet(QWidget):
         origin=self.window.capture_handoff() if hasattr(self.window,'capture_handoff') else None
         try:
             if not expression:raise ValueError('Seleccioná un resultado que sea una expresión escalar. Las listas, matrices y ecuaciones pueden copiarse desde Resultado.')
-            from .cas_result_status import UNAVAILABLE_FOR_REUSE
-            if answer.get('result_status') in UNAVAILABLE_FOR_REUSE:
+            from .cas_result_status import result_can_be_reused
+            if not result_can_be_reused(answer):
                 raise ValueError('Este destino requiere una fórmula evaluada y finita. Revisá las condiciones del resultado en la hoja.')
             symbols=sorted(set(answer.get('symbols',[])) | set(answer.get('domain_symbols',[])))
             if len(symbols)>1:raise ValueError('Asigná valores a los parámetros antes de enviar una expresión de una sola variable.')

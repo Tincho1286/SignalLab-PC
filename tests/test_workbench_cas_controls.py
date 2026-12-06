@@ -66,6 +66,31 @@ class WorksheetControlContracts(DesktopSessionFixture):
         self.assertEqual(command, 'poly_roots((x-2)^3,x)')
         self.assertEqual(self.evaluation(window, sheet, command), {sp.Integer(2): sp.Integer(3)})
 
+    def test_coefficients_and_phasors_are_reusable_from_the_cas_sheet(self):
+        from signallab_pc.symbolic import S
+
+        window,sheet=self.worksheet()
+        sheet.command_button.click()
+        sheet.command_dialog.search.setText('cos')
+        self.assertEqual(sheet.command_dialog.commands.currentItem().text(1),'cos(expr)')
+        sheet.command_dialog.search.setText('arccosh')
+        self.assertEqual(sheet.command_dialog.commands.currentItem().text(1),'acosh(x)')
+        sheet.command_dialog.reject()
+        sheet.input.setPlainText('2*s+1')
+        sheet.command_button.click()
+        sheet.command_dialog.search.setText('coeffs')
+        sheet.command_dialog.insert_button.click()
+        self.assertEqual(sheet.input.toPlainText(),'coeffs(2*s+1,x)')
+        self.assertEqual(self.evaluation(window,sheet,'coeffs(2*s+1,s)'),[2,1])
+        self.assertEqual(self.evaluation(window,sheet,'coeffs(s^2+2,s)'),[1,0,2])
+        first,second=(entry['result_id'] for entry in sheet.entries)
+        value=self.evaluation(window,sheet,'tf(r1,r2,s)')
+        self.assertEqual(sp.cancel(value-(2*S+1)/(S*S+2)),0)
+        self.assertCountEqual(window.project.dependencies()[sheet.selected_entry()['result_id']],(first,second))
+        self.assertEqual(self.evaluation(window,sheet,'exponential(1+i)'),1+sp.I)
+        self.assertIn('exp(',sheet.selected_entry()['answer']['text'])
+        self.assertEqual(self.evaluation(window,sheet,'rectangular(r4*conj(r4))'),2)
+
     def test_z_command_reuses_the_bilateral_roc_in_desktop_tools(self):
         from signallab_pc.result_expressions import send_expression
         from signallab_pc.symbolic import N

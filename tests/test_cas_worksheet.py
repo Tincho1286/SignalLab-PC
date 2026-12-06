@@ -291,6 +291,22 @@ class CasWorksheetTests(unittest.TestCase):
         self.assertEqual(self.run_cas('integrate(x^2,x,0,1)'),sp.Rational(1,3));self.assertEqual(self.run_cas('limit(sin(x)/x,x,0)'),1)
         self.assertEqual(self.run_cas('sum(n,n,1,10)'),55)
         pending=self.run_cas('integrate(f(x),x)');self.assertTrue(pending.has(sp.Integral));self.assertEqual(self.run_cas('ans'),pending)
+
+    def test_products_and_series_distinguish_complete_values_from_truncated_expansions(self):
+        from signallab_pc.cas_result_status import reusable_expression
+
+        x=sp.Symbol('x')
+        self.assertEqual(self.run_cas('prod(n+1,n,0,4)'),120)
+        result=calculate({'source':'series(exp(x),x,0,5)','state':self.state,'cell':self.cell+1})
+        series=restore(result['state']['results'][str(self.cell+1)])
+        self.assertEqual(series.removeO(),1+x+x**2/2+x**3/6+x**4/24)
+        self.assertEqual(series.getO(),sp.O(x**5))
+        self.assertEqual(result['result_status'],'asymptotic')
+        self.assertIsNone(reusable_expression(result))
+        historical={**result,'result_status':'exact','encoded_value':result['state']['results'][str(self.cell+1)]}
+        self.assertIsNone(reusable_expression(historical))
+        exact=calculate({'source':'series(x^2,x,0,5)','state':self.state,'cell':self.cell+1})
+        self.assertEqual(exact['result_status'],'exact')
     def test_equations_sets_and_systems(self):
         self.assertEqual(self.run_cas('solve(x^2=1,x)'),sp.FiniteSet(-1,1));self.assertEqual(self.run_cas('solve_real(x^2+1,x)'),sp.EmptySet)
         self.assertEqual(self.run_cas('solve([x+y=3,x-y=1],[x,y])'),sp.FiniteSet((2,1)))
@@ -318,6 +334,73 @@ class CasWorksheetTests(unittest.TestCase):
             self.run_cas('poly_roots(0,z)')
         with self.assertRaisesRegex(ValueError, 'debe ser un polinomio'):
             self.run_cas('poly_roots(sin(z),z)')
+    def test_polynomial_coefficients_preserve_positions_and_symbolic_division_domain(self):
+        x,a,b=sp.symbols('x a b')
+        self.assertEqual(self.run_cas('coeffs((x-1)^4,x)'),[1,-4,6,-4,1])
+        self.assertEqual(self.run_cas('coeffs(x^3+2*x-3,x)'),[1,0,2,-3])
+        self.assertEqual(self.run_cas('coeffs(0,x)'),[0])
+        self.assertEqual(self.run_cas('coeff(x^2,x,3)'),0)
+        self.assertEqual(self.run_cas('coeff((x+1)*(a*x+b),x,1)'),a+b)
+        self.assertEqual(self.run_cas('collect((x+1)*(a*x+b),x)'),a*x**2+(a+b)*x+b)
+        quotient,remainder=self.run_cas('poly_div(x^2,a*x+1,x)')
+        cell=self.cell
+        self.assertEqual(sp.cancel((a*x+1)*quotient+remainder-x**2),0)
+        self.assertEqual(restore(self.state['result_contexts'][str(cell)]['domain_condition']),sp.Ne(a,0))
+        self.assertEqual(self.run_cas(f'subst(r{cell}[1],a,2)'),sp.Rational(1,4))
+        for invalid in (f'subst(r{cell}[0],a,0)','coeff(sin(x),x,1)','coeff(x^2,x,-1)',
+                        'poly_div(x,0,x)','coeffs(x^1000000000000,x)'):
+            with self.subTest(source=invalid),self.assertRaises((ValueError,MemoryError)):
+                self.run_cas(invalid)
+        self.assertEqual(self.run_cas('div(x^2,a*x+1,x)'),(quotient,remainder))
+        self.assertEqual(restore(self.state['result_contexts'][str(self.cell)]['domain_condition']),sp.Ne(a,0))
+        self.assertEqual(self.run_cas('rem(x^2,a*x+1,x)'),remainder)
+        self.assertEqual(restore(self.state['result_contexts'][str(self.cell)]['domain_condition']),sp.Ne(a,0))
+        self.assertEqual(self.run_cas('div(x^2,x+1)'),(x-1,sp.S.One))
+        self.assertEqual(self.run_cas('div(x^2,a*x+1)'),(0,x**2))
+
+    def test_complex_forms_reconstruct_with_principal_phase_and_preserve_zero_definition(self):
+        self.assertEqual(self.run_cas('rectangular(exp(i*pi/4))'),sp.sqrt(2)/2+sp.I*sp.sqrt(2)/2)
+        for source,expected in (('-1-i',-3*sp.pi/4),('-1+i',3*sp.pi/4),('-2',sp.pi),('2*i',sp.pi/2)):
+            with self.subTest(value=source):
+                modulus,phase=self.run_cas('polar('+source+')')
+                cell=self.cell
+                self.assertEqual(phase,expected)
+                self.assertEqual(self.run_cas(f'simplify(from_polar(r{cell}[0],r{cell}[1])-({source}))'),0)
+                self.assertEqual(modulus,sp.Abs(self.run_cas(source)))
+        self.assertEqual(self.run_cas('from_polar(2,pi/6)'),sp.sqrt(3)+sp.I)
+        self.assertEqual(self.run_cas('polar(0)'),[0,sp.nan])
+        cell=self.cell
+        self.assertEqual(self.run_cas(f'from_polar(r{cell}[0],r{cell}[1])'),0)
+        self.assertEqual(self.run_cas('exponential(0)'),0)
+        for invalid in ('from_polar(-2,0)','from_polar(2,i)','polar(oo)','rectangular([1,2])'):
+            with self.subTest(source=invalid),self.assertRaises(ValueError):
+                self.run_cas(invalid)
+        value=self.run_cas('from_polar(a,b)')
+        cell=self.cell
+        self.assertEqual(sp.simplify(value.subs({sp.Symbol('a'):2,sp.Symbol('b'):sp.pi/6})),sp.sqrt(3)+sp.I)
+        with self.assertRaises(ValueError):self.run_cas(f'subst(r{cell},{{a:-2,b:0}})')
+        result=calculate({'source':'exponential(1+i)','state':self.state,'cell':self.cell+1})
+        self.assertIn('exp(',result['text'])
+        self.assertIn('e^{',result['presentation']['latex'])
+        self.assertEqual(restore(result['state']['results'][str(self.cell+1)]),1+sp.I)
+
+    def test_basic_algebra_and_complex_commands_leave_the_original_domain_intact(self):
+        x=sp.Symbol('x')
+        self.assertEqual(self.run_cas('expand((x+2)*(x-3))'),x*x-x-6)
+        self.assertEqual(self.run_cas('factor(x^2-x-6)'),(x+2)*(x-3))
+        self.assertEqual(self.run_cas('together(1/x+2/x^2)'),(x+2)/x**2)
+        self.assertEqual(self.run_cas('apart(1/(x*(x+1)),x)'),1/x-1/(x+1))
+        for command in ('cancel','simplify'):
+            self.assertEqual(self.run_cas(f'{command}((x^2-1)/(x-1))'),x+1)
+            cell=self.cell
+            self.assertEqual(restore(self.state['result_contexts'][str(cell)]['domain_condition']),sp.Ne(x-1,0))
+            with self.assertRaises(ValueError):self.run_cas(f'subst(r{cell},x,1)')
+        for source,expected in (('abs(3-4*i)',5),('re(3-4*i)',3),('im(3-4*i)',-4),
+                                ('conj(3-4*i)',3+4*sp.I),('arg(-1-i)',-3*sp.pi/4)):
+            self.assertEqual(self.run_cas(source),expected)
+        self.assertEqual(self.run_cas('simplify(exp2trig(2*exp(i*x))-(2*cos(x)+2*i*sin(x)))'),0)
+        self.assertEqual(self.run_cas('simplify(trig2exp(sin(x))-(exp(i*x)-exp(-i*x))/(2*i))'),0)
+
     def test_matrices_and_nested_outputs(self):
         matrix=self.run_cas('A:=matrix([[1,2],[3,4]])');self.assertEqual(matrix,sp.Matrix([[1,2],[3,4]]))
         self.assertEqual(self.run_cas('det(A)'),-2);self.assertEqual(self.run_cas('A[0,1]'),2)
