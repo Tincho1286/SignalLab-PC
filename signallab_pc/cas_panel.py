@@ -271,11 +271,12 @@ class CasWorksheet(QWidget):
         self.input.setPlainText(self.draft if self.command_position==len(self.commands) else self.commands[self.command_position]);self.input.moveCursor(QTextCursor.MoveOperation.End)
 
     def follow_link(self,url):
-        if url.scheme() not in ('cas-input','cas-result','cas-view') or not url.path().isdigit():return
+        if url.scheme() not in ('cas-input','cas-result','cas-view','cas-exact') or not url.path().isdigit():return
         cell=int(url.path());entry=next((item for item in self.entries if item['cell']==cell),None)
         if entry is None:return
         if url.scheme()=='cas-input':self.input.setPlainText('r'+str(cell) if entry.get('imported') and entry['status']=='done' else entry['source']);self.focus_input()
-        elif url.scheme()=='cas-view':self.selected=cell;self.update_selection();self.show_result()
+        elif url.scheme() in ('cas-view','cas-exact'):
+            self.selected=cell;self.update_selection();self.show_result(exact=url.scheme()=='cas-exact')
         elif url.scheme()=='cas-result':self.selected=cell;self.update_selection();self.insert_reference()
 
     def jump_to_cell(self, index):
@@ -345,7 +346,12 @@ class CasWorksheet(QWidget):
             parts.append(f'<table width="100%" cellspacing="0" cellpadding="5"><tr><td width="55" valign="top"><a name="cas-cell-{cell}"></a><a href="cas-input:{cell}" title="Editar entrada">[{cell}]</a></td><td style="font-family:Consolas">'+self.wrapped(source)+'</td></tr>')
             if entry['status']=='pending':parts.append('<tr><td></td><td style="color:'+C['muted']+'">Calculando…</td></tr></table>');continue
             if entry['status']=='error':parts.append('<tr><td></td><td style="color:'+C['amber']+'">'+html.escape(entry['error'])+'</td></tr></table>');raw.append('No aplicado: '+entry['error']);continue
-            answer=entry['answer'];parts.append(f'<tr><td valign="top"><a href="cas-result:{cell}" title="Reutilizar resultado">r{cell}</a></td><td>'+self.present_entry(entry,width-65)+f'<p><a href="cas-view:{cell}">Ampliar resultado</a></p></td></tr>')
+            answer=entry['answer']
+            numeric_set=answer.get('presentation',{}).get('kind')=='numeric-set'
+            link='cas-exact' if numeric_set else 'cas-view'
+            label='Ver forma exacta' if numeric_set else 'Ampliar resultado'
+            parts.append(f'<tr><td valign="top"><a href="cas-result:{cell}" title="Reutilizar resultado">r{cell}</a></td><td>'
+                         +self.present_entry(entry,width-65)+f'<p><a href="{link}:{cell}">{label}</a></p></td></tr>')
             labels=[RESULT_LABELS[status] for status in (answer.get('result_status'),*answer.get('result_qualifiers',())) if isinstance(status,str) and status in RESULT_LABELS]
             if labels:
                 annotation=' · '.join(labels)
@@ -390,17 +396,27 @@ class CasWorksheet(QWidget):
     def change_math_size(self,delta):
         self.math_size=max(13,min(31,self.math_size+delta));self.render(scroll=False)
 
-    def show_result(self):
+    def show_result(self,*,exact=False):
         entry=self.selected_entry()
         if entry is None:return
-        dialog=QDialog(self);dialog.setWindowTitle('Resultado r'+str(entry['cell'])+' · CAS');dialog.resize(900,500)
-        root=QVBoxLayout(dialog);view=ReportView();root.addWidget(view)
-        # present() registers mathematical images on the owning document.
-        original=self.report;self.report=view
-        try:view.setHtml(self.present_entry(entry,800).replace('Fórmula extensa · desplazamiento horizontal disponible; Ampliar resultado abre una vista aparte.','Fórmula extensa · usá la barra horizontal para recorrerla.'));view._raw=entry['answer']['text']
-        finally:self.report=original
-        from PySide6.QtWidgets import QPushButton
-        copy=QPushButton('Copiar resultado completo');copy.clicked.connect(lambda:QApplication.clipboard().setText(entry['answer']['text']));root.addWidget(copy)
+        answer=entry['answer']
+        dialog=QDialog(self);dialog.setWindowTitle(('Forma exacta de r' if exact else 'Resultado r')+str(entry['cell'])+' · CAS');dialog.resize(900,500)
+        dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        root=QVBoxLayout(dialog)
+        if exact:
+            view=QPlainTextEdit(answer['text'])
+            view.setAccessibleName('Expresión exacta')
+            view.setReadOnly(True)
+        else:
+            view=ReportView()
+            # present() registers mathematical images on the owning document.
+            original=self.report;self.report=view
+            try:
+                view.setHtml(self.present_entry(entry,800).replace('Fórmula extensa · desplazamiento horizontal disponible; Ampliar resultado abre una vista aparte.','Fórmula extensa · usá la barra horizontal para recorrerla.'))
+                view._raw=answer['text']
+            finally:self.report=original
+        root.addWidget(view)
+        copy=QPushButton('Copiar resultado completo');copy.clicked.connect(lambda:QApplication.clipboard().setText(answer['text']));root.addWidget(copy)
         self.formula_dialogs.append(dialog);dialog.finished.connect(lambda *_:self.formula_dialogs.remove(dialog) if dialog in self.formula_dialogs else None);dialog.show()
 
     def resizeEvent(self,event):

@@ -29,7 +29,7 @@
         "real": "Parte real de cada punto",
         "imag": "Parte imaginaria de cada punto",
         "domain": "Variable",
-        "formal": "Evaluar fuera de la ROC",
+        "formal": "Incluir evaluación algebraica fuera de la ROC",
         "start": "Primer tiempo o índice",
         "stop": "Último tiempo o índice",
         "count": "Cantidad de tiempos",
@@ -51,18 +51,19 @@
       ],
       "id": "transform-invert",
       "title": "Calcular muestras de la inversa",
-      "summary": "Recupera muestras x[n] a partir de una X(z) racional. La ROC determina el soporte de la señal.",
+      "summary": "Obtiene muestras de una inversa causal de Laplace o recupera x[n] por integración dentro de la ROC en Z.",
       "when": {
         "operation": "inverse"
       },
       "diagram": "Contorno dentro de la ROC",
       "fields": {
         "formula": "Ingresá una fracción racional en la variable elegida.",
-        "region": "Elegí exterior para secuencia derecha, interior para izquierda o un anillo que contenga un círculo.",
-        "region_coordinate": "Cuando elegís «Contiene una línea o un círculo», este radio identifica el anillo entre polos.",
+        "region": "En Laplace, elegí una interpretación causal. En Z, declará exterior, interior o un anillo que contenga el círculo indicado.",
+        "region_coordinate": "Es la parte real de una línea dentro de la ROC en Laplace o el radio de un círculo interior en Z.",
         "radius": "Es el radio positivo del contorno de integración. Debe quedar estrictamente dentro de la ROC elegida.",
         "start": "Primer índice entero para Z o primer tiempo positivo para Laplace.",
-        "stop": "Último índice o tiempo de evaluación."
+        "stop": "Último índice o tiempo de evaluación. Con un solo tiempo de Laplace se usa el primero.",
+        "count": "Cantidad de tiempos equiespaciados de la inversa de Laplace."
       },
       "field_labels": {
         "region": "Región de convergencia (ROC)",
@@ -71,7 +72,7 @@
         "real": "Parte real de cada punto",
         "imag": "Parte imaginaria de cada punto",
         "domain": "Variable",
-        "formal": "Evaluar fuera de la ROC",
+        "formal": "Incluir evaluación algebraica fuera de la ROC",
         "start": "Primer tiempo o índice",
         "stop": "Último tiempo o índice",
         "count": "Cantidad de tiempos",

@@ -603,6 +603,49 @@ def presentation(value):
     return {'kind':'scalar','latex':latex(shown),'text':source(shown) if isinstance(shown,sp.Expr) else str(shown),'pretty':sp.pretty(shown,use_unicode=True)}
 
 
+def numeric_set_preview(value, exact_text):
+    """Give long finite sets a compact view while preserving their exact value."""
+    from sympy.core.evalf import PrecisionExhausted
+    from .jobs import checkpoint
+
+    if not isinstance(value,sp.FiniteSet) or len(exact_text)<=320:
+        return None
+    roots=value.args[:20]
+    if not all(root.is_number and not root.has(sp.Float) for root in roots):
+        return None
+
+    def approximate(digits):
+        rows=[]
+        for root in roots:
+            checkpoint()
+            try:
+                rounded=root.evalf(digits,maxn=80,strict=True)
+            except (PrecisionExhausted,ValueError,ArithmeticError):
+                return None
+            real,imag=rounded.as_real_imag()
+            if real.is_finite is not True or imag.is_finite is not True:
+                return None
+            text=sp.sstr(real,full_prec=False)
+            if imag:
+                sign=(' − ' if imag<0 else ' + ') if real else ('−' if imag<0 else '')
+                if not real:
+                    text=''
+                text+=sign+sp.sstr(abs(imag),full_prec=False)+' i'
+            rows.append(((real,imag),text.replace('-','−')))
+        return [text for _,text in sorted(rows,key=lambda row:row[0])]
+
+    digits=12
+    rows=approximate(digits)
+    if rows is None:
+        return None
+    if len(set(rows))<len(rows):
+        finer=approximate(20)
+        if finer is not None:
+            digits,rows=20,finer
+    return {'kind':'numeric-set','total':len(value),'digits':digits,'rows':rows,
+            'coincident_at_display_precision':len(set(rows))<len(rows)}
+
+
 def present_result(value, form=None):
     from .auxiliary import presentation as show
     from .signal_notation import SignalLatexPrinter, SignalPrinter, source as signal_source
@@ -615,7 +658,8 @@ def present_result(value, form=None):
         view,notice=show('Vista de la forma exponencial',alternate,lambda:presentation(value))
         return view['text'],view,[notice] if notice else []
     plain,plain_notice=show('Texto matemático',lambda:signal_source(value) if isinstance(value,sp.Expr) else str(value),lambda:str(value))
-    data,view_notice=show('Vista matemática',lambda:presentation(value),lambda:{'kind':'scalar','text':plain,'pretty':plain,'latex':''})
+    data,view_notice=show('Vista matemática',lambda:numeric_set_preview(value,plain) or presentation(value),
+                          lambda:{'kind':'scalar','text':plain,'pretty':plain,'latex':''})
     return plain,data,[n for n in (plain_notice,view_notice) if n]
 
 

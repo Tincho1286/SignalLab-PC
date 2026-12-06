@@ -10,9 +10,9 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QFormLayout, QHBoxLayout, Q
 
 from .converter_application import run_converter, store_converter
 from .converter_spectrum import ConverterSpectrumRequest
-from .converters import ADCModel, ADCRequest, ConverterScale, DACModel, DACRequest
+from .converters import ADCModel, ADCRequest, ConverterScale, DACModel, DACRequest, MAX_BITS, MAX_SAMPLES
 from .field_section import FieldSection
-from .numeric_input import integer_field, real_field
+from .numeric_input import integer_field, list_field, real_field
 from .oversampling import OversamplingRequest
 from .precision import Encoding
 from .result_state import ResultState
@@ -44,10 +44,15 @@ class ConverterPanel(QWidget):
         self.adc_source=self._select(form,'adc_source','Entrada del ADC',(('Forma de onda continua','continuous'),('Muestras de un registro','discrete')))
         self.continuous_source=LocalInput('Forma de onda de entrada','continuous')
         self.discrete_source=LocalInput('Registro de entrada','discrete')
-        self.continuous_source.bind_project(window)
-        self.discrete_source.bind_project(window)
-        form.addRow(self.continuous_source)
-        form.addRow(self.discrete_source)
+        self.dac_source=LocalInput('Códigos digitales de entrada','discrete')
+        self.dac_source.samples.setText('0, 1, 1, 0')
+        self.dac_source.samples.setAccessibleName('Códigos digitales de entrada')
+        self.dac_source.samples.setToolTip('Ingresá códigos enteros sin signo. Para B bits, el rango es de 0 a 2^B−1.')
+        self.dac_source.expression.setText('Mod(n, 2)')
+        self.dac_source.entry_modes.select(1)
+        for source in (self.continuous_source,self.discrete_source,self.dac_source):
+            source.bind_project(window)
+            form.addRow(source)
         self.time_grid=self._select(form,'time_grid','Tiempos de muestreo',(('Reloj uniforme','uniform'),('Instantes explícitos','explicit')))
         self._field(form,'rate','Frecuencia de muestreo (Hz)','1024')
         self._field(form,'start','Primera muestra (s)','')
@@ -89,7 +94,7 @@ class ConverterPanel(QWidget):
         self.calculate_button.setObjectName('primary')
         self.calculate_button.clicked.connect(self.calculate)
         form.insertRow(0,self.calculate_button)
-        self.state=ResultState(list(self.fields.values()),self.calculate_button,[self.continuous_source,self.discrete_source])
+        self.state=ResultState(list(self.fields.values()),self.calculate_button,[self.continuous_source,self.discrete_source,self.dac_source])
         form.insertRow(1,self.state)
         scroll=QScrollArea()
         scroll.setWidgetResizable(True)
@@ -157,8 +162,12 @@ class ConverterPanel(QWidget):
             control=self.fields[key]
             self.form.setRowVisible(control,visible)
             control.setProperty('calculationInput',visible)
-        self.form.setRowVisible(self.continuous_source,continuous)
-        self.form.setRowVisible(self.discrete_source,not continuous)
+        for source,visible in ((self.continuous_source,continuous),(self.discrete_source,not continuous and mode!='dac'),
+                               (self.dac_source,mode=='dac')):
+            self.form.setRowVisible(source,visible)
+            source.setProperty('calculationInput',visible)
+        self.fields['start'].setPlaceholderText('Automático · reloj o n₀/Fs' if mode=='dac' else 'Automático')
+        self.fields['start'].setToolTip('Si queda vacío, toma el tiempo de la entrada o calcula n₀/Fs.' if mode=='dac' else 'Instante de la primera muestra, en segundos.')
         for key,visible in (
             ('gain',mode in ('adc','dac')),('offset',mode in ('adc','dac')),('deviations',mode in ('adc','dac')),
             ('noise',mode=='adc'),('jitter',continuous),('aperture',continuous),('seed',mode=='adc' or dither),
@@ -168,6 +177,7 @@ class ConverterPanel(QWidget):
             self.advanced.form.setRowVisible(self.fields[key],visible)
             self.fields[key].setProperty('calculationInput',visible)
         self.fields['deviations'].setToolTip('Para ADC, ingresá un valor por transición interior. Para DAC, uno por nivel.')
+        self.state.refresh()
 
     def receive_signal(self,value,key):
         if value.domain=='continuous':
@@ -179,8 +189,10 @@ class ConverterPanel(QWidget):
                 self.adc_source.setCurrentIndex(1)
                 if value.metadata.get('adc_bits') is not None:
                     self.mode.setCurrentIndex(self.mode.findData('dac'))
-                    self.fields['bits'].setText(str(value.metadata['adc_bits']))
-            target=self.discrete_source
+            dac=self.mode.currentData()=='dac'
+            if dac and value.metadata.get('adc_bits') is not None:
+                self.fields['bits'].setText(str(value.metadata['adc_bits']))
+            target=self.dac_source if dac else self.discrete_source
         target.set_source(value,key)
         return target
 
@@ -196,26 +208,26 @@ class ConverterPanel(QWidget):
 
     def _numbers(self,key):
         from .scalar_expression import real_value
-        field=self.fields[key]
-        text=field.text().strip()
-        if not text:return ()
-        count=text.count(',')+1
-        if count>131072:invalid(field,'la lista supera el máximo de valores.')
-        try:
-            return tuple(real_value(item.strip()) for item in text.split(','))
-        except (ValueError,TypeError,SyntaxError) as exc:
-            invalid(field,str(exc),'Ingresá expresiones reales separadas por coma.')
+        return list_field(self.fields[key],real_value,allow_empty=True,maximum=MAX_SAMPLES)
 
     def _request(self,source,continuous):
         mode=self.mode.currentData()
         explicit=continuous and self.time_grid.currentData()=='explicit'
-        rate=(self._number('rate',optional=True) if not explicit and
-              (continuous or source.metadata.get('sample_rate_hz') is None) else None)
+        recorded_rate=source.metadata.get('sample_rate_hz')
+        rate_field=self.fields['rate']
+        needs_rate=not explicit and (continuous or recorded_rate is None)
+        rate=real_field(rate_field,minimum=0,strict=True) if needs_rate and (continuous or mode!='adc' or rate_field.text().strip()) else None
         if mode in ('adc','dac'):
-            scale=ConverterScale(self._integer('bits'),self._number('low'),self._number('high'),self._number('gain'),self._number('offset'))
+            bits=integer_field(self.fields['bits'],minimum=1,maximum=MAX_BITS)
+            low,high=self._number('low'),self._number('high')
+            if high<=low:
+                invalid(self.fields['high'],'debe ser mayor que el extremo inferior.',f'El extremo inferior es {number(low)} V.',value=self.fields['high'].text())
+            scale=ConverterScale(bits,low,high,real_field(self.fields['gain'],minimum=0,strict=True),self._number('offset'))
             deviations=self._numbers('deviations')
             start=self._number('start',optional=True) if mode=='dac' or continuous and not explicit else None
             if mode=='dac':
+                if start is None and source.metadata.get('time_start_s') is None:
+                    start=source.origin/(recorded_rate if recorded_rate is not None else rate)
                 return DACRequest(DACModel(scale,deviations),rate,start,self._integer('factor'),self.reconstruction.currentData())
             model=ADCModel(scale,deviations,self._number('noise'),self._number('jitter') if continuous else 0.,
                            self._number('aperture') if continuous else 0.,self._integer('seed'))
@@ -239,8 +251,9 @@ class ConverterPanel(QWidget):
 
     def calculate(self):
         try:
-            continuous=self.mode.currentData()=='adc' and self.adc_source.currentData()=='continuous'
-            widget=self.continuous_source if continuous else self.discrete_source
+            mode=self.mode.currentData()
+            continuous=mode=='adc' and self.adc_source.currentData()=='continuous'
+            widget=self.continuous_source if continuous else self.dac_source if mode=='dac' else self.discrete_source
             source=widget.read(register=False)
             request=self._request(source,continuous)
             key,signature,parents=widget.input_registration(source)

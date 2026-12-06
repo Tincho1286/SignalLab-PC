@@ -15,6 +15,32 @@ class CasWorksheetTests(unittest.TestCase):
         self.run_cas('a:=3');self.run_cas('f(x):=a*x^2');self.assertEqual(self.run_cas('f(2)'),12)
         self.assertEqual(self.run_cas('ans+r1'),15);self.run_cas('purge(a)');self.assertEqual(self.run_cas('a'),sp.Symbol('a'))
         self.run_cas('n:=5');self.assertEqual(self.run_cas('n+1'),6)
+
+    def test_quartic_preview_keeps_exact_roots_and_shows_accurate_decimals(self):
+        import numpy as np
+
+        source='solve(x^4+444.3*x^3+2467000*x^2+526200000*x+1.403e12,x)'
+        answer=calculate({'source':source,'cell':1})
+        state=answer['state']
+        exact=restore(state['results']['1'])
+        self.assertIsInstance(exact,sp.FiniteSet)
+        self.assertEqual(len(exact),4)
+        self.assertFalse(exact.has(sp.Float))
+        self.assertEqual(answer['result_status'],'exact')
+        self.assertEqual(answer['text'],str(exact))
+        preview=answer['presentation']
+        self.assertEqual((preview['kind'],preview['total'],preview['digits']),('numeric-set',4,12))
+        approximate=[complex(row.replace('−','-').replace(' ','').replace('i','j')) for row in preview['rows']]
+        coefficients=np.array([1,444.3,2467000,526200000,1.403e12])
+        np.testing.assert_allclose(sorted(approximate,key=lambda z:(z.real,z.imag)),
+                                   np.sort_complex(np.roots(coefficients)),rtol=5e-12)
+        for root in approximate:
+            self.assertLess(abs(np.polyval(coefficients,root))/np.polyval(abs(coefficients),abs(root)),5e-12)
+        followup=calculate({'source':'approx(r1, 16)','state':state,'cell':2})
+        self.assertEqual(followup['state']['results']['1'],state['results']['1'])
+        self.assertEqual(len(restore(followup['state']['results']['2'])),4)
+        simple=calculate({'source':'solve(x^2=2,x)','cell':1})
+        self.assertEqual(simple['presentation']['kind'],'scalar')
     def test_angular_fourier_round_trip_preserves_units_and_support(self):
         from signallab_pc.symbolic import T,W
         self.assertEqual(self.run_cas('fourier_transform(3*exp(-2*t)*Step(t),t,w)'), 3/(2+sp.I*W))

@@ -12,6 +12,8 @@ from .multirate_stream import MAX_BLOCK, MAX_OUTPUT
 from .operation_provenance import settings_digest
 from .resources import ResourceLimitError
 
+MAX_CIC_RATE = 256
+
 
 @dataclass(frozen=True, slots=True)
 class CICPlan:
@@ -25,7 +27,7 @@ class CICPlan:
     def __post_init__(self):
         if self.direction not in ('decimate','interpolate'):
             raise ValueError('Elegí un CIC interpolador o decimador.')
-        for value,name,low,high in ((self.rate,'factor de tasa',2,256),(self.stages,'etapas',1,8),
+        for value,name,low,high in ((self.rate,'factor de tasa',2,MAX_CIC_RATE),(self.stages,'etapas',1,8),
                                     (self.differential_delay,'retardo diferencial',1,16),
                                     (self.phase,'fase',0,self.rate-1 if type(self.rate) is int else -1)):
             if type(value) is not int or not low<=value<=high:

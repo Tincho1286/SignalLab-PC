@@ -25,6 +25,19 @@ def presentation_html(view,value,width,size=17,*,use_source_preview=True):
             rows=''.join('<tr>'+''.join('<td align="center" style="padding:3px 6px">'+present(cell,cell_width)+'</td>' for cell in row[:columns])+'</tr>' for row in value['cells'])
             partial='<p>Vista parcial · matriz completa en Hoja → Texto completo y en Copiar resultado.</p>' if value['rows']>12 or value['columns']>columns else ''
             return '<table><tr><td style="font-size:28pt">[</td><td><table>'+rows+'</table></td><td style="font-size:28pt">]</td></tr></table>'+partial
+        if kind=='numeric-set':
+            total,digits=int(value['total']),int(value['digits'])
+            solutions=value['rows'][:20]
+            subtitle=f'{total} soluciones · vista aproximada a {digits} cifras significativas'
+            rows=''.join(f'<tr><td style="color:{C["muted"]}">{index}</td>'
+                         f'<td style="font-family:Consolas,monospace">≈ {html.escape(str(row))}</td></tr>'
+                         for index,row in enumerate(solutions,1))
+            notes=[]
+            if len(solutions)<total:
+                notes.append('La vista enumera hasta 20 soluciones.')
+            if value['coincident_at_display_precision']:
+                notes.append('Algunas soluciones distintas coinciden con las cifras mostradas.')
+            return '<p>'+subtitle+'</p><table cellspacing="4" cellpadding="1">'+rows+'</table>'+''.join('<p>'+note+'</p>' for note in notes)
         if kind=='mapping':return '<table>'+''.join('<tr><td>'+present(k,width*.35)+'</td><td>→</td><td>'+present(v,width*.55)+'</td></tr>' for k,v in value['items'])+'</table>'
         body=''.join(present(item,width-16) for item in value['items'])
         return '<p>Lista · '+str(value['total'])+' elementos</p>'+body+('<p>Vista parcial; texto completo disponible al exportar.</p>' if value['total']>20 else '')

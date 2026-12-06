@@ -10,6 +10,112 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class CalculationDeliveryContracts(DesktopSessionFixture):
+    def test_cic_has_a_valid_rate_and_keeps_the_fir_draft(self):
+        window=self.window()
+        route=ROUTES['rational_resampling',0]
+        window.open_tool(route)
+        page=window.pages[route]
+        panel=page.panel
+        panel.up.setText('3')
+        panel.down.setText('5')
+        panel.phase.setText('4')
+        panel.source.set_source(Signal([1,1,1,1],metadata={'sample_rate_hz':8,'time_start_s':.25}))
+        panel.implementation.setCurrentIndex(panel.implementation.findData('cic'))
+        self.assertEqual((panel.cic_up.text(),panel.cic_down.text()),('1','2'))
+        self.assertEqual(panel.cic_phase.text(),'0')
+        window.calculate_active()
+        self.wait_for_calculation(window)
+        result=panel.result.result
+        np.testing.assert_allclose(result.values,[1/8,7/8])
+        self.assertEqual(result.metadata['sample_rate_hz'],4)
+        self.assertEqual(result.metadata['time_start_s'],.25)
+
+        panel.mode.setCurrentIndex(1)
+        panel.cic_target.setText('3')
+        window.calculate_active()
+        self.assertIs(page.workspace.input_issue.field(),panel.cic_target)
+        self.assertIn('3/8',page.workspace.input_issue.message.text())
+        panel.cic_target.clear()
+        window.calculate_active()
+        self.wait_for_calculation(window)
+        np.testing.assert_allclose(panel.result.result.values,[1/8,7/8])
+        panel.mode.setCurrentIndex(0)
+        panel.implementation.setCurrentIndex(panel.implementation.findData('offline'))
+        self.assertEqual((panel.up.text(),panel.down.text()),('3','5'))
+
+    def test_dac_keeps_its_input_clock_and_recovers_after_an_invalid_code(self):
+        window=self.window()
+        route=ROUTES['converter',0]
+        window.open_tool(route)
+        page=window.pages[route]
+        panel=page.panel
+        panel.discrete_source.samples.setText('0.7,1.3')
+        panel.mode.setCurrentIndex(panel.mode.findData('dac'))
+        self.assertEqual(panel.dac_source.entry_modes.view,1)
+        panel.dac_source.samples.setText('0, 1/2, 3')
+        panel.dac_source.origin.setText('-2')
+        panel.fields['bits'].setText('2')
+        panel.fields['rate'].setText('8')
+        panel.fields['low'].setText('0')
+        panel.fields['high'].setText('4')
+        panel.fields['factor'].setText('2')
+        window.calculate_active()
+        self.wait_for_calculation(window)
+        issue=page.workspace.input_issue
+        self.assertIn('Código DAC 2',issue.message.text())
+        self.assertIn('entre 0 y 3',issue.message.text())
+        self.assertEqual(window.project.headers(),[])
+
+        panel.dac_source.samples.setText('0,1,3')
+        window.calculate_active()
+        self.wait_for_calculation(window)
+        values=window.project.get(panel._ids['outputs']['waveform'])
+        np.testing.assert_allclose(values.values,[.5,.5,1.5,1.5,3.5])
+        self.assertEqual(values.origin,-.25)
+        self.assertEqual(values.step,1/16)
+        self.assertEqual(values.metadata['amplitude_units'],'V')
+        self.assertTrue(issue.isHidden())
+        panel.mode.setCurrentIndex(panel.mode.findData('adc'))
+        self.assertEqual(panel.discrete_source.samples.text(),'0.7,1.3')
+
+    def test_rational_transform_errors_point_to_the_formula_coordinates_and_roc(self):
+        window=self.window()
+        route=ROUTES['transform_numeric',0]
+        window.open_tool(route)
+        page=window.pages[route]
+        panel=page.panel
+        window.calculate_active()
+        issue=page.workspace.input_issue
+        self.assertIs(issue.field(),panel.formula)
+        panel.formula.setText('1/(s+1)')
+        panel.real.setText('0, 1, 2')
+        panel.imag.setText('0, 1')
+        window.calculate_active()
+        self.assertIs(issue.field(),panel.imag)
+        self.assertIn('3 partes reales',issue.message.text())
+        panel.operation.setCurrentIndex(panel.operation.findData('inverse'))
+        panel.count.setText('1')
+        panel.start.setText('1/2')
+        panel.stop.setText('texto de un cálculo anterior')
+        window.calculate_active()
+        self.wait_for_calculation(window)
+        self.assertTrue(issue.isHidden())
+        self.assertEqual(len(window.project.headers('signal')),0)
+        self.assertIn('1 / 1',panel.report.toPlainText())
+
+        panel.domain.setCurrentIndex(panel.domain.findData('digital'))
+        panel.formula.setText('z/(z-1/2)')
+        panel.start.setText('-2')
+        panel.stop.setText('2')
+        window.calculate_active()
+        self.assertIs(issue.field(),panel.region)
+        panel.region.setCurrentIndex(1)
+        window.calculate_active()
+        self.wait_for_calculation(window)
+        signal=window.project.get(panel._result_key)
+        np.testing.assert_allclose(signal.values,[0,0,1,.5,.25],atol=1e-10)
+        self.assertFalse(panel.cas.isHidden())
+
     def test_cascade_local_model_and_signal_drafts_use_automatic_compatible_clocks(self):
         from signallab_pc.multirate_panel import StageModelDialog,CascadeSourceDialog
         from shiboken6 import isValid

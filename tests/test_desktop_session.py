@@ -148,6 +148,79 @@ class DesktopSessionFixture(unittest.TestCase):
 
 
 class DesktopSessionTests(DesktopSessionFixture):
+    def test_cas_quartic_stays_readable_after_reopening_and_opens_the_exact_form(self):
+        from PySide6.QtCore import QUrl
+        from PySide6.QtWidgets import QPlainTextEdit
+        from signallab_pc.cas_reference import CAS_ROUTE
+
+        window=self.window()
+        window.open_cas()
+        worksheet=window.pages[CAS_ROUTE]
+        worksheet.evaluate_source('solve(x^4+444.3*x^3+2467000*x^2+526200000*x+1.403e12,x)')
+        self.wait_for_calculation(window)
+        entry=worksheet.entries[0]
+        self.assertEqual(entry['status'],'done')
+        exact=entry['answer']['text']
+        self.assertGreater(len(exact),1000)
+        self.assertIn('4 soluciones',worksheet.report.document().toPlainText())
+        path=self.path/'roots.json'
+        session.save(path,window.project,capture(window))
+
+        restored=self.window()
+        self.assertTrue(restored.sessions.open_path(path))
+        worksheet=restored.pages[CAS_ROUTE]
+        output=worksheet.report.document().toPlainText()
+        self.assertIn('vista aproximada a 12 cifras significativas',output)
+        self.assertIn('1198.64342858',output)
+        self.assertIn('Ver forma exacta',output)
+        self.assertNotIn(exact,output)
+        self.assertEqual(worksheet.state['results']['1'],entry['answer']['encoded_value'])
+        worksheet.follow_link(QUrl('cas-exact:1'))
+        dialog,=worksheet.formula_dialogs
+        view=dialog.findChild(QPlainTextEdit)
+        self.assertTrue(view.isReadOnly())
+        self.assertEqual(view.toPlainText(),exact)
+        dialog.close()
+
+    def test_legacy_dac_and_cic_restore_the_original_active_inputs(self):
+        window=self.window()
+        converter=ROUTES['converter',0]
+        regrid=ROUTES['rational_resampling',0]
+        codes=Signal([0,1,2,3],-1,metadata={'sample_rate_hz':8,'time_start_s':.25,'adc_bits':2})
+        key=window.project.add(codes)
+        window.open_tool(converter)
+        dac=window.pages[converter].panel
+        dac.receive_signal(codes,key)
+        window.open_tool(regrid)
+        cic=window.pages[regrid].panel
+        cic.implementation.setCurrentIndex(cic.implementation.findData('cic'))
+        cic.cic_up.setText('2^2')
+        cic.cic_down.setText('1')
+        cic.cic_target.setText('32000')
+        cic.cic_phase.setText('2')
+
+        workspace=capture(window)
+        forms={tuple(row['route']):row['inputs']['fields'] for row in workspace['tools']}
+        adc_form=forms['converter',0]
+        adc_form['discrete_source']=adc_form.pop('dac_source')
+        rate_form=forms['rational_resampling',0]
+        for old,new in (('up','cic_up'),('down','cic_down'),('target','cic_target'),('phase','cic_phase')):
+            rate_form[old]=rate_form.pop(new)
+        path=self.path/'legacy-converters.json'
+        session.save(path,window.project,workspace)
+
+        restored=self.window()
+        self.assertTrue(restored.sessions.open_path(path))
+        dac=restored.pages[converter].panel
+        cic=restored.pages[regrid].panel
+        self.assertEqual(dac.mode.currentData(),'dac')
+        self.assertEqual(dac.dac_source.loaded_reference_id,key)
+        self.assertEqual(dac.dac_source.loaded.metadata['time_start_s'],.25)
+        self.assertEqual(cic.implementation.currentData(),'cic')
+        self.assertEqual((cic.cic_up.text(),cic.cic_down.text(),cic.cic_target.text()),('2^2','1','32000'))
+        self.assertEqual(cic.cic_phase.text(),'2')
+        self.assertEqual(len(restored.project.headers()),1)
+
     def test_compact_psd_keeps_visible_action_and_produces_calibrated_power(self):
         window = self.window()
         route = ROUTES['fourier', 7]

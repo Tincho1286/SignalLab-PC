@@ -632,7 +632,7 @@
       "statement": "Decimar una constante usando un CIC de tres etapas.",
       "objective": "Verificar la ganancia de continua y comparar distintas longitudes de bloque.",
       "data": "R=4, D=1, tres etapas y Fs de entrada 8192 Hz.",
-      "form": {"implementation": "cic", "mode": 0, "up": "1", "down": "4", "phase": "0", "blocks": "7",
+      "form": {"implementation": "cic", "mode": 0, "cic_up": "1", "cic_down": "4", "cic_phase": "0", "blocks": "7",
                "cic_stages": "3", "differential": "1", "cic_normalize": true, "rate": "8192",
                "source": {"view": 0, "expression": "1", "origin": "0", "count": "64"}},
       "procedure": "Calculá y repetí con 64 muestras por bloque. Compará la salida y el reloj.",

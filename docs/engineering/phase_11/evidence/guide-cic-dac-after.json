@@ -1,0 +1,182 @@
+{
+  "source": {
+    "commit": "50c3a8cb6a44b48006d188c87ac5d012a936ac95",
+    "patch_sha256": "ee5ace372527c29488e1b30ebc14e457f42cac1736f6364f51df4b619430931d",
+    "untracked_source": {}
+  },
+  "backend": "offscreen",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "python": "3.14.10",
+  "scope": "Desktop execution and publication smoke audit; individual mathematical oracles remain required.",
+  "counts": {
+    "records-delivered": 2
+  },
+  "cases": [
+    {
+      "route": [
+        "rational_resampling",
+        0
+      ],
+      "case": "cic-bloques",
+      "conditions": {
+        "implementation": "cic"
+      },
+      "open_ms": 450.7,
+      "calculate_ms": 88.17,
+      "largest_gap_ms": 50.33,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada de cambio de tasa",
+          "parents": 0,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": 48000.0
+        },
+        {
+          "kind": "signal",
+          "title": "Salida de cambio de tasa",
+          "operation": "Cambio de tasa por bloques",
+          "parents": 1,
+          "samples": 32,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": 24000.0
+        },
+        {
+          "kind": "calculation",
+          "title": "Cadena de cambio de tasa",
+          "operation": "Cambio de tasa por bloques",
+          "parents": 1
+        },
+        {
+          "kind": "signal",
+          "title": "Salida de cambio de tasa",
+          "operation": "Cambio racional de tasa con antialias",
+          "parents": 0,
+          "samples": 32,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": 24000.0
+        },
+        {
+          "kind": "calculation",
+          "title": "Cambio racional de tasa con antialias",
+          "operation": "Cambio racional de tasa con antialias",
+          "parents": 1
+        }
+      ],
+      "outcome": "records-delivered",
+      "figure_before_open": {
+        "axes": 0,
+        "window": false
+      },
+      "figure_open_ms": 505.18,
+      "figure_axes": 2,
+      "alerts": []
+    },
+    {
+      "route": [
+        "converter",
+        0
+      ],
+      "case": "reconstruccion-dac",
+      "conditions": {
+        "mode": "dac"
+      },
+      "open_ms": 426.1,
+      "calculate_ms": 78.25,
+      "largest_gap_ms": 58.39,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada de convertidor",
+          "parents": 0,
+          "samples": 4,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Salida reconstruida del DAC",
+          "operation": "Simulación de DAC",
+          "parents": 1,
+          "samples": 25,
+          "origin": 0.0,
+          "step": 0.0001220703125,
+          "domain": "continuous",
+          "units": "s",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Niveles del DAC",
+          "operation": "Simulación de DAC",
+          "parents": 1,
+          "samples": 4,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": 1024.0
+        },
+        {
+          "kind": "calculation",
+          "title": "Simulación de DAC",
+          "operation": "Simulación de DAC",
+          "parents": 2
+        },
+        {
+          "kind": "signal",
+          "title": "Salida reconstruida del DAC",
+          "operation": "Convertidores ADC y DAC",
+          "parents": 0,
+          "samples": 25,
+          "origin": 0.0,
+          "step": 0.0001220703125,
+          "domain": "continuous",
+          "units": "s",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Niveles del DAC",
+          "operation": "Convertidores ADC y DAC",
+          "parents": 1,
+          "samples": 4,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": 1024.0
+        },
+        {
+          "kind": "calculation",
+          "title": "Convertidores ADC y DAC",
+          "operation": "Convertidores ADC y DAC",
+          "parents": 2
+        }
+      ],
+      "outcome": "records-delivered",
+      "figure_before_open": {
+        "axes": 0,
+        "window": false
+      },
+      "figure_open_ms": 378.5,
+      "figure_axes": 2,
+      "alerts": []
+    }
+  ]
+}

@@ -13,11 +13,11 @@
       "diagram": "Puntos y región de convergencia",
       "fields": {
         "formula": "Ingresá una fracción racional en s. El grado del numerador debe ser menor que el del denominador.",
-        "region": "Dejá sin declarar para usar el soporte causal o elegí el semiplano a la derecha de los polos.",
+        "region": "Elegí Suponer inversa causal o el semiplano a la derecha de los polos.",
         "region_coordinate": "Si elegís una línea interior, ingresá una parte real σ dentro de la ROC causal.",
         "start": "Primer tiempo, mayor que cero, en segundos.",
-        "stop": "Último tiempo, en segundos.",
-        "count": "Cantidad de evaluaciones equiespaciadas. El informe compara los refinamientos para cada tiempo."
+        "stop": "Último tiempo, en segundos. Se usa si pedís más de una evaluación.",
+        "count": "Cantidad de evaluaciones equiespaciadas. Con 1 sólo se calcula el primer tiempo. El informe compara los refinamientos para cada tiempo."
       },
       "field_labels": {
         "region": "Región de convergencia (ROC)",
@@ -26,7 +26,7 @@
         "real": "Parte real de cada punto",
         "imag": "Parte imaginaria de cada punto",
         "domain": "Variable",
-        "formal": "Evaluar fuera de la ROC",
+        "formal": "Incluir evaluación algebraica fuera de la ROC",
         "start": "Primer tiempo",
         "stop": "Último tiempo",
         "count": "Cantidad de tiempos",
@@ -66,7 +66,7 @@
         "real": "Parte real de cada punto",
         "imag": "Parte imaginaria de cada punto",
         "domain": "Variable",
-        "formal": "Evaluar fuera de la ROC",
+        "formal": "Incluir evaluación algebraica fuera de la ROC",
         "start": "Primer índice",
         "stop": "Último índice",
         "count": "Cantidad de tiempos",

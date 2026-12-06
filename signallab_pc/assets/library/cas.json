@@ -115,7 +115,7 @@
     ],
     [
       "Resolver ecuaciones",
-      "Escribí la búsqueda en una celda o insertá su plantilla desde Comandos. Una expresión sola se iguala a cero. Para usar una ecuación anterior, pasá su referencia como primer argumento, por ejemplo solve(r2,z).\n\nsolve_real(x^2=2,x) devuelve ±√2. solve(z^2+1=0,z) devuelve ±i. Ambos respetan el dominio de la fórmula y los supuestos declarados. Un conjunto vacío indica que no hay soluciones en ese dominio. Un conjunto condicional conserva lo que queda por resolver.\n\nnsolve(cos(x)=x,x,1) obtiene una raíz numérica local, x ≈ 0,7390851332, a partir del valor inicial 1. Para varias ecuaciones usá solve([x+y=3,x-y=1],[x,y]) o linsolve si el sistema es lineal."
+      "Escribí la búsqueda en una celda o insertá su plantilla desde Comandos. Una expresión sola se iguala a cero. Para usar una ecuación anterior, pasá su referencia como primer argumento, por ejemplo solve(r2,z).\n\nsolve_real(x^2=2,x) devuelve ±√2. solve(z^2+1=0,z) devuelve ±i. Ambos respetan el dominio de la fórmula y los supuestos declarados. Un conjunto vacío indica que no hay soluciones en ese dominio. Un conjunto condicional conserva lo que queda por resolver.\n\nSi las expresiones exactas ocupan mucho espacio, la hoja muestra cada solución con su valor aproximado. Ver forma exacta abre el resultado completo. La referencia rN y Copiar expresión conservan el valor exacto. Para trabajar con un resultado numérico, usá approx(rN, dígitos).\n\nnsolve(cos(x)=x,x,1) obtiene una raíz numérica local, x ≈ 0,7390851332, a partir del valor inicial 1. Para varias ecuaciones usá solve([x+y=3,x-y=1],[x,y]) o linsolve si el sistema es lineal."
     ],
     [
       "Intervalo real y multiplicidades",

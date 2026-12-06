@@ -442,6 +442,14 @@ def restore_page(page, saved, project):
         panel.render()
     else:
         restore_fields(panel, saved['fields'], project)
+    fields=saved['fields']
+    if (page.tool_item[1:3]==('converter',0) and panel.mode.currentData()=='dac'
+            and 'dac_source' not in fields and 'discrete_source' in fields):
+        restore(panel.dac_source,fields['discrete_source'],project)
+    if page.tool_item[1:3]==('rational_resampling',0) and panel.implementation.currentData()=='cic':
+        for old,new in (('up','cic_up'),('down','cic_down'),('target','cic_target'),('phase','cic_phase')):
+            if new not in fields and old in fields:
+                restore(getattr(panel,new),fields[old],project)
     if 'rf_sources' in saved:
         if not isinstance(panel, RFPanel):
             raise ValueError('Las redes guardadas no corresponden a esta herramienta.')

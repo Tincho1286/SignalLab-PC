@@ -157,7 +157,20 @@ class GuidedExampleTests(DesktopSessionFixture):
         self.assertAlmostEqual(result.values[-1].real,1)
 
     def adc(self,panel,project,records):
-        assert_allclose(project.get(panel._ids['outputs']['codes']).values,[0,1,2,3])
+        code_id=panel._ids['outputs']['codes']
+        assert_allclose(project.get(code_id).values,[0,1,2,3])
+        window=panel.window
+        window.send_signal(project.get(code_id),code_id,ROUTES['converter',0])
+        self.assertEqual(panel.mode.currentData(),'dac')
+        self.assertEqual(panel.dac_source.loaded_reference_id,code_id)
+        window.calculate_active()
+        self.wait_for_calculation(window)
+        levels_id=panel._ids['outputs']['levels']
+        levels=project.get(levels_id)
+        assert_allclose(levels.values,[.5,1.5,2.5,3.5])
+        self.assertEqual(levels.metadata['sample_rate_hz'],16)
+        record=next(row for row in project.headers('signal') if row['id']==levels_id)
+        self.assertEqual(record['parents'],[code_id])
 
     def sigma_delta(self,panel,project,records):
         data=project.get(panel._ids['outputs']['oversampled'])

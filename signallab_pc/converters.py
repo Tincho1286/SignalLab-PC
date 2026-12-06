@@ -336,8 +336,13 @@ def hold_dac(source: Signal,request: DACRequest,*,context=None):
         raise ResourceLimitError('El registro o la reconstrucción DAC superan el presupuesto por operación.')
     with ctx.reserve(128*(dense+request.model.scale.levels)):
         values=source.values.real
-        if np.any(source.values.imag) or np.any(values!=np.trunc(values)) or np.any(values<0) or np.any(values>=request.model.scale.levels):
-            raise ValueError('Cada muestra DAC debe ser un código entero sin signo dentro del rango.')
+        limit=request.model.scale.levels-1
+        invalid_codes=(source.values.imag!=0)|(values!=np.trunc(values))|(values<0)|(values>limit)|~np.isfinite(values)
+        if invalid_codes.any():
+            from .result_summary import number
+            position=int(np.argmax(invalid_codes))
+            code=number(source.values[position])
+            raise ValueError(f'Código DAC {position+1} con valor «{code}». Ingresá un entero entre 0 y {limit} para {request.model.scale.bits} bits.')
         rate,start=_clock(source,request.rate_hz,request.start_s)
         if rate is None or start is None:
             raise ValueError('Indicá la tasa y el instante de la primera muestra del DAC.')

@@ -57,3 +57,9 @@ Reproducir el índice con `python -B -X utf8 tools/audit_cas_commands.py --outpu
 En Windows aprobaron 60 pruebas del primer grupo de hoja, supuestos, integración y controles de escritorio. Después de consolidar también `div` y `rem`, la clasificación de series, el buscador y el arranque, aprobaron 22 pruebas de cálculo, presentación, transferencia numérica, proyecto y pantalla de inicio. El guardia estático pasó en 633 archivos Python. El índice actualizado corresponde a `6462250`.
 
 La calificación acumulativa se realiza con la matriz de Windows y Linux sobre un mismo candidato.
+
+## Lectura de conjuntos extensos de raíces
+
+`solve(x^4+444.3*x^3+2467000*x^2+526200000*x+1.403e12,x)` genera un conjunto exacto de cuatro raíces. La representación expandida ocupa 1.938 caracteres de texto en el entorno de referencia. La hoja presenta cada raíz en una fila con una aproximación etiquetada de 12 cifras significativas. Si las cifras mostradas hacen coincidir dos valores, intenta mostrar 20 y avisa cuando siguen sin distinguirse. La forma exacta completa está en «Ver forma exacta» y «Copiar expresión». Las referencias de celda conservan el conjunto exacto y los resultados breves mantienen su vista de fórmula.
+
+Las raíces del ejemplo forman los pares −122.403006651 ± 1198.64342858 i y −99.7469933488 ± 978.000329673 i. La regresión compara los cuatro valores mostrados con raíces obtenidas por un procedimiento independiente de álgebra lineal y sustituye cada valor en el polinomio para comprobar el residuo relativo. También verifica que `approx(r1,16)` conserve intacto `r1` y que la vista y el enlace exacto se recuperen al reabrir una sesión.

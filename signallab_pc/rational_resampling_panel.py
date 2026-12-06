@@ -4,6 +4,7 @@ from .report_view import ReportView
 """Cambio racional de tasa con filtro antialias y reloj físico explícitos."""
 from PySide6.QtWidgets import QWidget,QVBoxLayout,QHBoxLayout,QFormLayout,QLineEdit,QComboBox,QPushButton,QLabel,QScrollArea,QMessageBox,QCheckBox
 from .sampling import resample_rational
+from .cic import MAX_CIC_RATE
 from .field_section import FieldSection
 from .form_options import AdvancedOptions, automatic_entry
 
@@ -23,12 +24,24 @@ class RationalResamplingPanel(QWidget):
         for label,field in [('Fs de entrada (muestras/s)',self.rate),('Tiempo de la primera muestra (s)',self.start),('Multiplicador L',self.up),('Divisor M',self.down)]:form.addRow(label,field)
         self.mode=QComboBox();self.mode.addItems(['Relación L/M','Frecuencia de salida']);form.insertRow(2,'Definir conversión',self.mode)
         self.target=QLineEdit('44100');form.insertRow(3,'Fs de salida deseada (muestras/s)',self.target)
+        self.cic_target=automatic_entry('la tasa de salida es Fs de entrada / 2.')
+        self.cic_up,self.cic_down=QLineEdit('1'),QLineEdit('2')
+        form.insertRow(4,'Fs de salida deseada (muestras/s)',self.cic_target)
+        form.addRow('Multiplicador L',self.cic_up)
+        form.addRow('Divisor M',self.cic_down)
+        for field in (self.cic_up,self.cic_down):
+            field.setToolTip(f'En la razón reducida, uno de los factores debe ser 1 y el otro debe estar entre 2 y {MAX_CIC_RATE}.')
         def mode_changed(*_):
-            single=self.implementation.currentData()!='multistage'
+            method=self.implementation.currentData()
+            single=method!='multistage'
+            is_cic=method=='cic'
             target=self.mode.currentIndex()==1 and single
-            form.setRowVisible(self.mode,single);self.mode.setProperty('calculationInput',single)
-            form.setRowVisible(self.target,target);self.target.setProperty('calculationInput',target)
-            for field in (self.up,self.down):form.setRowVisible(field,single and not target);field.setProperty('calculationInput',single and not target)
+            ratio=single and not target
+            for field,visible in ((self.mode,single),(self.target,target and not is_cic),(self.cic_target,target and is_cic),
+                                  (self.up,ratio and not is_cic),(self.down,ratio and not is_cic),
+                                  (self.cic_up,ratio and is_cic),(self.cic_down,ratio and is_cic)):
+                form.setRowVisible(field,visible)
+                field.setProperty('calculationInput',visible)
         self.mode.currentIndexChanged.connect(mode_changed);mode_changed()
         self.boundary=QComboBox();self.boundary.addItems(['Cero fuera del registro','Continuación lineal de los extremos'])
         self.override=QCheckBox('Usar el reloj indicado');self.override.setToolTip('Reinterpretar los mismos valores de entrada con Fs y el tiempo inicial de este formulario.');form.addRow(self.override)
@@ -52,6 +65,8 @@ class RationalResamplingPanel(QWidget):
         form.addRow(self.filter_settings)
         self.blocks=automatic_entry('se usan hasta 512 muestras de la entrada por bloque.');form.addRow('Muestras por bloque',self.blocks)
         self.phase=QLineEdit('0');form.addRow('Fase en la rejilla rápida',self.phase)
+        self.cic_phase=QLineEdit('0');form.addRow('Fase en la rejilla rápida',self.cic_phase)
+        self.cic_phase.setToolTip('Índice del grupo en la rejilla rápida, desde 0 hasta el factor menos uno.')
         self.ratios=QLineEdit('2/3, 3/4');form.addRow('Etapas L/M separadas por coma',self.ratios)
         self.flush=QCheckBox('Incluir la cola del FIR');self.flush.setToolTip('Continuar la respuesta de las memorias del FIR cuando termina la entrada.');self.flush.setChecked(True);form.addRow(self.flush)
         self.cic_settings=FieldSection('Parámetros del CIC')
@@ -77,7 +92,7 @@ class RationalResamplingPanel(QWidget):
             stream=method!='offline';is_cic=method=='cic'
             compensation=is_cic and self.cic_compensate.isChecked()
             block_options.set_relevant(self.blocks,stream)
-            for widget,shown in ((self.phase,stream and method!='multistage'),
+            for widget,shown in ((self.phase,method=='polyphase'),(self.cic_phase,is_cic),
                                  (self.ratios,method=='multistage'),(self.filter_settings,not is_cic),
                                  (self.flush,stream and (not is_cic or compensation)),(self.cic_settings,is_cic)):
                 form.setRowVisible(widget,shown);widget.setProperty('calculationInput',shown)
@@ -109,6 +124,7 @@ class RationalResamplingPanel(QWidget):
         from .result_state import ResultState
         form.addRow(bind_clock(self.source,self.rate,self.start,self.override,optional_start=True))
         self.result_state=ResultState([self.rate,self.start,self.up,self.down,self.width,self.beta,self.boundary,self.override,self.mode,self.target,
+                                      self.cic_up,self.cic_down,self.cic_target,self.cic_phase,
                                       self.implementation,self.phase,self.blocks,self.ratios,self.flush,self.cic_stages,self.differential,
                                       self.stream_filter_mode,self.stream_filter_id,self.cic_word,self.cic_fraction,self.cic_normalize,self.cic_compensate,self.cic_pass,self.cic_stop,
                                       self.cic_taps],self.calculate_button,[self.source]);layout.insertWidget(1,self.result_state)
@@ -202,9 +218,20 @@ class RationalResamplingPanel(QWidget):
             pairs=[tuple(map(int,value.split('/'))) for value in ratios]
             phase=0
         else:
-            if self.mode.currentIndex()==1:pairs=[rate_ratio(rate,self.target.text())]
-            else:pairs=[(integer_field(self.up,minimum=1),integer_field(self.down,minimum=1))]
-            phase=integer_field(self.phase,minimum=0)
+            cic=method=='cic'
+            up_field,down_field=(self.cic_up,self.cic_down) if cic else (self.up,self.down)
+            target_field=self.cic_target if cic else self.target
+            phase_field=self.cic_phase if cic else self.phase
+            by_frequency=self.mode.currentIndex()==1
+            if by_frequency:
+                text=target_field.text().strip()
+                try:
+                    pairs=[(1,2) if cic and not text else rate_ratio(rate,text)]
+                except ValueError as error:
+                    invalid(target_field,str(error),'Ingresá una frecuencia positiva de salida en Hz.',value=text)
+            else:
+                pairs=[(integer_field(up_field,minimum=1),integer_field(down_field,minimum=1))]
+            phase=integer_field(phase_field,minimum=0)
         stages=[]
         filter_key=None
         if method=='cic':
@@ -212,10 +239,17 @@ class RationalResamplingPanel(QWidget):
             divisor=math.gcd(up,down)
             up,down=up//divisor,down//divisor
             if min(up,down)!=1 or up==down:
-                invalid(self.up if self.mode.currentIndex()==0 else self.target,'el CIC usa interpolación o decimación entera.')
+                invalid(target_field if by_frequency else up_field,'el CIC requiere un cambio de tasa entero.',
+                        f'La relación reducida es {up}/{down}. Usá L=1 para decimar o M=1 para interpolar.')
+            factor=max(up,down)
+            if factor>MAX_CIC_RATE:
+                field=target_field if by_frequency else up_field if up>down else down_field
+                invalid(field,f'el factor reducido es {factor}.',f'El CIC admite factores entre 2 y {MAX_CIC_RATE}.',value=field.text())
+            if phase>=factor:
+                invalid(self.cic_phase,'la fase excede el grupo de muestras.',f'Ingresá un entero entre 0 y {factor-1}.',value=self.cic_phase.text())
             direction='decimate' if down>1 else 'interpolate'
             word=integer_field(self.cic_word,minimum=2,maximum=256) if self.cic_word.text().strip() else None
-            plan=CICPlan(direction,max(up,down),integer_field(self.cic_stages,minimum=1,maximum=8),
+            plan=CICPlan(direction,factor,integer_field(self.cic_stages,minimum=1,maximum=8),
                          integer_field(self.differential,minimum=1,maximum=16),phase,word)
             fractional=integer_field(self.cic_fraction,minimum=0,maximum=126)
             stage=CICStage(plan,Encoding('fixed',2,fractional,'nearest_even'),self.cic_normalize.isChecked())

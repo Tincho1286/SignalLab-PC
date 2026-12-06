@@ -66,14 +66,18 @@
       "summary": "Elegí un factor entero y revisá cuánto crece la palabra y dónde se aplica la compensación.",
       "when": {"implementation": "cic"},
       "blocks": [
-        ["Factor y fase", "L=1 decima por M. M=1 interpola por L. La fase es el índice de la muestra que se toma o del impulso que se inserta dentro de cada grupo."],
+        ["Factor y fase", "L=1 decima por M. M=1 interpola por L. El CIC inicia con L=1 y M=2 y conserva sus propios factores. Si elegís frecuencia de salida, el campo vacío equivale a Fs de entrada / 2. La fase señala la muestra que se toma o el impulso que se inserta dentro de cada grupo."],
         ["Palabra", "Vacío usa acumulación entera exacta. Con bits explícitos cada etapa conserva su patrón en complemento a dos y cuenta los wraps."]
       ],
       "references": [["Artículo original de Hogenauer", "https://doi.org/10.1109/TASSP.1981.1163535"]],
       "field_labels": {
-        "differential": "Retardo diferencial"
+        "differential": "Retardo diferencial",
+        "cic_up": "Multiplicador L",
+        "cic_down": "Divisor M",
+        "cic_target": "Fs de salida deseada (muestras/s)",
+        "cic_phase": "Fase en la rejilla rápida"
       },
-      "fields": {"differential": "Retardo de cada peine en muestras de la rejilla de frecuencia baja."}
+      "fields": {"differential": "Retardo de cada peine en muestras de la rejilla de frecuencia baja.", "cic_up": "Usá L=1 para decimar o M=1 para interpolar. El factor reducido debe estar entre 2 y 256.", "cic_down": "Usá M=1 para interpolar o L=1 para decimar. El factor reducido debe estar entre 2 y 256.", "cic_target": "Vacío calcula la mitad de Fs de entrada. Una tasa explícita debe producir una interpolación o decimación entera.", "cic_phase": "Índice dentro del grupo en la rejilla rápida, desde cero hasta el factor menos uno."}
     },
     {
       "route": ["rational_resampling", 0],
@@ -118,14 +122,17 @@
       "summary": "Convertí códigos enteros en niveles y observá la salida con reloj físico.",
       "when": {"mode": "dac"},
       "blocks": [
-        ["Entrada", "Los códigos van de cero a 2 elevado a los bits menos uno."],
+        ["Entrada", "El DAC conserva su propio registro de códigos. Para B bits, ingresá enteros de 0 a 2^B−1 o reutilizá los códigos de un ADC desde Resultados."],
+        ["Reloj", "Si el registro ya tiene tiempo inicial, se conserva. Si el campo de tiempo está vacío y el registro carece de ese dato, se usa el primer índice dividido por Fs."],
         ["Salida", "En la reconstrucción ZOH cada voltaje se mantiene entre códigos."]
       ],
       "references": [["Terminología del convertidor", "https://www.analog.com/media/en/training-seminars/tutorials/MT-010.pdf"]],
       "field_labels": {
-        "deviations": "Desvíos en LSB separados por coma"
+        "deviations": "Desvíos en LSB separados por coma",
+        "dac_source": "Códigos digitales de entrada",
+        "start": "Primera muestra (s)"
       },
-      "fields": {"deviations": "Desvío en LSB de cada código de salida."}
+      "fields": {"deviations": "Desvío en LSB de cada código de salida.", "dac_source": "Ingresá códigos enteros sin signo o reutilizá un registro de códigos del proyecto.", "start": "Vacío usa el tiempo de entrada si está registrado. En otro caso, divide el primer índice por Fs."}
     },
     {
       "example": "Cargá cos(2*pi*n/8) en 64 índices desde cero, Fs=64 Hz, tono fundamental 8 Hz, ventana rectangular y hasta el tercer armónico. La potencia fundamental es 1/2 en unidades de amplitud al cuadrado. El resto del espectro queda cerca de cero.",
