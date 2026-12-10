@@ -2,12 +2,13 @@
 
 [← Documentación](../README.md)
 
-La **2.0.0** es la versión LTS. La **2.8.8 Preview** integra los resultados del proyecto en Flujos y mejora la interfaz y las guías científicas. [Descargas de la LTS](https://github.com/Tincho1286/SignalLab-PC/releases/latest) · [Notas de la LTS](v2.0.0.md) · [Notas de Preview](v2.8.8.md)
+La **2.0.0** es la versión LTS. La **2.9.0 Preview** mejora la experiencia de cálculo, Fourier, CAS, gráficos y Flujos, y está calificada en Windows y Linux. [Descargas de la LTS](https://github.com/Tincho1286/SignalLab-PC/releases/latest) · [Notas de la LTS](v2.0.0.md) · [Notas de Preview](v2.9.0.md)
 
 Este índice conserva el canal y las notas de cada publicación.
 
 | Versión | Cambios principales | Canal |
 | --- | --- | --- |
+| [2.9.0](v2.9.0.md) | Usabilidad científica, Fourier y CAS exactos, SDR y filtrado espectral | Preview |
 | [2.8.8](v2.8.8.md) | Flujos y resultados tipados, formularios y Biblioteca científica | Preview |
 | [2.8.7](v2.8.7.md) | Flujos en vivo, reproducción con reloj, TX SDR y gráficos densos | Preview |
 | [2.8.6](v2.8.6.md) | Rendimiento de recepción y visualización SDR, AGC y cancelación | Preview |

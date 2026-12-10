@@ -13,7 +13,7 @@ SignalLab PC es un laboratorio de escritorio en español para **Sistemas y Seña
 | Canal | Cuándo elegirlo | Descarga |
 | --- | --- | --- |
 | **Estable / LTS** | Para clases, ejercicios y uso habitual. La versión estable vigente es **2.0.0**. | [Descargar estable](https://github.com/Tincho1286/SignalLab-PC/releases/latest) |
-| **Preview** | **2.8.8** integra los resultados del proyecto en Flujos, agrega un buscador de raíces al CAS y permite graficar la correlación algebraica. | [Descargar Preview](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.8.8) |
+| **Preview** | **2.9.0** mejora los recorridos científicos, la exactitud de Fourier, la hoja CAS, el rendimiento y el procesamiento espectral en Flujos. | [Descargar Preview](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.9.0) |
 
 Cada versión ofrece un **instalador** y un **portable** para **Windows x64** y **Linux x86_64**. Ambos incluyen Python y las dependencias. Elegí el instalador para actualizar desde **Ayuda → Buscar actualizaciones**, o el portable para ejecutar la aplicación desde una carpeta. El canal estable es el predeterminado. Podés habilitar las preliminares desde el actualizador. [Instalación y requisitos](docs/installation.md) · [Cómo actualizar](docs/installed-updates.md)
 
@@ -51,7 +51,7 @@ La guía de inicio muestra cómo generar una ventana Hann, ver sus muestras y en
 
 - **Uso diario** · Entradas, teclas rápidas, gráficos y mediciones. [Biblioteca de guías](docs/README.md) · [Gráficos y cursores](docs/cursors.md)
 - **Datos y cálculo** · Formatos de intercambio, sesiones y criterios para interpretar resultados. [Archivos y sesiones](docs/file-formats.md) · [Convenciones matemáticas](docs/conventions.md)
-- **Versiones** · Cambios y correcciones de cada entrega. [Historial de versiones](docs/releases/README.md) · [Novedades de 2.8.8](docs/releases/v2.8.8.md)
+- **Versiones** · Cambios y correcciones de cada entrega. [Historial de versiones](docs/releases/README.md) · [Novedades de 2.9.0](docs/releases/v2.9.0.md)
 
 ## Desarrollo y contribuciones
 
@@ -63,9 +63,9 @@ La Fase 09 y su consolidación de escritorio (09B) están cerradas e integradas 
 
 La Fase 10 está cerrada e integrada en `main`. La entrega acumulativa **2.8.8 Preview** amplía SignalLab hacia la **ingeniería experimental** con generación de señales, STFT y wavelets, procesamiento por bloques, SDR, grabaciones SigMF e instrumentación SCPI. Los recorridos virtuales funcionan sin equipos externos. La compatibilidad física se documenta por equipo y plataforma. [Expediente de Fase 10](docs/engineering/phase_10/README.md) · [Demostradores](docs/engineering/phase_10/DEMONSTRATORS.md) · [Compatibilidad física](docs/engineering/phase_10/DEVICE_QUALIFICATION.md)
 
-La rama `develop` prepara **2.9.0 Preview**, centrada en usabilidad científica, legibilidad de las fórmulas, CAS y rendimiento. Incorpora una auditoría de las configuraciones de las herramientas, coeficientes exactos de Fourier discreta, cursores persistentes en SDR y filtrado espectral por ventanas en Flujos. Su publicación requiere aprobar la calificación acumulativa en Windows y Linux. [Fase 11](docs/engineering/phase_11/README.md) · [Cambios del candidato](docs/releases/v2.9.0.md)
+La **2.9.0 Preview** perfecciona la experiencia de análisis: reconoce espectros de líneas de señales periódicas, ofrece coeficientes algebraicos de Fourier discreta, presenta raíces del CAS con su exactitud conservada y simplifica la carga y reutilización de resultados. Windows y Linux aprobaron la calificación acumulativa. La entrega está disponible para revisión funcional, sin sustituir la LTS 2.0.0. [Fase 11](docs/engineering/phase_11/README.md) · [Notas y calificación](docs/releases/v2.9.0.md)
 
-En **Flujos**, construí una cadena de operaciones y cargá resultados del proyecto en los puertos compatibles. Los bloques distinguen cálculos sobre registros, recursos y procesamiento en vivo. La nueva Biblioteca explica los parámetros, las condiciones de validez y los resultados de los bloques. También podés reproducir una grabación al ritmo de su reloj o conectar un SDR para observar una rama en vivo. [Guía de recepción SDR](docs/engineering/phase_10/SDR_ACQUISITION.md) · [Novedades de la Preview](docs/releases/v2.8.8.md)
+En **Flujos**, construí una cadena de operaciones y cargá resultados del proyecto en los puertos compatibles. Los bloques distinguen cálculos sobre registros, recursos y procesamiento en vivo. La nueva Biblioteca explica los parámetros, las condiciones de validez y los resultados de los bloques. También podés reproducir una grabación al ritmo de su reloj o conectar un SDR para observar una rama en vivo. [Guía de recepción SDR](docs/engineering/phase_10/SDR_ACQUISITION.md) · [Novedades de la Preview](docs/releases/v2.9.0.md)
 
 El laboratorio estadístico de la Preview ofrece generación, inferencia y experimentos reproducibles desde el escritorio, Python y la consola. El expediente incluye ejemplos de generación, ajuste y análisis de señales de canal. [Fase 05](docs/engineering/phase_05/README.md)
 

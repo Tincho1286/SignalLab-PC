@@ -1,6 +1,6 @@
 # Fase 11 · Scientific Usability & Performance
 
-**Candidato objetivo:** 2.9.0 Preview. **Estado:** en ejecución en `develop`. La referencia de partida es 2.8.8 Preview y su calificación acumulativa. [Auditoría y estado de implementación](AUDIT_AND_BASELINE.md) · [Verificación por operación](OPERATION_VERIFICATION.md) · [Guía de aceptación funcional](OWNER_ACCEPTANCE.md) · [Cierre de Fase 10](../phase_10/README.md) · [Consolidación de Flujos, interfaz y Biblioteca](../phase_10/USABILITY_CONSOLIDATION.md)
+**Entrega:** [2.9.0 Preview](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.9.0). **Estado:** Quality Gate aprobado y publicada desde `develop` el 10 de diciembre de 2026. Pendiente de aceptación funcional y autorización de integración. [Calificación](QUALIFICATION_2.9.0.md). La referencia de partida es 2.8.8 Preview y su calificación acumulativa. [Auditoría y estado de implementación](AUDIT_AND_BASELINE.md) · [Verificación por operación](OPERATION_VERIFICATION.md) · [Guía de aceptación funcional](OWNER_ACCEPTANCE.md) · [Cierre de Fase 10](../phase_10/README.md) · [Consolidación de Flujos, interfaz y Biblioteca](../phase_10/USABILITY_CONSOLIDATION.md)
 
 El objetivo es perfeccionar las herramientas de SignalLab en todas las disciplinas. La interfaz debe permitir encontrar y completar un cálculo con poco esfuerzo, y el resultado debe ser riguroso, comprensible y reutilizable. El principio de diseño es **simplicidad en la superficie, profundidad científica en el motor**.
 

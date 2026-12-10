@@ -2,6 +2,16 @@
 
 La versión LTS es la [2.0.0](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.0.0). Los objetivos pendientes se consultan en la [hoja de ruta](docs/roadmap.md).
 
+## 2.9.0 · Preview
+
+- **Fourier y álgebra.** Coeficientes exactos de Fourier discreta, espectros DTFT de tonos bilaterales por propiedades y correcciones de periodicidad, deltas y valores principales.
+- **CAS.** Sintaxis, argumentos, ejemplos y alias documentados; raíces extensas legibles con acceso a la forma exacta.
+- **Escritorio.** Inicio, navegación, validación contextual y preparación diferida de gráficos e informes; revisión de las variantes de cada herramienta.
+- **SDR y Flujos.** Cursores persistentes, constelación de escala simétrica y filtrado por ventanas mediante FFT, respuesta compleja e IFFT.
+- **Calificación.** 2.351 pruebas aprobadas por plataforma; instaladores, portables y actualizador verificados.
+
+[Novedades](docs/releases/v2.9.0.md) · [Descargas](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.9.0)
+
 ## 2.8.8 · Preview
 
 - **Flujos** permite cargar resultados previos directamente en los puertos compatibles, buscar operaciones por concepto y distinguir recursos preparados del procesamiento en vivo. Se agregan siete operaciones sobre señales y ventanas.
