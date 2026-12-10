@@ -85,9 +85,16 @@ class FilterStudyWorkbenchContracts(DesktopSessionFixture):
         window.send_signal(source,key,route)
         panel = window.pages[route].panel
         panel.implementation.setCurrentIndex(panel.implementation.findData('cic'))
-        panel.up.setText('1')
-        panel.down.setText('2')
-        panel.phase.setText('1')
+        # CIC has its own visible draft. The hidden polyphase fields must not
+        # override the decimation factor or phase of this method.
+        panel.up.setText('3')
+        panel.down.setText('5')
+        panel.phase.setText('0')
+        self.assertTrue(panel.phase.isHidden())
+        self.assertFalse(panel.cic_phase.isHidden())
+        panel.cic_up.setText('1')
+        panel.cic_down.setText('2')
+        panel.cic_phase.setText('1')
         panel.cic_stages.setText('2')
         panel.blocks.setText('3')
         window.calculate_active()

@@ -108,7 +108,10 @@ class DesktopSessionFixture(unittest.TestCase):
         QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
         self.app.processEvents()
 
-    def wait_for_calculation(self, window, timeout_ms=5000):
+    def wait_for_calculation(self, window, timeout_ms=12000):
+        # Functional completion watchdog, not a latency benchmark. A symbolic
+        # child starts a fresh interpreter under coverage; retain the scientific
+        # result assertions and measure actual latency in the separate profiles.
         from PySide6.QtCore import QEventLoop, QTimer, Qt
 
         if not window._workers:
