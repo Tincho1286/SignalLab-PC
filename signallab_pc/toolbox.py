@@ -106,7 +106,11 @@ class LocalInput(QGroupBox):
         axis_widgets={};self.coordinate_labels={}
         for title,field in fields:
             field.setAccessibleName(title)
-            container=QWidget();column=QVBoxLayout(container);column.setContentsMargins(0,0,0,0);column.setSpacing(4);coordinate_label=QLabel(title);self.coordinate_labels[field]=coordinate_label;column.addWidget(coordinate_label);field.setMaximumWidth(180);column.addWidget(field);row.addWidget(container);axis_widgets[field]=container
+            container=QWidget();column=QVBoxLayout(container);column.setContentsMargins(0,0,0,0);column.setSpacing(4)
+            visible_title = {'Tiempo inicial t₀ (s)':'Inicio t₀ (s)', 'Frecuencia inicial ω₀':'Inicio ω₀'}.get(title,title)
+            coordinate_label=QLabel(visible_title);coordinate_label.setWordWrap(True);coordinate_label.setToolTip(title)
+            coordinate_label.setMinimumHeight(coordinate_label.fontMetrics().height()*(2 if len(fields)>2 else 1))
+            self.coordinate_labels[field]=coordinate_label;column.addWidget(coordinate_label);field.setMaximumWidth(180);column.addWidget(field);row.addWidget(container);axis_widgets[field]=container
         form.addRow(interval)
         self.range_note=QLabel();self.range_note.setObjectName('inputGridPreview');self.range_note.setWordWrap(True);self.range_note.setToolTip('Última coordenada = inicio + (cantidad−1)·paso.');form.addRow(self.range_note)
         if kind=='frequency':

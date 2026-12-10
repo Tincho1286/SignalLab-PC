@@ -71,6 +71,10 @@ class Block(QGraphicsRectItem):
                       QGraphicsItem.GraphicsItemFlag.ItemSendsGeometryChanges)
         self.setBrush(QBrush(QColor(COLORS['panel'])))
         self.apply_border()
+        header = QGraphicsRectItem(1, 1, NODE_WIDTH-2, 24, self)
+        header.setAcceptedMouseButtons(Qt.MouseButton.NoButton)
+        header.setPen(QPen(Qt.PenStyle.NoPen))
+        header.setBrush(QBrush(QColor(COLORS['chrome'])))
         self.text(title,13,7,'text',bold=True)
         self.text(result,13,29,'muted')
         self.output = Port(self,None,result,QPointF(NODE_WIDTH,height/2),self.accent)
@@ -92,7 +96,7 @@ class Block(QGraphicsRectItem):
         item.setPos(x,y)
 
     def apply_border(self):
-        color = COLORS['amber'] if self.issue else self.accent
+        color = COLORS['amber'] if self.issue else self.accent if self.isSelected() else COLORS['border']
         self.setPen(QPen(QColor(color),2.4 if self.isSelected() else 1.15))
 
     def itemChange(self, change, value):
@@ -109,7 +113,7 @@ class Edge(QGraphicsPathItem):
         super().__init__()
         self.source,self.target = source,target
         self.setZValue(-1)
-        self.setPen(QPen(QColor(COLORS['blue']),2.2))
+        self.setPen(QPen(QColor(COLORS['blue']),1.8))
         self.setToolTip(f'{source.node.key} → {target.node.key} · {target.toolTip()}')
         self.update_path()
 
@@ -131,6 +135,7 @@ class WorkflowCanvas(DiagramView):
 
     def __init__(self):
         super().__init__()
+        self.setObjectName('workflowCanvas')
         self.setScene(QGraphicsScene(self))
         self.setAccessibleName('Diagrama del flujo')
         self.setToolTip('Arrastrá de una salida a una entrada. Ctrl+rueda acerca o aleja. Clic derecho en un cable para quitarlo.')
@@ -160,7 +165,7 @@ class WorkflowCanvas(DiagramView):
                          for x in range(step*floor(rect.left()/step),int(rect.right())+1,step)
                          for y in range(step*floor(rect.top()/step),int(rect.bottom())+1,step)])
         color = QColor(COLORS['muted'])
-        color.setAlpha(90)
+        color.setAlpha(65)
         painter.setPen(QPen(color,1.2))
         painter.drawPoints(dots)
 

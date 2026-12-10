@@ -8,16 +8,18 @@ Descargá la [versión estable](https://github.com/Tincho1286/SignalLab-PC/relea
 
 ## Resolver un problema
 
+Desde **2.9.2 Preview**, la barra lateral muestra las disciplinas en filas. En ventanas angostas conserva los accesos por icono y cada botón muestra su nombre al pasar el puntero. El menú **Documentos abiertos**, al final de la barra de pestañas, lista los títulos completos y permite volver a sus borradores.
+
 Elegí un área en la barra lateral para explorar su catálogo. **Ctrl+K** abre **Acceso rápido** desde cualquier página. Podés buscar una variante por su nombre, por una abreviatura como **IFFT** o por lo que querés hacer. Consultas como **Z inversa** y **respuesta al escalón discreta** abren la herramienta con esas opciones ya seleccionadas. También podés cambiar a un documento abierto o encontrar un resultado guardado por su nombre.
 
 1. Elegí la herramienta y completá sus entradas. Según la operación, podés usar fórmulas, tramos, muestras, archivos o resultados compatibles.
 2. Presioná **Calcular** o **Ctrl+Enter**.
-3. Consultá el informe o la tabla. **Abrir gráfico** abre la figura en otra ventana.
+3. Leé el **Informe**, que se abre al terminar cada cálculo. **Valores** muestra los registros y **Abrir gráfico** abre la figura en otra ventana.
 4. Exportá la salida o elegí **Usar señal en…** o **Usar filtro en…** para continuar con ese resultado.
 
 Si un dato impide calcular, el aviso aparece en **Datos de entrada**. Cuando el aviso identifica un campo, **Ir al campo** te lleva directamente a él. Podés corregirlo y recalcular. El último resultado calculado sigue disponible.
 
-**Variante**, debajo del título, muestra las opciones de la herramienta. Podés abrir el selector con **Alt+V**, incluso desde el resultado ampliado. Cada variante conserva sus parámetros y su último cálculo. Si una variante ya abierta admite los datos de la anterior, **Copiar entrada** permite transferirlos.
+La fila debajo del título reúne las opciones de la herramienta, como la dirección de una transformada o el método de cálculo. **Alt+V** abre el selector. Cada variante conserva sus parámetros y su último cálculo. Si una variante ya abierta admite los datos de la anterior, **Usar entrada anterior** permite transferirlos.
 
 En ventanas angostas, **Datos de entrada** y **Resultado** se muestran en pestañas, y el selector **Vista** reúne las salidas del resultado cuando hace falta espacio. **Ctrl+Mayús+R** amplía el resultado.
 

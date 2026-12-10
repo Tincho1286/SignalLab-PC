@@ -139,7 +139,8 @@ class Frontend(unittest.TestCase):
         rail.show()
         self.settle()
         button, _ = rail.buttons['rf']
-        self.assertEqual(button.text(), 'RF')
+        self.assertEqual(button.text(), 'RF y microondas')
+        self.assertEqual(button.toolButtonStyle(), Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
         self.assertEqual(button.accessibleName(), 'RF y microondas')
         self.assertIn('RF y microondas', button.toolTip())
         self.assertEqual(rail.horizontalScrollBar().maximum(), 0)
@@ -148,6 +149,7 @@ class Frontend(unittest.TestCase):
         rail.adapt(900, 450)
         rail.resize(rail.width(), 280)
         self.settle()
+        self.assertEqual(button.toolButtonStyle(), Qt.ToolButtonStyle.ToolButtonIconOnly)
         self.assertGreater(rail.verticalScrollBar().maximum(), 0)
         self.assertEqual(rail.horizontalScrollBar().maximum(), 0)
         flows, _ = rail.buttons['workflows']
@@ -161,7 +163,7 @@ class Frontend(unittest.TestCase):
         previous_width = rail.width()
         rail.adapt(650, 450)
         self.settle()
-        self.assertLess(rail.width(), previous_width)
+        self.assertLessEqual(rail.width(), previous_width)
         self.assertEqual(flows.toolButtonStyle(), Qt.ToolButtonStyle.ToolButtonIconOnly)
         self.assertEqual(flows.accessibleName(), 'Constructor de flujos')
 

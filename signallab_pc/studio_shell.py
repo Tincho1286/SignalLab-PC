@@ -10,7 +10,7 @@ def install_toolbar(window):
     bar.setObjectName('studioToolbar')
     bar.setMovable(False)
     bar.setFloatable(False)
-    bar.setIconSize(QSize(19, 19))
+    bar.setIconSize(QSize(18, 18))
     window.addToolBar(bar)
     window.studio_toolbar = bar
 
@@ -29,7 +29,7 @@ def install_toolbar(window):
     brand_row = QHBoxLayout(brand)
     brand_row.setContentsMargins(4, 0, 5, 0)
     mark = QLabel()
-    mark.setPixmap(window.windowIcon().pixmap(28, 28))
+    mark.setPixmap(window.windowIcon().pixmap(24, 24))
     brand_row.addWidget(mark)
     window.studio_brand_name = QLabel('SignalLab')
     window.studio_brand_name.setObjectName('studioBrand')
@@ -53,7 +53,7 @@ def install_toolbar(window):
         bar.addWidget(spacer)
 
     stretch()
-    search, window.studio_search_action = action('Acceso rápido   ·   Ctrl+K', 'search', window.focus_tool_search, 'studioSearch')
+    search, window.studio_search_action = action('Buscar   Ctrl+K', 'search', window.focus_tool_search, 'studioSearch')
     search.setToolTip('Buscar herramientas, documentos y resultados · Ctrl+K')
     window.studio_search_button = search
     stretch()
@@ -75,7 +75,7 @@ def adapt_shell(window):
     """Preserve task controls and reading space on small desktop windows."""
     width, height = window.width(), window.height()
     window.navigation.adapt(width, height)
-    short = height < 580
+    short = height < 580 or width < 825
     if getattr(window, '_studio_short', None) != short:
         window._studio_short = short
         window.refresh_context_path()
@@ -89,9 +89,9 @@ def adapt_shell(window):
     window._studio_compact = compact
     window.studio_brand_name.setVisible(not compact)
     style = Qt.ToolButtonStyle.ToolButtonIconOnly if compact else Qt.ToolButtonStyle.ToolButtonTextBesideIcon
-    window.studio_search_button.setMinimumWidth(0 if compact else 216)
+    window.studio_search_button.setMinimumWidth(0 if compact else 172)
     for button in window.studio_aux_buttons:
         button.setToolButtonStyle(style)
     window.result_layout.setToolButtonStyle(style)
-    heading_margins = (13, 8, 13, 9) if compact else (24, 12, 24, 13)
+    heading_margins = (8, 5, 8, 5) if compact else (12, 6, 12, 6)
     window.heading.layout().setContentsMargins(*heading_margins)

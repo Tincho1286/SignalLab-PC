@@ -23,6 +23,7 @@ class ReportPresentationContracts(DesktopSessionFixture):
         self.wait_for_calculation(window)
         view = page.basic_result
         self.assertEqual(view.views.tabText(view.views.currentIndex()), 'Informe')
+        self.assertEqual(next(iter(view.views.result_selector.buttons.values())).text(), 'Informe')
         view.views.setCurrentIndex(view.table_index)
         page.first.samples.setText('2, 3, 1')
         window.calculate_active()

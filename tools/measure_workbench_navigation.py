@@ -1,5 +1,6 @@
 """Profile opening, calculation, and first figure for three Workbench routes."""
 import argparse
+from contextlib import nullcontext
 import json
 import os
 from pathlib import Path
@@ -61,13 +62,15 @@ def trial(name, width):
     from PySide6.QtWidgets import QApplication, QMessageBox
     from check_resource_limits import peak_rss
     from desktop_measurement import close_profile, measure_calculation
+    from visual_measurement_environment import visual_environment
     from signallab_pc.workbench import WorkbenchWindow
     from signallab_pc.workspaces import ROUTES as workbench_routes
 
     app = QApplication([])
     with TemporaryDirectory(prefix='sl-navigation-') as directory:
         settings = QSettings(str(Path(directory)/'settings.ini'), QSettings.Format.IniFormat)
-        with (patch('signallab_pc.workbench.desktop_settings', return_value=settings),
+        environment = visual_environment(app,width,850) if os.environ.get('SIGNALLAB_VISUAL_PROFILE') == '1' else nullcontext()
+        with (environment, patch('signallab_pc.workbench.desktop_settings', return_value=settings),
               patch('signallab_pc.update_ui.installed', return_value=None),
               patch.object(QMessageBox, 'question', return_value=QMessageBox.StandardButton.Discard),
               patch.object(QMessageBox, 'warning') as warning):
@@ -75,6 +78,8 @@ def trial(name, width):
             window.resize(width, 850)
             window.show()
             app.processEvents()
+            if os.environ.get('SIGNALLAB_VISUAL_PROFILE') == '1' and (window.width(),window.height()) != (width,850):
+                raise RuntimeError(f'Geometría del perfil inesperada: {window.size()}')
             startup = perf_counter()-start
             route = workbench_routes[ROUTES[name]]
             opened = []
@@ -109,7 +114,8 @@ def trial(name, width):
             'reopen_ms': median(opened[1:])*1000, 'calculate_ms': (end-start)*1000,
             'largest_calculation_gap_ms': max(b-a for a,b in zip(times, times[1:]))*1000,
             'figure_ms': (draws[0]-start_plot)*1000, 'open_peak_rss_bytes': open_rss,
-            'end_peak_rss_bytes': peak_rss(), 'qt': qVersion(), 'layout': 'compact' if page.workspace.compact else 'wide'}
+            'end_peak_rss_bytes': peak_rss(), 'qt': qVersion(), 'layout': 'compact' if page.workspace.compact else 'wide',
+            'actual_window': [window.width(),window.height()]}
 
 
 def main():

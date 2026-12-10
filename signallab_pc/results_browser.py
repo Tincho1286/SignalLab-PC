@@ -134,9 +134,10 @@ class ResultsBrowser(QWidget):
         root.setContentsMargins(0, 0, 0, 0)
 
         selection = QWidget()
+        selection.setObjectName('projectCatalog')
         left = QVBoxLayout(selection)
         left.setContentsMargins(0, 0, 0, 0)
-        left.setSpacing(8)
+        left.setSpacing(5)
         window.result_search = QLineEdit()
         window.result_search.setObjectName('resultHistorySearch')
         window.result_search.setAccessibleName('Buscar resultados')
@@ -204,7 +205,7 @@ class ResultsBrowser(QWidget):
         detail = QWidget()
         right = QVBoxLayout(detail)
         right.setContentsMargins(0, 0, 0, 0)
-        right.setSpacing(8)
+        right.setSpacing(5)
         self.actions = ResultActionBar()
         right.addWidget(self.actions)
         window.view_selection = QPushButton('Abrir resultado')
@@ -265,6 +266,8 @@ class ResultsBrowser(QWidget):
         right.addWidget(self.detail_tabs, 1)
 
         self.workspace = ToolWorkspace(selection, detail, self, titles=('Resultados', 'Detalle'))
+        self.workspace.inputs.title.setText('Catálogo de resultados')
+        self.workspace.results.title.setText('Resultado seleccionado')
         root.addWidget(self.workspace)
         self.tool_route = None
         window.result_search.textChanged.connect(self.apply_filters)

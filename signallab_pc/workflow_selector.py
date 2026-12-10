@@ -1,7 +1,7 @@
 """Navigate a calculation by its choices and carry compatible drafts forward."""
 
 from PySide6.QtCore import QPoint, QSignalBlocker, Qt
-from PySide6.QtWidgets import QComboBox, QLabel, QMenu, QSizePolicy, QToolButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QComboBox, QHBoxLayout, QLabel, QMenu, QSizePolicy, QToolButton, QVBoxLayout, QWidget
 
 from .tool_catalog import normalized_key
 from .validation import passive_fields
@@ -58,14 +58,14 @@ class WorkflowSelector(QWidget):
         self.setObjectName('workflowSelector')
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         outer = QVBoxLayout(self)
-        outer.setContentsMargins(16, 0, 16, 10)
+        outer.setContentsMargins(16, 0, 16, 6)
         self.tray = WrappingRow(self)
         self.tray.setObjectName('workflowTray')
         self.tray.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
         outer.addWidget(self.tray)
         self.flow = self.tray.flow
-        self.flow.setContentsMargins(12, 8, 12, 8)
-        self.flow.setSpacing(10)
+        self.flow.setContentsMargins(8, 4, 8, 4)
+        self.flow.setSpacing(12)
 
         self.copy_button = QToolButton()
         self.copy_button.setObjectName('variantCopyButton')
@@ -74,9 +74,8 @@ class WorkflowSelector(QWidget):
         self.copy_button.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.copy_button.clicked.connect(self.copy_previous_input)
         self.copy_group = QWidget()
-        copy_layout = QVBoxLayout(self.copy_group)
+        copy_layout = QHBoxLayout(self.copy_group)
         copy_layout.setContentsMargins(0, 0, 0, 0)
-        copy_layout.addStretch()
         copy_layout.addWidget(self.copy_button)
         self.short_choice = QToolButton()
         self.short_choice.setObjectName('workflowCompactChoice')
@@ -109,9 +108,9 @@ class WorkflowSelector(QWidget):
         self.selectors.clear()
         for index, dimension in enumerate(self.entry['dimensions']):
             group = QWidget()
-            layout = QVBoxLayout(group)
+            layout = QHBoxLayout(group)
             layout.setContentsMargins(0, 0, 0, 0)
-            layout.setSpacing(3)
+            layout.setSpacing(5)
             label = QLabel(dimension)
             label.setObjectName('variantCaption')
             combo = WorkflowChoice()

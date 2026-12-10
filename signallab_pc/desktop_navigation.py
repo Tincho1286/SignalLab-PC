@@ -1,6 +1,6 @@
 """Navigation available beside every document."""
 from PySide6.QtCore import QSize, Qt
-from PySide6.QtWidgets import QFrame, QScrollArea, QSizePolicy, QStyle, QToolButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QFrame, QLabel, QScrollArea, QSizePolicy, QStyle, QToolButton, QVBoxLayout, QWidget
 
 from .design import icon
 from .theme_tokens import AREA_COLORS, COLORS
@@ -8,9 +8,9 @@ from .tool_catalog import AREAS
 
 
 SHORT_NAMES = {
-    'signals': 'Señales', 'systems': 'Sistemas', 'filters': 'Filtros',
+    'signals': 'Señales', 'systems': 'Sistemas LTI', 'filters': 'Filtros',
     'spectra': 'Fourier', 'sampling': 'Muestreo', 'transforms': 'Transformadas', 'numerical': 'Numérico',
-    'random': 'Aleatorias', 'communications': 'Comunic.', 'rf': 'RF', 'experimental': 'SDR',
+    'random': 'Aleatorias', 'communications': 'Comunicaciones', 'rf': 'RF y microondas', 'experimental': 'Instrumentos / SDR',
 }
 
 
@@ -25,21 +25,28 @@ class DesktopNavigation(QScrollArea):
         content = QWidget()
         content.setObjectName('desktopNavigationBody')
         layout = QVBoxLayout(content)
-        layout.setContentsMargins(6, 10, 6, 8)
-        layout.setSpacing(3)
+        layout.setContentsMargins(5, 7, 5, 6)
+        layout.setSpacing(2)
         self.buttons = {}
+        self.section_labels = []
         routes = [(None, 'Inicio', 'Ver todas las áreas de trabajo', 'home', 'Inicio')]
         routes.append(('workflows', 'Constructor de flujos', 'Encadenar cálculos y repetirlos con otras entradas', 'workflow', 'Flujos'))
         routes += [(*area, SHORT_NAMES.get(area[0], area[1])) for area in AREAS]
         for key, title, description, symbol, short_name in routes:
+            if key in (None, 'signals'):
+                section = QLabel('ESPACIO DE TRABAJO' if key is None else 'DISCIPLINAS')
+                section.setObjectName('navigationSection')
+                layout.addWidget(section)
+                self.section_labels.append(section)
             button = QToolButton()
             button.setObjectName('desktopNavigationButton')
             button.setText(short_name)
             button.setAccessibleName(title)
             button.setToolTip(title + ' · ' + description if key else description)
             button.setCheckable(key != 'workflows')
-            button.setIconSize(QSize(23, 23))
+            button.setIconSize(QSize(18, 18))
             button.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+            button.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
             button.setCursor(Qt.CursorShape.PointingHandCursor)
             if key == 'workflows':
                 button.clicked.connect(window.open_flow_builder)
@@ -53,16 +60,21 @@ class DesktopNavigation(QScrollArea):
         self.adapt(1200, 800)
 
     def adapt(self, width, height):
-        compact = width < 930 or height < 640
-        button_height = 30 if height < 400 else 36 if height < 530 else 40 if compact else 55
-        show_flows_label = width >= 740
-        shape = compact, button_height, show_flows_label
+        # The desktop rail uses horizontal rows. Narrow windows keep direct
+        # icon access without spending a column on truncated text.
+        compact = width < 1070
+        button_height = 27 if height < 570 else 31
+        shape = compact, button_height
         if getattr(self, '_shape', None) != shape:
             self._shape = shape
-            style = Qt.ToolButtonStyle.ToolButtonIconOnly if compact else Qt.ToolButtonStyle.ToolButtonTextUnderIcon
-            for key, (button, _) in self.buttons.items():
-                show_text_only = compact and key == 'workflows' and show_flows_label
-                button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextOnly if show_text_only else style)
+            style = Qt.ToolButtonStyle.ToolButtonIconOnly if compact else Qt.ToolButtonStyle.ToolButtonTextBesideIcon
+            for label in self.section_labels:
+                label.setVisible(not compact)
+            for button, _ in self.buttons.values():
+                button.setToolButtonStyle(style)
+                button.setProperty('railCompact', compact)
+                button.style().unpolish(button)
+                button.style().polish(button)
                 button.setFixedHeight(button_height)
 
         # Qt accounts for styled borders and viewport margins in the maximum viewport.
@@ -72,7 +84,7 @@ class DesktopNavigation(QScrollArea):
         scrollbar_width = self.verticalScrollBar().sizeHint().width()
         scrollbar_spacing = self.style().pixelMetric(QStyle.PixelMetric.PM_ScrollView_ScrollBarSpacing, None, self)
         required = content_width + viewport_insets + scrollbar_width + max(0, scrollbar_spacing)
-        rail_width = max(55 if compact else 94, required)
+        rail_width = max(48 if compact else 169, required)
         if self.minimumWidth() != rail_width:
             self.setFixedWidth(rail_width)
 

@@ -40,8 +40,8 @@ QToolBar,QMenuBar {background:@chrome@;border:0;spacing:4px;padding:4px;}
 QToolBar {border-bottom:1px solid @rule@;}
 QToolBar#mainToolbar {padding:5px 10px;spacing:5px;}
 QMenuBar::item {padding:4px 8px;border-radius:5px;}
-QMenu {background:@panel@;border:1px solid @border@;border-radius:9px;padding:5px;}
-QMenu::item {padding:7px 24px 7px 12px;border-radius:5px;}
+QMenu {background:@panel@;border:1px solid @border@;border-radius:3px;padding:3px;}
+QMenu::item {padding:5px 22px 5px 11px;border-radius:2px;}
 QMenu::item:selected,QMenuBar::item:selected {background:@selected@;color:@text@;}
 QMenu::separator {height:1px;background:@border@;margin:5px 8px;}
 QToolButton {background:transparent;border:1px solid transparent;border-radius:8px;padding:5px 7px;}

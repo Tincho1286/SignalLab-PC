@@ -55,12 +55,14 @@ class WorkbenchWindow(ToolboxWindow):
         body = QVBoxLayout(desktop)
         body.setContentsMargins(0, 0, 0, 0)
         body.setSpacing(0)
-        self.documents=QTabBar();self.documents.setObjectName('documents');self.documents.setExpanding(False);self.documents.setMovable(True);self.documents.setUsesScrollButtons(True);self.documents.setElideMode(Qt.TextElideMode.ElideRight);self.documents.currentChanged.connect(self.activate_document);self.documents.tabCloseRequested.connect(self.close_document);body.addWidget(self.documents)
-        heading=QWidget();self.heading=heading;heading.setObjectName('documentHeading');row=QHBoxLayout(heading);row.setContentsMargins(24,12,24,13);row.setSpacing(9)
+        from .document_strip import DocumentStrip
+        self.document_strip=DocumentStrip(desktop);self.documents=self.document_strip.tabs;self.documents.setObjectName('documents');self.documents.setExpanding(False);self.documents.setMovable(True);self.documents.setUsesScrollButtons(True);self.documents.setElideMode(Qt.TextElideMode.ElideRight);self.documents.currentChanged.connect(self.activate_document);self.documents.tabCloseRequested.connect(self.close_document);body.addWidget(self.document_strip)
+        heading=QWidget();self.heading=heading;heading.setObjectName('documentHeading');row=QHBoxLayout(heading);row.setContentsMargins(12,6,12,6);row.setSpacing(6)
         titles=QVBoxLayout();titles.setSpacing(0);row.addLayout(titles,1)
+        identity=QHBoxLayout();identity.setSpacing(5);titles.addLayout(identity)
         self.area_path=QToolButton();self.area_path.setObjectName('documentArea');self.area_path.setCursor(Qt.CursorShape.PointingHandCursor);self.area_path.clicked.connect(lambda:self.show_area(self.navigation_area));self.area_path.hide()
-        titles.addWidget(self.area_path,0,Qt.AlignmentFlag.AlignLeft)
-        self.title=QLabel('Herramientas');self.title.setObjectName('pageTitle');self.title.setWordWrap(True);titles.addWidget(self.title)
+        identity.addWidget(self.area_path,0,Qt.AlignmentFlag.AlignVCenter)
+        self.title=QLabel('Herramientas');self.title.setObjectName('pageTitle');self.title.setWordWrap(True);identity.addWidget(self.title,1)
         self.subtitle=QLabel();self.subtitle.setObjectName('muted');self.subtitle.setWordWrap(True);self.subtitle.hide();titles.addWidget(self.subtitle)
         self.back=QPushButton('Volver a resultados');self.back.clicked.connect(lambda:self.show_menu('Proyecto'));self.back.hide();row.addWidget(self.back)
         self.favorite_action = QToolButton()
@@ -72,7 +74,7 @@ class WorkbenchWindow(ToolboxWindow):
         self.favorite_action.hide()
         row.addWidget(self.favorite_action)
         self.operation_menu=QToolButton();self.operation_menu.setText('Operaciones');self.operation_menu.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup);row.addWidget(self.operation_menu)
-        self.calculate_action=QPushButton('Calcular');self.calculate_action.setObjectName('primary');self.calculate_action.setIcon(icon('run',C['on_primary']));self.calculate_action.setIconSize(QSize(16,16));self.calculate_action.setMinimumWidth(124);self.calculate_action.setToolTip('Calcular con los datos actuales · Ctrl+Enter');self.calculate_action.clicked.connect(self.calculate_active);row.addWidget(self.calculate_action);self.current_calculate=None
+        self.calculate_action=QPushButton('Calcular');self.calculate_action.setObjectName('primary');self.calculate_action.setIcon(icon('run',C['on_primary']));self.calculate_action.setIconSize(QSize(16,16));self.calculate_action.setMinimumWidth(100);self.calculate_action.setToolTip('Calcular con los datos actuales · Ctrl+Enter');self.calculate_action.clicked.connect(self.calculate_active);row.addWidget(self.calculate_action);self.current_calculate=None
         self.result_layout = QToolButton()
         self.result_layout.setObjectName('resultLayoutAction')
         self.result_layout.setCheckable(True)
@@ -93,6 +95,7 @@ class WorkbenchWindow(ToolboxWindow):
         self.build_menus();install_toolbar(self)
         from .desktop_keys import DesktopKeys
         self.desktop_keys=DesktopKeys(self)
+        self.project_status=QLabel('0 resultados');self.project_status.setObjectName('desktopStatus');self.project_status.setToolTip('Resultados activos de la sesión. Consultalos en Resultados.');self.statusBar().addPermanentWidget(self.project_status)
         self.cancel_button=QPushButton('Cancelar cálculo');self.cancel_button.clicked.connect(self._cancel_operations);self.cancel_button.hide();self.statusBar().addPermanentWidget(self.cancel_button)
         self._primary_timer=QTimer(self);self._primary_timer.setInterval(300);self._primary_timer.timeout.connect(self._refresh_primary_action);self._primary_timer.start()
         geometry=self.settings.value('geometry');state=self.settings.value('studio/panels')
@@ -443,7 +446,7 @@ class WorkbenchWindow(ToolboxWindow):
         self.area_path.hide()
         self.subtitle.hide()
         self.favorite_action.hide()
-        self.studio_search_action.setVisible(not browser or self._browser_location is not None)
+        self.studio_search_action.setVisible(True)
         self._refresh_document_tabs()
         workspace = self.desktop_keys.workspace()
         if workspace is not self._layout_workspace:
@@ -486,7 +489,8 @@ class WorkbenchWindow(ToolboxWindow):
 
     def _refresh_document_tabs(self):
         browser_only=self.documents.count()==1 and self.documents.tabData(0)==('browser',)
-        self.documents.setVisible(not browser_only and getattr(self,'_focus_panels',None) is None)
+        visible=not browser_only and getattr(self,'_focus_panels',None) is None
+        self.document_strip.setVisible(visible)
     def open_tool(self,item):
         from .tool_catalog import BY_KEY,locate,normalized_key,AREA_BY_ID
         from .problem_document import ProblemDocument,document_route
@@ -657,6 +661,9 @@ class WorkbenchWindow(ToolboxWindow):
         for record in reversed(self.project.headers(include_archived=False)):
             node=QTreeWidgetItem([record['title'],{'signal':'Señal','system':'Sistema','state_space':'Estados','calculation':'Cálculo'}.get(record['kind'],record['kind']),operation_label(record['operation'])]);node.setData(0,Qt.ItemDataRole.UserRole,record['id']);self.workspace_tree.addTopLevelItem(node)
         self.workspace_tree.resizeColumnToContents(0)
+        if hasattr(self,'project_status'):
+            count = self.workspace_tree.topLevelItemCount()
+            self.project_status.setText('1 resultado' if count == 1 else f'{count} resultados')
     def open_workspace_record(self,node,column=0):
         self.focus_result(node.data(0,Qt.ItemDataRole.UserRole))
     def focus_result(self,key):
@@ -875,6 +882,7 @@ class WorkbenchWindow(ToolboxWindow):
     def _configure_readable_layouts(self, page=None, view=None):
         """Prepare one document when its workspace is created."""
         from PySide6.QtWidgets import QAbstractSpinBox,QFormLayout,QScrollArea,QSizePolicy,QTabWidget
+        from .desktop_metrics import CONTROL_HEIGHT, configure_parameter_form
         from matplotlib.backends.backend_qtagg import NavigationToolbar2QT
         from .plot_view import install_enlarge
         from .tool_guide import ToolGuide
@@ -888,10 +896,11 @@ class WorkbenchWindow(ToolboxWindow):
 
         for toolbar in document_widgets(NavigationToolbar2QT):install_enlarge(toolbar,defer_empty=True)
         for guide in document_widgets(ToolGuide):guide.hide()
-        for field in document_widgets(QLineEdit)+document_widgets(QComboBox):
+        for field in document_widgets(QLineEdit)+document_widgets(QComboBox)+document_widgets(QAbstractSpinBox):
             if isinstance(field.parentWidget(), QAbstractSpinBox):
                 continue
-            field.setMinimumHeight(34);field.setMinimumWidth(0);field.setSizePolicy(QSizePolicy.Policy.Expanding,QSizePolicy.Policy.Fixed)
+            requested = field.minimumHeight() if field.minimumHeight() > 34 else 0
+            field.setMinimumHeight(max(requested,CONTROL_HEIGHT,field.fontMetrics().height()+10));field.setMinimumWidth(0);field.setSizePolicy(QSizePolicy.Policy.Expanding,QSizePolicy.Policy.Fixed)
             if isinstance(field,QComboBox):
                 if field.property('fitComboText'):
                     field.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents)
@@ -899,15 +908,10 @@ class WorkbenchWindow(ToolboxWindow):
                     field.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon);field.setMinimumContentsLength(16)
                 ancestor=field.parentWidget()
                 while ancestor is not None and ancestor.objectName()!='inputSurface':ancestor=ancestor.parentWidget()
-                if ancestor is not None:field.setSizePolicy(QSizePolicy.Policy.Ignored,QSizePolicy.Policy.Fixed)
+                if ancestor is not None:
+                    field.setSizePolicy(QSizePolicy.Policy.Ignored,QSizePolicy.Policy.Fixed)
         for form in document_widgets(QFormLayout):
-            form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapAllRows if form.property('stackFields') else QFormLayout.RowWrapPolicy.WrapLongRows);form.setVerticalSpacing(6);form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
-            form.setFormAlignment(Qt.AlignmentFlag.AlignTop);form.setAlignment(Qt.AlignmentFlag.AlignTop)
-            if form.property('stackFields'):
-                form.setLabelAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
-                for row in range(form.rowCount()):
-                    item=form.itemAt(row,QFormLayout.ItemRole.LabelRole)
-                    if item is not None and item.widget() is not None:item.widget().setSizePolicy(QSizePolicy.Policy.Expanding,QSizePolicy.Policy.Fixed)
+            configure_parameter_form(form)
         for tabs in document_widgets(QTabWidget):
             bar=tabs.tabBar();bar.setUsesScrollButtons(True);bar.setElideMode(Qt.TextElideMode.ElideRight)
             for index in range(tabs.count()):
@@ -915,8 +919,10 @@ class WorkbenchWindow(ToolboxWindow):
             from .result_selector import install as install_result_selector
             install_result_selector(tabs)
         for label in document_widgets(QLabel):
-            if label.objectName() not in {'brand','pageTitle','resultEmpty'}:
-                label.setWordWrap(True);label.setSizePolicy(label.sizePolicy().horizontalPolicy(),QSizePolicy.Policy.Fixed)
+            if not label.property('parameterLabel') and label.objectName() not in {'brand','pageTitle','resultEmpty'}:
+                vertical = QSizePolicy.Policy.Preferred if label.wordWrap() else QSizePolicy.Policy.Fixed
+                label.setWordWrap(True)
+                label.setSizePolicy(label.sizePolicy().horizontalPolicy(),vertical)
         for scroll in document_widgets(QScrollArea):scroll.setWidgetResizable(True)
         from .wallpaper import refresh
         refresh(self, content=view if view is not None else page)

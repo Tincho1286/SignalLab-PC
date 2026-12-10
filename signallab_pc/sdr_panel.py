@@ -63,6 +63,9 @@ class SdrPanel(QWidget):
         inputs = QWidget()
         self.form = QFormLayout(inputs)
         self.form.setProperty('stackFields', True)
+        source_heading = QLabel('Fuente y dispositivo')
+        source_heading.setObjectName('workspaceSection')
+        self.form.addRow(source_heading)
         self.source_mode = self._choice('source', 'Fuente', (('SDR virtual', 'virtual'), ('Grabación SigMF', 'replay'),
                                             ('Equipo detectado', 'hardware'), ('Red', 'network')))
         self.devices = self._choice('device', 'Dispositivo detectado', ())
@@ -108,8 +111,11 @@ class SdrPanel(QWidget):
         self.rf_center = self._field('rf_center_hz', 'Frecuencia central RF (Hz)', '')
         self.rf_center.setPlaceholderText('433,92 MHz si lo dejás vacío')
         self.rf_rate = self._field('rf_sample_rate_hz', 'Tasa de recepción (muestras/s)', '')
+        acquisition_heading = QLabel('Adquisición')
+        acquisition_heading.setObjectName('workspaceSection')
+        self.form.addRow(acquisition_heading)
         self.capture_mode = self._choice('capture_mode', 'Modo de recepción', (
-            ('Capturar cantidad de muestras', 'samples'), ('Capturar duración', 'duration'),
+            ('Por número de muestras', 'samples'), ('Por duración', 'duration'),
             ('Grabar hasta detener', 'continuous'), ('Ver en vivo sin guardar', 'monitor')))
         self.samples = self._field('samples', 'Muestras', '65536')
         self.duration = self._field('duration_s', 'Duración de señal (s)', '2')
@@ -175,7 +181,7 @@ class SdrPanel(QWidget):
         output = QWidget()
         results = QVBoxLayout(output)
         self.status = QLabel('Elegí la fuente y pulsá Iniciar monitoreo.' if live_workflow is not None else 'Configurá la fuente e iniciá la recepción.')
-        self.status.setObjectName('muted')
+        self.status.setObjectName('instrumentStatus')
         self.status.setWordWrap(True)
         results.addWidget(self.status)
         actions = WrappingRow(output)

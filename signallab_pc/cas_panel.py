@@ -53,8 +53,8 @@ class CasWorksheet(QWidget):
         self.variables_dialog=QDialog(self);self.variables_dialog.setWindowTitle('Variables y supuestos · CAS');self.variables_dialog.resize(520,250);self.variables_dialog.setMinimumSize(300,150)
         variable_layout=QVBoxLayout(self.variables_dialog);self.variables=QTreeWidget();self.variables.setColumnCount(2);self.variables.setHeaderLabels(['Nombre','Valor / definición']);self.variables.setRootIsDecorated(False);variable_layout.addWidget(self.variables)
         self.variables.itemDoubleClicked.connect(lambda item,*_:self.input.insertPlainText(item.text(0)))
-        self.report=ReportView();self.report.anchorClicked.connect(self.follow_link)
-        self.selection_note=QLabel();self.selection_note.setObjectName('muted');self.selection_note.setWordWrap(True)
+        self.report=ReportView();self.report.setObjectName('casWorksheetReport');self.report.anchorClicked.connect(self.follow_link)
+        self.selection_note=QLabel();self.selection_note.setObjectName('casWorksheetStatus');self.selection_note.setWordWrap(True)
         self.input=CasInput();self.input.setObjectName('casInput');self.input.setPlaceholderText('Expresión o comando matemático');self.input.setAccessibleName('Expresión o comando CAS');self.input.setMinimumHeight(120);self.input.setMaximumHeight(220)
         self.input.evaluateRequested.connect(self.calculate);self.input.historyRequested.connect(self.recall)
         hint=QLabel('Enter evalúa · Mayús+Enter agrega una línea · Ctrl+↑/↓ recorre entradas');hint.setObjectName('muted');hint.setWordWrap(True)
@@ -62,12 +62,12 @@ class CasWorksheet(QWidget):
         self.command_button=QPushButton('Comandos…');self.command_button.clicked.connect(self.open_commands)
         self.variables_button=QPushButton('Variables y supuestos…');self.variables_button.clicked.connect(self.variables_dialog.show)
         self.calculate_button=QPushButton('Evaluar');self.calculate_button.setObjectName('primary');self.calculate_button.clicked.connect(self.calculate)
-        controls=QWidget();left=QVBoxLayout(controls);left.setContentsMargins(0,0,0,0);left.setSpacing(12)
+        controls=QWidget();left=QVBoxLayout(controls);left.setContentsMargins(0,0,0,0);left.setSpacing(6)
         input_actions=WrappingRow()
         for action in (self.command_button, load, self.variables_button):
             input_actions.flow.addWidget(action)
         left.addWidget(input_actions);left.addWidget(self.input);left.addWidget(hint);left.addWidget(self.calculate_button);left.addStretch()
-        output=QWidget();right=QVBoxLayout(output);right.setContentsMargins(0,0,0,0);right.setSpacing(10)
+        output=QWidget();right=QVBoxLayout(output);right.setContentsMargins(0,0,0,0);right.setSpacing(6)
         from .result_toolbar import ResultActionBar
         self.result_actions=ResultActionBar();right.addWidget(self.result_actions)
         self.enlarge_result=QPushButton('Ampliar fórmula');self.enlarge_result.setToolTip('Ver el resultado seleccionado en una ventana independiente.');self.enlarge_result.clicked.connect(self.show_result);self.result_actions.add_action(self.enlarge_result,'graph')
@@ -87,8 +87,12 @@ class CasWorksheet(QWidget):
         self.history = QComboBox()
         self.history.setAccessibleName('Ir a un cálculo de la hoja CAS')
         self.history.activated.connect(self.jump_to_cell)
-        right.addWidget(self.history)
-        right.addWidget(self.selection_note);self.report.setMinimumHeight(136);right.addWidget(self.report,1)
+        history_row = QHBoxLayout()
+        history_row.setSpacing(6)
+        history_row.addWidget(self.selection_note, 2)
+        history_row.addWidget(self.history, 1)
+        right.addLayout(history_row)
+        self.report.setMinimumHeight(136);right.addWidget(self.report,1)
         from .tool_workspace import ToolWorkspace
         self.workspace=ToolWorkspace(controls,output,self,titles=('Expresión','Hoja CAS'),captions=('', ''));root.setContentsMargins(0,0,0,0);root.addWidget(self.workspace)
         self.timer=QTimer(self);self.timer.setInterval(200);self.timer.timeout.connect(self.check_pending);self.timer.start();self.render()
@@ -343,9 +347,12 @@ class CasWorksheet(QWidget):
         if not self.entries:parts=['<p>Las expresiones que evalúes y sus resultados aparecerán en esta hoja.</p>']
         for entry in self.entries:
             cell=entry['cell'];source=entry['source'];raw.append(f'Entrada {cell}: '+source)
-            parts.append(f'<table width="100%" cellspacing="0" cellpadding="5"><tr><td width="55" valign="top"><a name="cas-cell-{cell}"></a><a href="cas-input:{cell}" title="Editar entrada">[{cell}]</a></td><td style="font-family:Consolas">'+self.wrapped(source)+'</td></tr>')
+            parts.append(f'<table width="100%" cellspacing="0" cellpadding="6"><tr>'
+                         f'<td width="64" valign="top" style="background-color:{C["chrome"]}"><a name="cas-cell-{cell}"></a>'
+                         f'<a href="cas-input:{cell}" title="Editar entrada">In [{cell}]</a></td>'
+                         f'<td style="background-color:{C["chrome"]};font-family:Consolas">'+self.wrapped(source)+'</td></tr>')
             if entry['status']=='pending':parts.append('<tr><td></td><td style="color:'+C['muted']+'">Calculando…</td></tr></table>');continue
-            if entry['status']=='error':parts.append('<tr><td></td><td style="color:'+C['amber']+'">'+html.escape(entry['error'])+'</td></tr></table>');raw.append('No aplicado: '+entry['error']);continue
+            if entry['status']=='error':parts.append('<tr><td></td><td style="color:'+C['red']+'">'+html.escape(entry['error'])+'</td></tr></table>');raw.append('No aplicado: '+entry['error']);continue
             answer=entry['answer']
             numeric_set=answer.get('presentation',{}).get('kind')=='numeric-set'
             link='cas-exact' if numeric_set else 'cas-view'
@@ -359,7 +366,7 @@ class CasWorksheet(QWidget):
                 raw.append(annotation)
             for notice in answer['notices']:
                 if not notice.startswith('Definición guardada:'):parts.append('<tr><td></td><td style="color:'+C['muted']+'">'+html.escape(notice)+'</td></tr>')
-            parts.append('</table><p style="margin:0;color:'+C['rule']+'">────────────────────────</p>')
+            parts.append('</table><hr style="color:'+C['rule']+'">')
             raw.append('r'+str(cell)+' = '+answer['text']);raw.extend(answer['notices'])
         self.report.setHtml('<html><head><style>p {margin-top:2px;margin-bottom:2px;line-height:120%;}</style></head><body style="margin:10px">'+''.join(parts)+'</body></html>');self.report._raw='\n\n'.join(raw)
         self.history.clear()

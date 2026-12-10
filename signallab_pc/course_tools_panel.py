@@ -107,7 +107,7 @@ class CourseToolsPanel(QWidget):
             for key in ('amplitude_low','amplitude_high','dp','ds'):
                 self.fields[key].textChanged.connect(show_tolerance_limits)
             if action=='fir':
-                choice('comparison_mode','Cálculo',[('Diseñar una ventana','single'),('Comparar ventanas con las mismas tolerancias','tolerances'),
+                choice('comparison_mode','Cálculo',[('Diseñar ventana','single'),('Comparar ventanas con las mismas tolerancias','tolerances'),
                                                      ('Comparar ventanas con igual longitud','length'),('Comparar métodos de diseño','methods')])
                 choice('window','Ventana',[(name,name) for name in ('kaiser','boxcar','hann','hamming','blackman','bartlett')]);field('taps','Longitud L (0 = mínima automática)','0')
                 from PySide6.QtWidgets import QGridLayout

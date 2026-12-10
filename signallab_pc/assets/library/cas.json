@@ -7,7 +7,7 @@
     ],
     [
       "Tu primer cálculo",
-      "Escribí una expresión y presioná Enter o Evaluar. Por ejemplo, factor(x^2-4) devuelve (x-2)*(x+2). La entrada queda numerada y su salida recibe una referencia, como r1. Para editar una entrada, hacé clic en su número. Al evaluarla se agrega un cálculo nuevo.\n\nMayús+Enter agrega una línea. Ctrl+↑/↓ recupera entradas para editarlas. Ir a un cálculo lleva a una celda de la hoja y permite seleccionar su resultado mientras conservás el borrador."
+      "Escribí una expresión y presioná Enter o Evaluar. Por ejemplo, factor(x^2-4) devuelve (x-2)*(x+2). La hoja distingue la entrada In [1] de su salida r1. Para editar una entrada, hacé clic en su etiqueta. Al evaluarla se agrega un cálculo nuevo.\n\nMayús+Enter agrega una línea. Ctrl+↑/↓ recupera entradas para editarlas. Ir a un cálculo lleva a una celda de la hoja y permite seleccionar su resultado mientras conservás el borrador."
     ],
     [
       "Operar sobre un resultado",

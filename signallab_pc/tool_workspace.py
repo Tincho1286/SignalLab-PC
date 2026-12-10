@@ -2,11 +2,12 @@
 from PySide6.QtCore import QEvent,Qt,QSize,QTimer,Signal
 from PySide6.QtWidgets import QWidget,QFrame,QVBoxLayout,QHBoxLayout,QLabel,QScrollArea,QSplitter,QTabWidget,QBoxLayout,QSizePolicy,QFormLayout,QPushButton,QApplication
 from .active_stack import ActiveStack,ActiveTabs
+from .desktop_metrics import INPUT_WIDTH, SPLITTER_WIDTH, SURFACE_GAP, SURFACE_MARGIN, WORKSPACE_MARGIN
 
 
 class Surface(QFrame):
     def __init__(self,title,caption,content,scroll=False):
-        super().__init__();self.setObjectName('workspaceSurface');self.setMinimumWidth(0);root=QVBoxLayout(self);root.setContentsMargins(16,12,16,12);root.setSpacing(9)
+        super().__init__();self.setObjectName('workspaceSurface');self.setMinimumWidth(0);root=QVBoxLayout(self);root.setContentsMargins(SURFACE_MARGIN,SURFACE_MARGIN,SURFACE_MARGIN,SURFACE_MARGIN);root.setSpacing(SURFACE_GAP)
         self.header=QHBoxLayout();self.title=QLabel(title);self.title.setObjectName('surfaceTitle');self.header.addWidget(self.title,1);root.addLayout(self.header);self.caption=QLabel(caption);self.caption.setObjectName('surfaceCaption');self.caption.setWordWrap(True);root.addWidget(self.caption)
         if scroll and not isinstance(content,QScrollArea):
             inner=content.layout()
@@ -37,7 +38,7 @@ class ToolWorkspace(QWidget):
     expansionChanged = Signal(bool)
 
     def __init__(self,inputs,results,parent=None,*,titles=('Datos de entrada','Resultado'),captions=('', '')):
-        super().__init__(parent);self.setObjectName('toolWorkspace');self.setProperty('workspaceLayout',True);self.compact=None;self.result_preferred=False;self.titles=titles;self.wide_sizes=[380,790]
+        super().__init__(parent);self.setObjectName('toolWorkspace');self.setProperty('workspaceLayout',True);self.compact=None;self.result_preferred=False;self.titles=titles;self.wide_sizes=[INPUT_WIDTH,790]
         self.output_expanded = False
         self._input_width_chosen = False
         self._width_pending = False
@@ -47,8 +48,8 @@ class ToolWorkspace(QWidget):
         self.handoff = None
         self.input_issue = None
         self.has_result = False
-        root=QVBoxLayout(self);root.setContentsMargins(16,0,16,12);self.modes=ActiveStack();root.addWidget(self.modes)
-        self.split=QSplitter(Qt.Orientation.Horizontal);self.split.setObjectName('toolSplit');self.split.setChildrenCollapsible(False);self.split.setHandleWidth(12);self.modes.addWidget(self.split)
+        root=QVBoxLayout(self);root.setContentsMargins(WORKSPACE_MARGIN,0,WORKSPACE_MARGIN,8);self.modes=ActiveStack();root.addWidget(self.modes)
+        self.split=QSplitter(Qt.Orientation.Horizontal);self.split.setObjectName('toolSplit');self.split.setChildrenCollapsible(False);self.split.setHandleWidth(SPLITTER_WIDTH);self.modes.addWidget(self.split)
         self.split.splitterMoved.connect(self.remember_input_width)
         self.tabs=ActiveTabs();self.tabs.setObjectName('workspaceModes');self.modes.addWidget(self.tabs)
         self.tabs.currentChanged.connect(self.schedule_height)
@@ -107,7 +108,7 @@ class ToolWorkspace(QWidget):
         # Wider forms may need more than half the workspace. Reserve enough
         # space for the result actions and let the input pane take the balance.
         result_space = max(380, int(available * .4))
-        width = min(available - result_space, max(380, body.minimumSizeHint().width() + chrome))
+        width = min(available - result_space, max(INPUT_WIDTH, body.minimumSizeHint().width() + chrome))
         if width > 0 and (width, available) != self._width_basis:
             self._width_basis = width, available
             self.split.setSizes([width, available - width])
@@ -140,16 +141,16 @@ class ToolWorkspace(QWidget):
             sizes=self.split.sizes()
             if all(size>0 for size in sizes):self.wide_sizes=sizes
         self.compact=compact
-        margin = 8 if compact else 16
-        self.layout().setContentsMargins(margin,0,margin,12)
+        margin = 6 if compact else WORKSPACE_MARGIN
+        self.layout().setContentsMargins(margin,0,margin,8)
         self.edit_inputs.setVisible(self.has_result and not compact)
         self._width_basis=None
         for surface in (self.inputs,self.results):
             surface.title.setVisible(not compact)
             surface.caption.setVisible(not compact and bool(surface.caption.text()))
-            margins = (11, 8, 11, 8) if compact else (16, 12, 16, 12)
+            margins = (8, 6, 8, 6) if compact else (SURFACE_MARGIN,)*4
             surface.layout().setContentsMargins(*margins)
-            surface.layout().setSpacing(7 if compact else 9)
+            surface.layout().setSpacing(SURFACE_GAP)
         if compact:
             for surface,title in zip((self.inputs,self.results),self.titles):self.tabs.addTab(surface,title)
             self.modes.setCurrentWidget(self.tabs)

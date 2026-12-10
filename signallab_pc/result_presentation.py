@@ -8,6 +8,15 @@ _PRIMARY = {'informe', 'definición y resultados', 'expresión y condiciones',
 _SUPPLEMENTARY = {'desarrollo', 'datos del cálculo', 'paso a paso'}
 
 
+def result_view_rank(title):
+    name = title.strip().casefold()
+    if name in _PRIMARY:
+        return 0
+    if name in _SUPPLEMENTARY:
+        return 2
+    return 1
+
+
 def _tab_path(report, surface):
     """Find enabled result tabs concealing the report, from outer to inner.
 
@@ -50,11 +59,10 @@ def show_primary_report(surface, reports):
             # An updated report is already part of the main result surface.
             return report
         tabs, index = path[-1]
-        title = tabs.tabText(index).strip().casefold()
-        if title in _SUPPLEMENTARY:
+        view_rank = result_view_rank(tabs.tabText(index))
+        if view_rank == 2:
             continue
-        rank = (0 if title in _PRIMARY else 1, len(path),
-                sum(t.currentIndex() != i for t, i in path))
+        rank = (view_rank, len(path), sum(t.currentIndex() != i for t, i in path))
         candidates.append((rank, path, report))
     if not candidates:
         return None

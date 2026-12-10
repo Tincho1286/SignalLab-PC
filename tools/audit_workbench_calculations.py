@@ -47,11 +47,19 @@ def prepared_input(window,page,route,guide,directory):
     import numpy as np
     from signallab_pc.model import Signal
     from signallab_pc.library_actions import fill_example
-    key=tuple(route[1:3]);panel=page.panel
+    key=tuple(route[1:3]);panel=getattr(page,'panel',page)
     def attach(editor,signal):
         identifier=window.publish(signal,operation='Entrada de referencia de auditoría')
         editor.set_source(signal,identifier)
-    if key==('fourier',4) and guide.key=='cfs-sintesis':
+    if key in (('basic','dft'),('basic','idft')):
+        page.first.entry_modes.select(1)
+        page.first.samples.setText('1, 1, 1, 1')
+        page.first.origin.setText('0')
+    elif key==('rational_resampling',0) and guide.key in ('tasa-0','tasa-1'):
+        attach(panel.source,Signal([1,0,-1,0],metadata={'sample_rate_hz':8.}))
+        panel.implementation.setCurrentIndex(panel.implementation.findData('offline'))
+        panel.up.setText('2');panel.down.setText('1');panel.target.setText('16')
+    elif key==('fourier',4) and guide.key=='cfs-sintesis':
         page.context.source.entry_modes.select(1)
         fill_example(page.context.source,{'samples':'1/2,0,1/2','origin':'-1'})
         panel.synthesis_period.setText('1')
@@ -170,13 +178,14 @@ def audit_case(app, route, example=None, *, guide=None,open_figure=False,isolate
                 app.processEvents()
                 result['open_ms']=round((perf_counter()-started)*1000,2)
                 page=window.pages[route]
+                panel=getattr(page,'panel',page)
                 action=None
                 if example:
-                    fill_example(page.panel,example['form'])
+                    fill_example(panel,example['form'])
                     if isolated_destinations and tuple(route[1:3]) in (('statistical_experiment','campaign'),('communications','sweep')):
                         from signallab_pc.operation_guides import panel_fields
                         destination=Path(directory)/'campaign-output'
-                        panel_fields(page.panel)['directory'].setText(str(destination))
+                        panel_fields(panel)['directory'].setText(str(destination))
                         result['destination']='isolated temporary campaign directory'
                     app.processEvents()
                 if guide is not None:
@@ -193,8 +202,14 @@ def audit_case(app, route, example=None, *, guide=None,open_figure=False,isolate
                         result.update(outcome='guide-needs-setup',guide_selection=unresolved)
                         return result
                     if prepared_guides and action is None:
-                        prepare=getattr(page.panel,'load_example',None)
-                        if callable(prepare):
+                        key=tuple(route[1:3])
+                        fixture_first=key in (('basic','dft'),('basic','idft')) or (
+                            key==('rational_resampling',0) and guide.key in ('tasa-0','tasa-1'))
+                        prepare=getattr(panel,'load_example',None)
+                        if fixture_first:
+                            result['fixture']=prepared_input(window,page,route,guide,directory)
+                            app.processEvents()
+                        elif callable(prepare):
                             prepare()
                             result['fixture']='Ejemplo del método seleccionado'
                             app.processEvents()
@@ -203,11 +218,11 @@ def audit_case(app, route, example=None, *, guide=None,open_figure=False,isolate
                             compatible=[item for item in examples if tuple(item['tool'])==tuple(route[1:3]) and 'form' in item
                                         and all(item['form'].get(name,value)==value for name,value in guide.when.items())]
                             if compatible:
-                                chosen=compatible[0];fill_example(page.panel,chosen['form'])
+                                chosen=compatible[0];fill_example(panel,chosen['form'])
                                 result['fixture']=chosen['id']
                                 if isolated_destinations and tuple(route[1:3]) in (('statistical_experiment','campaign'),('communications','sweep')):
                                     from signallab_pc.operation_guides import panel_fields
-                                    panel_fields(page.panel)['directory'].setText(str(Path(directory)/'campaign-output'))
+                                    panel_fields(panel)['directory'].setText(str(Path(directory)/'campaign-output'))
                                 app.processEvents()
                             elif fixture:=prepared_input(window,page,route,guide,directory):
                                 result['fixture']=fixture

@@ -4,6 +4,8 @@
 
 El objetivo es perfeccionar las herramientas de SignalLab en todas las disciplinas. La interfaz debe permitir encontrar y completar un cálculo con poco esfuerzo, y el resultado debe ser riguroso, comprensible y reutilizable. El principio de diseño es **simplicidad en la superficie, profundidad científica en el motor**.
 
+La renovación de escritorio de **2.9.2 Preview** tiene un expediente propio con el inventario de las 125 rutas, la línea de base y los criterios de aceptación. [Renovación visual](VISUAL_REDESIGN_2.9.2.md) · [Guía de aceptación 2.9.2](OWNER_ACCEPTANCE_2.9.2.md).
+
 ## Paquetes de trabajo y dependencias
 
 | Paquete | Depende de | Entregable verificable |

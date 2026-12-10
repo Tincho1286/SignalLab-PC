@@ -1,8 +1,5 @@
 """Responsive catalog with direct access to tools and recent work."""
-from math import exp, sin, tau
-
-from PySide6.QtCore import QPointF, QSize, Qt
-from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen
+from PySide6.QtCore import QSize, Qt
 from PySide6.QtWidgets import (
     QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QPushButton, QScrollArea,
     QSizePolicy, QVBoxLayout, QWidget,
@@ -13,6 +10,7 @@ from .theme_tokens import AREA_COLORS, COLORS
 from .tool_catalog import AREAS, AREA_BY_ID, BY_KEY, DETAILS_BY_KEY, ENTRIES
 from .tool_search import find_tools
 from .workspaces import ROUTES
+from .wrapping_row import WrappingRow
 
 
 SHORTCUTS = (('basic', 'generate'), ('system_analysis', 0), ('course_tools', 'fir'), ('fourier', 0))
@@ -23,59 +21,6 @@ def label(text, name):
     widget.setObjectName(name)
     widget.setWordWrap(True)
     return widget
-
-
-class SamplingIllustration(QWidget):
-    def __init__(self):
-        super().__init__()
-        self.setMinimumSize(225, 140)
-        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
-        self.setAccessibleName('Una señal continua y sus muestras sobre el mismo eje')
-
-    def paintEvent(self, event):
-        painter = QPainter(self)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        width = self.width() - 30
-        top, bottom = 26, self.height() - 21
-        zero = (top + bottom) / 2
-        amplitude = (bottom - top) * 0.42
-
-        def point(t):
-            y = sin(tau * (1.45 * t + 0.035)) * exp(-0.58 * t)
-            return QPointF(12 + width * t, zero - amplitude * y)
-
-        grid = QColor(COLORS['grid'])
-        grid.setAlpha(140)
-        painter.setPen(QPen(grid))
-        for i in range(13):
-            x = point(i / 12).x()
-            painter.drawLine(QPointF(x, top), QPointF(x, bottom))
-        for y in (top, (zero + top) / 2, (zero + bottom) / 2, bottom):
-            painter.drawLine(QPointF(12, y), QPointF(12 + width, y))
-        painter.setPen(QPen(QColor(COLORS['disabled'])))
-        painter.drawLine(QPointF(12, zero), QPointF(18 + width, zero))
-        painter.drawText(QPointF(22 + width, zero + 5), 't')
-
-        continuous = QColor(COLORS['blue'])
-        discrete = QColor(COLORS['green'])
-        path = QPainterPath(point(0))
-        for i in range(1, 181):
-            path.lineTo(point(i / 180))
-        painter.setPen(QPen(continuous, 2.0))
-        painter.drawPath(path)
-
-        painter.setPen(QPen(discrete, 1.25))
-        painter.setBrush(discrete)
-        for i in range(1, 13):
-            sample = point(i / 13)
-            painter.drawLine(QPointF(sample.x(), zero), sample)
-            painter.drawEllipse(sample, 2.9, 2.9)
-
-        for x, color, title in ((14, continuous, 'x(t)'), (78, discrete, 'x[n]')):
-            painter.setPen(QPen(color, 2))
-            painter.drawLine(QPointF(x, 12), QPointF(x + 12, 12))
-            painter.setPen(QColor(COLORS['text']))
-            painter.drawText(QPointF(x + 18, 17), title)
 
 
 class CatalogCard(QPushButton):
@@ -93,15 +38,15 @@ class CatalogCard(QPushButton):
         self.setSizePolicy(size_policy)
         self.setMinimumWidth(0)
         row = QHBoxLayout(self)
-        row.setContentsMargins(13, 11, 12, 11)
-        row.setSpacing(11)
+        row.setContentsMargins(10, 6, 9, 6)
+        row.setSpacing(8)
         self.mark = QLabel()
         self.mark.setObjectName('catalogMark')
-        self.mark.setFixedSize(34, 34)
+        self.mark.setFixedSize(24, 24)
         self.mark.setAlignment(Qt.AlignmentFlag.AlignCenter)
         row.addWidget(self.mark, 0, Qt.AlignmentFlag.AlignVCenter)
         column = QVBoxLayout()
-        column.setSpacing(3)
+        column.setSpacing(2)
         self.title = label(title, 'linkTitle')
         self.summary = label(summary, 'catalogSummary')
         column.addWidget(self.title)
@@ -117,7 +62,7 @@ class CatalogCard(QPushButton):
         self.refresh_theme()
 
     def minimumSizeHint(self):
-        return QSize(0, 58)
+        return QSize(0, 38)
 
     def sizeHint(self):
         return QSize(245, self.heightForWidth(245))
@@ -131,19 +76,21 @@ class CatalogCard(QPushButton):
         summary_height = 0
         if not self.summary.isHidden():
             summary_height = self.summary.heightForWidth(text_width) + 3
-        return max(58, margins.top() + margins.bottom() + title_height + summary_height + 4)
+        return max(38, margins.top() + margins.bottom() + max(self.mark.height(),title_height + summary_height) + 2)
 
     def refresh_theme(self):
         color = AREA_COLORS.get(self.area, COLORS['accent'])
-        self.mark.setPixmap(icon(self.symbol, color).pixmap(22, 22))
+        self.mark.setPixmap(icon(self.symbol, color).pixmap(19, 19))
 
 
 class CardGrid(QWidget):
     def __init__(self):
         super().__init__()
+        self.setObjectName('catalogRows')
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
         self.grid = QGridLayout(self)
         self.grid.setContentsMargins(0, 0, 0, 0)
-        self.grid.setSpacing(10)
+        self.grid.setSpacing(1)
         self.cards = []
         self.columns = 1
 
@@ -166,7 +113,7 @@ class CatalogSection(QWidget):
         super().__init__()
         box = QVBoxLayout(self)
         box.setContentsMargins(0, 0, 0, 0)
-        box.setSpacing(8)
+        box.setSpacing(5)
         self.heading = label(title, 'catalogSectionTitle')
         box.addWidget(self.heading)
         self.cards = CardGrid()
@@ -187,32 +134,28 @@ class ToolBrowser(QScrollArea):
         self.content.setObjectName('catalogCanvas')
         self.setWidget(self.content)
         self.groups = QVBoxLayout(self.content)
-        self.groups.setContentsMargins(26, 21, 26, 26)
-        self.groups.setSpacing(16)
+        self.groups.setContentsMargins(18, 13, 18, 18)
+        self.groups.setSpacing(13)
 
         self.hero = QFrame()
         self.hero.setObjectName('welcomeCard')
-        header = QHBoxLayout(self.hero)
-        header.setContentsMargins(25, 18, 24, 18)
-        header.setSpacing(18)
+        header = QVBoxLayout(self.hero)
+        header.setContentsMargins(0, 0, 0, 8)
+        header.setSpacing(5)
         introduction = QVBoxLayout()
-        introduction.setSpacing(8)
-        self.title = label('Laboratorio de señales y sistemas', 'welcomeTitle')
-        self.description = label('Elegí un área o buscá directamente el cálculo que querés hacer.', 'catalogIntro')
+        introduction.setSpacing(3)
+        self.title = label('Herramientas de ingeniería', 'welcomeTitle')
+        self.description = label(f'{len(DETAILS_BY_KEY)} operaciones de cálculo en {len(AREAS)} disciplinas.', 'catalogIntro')
         introduction.addWidget(self.title)
         introduction.addWidget(self.description)
-        self.launcher = QPushButton('  Acceso rápido   ·   Ctrl+K')
-        self.launcher.setObjectName('launchPalette')
-        self.launcher.setAccessibleName('Acceso rápido')
-        self.launcher.setToolTip('Buscar herramientas, documentos y resultados')
-        self.launcher.setIcon(icon('search', COLORS['accent']))
-        self.launcher.clicked.connect(window.focus_tool_search)
-        introduction.addWidget(self.launcher)
+        commands = WrappingRow()
+        commands.flow.setSpacing(6)
         self.flow_builder = QPushButton('Constructor de flujos…')
         self.flow_builder.setIcon(icon('workflow', COLORS['accent']))
         self.flow_builder.setToolTip('Armá, guardá o repetí una secuencia de cálculos.')
         self.flow_builder.clicked.connect(window.open_flow_builder)
-        introduction.addWidget(self.flow_builder)
+        commands.flow.addWidget(self.flow_builder)
+        introduction.addWidget(commands)
         self.home_search = QLineEdit()
         self.home_search.setObjectName('homeSearch')
         self.home_search.setAccessibleName('Filtrar las herramientas de esta área')
@@ -220,13 +163,13 @@ class ToolBrowser(QScrollArea):
         self.home_search.setClearButtonEnabled(True)
         self.search_icon = self.home_search.addAction(icon('search'), QLineEdit.ActionPosition.LeadingPosition)
         introduction.addWidget(self.home_search)
-        header.addLayout(introduction, 6)
-        self.illustration = SamplingIllustration()
-        header.addWidget(self.illustration, 4)
+        header.addLayout(introduction)
         self.groups.addWidget(self.hero)
 
         self.favorites = CatalogSection('Favoritos')
         self.groups.addWidget(self.favorites)
+        self.quick = CatalogSection('Accesos directos')
+        self.groups.addWidget(self.quick)
         self.areas = CatalogSection('Áreas de trabajo')
         self.area_cards = [
             CatalogCard(title, description, symbol, key, lambda checked=False, area=key: window.show_area(area),
@@ -234,8 +177,6 @@ class ToolBrowser(QScrollArea):
             for key, title, description, symbol in AREAS
         ]
         self.groups.addWidget(self.areas)
-        self.quick = CatalogSection('Accesos directos')
-        self.groups.addWidget(self.quick)
 
         self.search_results = CatalogSection('Coincidencias')
         self.hits = []
@@ -246,18 +187,26 @@ class ToolBrowser(QScrollArea):
         self.search_global.clicked.connect(lambda: self.window.focus_tool_search(self.home_search.text()))
         self.groups.addWidget(self.search_global, 0, Qt.AlignmentFlag.AlignLeft)
         self.sections = {}
-        for entry in ENTRIES:
-            key = entry['area'], entry['section']
-            if key not in self.sections:
-                section = CatalogSection(key[1])
-                self.sections[key] = section, []
-                self.groups.addWidget(section)
-            section, links = self.sections[key]
-            links.append((entry, self.tool_link(entry)))
+        self._mounted_areas = set()
         self.groups.addStretch()
         self.home_search.textChanged.connect(self.apply_query)
         self.home_search.returnPressed.connect(self.open_search_match)
         self.select_area(None)
+
+    def mount_area(self, area):
+        if area in self._mounted_areas or area is None:
+            return
+        for entry in ENTRIES:
+            if entry['area'] != area:
+                continue
+            key = area, entry['section']
+            if key not in self.sections:
+                section = CatalogSection(entry['section'])
+                self.sections[key] = section, []
+                self.groups.insertWidget(self.groups.count() - 1, section)
+            _, links = self.sections[key]
+            links.append((entry, self.tool_link(entry)))
+        self._mounted_areas.add(area)
 
     def tool_link(self, entry, *, role='toolLink', key=None):
         _, area, _, symbol = AREA_BY_ID[entry['area']]
@@ -293,12 +242,12 @@ class ToolBrowser(QScrollArea):
 
     def select_area(self, area):
         self.area = area
+        self.mount_area(area)
         catalog = area is None
-        self.launcher.setVisible(catalog)
         self.flow_builder.setVisible(catalog)
         self.home_search.setVisible(not catalog)
-        self.title.setText('Laboratorio de señales y sistemas' if catalog else AREA_BY_ID[area][1])
-        self.description.setText('Elegí un área o buscá directamente el cálculo que querés hacer.' if catalog else AREA_BY_ID[area][2])
+        self.title.setText('Herramientas de ingeniería' if catalog else AREA_BY_ID[area][1])
+        self.description.setText(f'{len(DETAILS_BY_KEY)} operaciones de cálculo en {len(AREAS)} disciplinas.' if catalog else AREA_BY_ID[area][2])
         self.refresh_shortcuts()
         if self.home_search.text():
             self.home_search.clear()
@@ -338,15 +287,15 @@ class ToolBrowser(QScrollArea):
 
     def adapt_grid(self):
         width = self.viewport().width()
-        area_columns = 4 if width >= 1060 else 3 if width >= 780 else 2 if width >= 490 else 1
+        area_columns = 3 if width >= 940 else 2 if width >= 570 else 1
         tool_columns = 2 if width >= 670 else 1
         self.areas.cards.arrange(self.area_cards, area_columns)
+        shortcut_columns = 4 if width >= 1000 else area_columns
         for section in (self.favorites, self.quick):
-            section.cards.arrange(section.shown_cards, area_columns)
+            section.cards.arrange(section.shown_cards, shortcut_columns)
         for section, _ in self.sections.values():
             section.cards.arrange(section.shown_cards, tool_columns)
         self.search_results.cards.arrange(self.search_results.shown_cards, tool_columns)
-        self.illustration.setVisible(self.area is None and width >= 710)
 
     def open_search_match(self):
         if self.hits:
@@ -355,10 +304,8 @@ class ToolBrowser(QScrollArea):
 
     def refresh_theme(self):
         self.search_icon.setIcon(icon('search'))
-        self.launcher.setIcon(icon('search', COLORS['accent']))
         for card in self.findChildren(CatalogCard):
             card.refresh_theme()
-        self.illustration.update()
 
     def resizeEvent(self, event):
         super().resizeEvent(event)

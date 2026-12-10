@@ -18,6 +18,39 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class WorkbenchNavigationContracts(DesktopSessionFixture):
+    def test_interpolation_table_fits_initial_rows_and_scrolls_for_more(self):
+        window = self.window()
+        window.show()
+        route = ROUTES['numerical_interpolation', 0]
+        window.open_tool(route)
+        self.app.processEvents()
+        editor = window.pages[route].panel.data
+        self.assertTrue(editor.table.isVisible())
+        self.assertTrue(editor.table.viewport().rect().contains(editor.table.visualRect(editor.model.index(1, 0))))
+        editor.rows.setValue(10)
+        self.app.processEvents()
+        self.assertGreater(editor.table.verticalScrollBar().maximum(), 0)
+
+    def test_open_document_index_preserves_full_names_and_switches_to_a_draft(self):
+        window = self.window()
+        window.show()
+        first = ROUTES['basic', 'generate']
+        window.open_tool(first)
+        page = window.pages[first]
+        page.first.expression.setText('sin(pi*n/3)')
+        for key in (('basic', 'dft'), ('course_tools', 'fir'), ('system_analysis', 0), ('sdr_capture', 0)):
+            window.open_tool(ROUTES[key])
+        self.app.processEvents()
+        window.document_strip.populate()
+        labels = [action.text() for action in window.document_strip.index.menu().actions()]
+        self.assertEqual(labels, [window.documents.tabToolTip(i) for i in range(window.documents.count())])
+        action = next(action for action in window.document_strip.index.menu().actions()
+                      if action.text().startswith('Crear una señal'))
+        action.trigger()
+        self.assertEqual(window.current_operation, first)
+        self.assertIs(window.pages[first], page)
+        self.assertEqual(page.first.expression.text(), 'sin(pi*n/3)')
+
     def test_operation_menus_fit_their_items_after_theme_changes(self):
         from PySide6.QtCore import QRect
         from PySide6.QtGui import QScreen

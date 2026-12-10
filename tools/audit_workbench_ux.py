@@ -1,6 +1,7 @@
 """Inventory public routes and exercise their form choices with an isolated desktop profile."""
 
 import argparse
+from contextlib import nullcontext
 from collections import Counter
 import json
 import os
@@ -268,6 +269,7 @@ def main():
     from PySide6.QtWidgets import QApplication, QMessageBox
     from check_resource_limits import peak_rss
     from desktop_measurement import close_profile
+    from visual_measurement_environment import visual_environment
     from signallab_pc.workbench import WorkbenchWindow
 
     app = QApplication([])
@@ -277,7 +279,8 @@ def main():
         args.screenshots.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix='signallab-ux-') as directory:
         settings = QSettings(str(Path(directory) / 'settings.ini'), QSettings.Format.IniFormat)
-        with (patch('signallab_pc.workbench.desktop_settings', return_value=settings),
+        environment=visual_environment(app,1280,850) if os.environ.get('SIGNALLAB_VISUAL_PROFILE')=='1' else nullcontext()
+        with (environment, patch('signallab_pc.workbench.desktop_settings', return_value=settings),
               patch('signallab_pc.update_ui.installed', return_value=None),
               patch.object(QMessageBox, 'question', return_value=QMessageBox.StandardButton.Discard)):
             window = WorkbenchWindow(recovery_directory=Path(directory))
@@ -285,6 +288,9 @@ def main():
             window.resize(1280, 850)
             window.show()
             app.processEvents()
+            actual_window=[window.width(),window.height()]
+            if os.environ.get('SIGNALLAB_VISUAL_PROFILE')=='1' and actual_window != [1280,850]:
+                raise RuntimeError(f'Geometría del perfil inesperada: {actual_window}')
             startup_seconds = perf_counter() - started
             data = review(window, app, args.screenshots)
             close_profile(window)
@@ -293,7 +299,7 @@ def main():
     if before != after:
         raise RuntimeError('Cambió el árbol de código durante la auditoría.')
     data.update(source=before, graphics=app.platformName(), platform=platform.platform(),
-                python=sys.version.split()[0], window=[1280, 850], startup_seconds=startup_seconds,
+                python=sys.version.split()[0], window=actual_window, startup_seconds=startup_seconds,
                 peak_rss_bytes=peak_rss(), process_cpu_seconds=process_time()-cpu_start)
     args.output.write_text(json.dumps(data, indent=2, ensure_ascii=False) + '\n', encoding='utf-8', newline='\n')
     if args.operations:
