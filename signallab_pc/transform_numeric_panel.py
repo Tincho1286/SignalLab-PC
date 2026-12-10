@@ -57,7 +57,7 @@ class TransformNumericPanel(QWidget):
         self.form.addRow('Región de convergencia (ROC)',self.region)
         self.region_coordinate=QLineEdit()
         self.form.addRow('Coordenada interior',self.region_coordinate)
-        self.formal=QCheckBox('Incluir evaluación algebraica fuera de la ROC')
+        self.formal=QCheckBox('Evaluar fuera de la ROC')
         self.formal.setToolTip('Incluye el valor algebraico fuera de la región de convergencia cuando existe.')
         self.form.addRow(self.formal)
         self.real,self.imag=QLineEdit('1'),QLineEdit('0')

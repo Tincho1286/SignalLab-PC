@@ -133,7 +133,7 @@ class WorkflowBuilder(QDialog):
         frame.setContentsMargins(0,0,0,0)
         scroll = _scroll()
         scroll.setFrameShape(QScrollArea.Shape.NoFrame)
-        frame.addWidget(scroll)
+        frame.addWidget(scroll, 1)
         content = QWidget()
         scroll.setWidget(content)
         root = QVBoxLayout(content)
@@ -255,6 +255,19 @@ class WorkflowBuilder(QDialog):
         self.stop_execution.hide()
         self.back_button = _button(actions, 'Volver al escritorio', self.hide)
         self.back_button.setToolTip('Deja abierto el borrador durante esta sesión.')
+        from PySide6.QtWidgets import QHBoxLayout
+        footer = QHBoxLayout()
+        footer.setContentsMargins(8, 0, 8, 4)
+        footer.addStretch(1)
+        self.calculation_status = QLabel()
+        self.calculation_status.setObjectName('calculationStatus')
+        self.calculation_status.setToolTip('Tiempo de ejecución del último flujo finito.')
+        self.calculation_status.hide()
+        footer.addWidget(self.calculation_status)
+        self.result_count = QLabel()
+        self.result_count.setObjectName('desktopStatus')
+        footer.addWidget(self.result_count)
+        frame.addLayout(footer)
 
         self.stages.currentRowChanged.connect(self.select_stage)
         self.tabs.currentChanged.connect(self.tab_changed)
@@ -1002,6 +1015,7 @@ class WorkflowBuilder(QDialog):
             self._live_output_explicit=False
         self.execute.setText('Iniciar flujo en vivo' if self.live_source else 'Ejecutar flujo')
         self.execute.setEnabled(self._active_job is None)
+        self.refresh_run_footer()
         self.refresh_canvas()
         if refresh:
             QTimer.singleShot(0,self,self.refresh_inputs)
@@ -1261,7 +1275,18 @@ class WorkflowBuilder(QDialog):
 
     def set_run_elapsed(self, elapsed):
         self._run_elapsed = elapsed
+        self.refresh_run_footer()
 
+    def refresh_run_footer(self):
+        from .calculation_time import elapsed_label
+        elapsed = self._run_elapsed if not self.live_source else None
+        self.calculation_status.setVisible(elapsed is not None)
+        self.calculation_status.setText(elapsed_label(elapsed) if elapsed is not None else '')
+        run = self._run_data or {}
+        data = run.get('calculated_data', {})
+        inputs = set(run.get('definition', {}).get('inputs', ()))
+        count = len(set(data.get('records', {}))-inputs) + sum(len(items) for items in data.get('details', {}).values())
+        self.result_count.setText('1 resultado' if count == 1 else f'{count} resultados')
     def last_stage_record(self, stage):
         if self._run_data is None:
             return None
@@ -1271,6 +1296,7 @@ class WorkflowBuilder(QDialog):
         return self._run_data['calculated_data']['records'].get(stage['id'], {}).get('result_id')
 
     def render_run_results(self):
+        self.refresh_run_footer()
         page=QWidget()
         layout=QVBoxLayout(page)
         if self._run_data is None:
@@ -1280,9 +1306,6 @@ class WorkflowBuilder(QDialog):
             data = self._run_data['calculated_data']
             steps = {row['id']:row for row in definition['steps']}
             layout.addWidget(_note(f'Última ejecución completa · {definition["title"]}'))
-            if self._run_elapsed is not None:
-                from .calculation_time import elapsed_label
-                layout.addWidget(_note(elapsed_label(self._run_elapsed)))
             _button(_bar(layout),'Abrir informe de la ejecución',lambda:self.open_run_record(self._receipt_key))
             for title, names in (
                 ('Salidas principales', definition['outputs']),
@@ -1385,6 +1408,7 @@ class WorkflowBuilder(QDialog):
             self.select_canvas_block(self.live_source[0])
             self.status.setText('Buscá y seleccioná el equipo en el bloque SDR RX antes de iniciar.')
             return
+        self.refresh_run_footer()
         from .workflow_desktop import open_live_workflow
         open_live_workflow(self, plan)
 

@@ -67,11 +67,6 @@ class ToolWorkspace(QWidget):
         self.edit_inputs.clicked.connect(self.edit_current_inputs)
         self.edit_inputs.hide()
         self.results.header.addWidget(self.edit_inputs)
-        self.calculation_time = QLabel()
-        self.calculation_time.setObjectName('muted')
-        self.calculation_time.setToolTip('Tiempo de ejecución del cálculo, antes de presentar el resultado.')
-        self.calculation_time.hide()
-        self.results.layout().insertWidget(2, self.calculation_time)
         self._width_body=self.inputs.content.widget()
         self._width_body.installEventFilter(self)
         self.results.installEventFilter(self)
@@ -227,14 +222,10 @@ class ToolWorkspace(QWidget):
         form.insertWidget(0,card)
         card.show()
 
-    def show_results(self, *, elapsed=None):
+    def show_results(self):
         self.has_result=True
         self.result_preferred=True
         self.input_transition.hide()
-        if elapsed is not None:
-            from .calculation_time import elapsed_label
-            self.calculation_time.setText(elapsed_label(elapsed))
-            self.calculation_time.show()
         self.edit_inputs.setVisible(not self.compact)
         if self.compact:self.tabs.setCurrentIndex(1)
 
@@ -311,5 +302,5 @@ def configure_surfaces(page,panel,workspace):
         visible=not state.isHidden();previous=state.parentWidget().layout()
         if isinstance(previous,QFormLayout) and previous.indexOf(state)>=0:previous.takeRow(state)
         elif previous is not None:previous.removeWidget(state)
-        workspace.results.layout().insertWidget(3,state);state.setVisible(visible)
+        workspace.results.layout().insertWidget(2,state);state.setVisible(visible)
     return workspace

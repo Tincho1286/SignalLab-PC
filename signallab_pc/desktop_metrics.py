@@ -1,6 +1,6 @@
 """Shared density for the desktop; scientific controls retain their own semantics."""
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QFormLayout, QLabel, QSizePolicy
+from PySide6.QtWidgets import QAbstractItemView, QFormLayout, QLabel, QPlainTextEdit, QSizePolicy, QTextEdit
 
 
 CONTROL_HEIGHT = 28
@@ -14,13 +14,14 @@ FORM_COLUMN_GAP = 10
 
 
 def configure_parameter_form(form):
-    """Align scalar fields beside their label when both fit; wrap long rows.
+    """Respect stacked input forms and give complex editors their own line.
 
     Qt computes wrapping from the live width and the editors' size hints. No
     field is moved out of its original row, so validation, conditionally
     visible rows and session restoration keep their original contracts.
     """
-    wide_editor = False
+    wide_editor = (form.property('stackFields') is True or
+                   form.rowWrapPolicy() == QFormLayout.RowWrapPolicy.WrapAllRows)
     form.setVerticalSpacing(FORM_ROW_GAP)
     form.setHorizontalSpacing(FORM_COLUMN_GAP)
     form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
@@ -36,6 +37,11 @@ def configure_parameter_form(form):
             label.setProperty('parameterLabel', True)
             label.setWordWrap(True)
             label.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Preferred)
-            wide_editor |= field is not None and bool(field.property('fullWidthParameter'))
+            # A composite editor contains controls, not a single scalar. In
+            # a narrow input surface a label column takes space from every
+            # child, even if Qt thinks the outer widget can be compressed.
+            wide_editor |= editor is not None and (editor.layout() is not None or
+                field is not None and (bool(field.property('fullWidthParameter')) or
+                field.layout() is not None or isinstance(field, (QAbstractItemView, QPlainTextEdit, QTextEdit))))
     form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapAllRows if wide_editor
                           else QFormLayout.RowWrapPolicy.WrapLongRows)

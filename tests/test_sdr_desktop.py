@@ -225,6 +225,7 @@ class SdrDesktopTests(DesktopSessionFixture):
         panel.samples.setText('512')
         panel.calculate()
         self.wait_for_completion()
+        self.assertTrue(self.host.calculation_status.isVisible())
         previous = panel.segments.currentData()
         headers = self.host.project.headers()
         panel.capture_mode.setCurrentIndex(panel.capture_mode.findData('monitor'))
@@ -239,6 +240,7 @@ class SdrDesktopTests(DesktopSessionFixture):
                 QTest.qWait(50)
             self.assertIsNotNone(panel.sdr_view.frame)
             self.assertIsNotNone(panel._job)
+            self.assertTrue(self.host.calculation_status.isHidden())
             self.assertEqual(panel.stop_button.text(), 'Detener recepción')
             self.assertEqual(self.host.project.headers(), headers)
         finally:
@@ -246,6 +248,7 @@ class SdrDesktopTests(DesktopSessionFixture):
             self.wait_for_completion()
         self.assertEqual(panel.segments.currentData(), previous)
         self.assertEqual(self.host.project.headers(), headers)
+        self.assertTrue(self.host.calculation_status.isHidden())
         self.assertIn('Muestras procesadas', panel.report.toPlainText())
         self.assertIn('Sin guardar', panel.report.toPlainText())
 

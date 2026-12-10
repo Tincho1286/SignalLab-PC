@@ -624,8 +624,8 @@ class SdrPanel(QWidget):
         self._mailbox = DisplayMailbox()
         mailbox, stop = self._mailbox, self._stop
         monitor_mailboxes = {name: box for name, box in self._monitor_views.values()}
-        if monitoring:
-            self.workspace.calculation_time.hide()
+        if monitoring and self.live_workflow is None:
+            self.window.set_calculation_elapsed(self.window.desktop_keys.active_page(), None)
         self.sdr_view.clear_frame()
         self.status.setText('Preparando RX…')
         self.stop_button.setText('Detener flujo' if self.live_workflow is not None else

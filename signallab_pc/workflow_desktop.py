@@ -138,6 +138,7 @@ def run_bound_workflow(window, project, definition, bindings, *, on_complete=Non
                 on_elapsed(elapsed)
             if on_complete is None:
                 window.focus_result(receipt.result_id)
+                window.set_calculation_elapsed(window.desktop_keys.active_page(), elapsed)
             else:
                 on_complete(receipt)
 

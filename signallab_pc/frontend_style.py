@@ -33,6 +33,8 @@ QToolButton#documentIndex {border:1px solid transparent;padding:3px 7px;}
 QToolButton#documentIndex:hover,QToolButton#documentIndex:focus {border-color:@accent@;background:@hover@;}
 QToolButton#documentIndex::menu-indicator {image:none;width:0;}
 QLabel#desktopStatus {color:@muted@;padding:0 9px;border-left:1px solid @rule@;}
+QLabel#calculationStatus {color:@muted@;padding:0 6px;}
+QStackedWidget#documentStack {background:transparent;}
 QLabel#workspaceSection {color:@text@;font-size:9pt;font-weight:650;padding:4px 0;border-bottom:1px solid @rule@;}
 QLabel#instrumentStatus,QLabel#casWorksheetStatus {background:@chrome@;color:@muted@;border:1px solid @rule@;padding:4px 7px;}
 QTextBrowser#casWorksheetReport {background:@report@;border:1px solid @rule@;border-radius:0;padding:4px;}

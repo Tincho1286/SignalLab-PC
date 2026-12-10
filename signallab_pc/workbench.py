@@ -18,6 +18,7 @@ from . import __version__
 from .theme_tokens import COLORS as C,AREA_COLORS
 from .cas_reference import CAS_ROUTE,CAS_SEARCH
 from .window_fit import WatchWorkArea, fit_window
+from .desktop_render import document_transition
 
 
 def calculation_buttons(page):
@@ -40,7 +41,13 @@ class WorkbenchWindow(ToolboxWindow):
         self.current_operation=None;self.pages={};self.views={};self.category='Inicio';self.active_route=None
         from .theme_presets import restore
         restore();configure_theme();configure_desktop()
-        self.setWindowIcon(QIcon(str(Path(__file__).parent/'assets'/'signallab.ico')));self.setStyleSheet(desktop_style())
+        self.setWindowIcon(QIcon(str(Path(__file__).parent/'assets'/'signallab.ico')))
+        # Apply the palette and style before constructing any child. Detached
+        # widgets also inherit the theme while their real parent is assigned.
+        app = QApplication.instance()
+        style = desktop_style()
+        if app.styleSheet() != style:
+            app.setStyleSheet(style)
         from .wallpaper import BackgroundSurface
         from .desktop_navigation import DesktopNavigation
         root = BackgroundSurface()
@@ -88,13 +95,18 @@ class WorkbenchWindow(ToolboxWindow):
         from .workflow_selector import WorkflowSelector
         self.variant_strip=WorkflowSelector(self)
         body.addWidget(self.variant_strip)
-        self.stack=QStackedWidget();body.addWidget(self.stack,1);self.setCentralWidget(root)
+        self.stack=QStackedWidget();self.stack.setObjectName('documentStack');body.addWidget(self.stack,1);self.setCentralWidget(root)
         self.build_explorer();self.build_workspace()
         from .studio_shell import install_toolbar
         self.settings=desktop_settings()
         self.build_menus();install_toolbar(self)
         from .desktop_keys import DesktopKeys
         self.desktop_keys=DesktopKeys(self)
+        self.calculation_status = QLabel()
+        self.calculation_status.setObjectName('calculationStatus')
+        self.calculation_status.setToolTip('Tiempo del último cálculo de la herramienta activa, antes de presentar el resultado.')
+        self.calculation_status.hide()
+        self.statusBar().addPermanentWidget(self.calculation_status)
         self.project_status=QLabel('0 resultados');self.project_status.setObjectName('desktopStatus');self.project_status.setToolTip('Resultados activos de la sesión. Consultalos en Resultados.');self.statusBar().addPermanentWidget(self.project_status)
         self.cancel_button=QPushButton('Cancelar cálculo');self.cancel_button.clicked.connect(self._cancel_operations);self.cancel_button.hide();self.statusBar().addPermanentWidget(self.cancel_button)
         self._primary_timer=QTimer(self);self._primary_timer.setInterval(300);self._primary_timer.timeout.connect(self._refresh_primary_action);self._primary_timer.start()
@@ -295,6 +307,7 @@ class WorkbenchWindow(ToolboxWindow):
         self.favorite_action.setToolTip(label)
         self.favorite_action.show()
 
+    @document_transition
     def show_area(self,area,*,preserve_query=False):
         from .tool_browser import ToolBrowser
         from .tool_catalog import AREA_BY_ID
@@ -465,6 +478,7 @@ class WorkbenchWindow(ToolboxWindow):
                 workspace.expansionChanged.connect(self.refresh_result_layout_action)
         self.refresh_result_layout_action()
         self.statusBar().showMessage(title)
+        self.refresh_calculation_status()
 
     def refresh_result_layout_action(self, *_):
         workspace = self._layout_workspace
@@ -499,6 +513,7 @@ class WorkbenchWindow(ToolboxWindow):
         browser_only=self.documents.count()==1 and self.documents.tabData(0)==('browser',)
         visible=not browser_only and getattr(self,'_focus_panels',None) is None
         self.document_strip.setVisible(visible)
+    @document_transition
     def open_tool(self,item):
         from .tool_catalog import BY_KEY,locate,normalized_key,AREA_BY_ID
         from .problem_document import document_route
@@ -544,12 +559,12 @@ class WorkbenchWindow(ToolboxWindow):
             self.stack.addWidget(view)
         document, view = self.pages[doc_route], self.views[doc_route]
         if route not in self.pages:
-            self.pages[route] = ToolPage(self, route)
+            self.pages[route] = ToolPage(self, route, parent=document.stack)
         page = self.pages[route]
+        document.add_page(page)
         if not getattr(page, '_desktop_configured', False):
             from .operation_guides import bind_operation_help
             from .tool_workspace import install as install_workspace
-            document.add_page(page)
             if install_workspace(page) is not None:
                 view.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
                 view.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
@@ -564,6 +579,7 @@ class WorkbenchWindow(ToolboxWindow):
             self._configure_readable_layouts(page, self.views[CAS_ROUTE])
         return self.pages[CAS_ROUTE]
 
+    @document_transition
     def open_cas(self,*_):
         page=self.ensure_cas();self.active_route=CAS_ROUTE;self.current_operation=CAS_ROUTE;self.current_entry=None;self.category='CAS';self.navigation_area=None
         page._startup_prepared=False
@@ -592,6 +608,7 @@ class WorkbenchWindow(ToolboxWindow):
             self.pages[key]=page;self._configure_readable_layouts(page, self.views[key])
         return key
 
+    @document_transition
     def show_menu(self,category, *, browse=True):
         if category not in ('Proyecto','Biblioteca'):self.show_home();return
         key = self.prepare_menu(category)
@@ -702,6 +719,24 @@ class WorkbenchWindow(ToolboxWindow):
         if hasattr(self,'project_status'):
             count = self.workspace_tree.topLevelItemCount()
             self.project_status.setText('1 resultado' if count == 1 else f'{count} resultados')
+    def refresh_calculation_status(self):
+        if not hasattr(self, 'calculation_status'):
+            return
+        page = self.desktop_keys.active_page()
+        elapsed = getattr(page, '_last_calculation_elapsed', None)
+        if elapsed is None:
+            self.calculation_status.clear()
+            self.calculation_status.hide()
+        else:
+            from .calculation_time import elapsed_label
+            self.calculation_status.setText(elapsed_label(elapsed))
+            self.calculation_status.show()
+
+    def set_calculation_elapsed(self, page, elapsed):
+        if page is not None:
+            page._last_calculation_elapsed = elapsed
+        self.refresh_calculation_status()
+
     def open_workspace_record(self,node,column=0):
         self.focus_result(node.data(0,Qt.ItemDataRole.UserRole))
     def focus_result(self,key):
@@ -770,8 +805,7 @@ class WorkbenchWindow(ToolboxWindow):
             journal.elapsed = perf_counter() - started
             journal.calculation_notes=list(records.values())
             return result
-        route=self.current_operation
-        page=self.pages.get(route)
+        page=self.desktop_keys.active_page()
         workspace=getattr(page,'workspace',None)
         if workspace is not None and not self._workers:
             workspace.clear_input_issue()
@@ -781,9 +815,8 @@ class WorkbenchWindow(ToolboxWindow):
                 if journal.prefer_report:
                     from .result_presentation import show_primary_report
                     show_primary_report(workspace.results,journal.updated_reports)
-                workspace.show_results(elapsed=journal.elapsed)
-            elif page is not None and hasattr(page, 'set_calculation_time'):
-                page.set_calculation_time(journal.elapsed)
+                workspace.show_results()
+            self.set_calculation_elapsed(page, journal.elapsed)
         return super()._run_operation(message,calculate,accepted,input_context=workspace is not None,on_start=on_start)
 
     def present_input_failure(self, worker, message):
@@ -968,7 +1001,7 @@ class WorkbenchWindow(ToolboxWindow):
                 label.setSizePolicy(label.sizePolicy().horizontalPolicy(),vertical)
         for scroll in document_widgets(QScrollArea):scroll.setWidgetResizable(True)
         from .wallpaper import refresh
-        refresh(self, content=view if view is not None else page)
+        refresh(self, content=page)
         workspace = getattr(page, 'workspace', None)
         if workspace is not None:
             from .result_action_dock import install as install_action_dock

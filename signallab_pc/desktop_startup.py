@@ -95,18 +95,25 @@ def build_desktop():
 
         splash.set_stage(20, 'Preparando el espacio de trabajo…')
         window = WorkbenchWindow(defer_startup=True)
-        count = len(DETAIL_ENTRIES)
-        for index, detail in enumerate(DETAIL_ENTRIES):
-            route = detail['route']
-            splash.set_stage(23 + (index * 70)//count, f'Preparando herramienta {index + 1}/{count} · {detail["title"]}')
-            window.prepare_tool(route, locate(route))
-            window.pages[route]._startup_prepared = True
-        splash.set_stage(93, 'Preparando la calculadora CAS…')
-        window.ensure_cas()._startup_prepared = True
-        splash.set_stage(96, 'Preparando la Biblioteca…')
-        window.prepare_menu('Biblioteca')
-        splash.set_stage(98, 'Preparando Resultados…')
-        window.prepare_menu('Proyecto')
+        from .desktop_render import VisualPreparation
+
+        total = len(DETAIL_ENTRIES) + 3
+        with VisualPreparation(window) as visual:
+            for index, detail in enumerate(DETAIL_ENTRIES):
+                route = detail['route']
+                splash.set_stage(23 + (index * 76)//total, f'Preparando herramienta {index + 1}/{len(DETAIL_ENTRIES)} · {detail["title"]}')
+                _, document, view = window.prepare_tool(route, locate(route))
+                page = window.pages[route]
+                page._startup_prepared = True
+                visual.prepare(view, page=page, document=document)
+            splash.set_stage(23 + (len(DETAIL_ENTRIES)*76)//total, 'Preparando la calculadora CAS…')
+            cas = window.ensure_cas()
+            cas._startup_prepared = True
+            visual.prepare(cas)
+            for index, category, label in ((1,'Biblioteca','la Biblioteca'), (2,'Proyecto','Resultados')):
+                splash.set_stage(23 + ((len(DETAIL_ENTRIES)+index)*76)//total, 'Preparando '+label+'…')
+                key = window.prepare_menu(category)
+                visual.prepare(window.views[key])
         window.show()
         splash.set_stage(100, 'SignalLab listo')
         window.start_desktop_services()

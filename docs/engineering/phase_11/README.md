@@ -2,6 +2,8 @@
 
 **Última entrega:** [2.9.3 Preview](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.9.3). [Calificación](QUALIFICATION_2.9.3.md) · [Guía del propietario](OWNER_ACCEPTANCE_2.9.3.md) · [Evidencia de operaciones](OPERATION_VERIFICATION.md).
 
+**Candidato 2.9.4:** correcciones de formularios, indicador inferior de cálculo y preparación visual. [Notas](../../releases/v2.9.4.md) · [Revisión visual](UI_LAYOUT_2.9.4.md) · [Guía de revisión](OWNER_ACCEPTANCE_2.9.4.md).
+
 La referencia de partida es 2.8.8 Preview y su calificación acumulativa. [Auditoría y estado de implementación](AUDIT_AND_BASELINE.md) · [Verificación por operación](OPERATION_VERIFICATION.md) · [Guía de aceptación funcional](OWNER_ACCEPTANCE.md) · [Cierre de Fase 10](../phase_10/README.md) · [Consolidación de Flujos, interfaz y Biblioteca](../phase_10/USABILITY_CONSOLIDATION.md)
 
 El objetivo es perfeccionar las herramientas de SignalLab en todas las disciplinas. La interfaz debe permitir encontrar y completar un cálculo con poco esfuerzo, y el resultado debe ser riguroso, comprensible y reutilizable. El principio de diseño es **simplicidad en la superficie, profundidad científica en el motor**.

@@ -30,7 +30,65 @@ class ReportPresentationContracts(DesktopSessionFixture):
             window.calculate_active()
             self.wait_for_calculation(window)
             self.assertEqual(panel.result_tabs.tabText(panel.result_tabs.currentIndex()), 'Resumen')
-        self.assertIn('Tiempo de cálculo', page.workspace.calculation_time.text())
+        self.assertIn('Tiempo de cálculo', window.calculation_status.text())
+
+    def test_calculation_duration_follows_active_tool_in_the_status_bar(self):
+        window = self.window()
+        window.show()
+        first = ROUTES['basic', 'dft']
+        second = ROUTES['frequency_filter', 0]
+        window.open_tool(first)
+        page = window.pages[first]
+        page.first.mode.setCurrentIndex(1)
+        page.first.samples.setText('1, 2, 1')
+        window.calculate_active()
+        self.wait_for_calculation(window)
+        self.app.processEvents()
+        label = window.calculation_status
+        count = window.project_status
+        measured = label.text()
+        self.assertIn('Tiempo de cálculo', measured)
+        self.assertIs(label.parentWidget(), window.statusBar())
+        self.assertLess(label.geometry().right(), count.geometry().left())
+        self.assertTrue(label.isVisible())
+        self.assertGreater(page._last_calculation_elapsed, 0)
+        window.open_tool(second)
+        self.assertTrue(label.isHidden())
+        window.open_tool(first)
+        self.assertEqual(label.text(), measured)
+        window._run_view_operation('Consultando…', lambda: 1, lambda _: None)
+        self.wait_for_calculation(window)
+        self.assertEqual(label.text(), measured)
+        window.show_home()
+        self.assertTrue(label.isHidden())
+        window.open_cas()
+        self.assertTrue(label.isHidden())
+        window.pages[window.current_operation].evaluate_source('2+2')
+        self.wait_for_calculation(window)
+        self.assertTrue(label.isVisible())
+        self.assertGreater(window.pages[window.current_operation]._last_calculation_elapsed, 0)
+
+    def test_ideal_response_editor_uses_its_full_column_at_both_workspace_sizes(self):
+        from PySide6.QtWidgets import QFormLayout
+        window = self.window()
+        route = ROUTES['frequency_filter', 0]
+        window.show()
+        window.open_tool(route)
+        source = window.pages[route].panel.h
+        form = source.layout()
+        label = form.labelForField(source.expression)
+        self.assertEqual(form.rowWrapPolicy(), QFormLayout.RowWrapPolicy.WrapAllRows)
+        for width, height in ((1366,768),(680,540)):
+            window.resize(width,height)
+            for _ in range(3):
+                self.app.processEvents()
+            for mode in (0,1):
+                source.expression.mode.setCurrentIndex(mode)
+                self.app.processEvents()
+                self.assertLess(label.geometry().bottom(), source.expression.geometry().top())
+                self.assertLessEqual(abs(label.geometry().left()-source.expression.geometry().left()), 2)
+                self.assertGreaterEqual(source.expression.width(), source.contentsRect().width()-form.contentsMargins().left()-form.contentsMargins().right()-6)
+                self.assertEqual(window.pages[route].workspace.inputs.content.horizontalScrollBar().maximum(), 0)
 
     def test_recalculation_from_values_returns_to_the_dft_report(self):
         window = self.window()

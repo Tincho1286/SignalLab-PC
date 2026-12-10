@@ -18,7 +18,7 @@ class ExpressionEditor(QWidget):
     textChanged=Signal(str)
     textEdited=Signal(str)
     def __init__(self,value='',parent=None,symbolic=False):
-        super().__init__(parent);self.symbolic=symbolic;self._loading=False;self._has_cases=False
+        super().__init__(parent);self.setProperty('fullWidthParameter',True);self.symbolic=symbolic;self._loading=False;self._has_cases=False
         box=QVBoxLayout(self);box.setContentsMargins(0,0,0,0);box.setSpacing(6)
         self.mode=QComboBox();self.mode.addItems(['Fórmula','Por tramos']);
         from .choice_buttons import ChoiceButtons

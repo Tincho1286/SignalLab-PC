@@ -736,8 +736,8 @@ class LocalContext:
     _plot_indices=staticmethod(SignalLabWindow._plot_indices)
 
 class ToolPage(QWidget):
-    def __init__(self,window,item):
-        super().__init__();self.tool_item=item;title,kind,index,input_kind=item;self.context=None
+    def __init__(self,window,item,*,parent=None):
+        super().__init__(parent);self.tool_item=item;title,kind,index,input_kind=item;self.context=None
         root=QVBoxLayout(self);root.setContentsMargins(0,0,0,0)
         help_button=QPushButton("Ayuda de esta herramienta");help_button.setIcon(icon("book"));help_button.clicked.connect(lambda:window.show_tool_help(item));help_button.hide()
         if kind=='tool_group':
