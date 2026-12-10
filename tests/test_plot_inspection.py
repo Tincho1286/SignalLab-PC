@@ -329,4 +329,85 @@ class Reports(unittest.TestCase):
             panel._result_tab_changed(0);show.assert_not_called();panel._result_tab_changed(1);show.assert_called_once_with(panel.canvas,panel)
 
 
-if __name__=='__main__':unittest.main()
+def _fractional_cursor_render(scale):
+    """Run with a fresh QApplication, since Qt applies scale at startup."""
+    from PySide6.QtGui import QImage
+    from signallab_pc.plot_probe import PlotProbe
+
+    class ObservedCanvas(FigureCanvasQTAgg):
+        def paintEvent(self,event):
+            self.last_paint=event.rect()
+            super().paintEvent(event)
+
+    def screen_pixels(canvas):
+        pixmap=canvas.screen().grabWindow(int(canvas.winId()))
+        if pixmap.isNull():
+            raise AssertionError('The offscreen backing store cannot be captured.')
+        image=pixmap.toImage().convertToFormat(QImage.Format.Format_RGBA8888)
+        return np.frombuffer(image.bits(),np.uint8).reshape(image.height(),image.bytesPerLine())[:,:4*image.width()].copy()
+
+    app=QApplication([])
+    widget=QWidget();layout=QVBoxLayout(widget)
+    figure=Figure(figsize=(9,5),facecolor='#080808')
+    canvas=ObservedCanvas(figure);layout.addWidget(canvas)
+    toolbar=NavigationToolbar2QT(canvas,widget)
+    axes=figure.subplots(2,1,sharex=True)
+    frequency=np.linspace(-np.pi,np.pi,1025)
+    spectrum=1/(1-.5*np.exp(-1j*frequency))
+    for axis,values in zip(axes,(np.abs(spectrum),np.angle(spectrum))):
+        axis.set_facecolor('#080808')
+        axis.plot(frequency,values,color='#a0caff',linewidth=1.35)
+    probe=PlotProbe(canvas,toolbar,layout)
+    widget.resize(963,603);widget.show();canvas.winId()
+    app.processEvents();canvas.draw();app.processEvents()
+    if abs(canvas.device_pixel_ratio-scale)>1e-9:
+        raise AssertionError(f'Expected DPR {scale}; got {canvas.device_pixel_ratio}')
+
+    initial=np.asarray(canvas.get_renderer().buffer_rgba()).copy()
+    draws=[]
+    canvas.mpl_connect('draw_event',lambda _:draws.append(True))
+    try:
+        for coordinate in np.linspace(-2.9,2.9,35):
+            x,y=axes[0].transData.transform((coordinate,abs(1/(1-.5*np.exp(-1j*coordinate)))))
+            probe.motion(MouseEvent('motion_notify_event',canvas,x,y),force=True)
+            app.processEvents()
+        assert probe.live
+        # A fractional ratio must present the cached raster at one origin.
+        # Integral ratios still limit painting to the dirty logical regions.
+        assert (canvas.last_paint==canvas.rect()) == (not scale.is_integer())
+        before=screen_pixels(canvas)
+        renderer=np.asarray(canvas.get_renderer().buffer_rgba()).copy()
+        canvas.update();app.processEvents()
+        np.testing.assert_array_equal(before,screen_pixels(canvas))
+        np.testing.assert_array_equal(renderer,np.asarray(canvas.get_renderer().buffer_rgba()))
+        probe.leave_axis(SimpleNamespace(inaxes=axes[0]))
+        app.processEvents()
+        np.testing.assert_array_equal(initial,np.asarray(canvas.get_renderer().buffer_rgba()))
+        assert not draws, 'Cursor movements must not redraw the figure.'
+    finally:
+        widget.close()
+
+
+class FractionalScale(unittest.TestCase):
+    def test_cursor_repaint_matches_full_frame_at_fractional_and_integer_scales(self):
+        import subprocess,sys
+        root=Path(__file__).resolve().parents[1]
+        for scale in (.85,1.25,1.):
+            with self.subTest(scale=scale):
+                env=os.environ.copy()
+                env.update(QT_QPA_PLATFORM='offscreen',QT_SCALE_FACTOR=str(scale),
+                           QT_SCALE_FACTOR_ROUNDING_POLICY='PassThrough',
+                           PYTHONPATH=os.pathsep.join([str(root),str(root/'tests')]))
+                env.pop('QT_SCREEN_SCALE_FACTORS',None)
+                result=subprocess.run([sys.executable,'-B','-X','utf8',str(Path(__file__).resolve()),
+                                       '--fractional-cursor',str(scale)],cwd=root,env=env,
+                                      capture_output=True,text=True,timeout=60)
+                self.assertEqual(result.returncode,0,result.stdout+result.stderr)
+
+
+if __name__=='__main__':
+    import sys
+    if len(sys.argv)==3 and sys.argv[1]=='--fractional-cursor':
+        _fractional_cursor_render(float(sys.argv[2]))
+    else:
+        unittest.main()

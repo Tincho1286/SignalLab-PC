@@ -875,6 +875,7 @@ class PlotProbe:
             px1,py1=min(width,ceil(min(ax1,x1+pad))),min(height,ceil(min(ay1,y1+pad)))
             if px1>px0 and py1>py0:visible[artist]=(px0,py0,px1,py1)
         regions=QRegion()
+        whole_frame=False
         redraw=set(visible)
         if repaint:
             # Restore only pixels touched by changed overlays. Add intersecting
@@ -888,15 +889,26 @@ class PlotProbe:
                 if not touched:break
                 pending-=touched;redraw|=touched;dirty.update(visible[artist] for artist in touched)
             dpr=self.canvas.device_pixel_ratio
+            # Agg stores physical pixels, whereas Qt's dirty regions have
+            # integer logical coordinates. At fractional DPR QtAgg crops each
+            # partial image and draws it from a rounded logical origin. That
+            # can shift the underlying curve by a pixel at every cursor
+            # position. Restore/redraw only the affected Agg pixels as before,
+            # but present the cached raster from the same origin every time.
+            # This is a QWidget repaint, not a new Matplotlib figure draw.
+            fractional=not float(dpr).is_integer()
+            whole_frame=fractional and bool(dirty)
             for x0,y0,x1,y1 in dirty:
                 top,bottom=height-y1,height-y0
                 frame[top:bottom,x0:x1]=self.background[top:bottom,x0:x1]
-                left,logical_top=floor(x0/dpr),floor(top/dpr)
-                regions|=QRegion(QRect(left,logical_top,ceil(x1/dpr)-left,ceil(bottom/dpr)-logical_top))
+                if not fractional:
+                    left,logical_top=floor(x0/dpr),floor(top/dpr)
+                    regions|=QRegion(QRect(left,logical_top,ceil(x1/dpr)-left,ceil(bottom/dpr)-logical_top))
         for artist in visible:
             if artist in redraw:artist.axes.draw_artist(artist)
         self._overlay_bounds=visible
-        if not regions.isEmpty():self.canvas.update(regions)
+        if whole_frame:self.canvas.update()
+        elif not regions.isEmpty():self.canvas.update(regions)
 
     def before_export(self):
         self.exporting=True
