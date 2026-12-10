@@ -654,7 +654,7 @@ class SignalLabWindow(QMainWindow):
                 lambda result: self._operation_succeeded(result, f"Resultado {operation} · convención y escala registradas en metadatos."))
         except Exception as exc: QMessageBox.warning(self, "Operación no aplicada", str(exc))
 
-    def _run_operation(self, message, function, on_success, *, input_context=False, progress_label=None):
+    def _run_operation(self, message, function, on_success, *, input_context=False, progress_label=None, on_start=None):
         if self._workers:
             QMessageBox.information(self, "Cálculo en curso", "Esperá el resultado antes de iniciar otro cálculo.")
             return
@@ -665,14 +665,17 @@ class SignalLabWindow(QMainWindow):
         worker.origin=getattr(self,'current_operation',None)
         worker.input_context = input_context
         worker.last_progress = -1
-        self.cancel_button.setEnabled(True)
-        self.cancel_button.setVisible(True)
-        self._workers.append(worker)
         worker.signals.progressed.connect(self._worker_progress, Qt.ConnectionType.QueuedConnection)
         worker.signals.finished.connect(self._worker_finished, Qt.ConnectionType.QueuedConnection)
         worker.signals.failed.connect(self._worker_failed, Qt.ConnectionType.QueuedConnection)
+        if on_start is not None:
+            on_start(worker)
+        self.cancel_button.setEnabled(True)
+        self.cancel_button.setVisible(True)
+        self._workers.append(worker)
         self.statusBar().showMessage(message)
         self._thread_pool.start(worker)
+        return worker
 
     def _cancel_operations(self):
         for worker in self._workers:

@@ -759,7 +759,7 @@ class WorkbenchWindow(ToolboxWindow):
         super().show_record(index)
         if self.stack.currentWidget() is not before:
             self.subtitle.show()
-    def _run_operation(self,message,function,on_success):
+    def _run_operation(self,message,function,on_success,*,on_start=None):
         from time import perf_counter
         from .result_journal import ResultJournal
         journal=ResultJournal(self,message)
@@ -784,7 +784,7 @@ class WorkbenchWindow(ToolboxWindow):
                 workspace.show_results(elapsed=journal.elapsed)
             elif page is not None and hasattr(page, 'set_calculation_time'):
                 page.set_calculation_time(journal.elapsed)
-        return super()._run_operation(message,calculate,accepted,input_context=workspace is not None)
+        return super()._run_operation(message,calculate,accepted,input_context=workspace is not None,on_start=on_start)
 
     def present_input_failure(self, worker, message):
         page = self.pages.get(worker.origin)
@@ -797,11 +797,11 @@ class WorkbenchWindow(ToolboxWindow):
             self.statusBar().showMessage('Revisá los datos del cálculo.')
         return True
 
-    def _run_view_operation(self,message,function,on_success,*,progress_label=None):
+    def _run_view_operation(self,message,function,on_success,*,progress_label=None,on_start=None):
         """Build a view cache from already registered data, without duplicating it."""
         def accept(result):
             self._last_calculation_notes=[];on_success(result)
-        return super()._run_operation(message,function,accept,progress_label=progress_label)
+        return super()._run_operation(message,function,accept,progress_label=progress_label,on_start=on_start)
     def send_system(self,value,key,item):
         origin=self.capture_handoff()
         target=self._load_system(value,key,item)

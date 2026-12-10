@@ -24,7 +24,9 @@ class Host:
     def statusBar(self):return self.bar
     def publish(self,value,**options):return self.project.add(value,**options)
     def register_publication(self,key,value):self.publications[key]=value
-    def _run_operation(self,label,compute,accept):accept(compute())
+    def _run_operation(self,label,compute,accept,*,on_start=None):
+        # This host delivers synchronously. Pool lifecycle is verified with the real host.
+        accept(compute())
     def open_tool(self,route):
         self.current_operation=tuple(route)
         if self.current_operation not in self.pages:

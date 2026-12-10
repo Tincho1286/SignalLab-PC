@@ -585,7 +585,10 @@ class WorkflowBuilderTests(unittest.TestCase):
         open_workflow_builder(window)
         self.editor = window._workflow_builder
         self.build_roundtrip()
-        self.click('Ejecutar flujo')
+        # Deliver completion before start() returns. A release or cancel
+        # listener connected after starting would miss that result entirely.
+        with patch.object(window, '_thread_pool', SimpleNamespace(start=lambda worker: worker.run())):
+            self.click('Ejecutar flujo')
         self.wait_for_workbench(window)
         previous = self.editor._receipt_key
         self.assertIsNotNone(previous)

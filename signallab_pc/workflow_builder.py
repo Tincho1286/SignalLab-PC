@@ -1206,13 +1206,15 @@ class WorkflowBuilder(QDialog):
         prepared = self.validate()
         if prepared is not None:
             self.tabs.setCurrentWidget(self.run_page)
-            self._active_job = run_bound_workflow(self.window,self.project,*prepared,on_complete=self.accept_run,
-                                                   on_progress=self.show_progress,on_elapsed=self.set_run_elapsed)
-            if self._active_job is not None:
-                job = self._active_job
-                self.set_execution_locked(True)
-                job.signals.finished.connect(lambda worker,_:self.on_job_finished(worker),Qt.ConnectionType.QueuedConnection)
-                job.signals.failed.connect(self.on_job_failed,Qt.ConnectionType.QueuedConnection)
+            run_bound_workflow(self.window,self.project,*prepared,on_complete=self.accept_run,
+                               on_progress=self.show_progress,on_elapsed=self.set_run_elapsed,
+                               on_start=self.bind_execution)
+
+    def bind_execution(self, worker):
+        self._active_job = worker
+        worker.signals.finished.connect(self.on_job_finished,Qt.ConnectionType.QueuedConnection)
+        worker.signals.failed.connect(self.on_job_failed,Qt.ConnectionType.QueuedConnection)
+        self.set_execution_locked(True)
 
     def set_execution_locked(self, locked):
         self.title.setEnabled(not locked)
@@ -1234,7 +1236,7 @@ class WorkflowBuilder(QDialog):
     def show_progress(self, label):
         self.status.setText(label)
 
-    def on_job_finished(self, worker):
+    def on_job_finished(self, worker, _result):
         if worker is self._active_job:
             if worker.cancel_event.is_set():
                 self.status.setText('Ejecución cancelada.')

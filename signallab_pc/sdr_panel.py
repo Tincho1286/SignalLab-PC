@@ -669,12 +669,13 @@ class SdrPanel(QWidget):
 
         launch = self.window._run_view_operation if monitoring else self.window._run_operation
         launch('Recibiendo muestras SDR…',run,
-               lambda value: self.accept(value,path,monitoring=monitoring))
-        self._job = self.window._workers[-1] if self.window._workers else None
-        if self._job is not None:
-            self._job.signals.finished.connect(self.finish_reception, Qt.ConnectionType.QueuedConnection)
-            self._job.signals.failed.connect(self.finish_reception, Qt.ConnectionType.QueuedConnection)
+               lambda value: self.accept(value,path,monitoring=monitoring), on_start=self.bind_transfer)
         self.timer.start(max(16, round(1000/fps)))
+
+    def bind_transfer(self, worker):
+        self._job = worker
+        worker.signals.finished.connect(self.finish_transfer, Qt.ConnectionType.QueuedConnection)
+        worker.signals.failed.connect(self.finish_transfer, Qt.ConnectionType.QueuedConnection)
 
     def open_burst(self, source_id=None):
         if self._job is not None or self.window._workers:return
@@ -716,8 +717,8 @@ class SdrPanel(QWidget):
                                        maximum_seconds=draft.maximum_seconds,stop=stop,execution=ExecutionContext())
             except SdrError as error:
                 raise ValueError(str(error)) from error
-        self.window._run_operation(label+' · ráfaga en curso…',run,lambda result:self.accept_burst(result,draft.source_id))
-        self._job=self.window._workers[-1] if self.window._workers else None
+        self.window._run_operation(label+' · ráfaga en curso…',run,lambda result:self.accept_burst(result,draft.source_id),
+                                   on_start=self.bind_transfer)
         self.timer.start(50)
 
     def accept_burst(self,result,source_id):
@@ -762,7 +763,7 @@ class SdrPanel(QWidget):
         self.cancel_rx_button.setEnabled(False)
         self.status.setText('Cancelando recepción…')
 
-    def finish_reception(self, worker, _):
+    def finish_transfer(self, worker, _):
         if worker is self._job:
             self.pull_frame()
 

@@ -116,7 +116,8 @@ def _run(window, project, definition, previous, *, example_network=False):
         run_bound_workflow(window, project, definition, bindings)
 
 
-def run_bound_workflow(window, project, definition, bindings, *, on_complete=None, on_progress=None, on_elapsed=None):
+def run_bound_workflow(window, project, definition, bindings, *, on_complete=None, on_progress=None,
+                       on_elapsed=None, on_start=None):
     from time import perf_counter
 
     def prepare():
@@ -149,8 +150,7 @@ def run_bound_workflow(window, project, definition, bindings, *, on_complete=Non
             on_progress(f'{label} · {percentage} %')
         return label
 
-    window._run_view_operation(progress(0), prepare, complete, progress_label=progress)
-    return window._workers[-1] if window._workers else None
+    return window._run_view_operation(progress(0), prepare, complete, progress_label=progress, on_start=on_start)
 
 
 def preflight_bound_workflow(project, definition, bindings):
