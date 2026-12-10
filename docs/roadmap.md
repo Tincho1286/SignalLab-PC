@@ -5,7 +5,7 @@ SignalLab PC ofrece un laboratorio para estudiar señales y sistemas, comprobar 
 | Fase | Familia | Objetivo |
 | --- | --- | --- |
 | 10 · SDR e ingeniería experimental | 2.8.x | Cerrada con 2.8.8 Preview. Reúne procesamiento experimental, SDR, SigMF, instrumentación y Flujos. |
-| 11 · Usabilidad científica y desempeño | 2.9.x | 2.9.0 Preview publicada y calificada; pendiente de aceptación funcional. Mejora la organización, el rendimiento, la legibilidad matemática y el CAS. |
+| 11 · Usabilidad científica y desempeño | 2.9.x | 2.9.1 Preview publicada y calificada; pendiente de aceptación funcional. Mejora la organización, el rendimiento, la legibilidad matemática y el CAS. |
 | 12 · Consolidación y calificación definitiva | Por definir | Planificada. Verificar el producto completo, con la calidad y cobertura finales necesarias para su mantenimiento. |
 
 ## Carga de datos y unidades
@@ -32,4 +32,4 @@ Consolidar las herramientas de Sistemas y Señales I/II y Señales Aleatorias, r
 
 El [historial de cambios](../CHANGELOG.md) y las [notas de versiones](releases/README.md) describen las mejoras ya publicadas. Los [alcances de Sistemas y Señales I/II](scope/sys-i-ii.md) y [Señales Aleatorias](scope/random-signals.md) permiten contrastar estas líneas de trabajo con los contenidos de cada área.
 
-La fase de usabilidad científica perfeccionó las herramientas existentes para que sean más claras, rápidas y precisas. La 2.9.0 Preview está disponible para evaluación funcional. Las Preview calificadas siguen el ciclo de validación, publicación y aceptación del proyecto. Stable/LTS 2.0.x tiene su propio mantenimiento. [Roadmap de Engineering](engineering/ROADMAP.md) · [Plan de Fase 11](engineering/phase_11/README.md) · [Plan de Fase 12](engineering/phase_12/README.md) · [Política de entregas](engineering/RELEASE_POLICY.md)
+La fase de usabilidad científica perfeccionó las herramientas existentes para que sean más claras, rápidas y precisas. La 2.9.1 Preview está disponible para evaluación funcional. Las Preview calificadas siguen el ciclo de validación, publicación y aceptación del proyecto. Stable/LTS 2.0.x tiene su propio mantenimiento. [Roadmap de Engineering](engineering/ROADMAP.md) · [Plan de Fase 11](engineering/phase_11/README.md) · [Plan de Fase 12](engineering/phase_12/README.md) · [Política de entregas](engineering/RELEASE_POLICY.md)

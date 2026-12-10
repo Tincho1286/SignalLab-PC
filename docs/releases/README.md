@@ -2,12 +2,13 @@
 
 [← Documentación](../README.md)
 
-La **2.0.0** es la versión LTS. La **2.9.0 Preview** mejora la experiencia de cálculo, Fourier, CAS, gráficos y Flujos, y está calificada en Windows y Linux. [Descargas de la LTS](https://github.com/Tincho1286/SignalLab-PC/releases/latest) · [Notas de la LTS](v2.0.0.md) · [Notas de Preview](v2.9.0.md)
+La **2.0.0** es la versión LTS. La **2.9.1 Preview** consolida el análisis bilateral, el período automático de Fourier y los gráficos con escalas fraccionarias. Está calificada en Windows y Linux. [Descargas de la LTS](https://github.com/Tincho1286/SignalLab-PC/releases/latest) · [Notas de la LTS](v2.0.0.md) · [Notas de Preview](v2.9.1.md)
 
 Este índice conserva el canal y las notas de cada publicación.
 
 | Versión | Cambios principales | Canal |
 | --- | --- | --- |
+| [2.9.1](v2.9.1.md) | Fourier automático, soporte bilateral, cursores DPI y correlación periódica | Preview |
 | [2.9.0](v2.9.0.md) | Usabilidad científica, Fourier y CAS exactos, SDR y filtrado espectral | Preview |
 | [2.8.8](v2.8.8.md) | Flujos y resultados tipados, formularios y Biblioteca científica | Preview |
 | [2.8.7](v2.8.7.md) | Flujos en vivo, reproducción con reloj, TX SDR y gráficos densos | Preview |

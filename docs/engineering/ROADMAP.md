@@ -22,7 +22,7 @@ La expansión científica de SignalLab culminó en la Fase 10. El roadmap pasa a
 
 La Fase 02A corresponde al piloto DFT que el expediente histórico identifica como Fase 02. Las fases 03 a 08 están cerradas e integradas. Stable/LTS 2.0.x conserva su línea de mantenimiento desde `v2.0.0`. [Piloto DFT](PHASE_02_DFT_PILOT.md) · [Cierre de Fase 02C](phase_02c/validation/QUALITY_GATE_REPORT.md) · [Cierre de Fase 03](phase_03/PHASE_03_CLOSEOUT.md) · [Cierre de Fase 04](phase_04/PHASE_04_CLOSEOUT.md) · [Cierre de Fase 05](phase_05/PHASE_05_INTEGRATION.md) · [Cierre de Fase 06](phase_06/PHASE_06_INTEGRATION.md) · [Cierre de Fase 07](phase_07/PHASE_07_INTEGRATION.md) · [Cierre de Fase 08](phase_08/PHASE_08_INTEGRATION.md)
 
-Las fases 09 y 10 también están cerradas e integradas en `main`. Los expedientes de las fases 00 a 10 conservan sus objetivos, entregas, decisiones y evidencias. La Fase 11 publicó 2.9.0 Preview desde `develop` y espera aceptación funcional e integración autorizada. La consolidación definitiva, antes numerada como Fase 11, pasa a Fase 12 con el mismo mandato y umbrales. [Cierre de Fase 09](phase_09/PHASE_09_INTEGRATION.md) · [Cierre de Fase 10](phase_10/README.md)
+Las fases 09 y 10 también están cerradas e integradas en `main`. Los expedientes de las fases 00 a 10 conservan sus objetivos, entregas, decisiones y evidencias. La Fase 11 publicó 2.9.1 Preview desde `develop` y espera aceptación funcional e integración autorizada. La consolidación definitiva, antes numerada como Fase 11, pasa a Fase 12 con el mismo mandato y umbrales. [Cierre de Fase 09](phase_09/PHASE_09_INTEGRATION.md) · [Cierre de Fase 10](phase_10/README.md)
 
 ## Dependencias científicas entre fases
 
@@ -140,7 +140,7 @@ Es la última fase de expansión funcional. Reutiliza comunicaciones, canales, e
 
 ## Fase 11 · Usabilidad científica y desempeño
 
-**Estado.** 2.9.0 Preview publicada desde `develop`, con Quality Gate aprobado en Windows y Linux. Pendiente de aceptación funcional y autorización de merge. [Evidencia de calificación](phase_11/QUALIFICATION_2.9.0.md). Perfecciona todas las herramientas bajo el principio de **simplicidad en la superficie, profundidad científica en el motor**. [Auditoría y estado](phase_11/AUDIT_AND_BASELINE.md)
+**Estado.** 2.9.1 Preview publicada desde `develop`, con Quality Gate aprobado en Windows y Linux. Pendiente de aceptación funcional y autorización de merge. [Evidencia de calificación](phase_11/QUALIFICATION_2.9.1.md). Perfecciona todas las herramientas bajo el principio de **simplicidad en la superficie, profundidad científica en el motor**. [Auditoría y estado](phase_11/AUDIT_AND_BASELINE.md)
 
 Los paquetes cubren auditoría y línea base, organización de menús, legibilidad matemática, CAS, formularios, errores, desempeño, resultados y validación. Se reutilizan los motores científicos y las mejoras de Flujos, interfaz y Biblioteca de Fase 10. El trabajo debe mantener la exactitud, las condiciones de validez, la compatibilidad de proyectos y las interfaces compartidas con Python y CLI.
 

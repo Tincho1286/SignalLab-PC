@@ -2,6 +2,16 @@
 
 La versión LTS es la [2.0.0](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.0.0). Los objetivos pendientes se consultan en la [hoja de ruta](docs/roadmap.md).
 
+## 2.9.1 · Preview
+
+- **Fourier.** Período e inicio automáticos en las series algebraicas y numéricas.
+- **Soporte de las expresiones.** El análisis bilateral es el valor inicial de Z, DTFT, Laplace, Fourier continua, convolución, correlación y energía/potencia. Se conservan las opciones especializadas y las regiones de convergencia.
+- **Gráficos.** Corrección de deformaciones del repintado de cursores en escalas fraccionarias, sin recalcular las curvas.
+- **Correlación.** Los productos de armónicos con períodos comunes se evalúan exactamente mediante ortogonalidad.
+- **Calificación.** 2.357 pruebas aprobadas por plataforma, con distribución y transición desde 2.9.0 verificadas.
+
+[Novedades](docs/releases/v2.9.1.md) · [Descargas](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.9.1)
+
 ## 2.9.0 · Preview
 
 - **Fourier y álgebra.** Coeficientes exactos de Fourier discreta, espectros DTFT de tonos bilaterales por propiedades y correcciones de periodicidad, deltas y valores principales.
