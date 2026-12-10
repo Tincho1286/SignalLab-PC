@@ -125,9 +125,31 @@ def panel_color(color,opacity):
     value=QColor(color);value.setAlpha(round(255*opacity/100));return value
 
 
-def reading_opacity(config):
+def reading_opacity(config, *, colors=None):
     opacity=config.get('surface_opacity',100)
-    return max(opacity,92) if config.get('photo') and config.get('opacity',35)>25 and opacity<85 else opacity
+    if not config.get('photo') or opacity == 100:
+        return opacity
+    from .custom_appearance import luminance
+    from .theme_tokens import COLORS
+    colors = COLORS if colors is None else colors
+
+    def rgb(role):
+        return QColor(colors[role]).getRgbF()[:3]
+
+    foreground = luminance(colors['muted'])
+    photo = config.get('opacity',35)/100
+    extreme = 1. if foreground > luminance(colors['panel']) else 0.
+    background = tuple(channel*(1-photo)+extreme*photo for channel in rgb('window'))
+    panel = rgb('panel')
+    # Use the wallpaper's darkest or brightest possible pixel for this theme.
+    # A readable translucent surface needs no extra backdrop behind its labels.
+    for alpha in range(opacity, 101):
+        ratio = alpha/100
+        behind = luminance(QColor.fromRgbF(*((1-ratio)*old+ratio*new for old,new in zip(background,panel))))
+        high,low = max(foreground,behind),min(foreground,behind)
+        if (high+.05)/(low+.05) >= 4.5:
+            return alpha
+    return 100
 
 
 def protect_label(label,window,protect=None):

@@ -686,14 +686,14 @@ class WorkbenchWindow(ToolboxWindow):
         self.navigation.show()
         self.explorer_dock.hide();self.workspace_dock.hide();self._refresh_document_tabs()
 
-    def project_inputs(self):
+    def _opened_project_inputs(self):
         from .toolbox import LocalInput
         pages = dict.fromkeys(page for page in self.pages.values()
                               if isinstance(page, ToolPage) and not getattr(page, '_startup_prepared', False))
         return (field for page in pages for field in page.findChildren(LocalInput))
 
     def refresh_project(self):
-        super().refresh_project()
+        super().refresh_project(inputs=self._opened_project_inputs())
         if not hasattr(self,'workspace_tree'):return
         self.workspace_tree.clear()
         for record in reversed(self.project.headers(include_archived=False)):

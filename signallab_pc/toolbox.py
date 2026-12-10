@@ -1647,11 +1647,10 @@ class ToolboxWindow(SignalLabWindow):
     def build_project_page(self):
         from .results_browser import ResultsBrowser
         return ResultsBrowser(self)
-    def project_inputs(self):
-        return self.findChildren(LocalInput)
-
-    def refresh_project(self):
-        for field in self.project_inputs():field.refresh_recent()
+    def refresh_project(self, *, inputs=None):
+        if inputs is None:
+            inputs = self.findChildren(LocalInput)
+        for field in inputs:field.refresh_recent()
         if hasattr(self,'result_browser'):self.result_browser.refresh()
 
     def show_record(self,index):

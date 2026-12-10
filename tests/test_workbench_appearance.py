@@ -10,6 +10,15 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class WallpaperContracts(DesktopSessionFixture):
+    def test_photo_backdrop_uses_only_the_opacity_needed_for_readability(self):
+        colors = {'window':'#000000','panel':'#070707','muted':'#bfc0c5'}
+        config = {'photo':'example.png','surface_opacity':34,'opacity':40}
+        with patch.dict('signallab_pc.theme_tokens.COLORS',colors):
+            self.assertEqual(wallpaper.reading_opacity(config), 34)
+            bright = wallpaper.reading_opacity({**config,'opacity':100})
+            self.assertGreater(bright, 34)
+            self.assertLess(bright, 92)
+
     def write_photo(self,name,color):
         image=QImage(24,12,QImage.Format.Format_RGB32)
         image.fill(QColor(color))

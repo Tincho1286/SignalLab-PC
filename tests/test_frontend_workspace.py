@@ -528,7 +528,13 @@ class Frontend(unittest.TestCase):
         from signallab_pc.theme_tokens import COLORS as C
         host=QWidget();self.widgets.append(host);layout=QVBoxLayout(host);label=QLabel('Datos de entrada');layout.addWidget(label);area=QScrollArea();area.setWidget(QWidget());layout.addWidget(area);before=area.viewport().autoFillBackground();config=dict(photo='local-photo.png',opacity=100,surface_opacity=0)
         with patch.object(theme_presets,'CURRENT','custom'),patch.object(theme_presets,'CUSTOM',config):
-            wallpaper.refresh(host);self.assertTrue(label.property('photoReading'));self.assertEqual(wallpaper.panel_color(C['panel'],0).alpha(),0);self.assertEqual(wallpaper.reading_opacity(config),92);self.assertIn('photoReading',wallpaper.stylesheet());self.assertFalse(area.viewport().autoFillBackground())
+            wallpaper.refresh(host)
+            self.assertTrue(label.property('photoReading'))
+            self.assertEqual(wallpaper.panel_color(C['panel'],0).alpha(),0)
+            opacity = wallpaper.reading_opacity(config)
+            self.assertTrue(0 < opacity < 100)
+            self.assertIn('photoReading',wallpaper.stylesheet())
+            self.assertFalse(area.viewport().autoFillBackground())
         wallpaper.refresh(host);self.assertFalse(label.property('photoReading'));self.assertEqual(area.viewport().autoFillBackground(),before)
 
 
