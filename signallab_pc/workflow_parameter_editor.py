@@ -46,6 +46,7 @@ _LABELS = {
     'samples_per_symbol': 'Muestras por símbolo', 'span_symbols': 'Duración del pulso (símbolos)',
     'rolloff': 'Factor de roll-off', 'eb_n0_db': 'Eb/N₀ (dB)', 'synchronization': 'Sincronización',
     'sample_offset': 'Desplazamiento (muestras)', 'phase_rad': 'Fase (rad)', 'pilot_symbols': 'Símbolos de piloto',
+    'duty': 'Fracción del período en alto (0 a 1)', 'expression': 'Fórmula en t (segundos)',
     'search_first': 'Primera muestra de búsqueda', 'search_last': 'Última muestra de búsqueda',
     'minimum_score': 'Puntuación mínima', 'minimum_margin': 'Margen mínimo', 'allow_padding': 'Permitir relleno de bits',
     'channel_pipeline': 'Cadena de canal', 'stages': 'Etapas', 'reference': 'Referencia de ruido',

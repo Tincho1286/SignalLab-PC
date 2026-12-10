@@ -10,7 +10,6 @@ from .theme_tokens import AREA_COLORS, COLORS
 from .tool_catalog import AREAS, AREA_BY_ID, BY_KEY, DETAILS_BY_KEY, ENTRIES
 from .tool_search import find_tools
 from .workspaces import ROUTES
-from .wrapping_row import WrappingRow
 
 
 SHORTCUTS = (('basic', 'generate'), ('system_analysis', 0), ('course_tools', 'fir'), ('fourier', 0))
@@ -148,14 +147,11 @@ class ToolBrowser(QScrollArea):
         self.description = label(f'{len(DETAILS_BY_KEY)} operaciones de cálculo en {len(AREAS)} disciplinas.', 'catalogIntro')
         introduction.addWidget(self.title)
         introduction.addWidget(self.description)
-        commands = WrappingRow()
-        commands.flow.setSpacing(6)
         self.flow_builder = QPushButton('Constructor de flujos…')
         self.flow_builder.setIcon(icon('workflow', COLORS['accent']))
         self.flow_builder.setToolTip('Armá, guardá o repetí una secuencia de cálculos.')
         self.flow_builder.clicked.connect(window.open_flow_builder)
-        commands.flow.addWidget(self.flow_builder)
-        introduction.addWidget(commands)
+        introduction.addWidget(self.flow_builder, 0, Qt.AlignmentFlag.AlignLeft)
         self.home_search = QLineEdit()
         self.home_search.setObjectName('homeSearch')
         self.home_search.setAccessibleName('Filtrar las herramientas de esta área')

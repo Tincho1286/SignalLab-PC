@@ -24,6 +24,62 @@
   },
   "guides": [
     {
+      "block": "stream_generate",
+      "title": "Generar una señal en vivo",
+      "diagram": ["Forma de onda\nFs en muestras/s", "Generador\nEvalúa cada instante", "Muestras\nConectá un visor"],
+      "blocks": [
+        ["Qué calcula", "Produce muestras hasta que detengas el flujo. La fase y los tiempos de cambio se mantienen al pasar de un bloque de muestras al siguiente."],
+        ["Relación matemática", "t = n/Fs. Para una senoide real, x(t) = A·cos(2πft + φ). En I/Q se usa A·exp(j(2πft + φ))."],
+        ["Parámetros de entrada", "Ingresá Fs en muestras/s. En una senoide o cuadrada, la frecuencia está en Hz y la fase en radianes. En la cuadrada, la fracción en alto 0,5 reparte el período por mitades y los niveles son +A y −A.\n\nPara ruido gaussiano, A es el valor eficaz. Una semilla permite repetir el ruido. Si la dejás vacía, cada ejecución usa una realización nueva. En Fórmula, el bloque evalúa la expresión en t y la multiplica por A."],
+        ["Cómo usarlo", "Agregá el generador desde Fuentes y visores, elegí la forma de onda en Propiedades y conectá un visor o una operación de procesamiento. Pulsá Iniciar flujo en vivo."],
+        ["Cómo interpretar la salida", "Cada visor recibe la misma secuencia en el puerto que tiene conectado. Para la senoide, A es el pico de la señal real o el módulo de la señal I/Q. En el ruido I/Q, las dos componentes comparten la potencia por igual."],
+        ["Ejemplo reproducible", "Elegí Senoide real, 1000 Hz y Fs = 48000 muestras/s. Conectá un Visor temporal y un Visor de espectro. En el tiempo hay 48 muestras por ciclo. El espectro bilateral muestra picos cerca de ±1 kHz."],
+        ["Condiciones de validez", "Elegí una frecuencia de senoide o cuadrada en [−Fs/2, Fs/2). Los armónicos de una cuadrada pueden plegarse por encima de Nyquist. Una fórmula con valores complejos requiere salida I/Q."]
+      ]
+    },
+    {
+      "block": "scope_time",
+      "title": "Ver una señal en el tiempo",
+      "diagram": ["Muestras temporales\nReloj de entrada", "Visor temporal\nÚltimas muestras", "Eje temporal\nÍndice y segundos"],
+      "blocks": [
+        ["Qué calcula", "Muestra las muestras recientes de la conexión. En una señal I/Q se distinguen las componentes real e imaginaria."],
+        ["Relación matemática", "Si t₀ corresponde al primer índice n₀ del reloj, entonces t[n] = t₀ + (n − n₀)/Fs."],
+        ["Parámetros de entrada", "El visor recibe una secuencia temporal. La tasa Fs y el origen vienen de la señal conectada."],
+        ["Cómo usarlo", "Conectá el visor a un generador, un SDR o la salida temporal de un filtro. Pulsá Iniciar flujo en vivo. Para comparar, conectá un segundo visor al bloque anterior al filtro."],
+        ["Cómo interpretar la salida", "El eje temporal usa el reloj de la conexión. Si hay un bloque que cambia la tasa antes del visor, la separación entre muestras cambia respecto de la fuente."],
+        ["Ejemplo reproducible", "Generá una cuadrada de 1 kHz a 48 kHz, con amplitud 1 y fracción en alto 0,25. En cada ciclo completo hay 12 muestras en +1 y 36 en −1."],
+        ["Condiciones de validez", "La entrada requiere muestras temporales. Para coeficientes de una DFT, conectá un Visor de espectro."]
+      ]
+    },
+    {
+      "block": "scope_frequency",
+      "title": "Ver el espectro en vivo",
+      "diagram": ["Muestras temporales\nReloj de entrada", "FFT por ventanas\nLongitud N", "Espectro\nFrecuencia en Hz"],
+      "blocks": [
+        ["Qué calcula", "Divide la señal temporal en ventanas y actualiza el espectro con una FFT. La separación entre bins es Fs/N. Si la señal viene de un SDR, podés leer el eje en banda base o sumar la frecuencia central para verlo en RF."],
+        ["Relación matemática", "Dos bins consecutivos están separados por Δf = Fs/N. Con Fs = 48000 Hz y N = 2048, Δf ≈ 23,44 Hz."],
+        ["Parámetros de entrada", "Para una entrada temporal, N es la cantidad de muestras de cada ventana. Una ventana mayor tarda más en reunir sus muestras."],
+        ["Cómo usarlo", "Conectá muestras para usar la FFT del visor con ventana Hann. Si conectás una DFT, una PSD o una STFT en modo de análisis, se usa la configuración de ese bloque."],
+        ["Cómo interpretar la salida", "Buscá picos en el eje de frecuencia. Un tono que cae entre bins distribuye su energía en varios puntos. En RF, el 0 de banda base se ubica en la frecuencia central del registro."],
+        ["Ejemplo reproducible", "Abrí «En vivo · comparar el espectro antes y después de un filtro». La entrada tiene un tono I/Q de +6 kHz. En el visor de la salida, el filtro atenúa el pico."],
+        ["Condiciones de validez", "El visor necesita una señal con reloj conocido. Para mostrar el eje de RF también debe conocerse la frecuencia central."]
+      ]
+    },
+    {
+      "block": "scope_iq",
+      "title": "Ver la constelación I/Q en vivo",
+      "diagram": ["Muestras complejas\nI + jQ", "Visor I/Q\nUn punto por muestra", "Plano cartesiano\nI horizontal, Q vertical"],
+      "blocks": [
+        ["Qué calcula", "Dibuja un punto por cada muestra reciente de la señal compleja."],
+        ["Relación matemática", "Para x[n] = I[n] + jQ[n], el punto del plano es (I[n], Q[n]). Una señal real tiene Q[n] = 0."],
+        ["Parámetros de entrada", "Conectá una secuencia temporal. La escala y las unidades proceden de la entrada."],
+        ["Cómo usarlo", "Agregá el visor a la salida I/Q de un generador, SDR o bloque de procesamiento. Si analizás una modulación, conectalo después de recuperar los instantes de símbolo para observar los grupos esperados."],
+        ["Cómo interpretar la salida", "Un tono I/Q de módulo constante recorre un círculo. El ruido gaussiano complejo forma una nube. En un enlace digital, las nubes alrededor de los símbolos permiten ver dispersión y desplazamientos."],
+        ["Ejemplo reproducible", "Conectá una senoide I/Q de 3 kHz, amplitud 1 y Fs = 48 kHz. El visor muestra 16 posiciones de fase sobre un círculo de radio 1."],
+        ["Condiciones de validez", "Una constelación de muestras sobremuestreadas incluye trayectorias entre símbolos. Para estudiar el error de decisión, observá las muestras en los instantes de símbolo."]
+      ]
+    },
+    {
       "block": "exp_filter",
       "title": "Filtrar muestras en Flujos",
       "study": "rc-filter-spectrum",
@@ -48,7 +104,7 @@
         ["Parámetros de entrada", "L cuenta coeficientes. M=L−1 es el orden nominal. Los cortes usan rad/muestra entre 0 y π. Pasabanda y rechazabanda requieren dos cortes crecientes. β ajusta la ventana Kaiser. Con un período declarado, el diseño se liga a esa Fs."],
         ["Cómo usarlo", "Elegí el tipo, la longitud, los cortes y la ventana. Conectá la salida del diseñador al puerto de filtro de Filtrar por bloques. Si ya tenés un diseño por especificaciones, reutilizalo desde sus Resultados."],
         ["Cómo interpretar la salida", "Cada coeficiente multiplica una muestra de entrada con el retardo de su índice. La ventana y L determinan la pendiente de transición y el nivel de los lóbulos secundarios."],
-        ["Ejemplo reproducible", "Abrí «En vivo · filtrar un tono y observar la DFT». Se diseña un pasabajos de 63 coeficientes con corte π/3 rad/muestra. El tono de 6 kHz a 48 kHz se encuentra dentro de su banda de paso."],
+        ["Ejemplo reproducible", "Abrí «En vivo · comparar el espectro antes y después de un filtro». Se diseña un pasabajos de 63 coeficientes con corte de 0,4 rad/muestra. A Fs = 48 kHz, el corte es de unos 3,06 kHz y el tono de +6 kHz se atenúa."],
         ["Condiciones de validez", "Verificá la respuesta real para comprobar tolerancias. Para aplicar especificaciones de bandas o usar una H(ω) arbitraria, usá las herramientas de diseño antes de enviarlo a Flujos."]
       ]
     },
@@ -103,7 +159,7 @@
         ["Parámetros de entrada", "Conectá A y B a puertos distintos. Por índice compara coordenadas enteras. Por reloj físico usa el tiempo registrado. Inicio, fin y cantidad de puntos corresponden al caso de comparar sistemas."],
         ["Cómo usarlo", "Ramificá una misma fuente hacia dos caminos y conectá ambos al comparador. Usá Por índice para una cadena con el mismo índice inicial. Usá Por reloj físico cuando tengas referencias de tiempo compatibles y quieras comprobarlas."],
         ["Cómo interpretar la salida", "Un residuo cercano a cero indica concordancia en las muestras comparadas. Si una rama introdujo retardo, el error incluye ese desfase. El informe experimental de dos registros permite estudiar ajustes adicionales."],
-        ["Ejemplo reproducible", "En «Espectro de un enlace I/Q» se compara un registro con su DFT seguida de la inversa. También podés conectar un tono virtual directo a A y su versión filtrada a B."],
+        ["Ejemplo reproducible", "En «Espectro de un enlace I/Q» se compara un registro con su DFT seguida de la inversa. También podés conectar un generador de tono a A y su salida filtrada a B."],
         ["Condiciones de validez", "En vivo las ramas deben compartir Fs, centro y unidades. El modo Modelo–experimento se evalúa sobre registros completos. En una comparación por reloj físico, cada muestra compartida debe corresponder al mismo tiempo."]
       ]
     },
@@ -115,9 +171,9 @@
         ["Qué calcula", "Traslada una señal compleja en frecuencia y permite cambiar su tasa de muestreo. DDC baja a banda base. DUC genera una salida trasladada desde banda base."],
         ["Relación matemática", "DDC multiplica por exp(−j·2πf₀n/Fs) antes del cambio de tasa. DUC aplica la exponencial de signo positivo después. El remuestreador polifásico aplica un FIR y deja Fs salida=Fs entrada·L/M."],
         ["Parámetros de entrada", "Indicá f₀ en Hz relativo al centro, factores enteros L y M, fase de la rejilla y fase inicial en radianes. L=M=1 deja activo solo el mezclador. En vivo desactivá Vaciar cola."],
-        ["Cómo usarlo", "Conectá un SDR, un tono virtual o una grabación con Fs. Elegí DDC si querés centrar una señal para analizarla. Conectá una DFT para comprobar que el pico esté donde esperás."],
+        ["Cómo usarlo", "Conectá un SDR, un generador o una grabación con Fs. Elegí DDC para centrar una señal antes del análisis. Conectá un Visor de espectro en la salida y comprobá dónde quedan sus picos."],
         ["Cómo interpretar la salida", "El eje del tiempo usa la tasa de salida. Los tonos se leen respecto del nuevo centro de referencia. El FIR limita la banda al cambiar Fs y agrega un transitorio inicial."],
-        ["Ejemplo reproducible", "En «En vivo · trasladar y diezmar», el tono virtual de 6000 Hz a 48 000 muestras/s queda en banda base al trasladar 6000 Hz y diezmar por dos. La salida usa 24 000 muestras/s."],
+        ["Ejemplo reproducible", "Conectá una senoide I/Q de +6000 Hz y Fs = 48 kHz. Trasladá la señal 6000 Hz hacia banda base y diezmá por dos. El visor de salida muestra el pico en 0 Hz y el reloj de 24 kHz."],
         ["Condiciones de validez", "El oscilador debe quedar dentro de Nyquist para el reloj en el que mezcla. La fase y el estado se mantienen entre bloques contiguos y se reinician ante una discontinuidad."]
       ]
     },

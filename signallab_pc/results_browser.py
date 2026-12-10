@@ -40,6 +40,24 @@ SIGNAL_KINDS = {
 RECORD_KIND = Qt.ItemDataRole.UserRole + 2
 
 
+def record_kind(record, info):
+    return 'expression' if info.get('expression') else record['kind']
+
+
+def kind_icon(kind):
+    _, symbol, color = RESULT_TYPES[kind]
+    return icon(symbol, COLORS[color])
+
+
+def add_record_choice(combo, record, info):
+    label, axis = record_description(record, info, compact=True)
+    archived = ' · Archivado' if record.get('organization', {}).get('archived') else ''
+    title = record['title']
+    caption = ' · '.join(part for part in (title, label if not title.startswith(label) else '', axis) if part)
+    combo.addItem(kind_icon(record_kind(record, info)), caption+archived, record['id'])
+    combo.setItemData(combo.count()-1, caption+archived, Qt.ItemDataRole.ToolTipRole)
+
+
 def record_description(record, info, *, compact=False):
     if record['kind'] == 'signal':
         label = SIGNAL_KINDS.get(info.get('data_kind'))
@@ -103,8 +121,7 @@ class ResultList(QListWidget):
 
     def kind_icon(self, kind):
         if kind not in self.icons:
-            _, symbol, color = RESULT_TYPES[kind]
-            self.icons[kind] = icon(symbol, COLORS[color])
+            self.icons[kind] = kind_icon(kind)
         return self.icons[kind]
 
     def refresh_icons(self):
@@ -365,7 +382,7 @@ class ResultsBrowser(QWidget):
             for record in self.records:
                 key = record['id']
                 info = self.record_info[key]
-                actual = 'expression' if info.get('expression') else record['kind']
+                actual = record_kind(record, info)
                 label, axis = record_description(record, info)
                 operation = operation_label(record['operation'])
                 tool = (record.get('tool') or {}).get('title') or ''

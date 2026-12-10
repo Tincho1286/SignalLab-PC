@@ -20,7 +20,7 @@ from .multirate_stream import PolyphasePlan
 from .numeric_input import integer_field, real_field, real_list
 from .report_view import ReportView, report_panel
 from .result_summary import Section, Summary
-from .sdr_acquisition import AcquisitionOptions, DisplayMailbox, DisplayOptions, WIDEBAND_MONITOR_RATE, acquire, virtual_tone_source
+from .sdr_acquisition import AcquisitionOptions, DisplayMailbox, DisplayOptions, WIDEBAND_MONITOR_RATE, acquire, virtual_noise_source
 from .sdr_device import SdrConfiguration, SdrError
 from .sdr_isolation import IsolatedSoapySdr, discover_isolated_soapy
 from .sdr_soapy import pluto_network_descriptor, remote_network_descriptor
@@ -52,6 +52,7 @@ class SdrPanel(QWidget):
         self._rx_rate_anchor = None
         self._display_rate = None
         self._mailbox = None
+        self._monitor_views = {}
         self._result = None
         self._replay_path = None
         self._replay_reference = None
@@ -66,7 +67,7 @@ class SdrPanel(QWidget):
         source_heading = QLabel('Fuente y dispositivo')
         source_heading.setObjectName('workspaceSection')
         self.form.addRow(source_heading)
-        self.source_mode = self._choice('source', 'Fuente', (('SDR virtual', 'virtual'), ('Grabación SigMF', 'replay'),
+        self.source_mode = self._choice('source', 'Fuente', (('SDR virtual · ruido I/Q', 'virtual'), ('Grabación SigMF', 'replay'),
                                             ('Equipo detectado', 'hardware'), ('Red', 'network')))
         self.devices = self._choice('device', 'Dispositivo detectado', ())
         self.devices.setProperty('sessionTransient',True)
@@ -198,7 +199,22 @@ class SdrPanel(QWidget):
         self.tabs = QTabWidget()
         results.addWidget(self.tabs, 1)
         self.sdr_view = SdrView()
-        self.tabs.addTab(self.sdr_view, 'Vista RX')
+        if live_workflow is not None and live_workflow.monitors:
+            for index, monitor in enumerate(live_workflow.monitors):
+                view = self.sdr_view if index == 0 else SdrView()
+                if monitor.view == 'dft':
+                    view.enable_dft_views()
+                    for position in reversed(range(view.mode.count())):
+                        if view.mode.itemData(position) not in ('dft','dft_phase'):
+                            view.mode.removeItem(position)
+                view.mode.setCurrentIndex(view.mode.findData(monitor.view))
+                view.mode.setEnabled(monitor.view == 'dft')
+                self.tabs.addTab(view, monitor.name)
+                self.tabs.setTabToolTip(index, f'{monitor.name} · salida de {monitor.source}')
+                self._monitor_views[view] = (monitor.name, DisplayMailbox())
+        else:
+            self.tabs.addTab(self.sdr_view, 'Vista RX')
+            self.sdr_view.frequency.setCurrentIndex(self.sdr_view.frequency.findData('absolute'))
         self.report = ReportView()
         self.tabs.addTab(report_panel(self.report), 'Informe')
         capture = QWidget()
@@ -551,7 +567,8 @@ class SdrPanel(QWidget):
             if self.live_record is not None:
                 from .experimental_signal import SampleBlock
                 from .experimental_generation import GeneratorPlan
-                record_context=(self.live_record.context if isinstance(self.live_record,GeneratorPlan) else
+                from .stream_generation import ContinuousGenerator
+                record_context=(self.live_record.context if isinstance(self.live_record,(GeneratorPlan,ContinuousGenerator)) else
                                 SampleBlock.from_signal(self.live_record,stop=1).context)
                 rate,center=record_context.clock.sample_rate_hz,record_context.center_hz
             elif hardware:
@@ -606,9 +623,13 @@ class SdrPanel(QWidget):
         self._cancelling_rx = False
         self._mailbox = DisplayMailbox()
         mailbox, stop = self._mailbox, self._stop
+        monitor_mailboxes = {name: box for name, box in self._monitor_views.values()}
+        if monitoring:
+            self.workspace.calculation_time.hide()
         self.sdr_view.clear_frame()
         self.status.setText('Preparando RX…')
-        self.stop_button.setText('Detener recepción' if monitoring else 'Detener y guardar')
+        self.stop_button.setText('Detener flujo' if self.live_workflow is not None else
+                                 'Detener recepción' if monitoring else 'Detener y guardar')
         self.stop_button.setEnabled(True)
         self.cancel_rx_button.setEnabled(True)
         self.calculate_button.setEnabled(False)
@@ -638,18 +659,21 @@ class SdrPanel(QWidget):
                 effective = replace(request, sample_rate_hz=context.clock.sample_rate_hz, center_hz=context.center_hz)
                 device = VirtualSdr(recording, playback=playback)
             else:
-                device = virtual_tone_source(request, options, playback=playback)
+                device = virtual_noise_source(request, playback=playback)
             encoding = IQEncoding(('c' if representation == 'iq' else 'r')+file_precision) if path is not None else None
             try:
                 return acquire(device,effective,options,path=path,encoding=encoding,display=view,
-                               mailbox=mailbox,stop=stop,monitor=monitoring)
+                               mailbox=mailbox,stop=stop,monitor=monitoring,monitor_mailboxes=monitor_mailboxes)
             except SdrError as error:
                 raise ValueError(str(error)) from error
 
-        launch = self.window._run_view_operation if self.live_workflow is not None else self.window._run_operation
+        launch = self.window._run_view_operation if monitoring else self.window._run_operation
         launch('Recibiendo muestras SDR…',run,
                lambda value: self.accept(value,path,monitoring=monitoring))
         self._job = self.window._workers[-1] if self.window._workers else None
+        if self._job is not None:
+            self._job.signals.finished.connect(self.finish_reception, Qt.ConnectionType.QueuedConnection)
+            self._job.signals.failed.connect(self.finish_reception, Qt.ConnectionType.QueuedConnection)
         self.timer.start(max(16, round(1000/fps)))
 
     def open_burst(self, source_id=None):
@@ -733,9 +757,14 @@ class SdrPanel(QWidget):
             return
         self._cancelling_rx = True
         self._job.cancel_event.set()
+        self._stop.set()
         self.stop_button.setEnabled(False)
         self.cancel_rx_button.setEnabled(False)
         self.status.setText('Cancelando recepción…')
+
+    def finish_reception(self, worker, _):
+        if worker is self._job:
+            self.pull_frame()
 
     def pull_frame(self, *, success=False):
         tx=self._tx_device
@@ -745,6 +774,11 @@ class SdrPanel(QWidget):
         frame = self._mailbox.take() if self._mailbox is not None else None
         if frame is not None and not self._cancelling_rx:
             self.sdr_view.update_frame(frame)
+        view = self.tabs.currentWidget()
+        if view in self._monitor_views and not self._cancelling_rx:
+            frame = self._monitor_views[view][1].take()
+            if frame is not None:
+                view.update_frame(frame)
         status = self._mailbox.status if self._mailbox is not None else None
         if status is not None and not self._cancelling_rx and self._stop is not None and not self._stop.is_set():
             telemetry, continuity, queue = status

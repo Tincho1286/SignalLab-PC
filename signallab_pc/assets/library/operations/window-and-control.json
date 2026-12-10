@@ -56,6 +56,8 @@
       ]
     },
     {
+      "reading": "Cada rama une polos correspondientes a valores sucesivos de K. Revisá en qué parte del plano cae la rama al aumentar la ganancia.",
+      "limits": "En continuo la estabilidad exige parte real negativa. En discreto exige módulo menor que uno.",
       "example": "Analizá H(s)=1/(s+1). En Lazo de control, elegí Lugar de raíces con K inicial 0 y final 2. La raíz del lazo cerrado es −1−K, por eso inicia en −1 y termina en −3.",
       "route": [
         "system_analysis",
@@ -88,6 +90,8 @@
       "references": []
     },
     {
+      "reading": "El módulo de S indica cómo se amplifican las perturbaciones según la frecuencia. T describe la respuesta complementaria del lazo.",
+      "limits": "Un pico de sensibilidad es una propiedad en frecuencia. Comprobá la estabilidad antes de interpretar el margen de robustez.",
       "example": "Analizá H(s)=1/(s+1) con intervalo que incluya frecuencia cero. Elegí Sensibilidad del lazo, K=1. En continua, |S|=|T|=1/2.",
       "route": [
         "system_analysis",
@@ -116,6 +120,8 @@
       "references": []
     },
     {
+      "reading": "Buscá qué escenario produce la mayor sensibilidad o acerca más un polo al borde de estabilidad.",
+      "limits": "El barrido cubre los valores evaluados. Un cambio abrupto entre dos escenarios puede requerir un barrido más fino.",
       "example": "Analizá H(s)=1/(s+1). Barré K de 0 a 2 con 3 escenarios y semilla vacía. Los polos del lazo cerrado para K=0,1,2 son −1,−2,−3.",
       "route": [
         "system_analysis",

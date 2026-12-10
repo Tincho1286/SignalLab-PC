@@ -2,6 +2,9 @@
   "version": 1,
   "guides": [
     {
+      "procedure": "Elegí la variable s o z, cargá la fórmula racional e indicá la ROC si la conocés. Ingresá la parte real e imaginaria de cada punto en la misma fila.",
+      "reading": "El cálculo separa el valor complejo de la pertenencia a la ROC. La lista permite comparar puntos de un mismo contorno.",
+      "limits": "Una evaluación algebraica fuera de la ROC puede ser finita aunque la transformada original no converja allí.",
       "route": [
         "transform_numeric",
         0
@@ -44,6 +47,9 @@
       "references": []
     },
     {
+      "procedure": "Elegí la variable de la fórmula y la región de convergencia. En Laplace, indicá los tiempos positivos que querés aproximar. En Z, indicá los índices y un radio válido si querés fijar el contorno.",
+      "reading": "Usá la tabla para contrastar valores individuales. En Z, compará también la posición del primer término y los signos de los índices.",
+      "limits": "La rutina de Laplace numérica utiliza el modelo causal admitido. En Z el radio debe pertenecer a la ROC y estar separado de los polos.",
       "example": "Para una inversa causal de Laplace, ingresá 1/(s+1) y un conjunto de tiempos positivos de 0.1 a 2 s. La referencia es exp(-t).",
       "route": [
         "transform_numeric",

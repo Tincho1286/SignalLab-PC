@@ -126,6 +126,14 @@ class FrequencyFilterPanel(QWidget):
                     attach_temporal_formula(values[1],algebra['inverse'])
                 self.results=values;self.selector.blockSignals(True);self.selector.clear()
                 keys=[]
+                h_frequency, h_time, x_frequency, y_frequency, y_time = (
+                    ('H(eʲω)', 'h[n]', 'X(eʲω)', 'Y(eʲω)', 'y[n]') if digital else
+                    ('H(jΩ)', 'h(t)', 'X(jΩ)', 'Y(jΩ)', 'y(t)'))
+                titles = (f'Respuesta en frecuencia · {h_frequency} · Muestras',
+                          f'Respuesta al impulso · {h_time} · Muestras',
+                          f'Espectro de entrada · {x_frequency} · Muestras',
+                          f'Espectro filtrado · {y_frequency} · Muestras',
+                          f'Salida del filtro · {y_time} · Muestras')
                 for index,value in enumerate(values):
                     # H → h; X needs the input and H's grid; Y = H·X;
                     # the final y is an inverse of Y on the input's clock.
@@ -133,12 +141,12 @@ class FrequencyFilterPanel(QWidget):
                                   (source_parent,keys[0]) if index==2 else (keys[0],keys[2]) if index==3 else
                                   (keys[3],source_parent))
                     parents=list(dict.fromkeys(key for key in dependencies if key))
-                    keys.append(self.window.publish(value,operation='Filtro por respuesta en frecuencia',parents=parents))
-                    self.selector.addItem(value.name)
+                    keys.append(self.window.publish(value,title=titles[index],operation='Filtro por respuesta en frecuencia',parents=parents))
+                    self.selector.addItem(titles[index])
                 self.result_keys=keys;self.algebraic_key=None;self.impulse_key=None;sections=[]
                 if algebra:
                     definition = algebra['definition']
-                    self.algebraic_key=self.window.publish({'result':definition},title='Definición algebraica H(w)',
+                    self.algebraic_key=self.window.publish({'result':definition},title=f'Respuesta en frecuencia · {h_frequency} · Expresión exacta',
                         operation='Filtro por respuesta en frecuencia',parents=[keys[0]])
                     frequency = 'H(ω)' if digital else 'H(Ω)'
                     source=definition.get('display_result',definition['result'])
@@ -146,7 +154,7 @@ class FrequencyFilterPanel(QWidget):
                                             formulas=[Formula(source,frequency+' = '+source)]))
                     if algebra['inverse']:
                         inverse=algebra['inverse']
-                        self.impulse_key=self.window.publish({'result':inverse},title='Expresión algebraica de la respuesta al impulso',
+                        self.impulse_key=self.window.publish({'result':inverse},title=f'Respuesta al impulso · {h_time} · Expresión exacta',
                             operation='Filtro por respuesta en frecuencia',parents=[self.algebraic_key]+keys[1:2])
                         sections.append(exact_section(inverse,'h'))
                 if len(values)>1:sections.append(numeric_section(values[1].metadata['inverse_model'],'h'))
@@ -157,7 +165,11 @@ class FrequencyFilterPanel(QWidget):
                 sections.append(Section('Cómo interpretarlo',paragraphs=report.split('\n\n')[1:]))
                 summary=Summary('Filtro definido en frecuencia',sections)
                 self.selector.blockSignals(False);self.report.set_readable(summary)
-                self.window.publish({'report':summary.plain_text()},title='Filtro por tramos',operation='Informe de filtro por tramos',parents=keys)
+                self.window.publish({'report':summary.plain_text()},title='Informe · Filtro definido en frecuencia',
+                                    operation='Informe de filtro por tramos',parents=[*keys,*filter(None,(self.algebraic_key,self.impulse_key))])
+                journal = getattr(self.window, '_result_journal', None)
+                if journal is not None:
+                    journal.reported(result, outputs_registered=True)
                 self.display();self.tabs.setCurrentIndex(1);self.state.accept(snapshot)
             self.window._run_operation('Calculando filtro por tramos…',compute,accept)
         except Exception as exc:show_input_error(self,'Revisá la definición',exc)

@@ -11,6 +11,27 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class ReportPresentationContracts(DesktopSessionFixture):
+    def test_lti_recalculation_reopens_summary_from_each_auxiliary_result(self):
+        window = self.window()
+        window.show()
+        route = ROUTES['system_analysis', 0]
+        window.open_tool(route)
+        page = window.pages[route]
+        panel = page.panel
+        panel.b.setText('1')
+        panel.a.setText('1, 1, 1')
+        window.calculate_active()
+        self.wait_for_calculation(window)
+        self.assertEqual(panel.result_tabs.tabText(panel.result_tabs.currentIndex()), 'Resumen')
+        for tab in (panel.measurements_index,panel.loop_study_index):
+            self.assertTrue(panel.result_tabs.isTabVisible(tab))
+            panel.result_tabs.setCurrentIndex(tab)
+            self.assertEqual(panel.result_tabs.currentIndex(), tab)
+            window.calculate_active()
+            self.wait_for_calculation(window)
+            self.assertEqual(panel.result_tabs.tabText(panel.result_tabs.currentIndex()), 'Resumen')
+        self.assertIn('Tiempo de cálculo', page.workspace.calculation_time.text())
+
     def test_recalculation_from_values_returns_to_the_dft_report(self):
         window = self.window()
         window.show()

@@ -10,6 +10,7 @@ from types import MappingProxyType
 
 from . import __version__, embedded_workflow, experimental_workflow, link_workflow, state_workflow, statistics_workflow
 from . import sequence_workflow
+from . import stream_workflow
 from .comparison_application import ComparisonRequest, comparison_work_bytes, run_comparison, store_comparison
 from .dft_application import DFTRequest, calculate_dft, store_dft
 from .dsp_application import (FIRDesignRequest, FIRRequest, IDFTRequest, accepts_causal_fir, apply_fir, calculate_idft,
@@ -21,6 +22,7 @@ from .operations import finite_measures
 from .project import Project
 from .resources import ResourceLimitError
 from .workflow_operation_catalog import CATALOG
+from .workflow_capabilities import LIVE_MONITORS
 
 
 MAX_STEPS = 24
@@ -28,7 +30,7 @@ MAX_DOCUMENT_BYTES = 128 * 1024
 _WORKFLOW_BASE_BYTES = 4096
 _LABEL = re.compile(r'[a-zA-Z][a-zA-Z0-9_]{0,47}')
 _ADAPTER_MODULES = (link_workflow,embedded_workflow,state_workflow,statistics_workflow,experimental_workflow,
-                    sequence_workflow)
+                    sequence_workflow,stream_workflow)
 _ADAPTERS = {operation:adapter for adapter in _ADAPTER_MODULES for operation in adapter.ARITIES}
 _ARITY = {'dft':(1,), 'idft':(1,), 'compare':(2,), 'design_fir':(0,), 'apply_fir':(2,), 'measure':(1,),
           **{operation:adapter.ARITIES[operation] for operation,adapter in _ADAPTERS.items()}}
@@ -132,6 +134,7 @@ class WorkflowDefinition:
             raise ValueError('El flujo requiere esquema 1, título, entradas, etapas y salidas nombradas.')
         available=set(document['inputs'])
         used=set()
+        terminal=set()
         steps=[]
         for row in document['steps']:
             if (not isinstance(row,dict) or set(row)!={'id','operation','inputs','parameters'}
@@ -142,6 +145,8 @@ class WorkflowDefinition:
             label,operation,sources=row['id'],row['operation'],tuple(row['inputs'])
             if not set(sources)<=available:
                 raise ValueError(f'Etapa {label}. Referencia inexistente, adelantada o circular.')
+            if terminal.intersection(sources):
+                raise ValueError(f'Etapa {label}. Un visor es un destino final. Conectá la señal del bloque anterior.')
             try:
                 options=_parameters(operation,sources,row['parameters'])
             except ValueError as exc:
@@ -149,6 +154,8 @@ class WorkflowDefinition:
             steps.append(_Step(label,operation,sources,json.dumps(options,allow_nan=False)))
             available.add(label)
             used.update(sources)
+            if operation in LIVE_MONITORS:
+                terminal.add(label)
         if not set(document['outputs'])<={step.label for step in steps} or not set(document['inputs'])<=used:
             raise ValueError('Las salidas deben ser etapas existentes y cada entrada debe utilizarse.')
         object.__setattr__(self,'title',document['title'].strip())

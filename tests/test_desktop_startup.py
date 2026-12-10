@@ -15,10 +15,10 @@ class StartupContracts(DesktopSessionFixture):
     def test_startup_paints_loading_stage_then_opens_the_real_desktop(self):
         observed=[]
 
-        def construct():
+        def construct(**kwargs):
             splash=self.visible_splash()
             self.assertIn(__version__,splash.version.text())
-            self.assertEqual(splash.progress.value(),1)
+            self.assertEqual(splash.progress.value(),20)
             self.assertIn('espacio de trabajo',splash.status.text())
             observed.append(splash)
             return self.window()
@@ -26,14 +26,25 @@ class StartupContracts(DesktopSessionFixture):
         with patch('signallab_pc.workbench.WorkbenchWindow',side_effect=construct):
             window=build_desktop()
         self.assertTrue(window.isVisible())
-        self.assertEqual(observed[0].progress.value(),3)
+        self.assertEqual(observed[0].progress.value(),100)
         self.assertFalse(observed[0].isVisible())
         self.assertEqual(window.current_operation,None)
+        from signallab_pc.session_desktop import capture
+        from signallab_pc.tool_catalog import DETAIL_ENTRIES
+        from signallab_pc.workspaces import ROUTES
+        self.assertTrue(all(window.pages[detail['route']]._desktop_configured for detail in DETAIL_ENTRIES))
+        self.assertEqual(capture(window)['tools'], [])
+        self.assertNotIn('cas', capture(window))
+        route = ROUTES['system_analysis',0]
+        prepared = window.pages[route]
+        window.open_tool(route)
+        self.assertIs(window.pages[route], prepared)
+        self.assertEqual([row['route'] for row in capture(window)['tools']], [['system_analysis',0]])
 
     def test_loading_surface_is_closed_when_initialization_fails(self):
         observed=[]
 
-        def fail():
+        def fail(**kwargs):
             observed.append(self.visible_splash())
             raise RuntimeError('Carga interrumpida')
 

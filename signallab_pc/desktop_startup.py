@@ -58,10 +58,10 @@ class StartupSplash(QWidget):
         self.status.setAccessibleName('Estado de carga')
         root.addWidget(self.status)
         self.progress = QProgressBar()
-        self.progress.setRange(0, 3)
+        self.progress.setRange(0, 100)
         self.progress.setTextVisible(False)
         self.progress.setFixedHeight(6)
-        self.progress.setAccessibleName('Etapa de inicio')
+        self.progress.setAccessibleName('Progreso de inicio')
         root.addWidget(self.progress)
         self.set_stage(0, 'Cargando módulos científicos…')
 
@@ -73,7 +73,7 @@ class StartupSplash(QWidget):
     def set_stage(self, completed, message):
         self.status.setText(message)
         self.progress.setValue(completed)
-        self.repaint()
+        QApplication.processEvents(QEventLoop.ProcessEventsFlag.ExcludeUserInputEvents)
 
 
 def build_desktop():
@@ -82,17 +82,34 @@ def build_desktop():
     restore()
     splash = StartupSplash()
     splash.show()
-    # Deliver the initial paint before heavyweight imports and construction.
-    QApplication.processEvents(QEventLoop.ProcessEventsFlag.ExcludeUserInputEvents)
     try:
+        splash.set_stage(1, 'Cargando cálculo numérico…')
+        import scipy.signal
+        splash.set_stage(6, 'Cargando cálculo algebraico…')
+        import sympy
+        splash.set_stage(11, 'Cargando gráficos…')
+        import matplotlib.backends.backend_qtagg
+        splash.set_stage(16, 'Cargando el escritorio…')
         from .workbench import WorkbenchWindow
+        from .tool_catalog import DETAIL_ENTRIES, locate
 
-        splash.set_stage(1, 'Preparando el espacio de trabajo…')
-        QApplication.processEvents(QEventLoop.ProcessEventsFlag.ExcludeUserInputEvents)
-        window = WorkbenchWindow()
-        splash.set_stage(2, 'Abriendo el escritorio…')
+        splash.set_stage(20, 'Preparando el espacio de trabajo…')
+        window = WorkbenchWindow(defer_startup=True)
+        count = len(DETAIL_ENTRIES)
+        for index, detail in enumerate(DETAIL_ENTRIES):
+            route = detail['route']
+            splash.set_stage(23 + (index * 70)//count, f'Preparando herramienta {index + 1}/{count} · {detail["title"]}')
+            window.prepare_tool(route, locate(route))
+            window.pages[route]._startup_prepared = True
+        splash.set_stage(93, 'Preparando la calculadora CAS…')
+        window.ensure_cas()._startup_prepared = True
+        splash.set_stage(96, 'Preparando la Biblioteca…')
+        window.prepare_menu('Biblioteca')
+        splash.set_stage(98, 'Preparando Resultados…')
+        window.prepare_menu('Proyecto')
         window.show()
-        splash.set_stage(3, 'SignalLab listo')
+        splash.set_stage(100, 'SignalLab listo')
+        window.start_desktop_services()
         return window
     finally:
         # Close before the event loop can display session recovery or dialogs.

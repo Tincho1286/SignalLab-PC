@@ -414,7 +414,7 @@ class TheoryPanel(QWidget):
                 anchor = f'article-field-{index}'
                 self.guide_anchors.setdefault('field:'+normalize(name), anchor)
                 body.append(f'<tr><td width="30%" valign="top"><a name="{anchor}"></a><b>{html.escape(name)}</b></td>'
-                            f'<td valign="top">{html.escape(meaning)}</td></tr>')
+                            f'<td valign="top">{html.escape(meaning).replace(chr(10), "<br>")}</td></tr>')
             body.append('</table>')
             form_blocks.append((title,'\n\n'.join(name+'\n'+meaning for name,meaning in fields)))
 
@@ -462,7 +462,8 @@ class TheoryPanel(QWidget):
                         for line in content.splitlines():
                             if line.strip():body.append(self.text._render_formula(line) or '<p>'+html.escape(line)+'</p>')
                     else:
-                        body.append('<p>'+html.escape(content).replace('\n','<br>')+'</p>')
+                        for paragraph in re.split(r'\n\s*\n', content.strip()):
+                            if paragraph:body.append('<p>'+html.escape(paragraph).replace('\n','<br>')+'</p>')
             append_illustrations(range(len(illustrations)))
             if reading:
                 append_block('Cómo interpretar la salida',reading)

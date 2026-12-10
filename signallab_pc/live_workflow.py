@@ -18,7 +18,8 @@ from .live_processors import (LiveGain, LiveInterval, LivePair, LiveStateTraject
 
 
 from .workflow_capabilities import (LIVE_ANALYSES, LIVE_GENERATORS, LIVE_OPERATIONS,
-                                    LIVE_PAIRS, LIVE_PROCESSORS, LIVE_RESOURCES, REPLAY_SOURCES)
+                                    LIVE_MONITORS, LIVE_PAIRS, LIVE_PROCESSORS, LIVE_RESOURCES, REPLAY_SOURCES)
+from .stream_workflow import MONITOR_VIEWS
 
 
 @dataclass(frozen=True, slots=True)
@@ -127,6 +128,15 @@ class StreamingDftRoundTrip:
 
 
 @dataclass(frozen=True, slots=True)
+class LiveMonitor:
+    name: str
+    source: str
+    view: str
+    spectrum: StreamingSpectrumPlan | None = None
+    analysis: LiveAnalysis | None = None
+
+
+@dataclass(frozen=True, slots=True)
 class LiveWorkflow:
     stages: tuple
     output: str
@@ -135,8 +145,13 @@ class LiveWorkflow:
     analysis: LiveAnalysis | None = None
     sample_output: str | None = None
     generator: object | None = None
+    monitors: tuple[LiveMonitor, ...] = ()
 
     def process(self, block, state=None, *, execution=None):
+        outputs, states = self.process_outputs(block, state, execution=execution)
+        return outputs[self.sample_output or self.output], states
+
+    def process_outputs(self, block, state=None, *, execution=None):
         """Keep only the causal state for the next block of each operation."""
         states = {} if state is None or block.discontinuity != 'continuous' else state.copy()
         outputs = {self.input:block}
@@ -153,7 +168,7 @@ class LiveWorkflow:
                 else:
                     value, states[label] = processor.process(value,current,execution=execution)
             outputs[label] = value
-        return outputs[self.sample_output or self.output], states
+        return outputs, states
 
 
 def temporal_dependencies(step):
@@ -173,15 +188,19 @@ def terminal_analysis(step):
     return operation in LIVE_ANALYSES and not (operation == 'exp_stft' and options.get('mode','reconstruct') == 'reconstruct')
 
 
-def compile_live_workflow(project, definition, bindings, source, output):
+def compile_live_workflow(project, definition, bindings, source, output, *, monitors=()):
     steps = {step.label:step for step in definition.steps}
     generator = None
     if source not in definition.inputs:
         generator_step = steps.get(source)
         if generator_step is None or generator_step.operation not in LIVE_GENERATORS:
             raise ValueError('Elegí una entrada externa o un generador del diagrama para el flujo en vivo.')
-        from .experimental_workflow import generation_plan
-        generator = generation_plan(generator_step.options)
+        if generator_step.operation == 'stream_generate':
+            from .stream_generation import ContinuousGenerator
+            generator = ContinuousGenerator(**generator_step.options)
+        else:
+            from .experimental_workflow import generation_plan
+            generator = generation_plan(generator_step.options)
     if output != source and output not in steps:
         raise ValueError('Elegí una salida del flujo para observar en vivo.')
     transfers = {}
@@ -375,6 +394,30 @@ def compile_live_workflow(project, definition, bindings, source, output):
             raise ValueError(f'La conversión acumulada hasta {label} genera demasiadas muestras por bloque.')
         stages.append((label,previous,processor))
 
+    names = tuple(monitors) or ((output,) if output in steps and steps[output].operation in LIVE_MONITORS else ())
+    if len(set(names)) != len(names) or any(name not in steps or steps[name].operation not in LIVE_MONITORS for name in names):
+        raise ValueError('Los visores deben ser bloques distintos del diagrama.')
+    live_monitors = []
+    for name in names:
+        step = steps[name]
+        view = MONITOR_VIEWS[step.operation]
+        previous, = step.sources
+        analysis = None
+        if previous in steps and terminal_analysis(steps[previous]):
+            if view != 'fft' or steps[previous].operation not in ('dft','psd','exp_stft'):
+                raise ValueError(f'El visor {name} requiere muestras temporales en su entrada.')
+            analysis = _analysis_for(steps[previous])
+            previous = steps[previous].sources[0]
+        visit(previous)
+        length = step.options.get('length')
+        if analysis is not None:
+            spectrum, view = analysis.spectrum, analysis.view
+        else:
+            spectrum = StreamingSpectrumPlan(length, length//2, length, 'hann') if length is not None else None
+        live_monitors.append(LiveMonitor(name, previous, view, spectrum, analysis))
+    if live_monitors:
+        return LiveWorkflow(tuple(stages), output, source, input_limit,
+                            sample_output=live_monitors[0].source, generator=generator, monitors=tuple(live_monitors))
     analysis = None
     sample_output = output
     if output in steps and terminal_analysis(steps[output]):

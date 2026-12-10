@@ -2,6 +2,9 @@
   "version": 1,
   "guides": [
     {
+      "procedure": "Cargá X(s) como fracción racional y elegí la región causal, a la derecha de sus polos. Indicá desde qué tiempo positivo querés observar la inversa y cuántos puntos necesitás.",
+      "reading": "La tabla presenta una aproximación por tiempo. Compará el valor de cada muestra con el siguiente refinamiento para reconocer las zonas donde el resultado aún cambia.",
+      "limits": "El método usa una fracción real y estrictamente propia. Si la inversa contiene impulsos o necesitás una región de convergencia distinta, usá la inversa algebraica.",
       "route": [
         "transform_numeric",
         "laplace"
@@ -41,6 +44,9 @@
       "references": []
     },
     {
+      "procedure": "Cargá X(z) y elegí la región de convergencia que corresponde a la secuencia. Indicá el primer y último índice que querés ver. Para fijar el contorno, ingresá un radio dentro de esa región.",
+      "reading": "Verificá en qué índices aparecen las primeras muestras distintas de cero. La misma expresión racional puede producir una secuencia a izquierda, a derecha o bilateral según la región elegida.",
+      "limits": "El contorno no puede pasar por un polo. Si el radio se acerca demasiado a uno, la cuadratura puede requerir un refinamiento mayor.",
       "example": "Ingresá X(z)=z/(z-1/2), ROC exterior a los polos, radio 1 y tramo de índices de −2 a 3. Las muestras de referencia son [0,0,1,1/2,1/4,1/8].",
       "route": [
         "transform_numeric",

@@ -25,7 +25,7 @@ def capture(window):
     records = {record['id'] for record in window.project.headers()}
     tools = {}
     for page in window.pages.values():
-        if isinstance(page, ToolPage):
+        if isinstance(page, ToolPage) and not getattr(page, '_startup_prepared', False):
             route = normalized_key(page.tool_item)
             if route not in tools:
                 tools[route] = snapshot_page(page, records)
@@ -49,7 +49,7 @@ def capture(window):
         tabs.append(tab)
     workspace = dict(tools=[dict(route=list(key), inputs=state) for key,state in tools.items()],
                      tabs=tabs, active=active)
-    if CAS_ROUTE in window.pages:
+    if CAS_ROUTE in window.pages and not getattr(window.pages[CAS_ROUTE], '_startup_prepared', False):
         workspace['cas'] = window.pages[CAS_ROUTE].session_snapshot()
     return workspace
 

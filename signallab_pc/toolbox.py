@@ -1505,6 +1505,9 @@ class ToolboxWindow(SignalLabWindow):
     def publish(self,value,*,title=None,operation='',parents=(),input_record=False):
         journal=getattr(self,'_result_journal',None)
         if journal and not input_record:
+            if title is None:
+                from .result_journal import generated_title
+                title = generated_title(value)
             value=journal.enrich(value)
             if isinstance(value,dict) and 'calculated_data' in value:parents=list(dict.fromkeys([*parents,*journal.references,*journal.records]))
         route=getattr(self,'current_operation',None)
@@ -1644,8 +1647,11 @@ class ToolboxWindow(SignalLabWindow):
     def build_project_page(self):
         from .results_browser import ResultsBrowser
         return ResultsBrowser(self)
+    def project_inputs(self):
+        return self.findChildren(LocalInput)
+
     def refresh_project(self):
-        for field in self.findChildren(LocalInput):field.refresh_recent()
+        for field in self.project_inputs():field.refresh_recent()
         if hasattr(self,'result_browser'):self.result_browser.refresh()
 
     def show_record(self,index):

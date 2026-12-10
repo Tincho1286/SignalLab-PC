@@ -2,6 +2,9 @@
   "version": 1,
   "guides": [
     {
+      "procedure": "Elegí qué registro vas a editar. Para una secuencia discreta, el origen es un índice entero. Para un registro continuo, cargá el tiempo inicial y la separación entre puntos. Revisá los valores antes de ejecutar la operación elegida.",
+      "reading": "Contrastá los índices inicial y final con los del registro anterior. En una concatenación, comprobá el punto donde se unen los tramos.",
+      "limits": "Conservá la misma separación entre muestras si querés comparar o concatenar sin remuestrear. Si la señal tiene un reloj en segundos, cambiar el eje puede alterar su interpretación física.",
       "example": "Cargá [1,2,3] desde n=0, abrí la tabla y cambiá la parte real de n=1 a 5. Aplicar edición publica [1,5,3]; Deshacer permite recuperar [1,2,3] antes de volver a aplicar.",
       "route": ["signal_editor", 0],
       "id": "editar-registros",
@@ -36,10 +39,6 @@
         [
           "Fundamento",
           "X(z) = Σ x[n] z⁻ⁿ. Si el soporte se extiende indefinidamente, la expresión de la suma sólo vale donde converge."
-        ],
-        [
-          "Parámetros de entrada",
-          "Primer índice incluido. Usá -oo para extender a la izquierda. Último índice incluido. Usá oo para extender a la derecha."
         ],
         [
           "Procedimiento",
@@ -91,10 +90,6 @@
           "Cada muestra aporta x[n] z⁻ⁿ. Cambiar n₀ sin cambiar los valores multiplica la transformada por una potencia de z."
         ],
         [
-          "Parámetros de entrada",
-          "Ingresá las muestras y su índice inicial, o seleccioná una secuencia existente."
-        ],
-        [
           "Procedimiento",
           "Elegí Secuencia finita, cargá el registro y calculá. Podés enviar la expresión obtenida a la inversa."
         ],
@@ -140,10 +135,6 @@
         [
           "Fundamento",
           "Al elegir el exterior de todos los polos, cada factor racional se expande para índices hacia la derecha."
-        ],
-        [
-          "Parámetros de entrada",
-          "Región abierta del plano Z. Elegí un anillo, el interior o el exterior. Opcional. Al activarlo se evalúan muestras de la expresión calculada."
         ],
         [
           "Procedimiento",
@@ -195,10 +186,6 @@
           "Al elegir el interior, cada término de polo no nulo se expande hacia la izquierda."
         ],
         [
-          "Parámetros de entrada",
-          "Región abierta del plano Z. Elegí un anillo, el interior o el exterior. Opcional. Al activarlo se evalúan muestras de la expresión calculada."
-        ],
-        [
           "Procedimiento",
           "Ingresá X(z), fijá la región y decidí si querés muestras. Consultá la fórmula antes de exportar."
         ],
@@ -246,10 +233,6 @@
         [
           "Fundamento",
           "Un polo de radio menor que el radio elegido aporta hacia la derecha y uno de radio mayor aporta hacia la izquierda. El radio identifica la franja entre polos."
-        ],
-        [
-          "Parámetros de entrada",
-          "Región abierta del plano Z. Elegí un anillo, el interior o el exterior. Módulo de un punto interior a la región. Evitá un radio que coincida con el módulo de un polo. Opcional. Al activarlo se evalúan muestras de la expresión calculada."
         ],
         [
           "Procedimiento",
@@ -303,10 +286,6 @@
           "La integral unilateral empieza en 0⁻. Incluye el área de un impulso en el origen."
         ],
         [
-          "Parámetros de entrada",
-          "Expresión en t. Se admiten escalones, tramos y deltas según la operación. Unilateral describe t≥0. Bilateral usa todo el eje y una región o franja de convergencia."
-        ],
-        [
           "Procedimiento",
           "Elegí la dirección, cargá la expresión y leé las condiciones junto a la fórmula."
         ],
@@ -354,10 +333,6 @@
         [
           "Fundamento",
           "Se integra x(t)e^(−st) sobre todo el eje. La convergencia absoluta depende de la parte real σ de s."
-        ],
-        [
-          "Parámetros de entrada",
-          "Expresión en t. Se admiten escalones, tramos y deltas según la operación. Unilateral describe t≥0. Bilateral usa todo el eje y una región o franja de convergencia."
         ],
         [
           "Procedimiento",
@@ -409,10 +384,6 @@
           "El desarrollo inverso asigna al resultado ordinario el soporte hacia t positivo. Una parte polinómica en s puede generar impulsos y derivadas."
         ],
         [
-          "Parámetros de entrada",
-          "Expresión en s. El desarrollo racional puede incluir factores repetidos. Unilateral describe t≥0. Bilateral usa todo el eje y una región o franja de convergencia."
-        ],
-        [
           "Procedimiento",
           "Elegí la dirección, cargá la expresión y leé las condiciones junto a la fórmula."
         ],
@@ -460,10 +431,6 @@
         [
           "Fundamento",
           "Elegí una franja de convergencia. Los polos a su izquierda producen términos hacia t positivo y los de su derecha hacia t negativo."
-        ],
-        [
-          "Parámetros de entrada",
-          "Expresión en s. El desarrollo racional puede incluir factores repetidos. Unilateral describe t≥0. Bilateral usa todo el eje y una región o franja de convergencia. Parte real de una recta interior a la ROC para la opción Franja."
         ],
         [
           "Procedimiento",
@@ -514,10 +481,6 @@
         [
           "Fundamento",
           "Fs,salida = Fs,entrada·L/M. Un FIR pasabajos atenúa imágenes y alias antes de seleccionar las muestras de salida. La malla del filtro es la de la etapa interpolada."
-        ],
-        [
-          "Parámetros de entrada",
-          "L es el factor entero positivo de interpolación. M es el factor entero positivo de decimación. Frecuencia de entrada en Hz. Se usa el reloj del registro si existe, salvo una reinterpretación explícita. Semilongitud por fase usada al diseñar el FIR. Aumentarla incrementa el costo de la operación."
         ],
         [
           "Procedimiento",
@@ -576,10 +539,6 @@
           "Fs,salida = Fs,entrada·L/M. Un FIR pasabajos atenúa imágenes y alias antes de seleccionar las muestras de salida. La malla del filtro es la de la etapa interpolada."
         ],
         [
-          "Parámetros de entrada",
-          "Frecuencia de salida deseada en muestras/s. El informe indica los factores y la tasa efectiva. Frecuencia de entrada en Hz. Se usa el reloj del registro si existe, salvo una reinterpretación explícita. Semilongitud por fase usada al diseñar el FIR. Aumentarla incrementa el costo de la operación."
-        ],
-        [
           "Procedimiento",
           "Cargá una señal discreta con su reloj. Elegí cómo definir la nueva tasa y consultá la pestaña Filtro antialias."
         ],
@@ -635,10 +594,6 @@
           "La inversa integra H(eʲω)eʲωⁿ sobre 2π y divide por 2π."
         ],
         [
-          "Parámetros de entrada",
-          "Ingresá H en w, con ω medido en rad/muestra. Usá tramos para escribir las bandas. Cantidad positiva de puntos de la ventana temporal."
-        ],
-        [
           "Procedimiento",
           "Elegí dominio y operación. Cargá H, los límites de evaluación y, si corresponde, una entrada."
         ],
@@ -686,10 +641,6 @@
         [
           "Fundamento",
           "La salida espectral es Y(eʲω)=H(eʲω)X(eʲω). El cálculo numérico usa una rejilla finita que puede plegar la respuesta temporal."
-        ],
-        [
-          "Parámetros de entrada",
-          "Ingresá H en w, con ω medido en rad/muestra. Usá tramos para escribir las bandas. Entrada temporal que se filtra. Su eje debe corresponder al dominio seleccionado."
         ],
         [
           "Procedimiento",
@@ -741,10 +692,6 @@
           "La inversa usa h(t)=(1/2π)∫H(jΩ)eʲΩᵗ dΩ. La vista numérica integra en una banda finita."
         ],
         [
-          "Parámetros de entrada",
-          "Ingresá H en w, con Ω medido en rad/s. Usá tramos para escribir las bandas. Cantidad positiva de puntos de la ventana temporal."
-        ],
-        [
           "Procedimiento",
           "Elegí dominio y operación. Cargá H, los límites de evaluación y, si corresponde, una entrada."
         ],
@@ -792,10 +739,6 @@
         [
           "Fundamento",
           "La salida se obtiene invirtiendo Y(jΩ)=H(jΩ)X(jΩ) en la convención angular."
-        ],
-        [
-          "Parámetros de entrada",
-          "Ingresá H en w, con Ω medido en rad/s. Usá tramos para escribir las bandas. Entrada temporal que se filtra. Su eje debe corresponder al dominio seleccionado."
         ],
         [
           "Procedimiento",

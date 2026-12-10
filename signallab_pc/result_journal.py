@@ -9,6 +9,23 @@ from .project import encode
 
 TYPED=(Signal,Transfer,StateModel)
 
+
+def generated_title(value):
+    """Expand internal names in generated records while preserving labels entered by users."""
+    if not isinstance(value, Signal):
+        return None
+    name = value.name
+    operation = value.metadata.get('operation')
+    prefixes = {'DFT': ('DFT_', 'Coeficientes DFT de '), 'IDFT': ('IDFT_', 'Secuencia de la DFT inversa de '),
+                'DTFT': ('DTFT_', 'Espectro DTFT de ')}
+    if operation in prefixes:
+        prefix, caption = prefixes[operation]
+        if name.startswith(prefix) and name[len(prefix):]:
+            return caption+name[len(prefix):]
+    return {'Coeficientes_FS': 'Coeficientes de la serie continua · Muestras de A[k]',
+            'Coeficientes_DFS': 'Coeficientes de la serie discreta · Muestras de A[k]'}.get(name)
+
+
 def typed_outputs(value,seen=None):
     seen=set() if seen is None else seen
     if id(value) in seen:return

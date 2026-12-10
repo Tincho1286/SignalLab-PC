@@ -9,5 +9,6 @@ LIVE_ANALYSES = frozenset(('dft','psd','exp_stft','measure','exp_measure','stat_
 LIVE_RESOURCES = frozenset(('design_fir','design_rc','discretize_bilinear','state_from_transfer','state_feedback',
                             'state_feedback_model','signal_window'))
 REPLAY_SOURCES = frozenset(('exp_generate','random_iid','communications_signal','fixed_signal','state_trajectory'))
-LIVE_GENERATORS = frozenset(('exp_generate',))
-LIVE_OPERATIONS = LIVE_PROCESSORS | LIVE_ANALYSES | LIVE_GENERATORS
+LIVE_GENERATORS = frozenset(('exp_generate','stream_generate'))
+LIVE_MONITORS = frozenset(('scope_time','scope_frequency','scope_iq'))
+LIVE_OPERATIONS = LIVE_PROCESSORS | LIVE_ANALYSES | LIVE_GENERATORS | LIVE_MONITORS

@@ -2,6 +2,9 @@
   "version": 1,
   "guides": [
     {
+      "procedure": "Ingresá una función de una variable y los dos límites finitos.",
+      "reading": "Compará el costo del candidato interior con ambos extremos.",
+      "limits": "Para una función con varios valles, repetí en intervalos distintos y compará sus valores.",
       "example": "Ingresá (x-2)^2+1 y una fila de límites [0,4]. El mínimo de la función está en x=2, con valor 1.",
       "route": [
         "numerical_optimization",
@@ -33,6 +36,9 @@
       }
     },
     {
+      "procedure": "Cargá la función objetivo con las variables en el orden del punto inicial. Ajustá el criterio de parada y los límites si la solución debe respetarlos.",
+      "reading": "Revisá el valor final, el cambio entre pasos y el gradiente proyectado cerca de un límite.",
+      "limits": "Una curva estrecha puede exigir pasos cortos. El resultado describe el valle que alcanza el punto inicial.",
       "example": "Ingresá (x1-1)^2+(x2+2)^2 y estimación inicial [0,0]. Sin límites, el mínimo está en [1,−2], con objetivo cero.",
       "route": [
         "numerical_optimization",
@@ -64,6 +70,9 @@
       }
     },
     {
+      "procedure": "Cargá la función objetivo con las variables en el orden del punto inicial. Elegí una región inicial acorde a las escalas de las variables.",
+      "reading": "Leé el gradiente y el valor de la función en el candidato. Un punto estacionario también puede ser una silla.",
+      "limits": "Si la aproximación cuadrática cambia mucho entre iteraciones, la región de confianza puede reducirse.",
       "example": "Ingresá (x1-1)^2+(x2+2)^2, inicio [0,0] y Hessiano [[2,0],[0,2]] si se pide. La dirección de Newton llega al mínimo [1,−2] para esta cuadrática.",
       "route": [
         "numerical_optimization",
@@ -95,6 +104,9 @@
       }
     },
     {
+      "procedure": "Cargá la función objetivo con las variables en el orden del punto inicial. Usá BFGS para un mínimo sin restricciones.",
+      "reading": "Compará el costo con el valor inicial y revisá la norma del gradiente.",
+      "limits": "El método usa información local. Una función con varios mínimos puede dar resultados distintos desde otros puntos.",
       "example": "Ingresá (x1-1)^2+(x2+2)^2 con inicio [0,0], tolerancia 1e-7 y gradiente automático. El candidato esperado es [1,−2] con objetivo cercano a cero.",
       "route": [
         "numerical_optimization",
@@ -126,6 +138,9 @@
       }
     },
     {
+      "procedure": "Cargá la función objetivo con las variables en el orden del punto inicial. Indicá los límites inferiores y superiores que correspondan.",
+      "reading": "Un punto sobre el borde puede ser óptimo aunque el gradiente ordinario no sea cero. Revisá las componentes libres.",
+      "limits": "Los límites son por variable. Para restricciones que combinan variables, usá un método que acepte expresiones de restricción.",
       "example": "Ingresá (x1-1)^2+(x2+2)^2, inicio [0,0]. En Límites ingresá una fila [0,2] y otra [−1,1]. El candidato mínimo permitido es [1,−1], con objetivo 1.",
       "route": [
         "numerical_optimization",
@@ -157,6 +172,9 @@
       }
     },
     {
+      "procedure": "Cargá la función objetivo con las variables en el orden del punto inicial. Cargá por separado los límites, las igualdades y las desigualdades.",
+      "reading": "Antes de leer el costo, revisá la violación máxima de restricciones. Compará candidatos que sean factibles.",
+      "limits": "Escalas grandes entre restricciones pueden dificultar la convergencia. Un candidato local no certifica un mínimo global.",
       "example": "Ingresá x1^2+x2^2, inicio [0,2] y en Igualdades f(x)=0 escribí x1+x2-2. El mínimo restringido es [1,1] y la función objetivo vale 2.",
       "route": [
         "numerical_optimization",
@@ -188,6 +206,9 @@
       }
     },
     {
+      "procedure": "Cargá un residuo por línea, un valor inicial por parámetro y los límites opcionales.",
+      "reading": "Mirá los residuos individuales además del costo. Un costo bajo puede ocultar un error concentrado en una observación.",
+      "limits": "El ajuste depende de la escala de los residuos. Si cada observación tiene una incertidumbre distinta, usá residuos normalizados de manera coherente.",
       "example": "Ingresá dos residuos, uno por línea: x1-1 y x2+2. Con estimación inicial [0,0], la norma de residuos alcanza cero en [1,−2].",
       "route": [
         "numerical_optimization",

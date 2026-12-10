@@ -238,6 +238,48 @@ def _integral(value, lower, upper, kernel):
     return sp.Piecewise(*branches,(result,True)) if branches else result
 
 
+def _constant_cycle(pieces, period):
+    """Integrate a piecewise-constant cycle without general-purpose integration."""
+    intervals = []
+    for lower, upper, expression in pieces:
+        checkpoint()
+        folded = sp.piecewise_fold(expression)
+        if not folded.has(T):
+            if folded.has(sp.nan, sp.zoo, sp.oo, -sp.oo):
+                return None
+            intervals.append((lower, upper, folded))
+            continue
+        if not isinstance(folded, sp.Piecewise):
+            return None
+        try:
+            regions = folded.as_expr_set_pairs(domain=sp.Interval.open(lower, upper))
+        except (NotImplementedError, TypeError, ValueError):
+            return None
+        covered = sp.S.Zero
+        for value, region in regions:
+            if value.has(T) or value.has(sp.nan, sp.zoo, sp.oo, -sp.oo):
+                return None
+            for interval in (region.args if isinstance(region, sp.Union) else (region,)):
+                if isinstance(interval, sp.Interval):
+                    intervals.append((interval.start, interval.end, value))
+                    covered += interval.measure
+                elif not isinstance(interval, sp.FiniteSet) and interval is not sp.S.EmptySet:
+                    return None
+        if sp.simplify(covered - (upper-lower)) != 0:
+            return None
+    dc = sp.Add(*(value*(upper-lower) for lower, upper, value in intervals))/period
+    # Group the jumps between neighboring intervals before building A[k].
+    # A period-long constant contributes only at k=0.
+    jumps = {}
+    for lower, upper, value in intervals:
+        for edge, sign in ((lower, 1), (upper, -1)):
+            phase = sp.Mod(edge/period, 1)
+            jumps[phase] = jumps.get(phase, 0) + sign*value
+    numerator = sp.Add(*(value*sp.exp(-2*sp.pi*sp.I*K*phase) for phase, value in jumps.items()))
+    harmonic = numerator/(2*sp.pi*sp.I*K)
+    return sp.Piecewise((dc, sp.Eq(K, 0)), (harmonic, True))
+
+
 def analyze(expression, *, period=None, start=sp.S.Zero, condition=sp.true):
     from .expression_definition import prepare
     from .impulse_pairs import distribution_parts
@@ -275,7 +317,9 @@ def analyze(expression, *, period=None, start=sp.S.Zero, condition=sp.true):
         pieces=wrapped_interval(ordinary,T,start,stop) if ordinary.has(sp.Mod) else None
         if pieces is None:
             pieces=[(start,stop,ordinary)]
-        regular=sp.Add(*(_integral(branch,left,right,kernel) for left,right,branch in pieces))/period
+        regular=_constant_cycle(pieces,period)
+        if regular is None:
+            regular=sp.Add(*(_integral(branch,left,right,kernel) for left,right,branch in pieces))/period
     impulses=sp.Add(*(area*kernel.subs(T,point) for point,area in lines))/period
     result=regular+impulses
     if not result.has(sp.Integral,sp.Sum,sp.Limit):

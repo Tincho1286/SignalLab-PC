@@ -3,7 +3,7 @@
 from PySide6.QtWidgets import QStackedWidget, QTabWidget
 
 
-_PRIMARY = {'informe', 'definición y resultados', 'expresión y condiciones',
+_PRIMARY = {'informe', 'resumen', 'definición y resultados', 'expresión y condiciones',
             'resultado', 'solución', 'algebraico', 'estadísticas'}
 _SUPPLEMENTARY = {'desarrollo', 'datos del cálculo', 'paso a paso'}
 
@@ -62,7 +62,10 @@ def show_primary_report(surface, reports):
         view_rank = result_view_rank(tabs.tabText(index))
         if view_rank == 2:
             continue
-        rank = (view_rank, len(path), sum(t.currentIndex() != i for t, i in path))
+        # If a calculation refreshes an analysis and its supporting views,
+        # prefer its summary over an auxiliary report at the same depth.
+        summary_rank = tabs.tabText(index).strip().casefold() != 'resumen'
+        rank = (view_rank, len(path), summary_rank, sum(t.currentIndex() != i for t, i in path))
         candidates.append((rank, path, report))
     if not candidates:
         return None

@@ -1,0 +1,11 @@
+# Revisión funcional de 2.9.3 Preview
+
+1. Abrí SignalLab. Durante el arranque, la barra muestra las etapas y los nombres de las herramientas que se preparan. Desde Herramientas, abrí **Constructor de flujos** y después visitá por primera vez **Analizar un sistema**, **Serie de Fourier** y **Diseño de filtros**. El formulario debe aparecer completo al abrir cada herramienta.
+2. En **Analizar un sistema**, usá `H(s)=1/(s^2+s+1)`. Calculá, elegí **Medidas** y volvé a calcular. Repetí desde **Lazo de control**. Ambas veces debe aparecer **Resumen** con el tiempo de cálculo. Abrí Frecuencia para comprobar que la gráfica sigue disponible.
+3. En **Serie continua de Fourier**, cargá `PulseTrain(t,2,1)` y K = 20. Dejá el período en automático. El período debe ser 2 s y el coeficiente de continua debe valer 1/2. Los armónicos pares distintos de cero deben anularse. Comprobá el tiempo de cálculo.
+4. Definí un filtro ideal digital por tramos. En **Resultados**, identificá las muestras de `H(eʲω)`, las de `h[n]` y las expresiones exactas disponibles. En Flujos, abrí el selector de entrada de un bloque y comprobá que los registros compatibles muestran el ícono y el tipo.
+5. En **SDR**, seleccioná **SDR virtual · ruido I/Q**, centro de 100 MHz y Fs de 48 kHz. Iniciá el monitoreo. Mirá la FFT en RF y confirmá que la banda se centra en 100 MHz. Detené la recepción, cambiá a 101 MHz y volvé a iniciar. El eje debe desplazarse 1 MHz.
+6. En **Flujos → Ejemplos**, abrí **En vivo · comparar el espectro antes y después de un filtro**. Iniciá el flujo y cambiá entre los visores. El pico de +6 kHz debe verse en la entrada y quedar atenuado en la salida. Confirmá que **Detener flujo** vuelve a dejar el diagrama editable. En otro giro, probá el Visor de constelación con una senoide I/Q de 3 kHz y Fs de 48 kHz.
+7. Cambiá a **Vanta Black** y recorré los botones de navegación y acción. En **Personalizado**, colocá una foto de fondo y bajá la opacidad de paneles. Probá Herramientas, la Biblioteca y un formulario. Usá **F1** en Fourier, SDR y un visor para comprobar los pasos, campos, ejemplos y diagramas.
+
+La matriz califica la distribución en Windows y Linux. La revisión manual complementa las comprobaciones de pantallas, temas personalizados y recepción con equipos físicos.

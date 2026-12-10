@@ -189,6 +189,18 @@ _STFT_FRAME = dict(frame=1, frequency_unit=choice('angular', angular='Frecuencia
 _SEQUENCE_MODES = choice('linear', linear='Lineal', circular='Circular')
 
 FIELDS = {
+    'stream_generate': Variant('kind', choice('tone', tone='Senoide', square='Cuadrada', noise='Ruido gaussiano', expression='Fórmula en t'), {
+        'tone': dict(sample_rate_hz=48000., representation=choice('real', real='Real', iq='I/Q'),
+                     amplitude=1., frequency_hz=1000., phase_rad=0.),
+        'square': dict(sample_rate_hz=48000., amplitude=1., frequency_hz=1000., phase_rad=0., duty=.5),
+        'noise': dict(sample_rate_hz=48000., representation=choice('real', real='Real', iq='I/Q'),
+                      amplitude=1., seed=Optional(1)),
+        'expression': dict(sample_rate_hz=48000., representation=choice('real', real='Real', iq='I/Q'),
+                           amplitude=1., expression='cos(2*pi*1000*t)'),
+    }),
+    'scope_time': {},
+    'scope_frequency': dict(length=1024),
+    'scope_iq': {},
     'dft': dict(length=Optional(1024), centered=True, phase_reference=Choice(DFT_REFERENCES, 'sample_indices')),
     'idft': dict(restore_origin=True),
     'compare': Variant('alignment', choice('index', index='Por índice', physical='Por reloj físico', experimental='Modelo–experimento'),

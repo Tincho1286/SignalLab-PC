@@ -29,6 +29,14 @@ STATS = 'Estadística y estimación'
 EXPERIMENTAL = 'Ingeniería experimental'
 
 CATALOG = {
+    'stream_generate': Operation('Fuentes y visores', 'Generar señal en vivo', (), 'Muestras con reloj',
+                                 'Elegí la forma de onda y Fs. Una fórmula usa t en segundos. El bloque genera muestras hasta detener el flujo.'),
+    'scope_time': Operation('Fuentes y visores', 'Visor temporal', ('Secuencia temporal',), 'Gráfico temporal en vivo',
+                            'Muestra las muestras recientes y sus componentes I y Q. Usa la tasa del bloque conectado.'),
+    'scope_frequency': Operation('Fuentes y visores', 'Visor de espectro', ('Secuencia temporal',), 'Espectro en vivo',
+                                 'Calcula una FFT de las muestras recientes. Al aumentar la longitud, se reduce la separación entre bins.'),
+    'scope_iq': Operation('Fuentes y visores', 'Visor de constelación I/Q', ('Secuencia temporal',), 'Constelación en vivo',
+                          'Ubica I en el eje horizontal y Q en el vertical. Una señal real tiene Q = 0.'),
     'dft': Operation(FOURIER, 'Transformada discreta de Fourier', ('Secuencia temporal discreta',),
                      'Espectro DFT', 'N puede quedar vacío para usar las L muestras del registro. N menor que L recorta el final y N mayor agrega ceros.'),
     'idft': Operation(FOURIER, 'DFT inversa', ('Espectro DFT con bins registrados',),
@@ -184,6 +192,8 @@ SEARCH_TERMS = {
 
 
 GUIDE_ROUTES = {
+    'stream_generate': ('experimental_generate', 0), 'scope_time': ('sdr_capture', 0),
+    'scope_frequency': ('sdr_capture', 0), 'scope_iq': ('sdr_capture', 0),
     'dft': ('basic', 'dft'), 'idft': ('basic', 'idft'), 'compare': None,
     'design_fir': ('systems', 0), 'apply_fir': ('systems', 9), 'measure': ('basic', 'measures'),
     'signal_gain': ('basic','scale'), 'signal_sum': ('basic','sum'), 'signal_product': ('signal_product',0),

@@ -2,6 +2,9 @@
   "version": 1,
   "guides": [
     {
+      "procedure": "Ingresá la fórmula, el punto y un paso en las unidades de las variables.",
+      "reading": "Cada componente mide el cambio por unidad de su variable. Compará la estimación al refinar el paso.",
+      "limits": "En un punto anguloso, una diferencia central puede devolver un valor aunque la derivada ordinaria no exista.",
       "route": [
         "numerical_methods",
         "calculus"
@@ -36,6 +39,9 @@
       }
     },
     {
+      "procedure": "Cargá una componente por línea. Indicá las variables en el orden de las columnas y cargá un valor por coordenada del punto.",
+      "reading": "La fila i describe cómo cambia la salida i respecto de cada entrada. Verificá primero las dimensiones.",
+      "limits": "Los cambios bruscos o discontinuidades dentro de un paso afectan a las diferencias finitas.",
       "route": [
         "numerical_methods",
         "calculus"
@@ -70,6 +76,9 @@
       }
     },
     {
+      "procedure": "Ingresá la fórmula, el punto y un paso en las unidades de las variables.",
+      "reading": "La diagonal mide curvaturas por variable. Los términos fuera de la diagonal miden curvaturas mixtas.",
+      "limits": "Hace falta regularidad de segundo orden cerca del punto. Un paso demasiado pequeño puede amplificar el redondeo.",
       "route": [
         "numerical_methods",
         "calculus"
@@ -104,6 +113,9 @@
       }
     },
     {
+      "procedure": "Ingresá la fórmula, el punto y un paso en las unidades de las variables. Cargá un vector que indique hacia dónde desplazar el punto.",
+      "reading": "El signo indica si la función aumenta o disminuye en esa dirección. El módulo del vector escala el resultado.",
+      "limits": "Para medir cambio por unidad de longitud elegí un vector de norma uno.",
       "route": [
         "numerical_methods",
         "calculus"
@@ -138,6 +150,9 @@
       }
     },
     {
+      "procedure": "Ingresá la expresión en la variable de integración y los dos extremos del intervalo. Marcá los puntos de división si conocés cambios de tramo.",
+      "reading": "Leé el valor junto con la estimación de error. Revisá las advertencias si el algoritmo alcanzó su límite de subdivisiones.",
+      "limits": "Una integral divergente puede producir aproximaciones finitas al recortar el intervalo. Comprobá la convergencia por separado.",
       "route": [
         "numerical_methods",
         "calculus"
@@ -172,6 +187,9 @@
       }
     },
     {
+      "procedure": "Ingresá la expresión en la variable de integración y los dos extremos del intervalo. Elegí la cantidad de subintervalos.",
+      "reading": "Al aumentar los subintervalos, compará el resultado y la diferencia entre las dos resoluciones.",
+      "limits": "Para una función con saltos o picos estrechos, agregá divisiones o usá otro método.",
       "route": [
         "numerical_methods",
         "calculus"
@@ -206,6 +224,9 @@
       }
     },
     {
+      "procedure": "Ingresá la expresión en la variable de integración y los dos extremos del intervalo. Usá una cantidad par de subintervalos.",
+      "reading": "La comparación entre mallas ayuda a distinguir un resultado estable de uno que aún depende del paso.",
+      "limits": "La ventaja del método supone suavidad dentro de cada par de subintervalos.",
       "route": [
         "numerical_methods",
         "calculus"
@@ -240,6 +261,9 @@
       }
     },
     {
+      "procedure": "Ingresá la expresión en la variable de integración y los dos extremos del intervalo. Elegí el número de nodos.",
+      "reading": "Los nodos se ubican dentro del intervalo. En el ejemplo polinómico, contrastá con una antiderivada exacta.",
+      "limits": "Una zona estrecha con mucho aporte puede quedar entre nodos, especialmente si el orden es bajo.",
       "route": [
         "numerical_methods",
         "calculus"
@@ -274,6 +298,9 @@
       }
     },
     {
+      "procedure": "Ingresá f(x) y dos extremos donde f tenga signos opuestos. Ajustá la tolerancia del intervalo y el máximo de iteraciones.",
+      "reading": "Revisá la estimación x y el residuo f(x). La tolerancia del intervalo por sí sola describe la precisión de la posición.",
+      "limits": "El cambio de signo certifica existencia si f es continua. Un polo también puede cambiar de signo.",
       "route": [
         "numerical_methods",
         "roots"
@@ -308,6 +335,9 @@
       }
     },
     {
+      "procedure": "Ingresá f(x) y dos extremos donde f tenga signos opuestos.",
+      "reading": "El informe muestra cómo se reduce el intervalo. Tras cada paso válido, la raíz sigue acotada por los extremos.",
+      "limits": "Una raíz donde f toca el eje sin cambiar de signo requiere otro punto de partida o método.",
       "route": [
         "numerical_methods",
         "roots"
@@ -342,6 +372,9 @@
       }
     },
     {
+      "procedure": "Cargá f(x) y dos aproximaciones iniciales diferentes.",
+      "reading": "Compará el último desplazamiento y el residuo. Una iteración casi inmóvil puede quedar lejos de un cero si la pendiente estimada falla.",
+      "limits": "El método puede salir de la región donde se espera la raíz. En ese caso, probá un intervalo con cambio de signo.",
       "route": [
         "numerical_methods",
         "roots"
@@ -376,6 +409,9 @@
       }
     },
     {
+      "procedure": "Cargá f(x) y un punto inicial cercano a la raíz. Si conocés la derivada, podés ingresarla.",
+      "reading": "Verificá f(x) en la aproximación final. Para estudiar otra raíz, cambiá el punto inicial.",
+      "limits": "Una derivada nula o muy pequeña puede hacer que el paso sea demasiado grande.",
       "route": [
         "numerical_methods",
         "roots"
@@ -410,6 +446,9 @@
       }
     },
     {
+      "procedure": "Cargá la fórmula de g(x) en la forma x = g(x), junto con el punto inicial.",
+      "reading": "La diferencia g(x)−x mide cuánto falta para un punto fijo. Evaluá también la ecuación original si hiciste una transformación.",
+      "limits": "Una forma algebraicamente equivalente puede divergir si la pendiente tiene módulo mayor que uno cerca de la solución.",
       "route": [
         "numerical_methods",
         "roots"
@@ -444,6 +483,9 @@
       }
     },
     {
+      "procedure": "Cargá un residuo por línea y un punto inicial con una coordenada por incógnita. Las ecuaciones deben estar ordenadas de manera coherente con los datos que usás.",
+      "reading": "Revisá el residuo máximo y cada componente. Un residuo pequeño solo certifica la precisión del sistema cerca de esa solución.",
+      "limits": "Un punto inicial diferente puede conducir a otra raíz. Compará escalas si un residuo domina por sus unidades.",
       "route": [
         "numerical_methods",
         "roots"

@@ -104,9 +104,9 @@ class WorkflowBuilderTests(unittest.TestCase):
         self.editor = WorkflowBuilder(self.host)
         self.editor.open_live_example()
         self.assertIs(self.editor.tabs.currentWidget(),self.editor.live_page)
-        self.assertEqual(self.editor.live_path.text(),'Tono virtual (sdr) → mezcla → Monitor')
+        self.assertEqual(self.editor.live_path.text(),'SDR virtual · ruido I/Q (sdr) → mezcla → Monitor')
         with patch('signallab_pc.workflow_desktop.open_live_workflow') as opened:
-            self.editor.execute_live.click()
+            self.editor.execute.click()
         opened.assert_called_once()
         _, plan = opened.call_args.args
         self.assertEqual((plan.input,plan.output),('sdr','mezcla'))
@@ -125,7 +125,7 @@ class WorkflowBuilderTests(unittest.TestCase):
         self.assertEqual(self.editor.live_source,('sdr','network'))
         self.assertEqual(self.editor.live_path.text(),'SDR por red (sdr) → mezcla → Monitor')
         with patch('signallab_pc.workflow_desktop.open_live_workflow') as opened:
-            self.editor.execute_live.click()
+            self.editor.execute.click()
         self.assertEqual(opened.call_args.args[1].input,'sdr')
         self.assertFalse(self.project.headers())
 

@@ -45,7 +45,7 @@ QMenu::item {padding:5px 22px 5px 11px;border-radius:2px;}
 QMenu::item:selected,QMenuBar::item:selected {background:@selected@;color:@text@;}
 QMenu::separator {height:1px;background:@border@;margin:5px 8px;}
 QToolButton {background:transparent;border:1px solid transparent;border-radius:8px;padding:5px 7px;}
-QToolButton:hover {background:@hover@;border-color:@border@;}
+QToolButton:hover:enabled {background:@hover@;border-color:@accent@;}
 QToolButton:focus,QPushButton:focus {border-color:@accent@;}
 QToolButton#plotLauncher,QPushButton#plotLauncher {background:@selected@;border:1px solid @accent@;border-radius:8px;color:@text@;padding:6px 12px;font-weight:600;}
 QToolButton#plotLauncher:hover,QPushButton#plotLauncher:hover {background:@hover@;border-color:@text@;}
@@ -54,6 +54,7 @@ QToolButton#plotLauncher[hasPlotChoices="true"] {padding-right:40px;}
 QToolButton#plotLauncher::menu-button {subcontrol-origin:border;subcontrol-position:top right;width:30px;border-left:1px solid @accent@;border-top-right-radius:8px;border-bottom-right-radius:8px;background:@panel@;}
 QToolButton#plotLauncher::menu-button:hover {background:@hover@;}
 QToolButton#contextHelp {background:@panel@;border:1px solid @border@;color:@green@;padding:7px 10px;}
+QToolButton#contextHelp:hover:enabled {background:@hover@;border-color:@green@;}
 QPushButton {background:@panel@;border:1px solid @border@;border-radius:9px;padding:6px 11px;}
 QPushButton:hover {background:@hover@;border-color:@accent@;}
 QPushButton:pressed {background:@selected@;}

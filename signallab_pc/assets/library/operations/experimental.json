@@ -2,6 +2,9 @@
   "version": 1,
   "guides": [
     {
+      "procedure": "Cargá un registro con eje uniforme. Elegí Escalograma para localizar componentes en el tiempo. Para recuperar bandas o reducir ruido, elegí la transformada discreta y configurá la familia y el nivel.",
+      "reading": "En un escalograma, un máximo indica una semejanza local con la wavelet a esa escala. En la reconstrucción, contrastá el resultado con el registro original y revisá qué bandas quedaron incluidas.",
+      "limits": "La extensión de bordes afecta las estimaciones cerca del inicio y el final. Una escala demasiado grande puede abarcar principalmente valores de la extensión.",
       "example": "En Reconstrucción DWT, elegí Haar, una descomposición de un nivel, extensión simétrica y la entrada discreta [1,1,3,3]. Todas las bandas reconstruye la lista original. Solo aproximación también la recupera porque cada par es constante.",
       "route": ["experimental_wavelet", 0],
       "id": "estudiar-wavelets",
@@ -30,6 +33,8 @@
       }
     },
     {
+      "reading": "El informe conserva el índice inicial, el instante correspondiente y Fs. Usá esos tres datos para comparar fases con otro registro o reproducirlo en Flujos.",
+      "limits": "La frecuencia en banda base debe quedar dentro del intervalo de Nyquist. Un registro de N muestras describe un intervalo finito incluso si la fórmula del tono es periódica.",
       "route": ["experimental_generate", 0],
       "id": "generar-registro",
       "title": "Generar una señal con reloj físico",
@@ -48,10 +53,11 @@
       "field_labels": {"parameters": "Forma y reloj"}
     },
     {
+      "procedure": "Elegí la fuente y la forma de terminar la recepción. Para probar la vista sin un equipo, seleccioná SDR virtual · ruido I/Q y elegí una frecuencia central y una Fs en Hz. Para una captura física, seleccioná el dispositivo USB o configurá la conexión de red.\n\nUsá Ver en vivo sin guardar para observar la señal. Si querés conservar las muestras, elegí una captura finita o un destino SigMF.",
       "route": ["sdr_capture", 0],
       "id": "recepcion-sdr",
       "title": "Recibir y grabar una señal",
-      "summary": "Recibí muestras desde un equipo físico, un tono virtual o un archivo SigMF.",
+      "summary": "Recibí muestras desde un equipo físico, un receptor virtual que genera ruido I/Q o un archivo SigMF.",
       "diagram": "Del espectro de banda base al eje de RF",
       "blocks": [
         ["Equipo USB", "Elegí Equipo detectado, pulsá Buscar dispositivos y seleccioná el receptor. El número de serie o la dirección USB identifica cuál se abre. El acceso USB depende de los permisos y controladores del sistema."],
@@ -59,7 +65,7 @@
         ["Formato de recepción", "Elegí Automático, CF32 explícito o CS8, CS12, CS16 y CS32 según el controlador. CS12 entrega I y Q en tres bytes. El informe CS8 por libiio (Tezuka) confirma que el Pluto usa IQ8 en el transporte. Para los demás modos, el formato indica las muestras que el controlador entrega a SignalLab."],
         ["Espectro", "El eje de banda base está centrado en 0 Hz. En RF se suma la frecuencia central efectiva. El rango dinámico del waterfall controla los colores y conserva el valor científico de cada celda."],
         ["Registro", "Detener y guardar conserva las muestras que ya llegaron. Cancelar descarta el cálculo. En SigMF verificá la referencia antes de cargar un intervalo para análisis."],
-        ["Monitoreo continuo", "Ver en vivo sin guardar analiza una ventana reciente. Para encadenar etapas, abrí Flujos y asigná SDR por USB o SDR por red a una entrada. En SDR en vivo, elegí la salida y abrí el monitor."],
+        ["Monitoreo continuo", "Ver en vivo sin guardar analiza una ventana reciente. Para encadenar etapas, abrí Flujos y asigná SDR por USB o SDR por red a una entrada. Conectá un Visor temporal, un Visor de espectro o un Visor de constelación I/Q a la etapa que quieras observar. Después pulsá Iniciar flujo en vivo."],
         ["Archivos sin metadatos", "Importá el binario con representación, tipo de código, orden de bytes, Fs y escala explícitos. I y Q forman un par por muestra; por ejemplo, ci16_le guarda I y Q como enteros de 16 bits little-endian. La conversión es (código − desplazamiento) × escala. El SigMF de salida conserva los códigos; el centro y el tiempo inicial permanecen desconocidos si no se declararon."],
         ["Intervalos", "Cargá un intervalo [inicio, fin) del archivo para reutilizarlo como señal. Si el archivo fue movido, buscalo desde la referencia del proyecto: se verifican las huellas antes de leerlo. La copia completa conserva también las anotaciones."],
         ["Ráfaga", "Probá un registro temporal con loopback digital como destino inicial. El comprobante registra el origen y la configuración efectiva. Para TX físico se exige una acción independiente de autorización con ganancia manual y límites por ráfaga; no se reanuda al abrir proyectos ni después de una desconexión."]
@@ -67,9 +73,9 @@
       "references": [["Especificación SigMF", "https://sigmf.org/"], ["Manual PlutoSky R2 con Tezuka", "https://blog.opensourcesdrlab.com/archives/plutosky-r2-tezuka-firmware-user-manual"], ["Documentación de SoapyRemote", "https://github.com/pothosware/SoapyRemote/wiki"]],
       "reading": "La pantalla indica la Fs efectiva en muestras/s. El cursor en RF muestra la frecuencia central más el desplazamiento de banda base. Los desbordamientos del equipo y los cuadros omitidos por el visor aparecen por separado. Si guardás la recepción, podés reutilizar un intervalo de la grabación como señal.",
       "limits": "El instalador incluye los módulos PlutoSDR, RTL-SDR, HackRF y SoapyRemote. En el portable se selecciona un entorno SDR instalado en el sistema. Cada formato depende del controlador y el canal. SoapyRemote requiere que el receptor remoto tenga el servidor en ejecución.",
-      "example": "Elegí SDR virtual, Fs de 48 000 muestras/s y Ver en vivo sin guardar. El tono ocupa una posición de 6 000 Hz en banda base. En Flujos, Probar con un tono virtual lleva ese tono a 0 Hz y muestra una Fs de salida de 24 000 muestras/s.",
+      "example": "Elegí SDR virtual, Fs de 48 000 muestras/s y Ver en vivo sin guardar. Con un centro de 100 MHz, el espectro en RF cubre aproximadamente 99,976 a 100,024 MHz. El ruido se distribuye por la banda. Si cambiás el centro a 101 MHz, la vista se desplaza 1 MHz.",
       "fields": {
-        "source": "Elegí un tono virtual, una grabación SigMF, un equipo detectado o Red.",
+        "source": "Elegí un SDR virtual de ruido I/Q, una grabación SigMF, un equipo detectado o Red.",
         "network_device": "PlutoSDR / PlutoSky abre el servicio libiio propio del equipo. Servidor SoapyRemote usa una dirección y un puerto definidos en el servidor.",
         "pluto_host": "Dirección IPv4 o nombre de red del Pluto. La dirección habitual es 192.168.2.1.",
         "remote_host": "Dirección IPv4 o nombre del servidor SoapyRemote.",
@@ -77,12 +83,12 @@
         "remote_driver": "Tipo de dispositivo del servidor. Por ejemplo rtlsdr para un RTL-SDR. Dejalo vacío si el servidor ofrece un solo receptor.",
         "pluto_transport": "Automático, CS8, CS12, CS16, CS32 o CF32. El informe indica la codificación usada y el diagnóstico lista los formatos admitidos.",
         "capture_mode": "Elegí una cantidad de muestras, una duración, grabación hasta detener o monitoreo sin guardar. Solo el monitoreo prescinde del plazo máximo de adquisición.",
-        "center_hz": "Frecuencia central de referencia para el tono virtual.",
-        "sample_rate_hz": "Muestras por segundo del tono virtual.",
+        "center_hz": "Centro del eje RF en Hz. El ruido virtual cubre la banda centrada en esa frecuencia.",
+        "sample_rate_hz": "Tasa en muestras/s. Define el ancho de la banda visible, también en el receptor virtual.",
         "rf_center_hz": "Frecuencia que querés sintonizar en Hz. Se representa en 0 Hz de banda base. Si lo dejás vacío, se usan 433,92 MHz.",
         "rf_sample_rate_hz": "Muestras por segundo solicitadas al equipo. El campo sugiere una tasa según el receptor. El informe indica la tasa efectiva.",
         "duration_s": "Tiempo de señal que se convierte a muestras con la tasa efectiva.",
-        "offset_hz": "Frecuencia del tono dentro de la banda base de entrada que la conversión digital lleva a 0 Hz en la vista.",
+        "offset_hz": "Frecuencia dentro de la banda base de entrada que la conversión digital lleva a 0 Hz en la vista.",
         "decimation": "Divisor entero de la tasa de la vista. Se aplica un filtro antialias antes de reducirla.",
         "numerator": "Coeficientes b₀, b₁, … para las potencias de z⁻¹, separados por comas.",
         "denominator": "Coeficientes a₀, a₁, … para las potencias de z⁻¹. Para un FIR usá 1.",
@@ -110,6 +116,8 @@
       }
     },
     {
+      "reading": "Compará el eje en segundos con el disparo del instrumento. El código recibido se multiplica por la escala vertical y se suma al origen para obtener el valor mostrado.",
+      "limits": "Este perfil lee una traza analógica detenida. Si el instrumento devuelve una envolvente o un formato distinto, primero cambiá la configuración de captura.",
       "example": "Con Osciloscopio virtual, pulsá Leer traza. Se obtienen seis muestras entre −1.25 ms y 0 ms, a 4 kHz. El código 100 representa 0.375 V con la escala de la traza.",
       "route": ["instrument_scope", 0],
       "id": "leer-traza",

@@ -2,6 +2,9 @@
   "version": 1,
   "guides": [
     {
+      "procedure": "Definí el tramo espacial, el estado inicial, las condiciones de borde y la difusividad α. Elegí el paso temporal después de elegir la malla en x.",
+      "reading": "Un modo senoidal pierde amplitud con el tiempo. Refiná espacio y tiempo para separar la difusión física de la numérica.",
+      "limits": "El esquema explícito requiere αΔt/Δx² ≤ 1/2. Si achicás Δx, también puede ser necesario reducir Δt.",
       "example": "Usá longitud 1, 21 nodos, condición Dirichlet con ambos extremos cero e inicial sin(pi*x). Coeficiente α=0.1, paso temporal 0.001 s y 20 pasos. En el centro, tras 0.02 s, el valor se aproxima a exp(-0.1*pi^2*0.02).",
       "route": [
         "numerical_field",
@@ -35,6 +38,9 @@
       }
     },
     {
+      "procedure": "Definí el desplazamiento y la velocidad iniciales en la misma malla. Cargá la velocidad de propagación y los valores de borde.",
+      "reading": "Compará el avance temporal del frente y los instantes en que se refleja en el borde.",
+      "limits": "Respetá cΔt/Δx ≤ 1 para el esquema explícito. Un paso inestable puede crear amplitudes crecientes sin un aporte físico.",
       "example": "Usá longitud 1, 21 nodos, Dirichlet con extremos cero, desplazamiento sin(pi*x) y velocidad 0. Velocidad de propagación 1, dt=0.01 s y 10 pasos. En el centro a t=0.1 s la referencia es cos(pi/10).",
       "route": [
         "numerical_field",
@@ -68,6 +74,9 @@
       }
     },
     {
+      "procedure": "Cargá la fuente f y la función g que fija los valores en los bordes. Definí el rectángulo y los nodos en x e y.",
+      "reading": "Contrastá el campo interior con los bordes y revisá el residuo de Δu−f.",
+      "limits": "La convención de signo es Δu=f. Cambiar el signo de f cambia la curvatura del campo.",
       "example": "Usá dominio cuadrado de lado 1 y 21 nodos por eje, fuente −2*pi^2*sin(pi*x)*sin(pi*y) y contorno x+2*y. La solución de referencia es x+2*y+sin(pi*x)*sin(pi*y), con valor 2.5 en el centro.",
       "route": [
         "numerical_field",
@@ -101,6 +110,9 @@
       }
     },
     {
+      "procedure": "Definí el rectángulo, la malla y los valores que toma u en los bordes.",
+      "reading": "Un campo lineal como x+2y tiene laplaciano cero. El gráfico permite comprobar cómo se extienden esos valores hacia el interior.",
+      "limits": "El resultado presupone condiciones de Dirichlet. Las esquinas deben ser compatibles con la función de contorno.",
       "example": "Usá lado 1 en ambas direcciones, 21 nodos por eje y contorno g(x,y)=x+2*y. La solución armónica es exactamente x+2*y, con valor 1.5 en el nodo central.",
       "route": [
         "numerical_field",

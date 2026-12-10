@@ -110,11 +110,14 @@ class WorkflowDraft:
 
     def connect(self, source, target, port):
         """Update one inlet and keep the schema-1 topological execution order."""
+        from .workflow_capabilities import LIVE_MONITORS
         by_name = {step['id']:step for step in self.steps}
         if target not in by_name or not 0 <= port < len(by_name[target]['inputs']):
             raise ValueError('El bloque no tiene esa entrada.')
         if source and source not in self.inputs and source not in by_name:
             raise ValueError('La fuente ya no existe en el flujo.')
+        if source in by_name and by_name[source]['operation'] in LIVE_MONITORS:
+            raise ValueError('Un visor es un destino final. Conectá la salida del bloque anterior.')
         step = by_name[target]
         updated = step['inputs'].copy()
         updated[port] = source

@@ -60,6 +60,7 @@ class SdrDesktopTests(DesktopSessionFixture):
         self.assertIsNone(self.panel.devices.currentData())
 
     def test_cancel_reception_discards_an_open_sigmf_transaction(self):
+        from PySide6.QtCore import QDeadlineTimer
         from PySide6.QtTest import QTest
 
         panel = self.panel
@@ -69,10 +70,9 @@ class SdrDesktopTests(DesktopSessionFixture):
         panel._archive_path = self.path/'cancelled.sigmf'
         before = self.host.project.headers()
         panel.calculate()
-        for _ in range(100):
+        ready = QDeadlineTimer(10000)
+        while panel.sdr_view.frame is None and panel._job is not None and not ready.hasExpired():
             QTest.qWait(20)
-            if panel.sdr_view.frame is not None:
-                break
         self.assertIsNotNone(panel.sdr_view.frame)
         self.assertTrue(panel.cancel_rx_button.isEnabled())
         panel.cancel_rx_button.click()
@@ -183,7 +183,10 @@ class SdrDesktopTests(DesktopSessionFixture):
         self.assertEqual(panel.segments.count(), 1)
         record_id = panel.segments.currentData()
         record = self.host.project.get(record_id)
-        np.testing.assert_allclose(record.values, .5*np.exp(2j*np.pi*np.arange(2048)/8), atol=1e-12)
+        self.assertEqual(len(record.values), 2048)
+        self.assertLess(abs(np.mean(record.values)), .025)
+        self.assertAlmostEqual(np.mean(abs(record.values)**2), .25**2, delta=.008)
+        self.assertEqual(record.metadata['center_frequency_hz'], 430e6)
         self.assertEqual(record.metadata['sample_rate_hz'], 48000)
         self.assertIn('Potencia digital media', panel.report.toPlainText())
         self.assertEqual(panel.record.result_ids, [record_id])
@@ -275,10 +278,19 @@ class SdrDesktopTests(DesktopSessionFixture):
         watchdog.setSingleShot(True)
         watchdog.timeout.connect(lambda: dialog[0].reject() if dialog else None)
         timer.timeout.connect(advance)
+        from signallab_pc.experimental_generation import GeneratorPlan
+        from signallab_pc.sdr_virtual import VirtualSdr
+
+        def reference_tone(request, *, playback):
+            plan = GeneratorPlan('tone', request.sample_rate_hz, 32768, frequency_hz=6000.,
+                                 center_hz=request.center_hz, amplitude=.5)
+            return VirtualSdr(plan, playback=playback)
+
         try:
             timer.start(40)
             watchdog.start(10000)
-            builder.run_live()
+            with patch('signallab_pc.sdr_panel.virtual_noise_source', side_effect=reference_tone):
+                builder.run_live()
         finally:
             timer.stop()
             watchdog.stop()
@@ -326,6 +338,50 @@ class SdrDesktopTests(DesktopSessionFixture):
         np.testing.assert_allclose(frame.dft_frame.coefficients,np.fft.fft(x[-16:]),atol=1e-13)
         self.assertEqual(self.host.project.headers(),original)
 
+    def test_flow_start_opens_each_connected_visualizer_and_stop_keeps_project_unchanged(self):
+        from PySide6.QtCore import QDeadlineTimer, QTimer
+        from PySide6.QtWidgets import QApplication
+        from signallab_pc.workflow_builder import WorkflowBuilder
+
+        builder = WorkflowBuilder(self.host)
+        builder.open_live_filter_example()
+        self.assertEqual(builder.execute.text(), 'Iniciar flujo en vivo')
+        before = self.host.project.headers()
+        frames = {}
+        deadline = QDeadlineTimer(10000)
+        timer = QTimer(builder)
+
+        def inspect():
+            dialog = QApplication.activeModalWidget()
+            if dialog is None or not hasattr(dialog, 'panel'):
+                return
+            panel = dialog.panel
+            view = panel.tabs.currentWidget()
+            if view in panel._monitor_views and view.frame is not None:
+                name, _ = panel._monitor_views[view]
+                frames[name] = view.frame
+                while panel.tabs.currentIndex() < 2 and panel.tabs.currentWidget().frame is not None:
+                    panel.tabs.setCurrentIndex(panel.tabs.currentIndex()+1)
+            if len(frames) == 3 or deadline.hasExpired():
+                panel.stop_button.click()
+                dialog.reject()
+                timer.stop()
+
+        timer.timeout.connect(inspect)
+        timer.start(25)
+        try:
+            builder.execute.click()
+        finally:
+            timer.stop()
+            builder.discard()
+        self.assertEqual(set(frames), {'espectro_entrada','espectro_salida','tiempo_salida'})
+        first = frames['espectro_entrada']
+        filtered = frames['espectro_salida']
+        index = np.argmax(np.abs(first.fft))
+        self.assertEqual(first.frequencies_hz[index], 6000.)
+        self.assertLess(abs(filtered.fft[index]), abs(first.fft[index])*.05)
+        self.assertEqual(self.host.project.headers(), before)
+
     def test_recording_reference_is_reused_and_revalidated_before_loading_an_interval(self):
         from signallab_pc.sigmf_storage import open_sigmf
 
@@ -348,7 +404,7 @@ class SdrDesktopTests(DesktopSessionFixture):
         header = next(item for item in self.host.project.headers() if item['id'] == record_id)
         self.assertEqual(header['parents'], [panel._reference_id])
         self.assertEqual(record.origin, 8)
-        np.testing.assert_allclose(record.values, .5*np.exp(2j*np.pi*np.arange(8,12)/8), atol=1e-7)
+        np.testing.assert_array_equal(record.values, recording.read_signal().values[8:12])
 
         with path.open('r+b') as stream:
             stream.seek(recording.data_position)

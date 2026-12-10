@@ -2,6 +2,9 @@
   "version": 1,
   "guides": [
     {
+      "procedure": "Ingresá una derivada por línea y un valor inicial por componente, en el mismo orden. Definí el intervalo de tiempo. Ajustá la tolerancia absoluta y la relativa si las componentes tienen escalas muy distintas.",
+      "reading": "El estado se muestra sobre el intervalo calculado. Si definiste un evento, revisá el instante de detección antes de interpretar el final como t final.",
+      "limits": "Un integrador explícito puede necesitar pasos muy cortos en un problema rígido.",
       "route": [
         "numerical_ode",
         0
@@ -38,6 +41,9 @@
       }
     },
     {
+      "procedure": "Ingresá una derivada por línea y un valor inicial por componente, en el mismo orden. Definí el intervalo de tiempo. Elegí Radau si hay escalas temporales muy separadas.",
+      "reading": "Contrastá las trayectorias y el evento con el estado final. El tiempo entre muestras guardadas puede diferir del paso interno.",
+      "limits": "Esta entrada admite estados reales. Un sistema complejo se puede separar en partes real e imaginaria.",
       "route": [
         "numerical_ode",
         0
@@ -74,6 +80,9 @@
       }
     },
     {
+      "procedure": "Ingresá una derivada por línea y un valor inicial por componente, en el mismo orden. Definí el intervalo de tiempo. Indicá tolerancias acordes a la escala de cada estado.",
+      "reading": "Observá los transitorios iniciales y compará las trayectorias al refinar las tolerancias.",
+      "limits": "Algunos sistemas complejos que contienen módulo o conjugación deben formularse como un sistema real.",
       "route": [
         "numerical_ode",
         0
@@ -110,6 +119,9 @@
       }
     },
     {
+      "procedure": "Ingresá una derivada por línea y un valor inicial por componente, en el mismo orden. Definí el intervalo de tiempo. Elegí un paso fijo y repetí con la mitad del paso para comparar.",
+      "reading": "El error puede ser visible como un desfase o una amplitud incorrecta incluso en un intervalo corto.",
+      "limits": "La convergencia de primer orden supone que la solución es regular y el paso está dentro de la región de estabilidad.",
       "route": [
         "numerical_ode",
         0
@@ -146,6 +158,9 @@
       }
     },
     {
+      "procedure": "Ingresá una derivada por línea y un valor inicial por componente, en el mismo orden. Definí el intervalo de tiempo. Definí el paso y activá el refinamiento si querés comparar h con h/2.",
+      "reading": "Compará el estado final y la diferencia a lo largo de la trayectoria para ver dónde se concentra el error.",
+      "limits": "En problemas regulares y estables, al dividir h por dos el error global tiende a reducirse por un factor cercano a cuatro.",
       "route": [
         "numerical_ode",
         0
@@ -182,6 +197,9 @@
       }
     },
     {
+      "procedure": "Ingresá una derivada por línea y un valor inicial por componente, en el mismo orden. Definí el intervalo de tiempo. Elegí un paso fijo que resuelva el transitorio más rápido.",
+      "reading": "Para una referencia independiente, compará con la solución analítica cuando exista o con otro paso.",
+      "limits": "El orden cuatro no evita la inestabilidad con pasos grandes. Si hay escalas rígidas, probá un integrador implícito.",
       "route": [
         "numerical_ode",
         0

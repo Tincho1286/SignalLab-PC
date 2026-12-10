@@ -76,10 +76,6 @@
           "Los coeficientes de un FIR causal minimizan el error cuadrático medio en las filas de entrenamiento. El término constante permite reproducir una diferencia media."
         ],
         [
-          "Parámetros de entrada",
-          "Registro observado x[n] que entra al FIR. Registro de referencia d[n] con el que se calcula el error. Cantidad de coeficientes, contando el de retardo cero. Cantidad de últimas muestras que se usan para comprobar el ajuste sin entrenarlo con ellas."
-        ],
-        [
           "Procedimiento",
           "Elegí el tipo de datos que tenés y cargá los datos de esa variante."
         ],
@@ -136,10 +132,6 @@
           "Las ecuaciones Wiener–Hopf son Rxx·h = rdx. Rxx es Toeplitz y se construye desde el retardo cero. El error óptimo se obtiene de la potencia deseada y la correlación cruzada."
         ],
         [
-          "Parámetros de entrada",
-          "Empezá por Rxx[0], la potencia de entrada, y seguí por retardos positivos. Rdx[k] = E(d[n]·conj(x[n−k])). El orden comienza en k=0. Potencia de la señal deseada E(|d[n]|²), no una amplitud."
-        ],
-        [
           "Procedimiento",
           "Elegí el tipo de datos que tenés y cargá los datos de esa variante."
         ],
@@ -192,10 +184,6 @@
           "La predicción propaga el estado con A y la covarianza con A·P·Aᵀ+Q. La corrección usa la innovación y ajusta su peso con la covarianza de medición R."
         ],
         [
-          "Parámetros de entrada",
-          "Período de muestreo discreto en segundos. Primer índice de las mediciones. Media inicial del estado. P₀ describe su incertidumbre inicial."
-        ],
-        [
           "Procedimiento",
           "En Modelo cargá A, B, C y D. En Covarianzas cargá Q, R y P₀. En Datos poné una fila de mediciones por instante, con una máscara opcional de 1 para presente y 0 para ausente."
         ],
@@ -244,10 +232,6 @@
         [
           "Fundamento",
           "d[n] es la salida observada del sistema. El adaptativo compara esa salida con la de un FIR que recibe la entrada conocida."
-        ],
-        [
-          "Parámetros de entrada",
-          "Cantidad de coeficientes del FIR. Primer retardo de entrada. En predicción usa muestras anteriores. LMS usa un paso fijo, NLMS divide por la energía de entrada más un piso y RLS pondera observaciones pasadas con un factor de olvido. Paso μ. Aumentarlo acelera la adaptación y puede volverla inestable. En RLS, λ está en (0,1]. λ=1 conserva igual peso de los datos pasados. Últimas muestras para comprobar el FIR final sin actualizarlo."
         ],
         [
           "Procedimiento",
@@ -306,10 +290,6 @@
           "La entrada del FIR es una referencia correlacionada con el contaminante de d[n]. La diferencia d[n]−ŷ[n] estima la señal limpia."
         ],
         [
-          "Parámetros de entrada",
-          "Cantidad de coeficientes del FIR. Primer retardo de entrada. En predicción usa muestras anteriores. LMS usa un paso fijo, NLMS divide por la energía de entrada más un piso y RLS pondera observaciones pasadas con un factor de olvido. Paso μ. Aumentarlo acelera la adaptación y puede volverla inestable. En RLS, λ está en (0,1]. λ=1 conserva igual peso de los datos pasados. Últimas muestras para comprobar el FIR final sin actualizarlo."
-        ],
-        [
           "Procedimiento",
           "Elegí el objetivo y cargá las señales requeridas. Elegí un algoritmo o compará sobre los mismos registros."
         ],
@@ -364,10 +344,6 @@
         [
           "Fundamento",
           "Se estima x[n] con x[n−d], x[n−d−1], … para d positivo. Los datos son del mismo registro, sin usar el futuro en la estimación de cada muestra."
-        ],
-        [
-          "Parámetros de entrada",
-          "Cantidad de coeficientes del FIR. Primer retardo de entrada. En predicción usa muestras anteriores. LMS usa un paso fijo, NLMS divide por la energía de entrada más un piso y RLS pondera observaciones pasadas con un factor de olvido. Paso μ. Aumentarlo acelera la adaptación y puede volverla inestable. En RLS, λ está en (0,1]. λ=1 conserva igual peso de los datos pasados. Últimas muestras para comprobar el FIR final sin actualizarlo."
         ],
         [
           "Procedimiento",
@@ -484,10 +460,6 @@
           "El bootstrap reemplaza la población desconocida por una distribución de remuestreo basada en el registro. Repite el cálculo de la magnitud para cada réplica."
         ],
         [
-          "Parámetros de entrada",
-          "Con bloque 1 se sortean observaciones individuales. Un bloque mayor conserva su orden interno. Cantidad de remuestreos del mismo registro con reemplazo. Nivel de confianza en %. El resultado se apoya en los cuantiles de las réplicas."
-        ],
-        [
           "Procedimiento",
           "Cargá el registro y seleccioná media, varianza o frecuencia del evento. Elegí observaciones individuales o bloques."
         ],
@@ -536,10 +508,6 @@
         [
           "Fundamento",
           "El bootstrap reemplaza la población desconocida por una distribución de remuestreo basada en el registro. Repite el cálculo de la magnitud para cada réplica."
-        ],
-        [
-          "Parámetros de entrada",
-          "Extremo inferior del evento. Extremo superior del evento. Si hay dependencia temporal, elegí una longitud de bloque que conserve parte de ella. Cantidad de registros remuestreados."
         ],
         [
           "Procedimiento",
@@ -594,10 +562,6 @@
           "En H(z)=1/A(z), los polos determinan la memoria del proceso. Para x[n]=a·x[n−1]+e[n], la lista de denominador es [1,−a]."
         ],
         [
-          "Parámetros de entrada",
-          "Coeficientes [1,a₁,…] del denominador en potencias de z⁻¹. Desviación estándar de la excitación e[n], no la de la salida."
-        ],
-        [
           "Procedimiento",
           "Cargá el modelo y la excitación. Ajustá retardo máximo, puntos de PSD y tipo de inicialización si vas a generar muestras."
         ],
@@ -650,10 +614,6 @@
           "H(z)=B(z). La salida pondera la excitación actual y las anteriores. La correlación de un MA de orden q cumple R[k]=0 para |k|>q en media cero."
         ],
         [
-          "Parámetros de entrada",
-          "Coeficientes [b₀,b₁,…] del numerador en potencias de z⁻¹. Desviación estándar de la excitación e[n]."
-        ],
-        [
           "Procedimiento",
           "Cargá el modelo y la excitación. Ajustá retardo máximo, puntos de PSD y tipo de inicialización si vas a generar muestras."
         ],
@@ -704,10 +664,6 @@
         [
           "Fundamento",
           "La fuente blanca pasa por H(z)=B(z)/A(z). La PSD de fluctuaciones es σe²|H(eʲω)|². La media depende de la ganancia en continua y de la media de la excitación."
-        ],
-        [
-          "Parámetros de entrada",
-          "Denominador del filtro, en orden creciente de retardos. Numerador del filtro, en orden creciente de retardos. Estado estacionario para estadísticas desde el primer dato. Reposo o estado manual para observar transitorios."
         ],
         [
           "Procedimiento",
@@ -764,10 +720,6 @@
           "Cada predicción combina las p muestras anteriores. Yule–Walker usa covarianzas, Burg emplea errores hacia ambos sentidos y mínimos cuadrados usa filas observadas."
         ],
         [
-          "Parámetros de entrada",
-          "p indica cuántos retardos entran en el modelo. p=0 ajusta media y ruido. Elegí la estimación de AR. Al comparar varios órdenes se usa un intervalo común de entrenamiento."
-        ],
-        [
           "Procedimiento",
           "Cargá un registro real. Elegí un orden o la comparación de órdenes. Revisá pronóstico, residuos y ajuste antes de reutilizar el modelo."
         ],
@@ -818,10 +770,6 @@
         [
           "Fundamento",
           "Un MA de orden q combina la innovación del instante con q innovaciones anteriores. El ajuste usa verosimilitud gaussiana condicional."
-        ],
-        [
-          "Parámetros de entrada",
-          "q es el número de retardos de la innovación incluidos. Cantidad de muestras al final que no participa del ajuste."
         ],
         [
           "Procedimiento",
@@ -876,10 +824,6 @@
           "Combina retardos de la observación y de las innovaciones. Al comparar, q queda fijo y se varía p."
         ],
         [
-          "Parámetros de entrada",
-          "p es el número de retardos de la observación. q es el número de retardos de la innovación."
-        ],
-        [
           "Procedimiento",
           "Cargá un registro real. Elegí un orden o la comparación de órdenes. Revisá pronóstico, residuos y ajuste antes de reutilizar el modelo."
         ],
@@ -930,10 +874,6 @@
         [
           "Fundamento",
           "Aplica d diferencias a la serie y ajusta ARMA a la serie diferenciada. El pronóstico se reconstruye en los niveles originales."
-        ],
-        [
-          "Parámetros de entrada",
-          "p es el orden AR después de diferenciar. q es el orden MA después de diferenciar. d es la cantidad de diferencias sucesivas."
         ],
         [
           "Procedimiento",
@@ -990,10 +930,6 @@
           "Bessel privilegia el retardo de grupo cerca de continua en el prototipo pasabajos. Con normalización por retardo τg(0)=1/Ωn. Por magnitud |H(jΩn)|=1/√2. La normalización por fase fija el punto medio de su transición de fase."
         ],
         [
-          "Parámetros de entrada",
-          "Orden del prototipo, entero de 1 a 25. Pasa y rechaza banda duplican el orden del denominador final. Frecuencia característica en rad/s. En filtros de banda es la inferior. Frecuencia superior en rad/s, mayor que la inferior. Elegí qué significa la frecuencia característica en el prototipo: Fase, Retardo o Magnitud."
-        ],
-        [
           "Procedimiento",
           "Elegí el tipo de filtro y la normalización. Ingresá las frecuencias angulares y el orden. Mirá el retardo de grupo junto al módulo."
         ],
@@ -1044,10 +980,6 @@
         [
           "Fundamento",
           "Se evalúan los bordes sobre H(jΩ). En Bessel la ganancia y el escalado del prototipo deben hacer compatibles las dos restricciones, además de mantener el orden dentro del rango admitido."
-        ],
-        [
-          "Parámetros de entrada",
-          "Variación de amplitud permitida en paso, según la unidad seleccionada. Límite de amplitud permitido en rechazo, según la unidad seleccionada. Elegí amplitud o dB y mantené esa interpretación para las dos tolerancias."
         ],
         [
           "Procedimiento",
@@ -1104,10 +1036,6 @@
           "Se evalúan los bordes sobre H(jΩ). En Bessel la ganancia y el escalado del prototipo deben hacer compatibles las dos restricciones, además de mantener el orden dentro del rango admitido."
         ],
         [
-          "Parámetros de entrada",
-          "Variación de amplitud permitida en paso, según la unidad seleccionada. Límite de amplitud permitido en rechazo, según la unidad seleccionada. Elegí amplitud o dB y mantené esa interpretación para las dos tolerancias."
-        ],
-        [
           "Procedimiento",
           "Elegí la banda y cargá sus bordes en rad/s. En una comparación, seleccioná cada familia para ver su respuesta y retardo."
         ],
@@ -1160,10 +1088,6 @@
         [
           "Fundamento",
           "La ventana es 1 para sus L muestras. Su transformada tiene módulo |sin(Lω/2)/sin(ω/2)|, con valor L en cero."
-        ],
-        [
-          "Parámetros de entrada",
-          "L es la cantidad total de muestras. El último índice es n₀+L−1. Simétrica para conservar simetría al diseñar FIR. Periódica para ponderar un registro de DFT. Índice inicial entero del registro."
         ],
         [
           "Procedimiento",
@@ -1220,10 +1144,6 @@
           "Para L>1 y malla simétrica, w[m]=0,5−0,5 cos(2πm/(L−1)). En periódica se usa L en el denominador."
         ],
         [
-          "Parámetros de entrada",
-          "L es la cantidad total de muestras. El último índice es n₀+L−1. Simétrica para conservar simetría al diseñar FIR. Periódica para ponderar un registro de DFT. Índice inicial entero del registro."
-        ],
-        [
           "Procedimiento",
           "Elegí la malla. Definí el índice inicial o centrá la ventana. Abrí el espectro para comparar su forma."
         ],
@@ -1276,10 +1196,6 @@
         [
           "Fundamento",
           "Para L>1, la Hamming simétrica usa w[m]=0,54−0,46 cos(2πm/(L−1))."
-        ],
-        [
-          "Parámetros de entrada",
-          "L es la cantidad total de muestras. El último índice es n₀+L−1. Simétrica para conservar simetría al diseñar FIR. Periódica para ponderar un registro de DFT. Índice inicial entero del registro."
         ],
         [
           "Procedimiento",
@@ -1336,10 +1252,6 @@
           "La ventana combina términos con coseno fundamental y segundo armónico. La simétrica estándar usa 0,42−0,5 cos(θ)+0,08 cos(2θ)."
         ],
         [
-          "Parámetros de entrada",
-          "L es la cantidad total de muestras. El último índice es n₀+L−1. Simétrica para conservar simetría al diseñar FIR. Periódica para ponderar un registro de DFT. Índice inicial entero del registro."
-        ],
-        [
           "Procedimiento",
           "Elegí la malla. Definí el índice inicial o centrá la ventana. Abrí el espectro para comparar su forma."
         ],
@@ -1394,10 +1306,6 @@
           "La Bartlett simétrica recorre linealmente desde cero al centro y vuelve a cero."
         ],
         [
-          "Parámetros de entrada",
-          "L es la cantidad total de muestras. El último índice es n₀+L−1. Simétrica para conservar simetría al diseñar FIR. Periódica para ponderar un registro de DFT. Índice inicial entero del registro."
-        ],
-        [
           "Procedimiento",
           "Elegí la malla. Definí el índice inicial o centrá la ventana. Abrí el espectro para comparar su forma."
         ],
@@ -1450,10 +1358,6 @@
         [
           "Fundamento",
           "Ajusta la forma de la ventana con el cociente de funciones de Bessel modificadas I₀. Al aumentar β crece el suavizado de los extremos."
-        ],
-        [
-          "Parámetros de entrada",
-          "L es la cantidad total de muestras. El último índice es n₀+L−1. Simétrica para conservar simetría al diseñar FIR. Periódica para ponderar un registro de DFT. Índice inicial entero del registro. β no negativo. Controla el compromiso entre ancho principal y lóbulos."
         ],
         [
           "Procedimiento",
@@ -1512,10 +1416,6 @@
           "La fracción α indica qué parte del registro tiene bordes con forma de coseno."
         ],
         [
-          "Parámetros de entrada",
-          "L es la cantidad total de muestras. El último índice es n₀+L−1. Simétrica para conservar simetría al diseñar FIR. Periódica para ponderar un registro de DFT. Índice inicial entero del registro."
-        ],
-        [
           "Procedimiento",
           "Elegí la malla. Definí el índice inicial o centrá la ventana. Abrí el espectro para comparar su forma."
         ],
@@ -1568,10 +1468,6 @@
         [
           "Fundamento",
           "Una combinación de cosenos aplana la cima espectral para reducir la variación al estimar la amplitud de una línea entre bins."
-        ],
-        [
-          "Parámetros de entrada",
-          "L es la cantidad total de muestras. El último índice es n₀+L−1. Simétrica para conservar simetría al diseñar FIR. Periódica para ponderar un registro de DFT. Índice inicial entero del registro."
         ],
         [
           "Procedimiento",
@@ -1628,10 +1524,6 @@
           "Usa una suma de cuatro términos de coseno para reducir lóbulos secundarios."
         ],
         [
-          "Parámetros de entrada",
-          "L es la cantidad total de muestras. El último índice es n₀+L−1. Simétrica para conservar simetría al diseñar FIR. Periódica para ponderar un registro de DFT. Índice inicial entero del registro."
-        ],
-        [
           "Procedimiento",
           "Elegí la malla. Definí el índice inicial o centrá la ventana. Abrí el espectro para comparar su forma."
         ],
@@ -1686,10 +1578,6 @@
           "El primer taper maximiza la energía concentrada dentro de la banda discreta especificada, sobre L muestras."
         ],
         [
-          "Parámetros de entrada",
-          "L es la cantidad total de muestras. El último índice es n₀+L−1. Simétrica para conservar simetría al diseñar FIR. Periódica para ponderar un registro de DFT. Índice inicial entero del registro."
-        ],
-        [
           "Procedimiento",
           "Elegí la malla. Definí el índice inicial o centrá la ventana. Abrí el espectro para comparar su forma."
         ],
@@ -1742,10 +1630,6 @@
         [
           "Fundamento",
           "Se fija la atenuación de los lóbulos y la respuesta presenta ondulación de igual nivel en rechazo."
-        ],
-        [
-          "Parámetros de entrada",
-          "L es la cantidad total de muestras. El último índice es n₀+L−1. Simétrica para conservar simetría al diseñar FIR. Periódica para ponderar un registro de DFT. Índice inicial entero del registro."
         ],
         [
           "Procedimiento",

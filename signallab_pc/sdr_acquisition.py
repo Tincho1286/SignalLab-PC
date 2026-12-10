@@ -70,6 +70,15 @@ class AcquisitionOptions:
         return min(self.samples, count) if self.samples is not None else count
 
 
+def virtual_noise_source(request, *, playback='nominal'):
+    """A virtual receiver whose center labels the RF axis of white I/Q noise."""
+    from .sdr_virtual import VirtualSdr
+    from .stream_generation import ContinuousGenerator
+
+    return VirtualSdr(ContinuousGenerator('noise', request.sample_rate_hz, request.center_hz,
+        representation='iq', amplitude=.25), playback=playback)
+
+
 def virtual_tone_source(request, options, *, playback='accelerated'):
     """Give both frontends the same virtual source and respect the capture length."""
     from .experimental_generation import GeneratorPlan
@@ -172,7 +181,7 @@ class DisplayMailbox:
 
 
 class _LiveAnalyzer:
-    def __init__(self, options, mailbox, ctx, *, snapshot_monitor=False):
+    def __init__(self, options, mailbox, ctx, *, snapshot_monitor=False, temporal_only=False, analysis=None):
         self.options = options
         self.mailbox = mailbox
         self.ctx = ctx
@@ -188,11 +197,13 @@ class _LiveAnalyzer:
         self.block = None
         self.receiver_context = None
         self.sampled_spectrum = snapshot_monitor
+        self.temporal_only = temporal_only
+        self.analysis = options.processor.analysis if isinstance(options.processor, LiveWorkflow) else analysis
         self.snapshot_tail = np.empty(0,dtype=complex)
         self.snapshot_index = None
 
-    def analyze(self, block):
-        receiver_context = block.context
+    def analyze(self, block, *, receiver_context=None):
+        receiver_context = receiver_context or block.context
         if block.discontinuity != 'continuous':
             self.state = self.dsp_state = self.statistics = self.dft_frame = None
             self.measurement_tail = np.empty(0,dtype=complex)
@@ -208,7 +219,7 @@ class _LiveAnalyzer:
             block, self.dsp_state = convert_frequency(processor, block, self.dsp_state, execution=self.ctx)
         if block is None:
             return
-        analysis = processor.analysis if isinstance(processor,LiveWorkflow) else None
+        analysis = self.analysis
         if analysis is not None:
             analysis.validate_clock(block.context)
             if analysis.operation in ('measure','exp_measure'):
@@ -218,6 +229,9 @@ class _LiveAnalyzer:
                 self.measurement_tail=(block.values[-width:].copy() if len(block.values)>=width else
                                        np.concatenate((self.measurement_tail[-(width-len(block.values)):],block.values)))
         self.block, self.receiver_context = block, receiver_context
+        if self.temporal_only:
+            self.publish()
+            return
         if self.sampled_spectrum:
             self.analyze_snapshot(block)
         else:
@@ -280,8 +294,7 @@ class _LiveAnalyzer:
         if batch.frame_starts:
             self.frequency = batch.frequencies_hz
             self.fft = batch.coefficients[-1].copy()
-            processor=self.options.processor
-            analysis=processor.analysis if isinstance(processor,LiveWorkflow) else None
+            analysis = self.analysis
             if analysis is not None and analysis.operation=='dft':
                 start=batch.frame_starts[-1]
                 values=analysis.dft_coefficients(self.fft,start)
@@ -332,8 +345,7 @@ class _LiveAnalyzer:
                 measurement['digital_power_dbfs'] = 10*log_power/math.log(10)-20*math.log10(block.context.full_scale)
             if log_power is not None and block.context.calibrated_watts_per_unit2 is not None:
                 measurement['power_dbm'] = 30+10*(log_power/math.log(10)+math.log10(block.context.calibrated_watts_per_unit2))
-        processor=self.options.processor
-        analysis=processor.analysis if isinstance(processor,LiveWorkflow) else None
+        analysis = self.analysis
         if analysis is not None and analysis.operation in ('exp_measure','stat_fit'):
             samples=self.measurement_tail
             piece=SampleBlock(samples,block.next_index-len(samples),block.context).to_signal()
@@ -359,6 +371,41 @@ class _LiveAnalyzer:
                                           waterfall, tuple(row[0] for row in waterfall_rows), measurement,
                                           self.receiver_context,self.dft_frame))
         self.last_published = now
+
+
+class _MonitorGroup:
+    """Process the shared streaming graph once and fan out bounded snapshots."""
+
+    def __init__(self, options, mailboxes, context):
+        self.flow = options.processor
+        self.context = context
+        self.state = None
+        self.displays = []
+        self.retained_bytes = 0
+        if set(mailboxes) != {monitor.name for monitor in self.flow.monitors}:
+            raise ValueError('Cada visor del flujo requiere su propio buzón de cuadros.')
+        for monitor in self.flow.monitors:
+            spectrum = monitor.spectrum or options.spectrum
+            rows = min(options.waterfall_rows, MAX_WATERFALL_CELLS//spectrum.nfft) if monitor.view == 'waterfall' else 1
+            average = monitor.analysis.average_windows if monitor.analysis is not None else None
+            config = replace(options, processor=None, spectrum=spectrum, waterfall_rows=rows, average_windows=average)
+            analyzer = _LiveAnalyzer(config, mailboxes[monitor.name], context,
+                                     snapshot_monitor=monitor.analysis is None, temporal_only=monitor.spectrum is None,
+                                     analysis=monitor.analysis)
+            self.displays.append((monitor.source, analyzer))
+            self.retained_bytes += config.temporal_samples*16
+            if monitor.spectrum is not None:
+                self.retained_bytes += spectrum.nfft*(64+24*config.retained_rows)
+
+    def analyze(self, block):
+        values, self.state = self.flow.process_outputs(block, self.state, execution=self.context)
+        for source, analyzer in self.displays:
+            if values[source] is not None:
+                analyzer.analyze(values[source], receiver_context=block.context)
+
+    def publish(self, *, final=False):
+        for _, analyzer in self.displays:
+            analyzer.publish(final=final)
 
 
 @dataclass(frozen=True, slots=True)
@@ -533,6 +580,7 @@ def _receive(queue, stop, options, ctx):
 
 
 def acquire(device, request, options: AcquisitionOptions, *, path=None, encoding=None, display=None,
+            monitor_mailboxes=None,
             mailbox=None, stop=None, execution=None, monitor=False, on_block=None):
     """Receive through a bounded queue, optionally processing blocks without recording.
 
@@ -563,9 +611,14 @@ def acquire(device, request, options: AcquisitionOptions, *, path=None, encoding
     if (bind_acquisition:=getattr(device,'bind_acquisition',None)) is not None:
         bind_acquisition(ctx,abort)
     box = mailbox if mailbox is not None else DisplayMailbox()
-    analyzer = (_LiveAnalyzer(display,box,ctx,snapshot_monitor=monitor and not device.descriptor.virtual
-                              and not display.full_live_spectrum)
-                if display is not None else None)
+    if display is not None and isinstance(display.processor, LiveWorkflow) and display.processor.monitors:
+        analyzer = _MonitorGroup(display, monitor_mailboxes or {}, ctx)
+        retained = analyzer.retained_bytes
+    else:
+        analyzer = (_LiveAnalyzer(display,box,ctx,snapshot_monitor=monitor and not device.descriptor.virtual
+                                  and not display.full_live_spectrum)
+                    if display is not None else None)
+        retained = 0 if display is None else display.retained_rows*display.spectrum.nfft*24
     queue = BoundedBlockQueue(max_blocks=options.queue_blocks, max_bytes=options.queue_bytes)
     tracker = StreamContinuity()
     sink = SigmfWriter(path, encoding, max_bytes=options.data_bytes, execution=ctx) if path is not None else nullcontext()
@@ -574,7 +627,6 @@ def acquire(device, request, options: AcquisitionOptions, *, path=None, encoding
     worker = Thread(target=_run_receiver, args=(device, request, options, queue, stop, ctx, outcome, memory_limit,
                                                overflow_policy, monitor),
                     name='SignalLab SDR RX', daemon=True)
-    retained = 0 if display is None else display.retained_rows*display.spectrum.nfft*24
     reserved = options.queue_bytes + retained
     with ctx.reserve(reserved), sink as writer, ExitStack() as memory:
         capture = None

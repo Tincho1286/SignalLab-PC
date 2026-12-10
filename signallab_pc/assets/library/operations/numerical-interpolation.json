@@ -2,6 +2,9 @@
   "version": 1,
   "guides": [
     {
+      "procedure": "Cargá la tabla de dos columnas con el valor de x a la izquierda y el de y a la derecha. Indicá los puntos donde querés evaluar la curva. Elegí si la evaluación puede continuar fuera del intervalo de los datos.",
+      "reading": "El informe da una expresión por segmento y la gráfica muestra los cambios de pendiente en los nodos.",
+      "limits": "Cada x debe ser distinta. Fuera de la tabla, la extrapolación prolonga el primer o último segmento.",
       "example": "Cargá tres filas (x,y) iguales a (0,0), (1,1), (2,4). Con interpolación lineal, incluí x=0.5 en la rejilla de evaluación. La salida allí es 0.5.",
       "route": [
         "numerical_interpolation",
@@ -33,6 +36,9 @@
       }
     },
     {
+      "procedure": "Cargá la tabla de dos columnas con el valor de x a la izquierda y el de y a la derecha. Indicá los puntos donde querés evaluar la curva. Revisá que las x estén repartidas en el intervalo que te interesa.",
+      "reading": "La evaluación del polinomio pasa por los nodos. Usá el residuo en los nodos para comprobar la consistencia, y usá puntos intermedios para estudiar la forma.",
+      "limits": "Con muchos nodos equiespaciados pueden aparecer oscilaciones cerca de los extremos, aunque se acierten todos los datos.",
       "example": "Cargá (0,0), (1,1), (2,4) y evaluá x=0.5. El único polinomio de grado ≤2 que interpola los tres nodos es x²; en 0.5 vale 0.25.",
       "route": [
         "numerical_interpolation",
@@ -64,6 +70,9 @@
       }
     },
     {
+      "procedure": "Cargá la tabla de dos columnas con el valor de x a la izquierda y el de y a la derecha. Indicá los puntos donde querés evaluar la curva. Elegí diferencias divididas si querés ver cómo se construye el polinomio a partir de los nodos.",
+      "reading": "El informe muestra los coeficientes y define la coordenada reescalada. Sustituí esa coordenada al evaluar la expresión fuera de SignalLab.",
+      "limits": "Los nodos muy cercanos pueden amplificar el error de redondeo de las diferencias divididas.",
       "example": "Usá (0,0), (1,1), (2,4). Las diferencias divididas de Newton dan f(x)=x+x(x−1)=x². En x=0.5 debe valer 0.25.",
       "route": [
         "numerical_interpolation",
@@ -95,6 +104,9 @@
       }
     },
     {
+      "procedure": "Cargá la tabla de dos columnas con el valor de x a la izquierda y el de y a la derecha. Indicá los puntos donde querés evaluar la curva. Elegí spline cúbico para obtener una curva suave entre los nodos.",
+      "reading": "Cada tramo tiene su fórmula. El cambio de tramo ocurre en una x de la tabla y la pendiente coincide a ambos lados.",
+      "limits": "La suavidad puede producir sobrepasos entre dos valores. Si es importante preservar la monotonía, elegí PCHIP.",
       "example": "Cargá (0,1), (1,3), (2,5) y mantené la condición de borde automática. Como los puntos están sobre una recta, el spline recupera 1+2x. En x=0.5 vale 2.",
       "route": [
         "numerical_interpolation",
@@ -126,6 +138,9 @@
       }
     },
     {
+      "procedure": "Cargá la tabla de dos columnas con el valor de x a la izquierda y el de y a la derecha. Indicá los puntos donde querés evaluar la curva. Usá ordenadas reales.",
+      "reading": "Compará cada tramo con los valores de sus dos extremos. Si los datos son crecientes en un tramo, la curva también lo es.",
+      "limits": "PCHIP preserva la forma local. Cerca de datos ruidosos, conserva también los cambios que ya estaban en la tabla.",
       "example": "Ingresá (0,1), (1,3), (2,5). La interpolación conserva la pendiente positiva de la recta y en x=0.5 devuelve 2.",
       "route": [
         "numerical_interpolation",
@@ -157,6 +172,9 @@
       }
     },
     {
+      "procedure": "Cargá la tabla de dos columnas con el valor de x a la izquierda y el de y a la derecha. Indicá los puntos donde querés evaluar la curva. Elegí el grado del ajuste. Aumentá la penalización para reducir la importancia de los coeficientes de grado alto.",
+      "reading": "Leé la fórmula junto con la definición de la coordenada reescalada. El residuo describe cuánto se aleja la curva de los datos.",
+      "limits": "Un grado alto puede ajustar el ruido. Para extrapolar, comprobá el modelo con puntos fuera del conjunto usado para ajustar.",
       "example": "Cargá (0,0), (1,1), (2,4), elegí grado 2 y evaluá x=0.5. El ajuste recupera x² con error residual cercano a cero y el valor 0.25.",
       "route": [
         "numerical_interpolation",

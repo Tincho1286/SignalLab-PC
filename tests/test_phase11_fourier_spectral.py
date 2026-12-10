@@ -13,6 +13,22 @@ TONES='sin(pi*n/16+pi/6)+cos(16*pi*n/3+pi/3)+cos(32*pi*n/3+pi/4)'
 
 
 class FourierAndSpectralFilter(unittest.TestCase):
+    def test_piecewise_constant_fourier_coefficients_match_integration_and_keep_phase(self):
+        period = 2.
+        request = dict(operation='fourier_series', expression='2*PulseTrain(t-0.3,2,0.45)+1',
+                       harmonics='20',start='-7/6',period='2')
+        result = execute(request)
+        coefficient = restore(result['coefficient_encoded'])
+        self.assertEqual(coefficient.subs(K,0), sp.Rational(29,20))
+        self.assertFalse(coefficient.has(sp.Integral,sp.Sum))
+        nodes, weights = np.polynomial.legendre.leggauss(96)
+        harmonics = np.arange(-20,21)
+        times = .3+.45*(nodes+1)/2
+        expected = .45/period * (np.exp(-2j*np.pi*harmonics[:,None]*times/period)@weights)
+        expected[20] += 1
+        actual = [complex(*value) for value in result['numeric_coefficients']]
+        np.testing.assert_allclose(actual, expected, atol=2e-13)
+
     def test_series_infers_period_and_reference_without_user_coordinates(self):
         continuous=execute(dict(operation='fourier_series',expression='sin(2*t)+cos(3*t)',harmonics='3',start='',period=''))
         self.assertTrue(continuous['period_inferred'])

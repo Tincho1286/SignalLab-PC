@@ -2,6 +2,9 @@
   "version": 1,
   "guides": [
     {
+      "procedure": "Cargá A por filas y usá el mismo número de entradas en cada fila. La tolerancia relativa determina qué valores se consideran numéricamente pequeños.",
+      "reading": "Interpretá el rango junto con los valores singulares. El número de condición indica cuánto pueden amplificarse pequeños cambios.",
+      "limits": "Un valor singular muy pequeño respecto del mayor puede quedar por debajo de la tolerancia aunque sea distinto de cero.",
       "example": "Con A diagonal de dos filas, diagonal [2,4], dejá la tolerancia automática. El rango es 2 y su número de condición en norma 2 es 2, pues las singularidades valen 4 y 2.",
       "route": [
         "numerical_matrix",
@@ -39,6 +42,9 @@
       }
     },
     {
+      "procedure": "Cargá A por filas y usá el mismo número de entradas en cada fila. La tolerancia relativa determina qué valores se consideran numéricamente pequeños. Cargá B con tantas filas como A y una columna por cada lado derecho.",
+      "reading": "Revisá AX−B y la clasificación de las soluciones. Una solución particular representa una de las posibles si existe un espacio nulo.",
+      "limits": "Si B queda fuera de la imagen de A, el sistema es incompatible. Elegí Mínimos cuadrados para aproximarlo.",
       "example": "Cargá A=[[2,0],[0,4]] y B=[[2],[8]] como columna. La solución de AX=B es X=[[1],[2]]. El residual AX−B es cero.",
       "route": [
         "numerical_matrix",
@@ -78,6 +84,9 @@
       }
     },
     {
+      "procedure": "Cargá A por filas y usá el mismo número de entradas en cada fila. La tolerancia relativa determina qué valores se consideran numéricamente pequeños. Cargá una columna de B por ajuste.",
+      "reading": "La norma de AX−B indica el error del ajuste. Si hay direcciones nulas, hay otros valores de X con el mismo residuo.",
+      "limits": "Un residuo pequeño puede coexistir con coeficientes poco fiables si A está mal condicionada.",
       "example": "Ingresá A de dimensión 3×1 con sus tres valores iguales a 1 y B=[1;2;3]. El mejor ajuste constante X es 2. El residual tiene norma sqrt(2).",
       "route": [
         "numerical_matrix",
@@ -117,6 +126,9 @@
       }
     },
     {
+      "procedure": "Cargá A por filas y usá el mismo número de entradas en cada fila. La tolerancia relativa determina qué valores se consideran numéricamente pequeños.",
+      "reading": "Verificá A = PLU con las matrices del informe. P recoge las permutaciones realizadas al pivotear.",
+      "limits": "La factorización puede existir aunque haya pivotes nulos. Para resolver un sistema, comprobá también el rango.",
       "example": "Ingresá A=[[2,1],[0,3]]. Verificá la igualdad de reconstrucción con los factores y su permutación. Para esta matriz triangular y sin intercambio de pivotes, L es la identidad y U=A.",
       "route": [
         "numerical_matrix",
@@ -154,6 +166,9 @@
       }
     },
     {
+      "procedure": "Cargá A por filas y usá el mismo número de entradas en cada fila. La tolerancia relativa determina qué valores se consideran numéricamente pequeños.",
+      "reading": "Verificá QᴴQ = I y que QR reproduzca A. Las columnas de Q representan las direcciones ortonormales que usa la factorización.",
+      "limits": "El número de columnas devueltas depende del tamaño de A. Revisá el rango antes de usar R para resolver.",
       "example": "Ingresá A=[[2,1],[0,3]]. Comprobá Q·R=A y Q^H·Q=I. Los signos de las columnas pueden variar conjuntamente en Q y R sin cambiar la factorización.",
       "route": [
         "numerical_matrix",
@@ -191,6 +206,9 @@
       }
     },
     {
+      "procedure": "Cargá A por filas y usá el mismo número de entradas en cada fila. La tolerancia relativa determina qué valores se consideran numéricamente pequeños. Usá una matriz cuadrada hermítica definida positiva.",
+      "reading": "El producto LLᴴ debe reconstruir A. La diagonal del factor tiene valores reales positivos.",
+      "limits": "Si la factorización falla, verificá la simetría conjugada y los autovalores antes de cambiar la tolerancia.",
       "example": "Ingresá A=[[4,0],[0,9]]. La factorización tiene diagonal [2,3]. Multiplicá el factor triangular y su traspuesta conjugada para recuperar A.",
       "route": [
         "numerical_matrix",
@@ -228,6 +246,9 @@
       }
     },
     {
+      "procedure": "Cargá A por filas y usá el mismo número de entradas en cada fila. La tolerancia relativa determina qué valores se consideran numéricamente pequeños.",
+      "reading": "Ordená las direcciones por su valor singular. Con U, s y Vᴴ podés comprobar la reconstrucción y reconocer direcciones casi nulas.",
+      "limits": "Los vectores de una misma multiplicidad pueden girar dentro del subespacio sin cambiar la descomposición.",
       "example": "Ingresá A=[[3,0],[0,1]]. Los valores singulares son 3 y 1. El producto U·Σ·V^H recupera A y los factores unitarios conservan la norma.",
       "route": [
         "numerical_matrix",
@@ -265,6 +286,9 @@
       }
     },
     {
+      "procedure": "Cargá A por filas y usá el mismo número de entradas en cada fila. La tolerancia relativa determina qué valores se consideran numéricamente pequeños. Usá una matriz cuadrada.",
+      "reading": "Cada columna v debe satisfacer Av ≈ λv. La fase o el signo del vector puede cambiar entre ejecuciones equivalentes.",
+      "limits": "Una matriz con autovalores repetidos puede tener menos direcciones independientes que su tamaño.",
       "example": "Ingresá A=[[2,0],[0,−1]]. Sus autovalores son 2 y −1. Cada vector canónico asociado satisface Av=λv; el orden puede variar.",
       "route": [
         "numerical_matrix",
@@ -302,6 +326,9 @@
       }
     },
     {
+      "procedure": "Cargá A por filas y usá el mismo número de entradas en cada fila. La tolerancia relativa determina qué valores se consideran numéricamente pequeños.",
+      "reading": "La matriz A⁺ permite construir una solución de mínimos cuadrados de norma mínima. Revisá qué direcciones se conservaron al invertir los valores singulares.",
+      "limits": "Reducir la tolerancia puede amplificar el ruido al invertir un valor singular pequeño.",
       "example": "Ingresá A=[[2,0],[0,0]]. Su pseudoinversa es [[0.5,0],[0,0]]. Comprobá AA⁺A=A aunque A sea singular.",
       "route": [
         "numerical_matrix",
@@ -339,6 +366,9 @@
       }
     },
     {
+      "procedure": "Cargá A por filas y usá el mismo número de entradas en cada fila. La tolerancia relativa determina qué valores se consideran numéricamente pequeños.",
+      "reading": "Cada columna v cumple Av ≈ 0. El número de columnas corresponde a la dimensión del núcleo con la tolerancia elegida.",
+      "limits": "El signo o la base concreta pueden variar. Compará el subespacio o el residuo Av.",
       "example": "Ingresá A=[[1,2],[2,4]]. El espacio nulo tiene dimensión uno. Un vector proporcional a [−2,1] produce Ax=0; su escala o signo puede variar.",
       "route": [
         "numerical_matrix",

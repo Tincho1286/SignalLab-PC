@@ -16,10 +16,6 @@
           "Los bits se agrupan en k = log₂(M) por símbolo. El conformador transmite los símbolos cada L muestras. El receptor usa el pulso conjugado e invertido, recupera posiciones de símbolos y decide por cercanía en I/Q."
         ],
         [
-          "Parámetros de entrada",
-          "Ingresá bits manuales para fijar el mensaje. Si queda vacío se generan con la cantidad y semilla indicadas. Rs es la tasa de símbolos en símbolos/s. El reloj de la onda I/Q es Fs = L·Rs. Eb/N₀ es la relación entre energía por bit y densidad de ruido, en dB. Elegí retardo conocido, alineación asistida o búsqueda con un piloto conocido."
-        ],
-        [
           "Procedimiento",
           "Cargá la trama y elegí constelación y pulso. Para ver el efecto del canal por separado, comenzá con el ejemplo sin ruido."
         ],
@@ -124,10 +120,6 @@
           "En M-PSK los puntos tienen radio constante y están separados por 2π/M. En QAM cuadrada los centros forman una cuadrícula. Gray cambia la etiqueta de vecinos sin mover sus posiciones."
         ],
         [
-          "Parámetros de entrada",
-          "M es la cantidad de puntos. Usá una potencia de dos para PSK o de cuatro para QAM cuadrada. Gray hace que puntos vecinos difieran en un bit. Binario natural usa etiquetas consecutivas. Energía unitaria fija la media de |c|² de toda la constelación en 1. Rotación inicial de todos los puntos, en radianes."
-        ],
-        [
           "Procedimiento",
           "Elegí el mapa antes de generar la trama. Revisá las etiquetas, los ejes I/Q y el relleno en el informe."
         ],
@@ -176,10 +168,6 @@
         [
           "Fundamento",
           "Para interpolar se insertan L−1 ceros entre símbolos y se convoluciona con el pulso p[n]. El FIR adaptado a p[n] invierte y conjuga sus coeficientes. Un par de pulsos RRC aproxima un RC en cascada."
-        ],
-        [
-          "Parámetros de entrada",
-          "Rectangular para una referencia simple, RC para una respuesta de Nyquist o RRC para repartir el conformado entre TX y RX. L es la cantidad entera de muestras por símbolo. Duración en símbolos del pulso truncado. Se usa para determinar la longitud del FIR. β entre 0 y 1 controla el exceso de ancho de banda de RC/RRC. Intercalar ceros para símbolos a un dato por período. Para un registro ya sobremuestreado usá filtrar o el adaptado RX."
         ],
         [
           "Procedimiento",
@@ -234,10 +222,6 @@
           "Con ρ = 10^(dB/10), la opción por muestra fija la potencia de ruido en P/ρ. Para Es/N₀ se usa N₀ = Es/ρ. Para Eb/N₀ se usa Eb = Es/k. Cada componente real tiene varianza N₀/2 cuando se especifica energía."
         ],
         [
-          "Parámetros de entrada",
-          "SNR por muestra usa potencia media. Es/N₀ usa energía de símbolo. Eb/N₀ requiere también bits por símbolo. Es positiva y referida al reloj de la señal procesada. Cantidad de bits por símbolo k = log₂(M). Potencia media opcional de referencia. Vacío estima la media de |x[n]|². Para I/Q elegí complejo circular. Ruido real requiere entrada real."
-        ],
-        [
           "Procedimiento",
           "Elegí una sola referencia y cargá el valor en dB. Conservá la semilla si querés repetir la realización."
         ],
@@ -290,10 +274,6 @@
           "Con retardos dₘ enteros, y[n] = Σₘ hₘ x[n−dₘ]. La respuesta espectral es Σₘ hₘ e^(−jωdₘ). El perfil de potencia pondera los retardos por |hₘ|²."
         ],
         [
-          "Parámetros de entrada",
-          "Una línea por camino: retardo en muestras = ganancia. Admite una ganancia como 0.25+0.1i. Lleva Σ|hₘ|² a 1 para comparar la forma; modifica el nivel absoluto. Separación entre símbolos en muestras. Sirve para medir aportes fuera del instante deseado."
-        ],
-        [
           "Procedimiento",
           "Cargá el registro y las trayectorias. Abrí los taps o el gráfico temporal."
         ],
@@ -342,10 +322,6 @@
         [
           "Fundamento",
           "En cada camino con potencia P y relación K, la parte determinista tiene potencia P·K/(1+K) y la difusa P/(1+K). Con K = 0 se obtiene Rayleigh."
-        ],
-        [
-          "Parámetros de entrada",
-          "Escribí retardo en muestras = potencia media, K, fase de la línea directa en radianes. Sin K ni fase se usa Rayleigh. Elegí K lineal o en dB. K es la relación de potencias directa/difusa. Número de fila del camino activo que se mostrará en los diagnósticos."
         ],
         [
           "Procedimiento",
@@ -398,10 +374,6 @@
           "La parte difusa de un modelo isotrópico de Clarke tiene una correlación teórica proporcional a J₀(2π fD τ). Una malla finita aproxima su espectro Doppler."
         ],
         [
-          "Parámetros de entrada",
-          "Escribí retardo en muestras = potencia media, K, fase de la línea directa en radianes. Sin K ni fase se usa Rayleigh. Elegí K lineal o en dB. K es la relación de potencias directa/difusa. Doppler máximo de la parte difusa, en Hz. Número de fila del camino activo que se mostrará en los diagnósticos."
-        ],
-        [
           "Procedimiento",
           "Cargá la señal con su reloj, ingresá los caminos y abrí la distribución o el espectro Doppler de una trayectoria."
         ],
@@ -452,10 +424,6 @@
           "La salida se multiplica por exp(j·[φ₀+2π fΔ n/Fs]), con n medido desde la primera muestra del registro."
         ],
         [
-          "Parámetros de entrada",
-          "Una frecuencia positiva traslada el contenido hacia frecuencias mayores. Indicá Hz. Fase aplicada en la primera muestra, en radianes."
-        ],
-        [
           "Procedimiento",
           "Cargá I/Q con su reloj para usar un desplazamiento en Hz. Compará entrada y salida en el espectro."
         ],
@@ -502,10 +470,6 @@
         [
           "Fundamento",
           "Con r = 1+ppm/10⁶, la muestra m de salida toma la entrada en m/r−d. d se mide en muestras de entrada. El interpolador aproxima coordenadas no enteras."
-        ],
-        [
-          "Parámetros de entrada",
-          "Un retardo positivo desplaza la onda hacia la derecha, en muestras de entrada. Un valor positivo aumenta la tasa de muestreo de salida y alarga la onda en cantidad de muestras."
         ],
         [
           "Procedimiento",
@@ -556,10 +520,6 @@
           "El modelo parte de fase cero. Cada incremento tiene varianza 2π·Δν/Fs, con ancho de línea Δν en Hz. Multiplicar por exp(jφ[n]) preserva el módulo."
         ],
         [
-          "Parámetros de entrada",
-          "Ancho de línea completo en Hz. Cero produce fase idénticamente nula. Semilla de los incrementos aleatorios."
-        ],
-        [
           "Procedimiento",
           "Cargá I/Q con frecuencia de muestreo y elegí el ancho de línea. Abrí la curva de fase."
         ],
@@ -606,10 +566,6 @@
         [
           "Fundamento",
           "La rama Q se multiplica por b = 10^(g/20)·exp(jε). La salida sin DC es I + jbQ. En representación compleja los pesos de componente deseada e imagen son (1+b)/2 y (1−b)/2."
-        ],
-        [
-          "Parámetros de entrada",
-          "Ganancia relativa de Q respecto de I en dB de amplitud. Ángulo de error de Q en radianes. Constante real sumada a I. Constante real sumada a Q."
         ],
         [
           "Procedimiento",
@@ -660,10 +616,6 @@
         [
           "Fundamento",
           "SIR = Ps/Pi y SINR = Ps/(Pi+Pn). La calibración cambia la amplitud del interferente por la raíz de la razón de potencias."
-        ],
-        [
-          "Parámetros de entrada",
-          "Tonos complejos, banda limitada o una señal externa con reloj compatible. Conservá el nivel del modelo o fijá potencia, SIR o SINR. Ancho total de la banda interferente en Hz. Incluí AWGN con su SNR nominal al analizar SINR."
         ],
         [
           "Procedimiento",
@@ -718,10 +670,6 @@
           "La misma ganancia de amplitud multiplica todas las muestras: 10^(G/20)."
         ],
         [
-          "Parámetros de entrada",
-          "Ganancia adicional en dB. Introducí un valor negativo para atenuar."
-        ],
-        [
           "Procedimiento",
           "Elegí la ley y completá las distancias o nivel. El informe muestra cada término antes de sumarlos."
         ],
@@ -766,10 +714,6 @@
         [
           "Fundamento",
           "L = 20 log₁₀(4π d f/c), con d en metros y f en Hz. La salida se escala por 10^[(G−L)/20]."
-        ],
-        [
-          "Parámetros de entrada",
-          "Distancia física positiva en metros. Frecuencia de portadora en Hz. Vacío usa la portadora del registro si está disponible."
         ],
         [
           "Procedimiento",
@@ -820,10 +764,6 @@
           "Desde d₀, L = L₀ + 10·η·log₁₀(d/d₀). η caracteriza la tasa de crecimiento de la pérdida."
         ],
         [
-          "Parámetros de entrada",
-          "Distancia de referencia positiva, en metros. Pérdida conocida en dB a la distancia de referencia. Vacío calcula espacio libre en d₀. Exponente positivo del modelo de propagación."
-        ],
-        [
           "Procedimiento",
           "Elegí la ley y completá las distancias o nivel. El informe muestra cada término antes de sumarlos."
         ],
@@ -872,10 +812,6 @@
           "La señal que sale de una etapa entra a la siguiente. Un efecto con ganancia, filtrado o ruido puede modificar los efectos posteriores. El orden forma parte del modelo."
         ],
         [
-          "Parámetros de entrada",
-          "Agregá y ordená las etapas que quieras aplicar. Cada una conserva sus parámetros y la semilla cuando corresponda."
-        ],
-        [
           "Procedimiento",
           "Cargá un registro, agregá las etapas en el orden físico y calculá. Abrí las salidas intermedias para localizar el cambio que te interesa."
         ],
@@ -920,10 +856,6 @@
         [
           "Fundamento",
           "Se toma una muestra cada L desde la primera posición, compensando la fase y la ganancia indicadas."
-        ],
-        [
-          "Parámetros de entrada",
-          "Primera posición relativa al inicio del registro en muestras. Fase conocida que se compensa, en radianes. L es el espaciamiento de símbolos en muestras del registro. Cantidad de símbolos a extraer. Ganancia por la que se divide la observación."
         ],
         [
           "Procedimiento",
@@ -980,10 +912,6 @@
           "El muestreo usa los valores de alineación que ingresás a partir de una medición."
         ],
         [
-          "Parámetros de entrada",
-          "Primera muestra inferida del gráfico o de una referencia conocida. Fase que se retira de cada símbolo antes de decidir. L es el espaciamiento de símbolos en muestras del registro. Cantidad de símbolos a extraer. Ganancia por la que se divide la observación."
-        ],
-        [
           "Procedimiento",
           "Cargá el registro filtrado y elegí cómo determinar el primer símbolo. Usá luego el resultado en Decisión de constelación."
         ],
@@ -1036,10 +964,6 @@
         [
           "Fundamento",
           "La herramienta compara el patrón conocido con posiciones candidatas para estimar el inicio y la rotación compleja."
-        ],
-        [
-          "Parámetros de entrada",
-          "Símbolos conocidos del piloto a la tasa de símbolos. Primer desplazamiento candidato relativo al inicio, en muestras. Último desplazamiento candidato. Vacío abarca el resto del intervalo válido. L es el espaciamiento de símbolos en muestras del registro. Cantidad de símbolos a extraer. Ganancia por la que se divide la observación."
         ],
         [
           "Procedimiento",
@@ -1096,10 +1020,6 @@
           "Para cada punto observado r se elige el centro cₘ que minimiza |r−cₘ|². La etiqueta se convierte a log₂(M) bits."
         ],
         [
-          "Parámetros de entrada",
-          "Cantidad de puntos de la constelación usada al transmitir. Rotación aplicada a los centros de decisión, en radianes. Longitud útil si querés excluir el relleno del último símbolo."
-        ],
-        [
           "Procedimiento",
           "Cargá observaciones a un dato por símbolo. Replicá exactamente familia, etiquetado y escala de TX."
         ],
@@ -1146,10 +1066,6 @@
         [
           "Fundamento",
           "SER cuenta etiquetas distintas y BER cuenta los bits distintos dentro de ellas. EVM RMS = √(Σ|r−s|²/Σ|s|²), con r observado y s de referencia."
-        ],
-        [
-          "Parámetros de entrada",
-          "M debe coincidir en ambas secuencias. Índice inicial de TX dentro de la secuencia de etiquetas, desde 0. Índice inicial de RX que corresponde al mismo símbolo inicial, desde 0. Cantidad de símbolos alineados por comparar. Vacío toma el tramo disponible. Para EVM cargá también los dos registros complejos con igual unidad de amplitud."
         ],
         [
           "Procedimiento",

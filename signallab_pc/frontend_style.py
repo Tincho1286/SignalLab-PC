@@ -120,7 +120,7 @@ QToolBar#studioToolbar {background:@chrome@;border:0;border-bottom:1px solid @ru
 QLabel#studioBrand {font-size:12pt;font-weight:700;padding:0 8px 0 2px;}
 QToolButton#applicationMenu,QToolButton#chromeAction,QToolButton#studioSearch {background:transparent;border:1px solid transparent;border-radius:4px;padding:6px 8px;}
 QToolButton#studioSearch {background:@input@;border-color:@border@;color:@muted@;}
-QToolButton#applicationMenu:hover,QToolButton#chromeAction:hover,QToolButton#studioSearch:hover {background:@hover@;border-color:@border@;color:@text@;}
+QToolButton#applicationMenu:hover,QToolButton#chromeAction:hover,QToolButton#studioSearch:hover {background:@hover@;border-color:@accent@;color:@text@;}
 QToolButton#applicationMenu::menu-indicator {image:none;width:0;}
 QScrollArea#desktopNavigation,QWidget#desktopNavigationBody {background:@chrome@;}
 QScrollArea#desktopNavigation {border-right:1px solid @rule@;}
@@ -130,7 +130,7 @@ QToolButton#desktopNavigationButton {
 }
 QToolButton#desktopNavigationButton[railCompact="true"] {padding:3px;text-align:center;}
 QLabel#navigationSection {font-size:8pt;font-weight:600;color:@muted@;padding:7px 5px 3px;}
-QToolButton#desktopNavigationButton:hover {background:@hover@;color:@text@;}
+QToolButton#desktopNavigationButton:hover {background:@hover@;border-color:@accent@;color:@text@;}
 QToolButton#desktopNavigationButton:checked {border-left-color:@accent@;background:@selected@;color:@text@;}
 QToolButton#desktopNavigationButton:focus {border-color:@accent@;}
 QDialog#commandPalette {background:@chrome@;}

@@ -2,6 +2,7 @@
   "version": 1,
   "guides": [
     {
+      "procedure": "Cargá las secuencias observada y de referencia con sus índices iniciales. Elegí lineal para comparar todo el soporte o circular si ambas representan un período. La escala del resultado se elige después del modelo.",
       "route": ["correlation", 0],
       "id": "correlacion-secuencias",
       "title": "Correlación de secuencias",
@@ -23,6 +24,7 @@
       "references": []
     },
     {
+      "procedure": "Cargá los dos registros con su tiempo inicial y su intervalo entre muestras. La herramienta une las muestras de cada registro con segmentos rectos. Elegí el modelo lineal o periódico y el intervalo de retardos que te interesa.",
       "route": ["correlation", 1],
       "id": "correlacion-interpolantes",
       "title": "Correlación de registros continuos",
@@ -66,6 +68,7 @@
       ]
     },
     {
+      "procedure": "Cargá dos secuencias discretas. Elegí una longitud de bloque que permita alojar la respuesta al impulso y que aproveche la FFT. Compará solapamiento y suma con solapamiento y descarte usando la misma entrada.",
       "route": ["dsp_extensions", "blocks"],
       "id": "convolucion-por-bloques",
       "title": "Convolución por bloques",
