@@ -2,12 +2,13 @@
 
 [← Documentación](../README.md)
 
-La **2.0.0** es la versión LTS. La **2.9.2 Preview** renueva el escritorio, las áreas de trabajo, los formularios y la hoja CAS. Está calificada en Windows y Linux. [Descargas de la LTS](https://github.com/Tincho1286/SignalLab-PC/releases/latest) · [Notas de la LTS](v2.0.0.md) · [Notas de Preview](v2.9.2.md)
+La **2.0.0** es la versión LTS. La **2.9.3 Preview** incorpora fuentes y visores en vivo, prepara las herramientas durante el arranque y agiliza las series de Fourier de señales por tramos. Está calificada en Windows y Linux. [Descargas de la LTS](https://github.com/Tincho1286/SignalLab-PC/releases/latest) · [Notas de la LTS](v2.0.0.md) · [Notas de Preview](v2.9.3.md)
 
 Este índice conserva el canal y las notas de cada publicación.
 
 | Versión | Cambios principales | Canal |
 | --- | --- | --- |
+| [2.9.3](v2.9.3.md) | Flujos en vivo, SDR virtual, informes, Biblioteca y Fourier | Preview |
 | [2.9.2](v2.9.2.md) | Escritorio, formularios, informes, CAS y Flujos | Preview |
 | [2.9.1](v2.9.1.md) | Fourier automático, soporte bilateral, cursores DPI y correlación periódica | Preview |
 | [2.9.0](v2.9.0.md) | Usabilidad científica, Fourier y CAS exactos, SDR y filtrado espectral | Preview |

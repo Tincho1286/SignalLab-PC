@@ -2,6 +2,14 @@
 
 La versión LTS es la [2.0.0](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.0.0). Los objetivos pendientes se consultan en la [hoja de ruta](docs/roadmap.md).
 
+## 2.9.3 · Preview
+
+- **Flujos y SDR.** Generadores continuos, visores de tiempo, espectro e I/Q y SDR virtual de ruido.
+- **Escritorio.** Precarga con progreso, resaltado de botones, transparencia de paneles e informe primero.
+- **Cálculo y ayuda.** Tiempo de ejecución, nombres e íconos de resultados, guías completas y coeficientes de Fourier por tramos.
+
+[Novedades](docs/releases/v2.9.3.md) · [Descargas](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.9.3)
+
 ## 2.9.2 · Preview
 
 - **Escritorio.** Navegación compacta, selector de documentos abiertos y parámetros de operación agrupados.

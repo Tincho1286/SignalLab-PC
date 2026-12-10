@@ -1,6 +1,6 @@
 # Fase 11 · Scientific Usability & Performance
 
-**Última entrega:** [2.9.2 Preview](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.9.2). La matriz aprobó la distribución en Windows y Linux. Está disponible para la revisión funcional del propietario. [Calificación 2.9.2](QUALIFICATION_2.9.2.md) · [Calificación 2.9.1](QUALIFICATION_2.9.1.md) · [Calificación 2.9.0](QUALIFICATION_2.9.0.md) · [Evidencia de operaciones](OPERATION_VERIFICATION.md).
+**Última entrega:** [2.9.3 Preview](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.9.3). [Calificación](QUALIFICATION_2.9.3.md) · [Guía del propietario](OWNER_ACCEPTANCE_2.9.3.md) · [Evidencia de operaciones](OPERATION_VERIFICATION.md).
 
 La referencia de partida es 2.8.8 Preview y su calificación acumulativa. [Auditoría y estado de implementación](AUDIT_AND_BASELINE.md) · [Verificación por operación](OPERATION_VERIFICATION.md) · [Guía de aceptación funcional](OWNER_ACCEPTANCE.md) · [Cierre de Fase 10](../phase_10/README.md) · [Consolidación de Flujos, interfaz y Biblioteca](../phase_10/USABILITY_CONSOLIDATION.md)
 
