@@ -11,7 +11,10 @@ from audit_workbench_ux import ROOT, source_identity
 
 
 def command_names(text):
-    return re.findall(r'\b([A-Za-z][A-Za-z0-9_]*)\s*\(',text)
+    # Retain the leading invocable command, then include operators that
+    # have no function-call syntax of their own.
+    return list(dict.fromkeys(re.findall(r'\b([A-Za-z][A-Za-z0-9_]*)\s*\(',text)
+                              + re.findall(r'\b(ans|and|or|not)\b',text)))
 
 
 def inventory():
@@ -32,11 +35,12 @@ def inventory():
             name=command_names(template)[0]
             if name not in rows:
                 raise ValueError(f'Plantilla sin comando registrado: {template}')
-            rows[name]['templates'].append({'group':group,'title':title,'syntax':template})
+            for reference in set(command_names(template)) & names:
+                rows[reference]['templates'].append({'group':group,'title':title,'syntax':template})
     sections=[('reference:cas-arguments',forms),*((article['id'],article.get('forms',[])) for article in function_articles)]
     for article,form_list in sections:
         for form in form_list:
-            for name in {item.lower() for item in command_names(form['syntax'])} & names:
+            for name in {item if item == 'N' else item.lower() for item in command_names(form['syntax'])} & names:
                 rows[name]['help'].append({'article':article,'title':form['title'],'syntax':form['syntax']})
     for line_number,line in enumerate(docs.read_text(encoding='utf-8').splitlines(),1):
         if line.startswith('| `'):
@@ -49,6 +53,9 @@ def inventory():
             row['canonical_command']=canonical
         for field in ('templates','help','verification_rows'):
             counts['with_'+field]+=bool(row[field])
+            effective=row[field] or (rows[canonical][field] if canonical else [])
+            row['effective_'+field]=effective
+            counts['with_effective_'+field]+=bool(effective)
         if row['templates'] or canonical and rows[canonical]['templates']:
             counts['searchable_names']+=1
     return {'source':source_identity(),'counts':dict(counts),'catalog_help':str(help_path.relative_to(ROOT).as_posix()),

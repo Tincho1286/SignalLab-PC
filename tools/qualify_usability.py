@@ -13,7 +13,7 @@ REQUIREMENTS={
     'fourier_and_spectral_workflows': ('test_phase11_fourier_spectral','test_workbench_fourier_variants','test_live_workflow'),
     'visualization': ('test_plot_inspection','test_sdr_desktop','test_workbench_results'),
     'desktop_and_compatibility': ('test_desktop_startup','test_desktop_session','test_workbench_help_catalog','test_workflow_builder'),
-    'algebra_and_cas': ('test_cas_worksheet','test_symbolic_fourier','test_math_algebra_workflows'),
+    'algebra_and_cas': ('test_cas_worksheet','test_phase11_cas_reference','test_symbolic_fourier','test_math_algebra_workflows'),
 }
 
 

@@ -1,15 +1,20 @@
 {
   "source": {
-    "commit": "646225008495ac43402ed8f704d75aecce0acd51",
-    "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "untracked_source": {}
+    "commit": "8dd7dd4be01c998ad0d24fd726dcfd1ffcc1bc0e",
+    "patch_sha256": "a557d859ddcac5645615aba4ab95766de7700247d183167d35df704ab35967e6",
+    "untracked_source": {
+      "tests/test_phase11_cas_reference.py": "cae5a5f2074944ec97b9a2b4a8b236d67e903fd10249d38c11d0b1655dae93da"
+    }
   },
   "counts": {
     "registered_names": 179,
-    "with_templates": 153,
-    "with_help": 113,
-    "with_verification_rows": 64,
-    "searchable_names": 172
+    "with_templates": 160,
+    "with_effective_templates": 179,
+    "with_help": 164,
+    "with_effective_help": 179,
+    "with_verification_rows": 160,
+    "with_effective_verification_rows": 179,
+    "searchable_names": 179
   },
   "catalog_help": "signallab_pc/assets/library/cas.json",
   "verification_document": "docs/engineering/phase_11/CAS_VERIFICATION.md",
@@ -21,7 +26,24 @@
       "templates": [],
       "help": [],
       "verification_rows": [],
-      "canonical_command": "approx"
+      "canonical_command": "approx",
+      "effective_templates": [
+        {
+          "group": "Álgebra",
+          "title": "Aproximar",
+          "syntax": "approx(expr,15)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Aproximación numérica y forma exacta candidata",
+          "syntax": "approx(expresión[, dígitos]) / exact(expresión)"
+        }
+      ],
+      "effective_verification_rows": [
+        94
+      ]
     },
     {
       "name": "abs",
@@ -47,6 +69,28 @@
       ],
       "verification_rows": [
         44
+      ],
+      "effective_templates": [
+        {
+          "group": "Números complejos",
+          "title": "Módulo",
+          "syntax": "abs(expr)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Módulo y argumento",
+          "syntax": "abs(valor) / arg(valor)"
+        },
+        {
+          "article": "reference:Abs, Re, Im y Conj · números complejos",
+          "title": "Operar con un número complejo",
+          "syntax": "abs(v), re(v), im(v), conj(v)"
+        }
+      ],
+      "effective_verification_rows": [
+        44
       ]
     },
     {
@@ -66,7 +110,26 @@
           "syntax": "asin(v), acos(v), atan(v), sinh(v), cosh(v), tanh(v)"
         }
       ],
-      "verification_rows": []
+      "verification_rows": [
+        74
+      ],
+      "effective_templates": [
+        {
+          "group": "Funciones elementales",
+          "title": "Arcocoseno",
+          "syntax": "acos(expr)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:Sin, Cos y funciones trigonométricas",
+          "title": "Inversas e hiperbólicas",
+          "syntax": "asin(v), acos(v), atan(v), sinh(v), cosh(v), tanh(v)"
+        }
+      ],
+      "effective_verification_rows": [
+        74
+      ]
     },
     {
       "name": "acosh",
@@ -78,8 +141,33 @@
           "syntax": "acosh(x)"
         }
       ],
-      "help": [],
-      "verification_rows": []
+      "help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Hiperbólicas inversas",
+          "syntax": "asinh(v), acosh(v), atanh(v), asech(v), acsch(v), acoth(v)"
+        }
+      ],
+      "verification_rows": [
+        76
+      ],
+      "effective_templates": [
+        {
+          "group": "Hiperbólicas",
+          "title": "acosh",
+          "syntax": "acosh(x)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Hiperbólicas inversas",
+          "syntax": "asinh(v), acosh(v), atanh(v), asech(v), acsch(v), acoth(v)"
+        }
+      ],
+      "effective_verification_rows": [
+        76
+      ]
     },
     {
       "name": "acoth",
@@ -91,8 +179,33 @@
           "syntax": "acoth(x)"
         }
       ],
-      "help": [],
-      "verification_rows": []
+      "help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Hiperbólicas inversas",
+          "syntax": "asinh(v), acosh(v), atanh(v), asech(v), acsch(v), acoth(v)"
+        }
+      ],
+      "verification_rows": [
+        76
+      ],
+      "effective_templates": [
+        {
+          "group": "Hiperbólicas",
+          "title": "acoth",
+          "syntax": "acoth(x)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Hiperbólicas inversas",
+          "syntax": "asinh(v), acosh(v), atanh(v), asech(v), acsch(v), acoth(v)"
+        }
+      ],
+      "effective_verification_rows": [
+        76
+      ]
     },
     {
       "name": "acsch",
@@ -104,15 +217,71 @@
           "syntax": "acsch(x)"
         }
       ],
-      "help": [],
-      "verification_rows": []
+      "help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Hiperbólicas inversas",
+          "syntax": "asinh(v), acosh(v), atanh(v), asech(v), acsch(v), acoth(v)"
+        }
+      ],
+      "verification_rows": [
+        76
+      ],
+      "effective_templates": [
+        {
+          "group": "Hiperbólicas",
+          "title": "acsch",
+          "syntax": "acsch(x)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Hiperbólicas inversas",
+          "syntax": "asinh(v), acosh(v), atanh(v), asech(v), acsch(v), acoth(v)"
+        }
+      ],
+      "effective_verification_rows": [
+        76
+      ]
     },
     {
       "name": "and",
       "dispatch": "function",
-      "templates": [],
-      "help": [],
-      "verification_rows": []
+      "templates": [
+        {
+          "group": "Funciones de señales",
+          "title": "Intersección de condiciones",
+          "syntax": "where(x>=0 and x<2,1,0)"
+        }
+      ],
+      "help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Igualdades y lógica",
+          "syntax": "eq(a,b), ne(a,b), a and b, a or b, not a"
+        }
+      ],
+      "verification_rows": [
+        83
+      ],
+      "effective_templates": [
+        {
+          "group": "Funciones de señales",
+          "title": "Intersección de condiciones",
+          "syntax": "where(x>=0 and x<2,1,0)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Igualdades y lógica",
+          "syntax": "eq(a,b), ne(a,b), a and b, a or b, not a"
+        }
+      ],
+      "effective_verification_rows": [
+        83
+      ]
     },
     {
       "name": "ans",
@@ -124,8 +293,33 @@
           "syntax": "ans()"
         }
       ],
-      "help": [],
-      "verification_rows": []
+      "help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Historial y definición",
+          "syntax": "ans / ans() / purge(nombre)"
+        }
+      ],
+      "verification_rows": [
+        94
+      ],
+      "effective_templates": [
+        {
+          "group": "Hoja CAS",
+          "title": "Última respuesta",
+          "syntax": "ans()"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Historial y definición",
+          "syntax": "ans / ans() / purge(nombre)"
+        }
+      ],
+      "effective_verification_rows": [
+        94
+      ]
     },
     {
       "name": "apart",
@@ -146,6 +340,23 @@
       ],
       "verification_rows": [
         39
+      ],
+      "effective_templates": [
+        {
+          "group": "Álgebra",
+          "title": "Fracciones parciales",
+          "syntax": "apart(expr,x)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Fracciones racionales",
+          "syntax": "cancel(expresión) / together(expresión) / apart(expresión, variable)"
+        }
+      ],
+      "effective_verification_rows": [
+        39
       ]
     },
     {
@@ -165,7 +376,26 @@
           "syntax": "approx(expresión[, dígitos]) / exact(expresión)"
         }
       ],
-      "verification_rows": []
+      "verification_rows": [
+        94
+      ],
+      "effective_templates": [
+        {
+          "group": "Álgebra",
+          "title": "Aproximar",
+          "syntax": "approx(expr,15)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Aproximación numérica y forma exacta candidata",
+          "syntax": "approx(expresión[, dígitos]) / exact(expresión)"
+        }
+      ],
+      "effective_verification_rows": [
+        94
+      ]
     },
     {
       "name": "arccosh",
@@ -173,7 +403,24 @@
       "templates": [],
       "help": [],
       "verification_rows": [],
-      "canonical_command": "acosh"
+      "canonical_command": "acosh",
+      "effective_templates": [
+        {
+          "group": "Hiperbólicas",
+          "title": "acosh",
+          "syntax": "acosh(x)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Hiperbólicas inversas",
+          "syntax": "asinh(v), acosh(v), atanh(v), asech(v), acsch(v), acoth(v)"
+        }
+      ],
+      "effective_verification_rows": [
+        76
+      ]
     },
     {
       "name": "arccoth",
@@ -181,7 +428,24 @@
       "templates": [],
       "help": [],
       "verification_rows": [],
-      "canonical_command": "acoth"
+      "canonical_command": "acoth",
+      "effective_templates": [
+        {
+          "group": "Hiperbólicas",
+          "title": "acoth",
+          "syntax": "acoth(x)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Hiperbólicas inversas",
+          "syntax": "asinh(v), acosh(v), atanh(v), asech(v), acsch(v), acoth(v)"
+        }
+      ],
+      "effective_verification_rows": [
+        76
+      ]
     },
     {
       "name": "arccsch",
@@ -189,7 +453,24 @@
       "templates": [],
       "help": [],
       "verification_rows": [],
-      "canonical_command": "acsch"
+      "canonical_command": "acsch",
+      "effective_templates": [
+        {
+          "group": "Hiperbólicas",
+          "title": "acsch",
+          "syntax": "acsch(x)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Hiperbólicas inversas",
+          "syntax": "asinh(v), acosh(v), atanh(v), asech(v), acsch(v), acoth(v)"
+        }
+      ],
+      "effective_verification_rows": [
+        76
+      ]
     },
     {
       "name": "arcsech",
@@ -197,7 +478,24 @@
       "templates": [],
       "help": [],
       "verification_rows": [],
-      "canonical_command": "asech"
+      "canonical_command": "asech",
+      "effective_templates": [
+        {
+          "group": "Hiperbólicas",
+          "title": "asech",
+          "syntax": "asech(x)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Hiperbólicas inversas",
+          "syntax": "asinh(v), acosh(v), atanh(v), asech(v), acsch(v), acoth(v)"
+        }
+      ],
+      "effective_verification_rows": [
+        76
+      ]
     },
     {
       "name": "arcsenh",
@@ -205,7 +503,24 @@
       "templates": [],
       "help": [],
       "verification_rows": [],
-      "canonical_command": "asinh"
+      "canonical_command": "asinh",
+      "effective_templates": [
+        {
+          "group": "Hiperbólicas",
+          "title": "asinh",
+          "syntax": "asinh(x)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Hiperbólicas inversas",
+          "syntax": "asinh(v), acosh(v), atanh(v), asech(v), acsch(v), acoth(v)"
+        }
+      ],
+      "effective_verification_rows": [
+        76
+      ]
     },
     {
       "name": "arcsinh",
@@ -213,7 +528,24 @@
       "templates": [],
       "help": [],
       "verification_rows": [],
-      "canonical_command": "asinh"
+      "canonical_command": "asinh",
+      "effective_templates": [
+        {
+          "group": "Hiperbólicas",
+          "title": "asinh",
+          "syntax": "asinh(x)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Hiperbólicas inversas",
+          "syntax": "asinh(v), acosh(v), atanh(v), asech(v), acsch(v), acoth(v)"
+        }
+      ],
+      "effective_verification_rows": [
+        76
+      ]
     },
     {
       "name": "arctanh",
@@ -221,7 +553,24 @@
       "templates": [],
       "help": [],
       "verification_rows": [],
-      "canonical_command": "atanh"
+      "canonical_command": "atanh",
+      "effective_templates": [
+        {
+          "group": "Hiperbólicas",
+          "title": "atanh",
+          "syntax": "atanh(x)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Hiperbólicas inversas",
+          "syntax": "asinh(v), acosh(v), atanh(v), asech(v), acsch(v), acoth(v)"
+        }
+      ],
+      "effective_verification_rows": [
+        76
+      ]
     },
     {
       "name": "arg",
@@ -242,6 +591,23 @@
       ],
       "verification_rows": [
         44
+      ],
+      "effective_templates": [
+        {
+          "group": "Números complejos",
+          "title": "Fase principal en radianes",
+          "syntax": "arg(expr)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Módulo y argumento",
+          "syntax": "abs(valor) / arg(valor)"
+        }
+      ],
+      "effective_verification_rows": [
+        44
       ]
     },
     {
@@ -254,8 +620,33 @@
           "syntax": "asech(x)"
         }
       ],
-      "help": [],
-      "verification_rows": []
+      "help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Hiperbólicas inversas",
+          "syntax": "asinh(v), acosh(v), atanh(v), asech(v), acsch(v), acoth(v)"
+        }
+      ],
+      "verification_rows": [
+        76
+      ],
+      "effective_templates": [
+        {
+          "group": "Hiperbólicas",
+          "title": "asech",
+          "syntax": "asech(x)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Hiperbólicas inversas",
+          "syntax": "asinh(v), acosh(v), atanh(v), asech(v), acsch(v), acoth(v)"
+        }
+      ],
+      "effective_verification_rows": [
+        76
+      ]
     },
     {
       "name": "asin",
@@ -274,7 +665,26 @@
           "syntax": "asin(v), acos(v), atan(v), sinh(v), cosh(v), tanh(v)"
         }
       ],
-      "verification_rows": []
+      "verification_rows": [
+        74
+      ],
+      "effective_templates": [
+        {
+          "group": "Funciones elementales",
+          "title": "Arcoseno",
+          "syntax": "asin(expr)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:Sin, Cos y funciones trigonométricas",
+          "title": "Inversas e hiperbólicas",
+          "syntax": "asin(v), acos(v), atan(v), sinh(v), cosh(v), tanh(v)"
+        }
+      ],
+      "effective_verification_rows": [
+        74
+      ]
     },
     {
       "name": "asinh",
@@ -286,8 +696,33 @@
           "syntax": "asinh(x)"
         }
       ],
-      "help": [],
-      "verification_rows": []
+      "help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Hiperbólicas inversas",
+          "syntax": "asinh(v), acosh(v), atanh(v), asech(v), acsch(v), acoth(v)"
+        }
+      ],
+      "verification_rows": [
+        76
+      ],
+      "effective_templates": [
+        {
+          "group": "Hiperbólicas",
+          "title": "asinh",
+          "syntax": "asinh(x)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Hiperbólicas inversas",
+          "syntax": "asinh(v), acosh(v), atanh(v), asech(v), acsch(v), acoth(v)"
+        }
+      ],
+      "effective_verification_rows": [
+        76
+      ]
     },
     {
       "name": "assume",
@@ -306,7 +741,26 @@
           "syntax": "assume(símbolo, propiedad) o assume(condición)"
         }
       ],
-      "verification_rows": []
+      "verification_rows": [
+        94
+      ],
+      "effective_templates": [
+        {
+          "group": "Álgebra",
+          "title": "Declarar supuesto",
+          "syntax": "assume(x>0)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Declarar un supuesto",
+          "syntax": "assume(símbolo, propiedad) o assume(condición)"
+        }
+      ],
+      "effective_verification_rows": [
+        94
+      ]
     },
     {
       "name": "atan",
@@ -325,7 +779,26 @@
           "syntax": "asin(v), acos(v), atan(v), sinh(v), cosh(v), tanh(v)"
         }
       ],
-      "verification_rows": []
+      "verification_rows": [
+        74
+      ],
+      "effective_templates": [
+        {
+          "group": "Funciones elementales",
+          "title": "Arcotangente",
+          "syntax": "atan(expr)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:Sin, Cos y funciones trigonométricas",
+          "title": "Inversas e hiperbólicas",
+          "syntax": "asin(v), acos(v), atan(v), sinh(v), cosh(v), tanh(v)"
+        }
+      ],
+      "effective_verification_rows": [
+        74
+      ]
     },
     {
       "name": "atan2",
@@ -337,8 +810,33 @@
           "syntax": "atan2(y,x)"
         }
       ],
-      "help": [],
-      "verification_rows": []
+      "help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Ángulo en el cuadrante correcto",
+          "syntax": "atan2(y,x)"
+        }
+      ],
+      "verification_rows": [
+        74
+      ],
+      "effective_templates": [
+        {
+          "group": "Funciones elementales",
+          "title": "Ángulo de un vector",
+          "syntax": "atan2(y,x)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Ángulo en el cuadrante correcto",
+          "syntax": "atan2(y,x)"
+        }
+      ],
+      "effective_verification_rows": [
+        74
+      ]
     },
     {
       "name": "atanh",
@@ -350,8 +848,33 @@
           "syntax": "atanh(x)"
         }
       ],
-      "help": [],
-      "verification_rows": []
+      "help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Hiperbólicas inversas",
+          "syntax": "asinh(v), acosh(v), atanh(v), asech(v), acsch(v), acoth(v)"
+        }
+      ],
+      "verification_rows": [
+        76
+      ],
+      "effective_templates": [
+        {
+          "group": "Hiperbólicas",
+          "title": "atanh",
+          "syntax": "atanh(x)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Hiperbólicas inversas",
+          "syntax": "asinh(v), acosh(v), atanh(v), asech(v), acsch(v), acoth(v)"
+        }
+      ],
+      "effective_verification_rows": [
+        76
+      ]
     },
     {
       "name": "bibo",
@@ -372,6 +895,23 @@
       ],
       "verification_rows": [
         31
+      ],
+      "effective_templates": [
+        {
+          "group": "Sistemas LTI",
+          "title": "Estabilidad BIBO",
+          "syntax": "bibo(expr,s,right)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Estabilidad BIBO",
+          "syntax": "bibo(H, s[, ROC]) / bibo(H, z[, ROC])"
+        }
+      ],
+      "effective_verification_rows": [
+        31
       ]
     },
     {
@@ -384,8 +924,33 @@
           "syntax": "binomial(n,k)"
         }
       ],
-      "help": [],
-      "verification_rows": []
+      "help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Factoriales y combinaciones",
+          "syntax": "factorial(n), binomial(n,k), gamma(v)"
+        }
+      ],
+      "verification_rows": [
+        78
+      ],
+      "effective_templates": [
+        {
+          "group": "Enteros y combinatoria",
+          "title": "Coeficiente binomial",
+          "syntax": "binomial(n,k)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Factoriales y combinaciones",
+          "syntax": "factorial(n), binomial(n,k), gamma(v)"
+        }
+      ],
+      "effective_verification_rows": [
+        78
+      ]
     },
     {
       "name": "cancel",
@@ -406,6 +971,23 @@
       ],
       "verification_rows": [
         40
+      ],
+      "effective_templates": [
+        {
+          "group": "Álgebra",
+          "title": "Reducir fracción",
+          "syntax": "cancel(expr)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Fracciones racionales",
+          "syntax": "cancel(expresión) / together(expresión) / apart(expresión, variable)"
+        }
+      ],
+      "effective_verification_rows": [
+        40
       ]
     },
     {
@@ -420,7 +1002,24 @@
         }
       ],
       "verification_rows": [],
-      "canonical_command": "ceiling"
+      "canonical_command": "ceiling",
+      "effective_templates": [
+        {
+          "group": "Funciones elementales",
+          "title": "Entero superior",
+          "syntax": "ceiling(expr)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:Sign, Floor, Ceil y Ceiling",
+          "title": "Signo y redondeo",
+          "syntax": "sign(v), floor(v), ceil(v), ceiling(v)"
+        }
+      ],
+      "effective_verification_rows": [
+        81
+      ]
     },
     {
       "name": "ceiling",
@@ -439,7 +1038,26 @@
           "syntax": "sign(v), floor(v), ceil(v), ceiling(v)"
         }
       ],
-      "verification_rows": []
+      "verification_rows": [
+        81
+      ],
+      "effective_templates": [
+        {
+          "group": "Funciones elementales",
+          "title": "Entero superior",
+          "syntax": "ceiling(expr)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:Sign, Floor, Ceil y Ceiling",
+          "title": "Signo y redondeo",
+          "syntax": "sign(v), floor(v), ceil(v), ceiling(v)"
+        }
+      ],
+      "effective_verification_rows": [
+        81
+      ]
     },
     {
       "name": "charpoly",
@@ -458,7 +1076,26 @@
           "syntax": "charpoly(A, s)"
         }
       ],
-      "verification_rows": []
+      "verification_rows": [
+        89
+      ],
+      "effective_templates": [
+        {
+          "group": "Matrices",
+          "title": "Polinomio característico",
+          "syntax": "charpoly(expr,s)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Polinomio característico",
+          "syntax": "charpoly(A, s)"
+        }
+      ],
+      "effective_verification_rows": [
+        89
+      ]
     },
     {
       "name": "chebyshevt",
@@ -470,8 +1107,33 @@
           "syntax": "chebyshevt(n,expr)"
         }
       ],
-      "help": [],
-      "verification_rows": []
+      "help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Polinomios de Chebyshev",
+          "syntax": "chebyshevt(n,x)"
+        }
+      ],
+      "verification_rows": [
+        80
+      ],
+      "effective_templates": [
+        {
+          "group": "Funciones especiales",
+          "title": "Polinomio de Chebyshev",
+          "syntax": "chebyshevt(n,expr)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Polinomios de Chebyshev",
+          "syntax": "chebyshevt(n,x)"
+        }
+      ],
+      "effective_verification_rows": [
+        80
+      ]
     },
     {
       "name": "ci",
@@ -483,8 +1145,33 @@
           "syntax": "ci(expr)"
         }
       ],
-      "help": [],
-      "verification_rows": []
+      "help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Integrales especiales",
+          "syntax": "ei(v), si(v), ci(v), expint(n,v), erfi(v)"
+        }
+      ],
+      "verification_rows": [
+        79
+      ],
+      "effective_templates": [
+        {
+          "group": "Funciones especiales",
+          "title": "Integral de coseno",
+          "syntax": "ci(expr)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Integrales especiales",
+          "syntax": "ei(v), si(v), ci(v), expint(n,v), erfi(v)"
+        }
+      ],
+      "effective_verification_rows": [
+        79
+      ]
     },
     {
       "name": "coeff",
@@ -504,6 +1191,23 @@
         }
       ],
       "verification_rows": [
+        41
+      ],
+      "effective_templates": [
+        {
+          "group": "Álgebra",
+          "title": "Extraer un coeficiente",
+          "syntax": "coeff(expr,x,potencia)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Extraer un coeficiente",
+          "syntax": "coeff(polinomio, variable, potencia)"
+        }
+      ],
+      "effective_verification_rows": [
         41
       ]
     },
@@ -526,6 +1230,23 @@
       ],
       "verification_rows": [
         42
+      ],
+      "effective_templates": [
+        {
+          "group": "Álgebra",
+          "title": "Listar coeficientes",
+          "syntax": "coeffs(expr,x)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Vector de coeficientes",
+          "syntax": "coeffs(polinomio, variable)"
+        }
+      ],
+      "effective_verification_rows": [
+        42
       ]
     },
     {
@@ -547,6 +1268,23 @@
       ],
       "verification_rows": [
         41
+      ],
+      "effective_templates": [
+        {
+          "group": "Álgebra",
+          "title": "Agrupar potencias",
+          "syntax": "collect(expr,x)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Agrupar potencias",
+          "syntax": "collect(polinomio, variable)"
+        }
+      ],
+      "effective_verification_rows": [
+        41
       ]
     },
     {
@@ -559,8 +1297,33 @@
           "syntax": "compare(expr,referencia)"
         }
       ],
-      "help": [],
-      "verification_rows": []
+      "help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Comparar y elegir extremos",
+          "syntax": "compare(a,b), min(a,b), max(a,b)"
+        }
+      ],
+      "verification_rows": [
+        84
+      ],
+      "effective_templates": [
+        {
+          "group": "Álgebra",
+          "title": "Comparar expresiones",
+          "syntax": "compare(expr,referencia)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Comparar y elegir extremos",
+          "syntax": "compare(a,b), min(a,b), max(a,b)"
+        }
+      ],
+      "effective_verification_rows": [
+        84
+      ]
     },
     {
       "name": "conj",
@@ -586,6 +1349,28 @@
       ],
       "verification_rows": [
         44
+      ],
+      "effective_templates": [
+        {
+          "group": "Números complejos",
+          "title": "Conjugado",
+          "syntax": "conj(expr)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Conjugado complejo",
+          "syntax": "conj(valor)"
+        },
+        {
+          "article": "reference:Abs, Re, Im y Conj · números complejos",
+          "title": "Operar con un número complejo",
+          "syntax": "abs(v), re(v), im(v), conj(v)"
+        }
+      ],
+      "effective_verification_rows": [
+        44
       ]
     },
     {
@@ -594,7 +1379,29 @@
       "templates": [],
       "help": [],
       "verification_rows": [],
-      "canonical_command": "conj"
+      "canonical_command": "conj",
+      "effective_templates": [
+        {
+          "group": "Números complejos",
+          "title": "Conjugado",
+          "syntax": "conj(expr)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Conjugado complejo",
+          "syntax": "conj(valor)"
+        },
+        {
+          "article": "reference:Abs, Re, Im y Conj · números complejos",
+          "title": "Operar con un número complejo",
+          "syntax": "abs(v), re(v), im(v), conj(v)"
+        }
+      ],
+      "effective_verification_rows": [
+        44
+      ]
     },
     {
       "name": "convolve",
@@ -620,6 +1427,28 @@
       ],
       "verification_rows": [
         26
+      ],
+      "effective_templates": [
+        {
+          "group": "Convolución y correlación",
+          "title": "Convolución continua causal",
+          "syntax": "convolve(expr,h,t)"
+        },
+        {
+          "group": "Convolución y correlación",
+          "title": "Convolución continua bilateral",
+          "syntax": "convolve(expr,h,t,bilateral)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Convolución continua",
+          "syntax": "convolve(x, h, t[, soporte])"
+        }
+      ],
+      "effective_verification_rows": [
+        26
       ]
     },
     {
@@ -640,6 +1469,23 @@
         }
       ],
       "verification_rows": [
+        28
+      ],
+      "effective_templates": [
+        {
+          "group": "Convolución y correlación",
+          "title": "Convolución discreta de registros",
+          "syntax": "convolve_samples(expr,h)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Convolución y correlación de muestras",
+          "syntax": "convolve_samples(x, h) / correlate_samples(x, y)"
+        }
+      ],
+      "effective_verification_rows": [
         28
       ]
     },
@@ -667,6 +1513,28 @@
       ],
       "verification_rows": [
         27
+      ],
+      "effective_templates": [
+        {
+          "group": "Convolución y correlación",
+          "title": "Correlación continua bilateral",
+          "syntax": "correlate(expr,y,t)"
+        },
+        {
+          "group": "Convolución y correlación",
+          "title": "Correlación continua periódica",
+          "syntax": "correlate(expr,y,t,T)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Correlación continua",
+          "syntax": "correlate(x, y, t[, T])"
+        }
+      ],
+      "effective_verification_rows": [
+        27
       ]
     },
     {
@@ -688,6 +1556,23 @@
       ],
       "verification_rows": [
         28
+      ],
+      "effective_templates": [
+        {
+          "group": "Convolución y correlación",
+          "title": "Correlación discreta de registros",
+          "syntax": "correlate_samples(expr,y)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Convolución y correlación de muestras",
+          "syntax": "convolve_samples(x, h) / correlate_samples(x, y)"
+        }
+      ],
+      "effective_verification_rows": [
+        28
       ]
     },
     {
@@ -707,7 +1592,26 @@
           "syntax": "sin(v), cos(v), tan(v)"
         }
       ],
-      "verification_rows": []
+      "verification_rows": [
+        73
+      ],
+      "effective_templates": [
+        {
+          "group": "Funciones elementales",
+          "title": "Coseno",
+          "syntax": "cos(expr)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:Sin, Cos y funciones trigonométricas",
+          "title": "Ángulo en radianes",
+          "syntax": "sin(v), cos(v), tan(v)"
+        }
+      ],
+      "effective_verification_rows": [
+        73
+      ]
     },
     {
       "name": "cosh",
@@ -726,7 +1630,26 @@
           "syntax": "asin(v), acos(v), atan(v), sinh(v), cosh(v), tanh(v)"
         }
       ],
-      "verification_rows": []
+      "verification_rows": [
+        75
+      ],
+      "effective_templates": [
+        {
+          "group": "Hiperbólicas",
+          "title": "cosh",
+          "syntax": "cosh(x)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:Sin, Cos y funciones trigonométricas",
+          "title": "Inversas e hiperbólicas",
+          "syntax": "asin(v), acos(v), atan(v), sinh(v), cosh(v), tanh(v)"
+        }
+      ],
+      "effective_verification_rows": [
+        75
+      ]
     },
     {
       "name": "coth",
@@ -738,8 +1661,33 @@
           "syntax": "coth(x)"
         }
       ],
-      "help": [],
-      "verification_rows": []
+      "help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Hiperbólicas recíprocas",
+          "syntax": "sech(v), csch(v), coth(v)"
+        }
+      ],
+      "verification_rows": [
+        75
+      ],
+      "effective_templates": [
+        {
+          "group": "Hiperbólicas",
+          "title": "coth",
+          "syntax": "coth(x)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Hiperbólicas recíprocas",
+          "syntax": "sech(v), csch(v), coth(v)"
+        }
+      ],
+      "effective_verification_rows": [
+        75
+      ]
     },
     {
       "name": "csch",
@@ -751,8 +1699,33 @@
           "syntax": "csch(x)"
         }
       ],
-      "help": [],
-      "verification_rows": []
+      "help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Hiperbólicas recíprocas",
+          "syntax": "sech(v), csch(v), coth(v)"
+        }
+      ],
+      "verification_rows": [
+        75
+      ],
+      "effective_templates": [
+        {
+          "group": "Hiperbólicas",
+          "title": "csch",
+          "syntax": "csch(x)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Hiperbólicas recíprocas",
+          "syntax": "sech(v), csch(v), coth(v)"
+        }
+      ],
+      "effective_verification_rows": [
+        75
+      ]
     },
     {
       "name": "derivative",
@@ -771,7 +1744,26 @@
           "syntax": "integral(expresión,(variable,inicio,fin)) / derivative(expresión,variable)"
         }
       ],
-      "verification_rows": []
+      "verification_rows": [
+        92
+      ],
+      "effective_templates": [
+        {
+          "group": "Cálculo",
+          "title": "Derivada pendiente de evaluar",
+          "syntax": "derivative(expr,x)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Operaciones de cálculo sin evaluar",
+          "syntax": "integral(expresión,(variable,inicio,fin)) / derivative(expresión,variable)"
+        }
+      ],
+      "effective_verification_rows": [
+        92
+      ]
     },
     {
       "name": "derive",
@@ -779,7 +1771,24 @@
       "templates": [],
       "help": [],
       "verification_rows": [],
-      "canonical_command": "diff"
+      "canonical_command": "diff",
+      "effective_templates": [
+        {
+          "group": "Cálculo",
+          "title": "Derivar",
+          "syntax": "diff(expr,x)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Derivar",
+          "syntax": "diff(expresión, variable[, orden])"
+        }
+      ],
+      "effective_verification_rows": [
+        47
+      ]
     },
     {
       "name": "det",
@@ -791,8 +1800,33 @@
           "syntax": "det(expr)"
         }
       ],
-      "help": [],
-      "verification_rows": []
+      "help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Operaciones sobre matrices",
+          "syntax": "det(A), inv(A), transpose(A), trace(A)"
+        }
+      ],
+      "verification_rows": [
+        89
+      ],
+      "effective_templates": [
+        {
+          "group": "Matrices",
+          "title": "Determinante",
+          "syntax": "det(expr)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Operaciones sobre matrices",
+          "syntax": "det(A), inv(A), transpose(A), trace(A)"
+        }
+      ],
+      "effective_verification_rows": [
+        89
+      ]
     },
     {
       "name": "dfs",
@@ -812,6 +1846,23 @@
         }
       ],
       "verification_rows": [
+        20
+      ],
+      "effective_templates": [
+        {
+          "group": "Series de Fourier",
+          "title": "Coeficientes de un período discreto",
+          "syntax": "dfs(expr)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Coeficientes de serie discreta",
+          "syntax": "dfs(muestras[, n0])"
+        }
+      ],
+      "effective_verification_rows": [
         20
       ]
     },
@@ -844,6 +1895,33 @@
       ],
       "verification_rows": [
         16
+      ],
+      "effective_templates": [
+        {
+          "group": "DFT e IDFT",
+          "title": "DFT de muestras",
+          "syntax": "dft(expr)"
+        },
+        {
+          "group": "DFT e IDFT",
+          "title": "DFT con longitud N",
+          "syntax": "dft(expr,N)"
+        },
+        {
+          "group": "DFT e IDFT",
+          "title": "DFT con longitud e índice inicial",
+          "syntax": "dft(expr,N,n0)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "DFT de muestras",
+          "syntax": "dft(muestras) / dft(muestras, N) / dft(muestras, N, n0)"
+        }
+      ],
+      "effective_verification_rows": [
+        16
       ]
     },
     {
@@ -856,8 +1934,33 @@
           "syntax": "diag(a,b)"
         }
       ],
-      "help": [],
-      "verification_rows": []
+      "help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Construir matrices y vectores",
+          "syntax": "matrix(filas), vector(valores), diag(a,b), eye(n), zeros(filas,columnas), ones(filas,columnas)"
+        }
+      ],
+      "verification_rows": [
+        88
+      ],
+      "effective_templates": [
+        {
+          "group": "Matrices",
+          "title": "Matriz diagonal",
+          "syntax": "diag(a,b)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Construir matrices y vectores",
+          "syntax": "matrix(filas), vector(valores), diag(a,b), eye(n), zeros(filas,columnas), ones(filas,columnas)"
+        }
+      ],
+      "effective_verification_rows": [
+        88
+      ]
     },
     {
       "name": "diff",
@@ -878,6 +1981,23 @@
       ],
       "verification_rows": [
         47
+      ],
+      "effective_templates": [
+        {
+          "group": "Cálculo",
+          "title": "Derivar",
+          "syntax": "diff(expr,x)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Derivar",
+          "syntax": "diff(expresión, variable[, orden])"
+        }
+      ],
+      "effective_verification_rows": [
+        47
       ]
     },
     {
@@ -892,7 +2012,24 @@
         }
       ],
       "verification_rows": [],
-      "canonical_command": "impulse"
+      "canonical_command": "impulse",
+      "effective_templates": [
+        {
+          "group": "Funciones de señales",
+          "title": "Impulso o delta",
+          "syntax": "impulse(expr)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:Impulse · impulso discreto",
+          "title": "Impulso por desplazamiento",
+          "syntax": "Impulse(v), Dirac(v) o DiracDelta(v)"
+        }
+      ],
+      "effective_verification_rows": [
+        85
+      ]
     },
     {
       "name": "diracdelta",
@@ -916,7 +2053,34 @@
         }
       ],
       "verification_rows": [],
-      "canonical_command": "impulse"
+      "canonical_command": "impulse",
+      "effective_templates": [
+        {
+          "group": "Funciones de señales",
+          "title": "Impulso o delta",
+          "syntax": "impulse(expr)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:Impulse · impulso discreto",
+          "title": "Impulso por desplazamiento",
+          "syntax": "Impulse(v), Dirac(v) o DiracDelta(v)"
+        },
+        {
+          "article": "reference:DiracDelta · impulso continuo por posición y peso",
+          "title": "Posición y área",
+          "syntax": "A*DiracDelta(t-t0)"
+        },
+        {
+          "article": "reference:DiracDelta · impulso continuo por posición y peso",
+          "title": "Derivada para cálculo simbólico",
+          "syntax": "DiracDelta(t-t0, orden)"
+        }
+      ],
+      "effective_verification_rows": [
+        85
+      ]
     },
     {
       "name": "div",
@@ -937,6 +2101,23 @@
       ],
       "verification_rows": [
         43
+      ],
+      "effective_templates": [
+        {
+          "group": "Álgebra",
+          "title": "Cociente y resto",
+          "syntax": "div(expr,divisor,x)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Cociente y resto polinómico",
+          "syntax": "div(dividendo, divisor, variable) / rem(dividendo, divisor, variable)"
+        }
+      ],
+      "effective_verification_rows": [
+        43
       ]
     },
     {
@@ -949,8 +2130,33 @@
           "syntax": "dsolve(expr,y(x))"
         }
       ],
-      "help": [],
-      "verification_rows": []
+      "help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Ecuación diferencial simbólica",
+          "syntax": "dsolve(ecuacion,y(x))"
+        }
+      ],
+      "verification_rows": [
+        92
+      ],
+      "effective_templates": [
+        {
+          "group": "Ecuaciones",
+          "title": "Ecuación diferencial",
+          "syntax": "dsolve(expr,y(x))"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Ecuación diferencial simbólica",
+          "syntax": "dsolve(ecuacion,y(x))"
+        }
+      ],
+      "effective_verification_rows": [
+        92
+      ]
     },
     {
       "name": "dtft",
@@ -976,6 +2182,28 @@
       ],
       "verification_rows": [
         14
+      ],
+      "effective_templates": [
+        {
+          "group": "Fourier y DTFT",
+          "title": "DTFT bilateral",
+          "syntax": "dtft(expr,n,w)"
+        },
+        {
+          "group": "Fourier y DTFT",
+          "title": "DTFT con soporte explícito",
+          "syntax": "dtft(expr,n,w,inicio,fin)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "DTFT directa",
+          "syntax": "dtft(secuencia, n, w) / dtft(secuencia, n, w, inicio, fin)"
+        }
+      ],
+      "effective_verification_rows": [
+        14
       ]
     },
     {
@@ -988,8 +2216,33 @@
           "syntax": "ei(expr)"
         }
       ],
-      "help": [],
-      "verification_rows": []
+      "help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Integrales especiales",
+          "syntax": "ei(v), si(v), ci(v), expint(n,v), erfi(v)"
+        }
+      ],
+      "verification_rows": [
+        79
+      ],
+      "effective_templates": [
+        {
+          "group": "Funciones especiales",
+          "title": "Integral exponencial Ei",
+          "syntax": "ei(expr)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Integrales especiales",
+          "syntax": "ei(v), si(v), ci(v), expint(n,v), erfi(v)"
+        }
+      ],
+      "effective_verification_rows": [
+        79
+      ]
     },
     {
       "name": "eigenvalues",
@@ -1001,8 +2254,33 @@
           "syntax": "eigenvalues(expr)"
         }
       ],
-      "help": [],
-      "verification_rows": []
+      "help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Rango, pivotes y espacio nulo",
+          "syntax": "rank(A), rref(A), nullspace(A), eigenvalues(A)"
+        }
+      ],
+      "verification_rows": [
+        89
+      ],
+      "effective_templates": [
+        {
+          "group": "Matrices",
+          "title": "Autovalores",
+          "syntax": "eigenvalues(expr)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Rango, pivotes y espacio nulo",
+          "syntax": "rank(A), rref(A), nullspace(A), eigenvalues(A)"
+        }
+      ],
+      "effective_verification_rows": [
+        89
+      ]
     },
     {
       "name": "eigenvectors",
@@ -1023,14 +2301,62 @@
       ],
       "verification_rows": [
         38
+      ],
+      "effective_templates": [
+        {
+          "group": "Matrices",
+          "title": "Autovectores y multiplicidades",
+          "syntax": "eigenvectors(expr)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Autovectores y multiplicidades",
+          "syntax": "eigenvectors(A)"
+        }
+      ],
+      "effective_verification_rows": [
+        38
       ]
     },
     {
       "name": "eq",
       "dispatch": "function",
-      "templates": [],
-      "help": [],
-      "verification_rows": []
+      "templates": [
+        {
+          "group": "Álgebra",
+          "title": "Igualdad",
+          "syntax": "eq(a,b)"
+        }
+      ],
+      "help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Igualdades y lógica",
+          "syntax": "eq(a,b), ne(a,b), a and b, a or b, not a"
+        }
+      ],
+      "verification_rows": [
+        83
+      ],
+      "effective_templates": [
+        {
+          "group": "Álgebra",
+          "title": "Igualdad",
+          "syntax": "eq(a,b)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Igualdades y lógica",
+          "syntax": "eq(a,b), ne(a,b), a and b, a or b, not a"
+        }
+      ],
+      "effective_verification_rows": [
+        83
+      ]
     },
     {
       "name": "erf",
@@ -1049,7 +2375,26 @@
           "syntax": "erf(v), erfc(v)"
         }
       ],
-      "verification_rows": []
+      "verification_rows": [
+        79
+      ],
+      "effective_templates": [
+        {
+          "group": "Funciones especiales",
+          "title": "Error de Gauss",
+          "syntax": "erf(expr)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:funciones-especiales",
+          "title": "Funciones de error",
+          "syntax": "erf(v), erfc(v)"
+        }
+      ],
+      "effective_verification_rows": [
+        79
+      ]
     },
     {
       "name": "erfc",
@@ -1068,7 +2413,26 @@
           "syntax": "erf(v), erfc(v)"
         }
       ],
-      "verification_rows": []
+      "verification_rows": [
+        79
+      ],
+      "effective_templates": [
+        {
+          "group": "Funciones especiales",
+          "title": "Error complementaria",
+          "syntax": "erfc(expr)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:funciones-especiales",
+          "title": "Funciones de error",
+          "syntax": "erf(v), erfc(v)"
+        }
+      ],
+      "effective_verification_rows": [
+        79
+      ]
     },
     {
       "name": "erfi",
@@ -1080,8 +2444,33 @@
           "syntax": "erfi(expr)"
         }
       ],
-      "help": [],
-      "verification_rows": []
+      "help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Integrales especiales",
+          "syntax": "ei(v), si(v), ci(v), expint(n,v), erfi(v)"
+        }
+      ],
+      "verification_rows": [
+        79
+      ],
+      "effective_templates": [
+        {
+          "group": "Funciones especiales",
+          "title": "Error imaginaria",
+          "syntax": "erfi(expr)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Integrales especiales",
+          "syntax": "ei(v), si(v), ci(v), expint(n,v), erfi(v)"
+        }
+      ],
+      "effective_verification_rows": [
+        79
+      ]
     },
     {
       "name": "evalf",
@@ -1089,7 +2478,24 @@
       "templates": [],
       "help": [],
       "verification_rows": [],
-      "canonical_command": "approx"
+      "canonical_command": "approx",
+      "effective_templates": [
+        {
+          "group": "Álgebra",
+          "title": "Aproximar",
+          "syntax": "approx(expr,15)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Aproximación numérica y forma exacta candidata",
+          "syntax": "approx(expresión[, dígitos]) / exact(expresión)"
+        }
+      ],
+      "effective_verification_rows": [
+        94
+      ]
     },
     {
       "name": "exact",
@@ -1108,7 +2514,26 @@
           "syntax": "approx(expresión[, dígitos]) / exact(expresión)"
         }
       ],
-      "verification_rows": []
+      "verification_rows": [
+        94
+      ],
+      "effective_templates": [
+        {
+          "group": "Álgebra",
+          "title": "Proponer forma exacta",
+          "syntax": "exact(expr)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Aproximación numérica y forma exacta candidata",
+          "syntax": "approx(expresión[, dígitos]) / exact(expresión)"
+        }
+      ],
+      "effective_verification_rows": [
+        94
+      ]
     },
     {
       "name": "exp",
@@ -1127,7 +2552,26 @@
           "syntax": "exp(v), log(v), ln(v), sqrt(v)"
         }
       ],
-      "verification_rows": []
+      "verification_rows": [
+        77
+      ],
+      "effective_templates": [
+        {
+          "group": "Funciones elementales",
+          "title": "Exponencial",
+          "syntax": "exp(expr)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:Exp, Log, Ln y Sqrt",
+          "title": "Exponenciales, logaritmos y raíces",
+          "syntax": "exp(v), log(v), ln(v), sqrt(v)"
+        }
+      ],
+      "effective_verification_rows": [
+        77
+      ]
     },
     {
       "name": "exp2trig",
@@ -1147,6 +2591,23 @@
         }
       ],
       "verification_rows": [
+        46
+      ],
+      "effective_templates": [
+        {
+          "group": "Álgebra",
+          "title": "Exponenciales a trigonometría",
+          "syntax": "exp2trig(expr)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Formas trigonométricas y exponenciales",
+          "syntax": "trigsimp(expresión) / expand_trig(expresión) / exp2trig(expresión) / trig2exp(expresión) / powsimp(expresión)"
+        }
+      ],
+      "effective_verification_rows": [
         46
       ]
     },
@@ -1169,6 +2630,23 @@
       ],
       "verification_rows": [
         39
+      ],
+      "effective_templates": [
+        {
+          "group": "Álgebra",
+          "title": "Desarrollar",
+          "syntax": "expand(expr)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Simplificación y factorización",
+          "syntax": "simplify(expresión) / expand(expresión) / factor(expresión)"
+        }
+      ],
+      "effective_verification_rows": [
+        39
       ]
     },
     {
@@ -1188,7 +2666,26 @@
           "syntax": "trigsimp(expresión) / expand_trig(expresión) / exp2trig(expresión) / trig2exp(expresión) / powsimp(expresión)"
         }
       ],
-      "verification_rows": []
+      "verification_rows": [
+        84
+      ],
+      "effective_templates": [
+        {
+          "group": "Álgebra",
+          "title": "Desarrollar trigonometría",
+          "syntax": "expand_trig(expr)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Formas trigonométricas y exponenciales",
+          "syntax": "trigsimp(expresión) / expand_trig(expresión) / exp2trig(expresión) / trig2exp(expresión) / powsimp(expresión)"
+        }
+      ],
+      "effective_verification_rows": [
+        84
+      ]
     },
     {
       "name": "expint",
@@ -1200,8 +2697,33 @@
           "syntax": "expint(n,expr)"
         }
       ],
-      "help": [],
-      "verification_rows": []
+      "help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Integrales especiales",
+          "syntax": "ei(v), si(v), ci(v), expint(n,v), erfi(v)"
+        }
+      ],
+      "verification_rows": [
+        79
+      ],
+      "effective_templates": [
+        {
+          "group": "Funciones especiales",
+          "title": "Integral exponencial generalizada",
+          "syntax": "expint(n,expr)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Integrales especiales",
+          "syntax": "ei(v), si(v), ci(v), expint(n,v), erfi(v)"
+        }
+      ],
+      "effective_verification_rows": [
+        79
+      ]
     },
     {
       "name": "exponential",
@@ -1222,6 +2744,23 @@
       ],
       "verification_rows": [
         45
+      ],
+      "effective_templates": [
+        {
+          "group": "Números complejos",
+          "title": "Forma exponencial",
+          "syntax": "exponential(expr)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Forma exponencial",
+          "syntax": "exponential(valor)"
+        }
+      ],
+      "effective_verification_rows": [
+        45
       ]
     },
     {
@@ -1234,8 +2773,33 @@
           "syntax": "eye(n)"
         }
       ],
-      "help": [],
-      "verification_rows": []
+      "help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Construir matrices y vectores",
+          "syntax": "matrix(filas), vector(valores), diag(a,b), eye(n), zeros(filas,columnas), ones(filas,columnas)"
+        }
+      ],
+      "verification_rows": [
+        88
+      ],
+      "effective_templates": [
+        {
+          "group": "Matrices",
+          "title": "Matriz identidad",
+          "syntax": "eye(n)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Construir matrices y vectores",
+          "syntax": "matrix(filas), vector(valores), diag(a,b), eye(n), zeros(filas,columnas), ones(filas,columnas)"
+        }
+      ],
+      "effective_verification_rows": [
+        88
+      ]
     },
     {
       "name": "factor",
@@ -1256,6 +2820,23 @@
       ],
       "verification_rows": [
         39
+      ],
+      "effective_templates": [
+        {
+          "group": "Álgebra",
+          "title": "Factorizar",
+          "syntax": "factor(expr)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Simplificación y factorización",
+          "syntax": "simplify(expresión) / expand(expresión) / factor(expresión)"
+        }
+      ],
+      "effective_verification_rows": [
+        39
       ]
     },
     {
@@ -1268,8 +2849,33 @@
           "syntax": "factorial(expr)"
         }
       ],
-      "help": [],
-      "verification_rows": []
+      "help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Factoriales y combinaciones",
+          "syntax": "factorial(n), binomial(n,k), gamma(v)"
+        }
+      ],
+      "verification_rows": [
+        78
+      ],
+      "effective_templates": [
+        {
+          "group": "Enteros y combinatoria",
+          "title": "Factorial",
+          "syntax": "factorial(expr)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Factoriales y combinaciones",
+          "syntax": "factorial(n), binomial(n,k), gamma(v)"
+        }
+      ],
+      "effective_verification_rows": [
+        78
+      ]
     },
     {
       "name": "factorint",
@@ -1281,8 +2887,33 @@
           "syntax": "factorint(expr)"
         }
       ],
-      "help": [],
-      "verification_rows": []
+      "help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Aritmética de enteros",
+          "syntax": "gcd(a,b), lcm(a,b), factorint(n)"
+        }
+      ],
+      "verification_rows": [
+        82
+      ],
+      "effective_templates": [
+        {
+          "group": "Enteros y combinatoria",
+          "title": "Factorización de entero",
+          "syntax": "factorint(expr)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Aritmética de enteros",
+          "syntax": "gcd(a,b), lcm(a,b), factorint(n)"
+        }
+      ],
+      "effective_verification_rows": [
+        82
+      ]
     },
     {
       "name": "floor",
@@ -1301,7 +2932,26 @@
           "syntax": "sign(v), floor(v), ceil(v), ceiling(v)"
         }
       ],
-      "verification_rows": []
+      "verification_rows": [
+        81
+      ],
+      "effective_templates": [
+        {
+          "group": "Funciones elementales",
+          "title": "Entero inferior",
+          "syntax": "floor(expr)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:Sign, Floor, Ceil y Ceiling",
+          "title": "Signo y redondeo",
+          "syntax": "sign(v), floor(v), ceil(v), ceiling(v)"
+        }
+      ],
+      "effective_verification_rows": [
+        81
+      ]
     },
     {
       "name": "fourier_coefficient",
@@ -1327,6 +2977,28 @@
       ],
       "verification_rows": [
         18
+      ],
+      "effective_templates": [
+        {
+          "group": "Series de Fourier",
+          "title": "Coeficiente continuo c[k]",
+          "syntax": "fourier_coefficient(expr,t,k)"
+        },
+        {
+          "group": "Series de Fourier",
+          "title": "Coeficiente continuo con período",
+          "syntax": "fourier_coefficient(expr,t,k,T,t0)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Coeficientes de serie continua",
+          "syntax": "fourier_coefficient(señal, t, k[, T[, t0]])"
+        }
+      ],
+      "effective_verification_rows": [
+        18
       ]
     },
     {
@@ -1347,6 +3019,23 @@
         }
       ],
       "verification_rows": [
+        19
+      ],
+      "effective_templates": [
+        {
+          "group": "Series de Fourier",
+          "title": "Reconstrucción continua parcial",
+          "syntax": "fourier_series(expr,t,K)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Reconstrucción continua parcial",
+          "syntax": "fourier_series(señal, t, K[, T[, t0]])"
+        }
+      ],
+      "effective_verification_rows": [
         19
       ]
     },
@@ -1369,6 +3058,23 @@
       ],
       "verification_rows": [
         12
+      ],
+      "effective_templates": [
+        {
+          "group": "Fourier y DTFT",
+          "title": "Fourier angular directa",
+          "syntax": "fourier_transform(expr,t,w)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Fourier angular directa",
+          "syntax": "fourier_transform(señal, t, w)"
+        }
+      ],
+      "effective_verification_rows": [
+        12
       ]
     },
     {
@@ -1390,6 +3096,23 @@
       ],
       "verification_rows": [
         45
+      ],
+      "effective_templates": [
+        {
+          "group": "Números complejos",
+          "title": "Complejo desde módulo y fase",
+          "syntax": "from_polar(modulo,fase)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Complejo desde módulo y fase",
+          "syntax": "from_polar(módulo, fase)"
+        }
+      ],
+      "effective_verification_rows": [
+        45
       ]
     },
     {
@@ -1402,8 +3125,33 @@
           "syntax": "gamma(expr)"
         }
       ],
-      "help": [],
-      "verification_rows": []
+      "help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Factoriales y combinaciones",
+          "syntax": "factorial(n), binomial(n,k), gamma(v)"
+        }
+      ],
+      "verification_rows": [
+        78
+      ],
+      "effective_templates": [
+        {
+          "group": "Funciones especiales",
+          "title": "Gamma",
+          "syntax": "gamma(expr)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Factoriales y combinaciones",
+          "syntax": "factorial(n), binomial(n,k), gamma(v)"
+        }
+      ],
+      "effective_verification_rows": [
+        78
+      ]
     },
     {
       "name": "gcd",
@@ -1415,8 +3163,33 @@
           "syntax": "gcd(expr,b)"
         }
       ],
-      "help": [],
-      "verification_rows": []
+      "help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Aritmética de enteros",
+          "syntax": "gcd(a,b), lcm(a,b), factorint(n)"
+        }
+      ],
+      "verification_rows": [
+        82
+      ],
+      "effective_templates": [
+        {
+          "group": "Enteros y combinatoria",
+          "title": "Máximo común divisor",
+          "syntax": "gcd(expr,b)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Aritmética de enteros",
+          "syntax": "gcd(a,b), lcm(a,b), factorint(n)"
+        }
+      ],
+      "effective_verification_rows": [
+        82
+      ]
     },
     {
       "name": "gradient",
@@ -1435,7 +3208,26 @@
           "syntax": "gradient(expresión, [x, y, …]) / hessian(expresión, [x, y, …])"
         }
       ],
-      "verification_rows": []
+      "verification_rows": [
+        91
+      ],
+      "effective_templates": [
+        {
+          "group": "Cálculo",
+          "title": "Gradiente",
+          "syntax": "gradient(expr,[x,y])"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Gradiente y hessiana",
+          "syntax": "gradient(expresión, [x, y, …]) / hessian(expresión, [x, y, …])"
+        }
+      ],
+      "effective_verification_rows": [
+        91
+      ]
     },
     {
       "name": "heaviside",
@@ -1454,7 +3246,26 @@
           "syntax": "Heaviside(v[, valor_cero])"
         }
       ],
-      "verification_rows": []
+      "verification_rows": [
+        85
+      ],
+      "effective_templates": [
+        {
+          "group": "Funciones de señales",
+          "title": "Heaviside con valor en cero",
+          "syntax": "heaviside(expr,1/2)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:Step y Heaviside · escalón unitario",
+          "title": "Escalón con valor de borde",
+          "syntax": "Heaviside(v[, valor_cero])"
+        }
+      ],
+      "effective_verification_rows": [
+        85
+      ]
     },
     {
       "name": "hessian",
@@ -1473,7 +3284,26 @@
           "syntax": "gradient(expresión, [x, y, …]) / hessian(expresión, [x, y, …])"
         }
       ],
-      "verification_rows": []
+      "verification_rows": [
+        91
+      ],
+      "effective_templates": [
+        {
+          "group": "Cálculo",
+          "title": "Hessiana",
+          "syntax": "hessian(expr,[x,y])"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Gradiente y hessiana",
+          "syntax": "gradient(expresión, [x, y, …]) / hessian(expresión, [x, y, …])"
+        }
+      ],
+      "effective_verification_rows": [
+        91
+      ]
     },
     {
       "name": "idfs",
@@ -1493,6 +3323,23 @@
         }
       ],
       "verification_rows": [
+        21
+      ],
+      "effective_templates": [
+        {
+          "group": "Series de Fourier",
+          "title": "Reconstrucción de un período discreto",
+          "syntax": "idfs(expr)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Reconstrucción de un período discreto",
+          "syntax": "idfs(coeficientes)"
+        }
+      ],
+      "effective_verification_rows": [
         21
       ]
     },
@@ -1514,6 +3361,23 @@
         }
       ],
       "verification_rows": [
+        17
+      ],
+      "effective_templates": [
+        {
+          "group": "DFT e IDFT",
+          "title": "DFT inversa de un espectro",
+          "syntax": "idft(expr)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "DFT inversa de un espectro",
+          "syntax": "idft(bins)"
+        }
+      ],
+      "effective_verification_rows": [
         17
       ]
     },
@@ -1541,6 +3405,28 @@
       ],
       "verification_rows": [
         44
+      ],
+      "effective_templates": [
+        {
+          "group": "Números complejos",
+          "title": "Parte imaginaria",
+          "syntax": "im(expr)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Partes real e imaginaria",
+          "syntax": "re(valor) / im(valor)"
+        },
+        {
+          "article": "reference:Abs, Re, Im y Conj · números complejos",
+          "title": "Operar con un número complejo",
+          "syntax": "abs(v), re(v), im(v), conj(v)"
+        }
+      ],
+      "effective_verification_rows": [
+        44
       ]
     },
     {
@@ -1560,7 +3446,26 @@
           "syntax": "Impulse(v), Dirac(v) o DiracDelta(v)"
         }
       ],
-      "verification_rows": []
+      "verification_rows": [
+        85
+      ],
+      "effective_templates": [
+        {
+          "group": "Funciones de señales",
+          "title": "Impulso o delta",
+          "syntax": "impulse(expr)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:Impulse · impulso discreto",
+          "title": "Impulso por desplazamiento",
+          "syntax": "Impulse(v), Dirac(v) o DiracDelta(v)"
+        }
+      ],
+      "effective_verification_rows": [
+        85
+      ]
     },
     {
       "name": "impulse_response",
@@ -1581,6 +3486,23 @@
       ],
       "verification_rows": [
         32
+      ],
+      "effective_templates": [
+        {
+          "group": "Sistemas LTI",
+          "title": "Respuesta al impulso",
+          "syntax": "impulse_response(expr,s,right)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Respuestas al impulso y al escalón",
+          "syntax": "impulse_response(H, s[, ROC]) / step_response(H, z[, ROC])"
+        }
+      ],
+      "effective_verification_rows": [
+        32
       ]
     },
     {
@@ -1600,7 +3522,26 @@
           "syntax": "ImpulseTrain(v, P)"
         }
       ],
-      "verification_rows": []
+      "verification_rows": [
+        86
+      ],
+      "effective_templates": [
+        {
+          "group": "Funciones de señales",
+          "title": "Tren de impulsos",
+          "syntax": "impulsetrain(expr,P)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:impulse-train",
+          "title": "Cargar el tren",
+          "syntax": "ImpulseTrain(v, P)"
+        }
+      ],
+      "effective_verification_rows": [
+        86
+      ]
     },
     {
       "name": "int",
@@ -1608,7 +3549,29 @@
       "templates": [],
       "help": [],
       "verification_rows": [],
-      "canonical_command": "integrate"
+      "canonical_command": "integrate",
+      "effective_templates": [
+        {
+          "group": "Cálculo",
+          "title": "Integral",
+          "syntax": "integrate(expr,x)"
+        },
+        {
+          "group": "Cálculo",
+          "title": "Integral definida",
+          "syntax": "integrate(expr,x,a,b)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Integrar",
+          "syntax": "integrate(expresión, variable[, inferior, superior])"
+        }
+      ],
+      "effective_verification_rows": [
+        47
+      ]
     },
     {
       "name": "integral",
@@ -1627,7 +3590,26 @@
           "syntax": "integral(expresión,(variable,inicio,fin)) / derivative(expresión,variable)"
         }
       ],
-      "verification_rows": []
+      "verification_rows": [
+        92
+      ],
+      "effective_templates": [
+        {
+          "group": "Cálculo",
+          "title": "Integral sin evaluar",
+          "syntax": "integral(expr,(x,a,b))"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Operaciones de cálculo sin evaluar",
+          "syntax": "integral(expresión,(variable,inicio,fin)) / derivative(expresión,variable)"
+        }
+      ],
+      "effective_verification_rows": [
+        92
+      ]
     },
     {
       "name": "integrate",
@@ -1653,6 +3635,28 @@
       ],
       "verification_rows": [
         47
+      ],
+      "effective_templates": [
+        {
+          "group": "Cálculo",
+          "title": "Integral",
+          "syntax": "integrate(expr,x)"
+        },
+        {
+          "group": "Cálculo",
+          "title": "Integral definida",
+          "syntax": "integrate(expr,x,a,b)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Integrar",
+          "syntax": "integrate(expresión, variable[, inferior, superior])"
+        }
+      ],
+      "effective_verification_rows": [
+        47
       ]
     },
     {
@@ -1665,8 +3669,33 @@
           "syntax": "inv(expr)"
         }
       ],
-      "help": [],
-      "verification_rows": []
+      "help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Operaciones sobre matrices",
+          "syntax": "det(A), inv(A), transpose(A), trace(A)"
+        }
+      ],
+      "verification_rows": [
+        89
+      ],
+      "effective_templates": [
+        {
+          "group": "Matrices",
+          "title": "Inversa",
+          "syntax": "inv(expr)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Operaciones sobre matrices",
+          "syntax": "det(A), inv(A), transpose(A), trace(A)"
+        }
+      ],
+      "effective_verification_rows": [
+        89
+      ]
     },
     {
       "name": "inverse_dtft",
@@ -1686,6 +3715,23 @@
         }
       ],
       "verification_rows": [
+        15
+      ],
+      "effective_templates": [
+        {
+          "group": "Fourier y DTFT",
+          "title": "DTFT inversa",
+          "syntax": "inverse_dtft(expr,w,n)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "DTFT inversa",
+          "syntax": "inverse_dtft(espectro, w, n)"
+        }
+      ],
+      "effective_verification_rows": [
         15
       ]
     },
@@ -1707,6 +3753,23 @@
         }
       ],
       "verification_rows": [
+        13
+      ],
+      "effective_templates": [
+        {
+          "group": "Fourier y DTFT",
+          "title": "Fourier angular inversa",
+          "syntax": "inverse_fourier_transform(expr,w,t)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Fourier angular inversa",
+          "syntax": "inverse_fourier_transform(espectro, w, t)"
+        }
+      ],
+      "effective_verification_rows": [
         13
       ]
     },
@@ -1734,14 +3797,67 @@
       ],
       "verification_rows": [
         25
+      ],
+      "effective_templates": [
+        {
+          "group": "Laplace",
+          "title": "Laplace inversa con ROC de origen",
+          "syntax": "inverse_laplace(expr,s,t)"
+        },
+        {
+          "group": "Laplace",
+          "title": "Laplace inversa con línea interior",
+          "syntax": "inverse_laplace(expr,s,t,sigma)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Laplace inversa",
+          "syntax": "inverse_laplace(expresión, s, t[, ROC])"
+        }
+      ],
+      "effective_verification_rows": [
+        25
       ]
     },
     {
       "name": "inverse_laplace_transform",
       "dispatch": "function",
-      "templates": [],
-      "help": [],
-      "verification_rows": []
+      "templates": [
+        {
+          "group": "Laplace",
+          "title": "Inversa de Laplace histórica",
+          "syntax": "inverse_laplace_transform(expr,s,t)"
+        }
+      ],
+      "help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Laplace: sintaxis histórica",
+          "syntax": "laplace_transform(expr,t,s), inverse_laplace_transform(expr,s,t)"
+        }
+      ],
+      "verification_rows": [
+        93
+      ],
+      "effective_templates": [
+        {
+          "group": "Laplace",
+          "title": "Inversa de Laplace histórica",
+          "syntax": "inverse_laplace_transform(expr,s,t)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Laplace: sintaxis histórica",
+          "syntax": "laplace_transform(expr,t,s), inverse_laplace_transform(expr,s,t)"
+        }
+      ],
+      "effective_verification_rows": [
+        93
+      ]
     },
     {
       "name": "inverse_z_transform",
@@ -1777,6 +3893,38 @@
       ],
       "verification_rows": [
         23
+      ],
+      "effective_templates": [
+        {
+          "group": "Transformada Z",
+          "title": "Z inversa con ROC de origen",
+          "syntax": "inverse_z_transform(expr,z,n)"
+        },
+        {
+          "group": "Transformada Z",
+          "title": "Z inversa exterior",
+          "syntax": "inverse_z_transform(expr,z,n,right)"
+        },
+        {
+          "group": "Transformada Z",
+          "title": "Z inversa interior",
+          "syntax": "inverse_z_transform(expr,z,n,left)"
+        },
+        {
+          "group": "Transformada Z",
+          "title": "Z inversa por radio",
+          "syntax": "inverse_z_transform(expr,z,n,radio)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Transformada Z inversa",
+          "syntax": "inverse_z_transform(expresión, z, n) / inverse_z_transform(expresión, z, n, ROC)"
+        }
+      ],
+      "effective_verification_rows": [
+        23
       ]
     },
     {
@@ -1796,7 +3944,26 @@
           "syntax": "jacobian([f, g, …], [x, y, …])"
         }
       ],
-      "verification_rows": []
+      "verification_rows": [
+        91
+      ],
+      "effective_templates": [
+        {
+          "group": "Cálculo",
+          "title": "Jacobiano",
+          "syntax": "jacobian([expr,g],[x,y])"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Jacobiano",
+          "syntax": "jacobian([f, g, …], [x, y, …])"
+        }
+      ],
+      "effective_verification_rows": [
+        91
+      ]
     },
     {
       "name": "kroneckerdelta",
@@ -1815,7 +3982,26 @@
           "syntax": "KroneckerDelta(n, n0)"
         }
       ],
-      "verification_rows": []
+      "verification_rows": [
+        85
+      ],
+      "effective_templates": [
+        {
+          "group": "Funciones de señales",
+          "title": "Delta de Kronecker",
+          "syntax": "kroneckerdelta(n,n0)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:Impulse · impulso discreto",
+          "title": "Impulso de Kronecker",
+          "syntax": "KroneckerDelta(n, n0)"
+        }
+      ],
+      "effective_verification_rows": [
+        85
+      ]
     },
     {
       "name": "laplace",
@@ -1841,14 +4027,67 @@
       ],
       "verification_rows": [
         24
+      ],
+      "effective_templates": [
+        {
+          "group": "Laplace",
+          "title": "Laplace unilateral",
+          "syntax": "laplace(expr,t,s)"
+        },
+        {
+          "group": "Laplace",
+          "title": "Laplace bilateral",
+          "syntax": "laplace(expr,t,s,bilateral)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Laplace directa",
+          "syntax": "laplace(señal, t, s[, interpretación])"
+        }
+      ],
+      "effective_verification_rows": [
+        24
       ]
     },
     {
       "name": "laplace_transform",
       "dispatch": "function",
-      "templates": [],
-      "help": [],
-      "verification_rows": []
+      "templates": [
+        {
+          "group": "Laplace",
+          "title": "Laplace: tripleta unilateral histórica",
+          "syntax": "laplace_transform(expr,t,s)"
+        }
+      ],
+      "help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Laplace: sintaxis histórica",
+          "syntax": "laplace_transform(expr,t,s), inverse_laplace_transform(expr,s,t)"
+        }
+      ],
+      "verification_rows": [
+        93
+      ],
+      "effective_templates": [
+        {
+          "group": "Laplace",
+          "title": "Laplace: tripleta unilateral histórica",
+          "syntax": "laplace_transform(expr,t,s)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Laplace: sintaxis histórica",
+          "syntax": "laplace_transform(expr,t,s), inverse_laplace_transform(expr,s,t)"
+        }
+      ],
+      "effective_verification_rows": [
+        93
+      ]
     },
     {
       "name": "lcm",
@@ -1860,8 +4099,33 @@
           "syntax": "lcm(expr,b)"
         }
       ],
-      "help": [],
-      "verification_rows": []
+      "help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Aritmética de enteros",
+          "syntax": "gcd(a,b), lcm(a,b), factorint(n)"
+        }
+      ],
+      "verification_rows": [
+        82
+      ],
+      "effective_templates": [
+        {
+          "group": "Enteros y combinatoria",
+          "title": "Mínimo común múltiplo",
+          "syntax": "lcm(expr,b)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Aritmética de enteros",
+          "syntax": "gcd(a,b), lcm(a,b), factorint(n)"
+        }
+      ],
+      "effective_verification_rows": [
+        82
+      ]
     },
     {
       "name": "lerchphi",
@@ -1880,7 +4144,26 @@
           "syntax": "polylog(orden, argumento), lerchphi(argumento, orden, desplazamiento)"
         }
       ],
-      "verification_rows": []
+      "verification_rows": [
+        79
+      ],
+      "effective_templates": [
+        {
+          "group": "Funciones especiales",
+          "title": "Trascendente de Lerch",
+          "syntax": "lerchphi(expr,s,a)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:funciones-especiales",
+          "title": "Series especiales",
+          "syntax": "polylog(orden, argumento), lerchphi(argumento, orden, desplazamiento)"
+        }
+      ],
+      "effective_verification_rows": [
+        79
+      ]
     },
     {
       "name": "limit",
@@ -1901,6 +4184,23 @@
       ],
       "verification_rows": [
         47
+      ],
+      "effective_templates": [
+        {
+          "group": "Cálculo",
+          "title": "Límite",
+          "syntax": "limit(expr,x,0)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Calcular un límite",
+          "syntax": "limit(expresión, variable, punto[, lado])"
+        }
+      ],
+      "effective_verification_rows": [
+        47
       ]
     },
     {
@@ -1920,7 +4220,26 @@
           "syntax": "linear_solve(A, b)"
         }
       ],
-      "verification_rows": []
+      "verification_rows": [
+        90
+      ],
+      "effective_templates": [
+        {
+          "group": "Matrices",
+          "title": "Resolver sistema matricial",
+          "syntax": "linear_solve(expr,vector([a,b]))"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Resolver un sistema matricial",
+          "syntax": "linear_solve(A, b)"
+        }
+      ],
+      "effective_verification_rows": [
+        90
+      ]
     },
     {
       "name": "linsolve",
@@ -1932,8 +4251,33 @@
           "syntax": "linsolve([ecuacion1,ecuacion2],[x,y])"
         }
       ],
-      "help": [],
-      "verification_rows": []
+      "help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Sistema lineal por ecuaciones",
+          "syntax": "linsolve([ecuacion1,ecuacion2],[x,y])"
+        }
+      ],
+      "verification_rows": [
+        90
+      ],
+      "effective_templates": [
+        {
+          "group": "Ecuaciones",
+          "title": "Sistema lineal",
+          "syntax": "linsolve([ecuacion1,ecuacion2],[x,y])"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Sistema lineal por ecuaciones",
+          "syntax": "linsolve([ecuacion1,ecuacion2],[x,y])"
+        }
+      ],
+      "effective_verification_rows": [
+        90
+      ]
     },
     {
       "name": "ln",
@@ -1947,7 +4291,24 @@
         }
       ],
       "verification_rows": [],
-      "canonical_command": "log"
+      "canonical_command": "log",
+      "effective_templates": [
+        {
+          "group": "Funciones elementales",
+          "title": "Logaritmo natural",
+          "syntax": "log(expr)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:Exp, Log, Ln y Sqrt",
+          "title": "Exponenciales, logaritmos y raíces",
+          "syntax": "exp(v), log(v), ln(v), sqrt(v)"
+        }
+      ],
+      "effective_verification_rows": [
+        77
+      ]
     },
     {
       "name": "log",
@@ -1966,7 +4327,26 @@
           "syntax": "exp(v), log(v), ln(v), sqrt(v)"
         }
       ],
-      "verification_rows": []
+      "verification_rows": [
+        77
+      ],
+      "effective_templates": [
+        {
+          "group": "Funciones elementales",
+          "title": "Logaritmo natural",
+          "syntax": "log(expr)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:Exp, Log, Ln y Sqrt",
+          "title": "Exponenciales, logaritmos y raíces",
+          "syntax": "exp(v), log(v), ln(v), sqrt(v)"
+        }
+      ],
+      "effective_verification_rows": [
+        77
+      ]
     },
     {
       "name": "matrix",
@@ -1978,8 +4358,33 @@
           "syntax": "matrix([[a,b],[c,d]])"
         }
       ],
-      "help": [],
-      "verification_rows": []
+      "help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Construir matrices y vectores",
+          "syntax": "matrix(filas), vector(valores), diag(a,b), eye(n), zeros(filas,columnas), ones(filas,columnas)"
+        }
+      ],
+      "verification_rows": [
+        88
+      ],
+      "effective_templates": [
+        {
+          "group": "Matrices",
+          "title": "Crear matriz",
+          "syntax": "matrix([[a,b],[c,d]])"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Construir matrices y vectores",
+          "syntax": "matrix(filas), vector(valores), diag(a,b), eye(n), zeros(filas,columnas), ones(filas,columnas)"
+        }
+      ],
+      "effective_verification_rows": [
+        88
+      ]
     },
     {
       "name": "max",
@@ -1991,8 +4396,33 @@
           "syntax": "max(expr,b)"
         }
       ],
-      "help": [],
-      "verification_rows": []
+      "help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Comparar y elegir extremos",
+          "syntax": "compare(a,b), min(a,b), max(a,b)"
+        }
+      ],
+      "verification_rows": [
+        81
+      ],
+      "effective_templates": [
+        {
+          "group": "Funciones elementales",
+          "title": "Máximo",
+          "syntax": "max(expr,b)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Comparar y elegir extremos",
+          "syntax": "compare(a,b), min(a,b), max(a,b)"
+        }
+      ],
+      "effective_verification_rows": [
+        81
+      ]
     },
     {
       "name": "min",
@@ -2004,8 +4434,33 @@
           "syntax": "min(expr,b)"
         }
       ],
-      "help": [],
-      "verification_rows": []
+      "help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Comparar y elegir extremos",
+          "syntax": "compare(a,b), min(a,b), max(a,b)"
+        }
+      ],
+      "verification_rows": [
+        81
+      ],
+      "effective_templates": [
+        {
+          "group": "Funciones elementales",
+          "title": "Mínimo",
+          "syntax": "min(expr,b)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Comparar y elegir extremos",
+          "syntax": "compare(a,b), min(a,b), max(a,b)"
+        }
+      ],
+      "effective_verification_rows": [
+        81
+      ]
     },
     {
       "name": "mod",
@@ -2024,21 +4479,102 @@
           "syntax": "Mod(v, P)"
         }
       ],
-      "verification_rows": []
+      "verification_rows": [
+        81
+      ],
+      "effective_templates": [
+        {
+          "group": "Funciones elementales",
+          "title": "Resto módulo",
+          "syntax": "mod(expr,P)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:mod",
+          "title": "Resto con período positivo",
+          "syntax": "Mod(v, P)"
+        }
+      ],
+      "effective_verification_rows": [
+        81
+      ]
     },
     {
       "name": "ne",
       "dispatch": "function",
-      "templates": [],
-      "help": [],
-      "verification_rows": []
+      "templates": [
+        {
+          "group": "Álgebra",
+          "title": "Desigualdad",
+          "syntax": "ne(a,b)"
+        }
+      ],
+      "help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Igualdades y lógica",
+          "syntax": "eq(a,b), ne(a,b), a and b, a or b, not a"
+        }
+      ],
+      "verification_rows": [
+        83
+      ],
+      "effective_templates": [
+        {
+          "group": "Álgebra",
+          "title": "Desigualdad",
+          "syntax": "ne(a,b)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Igualdades y lógica",
+          "syntax": "eq(a,b), ne(a,b), a and b, a or b, not a"
+        }
+      ],
+      "effective_verification_rows": [
+        83
+      ]
     },
     {
       "name": "not",
       "dispatch": "function",
-      "templates": [],
-      "help": [],
-      "verification_rows": []
+      "templates": [
+        {
+          "group": "Funciones de señales",
+          "title": "Negación de condición",
+          "syntax": "where(not (x>0),1,0)"
+        }
+      ],
+      "help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Igualdades y lógica",
+          "syntax": "eq(a,b), ne(a,b), a and b, a or b, not a"
+        }
+      ],
+      "verification_rows": [
+        83
+      ],
+      "effective_templates": [
+        {
+          "group": "Funciones de señales",
+          "title": "Negación de condición",
+          "syntax": "where(not (x>0),1,0)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Igualdades y lógica",
+          "syntax": "eq(a,b), ne(a,b), a and b, a or b, not a"
+        }
+      ],
+      "effective_verification_rows": [
+        83
+      ]
     },
     {
       "name": "nsolve",
@@ -2059,6 +4595,23 @@
       ],
       "verification_rows": [
         11
+      ],
+      "effective_templates": [
+        {
+          "group": "Ecuaciones",
+          "title": "Raíz numérica local",
+          "syntax": "nsolve(expr,x,1)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Aproximar una raíz local",
+          "syntax": "nsolve(ecuación, variable, valor_inicial)"
+        }
+      ],
+      "effective_verification_rows": [
+        11
       ]
     },
     {
@@ -2071,8 +4624,33 @@
           "syntax": "nullspace(expr)"
         }
       ],
-      "help": [],
-      "verification_rows": []
+      "help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Rango, pivotes y espacio nulo",
+          "syntax": "rank(A), rref(A), nullspace(A), eigenvalues(A)"
+        }
+      ],
+      "verification_rows": [
+        89
+      ],
+      "effective_templates": [
+        {
+          "group": "Matrices",
+          "title": "Espacio nulo",
+          "syntax": "nullspace(expr)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Rango, pivotes y espacio nulo",
+          "syntax": "rank(A), rref(A), nullspace(A), eigenvalues(A)"
+        }
+      ],
+      "effective_verification_rows": [
+        89
+      ]
     },
     {
       "name": "ode_solve",
@@ -2093,6 +4671,23 @@
       ],
       "verification_rows": [
         33
+      ],
+      "effective_templates": [
+        {
+          "group": "Ecuaciones",
+          "title": "Diferencial lineal con datos iniciales",
+          "syntax": "ode_solve([a0,a1],expr,[y0])"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Ecuación diferencial lineal",
+          "syntax": "ode_solve(a, f, iniciales)"
+        }
+      ],
+      "effective_verification_rows": [
+        33
       ]
     },
     {
@@ -2105,15 +4700,71 @@
           "syntax": "ones(filas,columnas)"
         }
       ],
-      "help": [],
-      "verification_rows": []
+      "help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Construir matrices y vectores",
+          "syntax": "matrix(filas), vector(valores), diag(a,b), eye(n), zeros(filas,columnas), ones(filas,columnas)"
+        }
+      ],
+      "verification_rows": [
+        88
+      ],
+      "effective_templates": [
+        {
+          "group": "Matrices",
+          "title": "Matriz de unos",
+          "syntax": "ones(filas,columnas)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Construir matrices y vectores",
+          "syntax": "matrix(filas), vector(valores), diag(a,b), eye(n), zeros(filas,columnas), ones(filas,columnas)"
+        }
+      ],
+      "effective_verification_rows": [
+        88
+      ]
     },
     {
       "name": "or",
       "dispatch": "function",
-      "templates": [],
-      "help": [],
-      "verification_rows": []
+      "templates": [
+        {
+          "group": "Funciones de señales",
+          "title": "Unión de condiciones",
+          "syntax": "where(x<0 or x>1,1,0)"
+        }
+      ],
+      "help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Igualdades y lógica",
+          "syntax": "eq(a,b), ne(a,b), a and b, a or b, not a"
+        }
+      ],
+      "verification_rows": [
+        83
+      ],
+      "effective_templates": [
+        {
+          "group": "Funciones de señales",
+          "title": "Unión de condiciones",
+          "syntax": "where(x<0 or x>1,1,0)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Igualdades y lógica",
+          "syntax": "eq(a,b), ne(a,b), a and b, a or b, not a"
+        }
+      ],
+      "effective_verification_rows": [
+        83
+      ]
     },
     {
       "name": "piecewise",
@@ -2132,7 +4783,26 @@
           "syntax": "Piecewise((valor1, condición1), ..., (valor_final, True))"
         }
       ],
-      "verification_rows": []
+      "verification_rows": [
+        83
+      ],
+      "effective_templates": [
+        {
+          "group": "Funciones de señales",
+          "title": "Función por tramos",
+          "syntax": "piecewise((expr,x<0),(0,true))"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:Where y condiciones · funciones por tramos",
+          "title": "Varios tramos en un campo algebraico",
+          "syntax": "Piecewise((valor1, condición1), ..., (valor_final, True))"
+        }
+      ],
+      "effective_verification_rows": [
+        83
+      ]
     },
     {
       "name": "polar",
@@ -2152,6 +4822,23 @@
         }
       ],
       "verification_rows": [
+        45
+      ],
+      "effective_templates": [
+        {
+          "group": "Números complejos",
+          "title": "Módulo y fase polar",
+          "syntax": "polar(expr)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Módulo y fase polar",
+          "syntax": "polar(valor)"
+        }
+      ],
+      "effective_verification_rows": [
         45
       ]
     },
@@ -2174,6 +4861,23 @@
       ],
       "verification_rows": [
         30
+      ],
+      "effective_templates": [
+        {
+          "group": "Sistemas LTI",
+          "title": "Polos y multiplicidades",
+          "syntax": "poles(expr,s)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Polos y ceros",
+          "syntax": "poles(H, s) / zeros_of(H, s)"
+        }
+      ],
+      "effective_verification_rows": [
+        30
       ]
     },
     {
@@ -2194,6 +4898,23 @@
         }
       ],
       "verification_rows": [
+        43
+      ],
+      "effective_templates": [
+        {
+          "group": "Álgebra",
+          "title": "Dividir polinomios",
+          "syntax": "poly_div(expr,divisor,x)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Dividir polinomios",
+          "syntax": "poly_div(dividendo, divisor, variable)"
+        }
+      ],
+      "effective_verification_rows": [
         43
       ]
     },
@@ -2216,6 +4937,23 @@
       ],
       "verification_rows": [
         10
+      ],
+      "effective_templates": [
+        {
+          "group": "Ecuaciones",
+          "title": "Raíces y multiplicidades",
+          "syntax": "poly_roots(expr,x)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Multiplicidad de raíces",
+          "syntax": "poly_roots(polinomio, variable)"
+        }
+      ],
+      "effective_verification_rows": [
+        10
       ]
     },
     {
@@ -2235,7 +4973,26 @@
           "syntax": "polylog(orden, argumento), lerchphi(argumento, orden, desplazamiento)"
         }
       ],
-      "verification_rows": []
+      "verification_rows": [
+        79
+      ],
+      "effective_templates": [
+        {
+          "group": "Funciones especiales",
+          "title": "Polilogaritmo",
+          "syntax": "polylog(n,expr)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:funciones-especiales",
+          "title": "Series especiales",
+          "syntax": "polylog(orden, argumento), lerchphi(argumento, orden, desplazamiento)"
+        }
+      ],
+      "effective_verification_rows": [
+        79
+      ]
     },
     {
       "name": "powsimp",
@@ -2254,7 +5011,26 @@
           "syntax": "trigsimp(expresión) / expand_trig(expresión) / exp2trig(expresión) / trig2exp(expresión) / powsimp(expresión)"
         }
       ],
-      "verification_rows": []
+      "verification_rows": [
+        84
+      ],
+      "effective_templates": [
+        {
+          "group": "Álgebra",
+          "title": "Simplificar potencias",
+          "syntax": "powsimp(expr)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Formas trigonométricas y exponenciales",
+          "syntax": "trigsimp(expresión) / expand_trig(expresión) / exp2trig(expresión) / trig2exp(expresión) / powsimp(expresión)"
+        }
+      ],
+      "effective_verification_rows": [
+        84
+      ]
     },
     {
       "name": "prod",
@@ -2275,6 +5051,23 @@
       ],
       "verification_rows": [
         48
+      ],
+      "effective_templates": [
+        {
+          "group": "Cálculo",
+          "title": "Producto",
+          "syntax": "prod(expr,n,a,b)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Sumas y productos",
+          "syntax": "sum(expresión, índice, inicio, fin) / prod(expresión, índice, inicio, fin)"
+        }
+      ],
+      "effective_verification_rows": [
+        48
       ]
     },
     {
@@ -2283,7 +5076,24 @@
       "templates": [],
       "help": [],
       "verification_rows": [],
-      "canonical_command": "prod"
+      "canonical_command": "prod",
+      "effective_templates": [
+        {
+          "group": "Cálculo",
+          "title": "Producto",
+          "syntax": "prod(expr,n,a,b)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Sumas y productos",
+          "syntax": "sum(expresión, índice, inicio, fin) / prod(expresión, índice, inicio, fin)"
+        }
+      ],
+      "effective_verification_rows": [
+        48
+      ]
     },
     {
       "name": "pulsetrain",
@@ -2302,7 +5112,26 @@
           "syntax": "PulseTrain(v, P, D)"
         }
       ],
-      "verification_rows": []
+      "verification_rows": [
+        86
+      ],
+      "effective_templates": [
+        {
+          "group": "Funciones de señales",
+          "title": "Tren de pulsos",
+          "syntax": "pulsetrain(expr,P,D)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:pulse-train",
+          "title": "Cargar el tren",
+          "syntax": "PulseTrain(v, P, D)"
+        }
+      ],
+      "effective_verification_rows": [
+        86
+      ]
     },
     {
       "name": "purge",
@@ -2314,8 +5143,33 @@
           "syntax": "purge(x)"
         }
       ],
-      "help": [],
-      "verification_rows": []
+      "help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Historial y definición",
+          "syntax": "ans / ans() / purge(nombre)"
+        }
+      ],
+      "verification_rows": [
+        94
+      ],
+      "effective_templates": [
+        {
+          "group": "Hoja CAS",
+          "title": "Liberar una variable",
+          "syntax": "purge(x)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Historial y definición",
+          "syntax": "ans / ans() / purge(nombre)"
+        }
+      ],
+      "effective_verification_rows": [
+        94
+      ]
     },
     {
       "name": "pvcot",
@@ -2334,7 +5188,26 @@
           "syntax": "PVCot(w, P)"
         }
       ],
-      "verification_rows": []
+      "verification_rows": [
+        87
+      ],
+      "effective_templates": [
+        {
+          "group": "Funciones especiales",
+          "title": "Cotangente en valor principal",
+          "syntax": "pvcot(expr,P)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:funciones-especiales",
+          "title": "Valor principal de Fourier",
+          "syntax": "PVCot(w, P)"
+        }
+      ],
+      "effective_verification_rows": [
+        87
+      ]
     },
     {
       "name": "rank",
@@ -2346,8 +5219,33 @@
           "syntax": "rank(expr)"
         }
       ],
-      "help": [],
-      "verification_rows": []
+      "help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Rango, pivotes y espacio nulo",
+          "syntax": "rank(A), rref(A), nullspace(A), eigenvalues(A)"
+        }
+      ],
+      "verification_rows": [
+        89
+      ],
+      "effective_templates": [
+        {
+          "group": "Matrices",
+          "title": "Rango",
+          "syntax": "rank(expr)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Rango, pivotes y espacio nulo",
+          "syntax": "rank(A), rref(A), nullspace(A), eigenvalues(A)"
+        }
+      ],
+      "effective_verification_rows": [
+        89
+      ]
     },
     {
       "name": "re",
@@ -2373,6 +5271,28 @@
       ],
       "verification_rows": [
         44
+      ],
+      "effective_templates": [
+        {
+          "group": "Números complejos",
+          "title": "Parte real",
+          "syntax": "re(expr)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Partes real e imaginaria",
+          "syntax": "re(valor) / im(valor)"
+        },
+        {
+          "article": "reference:Abs, Re, Im y Conj · números complejos",
+          "title": "Operar con un número complejo",
+          "syntax": "abs(v), re(v), im(v), conj(v)"
+        }
+      ],
+      "effective_verification_rows": [
+        44
       ]
     },
     {
@@ -2393,6 +5313,23 @@
         }
       ],
       "verification_rows": [
+        45
+      ],
+      "effective_templates": [
+        {
+          "group": "Números complejos",
+          "title": "Forma rectangular",
+          "syntax": "rectangular(expr)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Forma rectangular",
+          "syntax": "rectangular(valor)"
+        }
+      ],
+      "effective_verification_rows": [
         45
       ]
     },
@@ -2415,6 +5352,23 @@
       ],
       "verification_rows": [
         34
+      ],
+      "effective_templates": [
+        {
+          "group": "Ecuaciones",
+          "title": "Recurrencia con historial",
+          "syntax": "recurrence([a0,a1],expr,n0,[y_anterior])"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Ecuación en diferencias",
+          "syntax": "recurrence(a, f[, n0[, historial]])"
+        }
+      ],
+      "effective_verification_rows": [
+        34
       ]
     },
     {
@@ -2435,6 +5389,23 @@
         }
       ],
       "verification_rows": [
+        43
+      ],
+      "effective_templates": [
+        {
+          "group": "Álgebra",
+          "title": "Resto polinómico",
+          "syntax": "rem(expr,divisor,x)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Cociente y resto polinómico",
+          "syntax": "div(dividendo, divisor, variable) / rem(dividendo, divisor, variable)"
+        }
+      ],
+      "effective_verification_rows": [
         43
       ]
     },
@@ -2460,7 +5431,31 @@
           "syntax": "Repeat(fórmula, t, T[, t0])"
         }
       ],
-      "verification_rows": []
+      "verification_rows": [
+        86
+      ],
+      "effective_templates": [
+        {
+          "group": "Funciones de señales",
+          "title": "Repetir una expresión",
+          "syntax": "repeat(expr,t,T)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:repeat",
+          "title": "Secuencias discretas",
+          "syntax": "Repeat(fórmula, n, N[, n0])"
+        },
+        {
+          "article": "reference:repeat",
+          "title": "Señales continuas",
+          "syntax": "Repeat(fórmula, t, T[, t0])"
+        }
+      ],
+      "effective_verification_rows": [
+        86
+      ]
     },
     {
       "name": "repeatsamples",
@@ -2484,7 +5479,31 @@
           "syntax": "RepeatSamples(t, t0, (v1, v2, ...)[, paso])"
         }
       ],
-      "verification_rows": []
+      "verification_rows": [
+        86
+      ],
+      "effective_templates": [
+        {
+          "group": "Funciones de señales",
+          "title": "Repetir muestras",
+          "syntax": "repeatsamples(n,0,(1,3,2))"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:repeat-samples",
+          "title": "Lista discreta",
+          "syntax": "RepeatSamples(n, n0, (v1, v2, ...))"
+        },
+        {
+          "article": "reference:repeat-samples",
+          "title": "Lista continua",
+          "syntax": "RepeatSamples(t, t0, (v1, v2, ...)[, paso])"
+        }
+      ],
+      "effective_verification_rows": [
+        86
+      ]
     },
     {
       "name": "rref",
@@ -2496,8 +5515,33 @@
           "syntax": "rref(expr)"
         }
       ],
-      "help": [],
-      "verification_rows": []
+      "help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Rango, pivotes y espacio nulo",
+          "syntax": "rank(A), rref(A), nullspace(A), eigenvalues(A)"
+        }
+      ],
+      "verification_rows": [
+        89
+      ],
+      "effective_templates": [
+        {
+          "group": "Matrices",
+          "title": "Forma escalonada reducida",
+          "syntax": "rref(expr)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Rango, pivotes y espacio nulo",
+          "syntax": "rank(A), rref(A), nullspace(A), eigenvalues(A)"
+        }
+      ],
+      "effective_verification_rows": [
+        89
+      ]
     },
     {
       "name": "sech",
@@ -2509,8 +5553,33 @@
           "syntax": "sech(x)"
         }
       ],
-      "help": [],
-      "verification_rows": []
+      "help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Hiperbólicas recíprocas",
+          "syntax": "sech(v), csch(v), coth(v)"
+        }
+      ],
+      "verification_rows": [
+        75
+      ],
+      "effective_templates": [
+        {
+          "group": "Hiperbólicas",
+          "title": "sech",
+          "syntax": "sech(x)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Hiperbólicas recíprocas",
+          "syntax": "sech(v), csch(v), coth(v)"
+        }
+      ],
+      "effective_verification_rows": [
+        75
+      ]
     },
     {
       "name": "senh",
@@ -2518,7 +5587,24 @@
       "templates": [],
       "help": [],
       "verification_rows": [],
-      "canonical_command": "sinh"
+      "canonical_command": "sinh",
+      "effective_templates": [
+        {
+          "group": "Hiperbólicas",
+          "title": "sinh",
+          "syntax": "sinh(x)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:Sin, Cos y funciones trigonométricas",
+          "title": "Inversas e hiperbólicas",
+          "syntax": "asin(v), acos(v), atan(v), sinh(v), cosh(v), tanh(v)"
+        }
+      ],
+      "effective_verification_rows": [
+        75
+      ]
     },
     {
       "name": "series",
@@ -2539,6 +5625,23 @@
       ],
       "verification_rows": [
         49
+      ],
+      "effective_templates": [
+        {
+          "group": "Cálculo",
+          "title": "Serie",
+          "syntax": "series(expr,x,0,6)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Serie de Taylor y Maclaurin",
+          "syntax": "series(expresión, variable, punto, orden)"
+        }
+      ],
+      "effective_verification_rows": [
+        49
       ]
     },
     {
@@ -2551,8 +5654,33 @@
           "syntax": "si(expr)"
         }
       ],
-      "help": [],
-      "verification_rows": []
+      "help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Integrales especiales",
+          "syntax": "ei(v), si(v), ci(v), expint(n,v), erfi(v)"
+        }
+      ],
+      "verification_rows": [
+        79
+      ],
+      "effective_templates": [
+        {
+          "group": "Funciones especiales",
+          "title": "Integral de seno",
+          "syntax": "si(expr)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Integrales especiales",
+          "syntax": "ei(v), si(v), ci(v), expint(n,v), erfi(v)"
+        }
+      ],
+      "effective_verification_rows": [
+        79
+      ]
     },
     {
       "name": "sign",
@@ -2571,7 +5699,26 @@
           "syntax": "sign(v), floor(v), ceil(v), ceiling(v)"
         }
       ],
-      "verification_rows": []
+      "verification_rows": [
+        81
+      ],
+      "effective_templates": [
+        {
+          "group": "Funciones elementales",
+          "title": "Signo",
+          "syntax": "sign(expr)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:Sign, Floor, Ceil y Ceiling",
+          "title": "Signo y redondeo",
+          "syntax": "sign(v), floor(v), ceil(v), ceiling(v)"
+        }
+      ],
+      "effective_verification_rows": [
+        81
+      ]
     },
     {
       "name": "simplify",
@@ -2592,6 +5739,23 @@
       ],
       "verification_rows": [
         40
+      ],
+      "effective_templates": [
+        {
+          "group": "Álgebra",
+          "title": "Simplificar",
+          "syntax": "simplify(expr)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Simplificación y factorización",
+          "syntax": "simplify(expresión) / expand(expresión) / factor(expresión)"
+        }
+      ],
+      "effective_verification_rows": [
+        40
       ]
     },
     {
@@ -2611,7 +5775,26 @@
           "syntax": "sin(v), cos(v), tan(v)"
         }
       ],
-      "verification_rows": []
+      "verification_rows": [
+        73
+      ],
+      "effective_templates": [
+        {
+          "group": "Funciones elementales",
+          "title": "Seno",
+          "syntax": "sin(expr)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:Sin, Cos y funciones trigonométricas",
+          "title": "Ángulo en radianes",
+          "syntax": "sin(v), cos(v), tan(v)"
+        }
+      ],
+      "effective_verification_rows": [
+        73
+      ]
     },
     {
       "name": "sinc",
@@ -2630,7 +5813,26 @@
           "syntax": "sinc(v)"
         }
       ],
-      "verification_rows": []
+      "verification_rows": [
+        85
+      ],
+      "effective_templates": [
+        {
+          "group": "Funciones de señales",
+          "title": "Seno cardinal normalizado",
+          "syntax": "sinc(expr)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:Sinc · seno cardinal",
+          "title": "Sinc normalizada",
+          "syntax": "sinc(v)"
+        }
+      ],
+      "effective_verification_rows": [
+        85
+      ]
     },
     {
       "name": "sinh",
@@ -2649,7 +5851,26 @@
           "syntax": "asin(v), acos(v), atan(v), sinh(v), cosh(v), tanh(v)"
         }
       ],
-      "verification_rows": []
+      "verification_rows": [
+        75
+      ],
+      "effective_templates": [
+        {
+          "group": "Hiperbólicas",
+          "title": "sinh",
+          "syntax": "sinh(x)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:Sin, Cos y funciones trigonométricas",
+          "title": "Inversas e hiperbólicas",
+          "syntax": "asin(v), acos(v), atan(v), sinh(v), cosh(v), tanh(v)"
+        }
+      ],
+      "effective_verification_rows": [
+        75
+      ]
     },
     {
       "name": "solve",
@@ -2675,6 +5896,28 @@
       ],
       "verification_rows": [
         7
+      ],
+      "effective_templates": [
+        {
+          "group": "Ecuaciones",
+          "title": "Resolver en complejos",
+          "syntax": "solve(expr,x)"
+        },
+        {
+          "group": "Ecuaciones",
+          "title": "Sistema de ecuaciones",
+          "syntax": "solve([ecuacion1,ecuacion2],[x,y])"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Resolver una ecuación",
+          "syntax": "solve(ecuación, variable)"
+        }
+      ],
+      "effective_verification_rows": [
+        7
       ]
     },
     {
@@ -2696,6 +5939,23 @@
       ],
       "verification_rows": [
         9
+      ],
+      "effective_templates": [
+        {
+          "group": "Ecuaciones",
+          "title": "Raíces en un intervalo real",
+          "syntax": "solve_in(expr,x,a,b)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Raíces en un intervalo real",
+          "syntax": "solve_in(ecuación, variable, inicio, fin)"
+        }
+      ],
+      "effective_verification_rows": [
+        9
       ]
     },
     {
@@ -2708,8 +5968,31 @@
           "syntax": "solve_real(expr,x)"
         }
       ],
-      "help": [],
+      "help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Resolver una ecuación en reales",
+          "syntax": "solve_real(expr,x)"
+        }
+      ],
       "verification_rows": [
+        8
+      ],
+      "effective_templates": [
+        {
+          "group": "Ecuaciones",
+          "title": "Resolver en reales",
+          "syntax": "solve_real(expr,x)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Resolver una ecuación en reales",
+          "syntax": "solve_real(expr,x)"
+        }
+      ],
+      "effective_verification_rows": [
         8
       ]
     },
@@ -2730,7 +6013,26 @@
           "syntax": "exp(v), log(v), ln(v), sqrt(v)"
         }
       ],
-      "verification_rows": []
+      "verification_rows": [
+        77
+      ],
+      "effective_templates": [
+        {
+          "group": "Funciones elementales",
+          "title": "Raíz cuadrada",
+          "syntax": "sqrt(expr)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:Exp, Log, Ln y Sqrt",
+          "title": "Exponenciales, logaritmos y raíces",
+          "syntax": "exp(v), log(v), ln(v), sqrt(v)"
+        }
+      ],
+      "effective_verification_rows": [
+        77
+      ]
     },
     {
       "name": "ss",
@@ -2756,6 +6058,28 @@
       ],
       "verification_rows": [
         35
+      ],
+      "effective_templates": [
+        {
+          "group": "Espacio de estados",
+          "title": "Modelo continuo A, B, C, D",
+          "syntax": "ss(A,B,C,D)"
+        },
+        {
+          "group": "Espacio de estados",
+          "title": "Modelo discreto con período",
+          "syntax": "ss(A,B,C,D,T)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Definir un modelo de estados",
+          "syntax": "ss(A, B, C, D[, T])"
+        }
+      ],
+      "effective_verification_rows": [
+        35
       ]
     },
     {
@@ -2777,6 +6101,23 @@
       ],
       "verification_rows": [
         36
+      ],
+      "effective_templates": [
+        {
+          "group": "Espacio de estados",
+          "title": "Modelo de estados a transferencia",
+          "syntax": "ss2tf(expr,entrada,salida)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "De estados a transferencia",
+          "syntax": "ss2tf(modelo[, entrada, salida])"
+        }
+      ],
+      "effective_verification_rows": [
+        36
       ]
     },
     {
@@ -2796,7 +6137,26 @@
           "syntax": "Step(v)"
         }
       ],
-      "verification_rows": []
+      "verification_rows": [
+        85
+      ],
+      "effective_templates": [
+        {
+          "group": "Funciones de señales",
+          "title": "Escalón",
+          "syntax": "step(expr)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:Step y Heaviside · escalón unitario",
+          "title": "Escalón con el borde incluido",
+          "syntax": "Step(v)"
+        }
+      ],
+      "effective_verification_rows": [
+        85
+      ]
     },
     {
       "name": "step_response",
@@ -2817,6 +6177,23 @@
       ],
       "verification_rows": [
         32
+      ],
+      "effective_templates": [
+        {
+          "group": "Sistemas LTI",
+          "title": "Respuesta al escalón",
+          "syntax": "step_response(expr,s,right)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Respuestas al impulso y al escalón",
+          "syntax": "impulse_response(H, s[, ROC]) / step_response(H, z[, ROC])"
+        }
+      ],
+      "effective_verification_rows": [
+        32
       ]
     },
     {
@@ -2836,7 +6213,26 @@
           "syntax": "subst(expresión, variable, valor)"
         }
       ],
-      "verification_rows": []
+      "verification_rows": [
+        84
+      ],
+      "effective_templates": [
+        {
+          "group": "Álgebra",
+          "title": "Sustituir",
+          "syntax": "subst(expr,x,valor)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Sustituir una variable",
+          "syntax": "subst(expresión, variable, valor)"
+        }
+      ],
+      "effective_verification_rows": [
+        84
+      ]
     },
     {
       "name": "sum",
@@ -2857,6 +6253,23 @@
       ],
       "verification_rows": [
         48
+      ],
+      "effective_templates": [
+        {
+          "group": "Cálculo",
+          "title": "Sumatoria",
+          "syntax": "sum(expr,n,a,b)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Sumas y productos",
+          "syntax": "sum(expresión, índice, inicio, fin) / prod(expresión, índice, inicio, fin)"
+        }
+      ],
+      "effective_verification_rows": [
+        48
       ]
     },
     {
@@ -2865,7 +6278,24 @@
       "templates": [],
       "help": [],
       "verification_rows": [],
-      "canonical_command": "sum"
+      "canonical_command": "sum",
+      "effective_templates": [
+        {
+          "group": "Cálculo",
+          "title": "Sumatoria",
+          "syntax": "sum(expr,n,a,b)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Sumas y productos",
+          "syntax": "sum(expresión, índice, inicio, fin) / prod(expresión, índice, inicio, fin)"
+        }
+      ],
+      "effective_verification_rows": [
+        48
+      ]
     },
     {
       "name": "tan",
@@ -2884,7 +6314,26 @@
           "syntax": "sin(v), cos(v), tan(v)"
         }
       ],
-      "verification_rows": []
+      "verification_rows": [
+        73
+      ],
+      "effective_templates": [
+        {
+          "group": "Funciones elementales",
+          "title": "Tangente",
+          "syntax": "tan(expr)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:Sin, Cos y funciones trigonométricas",
+          "title": "Ángulo en radianes",
+          "syntax": "sin(v), cos(v), tan(v)"
+        }
+      ],
+      "effective_verification_rows": [
+        73
+      ]
     },
     {
       "name": "tanh",
@@ -2903,7 +6352,26 @@
           "syntax": "asin(v), acos(v), atan(v), sinh(v), cosh(v), tanh(v)"
         }
       ],
-      "verification_rows": []
+      "verification_rows": [
+        75
+      ],
+      "effective_templates": [
+        {
+          "group": "Hiperbólicas",
+          "title": "tanh",
+          "syntax": "tanh(x)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:Sin, Cos y funciones trigonométricas",
+          "title": "Inversas e hiperbólicas",
+          "syntax": "asin(v), acos(v), atan(v), sinh(v), cosh(v), tanh(v)"
+        }
+      ],
+      "effective_verification_rows": [
+        75
+      ]
     },
     {
       "name": "tf",
@@ -2928,6 +6396,28 @@
         }
       ],
       "verification_rows": [
+        29
+      ],
+      "effective_templates": [
+        {
+          "group": "Sistemas LTI",
+          "title": "Transferencia continua por coeficientes",
+          "syntax": "tf([b0,b1],[a0,a1],s)"
+        },
+        {
+          "group": "Sistemas LTI",
+          "title": "Transferencia discreta por coeficientes",
+          "syntax": "tf([b0,b1],[a0,a1],z)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Función de transferencia",
+          "syntax": "tf(b, a, s) / tf(b, a, z)"
+        }
+      ],
+      "effective_verification_rows": [
         29
       ]
     },
@@ -2955,6 +6445,28 @@
       ],
       "verification_rows": [
         37
+      ],
+      "effective_templates": [
+        {
+          "group": "Espacio de estados",
+          "title": "Transferencia continua a estados",
+          "syntax": "tf2ss(expr,s)"
+        },
+        {
+          "group": "Espacio de estados",
+          "title": "Transferencia discreta a estados",
+          "syntax": "tf2ss(expr,z,T)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "De transferencia a estados",
+          "syntax": "tf2ss(H, s) / tf2ss(H, z[, T])"
+        }
+      ],
+      "effective_verification_rows": [
+        37
       ]
     },
     {
@@ -2976,6 +6488,23 @@
       ],
       "verification_rows": [
         39
+      ],
+      "effective_templates": [
+        {
+          "group": "Álgebra",
+          "title": "Unificar fracción",
+          "syntax": "together(expr)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Fracciones racionales",
+          "syntax": "cancel(expresión) / together(expresión) / apart(expresión, variable)"
+        }
+      ],
+      "effective_verification_rows": [
+        39
       ]
     },
     {
@@ -2988,8 +6517,33 @@
           "syntax": "trace(expr)"
         }
       ],
-      "help": [],
-      "verification_rows": []
+      "help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Operaciones sobre matrices",
+          "syntax": "det(A), inv(A), transpose(A), trace(A)"
+        }
+      ],
+      "verification_rows": [
+        89
+      ],
+      "effective_templates": [
+        {
+          "group": "Matrices",
+          "title": "Traza",
+          "syntax": "trace(expr)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Operaciones sobre matrices",
+          "syntax": "det(A), inv(A), transpose(A), trace(A)"
+        }
+      ],
+      "effective_verification_rows": [
+        89
+      ]
     },
     {
       "name": "transpose",
@@ -3001,8 +6555,33 @@
           "syntax": "transpose(expr)"
         }
       ],
-      "help": [],
-      "verification_rows": []
+      "help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Operaciones sobre matrices",
+          "syntax": "det(A), inv(A), transpose(A), trace(A)"
+        }
+      ],
+      "verification_rows": [
+        88
+      ],
+      "effective_templates": [
+        {
+          "group": "Matrices",
+          "title": "Transpuesta",
+          "syntax": "transpose(expr)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Operaciones sobre matrices",
+          "syntax": "det(A), inv(A), transpose(A), trace(A)"
+        }
+      ],
+      "effective_verification_rows": [
+        88
+      ]
     },
     {
       "name": "trig2exp",
@@ -3023,6 +6602,23 @@
       ],
       "verification_rows": [
         46
+      ],
+      "effective_templates": [
+        {
+          "group": "Álgebra",
+          "title": "Trigonometría a exponenciales",
+          "syntax": "trig2exp(expr)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Formas trigonométricas y exponenciales",
+          "syntax": "trigsimp(expresión) / expand_trig(expresión) / exp2trig(expresión) / trig2exp(expresión) / powsimp(expresión)"
+        }
+      ],
+      "effective_verification_rows": [
+        46
       ]
     },
     {
@@ -3042,7 +6638,26 @@
           "syntax": "trigsimp(expresión) / expand_trig(expresión) / exp2trig(expresión) / trig2exp(expresión) / powsimp(expresión)"
         }
       ],
-      "verification_rows": []
+      "verification_rows": [
+        84
+      ],
+      "effective_templates": [
+        {
+          "group": "Álgebra",
+          "title": "Simplificar trigonometría",
+          "syntax": "trigsimp(expr)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Formas trigonométricas y exponenciales",
+          "syntax": "trigsimp(expresión) / expand_trig(expresión) / exp2trig(expresión) / trig2exp(expresión) / powsimp(expresión)"
+        }
+      ],
+      "effective_verification_rows": [
+        84
+      ]
     },
     {
       "name": "vector",
@@ -3052,10 +6667,45 @@
           "group": "Matrices",
           "title": "Vector columna",
           "syntax": "vector([a,b])"
+        },
+        {
+          "group": "Matrices",
+          "title": "Resolver sistema matricial",
+          "syntax": "linear_solve(expr,vector([a,b]))"
         }
       ],
-      "help": [],
-      "verification_rows": []
+      "help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Construir matrices y vectores",
+          "syntax": "matrix(filas), vector(valores), diag(a,b), eye(n), zeros(filas,columnas), ones(filas,columnas)"
+        }
+      ],
+      "verification_rows": [
+        88
+      ],
+      "effective_templates": [
+        {
+          "group": "Matrices",
+          "title": "Vector columna",
+          "syntax": "vector([a,b])"
+        },
+        {
+          "group": "Matrices",
+          "title": "Resolver sistema matricial",
+          "syntax": "linear_solve(expr,vector([a,b]))"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Construir matrices y vectores",
+          "syntax": "matrix(filas), vector(valores), diag(a,b), eye(n), zeros(filas,columnas), ones(filas,columnas)"
+        }
+      ],
+      "effective_verification_rows": [
+        88
+      ]
     },
     {
       "name": "where",
@@ -3065,6 +6715,21 @@
           "group": "Funciones de señales",
           "title": "Condición y dos tramos",
           "syntax": "where(x<0,0,expr)"
+        },
+        {
+          "group": "Funciones de señales",
+          "title": "Intersección de condiciones",
+          "syntax": "where(x>=0 and x<2,1,0)"
+        },
+        {
+          "group": "Funciones de señales",
+          "title": "Unión de condiciones",
+          "syntax": "where(x<0 or x>1,1,0)"
+        },
+        {
+          "group": "Funciones de señales",
+          "title": "Negación de condición",
+          "syntax": "where(not (x>0),1,0)"
         }
       ],
       "help": [
@@ -3074,7 +6739,41 @@
           "syntax": "where(condición, si_cumple, si_no_cumple)"
         }
       ],
-      "verification_rows": []
+      "verification_rows": [
+        83
+      ],
+      "effective_templates": [
+        {
+          "group": "Funciones de señales",
+          "title": "Condición y dos tramos",
+          "syntax": "where(x<0,0,expr)"
+        },
+        {
+          "group": "Funciones de señales",
+          "title": "Intersección de condiciones",
+          "syntax": "where(x>=0 and x<2,1,0)"
+        },
+        {
+          "group": "Funciones de señales",
+          "title": "Unión de condiciones",
+          "syntax": "where(x<0 or x>1,1,0)"
+        },
+        {
+          "group": "Funciones de señales",
+          "title": "Negación de condición",
+          "syntax": "where(not (x>0),1,0)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:Where y condiciones · funciones por tramos",
+          "title": "Elegir entre dos ramas",
+          "syntax": "where(condición, si_cumple, si_no_cumple)"
+        }
+      ],
+      "effective_verification_rows": [
+        83
+      ]
     },
     {
       "name": "z_transform",
@@ -3100,6 +6799,28 @@
       ],
       "verification_rows": [
         22
+      ],
+      "effective_templates": [
+        {
+          "group": "Transformada Z",
+          "title": "Z directa bilateral",
+          "syntax": "z_transform(expr,n,z)"
+        },
+        {
+          "group": "Transformada Z",
+          "title": "Z directa con soporte explícito",
+          "syntax": "z_transform(expr,n,z,inicio,fin)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Transformada Z directa",
+          "syntax": "z_transform(secuencia, n, z) / z_transform(secuencia, n, z, inicio, fin)"
+        }
+      ],
+      "effective_verification_rows": [
+        22
       ]
     },
     {
@@ -3112,8 +6833,33 @@
           "syntax": "zeros(filas,columnas)"
         }
       ],
-      "help": [],
-      "verification_rows": []
+      "help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Construir matrices y vectores",
+          "syntax": "matrix(filas), vector(valores), diag(a,b), eye(n), zeros(filas,columnas), ones(filas,columnas)"
+        }
+      ],
+      "verification_rows": [
+        88
+      ],
+      "effective_templates": [
+        {
+          "group": "Matrices",
+          "title": "Matriz de ceros",
+          "syntax": "zeros(filas,columnas)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Construir matrices y vectores",
+          "syntax": "matrix(filas), vector(valores), diag(a,b), eye(n), zeros(filas,columnas), ones(filas,columnas)"
+        }
+      ],
+      "effective_verification_rows": [
+        88
+      ]
     },
     {
       "name": "zeros_of",
@@ -3133,6 +6879,23 @@
         }
       ],
       "verification_rows": [
+        30
+      ],
+      "effective_templates": [
+        {
+          "group": "Sistemas LTI",
+          "title": "Ceros y multiplicidades",
+          "syntax": "zeros_of(expr,s)"
+        }
+      ],
+      "effective_help": [
+        {
+          "article": "reference:cas-arguments",
+          "title": "Polos y ceros",
+          "syntax": "poles(H, s) / zeros_of(H, s)"
+        }
+      ],
+      "effective_verification_rows": [
         30
       ]
     }

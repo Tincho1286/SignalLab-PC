@@ -763,6 +763,430 @@
           "Declara n entero en esta hoja."
         ]
       ]
+    },
+    {
+      "title": "Ángulo en el cuadrante correcto",
+      "syntax": "atan2(y,x)",
+      "arguments": [
+        [
+          "y, x",
+          "Componentes reales vertical y horizontal de un punto. El ángulo se mide desde el eje real positivo en radianes."
+        ],
+        [
+          "Validez",
+          "En (0,0) no existe dirección. El resultado conserva el cuadrante; atan(y/x) no siempre lo hace."
+        ]
+      ],
+      "examples": [
+        [
+          "atan2(1,-1)",
+          "3*pi/4"
+        ]
+      ]
+    },
+    {
+      "title": "Hiperbólicas recíprocas",
+      "syntax": "sech(v), csch(v), coth(v)",
+      "arguments": [
+        [
+          "v",
+          "Argumento real o complejo. sech=1/cosh, csch=1/sinh y coth=cosh/sinh."
+        ],
+        [
+          "Validez",
+          "Los ceros del denominador son singularidades; en real, csch y coth no valen en cero."
+        ]
+      ],
+      "examples": [
+        [
+          "csch(log(2))",
+          "4/3"
+        ],
+        [
+          "coth(log(2))",
+          "5/3"
+        ],
+        [
+          "sech(log(2))",
+          "4/5"
+        ]
+      ]
+    },
+    {
+      "title": "Hiperbólicas inversas",
+      "syntax": "asinh(v), acosh(v), atanh(v), asech(v), acsch(v), acoth(v)",
+      "arguments": [
+        [
+          "v",
+          "Valor de la función hiperbólica original. Se obtiene su rama principal."
+        ],
+        [
+          "Dominio real",
+          "asinh: todo real; acosh: v≥1; atanh: |v|<1; asech: 0<v≤1; acsch: v≠0; acoth: |v|>1. Fuera de estos intervalos puede existir una rama compleja."
+        ]
+      ],
+      "examples": [
+        [
+          "asinh(3/4)",
+          "log(2)"
+        ],
+        [
+          "acosh(5/4)",
+          "log(2)"
+        ],
+        [
+          "atanh(3/5)",
+          "log(2)"
+        ]
+      ]
+    },
+    {
+      "title": "Factoriales y combinaciones",
+      "syntax": "factorial(n), binomial(n,k), gamma(v)",
+      "arguments": [
+        [
+          "n, k",
+          "Enteros no negativos cuando se cuentan permutaciones o combinaciones; 0≤k≤n para elegir k elementos entre n."
+        ],
+        [
+          "v",
+          "Argumento de gamma. Gamma(n+1)=n! para n entero no negativo. Sus polos están en los enteros no positivos."
+        ]
+      ],
+      "examples": [
+        [
+          "factorial(5)",
+          "120"
+        ],
+        [
+          "binomial(5,2)",
+          "10"
+        ],
+        [
+          "gamma(5)",
+          "24"
+        ]
+      ]
+    },
+    {
+      "title": "Integrales especiales",
+      "syntax": "ei(v), si(v), ci(v), expint(n,v), erfi(v)",
+      "arguments": [
+        [
+          "v",
+          "Argumento de la integral exponencial, seno integral, coseno integral, exponencial generalizada o función error imaginaria. Las ramas complejas siguen la convención matemática del motor."
+        ],
+        [
+          "n",
+          "Orden de la integral exponencial generalizada expint. Las singularidades y cortes de rama deben respetarse."
+        ]
+      ],
+      "examples": [
+        [
+          "diff(ei(x),x)",
+          "exp(x)/x"
+        ],
+        [
+          "diff(si(x),x)",
+          "sin(x)/x"
+        ],
+        [
+          "diff(ci(x),x)",
+          "cos(x)/x"
+        ],
+        [
+          "erfi(0)",
+          "0"
+        ]
+      ]
+    },
+    {
+      "title": "Polinomios de Chebyshev",
+      "syntax": "chebyshevt(n,x)",
+      "arguments": [
+        [
+          "n",
+          "Orden entero no negativo del polinomio T_n."
+        ],
+        [
+          "x",
+          "Punto real, complejo o expresión sobre la que se evalúa. Para x=cos(θ), T_n(x)=cos(nθ)."
+        ]
+      ],
+      "examples": [
+        [
+          "chebyshevt(3,x)",
+          "4*x^3-3*x"
+        ]
+      ]
+    },
+    {
+      "title": "Aritmética de enteros",
+      "syntax": "gcd(a,b), lcm(a,b), factorint(n)",
+      "arguments": [
+        [
+          "a, b",
+          "Enteros. gcd calcula el máximo común divisor y lcm el mínimo común múltiplo."
+        ],
+        [
+          "n",
+          "Entero a descomponer en factores primos. El resultado relaciona cada factor con su multiplicidad."
+        ]
+      ],
+      "examples": [
+        [
+          "gcd(18,24)",
+          "6"
+        ],
+        [
+          "lcm(18,24)",
+          "72"
+        ],
+        [
+          "factorint(360)",
+          "2^3 · 3^2 · 5"
+        ]
+      ]
+    },
+    {
+      "title": "Construir matrices y vectores",
+      "syntax": "matrix(filas), vector(valores), diag(a,b), eye(n), zeros(filas,columnas), ones(filas,columnas)",
+      "arguments": [
+        [
+          "filas, valores",
+          "Lista de filas de igual longitud para matrix; lista de valores para un vector columna. Usá comas entre elementos."
+        ],
+        [
+          "a, b",
+          "Elementos diagonales de diag."
+        ],
+        [
+          "n, filas, columnas",
+          "Dimensiones enteras no negativas de las matrices identidad, ceros o unos. El tamaño está sujeto a los recursos disponibles."
+        ]
+      ],
+      "examples": [
+        [
+          "matrix([[1,2],[3,4]])",
+          "Matriz de 2×2"
+        ],
+        [
+          "vector([2,3])",
+          "Columna de dos elementos"
+        ],
+        [
+          "diag(2,3)",
+          "Diagonal [2,3]"
+        ]
+      ]
+    },
+    {
+      "title": "Operaciones sobre matrices",
+      "syntax": "det(A), inv(A), transpose(A), trace(A)",
+      "arguments": [
+        [
+          "A",
+          "Matriz exacta o numérica. transpose intercambia filas y columnas sin conjugar. det y trace exigen una matriz cuadrada."
+        ],
+        [
+          "Inversa",
+          "inv(A) requiere una matriz cuadrada no singular. Si hay parámetros, verificá la condición de determinante no nulo."
+        ]
+      ],
+      "examples": [
+        [
+          "det(matrix([[1,2],[3,4]]))",
+          "-2"
+        ],
+        [
+          "inv(diag(2,3))",
+          "diag(1/2,1/3)"
+        ],
+        [
+          "trace(diag(2,3))",
+          "5"
+        ]
+      ]
+    },
+    {
+      "title": "Rango, pivotes y espacio nulo",
+      "syntax": "rank(A), rref(A), nullspace(A), eigenvalues(A)",
+      "arguments": [
+        [
+          "A",
+          "Matriz. rank da el número de pivotes independientes; rref entrega la forma escalonada reducida y sus índices de pivote desde 0; nullspace entrega una base de soluciones de A·v=0."
+        ],
+        [
+          "Autovalores",
+          "eigenvalues requiere una matriz cuadrada y devuelve cada valor con su multiplicidad. Los parámetros pueden restringir el caso algebraico."
+        ]
+      ],
+      "examples": [
+        [
+          "rank(matrix([[1,2],[2,4]]))",
+          "1"
+        ],
+        [
+          "eigenvalues(diag(2,2,3))",
+          "2 con multiplicidad 2; 3 con multiplicidad 1"
+        ]
+      ]
+    },
+    {
+      "title": "Sistema lineal por ecuaciones",
+      "syntax": "linsolve([ecuacion1,ecuacion2],[x,y])",
+      "arguments": [
+        [
+          "ecuaciones",
+          "Lista de igualdades o expresiones igualadas a cero."
+        ],
+        [
+          "x, y",
+          "Lista ordenada de incógnitas libres. El resultado es un conjunto de tuplas en ese orden; puede representar ninguna solución, una solución o una familia parametrizada."
+        ]
+      ],
+      "examples": [
+        [
+          "linsolve([x+y=3,x-y=1],[x,y])",
+          "{(2,1)}"
+        ]
+      ]
+    },
+    {
+      "title": "Igualdades y lógica",
+      "syntax": "eq(a,b), ne(a,b), a and b, a or b, not a",
+      "arguments": [
+        [
+          "a, b",
+          "eq y ne construyen una igualdad o desigualdad. Los operadores and, or y not se escriben entre condiciones booleanas o delante de ellas."
+        ],
+        [
+          "Combinaciones",
+          "Dentro de where o Piecewise, usá paréntesis alrededor de condiciones complejas para expresar los intervalos deseados."
+        ]
+      ],
+      "examples": [
+        [
+          "where(x>=0 and x<2,1,0)",
+          "1 para 0≤x<2; 0 fuera del intervalo."
+        ]
+      ]
+    },
+    {
+      "title": "Comparar y elegir extremos",
+      "syntax": "compare(a,b), min(a,b), max(a,b)",
+      "arguments": [
+        [
+          "a, b",
+          "compare verifica igualdad algebraica entre expresiones escalares o matrices compatibles; puede conservar una condición cuando no permite decidir."
+        ],
+        [
+          "Extremos",
+          "min/max seleccionan el menor/mayor de valores reales comparables; admiten más de dos argumentos. Con parámetros se conserva la dependencia simbólica."
+        ]
+      ],
+      "examples": [
+        [
+          "compare((x+1)^2,x^2+2*x+1)",
+          "true"
+        ],
+        [
+          "min(-2,1,3)",
+          "-2"
+        ],
+        [
+          "max(-2,1,3)",
+          "3"
+        ]
+      ]
+    },
+    {
+      "title": "Historial y definición",
+      "syntax": "ans / ans() / purge(nombre)",
+      "arguments": [
+        [
+          "ans",
+          "Referencia al último resultado de la hoja, con o sin paréntesis. Las referencias r1, r2… permiten conservar resultados anteriores."
+        ],
+        [
+          "nombre",
+          "Variable o función guardada cuyos valores o supuestos se quieren liberar. purge no borra los resultados históricos ya calculados."
+        ]
+      ],
+      "examples": [
+        [
+          "En una celda: a:=3; en la siguiente: ans+2",
+          "5"
+        ],
+        [
+          "purge(a)",
+          "Libera el nombre a."
+        ]
+      ]
+    },
+    {
+      "title": "Resolver una ecuación en reales",
+      "syntax": "solve_real(expr,x)",
+      "arguments": [
+        [
+          "expr",
+          "Ecuación o expresión igualada a cero, conservando su dominio."
+        ],
+        [
+          "x",
+          "Incógnita libre. La búsqueda excluye raíces complejas y respeta los supuestos. Si se desea una región finita, usar solve_in."
+        ]
+      ],
+      "examples": [
+        [
+          "solve_real(x^2-2,x)",
+          "{-sqrt(2), sqrt(2)}"
+        ]
+      ]
+    },
+    {
+      "title": "Ecuación diferencial simbólica",
+      "syntax": "dsolve(ecuacion,y(x))",
+      "arguments": [
+        [
+          "ecuacion",
+          "Igualdad que puede contener derivadas de y respecto de x. Si no tiene solución cerrada, se conserva la limitación."
+        ],
+        [
+          "y(x)",
+          "Función incógnita. El resultado puede incluir constantes de integración. Para coeficientes lineales y datos iniciales explícitos, usar ode_solve."
+        ]
+      ],
+      "examples": [
+        [
+          "dsolve(eq(diff(y(x),x),y(x)),y(x))",
+          "y(x)=C1*exp(x)"
+        ]
+      ]
+    },
+    {
+      "title": "Laplace: sintaxis histórica",
+      "syntax": "laplace_transform(expr,t,s), inverse_laplace_transform(expr,s,t)",
+      "arguments": [
+        [
+          "expr",
+          "Señal temporal o expresión transformada. La primera forma devuelve la transformada unilateral, la abscisa de convergencia y una condición adicional; la localización del origen sigue la convención unilateral."
+        ],
+        [
+          "t, s",
+          "Variables temporal y compleja. Para una región bilateral y su reutilización como sistema, usar los comandos laplace e inverse_laplace con sus argumentos explícitos."
+        ]
+      ],
+      "examples": [
+        [
+          "laplace_transform(exp(-t),t,s)",
+          "(1/(s+1), -1, true)"
+        ],
+        [
+          "inverse_laplace_transform(1/(s+1),s,t)",
+          "exp(-t)*Heaviside(t)"
+        ]
+      ]
     }
   ]
 }

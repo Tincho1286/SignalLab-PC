@@ -26,6 +26,7 @@ GROUPS = (
         ('Simplificar trigonometría', 'trigsimp(expr)'), ('Desarrollar trigonometría', 'expand_trig(expr)'),
         ('Simplificar potencias', 'powsimp(expr)'),
         ('Comparar expresiones', 'compare(expr,referencia)'),
+        ('Igualdad', 'eq(a,b)'), ('Desigualdad', 'ne(a,b)'),
     )),
     ('Funciones elementales', (
         ('Seno', 'sin(expr)'), ('Coseno', 'cos(expr)'), ('Tangente', 'tan(expr)'),
@@ -42,6 +43,9 @@ GROUPS = (
         ('Repetir muestras', 'repeatsamples(n,0,(1,3,2))'), ('Tren de pulsos', 'pulsetrain(expr,P,D)'),
         ('Tren de impulsos', 'impulsetrain(expr,P)'), ('Condición y dos tramos', 'where(x<0,0,expr)'),
         ('Función por tramos', 'piecewise((expr,x<0),(0,true))'),
+        ('Intersección de condiciones', 'where(x>=0 and x<2,1,0)'),
+        ('Unión de condiciones', 'where(x<0 or x>1,1,0)'),
+        ('Negación de condición', 'where(not (x>0),1,0)'),
     )),
     ('Enteros y combinatoria', (
         ('Factorial', 'factorial(expr)'), ('Coeficiente binomial', 'binomial(n,k)'),
@@ -128,6 +132,8 @@ GROUPS = (
     )),
     ('Laplace', (
         ('Laplace unilateral', 'laplace(expr,t,s)'),
+        ('Laplace: tripleta unilateral histórica', 'laplace_transform(expr,t,s)'),
+        ('Inversa de Laplace histórica', 'inverse_laplace_transform(expr,s,t)'),
         ('Laplace bilateral', 'laplace(expr,t,s,bilateral)'),
         ('Laplace inversa con ROC de origen', 'inverse_laplace(expr,s,t)'),
         ('Laplace inversa con línea interior', 'inverse_laplace(expr,s,t,sigma)'),

@@ -84,6 +84,9 @@ def prepared_input(window,page,route,guide,directory):
     elif key==('course_tools','analog') and guide.key=='bessel':
         panel.band_edges.edits[0].setText('1');panel.band_edges.edits[1].setText('10')
         panel.fields['dp'].setText('.2');panel.fields['ds'].setText('.2')
+    elif key==('transform_numeric',0) and guide.key=='transform-invert':
+        fill_example(panel,{'domain':'analog','operation':'inverse','formula':'1/(s+2)',
+                            'region':1,'start':'1/4','stop':'1','count':'4'})
     elif key==('frequency_filter',0):
         discrete=panel.domain.currentIndex()==0
         panel.h.expression.setText('where(abs(w)<=pi/3,1,0)' if discrete else 'where(abs(w)<=2,1,0)')

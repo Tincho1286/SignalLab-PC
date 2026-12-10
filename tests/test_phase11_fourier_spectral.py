@@ -13,6 +13,18 @@ TONES='sin(pi*n/16+pi/6)+cos(16*pi*n/3+pi/3)+cos(32*pi*n/3+pi/4)'
 
 
 class FourierAndSpectralFilter(unittest.TestCase):
+    def test_bilateral_cosine_has_exact_periodic_impulse_spectrum(self):
+        from signallab_pc.impulse_pairs import distribution_parts
+        for source in ('Cos(pi*n/4)', 'cos(pi*n/4)'):
+            with self.subTest(source=source):
+                result=execute(dict(operation='dtft_expression',expression=source,lower='-oo',upper='oo'))
+                self.assertTrue(result['evaluated'])
+                self.assertTrue(result['distribution'])
+                self.assertEqual(result['method'],'periodic_spectrum')
+                ordinary,lines=distribution_parts(parse(result['result']),W,-sp.pi,sp.pi,right_open=True)
+                self.assertEqual(ordinary,0)
+                self.assertEqual(dict(lines),{-sp.pi/4:sp.pi,sp.pi/4:sp.pi})
+
     def test_continuous_series_exact_result_survives_a_nonnumeric_parameter_or_scale(self):
         from signallab_pc.series_algebra import analyze
         from signallab_pc.symbolic import T
