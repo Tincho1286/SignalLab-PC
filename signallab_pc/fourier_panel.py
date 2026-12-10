@@ -64,7 +64,7 @@ class FourierPanel(QWidget):
         self.synthesis_period = self._field(form, "Período de los coeficientes T (s)", "")
         from .period_input import PeriodInput
         self.series_period = PeriodInput.for_formula(self.period, self.expression.text, lambda: 'continuous',
-                                                     self.expression.textChanged)
+                                                     self.expression.textChanged,series=True)
         coefficient_source = getattr(owner,'source',None)
         changes = (coefficient_source.sourceChanged,coefficient_source.mode.currentIndexChanged) if coefficient_source else ()
         self.coefficient_period = PeriodInput(self.synthesis_period, self._recorded_series_period, *changes,
@@ -225,15 +225,15 @@ class FourierPanel(QWidget):
 
     def continuous_series(self):
         period=self.series_period.text()
+        start=real_field(self.t0,default=0)
         from .expression_import import expression_context
         parents,conditions=expression_context(self.expression)
         register=(lambda:parents[0]) if parents else None
         if self.series_method.currentIndex()==0:
-            start=real_field(self.t0)
             harmonics=integer_field(self.harmonics,minimum=0)
             from .symbolic_process import run_request
             request=dict(operation='fourier_series',expression=self.expression.text(),
-                         start=self.t0.text(),period=period,harmonics=str(harmonics),input_conditions=conditions)
+                         start=self.t0.text().strip() or '0',period=period,harmonics=str(harmonics),input_conditions=conditions)
             if parents and self._project_host is not None:
                 record=self._project_host.project.get(parents[0])
                 answer=record.get('cas_answer',{}) if isinstance(record,dict) else {}
@@ -242,7 +242,7 @@ class FourierPanel(QWidget):
             self._job(lambda:run_request(request),register,title='Calculando serie continua…',
                       accept=lambda result:self._accept_algebraic_series(request,result,start))
             return
-        args = self.expression.text(), real_field(self.t0), real_field(self.period,minimum=0,strict=True), integer_field(self.nt), integer_field(self.harmonics)
+        args = self.expression.text(), start, real_field(self.period,minimum=0,strict=True), integer_field(self.nt), integer_field(self.harmonics)
         self._job(lambda: fourier.continuous_series(*args),register)
 
     def _accept_algebraic_series(self,request,result,start):
@@ -312,7 +312,7 @@ class FourierPanel(QWidget):
         else:
             period=recorded
         source=source.copy_with(metadata={**source.metadata,'operation':'continuous_fourier_series','period_s':period})
-        args=source,*self._time_args()
+        args=source,real_field(self.t0,default=0),real_field(self.t1),integer_field(self.nt)
         self._job(lambda: fourier.synthesize_continuous(*args),register)
 
     def discrete_series(self):
@@ -329,7 +329,7 @@ class FourierPanel(QWidget):
             if entry.mode.currentIndex()!=0:raise
             definition=entry.expression.text()
             if not definition.strip():raise
-            period=entry.series_length.text();start=integer_field(entry.origin)
+            period=entry.series_length.text();start=integer_field(entry.origin,default=0)
             if hasattr(entry,'repeat_period') and entry.repeat_period.isChecked() and entry.repeat_length.suggestion is None:
                 definition=f'Repeat(({definition}), n, ({entry.repeat_length.text()}), ({entry.period_origin.text()}))'
             request=dict(operation='discrete_fourier_series',start=str(start),period=period,expression=definition)

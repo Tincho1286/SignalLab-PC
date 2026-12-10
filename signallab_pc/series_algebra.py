@@ -30,11 +30,20 @@ def discrete_coefficients(request):
     from .cas_engine import encode
     from .signal_notation import source
 
-    start=parse(str(request['start']));length=parse(str(request['period']))
+    start=parse(str(request.get('start') or '').strip() or '0')
+    values=request.get('samples')
+    period=request.get('period')
+    inferred=period is None or not str(period).strip()
+    if inferred:
+        from .signal_period import series_formula_period
+        length=sp.Integer(len(values)) if values is not None else series_formula_period(request['expression'],'discrete')
+        if length is None:
+            raise ValueError('No se pudo determinar un período de la secuencia. Indicá N en muestras.')
+    else:
+        length=parse(str(period))
     if not isinstance(start,sp.Integer) or not isinstance(length,sp.Integer) or length<=0:
         raise ValueError('El inicio y el período deben ser índices enteros y el período debe ser positivo.')
     ensure_working_set(int(length),bytes_per_sample=1024,live_arrays=8)
-    values=request.get('samples')
     coefficient=None
     if values is None:
         definition=prepare(request['expression'],N,'discrete',(start,start+length-1))
@@ -68,7 +77,7 @@ def discrete_coefficients(request):
             if sample!=0:terms.append(sample*sp.exp(-2*sp.pi*sp.I*K*((start+offset)%length)/length))
         coefficient=sp.Add(*terms)/length
     return dict(operation='discrete_fourier_series',result=source(coefficient),output_variable='k',evaluated=True,
-                cas_encoded=encode(coefficient),period_exact=str(length),period_start=str(start),
+                cas_encoded=encode(coefficient),period_exact=str(length),period_start=str(start),period_inferred=inferred,
                 scope='a[k] = (1/N) Σ x[n] exp(−i·2π·k·n/N) sobre un período. k es entero; a[k+N] = a[k].')
 
 
@@ -232,7 +241,7 @@ def _integral(value, lower, upper, kernel):
 def analyze(expression, *, period=None, start=sp.S.Zero, condition=sp.true):
     from .expression_definition import prepare
     from .impulse_pairs import distribution_parts
-    from .signal_period import expression_period,formula_period
+    from .signal_period import series_formula_period
     from .symbolic import N,S,W,Z
 
     definition=prepare(expression,T,'continuous')
@@ -241,7 +250,7 @@ def analyze(expression, *, period=None, start=sp.S.Zero, condition=sp.true):
         raise ValueError('Ingresá una señal en t. El nombre k corresponde al índice armónico de salida.')
     inferred=period is None
     if inferred:
-        period=formula_period(expression,'continuous') if isinstance(expression,str) else expression_period(value,T)
+        period=series_formula_period(expression if isinstance(expression,str) else value,'continuous')
         if period is None or period==0:
             raise ValueError('No se pudo determinar un período de la señal. Indicá T en segundos.')
     period=period_value(period)
@@ -280,8 +289,8 @@ def execute(request):
     from .signal_notation import source
     from .symbolic import parse
 
-    period=request.get('period')
-    start=parse(request.get('start','0'))
+    period=str(request.get('period') or '').strip()
+    start=parse(str(request.get('start') or '').strip() or '0')
     harmonics=parse(request['harmonics'])
     source_expression=request['expression']
     on_axis=parameters=sp.true

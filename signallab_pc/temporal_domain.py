@@ -39,7 +39,7 @@ def lower_bound(coordinate, encoded):
     return sp.ceiling(max(bounds)) if coordinate=='n' else max(bounds)
 
 
-def validate_start(field, *, repeated=False):
+def validate_start(field, *, repeated=False, default=None):
     reference=getattr(field,'_expression_origin',None)
     if not reference or reference[0]!=field.expression.text() or not reference[1] or not field.project_window:
         return
@@ -54,7 +54,10 @@ def validate_start(field, *, repeated=False):
     if coordinate!=expected:
         invalid(field.expression,'la fórmula de origen pertenece al eje '+coordinate+'.')
     from .scalar_expression import exact_constant
-    start=exact_constant(target.text())
+    text=target.text().strip()
+    if not text and default is not None and not repeated:
+        text=str(default)
+    start=exact_constant(text)
     if (start>=lower) is not sp.true:
         invalid(target,f'{start} queda fuera del dominio de la fórmula.',
                 f'Ingresá un inicio mayor o igual a {lower}.')

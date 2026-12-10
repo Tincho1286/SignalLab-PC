@@ -14,6 +14,34 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class FourierVariantContracts(DesktopSessionFixture):
+    def test_series_defaults_and_manual_override_for_both_methods(self):
+        window=self.window()
+        for route,formula,expected_period,expected in (
+            (('fourier',4),'cos(4*pi*t)',.5,[.5,0,.5]),
+            (('fourier',5),'cos(pi*n/2)',4,[0,.5,0,.5]),
+        ):
+            with self.subTest(route=route):
+                window.open_tool(ROUTES[route])
+                page=window.pages[ROUTES[route]];panel=page.panel
+                if route[1]==4:
+                    panel.expression.setText(formula);panel.harmonics.setText('1')
+                    period=panel.period;origin=panel.t0;period_metadata='period_s'
+                else:
+                    entry=page.context.source;entry.expression.setText(formula)
+                    period=entry.series_length.field;origin=entry.origin;period_metadata='period_samples'
+                for method in (0,1):
+                    panel.series_method.setCurrentIndex(method)
+                    # Clearing a manual value restores auto (it must not be
+                    # mistaken for a missing required field).
+                    period.setText('12');period.clear();origin.clear()
+                    window.calculate_active();self.wait_for_calculation(window)
+                    self.assertIsNotNone(panel.result)
+                    self.assertEqual(panel.result.metadata[period_metadata],expected_period)
+                    np.testing.assert_allclose(panel.result.values,expected,atol=1e-13)
+                origin.setText('-2')
+                window.calculate_active();self.wait_for_calculation(window)
+                np.testing.assert_allclose(panel.result.values,expected,atol=1e-13)
+
     def test_discrete_series_defaults_to_an_exact_coefficient_with_cas_reuse(self):
         from signallab_pc.series_algebra import K
         window=self.window();route=ROUTES['fourier',5];window.open_tool(route)

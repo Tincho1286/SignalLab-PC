@@ -147,3 +147,24 @@ def formula_period(source, domain, *other_formulas):
         return _common_period(nonconstant) if nonconstant else None
     except (ValueError, SyntaxError, TokenError, ArithmeticError, TypeError, NotImplementedError, RecursionError):
         return None
+
+
+def series_formula_period(value, domain):
+    """Fourier series can choose a unit cycle for a constant signal.
+
+    A constant has no unique positive fundamental period in continuous time.
+    A unit cycle is a convention, not an inferred fundamental frequency.
+    """
+    from .symbolic import N, T, parse
+
+    variable = N if domain == 'discrete' else T
+    try:
+        if isinstance(value, str):
+            period = formula_period(value, domain)
+            if period is not None:
+                return period
+            value = parse(value)
+        period = expression_period(value, variable)
+        return sp.S.One if period == 0 else period
+    except (ValueError, SyntaxError, TokenError, ArithmeticError, TypeError, NotImplementedError, RecursionError):
+        return None

@@ -13,6 +13,36 @@ TONES='sin(pi*n/16+pi/6)+cos(16*pi*n/3+pi/3)+cos(32*pi*n/3+pi/4)'
 
 
 class FourierAndSpectralFilter(unittest.TestCase):
+    def test_series_infers_period_and_reference_without_user_coordinates(self):
+        continuous=execute(dict(operation='fourier_series',expression='sin(2*t)+cos(3*t)',harmonics='3',start='',period=''))
+        self.assertTrue(continuous['period_inferred'])
+        self.assertEqual(parse(continuous['period_exact']),2*sp.pi)
+        self.assertEqual(continuous['period_start'],'0')
+        coefficient=restore(continuous['coefficient_encoded'])
+        self.assertEqual(coefficient.subs(K,2),-sp.I/2)
+        self.assertEqual(coefficient.subs(K,3),sp.S.Half)
+        discrete=execute(dict(operation='discrete_fourier_series',expression='cos(pi*n/4)+sin(pi*n/6)'))
+        self.assertTrue(discrete['period_inferred'])
+        self.assertEqual(discrete['period_exact'],'24')
+        self.assertEqual(discrete['period_start'],'0')
+        coefficient=restore(discrete['cas_encoded'])
+        self.assertEqual(coefficient.subs(K,3),sp.S.Half)
+        self.assertEqual(coefficient.subs(K,2),-sp.I/2)
+        self.assertEqual(coefficient.subs(K,1),0)
+        for domain,operation in [('continuous','fourier_series'),('discrete','discrete_fourier_series')]:
+            with self.subTest(domain=domain):
+                result=execute(dict(operation=operation,expression='7',harmonics='1',period='',start=''))
+                self.assertEqual(parse(result['period_exact']),1)
+                coefficient=restore(result['coefficient_encoded'] if domain=='continuous' else result['cas_encoded'])
+                self.assertEqual(coefficient.subs(K,0),7)
+        samples=execute(dict(operation='discrete_fourier_series',samples=['1','-1']))
+        self.assertEqual(samples['period_exact'],'2')
+        self.assertEqual(restore(samples['cas_encoded']).subs(K,1),1)
+        with self.assertRaisesRegex(ValueError,'período'):
+            execute(dict(operation='discrete_fourier_series',expression='cos(n)'))
+        with self.assertRaisesRegex(ValueError,'período'):
+            execute(dict(operation='fourier_series',expression='exp(-t)',harmonics='1'))
+
     def test_bilateral_cosine_has_exact_periodic_impulse_spectrum(self):
         from signallab_pc.impulse_pairs import distribution_parts
         for source in ('Cos(pi*n/4)', 'cos(pi*n/4)'):

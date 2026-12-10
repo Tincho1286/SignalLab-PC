@@ -179,7 +179,9 @@ class LocalInput(QGroupBox):
                 return self.loaded.full_definition
             return None
         self.series_length=PeriodInput.for_formula(field,formula,lambda:'discrete',self.expression.textChanged,
-                                                 self.mode.currentIndexChanged,self.sourceChanged)
+                                                 self.mode.currentIndexChanged,self.sourceChanged,series=True)
+        self.origin.setPlaceholderText('Automático · 0')
+        self.origin.setToolTip('Si no indicás un inicio, se usa n=0. Para muestras importadas se conserva su índice original.')
         def refresh(*_):
             use_period=self.series_analysis and formula() is not None
             form.setRowVisible(field,use_period)
@@ -416,10 +418,11 @@ class LocalInput(QGroupBox):
         if mode==0 and getattr(self,'series_analysis',False):
             self.series_length.text()
             count_field=self.series_length.field
-        origin=integer_field(self.origin)
+        series=hasattr(self,'series_length')
+        origin=integer_field(self.origin,default=0 if series else None)
         if mode==0:
             from .temporal_domain import validate_start
-            validate_start(self,repeated=periodic and self.repeat_length.suggestion is None)
+            validate_start(self,repeated=periodic and self.repeat_length.suggestion is None,default=0 if series else None)
         result=(sequence_from_expression(expression,origin,integer_field(count_field,minimum=1)) if mode==0 or periodic else sequence_from_values(self.samples.text(),origin))
         if definition_key:result.metadata[definition_key]=expression
         return result
@@ -1009,7 +1012,9 @@ class ToolPage(QWidget):
                     form.setRowVisible(self.panel.period,not synthesis);form.setRowVisible(self.panel.synthesis_period,synthesis)
                     form.setRowVisible(self.panel.series_method,not synthesis)
                     form.setRowVisible(self.panel.nt,synthesis or not algebraic)
-                    form.labelForField(self.panel.t0).setText('Tiempo inicial de reconstrucción t₀ (s)' if synthesis else 'Inicio del período t₀ (s)')
+                    form.labelForField(self.panel.t0).setText('Tiempo inicial de reconstrucción t₀ (s)' if synthesis else 'Inicio del período t₀ (s) · opcional')
+                    self.panel.t0.setPlaceholderText('Automático · 0')
+                    self.panel.t0.setToolTip('Si está vacío, se usa t=0. Para una señal periódica cualquier intervalo completo da los mismos coeficientes referidos a t=0.')
                     form.labelForField(self.panel.nt).setText('Puntos de reconstrucción' if synthesis else 'Celdas por período')
                     self.panel.period.setProperty('calculationInput',not synthesis)
                     self.panel.synthesis_period.setProperty('calculationInput',synthesis)
@@ -1022,6 +1027,8 @@ class ToolPage(QWidget):
                     form.setRowVisible(self.panel.series_method,not synthesis)
                     self.panel.series_method.setProperty('calculationInput',not synthesis)
                 source.setTitle('Coeficientes c[k]' if synthesis else 'Un período de la señal');source.set_role('series_coefficients' if synthesis else 'time')
+                if index==5:
+                    source.coordinate_labels[source.origin].setText('Primer armónico k₀' if synthesis else 'Inicio n₀ · opcional')
                 for button in series_buttons:
                     direct='Serie continua de la expresión' if index==4 else 'Serie discreta: registro = un periodo'
                     inverse='Reconstruir serie continua cargada' if index==4 else 'Reconstruir serie discreta cargada'

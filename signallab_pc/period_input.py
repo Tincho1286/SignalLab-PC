@@ -28,10 +28,11 @@ class PeriodInput(QObject):
             self.refresh()
 
     @classmethod
-    def for_formula(cls, field, formula, domain, *changes, active=True):
-        from .signal_period import formula_period, immediate_formula_period
+    def for_formula(cls, field, formula, domain, *changes, active=True, series=False):
+        from .signal_period import formula_period, immediate_formula_period, series_formula_period
 
-        return cls(field, lambda: formula_period(formula(), domain()), *changes,
+        detector = series_formula_period if series else formula_period
+        return cls(field, lambda: detector(formula(), domain()), *changes,
                    immediate=lambda: immediate_formula_period(formula(), domain()), active=active)
 
     def set_active(self, active):
@@ -46,10 +47,13 @@ class PeriodInput(QObject):
     def edited(self, *_):
         if not self.updating:
             self.timer.stop()
-            self.dirty = False
+            manual = bool(self.field.text().strip())
+            # Clearing an override restores automatic detection for the next
+            # calculation, rather than making an already detectable period required.
+            self.dirty = not manual
             self.suggestion = None
-            self.field.setPlaceholderText('Ingresá el período')
-            self.field.setToolTip('Período ingresado manualmente.' if self.field.text().strip() else '')
+            self.field.setPlaceholderText('Ingresá el período' if manual else 'Automático')
+            self.field.setToolTip('Período ingresado manualmente.' if manual else 'Se vuelve a detectar al calcular; si no se conoce, ingresá el período.')
 
     def replace(self, value):
         self.updating = True

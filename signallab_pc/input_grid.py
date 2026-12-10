@@ -47,7 +47,7 @@ class InputGrid(QObject):
         try:
             count = entry_count(source)
             if source.kind not in ('continuous', 'frequency'):
-                first = integer_field(source.origin)
+                first = integer_field(source.origin,default=0 if hasattr(source,'series_length') else None)
                 last = first + count - 1
                 if not -(1 << 63) <= first <= last < (1 << 63):
                     raise ValueError('El intervalo excede los índices enteros de 64 bits.')
