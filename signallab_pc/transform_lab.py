@@ -20,10 +20,12 @@ class TransformLab(QWidget):
         root=QHBoxLayout(self);left=QWidget();form=QFormLayout(left);self.form=form;form.setProperty("stackFields",True)
         self.mode=QComboBox();self.mode.addItems(['Directa','Inversa']);form.addRow('Operación',ChoiceButtons(self.mode))
         self.direct_input=QComboBox();self.direct_input.addItems(['Expresión x[n]','Secuencia finita']);self.direct_buttons=ChoiceButtons(self.direct_input);form.addRow('Definición de la secuencia',self.direct_buttons)
-        self.interpretation=QComboBox();self.interpretation.addItems(['Unilateral / causal','Bilateral · con ROC']);form.addRow('Interpretación',self.interpretation)
+        self.interpretation=QComboBox();self.interpretation.addItems(['Unilateral / causal','Bilateral · con ROC']);self.interpretation.setCurrentIndex(1);form.addRow('Interpretación',self.interpretation)
         self.laplace_roc=QComboBox();self.laplace_roc.addItems(['A la derecha de todos los polos','A la izquierda de todos los polos','Franja que contiene una línea elegida']);form.addRow('Región de convergencia (ROC)',self.laplace_roc)
         self.sigma=QLineEdit('0');form.addRow('Parte real σ dentro de la ROC',self.sigma)
-        self.definitions={0:'(1/2)^n' if kind=='z' else 'exp(-t)',1:'z/(z-1/2)' if kind=='z' else '1/(s+1)'}
+        # The initial example describes its support explicitly; without the
+        # step these exponentials have no bilateral ROC.
+        self.definitions={0:'(1/2)^n*Step(n)' if kind=='z' else 'exp(-t)*Step(t)',1:'z/(z-1/2)' if kind=='z' else '1/(s+1)'}
         self.expression=ExpressionEditor(self.definitions[0],symbolic=True);form.addRow('Expresión',self.expression)
         self.expression_actions = WrappingRow()
         self.load_expression_button=QPushButton('Cargar expresión…');self.load_expression_button.clicked.connect(self.choose_expression)
@@ -35,7 +37,7 @@ class TransformLab(QWidget):
         self.input_reuse_button.setMenu(input_reuse)
         self.expression_actions.flow.addWidget(self.input_reuse_button)
         form.addRow(self.expression_actions)
-        self.lower=QLineEdit('0');self.upper=QLineEdit('oo');form.addRow('Primer índice del soporte',self.lower);form.addRow('Último índice del soporte',self.upper)
+        self.lower=QLineEdit('-oo');self.upper=QLineEdit('oo');form.addRow('Primer índice del soporte',self.lower);form.addRow('Último índice del soporte',self.upper)
         self.roc=QComboBox();self.roc.addItems(['Exterior a los polos · secuencia derecha','Interior a los polos · secuencia izquierda','Anillo que contiene un radio elegido']);form.addRow('Región de convergencia (ROC)',self.roc)
         self.radius=QLineEdit('1');form.addRow('Radio dentro de la ROC',self.radius)
         self.roc_button=QPushButton('Explorar ROC…');self.roc_button.setToolTip('Elegir una región abierta en el plano de polos y aplicarla a la inversa.');self.roc_button.clicked.connect(self.explore_roc);form.addRow(self.roc_button)
@@ -86,7 +88,7 @@ class TransformLab(QWidget):
             if z and inverse:
                 note='La expresión describe toda la secuencia. El gráfico y la tabla muestran el intervalo de muestras.'
             elif z:
-                note='La secuencia vale cero fuera del registro.' if finite else 'Podés usar -oo y oo para un soporte infinito. Se incluyen los extremos finitos.'
+                note='La secuencia vale cero fuera del registro.' if finite else 'Por defecto se suma sobre todo el eje (−∞ a +∞). Usá escalones o tramos para indicar el soporte; también podés limitarlo explícitamente.'
             elif bilateral:
                 note='Elegí la región de convergencia para obtener la inversa.' if inverse else 'Incluí la señal para t<0. Usá escalones o tramos si necesitás indicar su soporte.'
             else:
@@ -169,6 +171,7 @@ class TransformLab(QWidget):
                 self.sigma.setText(str(direct.get('sigma',spec['sigma'])))
     def select_legacy(self,key):
         self.mode.setCurrentIndex(1 if key in (('symbolic',1),('symbolic',3),('course_tools','inverse_z')) else 0)
+        if key in (('symbolic',0),('symbolic',1)):self.interpretation.setCurrentIndex(0)
         if key==('symbolic',2):self.use_finite_input()
     def set_system(self,system,key=None):
         from .phase_summary import transfer_formula

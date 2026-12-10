@@ -7,7 +7,7 @@ class ConvolutionAlgebraPanel(QWidget):
     def __init__(self,window,correlation=False):
         super().__init__();self.window=window;self.correlation=correlation;root=QHBoxLayout(self)
         controls=QWidget();form=QFormLayout(controls);form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapAllRows)
-        self.left=ExpressionEditor('exp(-t^2)' if correlation else 'exp(-t)',symbolic=True);self.right=ExpressionEditor('exp(-t^2)' if correlation else 'exp(-2*t)',symbolic=True)
+        self.left=ExpressionEditor('exp(-t^2)' if correlation else 'exp(-t)*Step(t)',symbolic=True);self.right=ExpressionEditor('exp(-t^2)' if correlation else 'exp(-2*t)*Step(t)',symbolic=True)
         from .expression_import import install_expression_import
         for editor in (self.left,self.right):
             editor.setProperty('variableHint','t')
@@ -15,7 +15,7 @@ class ConvolutionAlgebraPanel(QWidget):
         form.addRow('Primera señal x(t)',self.left);form.addRow('Segunda señal y(t)' if correlation else 'Respuesta h(t)',self.right)
         self.left.setToolTip('Ingresá una expresión en t, en segundos. Ejemplo: exp(-t)*Step(t).')
         self.right.setToolTip('Ingresá una expresión en t, en segundos. Ejemplo: exp(-2*t)*Step(t).')
-        self.support=QComboBox();self.support.addItems(['Entradas causales: cero para t < 0','Bilateral: soporte incluido en las expresiones']);form.addRow('Soporte',self.support)
+        self.support=QComboBox();self.support.addItems(['Entradas causales: cero para t < 0','Bilateral: soporte incluido en las expresiones']);self.support.setCurrentIndex(1);form.addRow('Soporte',self.support)
         if correlation:form.setRowVisible(self.support,False)
         self.period=QLineEdit()
         inputs=[self.left,self.right,self.support,self.period]
@@ -29,13 +29,15 @@ class ConvolutionAlgebraPanel(QWidget):
             form.addRow('Período común T (s)',self.period)
             form.labelForField(self.period).setBuddy(self.period)
             self.period_input=PeriodInput(self.period,lambda:formula_period(self.left.text(),'continuous',self.right.text()),
-                                          self.left.textChanged,self.right.textChanged)
+                                          self.left.textChanged,self.right.textChanged,active=False)
             def show_period(index):
+                self.period_input.set_active(index!=2)
                 form.setRowVisible(self.period,index!=2)
                 self.period.setProperty('calculationInput',index!=2)
             self.model.currentIndexChanged.connect(show_period)
+            self.model.setCurrentIndex(2)
             inputs.append(self.model)
-        note=QLabel('Automática usa el período común si lo detecta. En Periódica podés indicarlo en segundos. Bilateral integra sobre todo el eje temporal.' if correlation else 'En causal, la aplicación toma ambas entradas como cero antes de t = 0. En bilateral, indicá el soporte con escalones o tramos.');note.setWordWrap(True);form.addRow(note)
+        note=QLabel('Bilateral integra sobre todo el eje temporal. Elegí Periódica para integrar un ciclo común, o Automática para detectarlo.' if correlation else 'Bilateral integra sobre todo el eje: incluí el soporte en las fórmulas con escalones o tramos. Causal supone cero antes de t=0.');note.setWordWrap(True);form.addRow(note)
         axis = 'Retardo' if correlation else 'Tiempo'
         self.plot_start = QLineEdit()
         self.plot_stop = QLineEdit()

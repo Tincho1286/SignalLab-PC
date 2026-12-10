@@ -21,7 +21,8 @@ class ExpressionMeasuresPanel(QWidget):
         self.domain=QComboBox();self.domain.addItems(['Continua · x(t)','Discreta · x[n]']);form.addRow('Dominio',self.domain)
         self.expression=ExpressionEditor('sin(t)' if mode=='periodic' else 'exp(-abs(t))');self.expression.symbolic=True;form.addRow('Expresión',self.expression)
         self.expression.setProperty('variableHint', 't')
-        self.lower=QLineEdit('-5');self.upper=QLineEdit('5');self.period=QLineEdit()
+        initial,final=('-5','5') if mode=='interval' else ('-oo','oo')
+        self.lower=QLineEdit(initial);self.upper=QLineEdit(final);self.period=QLineEdit()
         if mode=='interval':form.addRow('Límite inicial',self.lower);form.addRow('Límite final',self.upper)
         if mode=='periodic':form.addRow('Periodo',self.period)
         descriptions={'interval':'Energía y promedio cuadrático del intervalo. No se clasifica toda la señal a partir de esa ventana.',

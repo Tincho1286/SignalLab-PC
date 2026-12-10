@@ -14,6 +14,91 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class TransformReuseContracts(DesktopSessionFixture):
+    def test_fresh_algebraic_transforms_preserve_negative_time_and_index(self):
+        from signallab_pc.symbolic import S,W,execute
+        window=self.window()
+        for route,source,expected in (
+            (('transform_lab','laplace'),'Dirac(t+2)',sp.exp(2*S)),
+            (('transform_lab','z'),'Impulse(n+2)',Z**2),
+            (('dtft_symbolic',0),'Impulse(n+2)',sp.exp(2*sp.I*W)),
+            (('fourier_symbolic',0),'Dirac(t+2)',sp.exp(2*sp.I*W)),
+        ):
+            with self.subTest(route=route):
+                window.open_tool(ROUTES[route])
+                panel=window.pages[ROUTES[route]].panel
+                if route[1]=='laplace':
+                    self.assertEqual(panel.interpretation.currentIndex(),1)
+                    initial=execute(dict(operation='laplace',expression=panel.expression.text(),interpretation='bilateral'))
+                    self.assertEqual(sp.simplify(restore(initial['cas_encoded'])-1/(S+1)),0)
+                elif route[0] in ('transform_lab','dtft_symbolic'):
+                    self.assertEqual((panel.lower.text(),panel.upper.text()),('-oo','oo'))
+                    if route[1]=='z':
+                        initial=execute(dict(operation='z_expression',expression=panel.expression.text(),lower='-oo',upper='oo'))
+                        self.assertEqual(sp.simplify(restore(initial['cas_encoded'])-Z/(Z-sp.S.Half)),0)
+                        self.assertEqual(initial['inverse_roc_spec'],{'mode':'right'})
+                panel.expression.setText(source)
+                window.calculate_active();self.wait_for_calculation(window)
+                result=panel.last if route[0]=='transform_lab' else panel.last[1]
+                self.assertTrue(result['evaluated'])
+                value=restore(result['cas_encoded']) if 'cas_encoded' in result else parse(result['result'])
+                self.assertEqual(sp.simplify(value-expected),0)
+                if route[1]=='z':
+                    panel.lower.setText('0')
+                    window.calculate_active();self.wait_for_calculation(window)
+                    self.assertEqual(parse(panel.last['result']),0)
+                elif route[1]=='laplace':
+                    panel.interpretation.setCurrentIndex(0)
+                    window.calculate_active();self.wait_for_calculation(window)
+                    self.assertEqual(parse(panel.last['result']),0)
+
+    def test_global_measures_and_bilateral_products_are_initial_workflows(self):
+        from signallab_pc.tool_catalog import BY_KEY
+        from signallab_pc.symbolic import T,TAU
+        window=self.window()
+        entry=BY_KEY['expression_measures','interval']
+        window.open_workflow(entry)
+        self.assertEqual(window.current_operation,ROUTES['expression_measures','global'])
+        panel=window.pages[window.current_operation].panel
+        self.assertEqual((panel.request()['lower'],panel.request()['upper']),('-oo','oo'))
+        window.calculate_active();self.wait_for_calculation(window)
+        record=window.project.get(window.project.headers('calculation')[-1]['id'])
+        self.assertEqual(record['result']['energy']['exact'],'1')
+        self.assertEqual(record['request']['mode'],'global')
+        window.open_tool(ROUTES['expression_measures','interval'])
+        panel=window.pages[window.current_operation].panel
+        self.assertEqual((panel.lower.text(),panel.upper.text()),('-5','5'))
+        for route in (('convolution_algebra',0),('correlation_algebra',0)):
+            with self.subTest(route=route):
+                window.open_tool(ROUTES[route]);panel=window.pages[window.current_operation].panel
+                self.assertEqual(panel.support.currentIndex(),1)
+                if route[0]=='convolution_algebra':
+                    panel.left.setText('2*Dirac(t+2)');panel.right.setText('3*Dirac(t+1)')
+                else:
+                    self.assertEqual(panel.model.currentIndex(),2)
+                    self.assertTrue(panel.period.isHidden())
+                    panel.left.setText('Step(t+2)-Step(t+1)')
+                    panel.right.setText('Step(t)-Step(t-1)')
+                window.calculate_active();self.wait_for_calculation(window,timeout_ms=20000)
+                record=window.project.get(panel.result.expression_key)
+                self.assertFalse(record['request']['causal'])
+                self.assertTrue(record['result']['evaluated'])
+                expression=restore(record['result']['cas_encoded'])
+                if route[0]=='convolution_algebra':
+                    self.assertEqual(sp.simplify(expression-6*sp.DiracDelta(T+3)),0)
+                else:
+                    self.assertIsNone(record['result']['period'])
+                    # Both intervals have width one. For tau=-2 they overlap
+                    # fully; at either end of the overlap the integral is zero.
+                    for lag,expected in ((-3,0),(-2,1),(-1,0),(0,0)):
+                        self.assertEqual(sp.simplify(expression.subs(TAU,lag)),expected)
+                    panel.model.setCurrentIndex(1)
+                    self.assertFalse(panel.period.isHidden())
+                    panel.left.setText('cos(2*pi*t)');panel.right.setText('cos(2*pi*t)')
+                    window.calculate_active();self.wait_for_calculation(window,timeout_ms=20000)
+                    record=window.project.get(panel.result.expression_key)
+                    self.assertEqual(record['result']['period'],'1')
+                    self.assertEqual(sp.simplify(restore(record['result']['cas_encoded']).subs(TAU,0)),sp.S.Half)
+
     def test_algebraic_correlation_displays_its_exact_formula_and_plot(self):
         window = self.window()
         window.show()

@@ -182,6 +182,38 @@ def _integrate_overlap(integrand, variable, start, stop):
     return candidate
 
 
+def _periodic_harmonic_correlation(left,right,variable,lag,duration):
+    """Integrate equal Fourier harmonics exactly without generic quadrature."""
+    from .harmonic_measures import _exponential_terms
+
+    def coefficients(value):
+        try:
+            terms=_exponential_terms(value,variable)
+        except (ValueError,TypeError,NotImplementedError,ArithmeticError):
+            return None
+        if terms is None:
+            return None
+        grouped={}
+        for slope,weight in terms:
+            checkpoint()
+            index=sp.simplify(slope*duration/(2*sp.pi*sp.I))
+            if not isinstance(index,sp.Integer):
+                # Orthogonality is valid only when each frequency is a
+                # proven integer harmonic of the selected common period.
+                return None
+            grouped[index]=grouped.get(index,0)+weight
+        return grouped
+
+    first,second=coefficients(left),coefficients(right)
+    if first is None or second is None:
+        return None
+    products=[]
+    for index in first.keys() & second.keys():
+        checkpoint()
+        products.append(first[index]*sp.conjugate(second[index])*sp.exp(2*sp.pi*sp.I*index*lag/duration))
+    return sp.simplify(duration*sp.Add(*products))
+
+
 def calculate(request):
     from .cas_engine import encode
     from .expression_definition import prepare
@@ -210,8 +242,16 @@ def calculate(request):
             _require_period(signal,T,duration)
         integrand = left*sp.conjugate(right.subs(T,T-TAU))
         integral = sp.Integral(integrand,(T,0,duration))
-        result = integral if integrand.has(ImpulseTrain) else sp.simplify(integral.doit())
+        harmonic_pair = False
+        if integrand.has(ImpulseTrain):
+            result=integral
+        else:
+            result=_periodic_harmonic_correlation(left,right,T,TAU,duration)
+            harmonic_pair=result is not None
+            if not harmonic_pair:
+                result=sp.simplify(integral.doit())
         scope = 'Integral sobre un período común T, sin normalizar. El retardo positivo desplaza la segunda señal hacia la derecha.'
+        if harmonic_pair:scope+=' Se aplicó la ortogonalidad de armónicos exactos.'
     elif correlation:
         result = convolution(left,right,T,correlation=True,lag=TAU)
         scope = 'Integral bilateral sin normalizar. El retardo τ desplaza la segunda señal y se aplica conjugación a sus valores.'

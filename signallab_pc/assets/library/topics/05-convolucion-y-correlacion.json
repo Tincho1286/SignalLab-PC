@@ -70,11 +70,11 @@
       "blocks": [
         [
           "Qué podés hacer",
-          "Calculá la convolución continua para obtener y(t). Por ejemplo, cargá exp(-t) y exp(-2*t) como entradas causales. Para t≥0 el resultado es exp(−t)−exp(−2t), y antes vale cero."
+          "Calculá la convolución continua sobre todo el eje. Por ejemplo, cargá exp(-t)*Step(t) y exp(-2*t)*Step(t). Para t≥0 el resultado es exp(−t)−exp(−2t), y antes vale cero."
         ],
         [
           "Cómo preparar el cálculo",
-          "Ingresá x(t) y h(t). Elegí soporte causal si ambas señales son cero para t<0; si elegís cálculo bilateral, incluí los tramos del soporte en las expresiones."
+          "Ingresá x(t) y h(t), incluyendo su soporte en cada fórmula. La opción predeterminada integra de −∞ a +∞. Elegí soporte causal únicamente si querés imponer cero para t<0 en ambas entradas."
         ],
         [
           "Cómo interpretar la salida",
@@ -176,7 +176,7 @@
         ],
         [
           "Cómo preparar el cálculo",
-          "Ingresá x(t) e y(t) con sus soportes. Automática intenta detectar un período común. Si queda vacío, integra en todo el eje. En Periódica indicá un período común en segundos si la detección no lo encuentra. Bilateral siempre integra en toda la recta."
+          "Ingresá x(t) e y(t) con sus soportes. Por defecto, Bilateral integra de −∞ a +∞. Para señales periódicas podés elegir explícitamente Periódica o Automática; esta última detecta un período común y, si no lo encuentra, integra en toda la recta."
         ],
         [
           "Cómo interpretar la salida",

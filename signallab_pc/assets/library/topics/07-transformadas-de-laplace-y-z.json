@@ -38,7 +38,7 @@
         ],
         [
           "Cómo preparar el cálculo",
-          "Elegí la operación y la interpretación. En la directa bilateral, escribí la señal completa con sus escalones o tramos. Para la inversa bilateral podés cargar una transferencia racional con retardo o una suma geométrica de impulsos. Elegí la región de convergencia para recuperar el soporte."
+          "La interpretación predeterminada es bilateral, de −∞ a +∞. En la directa escribí la señal completa con sus escalones o tramos. Elegí Unilateral sólo si querés analizar desde 0−. Para la inversa bilateral cargá X(s) y elegí la región de convergencia que corresponde a la señal."
         ],
         [
           "Cómo interpretar la salida",
@@ -88,7 +88,7 @@
         ],
         [
           "Cómo preparar el cálculo",
-          "En Directa elegí Expresión o Secuencia finita; cada registro conserva su primer índice. En Inversa cargá X(z), elegí una ROC y pedí un intervalo o el soporte finito completo cuando X sea un polinomio de Laurent."
+          "En Directa con fórmula, los límites predeterminados son −oo y oo: se suma sobre todos los índices enteros. Los escalones y tramos definen el soporte, que también podés restringir mediante límites explícitos. Una secuencia finita conserva su primer índice. En Inversa cargá X(z), elegí una ROC y pedí un intervalo o el soporte finito completo cuando X sea un polinomio de Laurent."
         ],
         [
           "Cómo interpretar la salida",

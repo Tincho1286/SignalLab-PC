@@ -12,6 +12,27 @@ from signallab_pc.symbolic import execute,parse,T,TAU
 def temporal(values,origin=0,step=.25):return Signal(values,origin,step,'s','x','continuous')
 
 class CorrelationVariantsTests(unittest.TestCase):
+    def test_periodic_algebraic_correlations_use_only_matching_harmonics(self):
+        from signallab_pc.cas_engine import restore
+        cases=(
+            ('cos(2*pi*t)','cos(2*pi*t)', '1',sp.cos(2*sp.pi*TAU)/2),
+            ('2+3*exp(i*2*pi*t)+exp(-i*2*pi*t)',
+             '1+i*exp(i*2*pi*t)+2*exp(i*4*pi*t)','1',2-3*sp.I*sp.exp(2*sp.pi*sp.I*TAU)),
+            ('cos(2*pi*t)','cos(4*pi*t)','1',sp.S.Zero),
+            ('exp(i*pi*t)','2*exp(i*pi*t)','4',8*sp.exp(sp.I*sp.pi*TAU)),
+        )
+        for left,right,period,expected in cases:
+            with self.subTest(left=left,right=right,period=period):
+                result=execute(dict(operation='continuous_correlation',left=left,right=right,period=period))
+                self.assertTrue(result['evaluated'])
+                self.assertIn('ortogonalidad',result['scope'])
+                self.assertEqual(sp.simplify(restore(result['cas_encoded'])-expected),0)
+        pending=execute(dict(operation='continuous_correlation',left='ImpulseTrain(t,1)',
+                             right='cos(2*pi*t)',period='1'))
+        self.assertFalse(pending['evaluated'])
+        self.assertIn('Integral(',pending['result'])
+        self.assertNotIn('ortogonalidad',pending['scope'])
+
     def test_discrete_circular_origins_against_definition(self):
         x=Signal([1+2j,3,-1,2j],-3);h=Signal([2,-1j,1,4],2)
         result=correlation(x,h,circular=True)
