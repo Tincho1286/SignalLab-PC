@@ -2,6 +2,15 @@
 
 La versión LTS es la [2.0.0](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.0.0). Los objetivos pendientes se consultan en la [hoja de ruta](docs/roadmap.md).
 
+## 2.9.2 · Preview
+
+- **Escritorio.** Navegación compacta, selector de documentos abiertos y parámetros de operación agrupados.
+- **Herramientas.** Formularios con mayor espacio útil, informe inicial al calcular y figuras independientes con controles más compactos.
+- **CAS, Flujos y SDR.** Hoja de cálculo con entradas y salidas diferenciadas, propiedades de bloques y configuración de recepción más claras.
+- **Calificación.** 2364 pruebas integrales aprobadas en cada plataforma, con instaladores y portables verificados.
+
+[Novedades](docs/releases/v2.9.2.md) · [Descargas](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.9.2)
+
 ## 2.9.1 · Preview
 
 - **Fourier.** Período e inicio automáticos en las series algebraicas y numéricas.

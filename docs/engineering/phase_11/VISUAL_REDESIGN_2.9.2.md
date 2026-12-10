@@ -113,4 +113,4 @@ Los tres recorridos locales mantuvieron o mejoraron los tiempos observados y la 
 
 ## Estado de calificación
 
-El inventario, los perfiles y los recorridos locales corresponden a la preparación del candidato 2.9.2. La calificación de distribución se registra por separado con el SHA exacto, el resultado de la matriz y las huellas de los paquetes.
+El inventario, los perfiles y los recorridos locales corresponden al candidato publicado como 2.9.2 Preview. La matriz de Windows y Linux aprobó 2.364 pruebas por plataforma sobre el mismo SHA. El informe de calificación reúne el resultado de la matriz, las coberturas y las huellas de los paquetes. [Calificación 2.9.2](QUALIFICATION_2.9.2.md).
