@@ -209,7 +209,7 @@ class SignalEditorPanel(QWidget):
 
     def extract_segment(self,low,high):
         from .signal_segment import extract
-        result=extract(self.staged_signal(),low,high);key=self.window.publish(result,operation='Extraer tramo editado',parents=[self.parent_id] if self.parent_id else []);self.segment_output.show_result(result);self.segment_output.result_ids=[key];self.tabs.setTabVisible(self.segment_tab,True);self.tabs.setCurrentIndex(self.segment_tab);return result
+        result=extract(self.staged_signal(),low,high);key=self.window.publish(result,operation='Extraer tramo editado',parents=[self.parent_id] if self.parent_id else []);self.segment_output.show_result(result);self.segment_output.result_ids=[key];self.segment_output.present_report();self.tabs.setTabVisible(self.segment_tab,True);self.tabs.setCurrentIndex(self.segment_tab);return result
 
     def median_dialog(self):
         from .dsp_application import MedianRequest,apply_median,stage_signal
@@ -272,6 +272,7 @@ class SignalEditorPanel(QWidget):
         key=self.window.publish(result,operation='Edición de muestras y eje',parents=[self.parent_id] if self.parent_id else [])
         self.parent_id=key;self.current=result.copy_with();self.applied=result;self.pending=False;self.changed_rows=set();self.history.checkpoint()
         self.render();self.output.show_result(result);self.output.result_ids=[key];self.tabs.setTabVisible(self.result_tab,True)
+        self.output.present_report()
         if show:self.tabs.setCurrentIndex(self.result_tab)
         return result
 

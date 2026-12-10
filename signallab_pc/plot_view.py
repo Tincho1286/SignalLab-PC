@@ -257,6 +257,10 @@ def ensure_figure_window(canvas):
 
 
 def open_result_plot(view, owner):
+    # A user-requested plot of an existing algebraic result may calculate a
+    # new numeric record. Preserve the requested view in this delivery.
+    journal=getattr(QWidget.window(owner),'_result_journal',None)
+    if journal is not None:journal.prefer_report=False
     canvas = view.canvas
     prepare=getattr(view,'prepare_plot',None)
     if prepare is not None:prepare()

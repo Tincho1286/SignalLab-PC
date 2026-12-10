@@ -729,7 +729,11 @@ class WorkbenchWindow(ToolboxWindow):
             workspace.clear_input_issue()
         def accepted(result):
             journal.accept(result,on_success)
-            if workspace is not None:workspace.show_results()
+            if workspace is not None:
+                if journal.prefer_report:
+                    from .result_presentation import show_primary_report
+                    show_primary_report(workspace.results,journal.updated_reports)
+                workspace.show_results()
         return super()._run_operation(message,calculate,accepted,input_context=workspace is not None)
 
     def present_input_failure(self, worker, message):

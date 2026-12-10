@@ -550,6 +550,11 @@ class ResultView(QWidget):
             self.development.set_readable(summary, defer=True)
         self.views.setTabVisible(self.development_index, summary is not None)
 
+    def present_report(self):
+        """Select the report after a synchronous calculation publishes a result."""
+        if self.views.isTabVisible(1) and self.views.isTabEnabled(1):
+            self.views.setCurrentIndex(1)
+
     def set_procedure(self,records):
         from .procedure import views
         from .transform_steps import summary

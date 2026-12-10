@@ -62,7 +62,7 @@ class ResultJournal:
         page=window.pages.get(route);panel=getattr(page,'panel',None)
         if getattr(panel,'calculation_title',None):self.title=self.origin['title']=panel.calculation_title
         from .report_view import ReportView
-        self.page=page;self.calculation_notes=[]
+        self.page=page;self.calculation_notes=[];self.prefer_report=True;self.updated_reports=[]
         views=list(page.findChildren(ReportView)) if page is not None else []
         views.extend(view for view in (getattr(page,'report',None),getattr(panel,'report',None)) if view is not None)
         self.reports={view:view.toPlainText() for view in views}
@@ -91,8 +91,10 @@ class ResultJournal:
             self.window._last_calculation_notes=self.calculation_notes
             from .report_view import ReportView
             views=list(self.page.findChildren(ReportView)) if self.page is not None else []
-            for view in set([*self.reports,*views]):
-                if getattr(view,'_raw','') and getattr(view,'_report_revision',0)!=self.report_versions.get(view,-1) and hasattr(view,'set_calculation_notes'):view.set_calculation_notes(self.calculation_notes)
+            for view in dict.fromkeys([*self.reports,*views]):
+                if getattr(view,'_report_revision',0)!=self.report_versions.get(view,-1) and (getattr(view,'_raw','') or view.toPlainText()):
+                    self.updated_reports.append(view)
+                    if getattr(view,'_raw','') and hasattr(view,'set_calculation_notes'):view.set_calculation_notes(self.calculation_notes)
             self.collect(result)
             if self.calculation_notes:
                 from .calculation_notes import plain_text
