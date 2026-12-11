@@ -61,7 +61,7 @@ class CampaignExamples(DesktopSessionFixture):
                     continue
                 rejected.assert_not_called()
                 result = panel.campaign
-                self.assertEqual(result.folder,folder)
+                self.assertTrue(result.folder.samefile(folder))
                 self.assertEqual(result.report['replicas'],32)
                 report, = result.report['summaries']
                 self.assertAlmostEqual(report['theory']['value'],theory)

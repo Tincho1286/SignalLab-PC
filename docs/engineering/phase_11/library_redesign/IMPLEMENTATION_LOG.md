@@ -287,3 +287,9 @@ La suite de Windows sobre `79dbee1` descubrió y ejecutó 2.454 pruebas. Pasaron
 La matriz de `7cddb65` construyó los portables de Windows y Linux. Ambos autodiagnósticos se detuvieron al comprobar el ejemplo histórico del ADC. El ejemplo carga muestras de un registro discreto y la Biblioteca ahora abre la guía específica de esa entrada. El chequeo esperaba la guía del ADC con reloj uniforme y entrada continua.
 
 Se actualizó la comprobación para exigir la guía de registro discreto. El autodiagnóstico completo desde el código aprobó después del cambio. También recorrió la ayuda numérica, los estudios de Flujos, la simulación experimental, el CAS y los controles de actualización. La calificación de instaladores y portables sigue a cargo de la matriz del candidato corregido.
+
+## Identidad de carpetas de Monte Carlo en Windows
+
+La suite de Windows de `1462407` abrió el directorio de trabajo con el nombre abreviado `RUNNER~1`. El motor guardó la campaña en el directorio correcto y devolvió su ruta canónica. La prueba comparaba rutas por texto y rechazó la diferencia de representación. Ahora verifica la identidad del directorio que contiene la campaña. Las comprobaciones de réplicas, estimadores y límites estadísticos siguen exigiendo los mismos resultados.
+
+Se reprodujo el rechazo anterior en Windows con un alias 8.3 real del directorio de pruebas. Los dos ensayos de escritorio de Monte Carlo y bootstrap aprobaron con ese mismo alias después de la corrección.
