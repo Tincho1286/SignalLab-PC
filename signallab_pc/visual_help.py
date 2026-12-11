@@ -93,6 +93,9 @@ def _diagrams_for(section):
     if route and route[1:3]==('estimation','adaptive'):
         from .adaptive_guide_visuals import adaptation_diagram
         return [adaptation_diagram()]
+    if route and route[1]=='statistical_experiment':
+        from .resampling_guide_visuals import bootstrap_diagram, campaign_diagram
+        return [(campaign_diagram if route[2]=='campaign' else bootstrap_diagram)()]
     if route and route[1]=='systems' and route[2] in (0,1,2,8):
         from .filter_guide_visuals import fir_diagram, iir_diagram, rc_diagram, second_order_diagram
         return [{0:fir_diagram,1:iir_diagram,2:rc_diagram,8:second_order_diagram}[route[2]]()]

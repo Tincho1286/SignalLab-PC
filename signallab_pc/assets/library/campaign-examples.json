@@ -1,0 +1,365 @@
+{
+  "models": {
+    "bernoulli": {
+      "data": "Probabilidad de éxito p=0,25.",
+      "parameters": {
+        "p": "0.25"
+      },
+      "event": [
+        "1",
+        "1"
+      ],
+      "expected": {
+        "mean": "Media teórica 0,25.",
+        "variance": "Varianza teórica 0,1875.",
+        "probability": "Probabilidad teórica 0,25."
+      }
+    },
+    "binomial": {
+      "data": "Cuatro ensayos con p=0,25.",
+      "parameters": {
+        "trials": "4",
+        "p": "0.25"
+      },
+      "event": [
+        "0",
+        "0"
+      ],
+      "expected": {
+        "mean": "Media teórica 1.",
+        "variance": "Varianza teórica 0,75.",
+        "probability": "Probabilidad teórica (3/4)⁴ ≈ 0,31640625."
+      }
+    },
+    "negative_binomial": {
+      "data": "Contá los fracasos antes de dos éxitos con p=0,5.",
+      "parameters": {
+        "successes": "2",
+        "p": "0.5"
+      },
+      "event": [
+        "0",
+        "0"
+      ],
+      "expected": {
+        "mean": "Media teórica 2.",
+        "variance": "Varianza teórica 4.",
+        "probability": "Probabilidad teórica p² = 0,25."
+      }
+    },
+    "poisson": {
+      "data": "Recuento con λ=3.",
+      "parameters": {
+        "rate": "3"
+      },
+      "event": [
+        "0",
+        "0"
+      ],
+      "expected": {
+        "mean": "Media teórica 3.",
+        "variance": "Varianza teórica 3.",
+        "probability": "Probabilidad teórica exp(−3) ≈ 0,04978707."
+      }
+    },
+    "geometric": {
+      "data": "Contá los ensayos hasta el primer éxito con p=0,25.",
+      "parameters": {
+        "p": "0.25"
+      },
+      "event": [
+        "1",
+        "1"
+      ],
+      "expected": {
+        "mean": "Media teórica 4.",
+        "variance": "Varianza teórica 12.",
+        "probability": "Probabilidad teórica 0,25."
+      }
+    },
+    "hypergeometric": {
+      "data": "Extraé dos de diez elementos sin reemplazo, con cuatro favorables.",
+      "parameters": {
+        "population": "10",
+        "successes": "4",
+        "draws": "2"
+      },
+      "event": [
+        "0",
+        "0"
+      ],
+      "expected": {
+        "mean": "Media teórica 0,8.",
+        "variance": "Varianza teórica 32/75 ≈ 0,42666667.",
+        "probability": "Probabilidad teórica 15/45 = 1/3."
+      }
+    },
+    "discrete_uniform": {
+      "data": "Enteros equiprobables entre −2 y 2.",
+      "parameters": {
+        "low": "-2",
+        "high": "2"
+      },
+      "event": [
+        "0",
+        "0"
+      ],
+      "expected": {
+        "mean": "Media teórica 0.",
+        "variance": "Varianza teórica 2.",
+        "probability": "Probabilidad teórica 1/5."
+      }
+    },
+    "categorical": {
+      "data": "Tres categorías con probabilidades 0,25, 0,5 y 0,25.",
+      "parameters": {
+        "probabilities": "0.25,0.5,0.25"
+      },
+      "event": [
+        "1",
+        "1"
+      ],
+      "expected": {
+        "mean": "Media teórica 1.",
+        "variance": "Varianza teórica 0,5.",
+        "probability": "Probabilidad teórica 0,5."
+      }
+    },
+    "uniform": {
+      "data": "Distribución uniforme entre −1 y 3.",
+      "parameters": {
+        "low": "-1",
+        "high": "3"
+      },
+      "event": [
+        "0",
+        "1"
+      ],
+      "expected": {
+        "mean": "Media teórica 1.",
+        "variance": "Varianza teórica 4/3.",
+        "probability": "Probabilidad teórica 1/4."
+      }
+    },
+    "normal": {
+      "data": "Distribución normal con μ=−1 y σ=2.",
+      "parameters": {
+        "mean": "-1",
+        "std": "2"
+      },
+      "event": [
+        "-1",
+        "1"
+      ],
+      "expected": {
+        "mean": "Media teórica −1.",
+        "variance": "Varianza teórica 4.",
+        "probability": "Probabilidad teórica Φ(1) − 0,5 ≈ 0,34134475."
+      }
+    },
+    "exponential": {
+      "data": "Tiempo de espera exponencial con escala 2.",
+      "parameters": {
+        "scale": "2"
+      },
+      "event": [
+        "0",
+        "2"
+      ],
+      "expected": {
+        "mean": "Media teórica 2.",
+        "variance": "Varianza teórica 4.",
+        "probability": "Probabilidad teórica 1 − exp(−1) ≈ 0,63212056."
+      }
+    },
+    "gamma": {
+      "data": "Gamma con forma 3 y escala 2.",
+      "parameters": {
+        "shape": "3",
+        "scale": "2"
+      },
+      "event": [
+        "0",
+        "2"
+      ],
+      "expected": {
+        "mean": "Media teórica 6.",
+        "variance": "Varianza teórica 12.",
+        "probability": "Probabilidad teórica 1 − 2,5·exp(−1) ≈ 0,08030140."
+      }
+    },
+    "beta": {
+      "data": "Beta con α=2 y β=3.",
+      "parameters": {
+        "alpha": "2",
+        "beta": "3"
+      },
+      "event": [
+        "0",
+        "0.5"
+      ],
+      "expected": {
+        "mean": "Media teórica 0,4.",
+        "variance": "Varianza teórica 0,04.",
+        "probability": "Probabilidad teórica 11/16 = 0,6875."
+      }
+    },
+    "rayleigh": {
+      "data": "Amplitud de Rayleigh con escala 2.",
+      "parameters": {
+        "scale": "2"
+      },
+      "event": [
+        "0",
+        "2"
+      ],
+      "expected": {
+        "mean": "Media teórica √(2π) ≈ 2,50662827.",
+        "variance": "Varianza teórica 8 − 2π ≈ 1,71681469.",
+        "probability": "Probabilidad teórica 1 − exp(−0,5) ≈ 0,39346934."
+      }
+    },
+    "rician": {
+      "data": "Amplitud de Rice sin componente fija y con escala 1.",
+      "parameters": {
+        "ratio": "0",
+        "scale": "1"
+      },
+      "event": [
+        "0",
+        "1"
+      ],
+      "expected": {
+        "mean": "Media teórica √(π/2) ≈ 1,25331414.",
+        "variance": "Varianza teórica 2 − π/2 ≈ 0,42920367.",
+        "probability": "Probabilidad teórica 1 − exp(−0,5) ≈ 0,39346934."
+      }
+    },
+    "nakagami": {
+      "data": "Amplitud Nakagami con forma 1 y escala 1.",
+      "parameters": {
+        "shape": "1",
+        "scale": "1"
+      },
+      "event": [
+        "0",
+        "1"
+      ],
+      "expected": {
+        "mean": "Media teórica √π/2 ≈ 0,88622693.",
+        "variance": "Varianza teórica 1 − π/4 ≈ 0,21460184.",
+        "probability": "Probabilidad teórica 1 − exp(−1) ≈ 0,63212056."
+      }
+    },
+    "weibull": {
+      "data": "Weibull con forma 1 y escala 2.",
+      "parameters": {
+        "shape": "1",
+        "scale": "2"
+      },
+      "event": [
+        "0",
+        "2"
+      ],
+      "expected": {
+        "mean": "Media teórica 2.",
+        "variance": "Varianza teórica 4.",
+        "probability": "Probabilidad teórica 1 − exp(−1) ≈ 0,63212056."
+      }
+    },
+    "lognormal": {
+      "data": "Lognormal con media del logaritmo 0 y desviación del logaritmo 1.",
+      "parameters": {
+        "log_mean": "0",
+        "log_std": "1"
+      },
+      "event": [
+        "0",
+        "1"
+      ],
+      "expected": {
+        "mean": "Media teórica exp(1/2) ≈ 1,64872127.",
+        "variance": "Varianza teórica e·(e−1) ≈ 4,67077427.",
+        "probability": "Probabilidad teórica 0,5."
+      }
+    },
+    "chi_square": {
+      "data": "Chi-cuadrado con cuatro grados de libertad.",
+      "parameters": {
+        "df": "4"
+      },
+      "event": [
+        "0",
+        "2"
+      ],
+      "expected": {
+        "mean": "Media teórica 4.",
+        "variance": "Varianza teórica 8.",
+        "probability": "Probabilidad teórica 1 − 2·exp(−1) ≈ 0,26424112."
+      }
+    },
+    "student_t": {
+      "data": "Student t con seis grados de libertad.",
+      "parameters": {
+        "df": "6"
+      },
+      "event": [
+        "-sqrt(6)",
+        "sqrt(6)"
+      ],
+      "expected": {
+        "mean": "Media teórica 0.",
+        "variance": "Varianza teórica 1,5.",
+        "probability": "Probabilidad teórica 43/(32√2) ≈ 0,95017474."
+      }
+    },
+    "f": {
+      "data": "F con dos grados de libertad de numerador y diez de denominador.",
+      "parameters": {
+        "df_num": "2",
+        "df_den": "10"
+      },
+      "event": [
+        "0",
+        "1"
+      ],
+      "expected": {
+        "mean": "Media teórica 1,25.",
+        "variance": "Varianza teórica 125/48 ≈ 2,60416667.",
+        "probability": "Probabilidad teórica 1 − (5/6)⁵ ≈ 0,59812243."
+      }
+    },
+    "laplace": {
+      "data": "Laplace con ubicación 2 y escala 3.",
+      "parameters": {
+        "location": "2",
+        "scale": "3"
+      },
+      "event": [
+        "2",
+        "5"
+      ],
+      "expected": {
+        "mean": "Media teórica 2.",
+        "variance": "Varianza teórica 18.",
+        "probability": "Probabilidad teórica (1 − exp(−1))/2 ≈ 0,31606028."
+      }
+    },
+    "cauchy": {
+      "data": "Cauchy con ubicación 0 y escala 1.",
+      "parameters": {
+        "location": "0",
+        "scale": "1"
+      },
+      "event": [
+        "-1",
+        "1"
+      ],
+      "expected": {
+        "mean": "La campaña rechaza el cálculo por falta del segundo momento. Probá el evento entre −1 y 1, cuya probabilidad vale 0,5.",
+        "variance": "La campaña rechaza el cálculo por falta del cuarto momento. Probá el evento entre −1 y 1, cuya probabilidad vale 0,5.",
+        "probability": "Probabilidad teórica 0,5."
+      }
+    }
+  }
+}

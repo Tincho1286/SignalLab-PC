@@ -1,0 +1,468 @@
+{
+  "version": 1,
+  "reference_sets": {
+    "monte-carlo": [
+      [
+        "NIST · Intervalos de confianza para una proporción",
+        "https://www.itl.nist.gov/div898/handbook/prc/section2/prc241.htm"
+      ]
+    ],
+    "bootstrap": [
+      [
+        "Efron · The Jackknife, the Bootstrap, and Other Resampling Plans",
+        "https://statistics.stanford.edu/technical-reports/jackknife-bootstrap-and-other-resampling-plans-0"
+      ]
+    ]
+  },
+  "field_sets": {
+    "shared": {
+      "fields": {
+        "metric": "Elegí media, varianza muestral con divisor N−1 o proporción de observaciones dentro de un intervalo cerrado.",
+        "confidence": "Porcentaje entre 0 y 100, sin incluir los extremos. Ingresá 95 para una cobertura nominal del 95 %.",
+        "seed": "Entero no negativo de hasta 128 bits. Dejá vacío para generar una semilla que queda visible y podés copiar. Reutilizar la semilla con la misma configuración repite el estudio."
+      },
+      "field_labels": {
+        "metric": "Qué querés estimar",
+        "confidence": "Confianza (%)",
+        "seed": "Semilla"
+      }
+    },
+    "event": {
+      "fields": {
+        "low": "Valor real finito a. Se cuentan los valores iguales al extremo si el modelo o registro los contiene.",
+        "high": "Valor real finito b, mayor o igual que a. El evento incluye ambos extremos."
+      },
+      "field_labels": {
+        "low": "Extremo inferior del evento",
+        "high": "Extremo superior del evento"
+      }
+    },
+    "campaign": {
+      "fields": {
+        "family": "Modelo poblacional del que se extraen las observaciones. La distribución determina el soporte y los parámetros válidos.",
+        "samples": "Número entero de observaciones independientes por escenario y réplica. Usá al menos dos si calculás varianza.",
+        "replicas": "Número máximo de réplicas por escenario. Usá al menos dos. Con un semiancho objetivo, el estudio puede terminar antes.",
+        "directory": "Elegí una carpeta vacía para un estudio nuevo. Se guardan la definición y los bloques verificados. Para recuperar otra campaña, usá Reabrir campaña.",
+        "axis": "Sin barrido usa un conjunto de parámetros. Si elegís un parámetro escalar, cada valor cargado representa un escenario distinto.",
+        "axis_values": "Lista de valores distintos separados por coma. Cada valor reemplaza el parámetro indicado en el rótulo. Si ese parámetro cuenta elementos o ensayos, usá enteros.",
+        "width": "Opcional. Indica cuánto puede medir cada mitad del intervalo, en unidades del estimador. Se comprueba al guardar un bloque. La campaña termina si todos los escenarios cumplen o llega al máximo.",
+        "minimum_replicas": "Mínimo de réplicas antes de poder detenerse por precisión. Debe quedar entre 2 y el máximo. Se usa si activás el semiancho objetivo.",
+        "batch": "Cantidad entera positiva de réplicas por escritura. Fija cuánto trabajo se guarda por vez y cada cuántas réplicas se evalúa la precisión.",
+        "common": "Usa los mismos cuantiles de partida en cada escenario. Sirve para comparar escenarios pareados y puede reducir la variación de sus diferencias."
+      },
+      "field_labels": {
+        "family": "Distribución",
+        "samples": "Muestras por réplica",
+        "replicas": "Réplicas",
+        "directory": "Carpeta de la campaña",
+        "axis": "Comparar escenarios",
+        "axis_values": "Valores del barrido",
+        "width": "Semiancho objetivo",
+        "minimum_replicas": "Réplicas mínimas",
+        "batch": "Réplicas por bloque",
+        "common": "Usar números aleatorios comunes"
+      }
+    },
+    "bootstrap-source": {
+      "fields": {
+        "source_formula": "Generá la secuencia real mediante una fórmula que se evalúa en los índices ingresados.",
+        "source_samples": "Ingresá o pegá las observaciones reales. Conservá el orden si vas a remuestrear bloques.",
+        "source_file": "Importá un registro discreto real. Si contiene datos I/Q, extraé primero la componente que quieras analizar.",
+        "source_results": "Recuperá un registro real discreto ya calculado.",
+        "formula_mode": "Ingresá una amplitud real como función del índice n.",
+        "pieces_mode": "Cargá un valor y una condición por fila.",
+        "pieces": "Se usa la primera fila que cumple su condición.",
+        "other": "Valor de la secuencia cuando ninguna condición se cumple.",
+        "preview": "Comprobá la expresión que genera el registro.",
+        "samples": "Amplitudes reales de al menos dos observaciones, en el orden de adquisición.",
+        "origin": "Índice entero de la primera observación. El remuestreo por bloques conserva el orden que sigue a ese origen.",
+        "count": "Cantidad de índices evaluados si usás una fórmula. Con una lista, N surge de su longitud.",
+        "recent": "Seleccioná un registro discreto disponible. Las amplitudes deben ser reales."
+      },
+      "field_labels": {
+        "source_formula": "Expresión",
+        "source_samples": "Muestras",
+        "source_file": "Archivo",
+        "source_results": "Resultados",
+        "formula_mode": "Fórmula directa",
+        "pieces_mode": "Por tramos",
+        "pieces": "Valor y Cuando",
+        "other": "En los demás casos",
+        "preview": "Vista previa",
+        "samples": "Valores separados por coma",
+        "origin": "Índice inicial n₀",
+        "count": "Muestras N",
+        "recent": "Reutilizar señal"
+      }
+    },
+    "bootstrap-settings": {
+      "fields": {
+        "block": "Número entero B entre 1 y N−1. Con B=1 cada observación se sortea por separado. Con B>1 se sortean inicios de bloques contiguos con reemplazo y se recorta el último bloque hasta juntar N observaciones.",
+        "replicas": "Cantidad de registros de tamaño N para reconstruir la distribución del estadístico. Usá al menos dos. Una cantidad mayor estabiliza los cuantiles por simulación."
+      },
+      "field_labels": {
+        "block": "Longitud del bloque de remuestreo",
+        "replicas": "Réplicas"
+      }
+    }
+  },
+  "guides": [
+    {
+      "route": [
+        "statistical_experiment",
+        "campaign"
+      ],
+      "id": "campana-media",
+      "title": "Media",
+      "campaign_families": true,
+      "when": {
+        "metric": "mean"
+      },
+      "summary": "Simulá observaciones independientes de la distribución elegida. Cada réplica usa la media de sus observaciones. El resultado promedia las medias de todas las réplicas.",
+      "blocks": [
+        [
+          "Formación de réplicas",
+          "Cada réplica usa la media de sus observaciones. El resultado promedia las medias de todas las réplicas."
+        ],
+        [
+          "Qué mide la comparación",
+          "La curva de convergencia muestra un estimado acumulado por escenario. Para estudiar el efecto de un parámetro, compará escenarios con los mismos tamaños. Si usás números aleatorios comunes, el informe calcula diferencias pareadas por réplica."
+        ],
+        [
+          "Detención y recuperación",
+          "Cuando indicás precisión objetivo, el programa comprueba a intervalos de un bloque si todos los semianchos cumplen la meta. Continuar completa los bloques pendientes de la definición guardada."
+        ]
+      ],
+      "field_sets": [
+        "shared",
+        "campaign"
+      ],
+      "field_groups": {
+        "Réplicas y precisión": [
+          "metric",
+          "samples",
+          "replicas",
+          "confidence",
+          "width",
+          "minimum_replicas"
+        ],
+        "Escenarios": [
+          "axis",
+          "axis_values",
+          "common"
+        ],
+        "Reproducción y archivos": [
+          "seed",
+          "batch",
+          "directory"
+        ]
+      },
+      "figure_sections": {
+        "Acumular réplicas para estimar": "Formación de réplicas"
+      },
+      "references": "monte-carlo",
+      "procedure": "Elegí la distribución, la magnitud y el tamaño de la simulación. Creá una carpeta vacía. Para comparar escenarios, seleccioná un parámetro y cargá un valor por escenario.",
+      "reading": "Contrastá el resultado acumulado con el valor teórico del informe. El intervalo cuantifica incertidumbre Monte Carlo dentro del modelo supuesto. Un gráfico plano con pocos eventos puede deberse a que la simulación aún no los observó.",
+      "limits": "El intervalo t se aproxima a partir de la dispersión entre medias. El modelo debe tener un segundo momento finito."
+    },
+    {
+      "route": [
+        "statistical_experiment",
+        "bootstrap"
+      ],
+      "id": "bootstrap-media",
+      "title": "Media por bootstrap",
+      "when": {
+        "metric": "mean"
+      },
+      "summary": "Estimá la incertidumbre usando remuestreos de un registro observado.",
+      "blocks": [
+        [
+          "Formación de réplicas",
+          "Cada réplica remuestrea N observaciones con reemplazo. Si usás bloques contiguos, conserva el orden dentro de cada tramo."
+        ],
+        [
+          "Estadístico",
+          "Cada réplica aporta la media de sus N observaciones. El intervalo toma los cuantiles inferiores y superiores de estos estimados."
+        ]
+      ],
+      "field_sets": [
+        "shared",
+        "bootstrap-source",
+        "bootstrap-settings"
+      ],
+      "field_groups": {
+        "Registro observado": [
+          "source_formula",
+          "source_samples",
+          "source_file",
+          "source_results",
+          "formula_mode",
+          "pieces_mode",
+          "pieces",
+          "other",
+          "preview",
+          "samples",
+          "origin",
+          "count",
+          "recent"
+        ],
+        "Remuestreo": [
+          "metric",
+          "block",
+          "replicas",
+          "confidence",
+          "seed"
+        ]
+      },
+      "figure_sections": {
+        "Remuestrear bloques contiguos": "Formación de réplicas"
+      },
+      "references": "bootstrap",
+      "example": "Ingresá cuatro observaciones iguales a 3 y remuestreá observaciones individuales. Toda réplica tiene media 3. La estimación original vale 3 y el intervalo es [3,3].",
+      "procedure": "Cargá el registro, la magnitud, la longitud de bloque y el número de réplicas. Calculá y abrí el gráfico para observar la dispersión.",
+      "reading": "El informe muestra el estimado original, el desvío entre réplicas y los cuantiles del intervalo. En el gráfico, la altura indica cuántos remuestreos cayeron en cada rango.",
+      "limits": "El intervalo percentil usa la información del registro. Para una serie dependiente, los bloques requieren dependencia débil y estacionaria. El remuestreo no corrige un sesgo de selección."
+    },
+    {
+      "route": [
+        "statistical_experiment",
+        "campaign"
+      ],
+      "id": "campana-varianza",
+      "title": "Varianza",
+      "campaign_families": true,
+      "when": {
+        "metric": "variance"
+      },
+      "summary": "Simulá observaciones independientes de la distribución elegida. Cada réplica suma los cuadrados alrededor de su media y divide por N−1. El resultado promedia esas varianzas.",
+      "blocks": [
+        [
+          "Formación de réplicas",
+          "Cada réplica suma los cuadrados alrededor de su media y divide por N−1. El resultado promedia esas varianzas."
+        ],
+        [
+          "Qué mide la comparación",
+          "La curva de convergencia muestra un estimado acumulado por escenario. Para estudiar el efecto de un parámetro, compará escenarios con los mismos tamaños. Si usás números aleatorios comunes, el informe calcula diferencias pareadas por réplica."
+        ],
+        [
+          "Detención y recuperación",
+          "Cuando indicás precisión objetivo, el programa comprueba a intervalos de un bloque si todos los semianchos cumplen la meta. Continuar completa los bloques pendientes de la definición guardada."
+        ]
+      ],
+      "field_sets": [
+        "shared",
+        "campaign"
+      ],
+      "field_groups": {
+        "Réplicas y precisión": [
+          "metric",
+          "samples",
+          "replicas",
+          "confidence",
+          "width",
+          "minimum_replicas"
+        ],
+        "Escenarios": [
+          "axis",
+          "axis_values",
+          "common"
+        ],
+        "Reproducción y archivos": [
+          "seed",
+          "batch",
+          "directory"
+        ]
+      },
+      "figure_sections": {
+        "Acumular réplicas para estimar": "Formación de réplicas"
+      },
+      "references": "monte-carlo",
+      "procedure": "Elegí la distribución, la magnitud y el tamaño de la simulación. Creá una carpeta vacía. Para comparar escenarios, seleccioná un parámetro y cargá un valor por escenario.",
+      "reading": "Contrastá el resultado acumulado con el valor teórico del informe. El intervalo cuantifica incertidumbre Monte Carlo dentro del modelo supuesto. Un gráfico plano con pocos eventos puede deberse a que la simulación aún no los observó.",
+      "limits": "El intervalo t se aproxima a partir de la dispersión entre varianzas. Para este estudio se requiere un cuarto momento finito."
+    },
+    {
+      "route": [
+        "statistical_experiment",
+        "bootstrap"
+      ],
+      "id": "bootstrap-varianza",
+      "title": "Varianza por bootstrap",
+      "when": {
+        "metric": "variance"
+      },
+      "summary": "Estimá la incertidumbre usando remuestreos de un registro observado.",
+      "blocks": [
+        [
+          "Formación de réplicas",
+          "Cada réplica remuestrea N observaciones con reemplazo. Si usás bloques contiguos, conserva el orden dentro de cada tramo."
+        ],
+        [
+          "Estadístico",
+          "La varianza de cada réplica usa la media de ese remuestreo y el divisor N−1. El intervalo toma los cuantiles inferiores y superiores de estos estimados."
+        ]
+      ],
+      "field_sets": [
+        "shared",
+        "bootstrap-source",
+        "bootstrap-settings"
+      ],
+      "field_groups": {
+        "Registro observado": [
+          "source_formula",
+          "source_samples",
+          "source_file",
+          "source_results",
+          "formula_mode",
+          "pieces_mode",
+          "pieces",
+          "other",
+          "preview",
+          "samples",
+          "origin",
+          "count",
+          "recent"
+        ],
+        "Remuestreo": [
+          "metric",
+          "block",
+          "replicas",
+          "confidence",
+          "seed"
+        ]
+      },
+      "figure_sections": {
+        "Remuestrear bloques contiguos": "Formación de réplicas"
+      },
+      "references": "bootstrap",
+      "example": "Ingresá [0,2,0,2] y remuestreá por bloques de dos. Cada bloque contiene un cero y un dos. Cada réplica tiene varianza muestral 4/3 y el intervalo se reduce a [4/3,4/3].",
+      "procedure": "Cargá el registro, la magnitud, la longitud de bloque y el número de réplicas. Calculá y abrí el gráfico para observar la dispersión.",
+      "reading": "El informe muestra el estimado original, el desvío entre réplicas y los cuantiles del intervalo. En el gráfico, la altura indica cuántos remuestreos cayeron en cada rango.",
+      "limits": "El intervalo percentil usa la información del registro. Para una serie dependiente, los bloques requieren dependencia débil y estacionaria. El remuestreo no corrige un sesgo de selección."
+    },
+    {
+      "route": [
+        "statistical_experiment",
+        "campaign"
+      ],
+      "id": "campana-evento",
+      "title": "Probabilidad de un evento",
+      "campaign_families": true,
+      "when": {
+        "metric": "probability"
+      },
+      "summary": "Simulá observaciones independientes de la distribución elegida. La estimación divide el total de observaciones que cumplen a ≤ X ≤ b por el total de observaciones. El numerador y el denominador quedan en el informe.",
+      "blocks": [
+        [
+          "Formación de réplicas",
+          "La estimación divide el total de observaciones que cumplen a ≤ X ≤ b por el total de observaciones. El numerador y el denominador quedan en el informe."
+        ],
+        [
+          "Qué mide la comparación",
+          "La curva de convergencia muestra un estimado acumulado por escenario. Para estudiar el efecto de un parámetro, compará escenarios con los mismos tamaños. Si usás números aleatorios comunes, el informe calcula diferencias pareadas por réplica."
+        ],
+        [
+          "Detención y recuperación",
+          "Cuando indicás precisión objetivo, el programa comprueba a intervalos de un bloque si todos los semianchos cumplen la meta. Continuar completa los bloques pendientes de la definición guardada."
+        ]
+      ],
+      "field_sets": [
+        "shared",
+        "campaign",
+        "event"
+      ],
+      "field_groups": {
+        "Réplicas y precisión": [
+          "metric",
+          "low",
+          "high",
+          "samples",
+          "replicas",
+          "confidence",
+          "width",
+          "minimum_replicas"
+        ],
+        "Escenarios": [
+          "axis",
+          "axis_values",
+          "common"
+        ],
+        "Reproducción y archivos": [
+          "seed",
+          "batch",
+          "directory"
+        ]
+      },
+      "figure_sections": {
+        "Acumular réplicas para estimar": "Formación de réplicas"
+      },
+      "references": "monte-carlo",
+      "procedure": "Elegí la distribución, la magnitud y el tamaño de la simulación. Creá una carpeta vacía. Para comparar escenarios, seleccioná un parámetro y cargá un valor por escenario.",
+      "reading": "Contrastá el resultado acumulado con el valor teórico del informe. El intervalo cuantifica incertidumbre Monte Carlo dentro del modelo supuesto. Un gráfico plano con pocos eventos puede deberse a que la simulación aún no los observó.",
+      "limits": "El intervalo exacto de Clopper–Pearson se calcula por escenario y se ajusta por el número de escenarios y evaluaciones programadas. Si no se observa ningún evento, la cota superior puede ser positiva."
+    },
+    {
+      "route": [
+        "statistical_experiment",
+        "bootstrap"
+      ],
+      "id": "bootstrap-evento",
+      "title": "Probabilidad de un evento por bootstrap",
+      "when": {
+        "metric": "probability"
+      },
+      "summary": "Estimá la incertidumbre usando remuestreos de un registro observado.",
+      "blocks": [
+        [
+          "Formación de réplicas",
+          "Cada réplica remuestrea N observaciones con reemplazo. Si usás bloques contiguos, conserva el orden dentro de cada tramo."
+        ],
+        [
+          "Estadístico",
+          "Cada réplica aporta la proporción de sus N observaciones que cumplen a ≤ X ≤ b. El intervalo toma los cuantiles inferiores y superiores de estos estimados."
+        ]
+      ],
+      "field_sets": [
+        "shared",
+        "bootstrap-source",
+        "bootstrap-settings",
+        "event"
+      ],
+      "field_groups": {
+        "Registro observado": [
+          "source_formula",
+          "source_samples",
+          "source_file",
+          "source_results",
+          "formula_mode",
+          "pieces_mode",
+          "pieces",
+          "other",
+          "preview",
+          "samples",
+          "origin",
+          "count",
+          "recent"
+        ],
+        "Remuestreo": [
+          "metric",
+          "low",
+          "high",
+          "block",
+          "replicas",
+          "confidence",
+          "seed"
+        ]
+      },
+      "figure_sections": {
+        "Remuestrear bloques contiguos": "Formación de réplicas"
+      },
+      "references": "bootstrap",
+      "example": "Ingresá [1,2,3,4] y usá el evento cerrado de 1 a 2. La frecuencia original vale 1/2. Las estimaciones de cada réplica sólo pueden tomar 0, 1/4, 1/2, 3/4 o 1.",
+      "procedure": "Cargá el registro, la magnitud, la longitud de bloque y el número de réplicas. Calculá y abrí el gráfico para observar la dispersión.",
+      "reading": "El informe conserva la proporción original. Si el registro sólo contiene aciertos o sólo fallos, el intervalo queda sin estimar porque el registro no permite cuantificar esa incertidumbre.",
+      "limits": "Para un evento, un extremo igual a una muestra la incluye. El intervalo percentil usa la información del registro. Para una serie dependiente, los bloques requieren dependencia débil y estacionaria. El remuestreo no corrige un sesgo de selección."
+    }
+  ]
+}

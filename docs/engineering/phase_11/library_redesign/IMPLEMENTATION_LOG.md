@@ -149,3 +149,9 @@ En Windows con Qt offscreen aprobaron las once pruebas de ejemplos, núcleo num�
 Flujos permite minimizar y restaurar el mismo borrador desde la barra lateral. El botón Quitar se habilita tanto al seleccionar una entrada externa como al seleccionar una etapa. La barra superior y Propiedades quitan el elemento mediante la misma edición del borrador. Las conexiones dependientes se vacían y se actualizan las asignaciones y salidas que correspondan. La ayuda explica ambas acciones.
 
 Dos pruebas Qt de Windows comprobaron la restauración del borrador y las cuatro combinaciones de tipo de nodo y botón de eliminación. El backend nativo de Windows confirmó que la ventana del constructor expone el botón del sistema para minimizar.
+
+## Monte Carlo y remuestreo de registros
+
+Monte Carlo ahora abre una guía para cada combinación de distribución y magnitud. Las guías reutilizan las definiciones de parámetros de las distribuciones y distinguen los dos modos de ingresar la uniforme. Incluyen los campos de barrido, precisión objetivo, almacenamiento y reanudación. Las explicaciones de Student t, F y Cauchy indican qué momentos requiere cada estudio. Bootstrap diferencia la incertidumbre de una media, una varianza y un evento, incluso si el registro no contiene aciertos.
+
+El catálogo asocia cada variante con sus ejemplos cargables y conserva el listado completo en la guía general. En Windows con Qt offscreen se recorrieron 69 ejemplos de campaña, incluidas las dos solicitudes inválidas de momentos de Cauchy. Los resultados válidos se comprobaron contra valores teóricos independientes, sus réplicas guardadas y la curva de convergencia. Otros cuatro ejemplos de bootstrap comprobaron registros constantes, bloques contiguos, proporciones y el diagnóstico sin eventos. Se revisaron los diagramas con Qt en Windows.

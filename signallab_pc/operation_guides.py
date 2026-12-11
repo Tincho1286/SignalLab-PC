@@ -70,7 +70,12 @@ def operation_guides():
         document = json.loads(path.read_text(encoding='utf-8'))
         if document.get('version') != 1:
             raise ValueError(f'Versión de ayuda incompatible en {path.name}.')
-        for row in document['guides']:
+        rows = document['guides']
+        if any(row.get('campaign_families') for row in rows):
+            from .campaign_guides import campaign_guide_rows
+
+            rows = campaign_guide_rows(rows)
+        for row in rows:
             route = tuple(row['route'])
             key = row['id']
             guide_list = catalog.setdefault(route, [])

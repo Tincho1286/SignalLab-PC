@@ -7059,7 +7059,8 @@
       "procedure": "Cargá el ejemplo, elegí una carpeta vacía y simulá. Abrí Convergencia y luego reabrí la misma campaña desde su carpeta.",
       "expected": "Cuatro réplicas con media 0 para p=0 y cuatro con media 1 para p=1. No hay dispersión entre réplicas.",
       "conditions": "Los dos extremos de Bernoulli son deterministas. El ejemplo no representa el comportamiento de un intervalo de confianza aleatorio interior a (0,1).",
-      "interpretation": "Las dos trayectorias deben permanecer en 0 y 1. Los resultados guardados permiten verificar el procedimiento y reanudar si se interrumpe."
+      "interpretation": "Las dos trayectorias deben permanecer en 0 y 1. Los resultados guardados permiten verificar el procedimiento y reanudar si se interrumpe.",
+      "guide": "campana-media-bernoulli"
     },
     {
       "id": "barrido-qpsk-sin-ruido",
@@ -9114,6 +9115,123 @@
       "expected": "Para λ=−1 y h=0,25, cada paso multiplica por 1+h·λ+(h·λ)²/2+(h·λ)³/6+(h·λ)⁴/24. Se guardan cinco estados. El valor final es aproximadamente 0.36789420.",
       "conditions": "El orden cuatro no evita la inestabilidad con pasos grandes. Si hay escalas rígidas, probá un integrador implícito.",
       "interpretation": "Cada estado del gráfico corresponde a un punto guardado del paso fijo. La nota de refinamiento estima el error final de la grilla original."
+    },
+    {
+      "id": "bootstrap-media",
+      "title": "Media por bootstrap",
+      "category": "Estadística y estimación",
+      "tool": [
+        "statistical_experiment",
+        "bootstrap"
+      ],
+      "statement": "Estimá incertidumbre de un registro pequeño.",
+      "objective": "Comprobar el estadístico original y los valores obtenidos de sus remuestreos.",
+      "data": "Ingresá cuatro observaciones iguales a 3 y remuestreá observaciones individuales. Usá 16 réplicas con semilla 42 y confianza 95 %.",
+      "form": {
+        "metric": "mean",
+        "source": {
+          "view": 1,
+          "samples": "3,3,3,3",
+          "origin": "0"
+        },
+        "block": "1",
+        "replicas": "16",
+        "seed": "42",
+        "confidence": "95"
+      },
+      "procedure": "Cargá el ejemplo y pulsá Calcular. Consultá el informe y abrí Réplicas.",
+      "expected": "Toda réplica tiene media 3. La estimación original vale 3 y el intervalo es [3,3].",
+      "conditions": "El intervalo percentil usa la información del registro. Para una serie dependiente, los bloques requieren dependencia débil y estacionaria. El remuestreo no corrige un sesgo de selección.",
+      "interpretation": "El informe muestra el estimado original, el desvío entre réplicas y los cuantiles del intervalo. En el gráfico, la altura indica cuántos remuestreos cayeron en cada rango."
+    },
+    {
+      "id": "bootstrap-varianza",
+      "title": "Varianza por bootstrap",
+      "category": "Estadística y estimación",
+      "tool": [
+        "statistical_experiment",
+        "bootstrap"
+      ],
+      "statement": "Estimá incertidumbre de un registro pequeño.",
+      "objective": "Comprobar el estadístico original y los valores obtenidos de sus remuestreos.",
+      "data": "Ingresá [0,2,0,2] y remuestreá por bloques de dos. Usá 16 réplicas con semilla 42 y confianza 95 %.",
+      "form": {
+        "metric": "variance",
+        "source": {
+          "view": 1,
+          "samples": "0,2,0,2",
+          "origin": "0"
+        },
+        "block": "2",
+        "replicas": "16",
+        "seed": "42",
+        "confidence": "95"
+      },
+      "procedure": "Cargá el ejemplo y pulsá Calcular. Consultá el informe y abrí Réplicas.",
+      "expected": "Cada bloque contiene un cero y un dos. Cada réplica tiene varianza muestral 4/3 y el intervalo se reduce a [4/3,4/3].",
+      "conditions": "El intervalo percentil usa la información del registro. Para una serie dependiente, los bloques requieren dependencia débil y estacionaria. El remuestreo no corrige un sesgo de selección.",
+      "interpretation": "El informe muestra el estimado original, el desvío entre réplicas y los cuantiles del intervalo. En el gráfico, la altura indica cuántos remuestreos cayeron en cada rango."
+    },
+    {
+      "id": "bootstrap-evento",
+      "title": "Probabilidad de un evento por bootstrap",
+      "category": "Estadística y estimación",
+      "tool": [
+        "statistical_experiment",
+        "bootstrap"
+      ],
+      "statement": "Estimá incertidumbre de un registro pequeño.",
+      "objective": "Comprobar el estadístico original y los valores obtenidos de sus remuestreos.",
+      "data": "Ingresá [1,2,3,4] y usá el evento cerrado de 1 a 2. Usá 16 réplicas con semilla 42 y confianza 95 %.",
+      "form": {
+        "metric": "probability",
+        "source": {
+          "view": 1,
+          "samples": "1,2,3,4",
+          "origin": "0"
+        },
+        "block": "1",
+        "replicas": "16",
+        "seed": "42",
+        "confidence": "95",
+        "low": "1",
+        "high": "2"
+      },
+      "procedure": "Cargá el ejemplo y pulsá Calcular. Consultá el informe y abrí Réplicas.",
+      "expected": "La frecuencia original vale 1/2. Las estimaciones de cada réplica sólo pueden tomar 0, 1/4, 1/2, 3/4 o 1.",
+      "conditions": "Para un evento, un extremo igual a una muestra la incluye. El intervalo percentil usa la información del registro. Para una serie dependiente, los bloques requieren dependencia débil y estacionaria. El remuestreo no corrige un sesgo de selección.",
+      "interpretation": "El informe conserva la proporción original. Si el registro sólo contiene aciertos o sólo fallos, el intervalo queda sin estimar porque el registro no permite cuantificar esa incertidumbre."
+    },
+    {
+      "id": "bootstrap-sin-eventos",
+      "title": "Bootstrap con un evento ausente",
+      "category": "Estadística y estimación",
+      "tool": [
+        "statistical_experiment",
+        "bootstrap"
+      ],
+      "statement": "Remuestreá la frecuencia de un evento que no aparece en el registro.",
+      "objective": "Distinguir una frecuencia observada de cero de un intervalo de incertidumbre.",
+      "data": "Registro [3,3,3,3], evento cerrado de 1 a 2 y 16 réplicas con semilla 42.",
+      "form": {
+        "metric": "probability",
+        "source": {
+          "view": 1,
+          "samples": "3,3,3,3",
+          "origin": "0"
+        },
+        "block": "1",
+        "replicas": "16",
+        "seed": "42",
+        "confidence": "95",
+        "low": "1",
+        "high": "2"
+      },
+      "procedure": "Cargá el ejemplo y pulsá Calcular. Leé el diagnóstico del informe.",
+      "expected": "La frecuencia observada y todas las estimaciones de las réplicas valen cero. El intervalo queda sin estimar.",
+      "conditions": "Se desconoce el modelo poblacional. El registro no contiene ningún acierto.",
+      "interpretation": "El resultado describe sólo el registro disponible. Para estimar la frecuencia de un evento raro necesitás observaciones que aporten información sobre el evento.",
+      "guide": "bootstrap-evento"
     }
   ]
 }

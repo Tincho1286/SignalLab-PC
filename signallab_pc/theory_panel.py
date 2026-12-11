@@ -518,10 +518,15 @@ class TheoryPanel(QWidget):
             add_heading('Temas relacionados')
             blocks.append(('Temas relacionados','\n'.join(title for _,title in section['related'])))
             for identifier,title in section['related']:body.append('<p><a href="library:article/'+identifier+'">'+html.escape(title)+'</a></p>')
-        if section.get('examples'):
+        examples = section.get('examples', ())
+        if operation is not None:
+            linked = section.get('examples_by_operation', {}).get(operation.key)
+            if linked:
+                examples = [item for item in examples if item[0] in linked]
+        if examples:
             add_heading('Ejemplos resueltos')
-            blocks.append(('Ejemplos resueltos','\n'.join(title for _,title in section['examples'])))
-            for example_id,title in section['examples']:body.append('<p><a href="library:example/'+example_id+'">'+html.escape(title)+'</a></p>')
+            blocks.append(('Ejemplos resueltos','\n'.join(title for _,title in examples)))
+            for example_id,title in examples:body.append('<p><a href="library:example/'+example_id+'">'+html.escape(title)+'</a></p>')
         if section.get('route') is not None or section.get('reference'):
             body.append('<p><a href="library:glossary">Consultar el glosario de siglas y términos</a></p>')
         exported = [section['title']]

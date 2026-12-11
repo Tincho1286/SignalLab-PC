@@ -165,6 +165,7 @@ def build(baseline, *, render_figures=False):
                      'declares_procedure': bool(guide.procedure), 'declares_reading': bool(guide.reading),
                      'declares_validity': bool(guide.limits), 'diagram_key': guide.diagram,
                      'references': [url for _, url in guide.references],
+                     'directly_loadable_examples': article.get('examples_by_operation', {}).get(guide.key, []),
                      'headings': [title for title, _ in guide.blocks], 'editorial_review': 'pending'}
                     for guide in article['operations']]
         # Match the currently rendered table, which prefers operation-specific

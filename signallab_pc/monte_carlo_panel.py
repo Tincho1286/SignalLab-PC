@@ -55,6 +55,7 @@ class MonteCarloPanel(QWidget):
             self.source = LocalInput('Registro observado','discrete')
             self.source.bind_project(window)
             self.form.addRow(self.source)
+            self.help_fields = self.source.guide_controls()
             self.block = self._line('Longitud del bloque de remuestreo','1')
             self.block.setToolTip('1 remuestrea observaciones individuales. Un bloque mayor conserva dependencia dentro de cada tramo.')
             sources.append(self.source)
