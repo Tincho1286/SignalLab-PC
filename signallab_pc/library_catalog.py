@@ -44,6 +44,28 @@ def guided_example_records():
     return examples
 
 
+def example_operation(example, operations):
+    """Link a complete example to the same variant as its form."""
+    requested = example.get('guide',example['id'])
+    for operation in operations:
+        if operation.key == requested:
+            return operation.key
+    if 'guide' in example:
+        raise ValueError(f'El ejemplo {example["id"]} apunta a una guía que no existe en su herramienta.')
+
+    settings = example.get('form',{})
+    compatible = [operation for operation in operations
+                  if all(name not in settings or settings[name] == value
+                         for name,value in operation.when.items())]
+    if not compatible:
+        return None
+    specificity = max(len(operation.when) for operation in compatible)
+    most_specific = [operation for operation in compatible if len(operation.when) == specificity]
+    if len(most_specific) == 1 and most_specific[0].when.keys() <= settings.keys():
+        return most_specific[0].key
+    return None
+
+
 def category(section):
     route=section.get('route');kind=route[1] if route else '';task=route[2] if route else None
     if route is None and not section.get('reference'):
@@ -126,11 +148,9 @@ def sections():
         if section := tool_sections.get(route):
             identifier = example['id']
             section.setdefault('examples',[]).append((identifier,example['title']))
-            guide_key = example.get('guide',identifier)
-            if any(guide.key == guide_key for guide in section['operations']):
+            guide_key = example_operation(example,section['operations'])
+            if guide_key:
                 section.setdefault('examples_by_operation',{}).setdefault(guide_key,[]).append(identifier)
-            elif 'guide' in example:
-                raise ValueError(f'El ejemplo {identifier} apunta a una guía que no existe en su herramienta.')
     from .workflow_examples import sections as studies
     values.extend(studies())
     from .workflow_help import sections as workflow_guides

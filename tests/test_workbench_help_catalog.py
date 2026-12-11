@@ -12,6 +12,25 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class HelpCatalogContracts(DesktopSessionFixture):
+    def test_examples_are_linked_to_their_configured_guide_without_guessing_selectors(self):
+        from signallab_pc.library_catalog import example_operation, guided_example_records
+        from signallab_pc.operation_guides import operation_guides
+
+        cases = {case['id']:case for case in guided_example_records()}
+        for identifier, key in (('dft-referencia-origen','dft-registro'),
+                                ('senales-suma-discreta','suma-discreta'),
+                                ('senales-suma-continua','suma-continua'),
+                                ('modelo-bernoulli-poblacion','bernoulli-poblacion'),
+                                ('laplace-directa-bilateral-franja','laplace-0-1')):
+            case = cases[identifier]
+            route = ROUTES[tuple(case['tool'])]
+            tool = next(item for item in sections()
+                        if item.get('route')==route and item['content_kind']=='tool')
+            self.assertIn(identifier,tool['examples_by_operation'][key])
+        variants = operation_guides()['basic','sum']
+        self.assertIsNone(example_operation({'id':'incompleto','form':{}},variants))
+        self.assertEqual(example_operation({'id':'discreto','form':{'domain':0}},variants),'suma-discreta')
+
     def test_library_energy_cases_keep_the_complex_spectrum_and_band_integral(self):
         import numpy as np
         from signallab_pc.guide_context import configured_guide, field_in_focus
