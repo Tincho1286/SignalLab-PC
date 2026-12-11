@@ -72,11 +72,12 @@ class GuidedExampleTests(DesktopSessionFixture):
             'monte-carlo-bernoulli-extremos':self.deterministic_campaign,
             'barrido-qpsk-sin-ruido':self.noiseless_sweep,
         }
-        examples = guided_example_records()
-        self.assertEqual(set(expected), {example['id'] for example in examples})
+        examples = {example['id']: example for example in guided_example_records()}
+        self.assertFalse(expected.keys() - examples.keys(), 'Faltan ejemplos de referencia en la Biblioteca.')
         window = self.window()
-        for example in examples:
-            with self.subTest(example=example['id']):
+        for identifier, verify in expected.items():
+            with self.subTest(example=identifier):
+                example = examples[identifier]
                 original = {record['id'] for record in window.project.headers()}
                 self.question.return_value = QMessageBox.StandardButton.Yes
                 try:
@@ -97,7 +98,7 @@ class GuidedExampleTests(DesktopSessionFixture):
                 self.wait_for_calculation(window)
                 records = [record for record in window.project.headers() if record['id'] not in original]
                 self.assertTrue(records)
-                expected[example['id']](window.pages[route].panel, window.project, records)
+                verify(window.pages[route].panel, window.project, records)
 
     def network(self, panel, project, records):
         red = load_network(project, panel.active_record)

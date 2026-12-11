@@ -143,6 +143,10 @@ class CalculationDeliveryContracts(DesktopSessionFixture):
         self.assertTrue(issue.isHidden())
         self.assertIn('L/M = 2/1',panel.rows[1].clock_hint.text())
         def fill_source(entry):
+            inputs = entry.source.guide_controls()
+            self.assertNotIn('recent', inputs)
+            self.assertTrue(inputs['samples'].toolTip())
+            self.assertTrue(inputs['origin'].toolTip())
             entry.source.samples.setText('1,2,3');entry.source.origin.setText('-2')
             entry.confirm();self.assertIsNotNone(entry.result_signal)
             return entry.result()

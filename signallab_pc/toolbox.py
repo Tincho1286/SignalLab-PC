@@ -306,8 +306,9 @@ class LocalInput(QGroupBox):
             'origin': self.origin,
             'count': self.count,
             'step': self.step,
-            'recent': self.recent,
         }
+        if hasattr(self,'recent'):
+            controls['recent']=self.recent
         if hasattr(self,'frequency_units'):
             controls['frequency_units']=self.frequency_units
         if hasattr(self,'series_length'):

@@ -273,3 +273,11 @@ Se ajustaron los títulos que excedían el límite del índice y se distinguiero
 ## Búsqueda de títulos anteriores
 
 Los dos ejecutores de la matriz detectaron una regresión de navegación con los ejemplos de Z. El índice encontraba el título anterior entre las palabras de búsqueda y también devolvía casos relacionados. Ahora el título original forma parte de los alias exactos y el resultado correcto queda primero. La prueba abre ese resultado y verifica los datos del formulario sin iniciar un cálculo. Aprobaron las regresiones de carga por título y búsqueda de los nombres originales.
+
+## Validación local del candidato de Biblioteca
+
+La suite de Windows sobre `79dbee1` descubrió y ejecutó 2.454 pruebas. Pasaron 2.451 pruebas y los 150 casos preventivos. Los tres fallos permitieron corregir las siguientes rutas antes de la matriz de distribución.
+
+- El diálogo de entrada local de cascadas abría la ayuda de un control de resultados recientes que sólo existe cuando el editor está vinculado a un proyecto. La enumeración de controles ahora incorpora ese selector cuando existe. El contrato de escritorio comprueba los tooltips de muestras e índice inicial, la carga del borrador y el resultado con reloj compatible.
+- La prueba histórica de ejemplos exigía que el catálogo coincidiera con sus 34 casos de referencia. Ahora verifica la presencia de cada caso y ejecuta las mismas comprobaciones matemáticas y de persistencia. La auditoría de escritorio comprueba la carga de todos los ejemplos.
+- El ensayo de hilos nativos vaciaba el entorno real. En Windows, al restablecerlo, los valores vacíos de configuración de Git desaparecían y el ensayo posterior de firma fallaba antes de verificar los paquetes. Ahora el ensayo usa un entorno simulado propio y conserva todas las comprobaciones de configuración.

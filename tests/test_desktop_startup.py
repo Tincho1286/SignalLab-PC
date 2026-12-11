@@ -15,7 +15,6 @@ class StartupContracts(DesktopSessionFixture):
                     if isinstance(widget, StartupSplash) and widget.isVisible())
 
     def test_native_workers_use_desktop_defaults_and_respect_explicit_limits(self):
-        from os import environ
         from signallab_pc.desktop_startup import configure_compute_threads
 
         for cores, settings, expected in (
@@ -24,11 +23,12 @@ class StartupContracts(DesktopSessionFixture):
             (6, {'OMP_NUM_THREADS': '3'}, ('3', '3')),
             (6, {'OPENBLAS_NUM_THREADS': '2'}, ('1', '2')),
         ):
+            environment = settings.copy()
             with (self.subTest(cores=cores, settings=settings),
-                  patch.dict(environ, settings, clear=True),
+                  patch('os.environ', environment),
                   patch('os.process_cpu_count', return_value=cores)):
                 configure_compute_threads()
-                self.assertEqual((environ['OMP_NUM_THREADS'], environ['OPENBLAS_NUM_THREADS']), expected)
+                self.assertEqual((environment['OMP_NUM_THREADS'], environment['OPENBLAS_NUM_THREADS']), expected)
 
     def test_startup_paints_loading_stage_then_opens_the_real_desktop(self):
         from signallab_pc.session_desktop import capture
