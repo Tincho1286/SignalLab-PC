@@ -977,13 +977,17 @@
         "bessel_high": "Frecuencia superior (rad/s)",
         "bessel_low": "Frecuencia característica (rad/s)",
         "bessel_norm": "Normalización",
-        "bessel_order": "Orden del prototipo"
+        "bessel_order": "Orden del prototipo",
+        "method": "Método",
+        "bessel_kind": "Tipo de filtro"
       },
       "fields": {
         "bessel_order": "Orden del prototipo, entero de 1 a 25. Pasa y rechaza banda duplican el orden del denominador final.",
         "bessel_low": "Frecuencia característica en rad/s. En filtros de banda es la inferior.",
         "bessel_high": "Frecuencia superior en rad/s, mayor que la inferior.",
-        "bessel_norm": "Elegí qué significa la frecuencia característica en el prototipo: Fase, Retardo o Magnitud."
+        "bessel_norm": "Elegí qué significa la frecuencia característica en el prototipo: Fase, Retardo o Magnitud.",
+        "method": "Elegí la familia analógica y si se diseña por tolerancias o con orden y frecuencia dados.",
+        "bessel_kind": "En pasa y rechaza banda se cargan dos frecuencias crecientes. En pasa bajos o altos se carga una frecuencia característica."
       }
     },
     {
@@ -1032,13 +1036,19 @@
       "field_labels": {
         "dp": "Variación absoluta de paso δp",
         "ds": "Máximo absoluto en rechazo δs",
-        "tolerance_units": "Unidad de las tolerancias"
+        "tolerance_units": "Unidad de las tolerancias",
+        "method": "Método",
+        "amplitude_low": "Amplitud deseada en paso"
       },
       "fields": {
         "dp": "Variación de amplitud permitida en paso, según la unidad seleccionada.",
         "ds": "Límite de amplitud permitido en rechazo, según la unidad seleccionada.",
-        "tolerance_units": "Elegí amplitud o dB y mantené esa interpretación para las dos tolerancias."
-      }
+        "tolerance_units": "Elegí amplitud, fracción relativa o dB para interpretar ambas tolerancias.",
+        "method": "Elegí la familia analógica y si se diseña por tolerancias o con orden y frecuencia dados.",
+        "amplitude_low": "Amplitud positiva de referencia. En rechaza banda, se aplica a ambas bandas de paso."
+      },
+      "band_specification": "analog",
+      "example": "Pasabajos con bordes en 1 y 10 rad/s, referencia 1 y tolerancias de amplitud 0,1 en paso y 0,2 en rechazo."
     },
     {
       "route": [
@@ -1086,13 +1096,19 @@
       "field_labels": {
         "dp": "Variación absoluta de paso δp",
         "ds": "Máximo absoluto en rechazo δs",
-        "tolerance_units": "Unidad de las tolerancias"
+        "tolerance_units": "Unidad de las tolerancias",
+        "method": "Método",
+        "amplitude_low": "Amplitud deseada en paso"
       },
       "fields": {
         "dp": "Variación de amplitud permitida en paso, según la unidad seleccionada.",
         "ds": "Límite de amplitud permitido en rechazo, según la unidad seleccionada.",
-        "tolerance_units": "Elegí amplitud o dB y mantené esa interpretación para las dos tolerancias."
-      }
+        "tolerance_units": "Elegí amplitud, fracción relativa o dB para interpretar ambas tolerancias.",
+        "method": "Elegí la familia analógica y si se diseña por tolerancias o con orden y frecuencia dados.",
+        "amplitude_low": "Amplitud positiva de referencia. En rechaza banda, se aplica a ambas bandas de paso."
+      },
+      "band_specification": "analog",
+      "example": "Pasabajos con bordes en 1 y 10 rad/s, referencia 1 y tolerancias de amplitud 0,1 en paso y 0,2 en rechazo."
     },
     {
       "route": [

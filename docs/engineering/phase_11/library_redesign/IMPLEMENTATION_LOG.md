@@ -115,3 +115,9 @@ Sobre el SHA limpio `d5c1b7c`, los cinco contratos de `test_desktop_startup` apr
 Se dividieron las guías de conversión en nueve casos según la fuente, el reloj, la reconstrucción y el método de cuantización. Ahora se explica qué valores se cargan para los umbrales y cada nivel, qué efectos corresponden al instante de muestreo y qué medidas requieren una frecuencia fundamental conocida. La figura de calidad separa la potencia del tono y sus armónicos. La del sigma-delta muestra la banda de medida y la transferencia de ruido linealizada.
 
 Aprobaron en Windows con Qt offscreen los nueve casos cargables. Se verificaron códigos y niveles, instantes irregulares, las tres reconstrucciones, potencia fundamental de 0,5 V², potencia armónica de 0,02 V², THD y las dos salidas de sobremuestreo. Se revisaron los tres diagramas en Windows nativo y se ejecutó el contrato de diagramas de la Biblioteca.
+
+## Bordes y tolerancias de filtros
+
+Se completaron las cinco guías que faltaban para las familias analógicas clásicas y su comparación. Los bordes de las cuatro formas de banda comparten rótulos y explicaciones entre el editor y la Biblioteca. F1 abre el borde de la forma y del dominio activos. Las guías vinculan rad/muestra o rad/s con las tolerancias y los extremos del informe. También se documentaron las seis ventanas que se pueden incluir en las comparaciones FIR.
+
+En Windows con Qt offscreen se comprobaron los enlaces de todos los bordes de las cuatro formas en FIR, IIR y analógico. Los ocho casos analógicos se contrastaron contra el módulo admitido en paso y rechazo o con la media potencia en la frecuencia característica de Bessel normalizado en magnitud. Cada ejemplo de bandas carga los bordes que usa, incluidos sus rótulos e interpretación, y conserva los borradores de las otras formas.

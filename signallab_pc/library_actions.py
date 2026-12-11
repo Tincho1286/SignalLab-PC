@@ -3,6 +3,7 @@
 
 def fill_example(owner, values):
     from PySide6.QtWidgets import QComboBox, QCheckBox, QLineEdit, QPlainTextEdit
+    from .band_edges import BandEdgesEditor
     from .coefficient_editor import CoefficientEditor
     from .expression_editor import ExpressionEditor
     from .history_editor import HistoryEditor
@@ -31,6 +32,13 @@ def fill_example(owner, values):
             control.setChecked(value)
         elif isinstance(control, RFMatrixEditor) and isinstance(value, dict):
             control.restore_draft(value)
+        elif isinstance(control, BandEdgesEditor) and isinstance(value, dict):
+            from .session_fields import restore
+
+            if set(value) != {'kind','values'} or not isinstance(value['kind'],str):
+                raise ValueError('El ejemplo requiere el tipo y los bordes del filtro.')
+            kind = value['kind']
+            restore(control, {'kind':kind, 'values':{**control.saved, kind:value['values']}}, None)
         elif isinstance(control, LocalInput) and isinstance(value, dict):
             view=value.get('view',0)
             if type(view) is not int or view not in (0,1):

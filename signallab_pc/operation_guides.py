@@ -93,6 +93,13 @@ def operation_guides():
             if not all(urlsplit(url).scheme == 'https' and urlsplit(url).hostname for _, url in references):
                 raise ValueError(f'Una referencia no tiene una dirección HTTPS válida en {path.name}.')
             shared_fields = [document.get('field_sets', {})[name] for name in row.get('field_sets', ())]
+            field_groups = dict(row.get('field_groups', {}))
+            if domain := row.get('band_specification'):
+                from .band_specification import guide_fields
+
+                edges, by_shape = guide_fields(domain)
+                shared_fields.append(edges)
+                field_groups.update(by_shape)
             if block := row.get('workflow_block'):
                 from .workflow_help import settings_help
 
@@ -106,7 +113,6 @@ def operation_guides():
                                              for name, value in source.get(group, {}).items()}
                                             for group in ('fields', 'field_labels', 'field_details'))
             figure_sections = row.get('figure_sections', {})
-            field_groups = row.get('field_groups', {})
             if not all(isinstance(entries, dict) and all(isinstance(name, str) and isinstance(value, str) and value.strip()
                                                          for name, value in entries.items())
                        for entries in (fields, labels, field_details, figure_sections)):

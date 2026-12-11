@@ -1106,6 +1106,52 @@ class HelpCatalogContracts(DesktopSessionFixture):
                     np.testing.assert_allclose(outputs['error'].values,0 if dither else expected)
         self.warning.assert_not_called()
 
+    def test_band_edges_link_to_the_active_shape_and_analog_designs_follow_specs(self):
+        import numpy as np
+        from signallab_pc.band_specification import EDGE_NAMES, edge_key
+        from signallab_pc.guide_context import configured_guide, field_in_focus
+        from signallab_pc.library_actions import apply_example
+        from signallab_pc.library_catalog import guided_example_records
+
+        window = self.window()
+        for method in ('fir','iir','analog'):
+            route = ROUTES['course_tools',method]
+            window.open_tool(route)
+            page = window.pages[route]
+            editor = page.panel.band_edges
+            for shape, labels in EDGE_NAMES.items():
+                editor.kind.setCurrentIndex(editor.kind.findData(shape))
+                guide = configured_guide(route,page).operation
+                for index, name in enumerate(labels):
+                    widget = editor.edits[index]
+                    key = edge_key(shape,index)
+                    self.assertIn(name,widget.accessibleName())
+                    self.assertEqual(field_in_focus(page,widget,guide),guide.field_labels[key])
+                    self.assertTrue(widget.toolTip().startswith(guide.fields[key]))
+
+        cases = [example for example in guided_example_records() if example['id'].startswith('filtro-analogico-')]
+        self.assertEqual(len(cases),8)
+        for example in cases:
+            with self.subTest(example=example['id']):
+                apply_example(window,example)
+                page = window.pages[window.current_operation]
+                panel = page.panel
+                window.calculate_active()
+                self.wait_for_calculation(window)
+                method = example['form']['method']
+                expected = {'compare':4,'compare_rf':5}.get(method,1)
+                self.assertEqual(len(panel.items),expected)
+                for system in panel.items:
+                    if method == 'bessel_prototype':
+                        np.testing.assert_allclose(abs(system.response([0,1])),[1,1/np.sqrt(2)])
+                    else:
+                        passband = abs(system.response(np.linspace(0,1,41)))
+                        stopband = abs(system.response(np.geomspace(10,1000,41)))
+                        self.assertGreaterEqual(min(passband),.9-1e-10)
+                        self.assertLessEqual(max(passband),1.1+1e-10)
+                        self.assertLessEqual(max(stopband),.2+1e-10)
+        self.warning.assert_not_called()
+
     def test_general_guide_preserves_nonstandard_chapters_and_display_order(self):
         window = self.window()
         route = ROUTES['time_transform',0]

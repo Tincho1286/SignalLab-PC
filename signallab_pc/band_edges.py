@@ -4,25 +4,11 @@ import math
 from PySide6.QtCore import QEvent, Qt,Signal,QRectF,QLineF
 from PySide6.QtGui import QPainter,QColor,QPen,QFont,QImage
 from PySide6.QtWidgets import QWidget,QVBoxLayout,QHBoxLayout,QComboBox,QLineEdit,QLabel,QScrollArea
+from .band_specification import EDGE_NAMES, EXPLAIN, KINDS, PASS_EDGES, REGIONS, edge_key
 from .choice_buttons import ChoiceButtons
 from .numeric_input import real_field
 from .theme_tokens import COLORS as C
 from .validation import FieldError, invalid, passive_fields
-
-KINDS={
-'lowpass':('Pasa bajos',['Hasta dónde dejar pasar','Desde dónde rechazar'],['0.3*pi','0.4*pi']),
-'highpass':('Pasa altos',['Hasta dónde rechazar','Desde dónde dejar pasar'],['0.3*pi','0.4*pi']),
-'bandpass':('Pasa banda',['Hasta dónde rechazar abajo','Desde dónde dejar pasar','Hasta dónde dejar pasar','Desde dónde rechazar arriba'],['0.2*pi','0.3*pi','0.6*pi','0.7*pi']),
-'bandstop':('Rechaza banda',['Hasta dónde dejar pasar abajo','Desde dónde rechazar','Hasta dónde rechazar','Desde dónde dejar pasar arriba'],['0.2*pi','0.3*pi','0.6*pi','0.7*pi'])}
-EXPLAIN={
-'lowpass':['Fin de la banda de paso. Las frecuencias menores deben conservarse dentro de la tolerancia.','Inicio de la banda de rechazo. Las frecuencias mayores deben quedar por debajo del máximo de rechazo.'],
-'highpass':['Fin de la banda de rechazo. Las frecuencias menores deben quedar atenuadas.','Inicio de la banda de paso. Las frecuencias mayores deben conservarse.'],
-'bandpass':['Fin del rechazo de frecuencias bajas.','Inicio de la banda que querés conservar.','Fin de la banda que querés conservar.','Inicio del rechazo de frecuencias altas.'],
-'bandstop':['Fin de la banda de frecuencias bajas que querés conservar.','Inicio de la banda que querés eliminar.','Fin de la banda que querés eliminar.','Inicio de la banda de frecuencias altas que querés conservar.']}
-EDGE_NAMES={'lowpass':['Fin del paso','Inicio del rechazo'],'highpass':['Fin del rechazo','Inicio del paso'],'bandpass':['Fin del rechazo inferior','Inicio del paso','Fin del paso','Inicio del rechazo superior'],'bandstop':['Fin del paso inferior','Inicio del rechazo','Fin del rechazo','Inicio del paso superior']}
-REGIONS={'lowpass':('pass','transition','stop'),'highpass':('stop','transition','pass'),
-         'bandpass':('stop','transition','pass','transition','stop'),'bandstop':('pass','transition','stop','transition','pass')}
-PASS_EDGES={'lowpass':(0,), 'highpass':(1,), 'bandpass':(1,2), 'bandstop':(0,3)}
 
 def draw_bands(p,rect,kind,edges=None,analog=False,*,active=-1,pending=False):
     p.setRenderHint(QPainter.RenderHint.Antialiasing)
@@ -119,7 +105,9 @@ class BandEdgesEditor(QWidget):
         if analog:self.saved={key:(['100','200'] if len(values[1])==2 else ['50','100','200','300']) for key,values in KINDS.items()}
         box=QVBoxLayout(self);box.setContentsMargins(0,0,0,0);self.kind=QComboBox()
         for key,(title,_,_) in KINDS.items():self.kind.addItem(title,key)
-        box.addWidget(QLabel('Tipo de filtro'));box.addWidget(ChoiceButtons(self.kind))
+        types=ChoiceButtons(self.kind)
+        types.setProperty('libraryGuideField','band_kind')
+        box.addWidget(QLabel('Tipo de filtro'));box.addWidget(types)
         self.diagram=BandDiagram();self.diagram.analog=analog;box.addWidget(self.diagram)
         self.diagram.edgeSelected.connect(self.focus_edge)
         self.order_note=QLabel('Ingresá los bordes de menor a mayor en '+self.unit+'. '+('Usá valores positivos.' if analog else 'Cada borde debe ser mayor que 0 y menor que π.'));self.order_note.setObjectName('muted');self.order_note.setWordWrap(True);box.addWidget(self.order_note)
@@ -170,6 +158,7 @@ class BandEdgesEditor(QWidget):
             if i<len(labels):
                 name=EDGE_NAMES[self.current][i]
                 self.labels[i].setText(name);edit.setAccessibleName(f'{i+1}. {name} ({self.unit})')
+                edit.setProperty('libraryGuideField',edge_key(self.current,i))
                 badge=self.badges[i];badge.setProperty('bandRole','pass' if i in PASS_EDGES[self.current] else 'stop')
                 badge.style().unpolish(badge);badge.style().polish(badge)
                 edit.setText(self.saved[self.current][i]);edit.setToolTip(EXPLAIN[self.current][i]+' Podés usar pi y fracciones.')

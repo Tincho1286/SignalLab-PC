@@ -110,7 +110,7 @@ def field_in_focus(page, focus, operation=None):
         while widget is not None and widget is not page:
             if widget in labels:
                 return labels[widget]
-            reference = widget.property('workflowHelpKey')
+            reference = widget.property('libraryGuideField') or widget.property('workflowHelpKey')
             if reference in operation.field_labels:
                 return operation.field_labels[reference]
             widget = widget.parentWidget()

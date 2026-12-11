@@ -2,6 +2,239 @@
   "version": 1,
   "examples": [
     {
+      "id": "filtro-analogico-butter",
+      "title": "Butterworth analógico",
+      "category": "Diseño de filtros FIR e IIR",
+      "tool": [
+        "course_tools",
+        "analog"
+      ],
+      "statement": "Diseñá un filtro analógico pasabajos y comprobá su módulo.",
+      "objective": "Verificar el módulo de paso y rechazo respecto de la especificación.",
+      "data": "Fin de paso Ωp=1 rad/s e inicio de rechazo Ωs=10 rad/s. A=1, δp=0,1 y δs=0,2, ambos en amplitud.",
+      "form": {
+        "method": "butter",
+        "band_edges": {
+          "kind": "lowpass",
+          "values": [
+            "1",
+            "10"
+          ]
+        },
+        "amplitude_low": "1",
+        "tolerance_units": "absolute",
+        "dp": "0.1",
+        "ds": "0.2"
+      },
+      "procedure": "Cargá el ejemplo, calculá y observá la respuesta en frecuencia. Si incluye más de una familia, elegí cada filtro en el resultado.",
+      "expected": "El módulo queda entre 0,9 y 1,1 en paso, y no supera 0,2 en rechazo.",
+      "conditions": "El resultado es un sistema continuo con frecuencias en rad/s.",
+      "interpretation": "Leé los extremos sobre la banda completa. Los bordes fijan la especificación y el filtro puede alcanzar su mínimo o máximo en un punto interior."
+    },
+    {
+      "id": "filtro-analogico-cheby1",
+      "title": "Chebyshev I analógico",
+      "category": "Diseño de filtros FIR e IIR",
+      "tool": [
+        "course_tools",
+        "analog"
+      ],
+      "statement": "Diseñá un filtro analógico pasabajos y comprobá su módulo.",
+      "objective": "Verificar el módulo de paso y rechazo respecto de la especificación.",
+      "data": "Fin de paso Ωp=1 rad/s e inicio de rechazo Ωs=10 rad/s. A=1, δp=0,1 y δs=0,2, ambos en amplitud.",
+      "form": {
+        "method": "cheby1",
+        "band_edges": {
+          "kind": "lowpass",
+          "values": [
+            "1",
+            "10"
+          ]
+        },
+        "amplitude_low": "1",
+        "tolerance_units": "absolute",
+        "dp": "0.1",
+        "ds": "0.2"
+      },
+      "procedure": "Cargá el ejemplo, calculá y observá la respuesta en frecuencia. Si incluye más de una familia, elegí cada filtro en el resultado.",
+      "expected": "El módulo queda entre 0,9 y 1,1 en paso, y no supera 0,2 en rechazo.",
+      "conditions": "El resultado es un sistema continuo con frecuencias en rad/s.",
+      "interpretation": "Leé los extremos sobre la banda completa. Los bordes fijan la especificación y el filtro puede alcanzar su mínimo o máximo en un punto interior."
+    },
+    {
+      "id": "filtro-analogico-cheby2",
+      "title": "Chebyshev II analógico",
+      "category": "Diseño de filtros FIR e IIR",
+      "tool": [
+        "course_tools",
+        "analog"
+      ],
+      "statement": "Diseñá un filtro analógico pasabajos y comprobá su módulo.",
+      "objective": "Verificar el módulo de paso y rechazo respecto de la especificación.",
+      "data": "Fin de paso Ωp=1 rad/s e inicio de rechazo Ωs=10 rad/s. A=1, δp=0,1 y δs=0,2, ambos en amplitud.",
+      "form": {
+        "method": "cheby2",
+        "band_edges": {
+          "kind": "lowpass",
+          "values": [
+            "1",
+            "10"
+          ]
+        },
+        "amplitude_low": "1",
+        "tolerance_units": "absolute",
+        "dp": "0.1",
+        "ds": "0.2"
+      },
+      "procedure": "Cargá el ejemplo, calculá y observá la respuesta en frecuencia. Si incluye más de una familia, elegí cada filtro en el resultado.",
+      "expected": "El módulo queda entre 0,9 y 1,1 en paso, y no supera 0,2 en rechazo.",
+      "conditions": "El resultado es un sistema continuo con frecuencias en rad/s.",
+      "interpretation": "Leé los extremos sobre la banda completa. Los bordes fijan la especificación y el filtro puede alcanzar su mínimo o máximo en un punto interior."
+    },
+    {
+      "id": "filtro-analogico-ellip",
+      "title": "Elíptico analógico",
+      "category": "Diseño de filtros FIR e IIR",
+      "tool": [
+        "course_tools",
+        "analog"
+      ],
+      "statement": "Diseñá un filtro analógico pasabajos y comprobá su módulo.",
+      "objective": "Verificar el módulo de paso y rechazo respecto de la especificación.",
+      "data": "Fin de paso Ωp=1 rad/s e inicio de rechazo Ωs=10 rad/s. A=1, δp=0,1 y δs=0,2, ambos en amplitud.",
+      "form": {
+        "method": "ellip",
+        "band_edges": {
+          "kind": "lowpass",
+          "values": [
+            "1",
+            "10"
+          ]
+        },
+        "amplitude_low": "1",
+        "tolerance_units": "absolute",
+        "dp": "0.1",
+        "ds": "0.2"
+      },
+      "procedure": "Cargá el ejemplo, calculá y observá la respuesta en frecuencia. Si incluye más de una familia, elegí cada filtro en el resultado.",
+      "expected": "El módulo queda entre 0,9 y 1,1 en paso, y no supera 0,2 en rechazo.",
+      "conditions": "El resultado es un sistema continuo con frecuencias en rad/s.",
+      "interpretation": "Leé los extremos sobre la banda completa. Los bordes fijan la especificación y el filtro puede alcanzar su mínimo o máximo en un punto interior."
+    },
+    {
+      "id": "filtro-analogico-compare",
+      "title": "Comparar las cuatro familias clásicas",
+      "category": "Diseño de filtros FIR e IIR",
+      "tool": [
+        "course_tools",
+        "analog"
+      ],
+      "statement": "Diseñá un filtro analógico pasabajos y comprobá su módulo.",
+      "objective": "Verificar el módulo de paso y rechazo respecto de la especificación.",
+      "data": "Fin de paso Ωp=1 rad/s e inicio de rechazo Ωs=10 rad/s. A=1, δp=0,1 y δs=0,2, ambos en amplitud.",
+      "form": {
+        "method": "compare",
+        "band_edges": {
+          "kind": "lowpass",
+          "values": [
+            "1",
+            "10"
+          ]
+        },
+        "amplitude_low": "1",
+        "tolerance_units": "absolute",
+        "dp": "0.1",
+        "ds": "0.2"
+      },
+      "procedure": "Cargá el ejemplo, calculá y observá la respuesta en frecuencia. Si incluye más de una familia, elegí cada filtro en el resultado.",
+      "expected": "El módulo queda entre 0,9 y 1,1 en paso, y no supera 0,2 en rechazo.",
+      "conditions": "El resultado es un sistema continuo con frecuencias en rad/s.",
+      "interpretation": "Leé los extremos sobre la banda completa. Los bordes fijan la especificación y el filtro puede alcanzar su mínimo o máximo en un punto interior."
+    },
+    {
+      "id": "filtro-analogico-bessel",
+      "title": "Bessel analógico por tolerancias",
+      "category": "Diseño de filtros FIR e IIR",
+      "tool": [
+        "course_tools",
+        "analog"
+      ],
+      "statement": "Diseñá un filtro analógico pasabajos y comprobá su módulo.",
+      "objective": "Verificar el módulo de paso y rechazo respecto de la especificación.",
+      "data": "Fin de paso Ωp=1 rad/s e inicio de rechazo Ωs=10 rad/s. A=1, δp=0,1 y δs=0,2, ambos en amplitud.",
+      "form": {
+        "method": "bessel",
+        "band_edges": {
+          "kind": "lowpass",
+          "values": [
+            "1",
+            "10"
+          ]
+        },
+        "amplitude_low": "1",
+        "tolerance_units": "absolute",
+        "dp": "0.1",
+        "ds": "0.2"
+      },
+      "procedure": "Cargá el ejemplo, calculá y observá la respuesta en frecuencia. Si incluye más de una familia, elegí cada filtro en el resultado.",
+      "expected": "El módulo queda entre 0,9 y 1,1 en paso, y no supera 0,2 en rechazo.",
+      "conditions": "El resultado es un sistema continuo con frecuencias en rad/s.",
+      "interpretation": "Leé los extremos sobre la banda completa. Los bordes fijan la especificación y el filtro puede alcanzar su mínimo o máximo en un punto interior."
+    },
+    {
+      "id": "filtro-analogico-compare-rf",
+      "title": "Comparar familias analógicas con Bessel",
+      "category": "Diseño de filtros FIR e IIR",
+      "tool": [
+        "course_tools",
+        "analog"
+      ],
+      "statement": "Diseñá un filtro analógico pasabajos y comprobá su módulo.",
+      "objective": "Verificar el módulo de paso y rechazo respecto de la especificación.",
+      "data": "Fin de paso Ωp=1 rad/s e inicio de rechazo Ωs=10 rad/s. A=1, δp=0,1 y δs=0,2, ambos en amplitud.",
+      "form": {
+        "method": "compare_rf",
+        "band_edges": {
+          "kind": "lowpass",
+          "values": [
+            "1",
+            "10"
+          ]
+        },
+        "amplitude_low": "1",
+        "tolerance_units": "absolute",
+        "dp": "0.1",
+        "ds": "0.2"
+      },
+      "procedure": "Cargá el ejemplo, calculá y observá la respuesta en frecuencia. Si incluye más de una familia, elegí cada filtro en el resultado.",
+      "expected": "El módulo queda entre 0,9 y 1,1 en paso, y no supera 0,2 en rechazo.",
+      "conditions": "El resultado es un sistema continuo con frecuencias en rad/s.",
+      "interpretation": "Leé los extremos sobre la banda completa. Los bordes fijan la especificación y el filtro puede alcanzar su mínimo o máximo en un punto interior."
+    },
+    {
+      "id": "filtro-analogico-bessel-prototype",
+      "title": "Bessel por orden y magnitud",
+      "category": "Diseño de filtros FIR e IIR",
+      "tool": [
+        "course_tools",
+        "analog"
+      ],
+      "statement": "Diseñá un filtro analógico pasabajos y comprobá su módulo.",
+      "objective": "Comprobar la frecuencia de media potencia del prototipo Bessel.",
+      "data": "Bessel de orden uno normalizado en magnitud y frecuencia característica 1 rad/s.",
+      "form": {
+        "method": "bessel_prototype",
+        "bessel_kind": "lowpass",
+        "bessel_norm": "mag",
+        "bessel_order": "1",
+        "bessel_low": "1"
+      },
+      "procedure": "Cargá el ejemplo, calculá y observá la respuesta en frecuencia. Si incluye más de una familia, elegí cada filtro en el resultado.",
+      "expected": "El módulo en continua es 1 y en Ω=1 rad/s es 1/√2.",
+      "conditions": "El resultado es un sistema continuo con frecuencias en rad/s.",
+      "interpretation": "La frecuencia marcada fija −3,01 dB con la normalización en magnitud."
+    },
+    {
       "id": "convertidor-adquisicion-adc",
       "title": "ADC con reloj uniforme",
       "category": "Procesamiento digital de señales",

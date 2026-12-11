@@ -100,8 +100,6 @@ class CourseToolsPanel(QWidget):
                     drafts[self._tolerance_mode]=(self.fields['dp'].text(),self.fields['ds'].text())
                     self._tolerance_mode=unit
                     for key, value in zip(('dp','ds'),drafts[unit]):self.fields[key].setText(value)
-                self.fields['dp'].setToolTip('Desvío permitido a ambos lados de la amplitud deseada en paso.')
-                self.fields['ds'].setToolTip('Para dB y fracción relativa, la referencia es la mayor amplitud de paso.')
                 show_tolerance_limits()
             self.band_edges.kind.currentIndexChanged.connect(update_amplitudes);self.fields['tolerance_units'].currentIndexChanged.connect(update_amplitudes);update_amplitudes()
             for key in ('amplitude_low','amplitude_high','dp','ds'):
