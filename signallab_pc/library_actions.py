@@ -1,7 +1,7 @@
 """Load a library example through existing tools; never calculate automatically."""
 
 
-def fill_example(owner, values):
+def fill_example(owner, values, *, use_loader=True):
     from PySide6.QtWidgets import QComboBox, QCheckBox, QLineEdit, QPlainTextEdit
     from .band_edges import BandEdgesEditor
     from .coefficient_editor import CoefficientEditor
@@ -12,7 +12,7 @@ def fill_example(owner, values):
     from .rf_matrix_editor import RFMatrixEditor
     from .toolbox import LocalInput
 
-    typed_loader=getattr(getattr(owner,'panel',owner),'load_example_form',None)
+    typed_loader=getattr(getattr(owner,'panel',owner),'load_example_form',None) if use_loader else None
     if typed_loader is not None and typed_loader(values) is not False:
         return
     if not values.keys() <= panel_fields(owner).keys():

@@ -688,8 +688,9 @@ class WorkbenchWindow(ToolboxWindow):
     def show_tool_help(self,item):
         from .guide_context import configured_guide, field_in_focus
         page=self.pages.get(tuple(item))
-        context=configured_guide(item,page)
-        field=field_in_focus(page,QApplication.focusWidget(),context.operation if context is not None else None)
+        focus=QApplication.focusWidget()
+        context=configured_guide(item,page,focus)
+        field=field_in_focus(page,focus,context.operation if context is not None else None)
         self.show_menu('Biblioteca', browse=False)
         self.pages['menu','Biblioteca'].select_tool(item,context=context,focused_field=field)
     def choose_tool(self,node,column=0):

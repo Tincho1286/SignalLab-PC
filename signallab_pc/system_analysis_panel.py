@@ -26,6 +26,7 @@ class SystemAnalysisPanel(QWidget):
         self.definition_mode=QComboBox();self.definition_mode.addItems(['Coeficientes','Fórmula H(s) / H(z)','Respuesta H(w)','Diagrama de realización'])
         from .choice_buttons import ChoiceButtons
         self.definition_buttons=ChoiceButtons(self.definition_mode,['Coeficientes','Fórmula H','H(ω)','Diagrama']);form.addRow(self.definition_buttons)
+        self.definition_buttons.setProperty('libraryGuideField','definition_mode')
         self.transfer_formula=ExpressionEditor('1/(s+1)',symbolic=True);form.addRow('Función de transferencia',self.transfer_formula)
         self.b=CoefficientEditor('1');self.a=CoefficientEditor('1, 1')
         form.addRow('Numerador b',self.b);form.addRow('Denominador a',self.a)
@@ -124,6 +125,8 @@ class SystemAnalysisPanel(QWidget):
         self.loop_study=LoopStudyPanel(window)
         self.loop_study_index=self.result_tabs.addTab(self.loop_study,'Lazo de control')
         self.result_tabs.setTabVisible(self.loop_study_index,False)
+        self.help_fields = self.transfer_formula.guide_controls()
+        self.help_fields['edit_diagram'] = self.diagram_input.button
         def update_roc(*_):
             digital=self.domain.currentIndex()==1
             labels=['Secuencia derecha · exterior a polos','Secuencia izquierda · interior a polos','Anillo que contiene un radio','ROC no especificada'] if digital else ['A la derecha de todos los polos','A la izquierda de todos los polos','Franja que contiene una línea σ','ROC no especificada']
@@ -137,6 +140,26 @@ class SystemAnalysisPanel(QWidget):
         self.roots_view.canvas._signallab_prepare_plot = self.prepare_root_figure
         self.transfer_view.canvas._signallab_prepare_plot = self.prepare_transfer_figure
         self.empty=QLabel('El análisis aparecerá después de calcular.');self.empty.setObjectName('muted');layout.addWidget(self.empty);self.result_tabs.hide()
+
+    def load_example_form(self, values):
+        from .library_actions import fill_example
+        from .realization_graph import RealizationGraph
+        from .system_clock import remember_period
+
+        diagram = values.get('diagram_document')
+        graph = None if diagram is None else RealizationGraph.from_document(diagram)
+        loop = values.get('loop_inputs')
+        settings = {key: value for key, value in values.items() if key not in ('diagram_document', 'loop_inputs')}
+        if graph is not None:
+            self.load_diagram(graph)
+        fill_example(self, settings, use_loader=False)
+        if loop is not None:
+            fill_example(self.loop_study, loop)
+        self.input_id = None
+        self._preserved_system = None
+        self._formula_context = None
+        remember_period(self,None)
+
     def inspect_system_roots(self,system,key=None):
         self.hide_previous_figures(hide_frequency=True)
         self.frequency_data=None;self.frequency_export.setEnabled(False);self.reuse_note.hide()

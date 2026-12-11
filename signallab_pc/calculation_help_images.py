@@ -138,6 +138,38 @@ def sampling_diagram(task):
     return 'Niveles y umbrales del cuantizador', d.finish(), 'Los tramos azules son los cuatro valores representables. Las líneas marcan los puntos de decisión al redondear. En ámbar, las entradas que se saturan al nivel inferior o superior.'
 
 
+def system_boundaries_diagram():
+    d = Diagram()
+    d.text(36, 17, 423, 'Tiempo continuo', size=16)
+    d.text(494, 17, 420, 'Tiempo discreto', size=16)
+    d.fill(80, 57, 355, 162, 'green', 44)
+    d.line(35, 137, 445, 137)
+    d.line(226, 56, 226, 219, 'blue', 4)
+    d.line(80, 57, 80, 219, 'amber')
+    d.line(74, 131, 86, 143, 'amber', 3)
+    d.line(74, 143, 86, 131, 'amber', 3)
+    d.text(48, 151, 120, 's = −1', 'amber', 13)
+    d.text(240, 67, 169, 's = jΩ', 'blue', 14)
+    d.text(255, 168, 173, 'ROC Re(s) > −1', 'green', 13)
+    d.text(36, 238, 411, 'H(jΩ), con Ω en rad/s', size=15)
+    d.fill(497, 57, 414, 162, 'green', 44)
+    d.circle(665, 137, 42, 'report', True)
+    d.line(503, 137, 908, 137)
+    d.line(665, 57, 665, 219)
+    d.circle(665, 137, 71, 'blue')
+    d.circle(665, 137, 42, 'amber')
+    d.line(699, 131, 711, 143, 'amber', 3)
+    d.line(699, 143, 711, 131, 'amber', 3)
+    d.text(509, 64, 128, '|z| = 1', 'blue', 13)
+    d.text(757, 113, 149, 'z = 0,6', 'amber', 13)
+    d.text(757, 162, 149, 'ROC |z| > 0,6', 'green', 13)
+    d.text(494, 238, 413, 'H(eʲω), con ω en rad/muestra', size=15)
+    caption = ('Azul indica dónde evaluar la respuesta en frecuencia. Verde indica la ROC para '
+               'las realizaciones causales de 1/(s+1) y 1/(1−0,6/z). Si se elige la región del otro '
+               'lado del polo, la frontera azul queda afuera y no hay respuesta de Fourier.')
+    return 'De la transferencia a la respuesta en frecuencia', d.finish(), caption
+
+
 def loop_diagram():
     d = Diagram()
     d.text(32, 17, 435, 'Realimentación negativa unitaria', size=16)

@@ -14,13 +14,19 @@ class GuideContext:
     operation: OperationGuide | None = None
 
 
-def configured_guide(route, page):
+def configured_guide(route, page, focus=None):
     if page is None:
         return None
     panel = getattr(page,'panel',page)
     context = legacy_context(route, panel)
     study = getattr(panel,'loop_study',None)
-    scope = study if route[1:3]==('system_analysis',0) and study is not None and panel.result_tabs.currentWidget() is study else page
+    scope = page
+    if route[1:3] == ('system_analysis',0) and study is not None:
+        on_study = panel.result_tabs.currentWidget() is study
+        inputs = getattr(getattr(page,'workspace',None), 'inputs', None)
+        focusing_input = inputs is not None and focus is not None and inputs.isAncestorOf(focus)
+        if on_study and not focusing_input:
+            scope = study
     operation = panel_guide(route[1:3], scope)
     if operation is not None:
         diagram = operation.diagram or (context.diagram if context is not None else '')

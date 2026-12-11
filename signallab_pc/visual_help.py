@@ -469,7 +469,8 @@ def diagrams_for(section):
         elif kind == 'sampling' and task in (0, 1, 2, 4):
             diagrams.append(sampling_diagram(task))
         elif (kind,task)==('system_analysis',0):
-            diagrams.append(loop_diagram())
+            from .calculation_help_images import system_boundaries_diagram
+            diagrams.extend((system_boundaries_diagram(),loop_diagram()))
         elif kind=='numerical_ode':
             from .ode_guide_visuals import event_diagram
             diagrams=[methods_diagram(kind,task), event_diagram()]

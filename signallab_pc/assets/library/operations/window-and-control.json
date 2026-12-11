@@ -52,12 +52,580 @@
       "limits": "La reconstrucción necesita cobertura de todas las muestras y suma de ventanas al cuadrado positiva en cada una. La vista unilateral sólo se aplica a registros reales.",
       "example": "Cargá ocho unos. Elegí ventana rectangular, L=4, solape=0, FFT de 4 puntos y desactivá la extensión por ambos extremos. Los dos tramos completos tienen amplitud 1 en el bin de frecuencia cero y 0 en los otros. La inversa recupera los ocho unos.",
       "references": [
-        ["SciPy · Transformada de Fourier de tiempo corto", "https://docs.scipy.org/doc/scipy/tutorial/signal.html"]
+        [
+          "SciPy · Transformada de Fourier de tiempo corto",
+          "https://docs.scipy.org/doc/scipy/tutorial/signal.html"
+        ]
       ]
     },
     {
+      "route": [
+        "system_analysis",
+        0
+      ],
+      "id": "coeficientes-s",
+      "title": "H(s) · Coeficientes",
+      "summary": "Ingresá numerador y denominador en potencias descendentes de s.",
+      "when": {
+        "domain": 0,
+        "definition_mode": 0
+      },
+      "diagram": "De la transferencia a la respuesta en frecuencia",
+      "field_sets": [
+        "system_grid",
+        "system_roc"
+      ],
+      "field_groups": {
+        "Entrada": [
+          "domain",
+          "definition_mode",
+          "b",
+          "a"
+        ],
+        "Rejilla de frecuencia": [
+          "w0",
+          "w1",
+          "count",
+          "frequency_scale",
+          "margins"
+        ],
+        "Región de convergencia": [
+          "roc_choice",
+          "roc_radius"
+        ],
+        "Respuesta al impulso": [
+          "impulse"
+        ]
+      },
+      "field_labels": {
+        "impulse": "Calcular también h(t) causal",
+        "roc_radius": "Parte real σ dentro de la ROC",
+        "b": "Numerador b",
+        "a": "Denominador a"
+      },
+      "fields": {
+        "impulse": "Pedí la inversa de Laplace del modelo causal. Si elegís una ROC no causal, el informe explica que esta opción no representa ese soporte.",
+        "roc_radius": "Ingresá una parte real σ, en s⁻¹, dentro de la franja. Usá 0 si la franja incluye el eje imaginario.",
+        "b": "Lista de coeficientes de B desde el grado mayor hasta la constante. Se admite 1/3, pi y notación científica.",
+        "a": "Lista de coeficientes de A desde el grado mayor hasta la constante. Incluí los ceros internos. El polinomio debe ser distinto de cero."
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "Para una transferencia racional, la respuesta en frecuencia se obtiene evaluando H en el eje Re(s) = 0. Si se conoce la ROC, esa frontera debe pertenecer a la región."
+        ],
+        [
+          "Parámetros de entrada",
+          "Ingresá numerador y denominador en potencias descendentes de s. La rejilla usa rad/s; sus campos pueden quedar en automático."
+        ],
+        [
+          "Procedimiento",
+          "Calculá y abrí Frecuencia. Usá Polos y ceros para verificar dónde cae el polo."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Con b = 1, a = [1, 1] y ROC causal, resulta H(s) = 1/(s+1). El módulo en frecuencia cero es 1."
+        ],
+        [
+          "Resultados",
+          "El análisis entrega la definición algebraica y, si se puede evaluar la rejilla, la respuesta compleja, módulo, fase y retardo de grupo. El informe ordena los coeficientes según el dominio seleccionado."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "Con ROC explícita, el informe decide si la frontera de Fourier pertenece a la región. Sin ROC especificada se conserva la evaluación al sustituir la frecuencia cuando es representable. La realización temporal sigue indeterminada."
+        ]
+      ],
+      "references": []
+    },
+    {
+      "route": [
+        "system_analysis",
+        0
+      ],
+      "id": "formula-s",
+      "title": "H(s) · Fórmula",
+      "summary": "Ingresá una fórmula en s. Asigná valores a los parámetros si necesitás un gráfico o un sistema numérico.",
+      "when": {
+        "domain": 0,
+        "definition_mode": 1
+      },
+      "diagram": "De la transferencia a la respuesta en frecuencia",
+      "field_sets": [
+        "system_grid",
+        "system_roc"
+      ],
+      "field_groups": {
+        "Entrada": [
+          "domain",
+          "definition_mode",
+          "formula"
+        ],
+        "Rejilla de frecuencia": [
+          "w0",
+          "w1",
+          "count",
+          "frequency_scale",
+          "margins"
+        ],
+        "Región de convergencia": [
+          "roc_choice",
+          "roc_radius"
+        ],
+        "Respuesta al impulso": [
+          "impulse"
+        ]
+      },
+      "field_labels": {
+        "impulse": "Calcular también h(t) causal",
+        "roc_radius": "Parte real σ dentro de la ROC",
+        "formula": "Función de transferencia"
+      },
+      "fields": {
+        "impulse": "Pedí la inversa de Laplace del modelo causal. Si elegís una ROC no causal, el informe explica que esta opción no representa ese soporte.",
+        "roc_radius": "Ingresá una parte real σ, en s⁻¹, dentro de la franja. Usá 0 si la franja incluye el eje imaginario.",
+        "formula": "Escribí la expresión en s, con operadores y paréntesis. Usá s para potencia o división. Un retardo exacto puede ingresarse como exp(-T*s)."
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "Para una transferencia racional, la respuesta en frecuencia se obtiene evaluando H en el eje Re(s) = 0. Si se conoce la ROC, esa frontera debe pertenecer a la región."
+        ],
+        [
+          "Parámetros de entrada",
+          "Ingresá una fórmula en s. Asigná valores a los parámetros si necesitás un gráfico o un sistema numérico. La rejilla usa rad/s; sus campos pueden quedar en automático."
+        ],
+        [
+          "Procedimiento",
+          "Calculá. Consultá la transferencia exacta en el Resumen. Si hay respuesta numérica, abrila desde Frecuencia."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Ingresá 1/(s+1) y seleccioná ROC causal. Se obtiene la misma respuesta que al cargar sus coeficientes. Si pedís h(t), la respuesta es e⁻ᵗ·u(t)."
+        ],
+        [
+          "Resultados",
+          "El análisis entrega la definición algebraica y, si se puede evaluar la rejilla, la respuesta compleja, módulo, fase y retardo de grupo. Una transferencia racional sin parámetros libres también puede enviarse como sistema a otras herramientas."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "Con ROC explícita, el informe decide si la frontera de Fourier pertenece a la región. Sin ROC especificada se conserva la evaluación al sustituir la frecuencia cuando es representable. La realización temporal sigue indeterminada. Una fórmula con retardo o parámetros libres puede conservarse para el CAS aunque no tenga representación racional numérica."
+        ]
+      ],
+      "references": []
+    },
+    {
+      "route": [
+        "system_analysis",
+        0
+      ],
+      "id": "frecuencia-s",
+      "title": "H(s) · Respuesta en frecuencia",
+      "summary": "Ingresá H(w) en rad/s. Usá Fórmula o Por tramos según cómo esté definida.",
+      "when": {
+        "domain": 0,
+        "definition_mode": 2
+      },
+      "diagram": "De la transferencia a la respuesta en frecuencia",
+      "field_sets": [
+        "system_grid",
+        "system_frequency_expression"
+      ],
+      "field_groups": {
+        "Entrada": [
+          "domain",
+          "definition_mode",
+          "formula",
+          "formula_mode",
+          "pieces_mode",
+          "pieces",
+          "other",
+          "preview"
+        ],
+        "Rejilla de frecuencia": [
+          "w0",
+          "w1",
+          "count",
+          "frequency_scale",
+          "margins"
+        ]
+      },
+      "field_labels": {},
+      "fields": {},
+      "blocks": [
+        [
+          "Fundamento",
+          "Para una transferencia racional, la respuesta en frecuencia se obtiene evaluando H en el eje Re(s) = 0. Si se conoce la ROC, esa frontera debe pertenecer a la región."
+        ],
+        [
+          "Parámetros de entrada",
+          "Ingresá H(w) en rad/s. Usá Fórmula o Por tramos según cómo esté definida. La rejilla usa rad/s; sus campos pueden quedar en automático."
+        ],
+        [
+          "Procedimiento",
+          "Calculá. Abrí Frecuencia y verificá los valores dentro y fuera de la banda. Podés enviar la definición a Filtros ideales para estudiar h."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Usá 1 para |w| ≤ π/4 y 0 en los demás casos. En Frecuencia aparece un pasabajos con corte π/4 rad/s."
+        ],
+        [
+          "Resultados",
+          "La expresión define puntos de la respuesta compleja. Los ceros del módulo dejan el ángulo indefinido y el retardo no se interpreta en los saltos."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "El campo w tiene unidades de rad/s. Una respuesta directa puede describir un filtro ideal sin una representación racional finita."
+        ]
+      ],
+      "references": []
+    },
+    {
+      "route": [
+        "system_analysis",
+        0
+      ],
+      "id": "diagrama-s",
+      "title": "H(s) · Diagrama",
+      "summary": "Conectá los bloques desde la entrada hasta la salida. Configurá los signos de los sumadores y consultá Ecuaciones para comprobar el circuito.",
+      "when": {
+        "domain": 0,
+        "definition_mode": 3
+      },
+      "diagram": "De la transferencia a la respuesta en frecuencia",
+      "field_sets": [
+        "system_grid"
+      ],
+      "field_groups": {
+        "Entrada": [
+          "domain",
+          "definition_mode",
+          "edit_diagram"
+        ],
+        "Rejilla de frecuencia": [
+          "w0",
+          "w1",
+          "count",
+          "frequency_scale",
+          "margins"
+        ],
+        "Respuesta al impulso": [
+          "impulse"
+        ]
+      },
+      "field_labels": {
+        "impulse": "Calcular también h(t) causal",
+        "edit_diagram": "Armar o cargar diagrama"
+      },
+      "fields": {
+        "impulse": "Pedí la inversa de Laplace del modelo causal. Si elegís una ROC no causal, el informe explica que esta opción no representa ese soporte.",
+        "edit_diagram": "Agregá bloques y conectá sus puertos. La transferencia interna de cada bloque se escribe en s."
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "Para una transferencia racional, la respuesta en frecuencia se obtiene evaluando H en el eje Re(s) = 0. Si se conoce la ROC, esa frontera debe pertenecer a la región."
+        ],
+        [
+          "Parámetros de entrada",
+          "Conectá los bloques desde la entrada hasta la salida. Configurá los signos de los sumadores y consultá Ecuaciones para comprobar el circuito. La rejilla usa rad/s; sus campos pueden quedar en automático."
+        ],
+        [
+          "Procedimiento",
+          "Abrí el diagrama para editar o leer las ecuaciones y confirmá Usar diagrama. Calculá para obtener Y/X y las vistas de análisis."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Conectá en serie 1/(s+1) y una ganancia 2. La transferencia total es el doble de la del bloque dinámico."
+        ],
+        [
+          "Resultados",
+          "El informe muestra la transferencia total. La pestaña Realización muestra una representación de la transferencia obtenida. Conservá el diagrama de entrada si necesitás sus conexiones internas."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "El cálculo supone estado inicial nulo. Un lazo algebraico sin solución única requiere revisar las conexiones. Los bloques digitales con reloj declarado deben compartir período."
+        ]
+      ],
+      "references": []
+    },
+    {
+      "route": [
+        "system_analysis",
+        0
+      ],
+      "id": "coeficientes-z",
+      "title": "H(z) · Coeficientes",
+      "summary": "Ingresá numerador y denominador en potencias de z⁻¹, empezando en la constante.",
+      "when": {
+        "domain": 1,
+        "definition_mode": 0
+      },
+      "diagram": "De la transferencia a la respuesta en frecuencia",
+      "field_sets": [
+        "system_grid",
+        "system_roc"
+      ],
+      "field_groups": {
+        "Entrada": [
+          "domain",
+          "definition_mode",
+          "b",
+          "a"
+        ],
+        "Rejilla de frecuencia": [
+          "w0",
+          "w1",
+          "count",
+          "frequency_scale",
+          "margins"
+        ],
+        "Región de convergencia": [
+          "roc_choice",
+          "roc_radius"
+        ]
+      },
+      "field_labels": {
+        "roc_radius": "Radio dentro de la ROC",
+        "b": "Numerador b",
+        "a": "Denominador a"
+      },
+      "fields": {
+        "roc_radius": "Indicá un radio real positivo dentro del anillo. Por ejemplo, 1 selecciona el anillo que contiene el círculo unidad si ningún polo está sobre ese círculo.",
+        "b": "Lista de coeficientes de B. Se admite 1/3, pi y notación científica.",
+        "a": "Lista de coeficientes de A. Incluí los ceros internos, por ejemplo 1, 0, -0.6. El polinomio debe ser distinto de cero."
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "Para una transferencia racional, la respuesta en frecuencia se obtiene evaluando H en el círculo |z| = 1. Si se conoce la ROC, esa frontera debe pertenecer a la región."
+        ],
+        [
+          "Parámetros de entrada",
+          "Ingresá numerador y denominador en potencias de z⁻¹, empezando en la constante. La rejilla usa rad/muestra; sus campos pueden quedar en automático."
+        ],
+        [
+          "Procedimiento",
+          "Calculá y abrí Frecuencia. Usá Polos y ceros para verificar dónde cae el polo."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Con b = 1, a = [1, −0,6] y ROC causal, resulta H(z) = 1/(1−0,6z⁻¹). El módulo en frecuencia cero es 2,5."
+        ],
+        [
+          "Resultados",
+          "El análisis entrega la definición algebraica y, si se puede evaluar la rejilla, la respuesta compleja, módulo, fase y retardo de grupo. El informe ordena los coeficientes según el dominio seleccionado."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "Con ROC explícita, el informe decide si la frontera de Fourier pertenece a la región. Sin ROC especificada se conserva la evaluación al sustituir la frecuencia cuando es representable. La realización temporal sigue indeterminada."
+        ]
+      ],
+      "references": []
+    },
+    {
+      "route": [
+        "system_analysis",
+        0
+      ],
+      "id": "formula-z",
+      "title": "H(z) · Fórmula",
+      "summary": "Ingresá una fórmula en z. Asigná valores a los parámetros si necesitás un gráfico o un sistema numérico.",
+      "when": {
+        "domain": 1,
+        "definition_mode": 1
+      },
+      "diagram": "De la transferencia a la respuesta en frecuencia",
+      "field_sets": [
+        "system_grid",
+        "system_roc"
+      ],
+      "field_groups": {
+        "Entrada": [
+          "domain",
+          "definition_mode",
+          "formula"
+        ],
+        "Rejilla de frecuencia": [
+          "w0",
+          "w1",
+          "count",
+          "frequency_scale",
+          "margins"
+        ],
+        "Región de convergencia": [
+          "roc_choice",
+          "roc_radius"
+        ]
+      },
+      "field_labels": {
+        "roc_radius": "Radio dentro de la ROC",
+        "formula": "Función de transferencia"
+      },
+      "fields": {
+        "roc_radius": "Indicá un radio real positivo dentro del anillo. Por ejemplo, 1 selecciona el anillo que contiene el círculo unidad si ningún polo está sobre ese círculo.",
+        "formula": "Escribí la expresión en z, con operadores y paréntesis. Podés usar z y z^(-1). Un exponente positivo puede representar avance."
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "Para una transferencia racional, la respuesta en frecuencia se obtiene evaluando H en el círculo |z| = 1. Si se conoce la ROC, esa frontera debe pertenecer a la región."
+        ],
+        [
+          "Parámetros de entrada",
+          "Ingresá una fórmula en z. Asigná valores a los parámetros si necesitás un gráfico o un sistema numérico. La rejilla usa rad/muestra; sus campos pueden quedar en automático."
+        ],
+        [
+          "Procedimiento",
+          "Calculá. Consultá la transferencia exacta en el Resumen. Si hay respuesta numérica, abrila desde Frecuencia."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Ingresá 1/(1-0.6/z) y seleccioná ROC causal. Se obtiene la misma respuesta que al cargar sus coeficientes."
+        ],
+        [
+          "Resultados",
+          "El análisis entrega la definición algebraica y, si se puede evaluar la rejilla, la respuesta compleja, módulo, fase y retardo de grupo. Una transferencia racional sin parámetros libres también puede enviarse como sistema a otras herramientas."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "Con ROC explícita, el informe decide si la frontera de Fourier pertenece a la región. Sin ROC especificada se conserva la evaluación al sustituir la frecuencia cuando es representable. La realización temporal sigue indeterminada. Una fórmula con retardo o parámetros libres puede conservarse para el CAS aunque no tenga representación racional numérica."
+        ]
+      ],
+      "references": []
+    },
+    {
+      "route": [
+        "system_analysis",
+        0
+      ],
+      "id": "frecuencia-z",
+      "title": "H(z) · Respuesta en frecuencia",
+      "summary": "Ingresá H(w) en rad/muestra. Usá Fórmula o Por tramos según cómo esté definida.",
+      "when": {
+        "domain": 1,
+        "definition_mode": 2
+      },
+      "diagram": "De la transferencia a la respuesta en frecuencia",
+      "field_sets": [
+        "system_grid",
+        "system_frequency_expression"
+      ],
+      "field_groups": {
+        "Entrada": [
+          "domain",
+          "definition_mode",
+          "formula",
+          "formula_mode",
+          "pieces_mode",
+          "pieces",
+          "other",
+          "preview"
+        ],
+        "Rejilla de frecuencia": [
+          "w0",
+          "w1",
+          "count",
+          "frequency_scale",
+          "margins"
+        ]
+      },
+      "field_labels": {},
+      "fields": {},
+      "blocks": [
+        [
+          "Fundamento",
+          "Para una transferencia racional, la respuesta en frecuencia se obtiene evaluando H en el círculo |z| = 1. Si se conoce la ROC, esa frontera debe pertenecer a la región."
+        ],
+        [
+          "Parámetros de entrada",
+          "Ingresá H(w) en rad/muestra. Usá Fórmula o Por tramos según cómo esté definida. La rejilla usa rad/muestra; sus campos pueden quedar en automático."
+        ],
+        [
+          "Procedimiento",
+          "Calculá. Abrí Frecuencia y verificá los valores dentro y fuera de la banda. Podés enviar la definición a Filtros ideales para estudiar h."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Usá 1 para |w| ≤ π/4 y 0 en los demás casos. En Frecuencia aparece un pasabajos con corte π/4 rad/muestra."
+        ],
+        [
+          "Resultados",
+          "La expresión define puntos de la respuesta compleja. Los ceros del módulo dejan el ángulo indefinido y el retardo no se interpreta en los saltos."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "El campo w tiene unidades de rad/muestra. Una respuesta directa puede describir un filtro ideal sin una representación racional finita."
+        ]
+      ],
+      "references": []
+    },
+    {
+      "route": [
+        "system_analysis",
+        0
+      ],
+      "id": "diagrama-z",
+      "title": "H(z) · Diagrama",
+      "summary": "Conectá los bloques desde la entrada hasta la salida. Configurá los signos de los sumadores y consultá Ecuaciones para comprobar el circuito.",
+      "when": {
+        "domain": 1,
+        "definition_mode": 3
+      },
+      "diagram": "De la transferencia a la respuesta en frecuencia",
+      "field_sets": [
+        "system_grid"
+      ],
+      "field_groups": {
+        "Entrada": [
+          "domain",
+          "definition_mode",
+          "edit_diagram"
+        ],
+        "Rejilla de frecuencia": [
+          "w0",
+          "w1",
+          "count",
+          "frequency_scale",
+          "margins"
+        ]
+      },
+      "field_labels": {
+        "edit_diagram": "Armar o cargar diagrama"
+      },
+      "fields": {
+        "edit_diagram": "Agregá bloques y conectá sus puertos. La transferencia interna de cada bloque se escribe en z."
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "Para una transferencia racional, la respuesta en frecuencia se obtiene evaluando H en el círculo |z| = 1. Si se conoce la ROC, esa frontera debe pertenecer a la región."
+        ],
+        [
+          "Parámetros de entrada",
+          "Conectá los bloques desde la entrada hasta la salida. Configurá los signos de los sumadores y consultá Ecuaciones para comprobar el circuito. La rejilla usa rad/muestra; sus campos pueden quedar en automático."
+        ],
+        [
+          "Procedimiento",
+          "Abrí el diagrama para editar o leer las ecuaciones y confirmá Usar diagrama. Calculá para obtener Y/X y las vistas de análisis."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Conectá en serie 1/(1−0,6z⁻¹) y una ganancia 2. La transferencia total es el doble de la del bloque dinámico. El bloque declara T=0,01 s y el modelo hereda ese período."
+        ],
+        [
+          "Resultados",
+          "El informe muestra la transferencia total. La pestaña Realización muestra una representación de la transferencia obtenida. Conservá el diagrama de entrada si necesitás sus conexiones internas."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "El cálculo supone estado inicial nulo. Un lazo algebraico sin solución única requiere revisar las conexiones. Los bloques digitales con reloj declarado deben compartir período."
+        ]
+      ],
+      "references": []
+    },
+    {
       "reading": "Cada rama une polos correspondientes a valores sucesivos de K. Revisá en qué parte del plano cae la rama al aumentar la ganancia.",
-      "limits": "En continuo la estabilidad exige parte real negativa. En discreto exige módulo menor que uno.",
+      "limits": "En continuo la estabilidad exige parte real negativa. En discreto exige módulo menor que uno. Interpretá las ramas como polos del modelo causal de lazo cerrado.",
       "example": "Analizá H(s)=1/(s+1). En Lazo de control, elegí Lugar de raíces con K inicial 0 y final 2. La raíz del lazo cerrado es −1−K, por eso inicia en −1 y termina en −3.",
       "route": [
         "system_analysis",
@@ -73,7 +641,8 @@
       "fields": {
         "low": "Menor K del barrido. Usá 0 o un valor positivo.",
         "high": "Mayor K, estrictamente superior al inicial.",
-        "count": "Cantidad de ganancias entre los extremos, incluidos ambos. Más puntos mejoran el seguimiento de las ramas."
+        "count": "Cantidad de ganancias entre los extremos, incluidos ambos. Más puntos mejoran el seguimiento de las ramas. Se admiten de 2 a 2048 puntos.",
+        "mode": "Elegí el lugar de raíces para ver cómo cambian los polos al aumentar K."
       },
       "field_labels": {
         "mode": "Estudio",
@@ -87,10 +656,11 @@
           "Calculá el análisis de una transferencia racional, abrí Lazo de control y elegí Lugar de raíces. La cruz indica K inicial y el círculo K final."
         ]
       ],
-      "references": []
+      "references": [],
+      "procedure": "Cargá y calculá la planta. Abrí Lazo de control, seleccioná Lugar de raíces y calculá el estudio."
     },
     {
-      "reading": "El módulo de S indica cómo se amplifican las perturbaciones según la frecuencia. T describe la respuesta complementaria del lazo.",
+      "reading": "El módulo de S indica cómo se amplifican las perturbaciones según la frecuencia. T describe la respuesta complementaria del lazo. P·S corresponde a una perturbación sumada a la entrada de la planta. La derivada de T respecto de K es P·S².",
       "limits": "Un pico de sensibilidad es una propiedad en frecuencia. Comprobá la estabilidad antes de interpretar el margen de robustez.",
       "example": "Analizá H(s)=1/(s+1) con intervalo que incluya frecuencia cero. Elegí Sensibilidad del lazo, K=1. En continua, |S|=|T|=1/2.",
       "route": [
@@ -105,7 +675,8 @@
       },
       "diagram": "Realimentación y lugar de raíces",
       "fields": {
-        "gain": "Ganancia real no negativa. Se usa el intervalo de frecuencia del último análisis de P."
+        "gain": "Ganancia real no negativa. Se usa el intervalo de frecuencia del último análisis de P.",
+        "mode": "Elegí Sensibilidad del lazo para comparar los canales S, T y P·S."
       },
       "field_labels": {
         "mode": "Estudio",
@@ -117,7 +688,8 @@
           "Analizá la planta P, completá Ganancia K y calculá. El selector del informe permite elegir qué transferencia reutilizar."
         ]
       ],
-      "references": []
+      "references": [],
+      "procedure": "Cargá y calculá la planta. Abrí Lazo de control y calculá Sensibilidad del lazo."
     },
     {
       "reading": "Buscá qué escenario produce la mayor sensibilidad o acerca más un polo al borde de estabilidad.",
@@ -128,10 +700,52 @@
         0
       ],
       "id": "parameter",
-      "title": "Barrido de un parámetro",
+      "title": "Barrido de ganancia K",
       "summary": "Compara los picos de sensibilidad y la distancia de los polos al límite de estabilidad al variar un parámetro.",
       "when": {
-        "mode": "parameter"
+        "mode": "parameter",
+        "parameter": "gain"
+      },
+      "diagram": "Realimentación y lugar de raíces",
+      "fields": {
+        "parameter": "Elegí variar K o un coeficiente real del denominador de P.",
+        "parameter_low": "Límite inferior del parámetro.",
+        "parameter_high": "Límite superior del parámetro.",
+        "scenarios": "Cantidad de pruebas, de 2 a 256. Con semilla vacía, incluye ambos extremos y usa incrementos iguales.",
+        "seed": "Vacío usa un barrido regular. Un entero no negativo fija la semilla del muestreo uniforme.",
+        "mode": "Elegí Variar un parámetro para comparar escenarios del lazo cerrado."
+      },
+      "field_labels": {
+        "mode": "Estudio",
+        "parameter": "Parámetro que se modifica",
+        "parameter_low": "Parámetro mínimo",
+        "parameter_high": "Parámetro máximo",
+        "scenarios": "Escenarios",
+        "seed": "Semilla de muestreo uniforme"
+      },
+      "blocks": [
+        [
+          "Cómo empezar",
+          "Calculá primero una transferencia racional. En el gráfico, cada punto corresponde a un escenario. Consultá el informe para revisar el parámetro y los límites evaluados."
+        ]
+      ],
+      "references": [],
+      "procedure": "Cargá y calculá la planta. Abrí Lazo de control, elegí Variar un parámetro y calculá el estudio."
+    },
+    {
+      "reading": "Buscá qué escenario produce la mayor sensibilidad o acerca más un polo al borde de estabilidad.",
+      "limits": "El barrido cubre los valores evaluados. Un cambio abrupto entre dos escenarios puede requerir un barrido más fino.",
+      "example": "Con P(s) = 1/(s+1) y K=1, variá a[1] entre 0,5 y 1,5. El polo de lazo cerrado cambia desde −1,5 hasta −2,5.",
+      "route": [
+        "system_analysis",
+        0
+      ],
+      "id": "parameter-coefficient",
+      "title": "Barrido de un coeficiente del denominador",
+      "summary": "Variá un coeficiente real de la planta y mantené fija la ganancia de la realimentación.",
+      "when": {
+        "mode": "parameter",
+        "parameter": "denominator"
       },
       "diagram": "Realimentación y lugar de raíces",
       "fields": {
@@ -140,8 +754,9 @@
         "gain": "Ganancia fija no negativa cuando el parámetro es un coeficiente.",
         "parameter_low": "Límite inferior del parámetro.",
         "parameter_high": "Límite superior del parámetro.",
-        "scenarios": "Cantidad de valores que se prueban entre ambos límites.",
-        "seed": "Vacío usa un barrido regular. Un entero no negativo fija la semilla del muestreo uniforme."
+        "scenarios": "Cantidad de pruebas, de 2 a 256. Con semilla vacía, incluye ambos extremos y usa incrementos iguales.",
+        "seed": "Vacío usa un barrido regular. Un entero no negativo fija la semilla del muestreo uniforme.",
+        "mode": "Elegí Variar un parámetro para comparar escenarios del lazo cerrado."
       },
       "field_labels": {
         "mode": "Estudio",
@@ -159,7 +774,56 @@
           "Calculá primero una transferencia racional. En el gráfico, cada punto corresponde a un escenario. Consultá el informe para revisar el parámetro y los límites evaluados."
         ]
       ],
-      "references": []
+      "references": [],
+      "procedure": "Cargá y calculá la planta. Abrí Lazo de control, elegí Variar un parámetro y calculá el estudio."
     }
-  ]
+  ],
+  "field_sets": {
+    "system_grid": {
+      "field_labels": {
+        "domain": "Sistema",
+        "definition_mode": "Definición del sistema",
+        "w0": "Frecuencia inicial",
+        "w1": "Frecuencia final",
+        "count": "Cantidad de frecuencias",
+        "frequency_scale": "Eje de frecuencia",
+        "margins": "Cruces y márgenes de lazo"
+      },
+      "fields": {
+        "domain": "Continuo usa la variable s y frecuencia angular Ω en rad/s. Discreto usa z y frecuencia angular ω en rad/muestra.",
+        "definition_mode": "Elegí coeficientes, fórmula en s o z, respuesta directa en w o un diagrama de bloques.",
+        "w0": "Vacío usa cero en eje lineal y la frecuencia final dividida por 10⁴ en logarítmico. Para un eje lineal podés ingresar frecuencias negativas.",
+        "w1": "Vacío usa 10 rad/s en continuo o π rad/muestra en discreto. Si elegís un valor, debe superar al inicial.",
+        "count": "Vacío usa 1001 puntos. Para elegir otra densidad escribí un entero de al menos 2. Aumentar la densidad permite ver zonas estrechas, con mayor costo de cálculo.",
+        "frequency_scale": "Lineal separa los puntos por incrementos iguales. Logarítmico distribuye la rejilla por décadas y requiere extremos positivos.",
+        "margins": "Interpreta la transferencia como ganancia de lazo con realimentación negativa unitaria. Busca cruces de módulo uno y fase impar de π dentro de la banda."
+      }
+    },
+    "system_roc": {
+      "field_labels": {
+        "roc_choice": "Región de convergencia (ROC)"
+      },
+      "fields": {
+        "roc_choice": "Para una transferencia racional, definí la región a la derecha, a la izquierda o entre polos. Si la dejás sin especificar, la evaluación de la fórmula puede graficarse y el informe conserva la incertidumbre sobre el soporte temporal."
+      }
+    },
+    "system_frequency_expression": {
+      "field_labels": {
+        "formula": "Fórmula en w",
+        "formula_mode": "Fórmula",
+        "pieces_mode": "Por tramos",
+        "pieces": "Tramos de H(w)",
+        "other": "En los demás casos",
+        "preview": "Vista previa"
+      },
+      "fields": {
+        "formula": "Escribí H(w) directamente. Para agregar un retardo usá exp(-i*w*d), con d en segundos en continuo o muestras en discreto.",
+        "formula_mode": "Una expresión para toda la banda que vas a evaluar.",
+        "pieces_mode": "Definí una expresión para cada condición en w, con prioridad en el orden de la tabla.",
+        "pieces": "Ingresá un valor o expresión y cuándo se aplica. Por ejemplo, valor 1 para abs(w) <= pi/4.",
+        "other": "Valor de H(w) si ninguna condición se cumple. Para completar una banda de rechazo usá 0.",
+        "preview": "Muestra la definición en notación matemática."
+      }
+    }
+  }
 }

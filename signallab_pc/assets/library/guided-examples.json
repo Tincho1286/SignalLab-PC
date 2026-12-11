@@ -11404,6 +11404,626 @@
       "expected": "La estimación se acerca a 0,2, pero el residuo absoluto vale 1. Se informa una estimación sin convergencia acreditada.",
       "conditions": "La función es discontinua en 0,2 y nunca toma el valor cero.",
       "interpretation": "Un intervalo pequeño puede rodear una discontinuidad. Contrastá la estimación con el residuo antes de reutilizarla."
+    },
+    {
+      "id": "lti-coeficientes-s",
+      "guide": "coeficientes-s",
+      "title": "H(s) · Coeficientes",
+      "category": "Sistemas LTI",
+      "tool": [
+        "system_analysis",
+        0
+      ],
+      "statement": "H(s) · Coeficientes.",
+      "objective": "Verificar la transferencia y la lectura del análisis con un resultado conocido.",
+      "data": "Con b = 1, a = [1, 1] y ROC causal, resulta H(s) = 1/(s+1). El módulo en frecuencia cero es 1.",
+      "form": {
+        "domain": 0,
+        "definition_mode": 0,
+        "w0": "",
+        "w1": "",
+        "count": "65",
+        "frequency_scale": 0,
+        "margins": false,
+        "impulse": false,
+        "roc_choice": 0,
+        "b": "1",
+        "a": "1,1"
+      },
+      "procedure": "Cargá el ejemplo. Calculá y abrí Frecuencia. Usá Polos y ceros para verificar dónde cae el polo.",
+      "expected": "Con b = 1, a = [1, 1] y ROC causal, resulta H(s) = 1/(s+1). El módulo en frecuencia cero es 1.",
+      "conditions": "Con ROC explícita, el informe decide si la frontera de Fourier pertenece a la región. Sin ROC especificada se conserva la evaluación al sustituir la frecuencia cuando es representable. La realización temporal sigue indeterminada.",
+      "interpretation": "El análisis entrega la definición algebraica y, si se puede evaluar la rejilla, la respuesta compleja, módulo, fase y retardo de grupo. El informe ordena los coeficientes según el dominio seleccionado."
+    },
+    {
+      "id": "lti-formula-s",
+      "guide": "formula-s",
+      "title": "H(s) · Fórmula",
+      "category": "Sistemas LTI",
+      "tool": [
+        "system_analysis",
+        0
+      ],
+      "statement": "H(s) · Fórmula.",
+      "objective": "Verificar la transferencia y la lectura del análisis con un resultado conocido.",
+      "data": "Ingresá 1/(s+1) y seleccioná ROC causal. Se obtiene la misma respuesta que al cargar sus coeficientes. Si pedís h(t), la respuesta es e⁻ᵗ·u(t).",
+      "form": {
+        "domain": 0,
+        "definition_mode": 1,
+        "w0": "",
+        "w1": "",
+        "count": "65",
+        "frequency_scale": 0,
+        "margins": false,
+        "impulse": true,
+        "roc_choice": 0,
+        "transfer_formula": "1/(s+1)"
+      },
+      "procedure": "Cargá el ejemplo. Calculá. Consultá la transferencia exacta en el Resumen. Si hay respuesta numérica, abrila desde Frecuencia.",
+      "expected": "Ingresá 1/(s+1) y seleccioná ROC causal. Se obtiene la misma respuesta que al cargar sus coeficientes. Si pedís h(t), la respuesta es e⁻ᵗ·u(t).",
+      "conditions": "Con ROC explícita, el informe decide si la frontera de Fourier pertenece a la región. Sin ROC especificada se conserva la evaluación al sustituir la frecuencia cuando es representable. La realización temporal sigue indeterminada. Una fórmula con retardo o parámetros libres puede conservarse para el CAS aunque no tenga representación racional numérica.",
+      "interpretation": "El análisis entrega la definición algebraica y, si se puede evaluar la rejilla, la respuesta compleja, módulo, fase y retardo de grupo. Una transferencia racional sin parámetros libres también puede enviarse como sistema a otras herramientas."
+    },
+    {
+      "id": "lti-roc-franja",
+      "guide": "formula-s",
+      "title": "Una franja de Laplace que incluye el eje imaginario",
+      "category": "Sistemas LTI",
+      "tool": [
+        "system_analysis",
+        0
+      ],
+      "statement": "Una franja de Laplace que incluye el eje imaginario.",
+      "objective": "Verificar la transferencia y la lectura del análisis con un resultado conocido.",
+      "data": "H(s) = 1/(s+1) − 1/(s−2). Elegí σ = 0.",
+      "form": {
+        "domain": 0,
+        "definition_mode": 1,
+        "w0": "",
+        "w1": "",
+        "count": "65",
+        "frequency_scale": 0,
+        "margins": false,
+        "impulse": false,
+        "roc_choice": 2,
+        "transfer_formula": "1/(s+1)-1/(s-2)",
+        "roc_radius": "0"
+      },
+      "procedure": "Calculá y leé el Resumen antes de abrir Frecuencia.",
+      "expected": "La franja es −1 < Re(s) < 2 y H(j0) vale 1,5.",
+      "conditions": "σ debe estar estrictamente entre los dos polos.",
+      "interpretation": "El polo de la izquierda produce la parte causal y el de la derecha la anticausal."
+    },
+    {
+      "id": "lti-frecuencia-s",
+      "guide": "frecuencia-s",
+      "title": "H(s) · Respuesta en frecuencia",
+      "category": "Sistemas LTI",
+      "tool": [
+        "system_analysis",
+        0
+      ],
+      "statement": "H(s) · Respuesta en frecuencia.",
+      "objective": "Verificar la transferencia y la lectura del análisis con un resultado conocido.",
+      "data": "Usá 1 para |w| ≤ π/4 y 0 en los demás casos. En Frecuencia aparece un pasabajos con corte π/4 rad/s.",
+      "form": {
+        "domain": 0,
+        "definition_mode": 2,
+        "w0": "-pi",
+        "w1": "pi",
+        "count": "65",
+        "frequency_scale": 0,
+        "margins": false,
+        "transfer_formula": "Piecewise((1, abs(w) <= pi/4), (0, True))"
+      },
+      "procedure": "Cargá el ejemplo. Calculá. Abrí Frecuencia y verificá los valores dentro y fuera de la banda. Podés enviar la definición a Filtros ideales para estudiar h.",
+      "expected": "Usá 1 para |w| ≤ π/4 y 0 en los demás casos. En Frecuencia aparece un pasabajos con corte π/4 rad/s.",
+      "conditions": "El campo w tiene unidades de rad/s. Una respuesta directa puede describir un filtro ideal sin una representación racional finita.",
+      "interpretation": "La expresión define puntos de la respuesta compleja. Los ceros del módulo dejan el ángulo indefinido y el retardo no se interpreta en los saltos."
+    },
+    {
+      "id": "lti-retardo-s",
+      "guide": "frecuencia-s",
+      "title": "Retardo puro de 0.25 segundos",
+      "category": "Sistemas LTI",
+      "tool": [
+        "system_analysis",
+        0
+      ],
+      "statement": "Retardo puro de 0.25 segundos.",
+      "objective": "Verificar la transferencia y la lectura del análisis con un resultado conocido.",
+      "data": "H(w)=exp(-i*w*0.25).",
+      "form": {
+        "domain": 0,
+        "definition_mode": 2,
+        "w0": "-pi",
+        "w1": "pi",
+        "count": "65",
+        "frequency_scale": 0,
+        "margins": false,
+        "transfer_formula": "exp(-i*w*0.25)"
+      },
+      "procedure": "Calculá y compará módulo, fase y retardo.",
+      "expected": "Un retardo de 0.25 segundos conserva |H|=1 y produce fase −0.25·w. El retardo de grupo queda en 0.25 segundos.",
+      "conditions": "Rejilla bilateral −π a π rad/s.",
+      "interpretation": "Leé el retardo en la tercera fila de Frecuencia."
+    },
+    {
+      "id": "lti-diagrama-s",
+      "guide": "diagrama-s",
+      "title": "H(s) · Diagrama",
+      "category": "Sistemas LTI",
+      "tool": [
+        "system_analysis",
+        0
+      ],
+      "statement": "H(s) · Diagrama.",
+      "objective": "Verificar la transferencia y la lectura del análisis con un resultado conocido.",
+      "data": "Conectá en serie 1/(s+1) y una ganancia 2. La transferencia total es el doble de la del bloque dinámico.",
+      "form": {
+        "domain": 0,
+        "definition_mode": 3,
+        "w0": "",
+        "w1": "",
+        "count": "65",
+        "frequency_scale": 0,
+        "margins": false,
+        "impulse": false,
+        "diagram_document": {
+          "kind": "signallab-realization",
+          "version": 2,
+          "domain": "analog",
+          "blocks": [
+            {
+              "id": 1,
+              "kind": "input",
+              "x": 0,
+              "y": 0,
+              "gain": "1"
+            },
+            {
+              "id": 2,
+              "kind": "output",
+              "x": 600,
+              "y": 0,
+              "gain": "1"
+            },
+            {
+              "id": 3,
+              "kind": "transfer",
+              "x": 180,
+              "y": 0,
+              "gain": "1",
+              "formula": "1/(s+1)",
+              "sample_period_s": null
+            },
+            {
+              "id": 4,
+              "kind": "gain",
+              "x": 410,
+              "y": 0,
+              "gain": "2"
+            }
+          ],
+          "wires": [
+            {
+              "source": 1,
+              "target": 3,
+              "sign": 1
+            },
+            {
+              "source": 3,
+              "target": 4,
+              "sign": 1
+            },
+            {
+              "source": 4,
+              "target": 2,
+              "sign": 1
+            }
+          ]
+        }
+      },
+      "procedure": "Cargá el ejemplo. Abrí el diagrama para editar o leer las ecuaciones y confirmá Usar diagrama. Calculá para obtener Y/X y las vistas de análisis.",
+      "expected": "Conectá en serie 1/(s+1) y una ganancia 2. La transferencia total es el doble de la del bloque dinámico.",
+      "conditions": "El cálculo supone estado inicial nulo. Un lazo algebraico sin solución única requiere revisar las conexiones. Los bloques digitales con reloj declarado deben compartir período.",
+      "interpretation": "El informe muestra la transferencia total. La pestaña Realización muestra una representación de la transferencia obtenida. Conservá el diagrama de entrada si necesitás sus conexiones internas."
+    },
+    {
+      "id": "lti-coeficientes-z",
+      "guide": "coeficientes-z",
+      "title": "H(z) · Coeficientes",
+      "category": "Sistemas LTI",
+      "tool": [
+        "system_analysis",
+        0
+      ],
+      "statement": "H(z) · Coeficientes.",
+      "objective": "Verificar la transferencia y la lectura del análisis con un resultado conocido.",
+      "data": "Con b = 1, a = [1, −0,6] y ROC causal, resulta H(z) = 1/(1−0,6z⁻¹). El módulo en frecuencia cero es 2,5.",
+      "form": {
+        "domain": 1,
+        "definition_mode": 0,
+        "w0": "",
+        "w1": "",
+        "count": "65",
+        "frequency_scale": 0,
+        "margins": false,
+        "roc_choice": 0,
+        "b": "1",
+        "a": "1,-0.6"
+      },
+      "procedure": "Cargá el ejemplo. Calculá y abrí Frecuencia. Usá Polos y ceros para verificar dónde cae el polo.",
+      "expected": "Con b = 1, a = [1, −0,6] y ROC causal, resulta H(z) = 1/(1−0,6z⁻¹). El módulo en frecuencia cero es 2,5.",
+      "conditions": "Con ROC explícita, el informe decide si la frontera de Fourier pertenece a la región. Sin ROC especificada se conserva la evaluación al sustituir la frecuencia cuando es representable. La realización temporal sigue indeterminada.",
+      "interpretation": "El análisis entrega la definición algebraica y, si se puede evaluar la rejilla, la respuesta compleja, módulo, fase y retardo de grupo. El informe ordena los coeficientes según el dominio seleccionado."
+    },
+    {
+      "id": "lti-formula-z",
+      "guide": "formula-z",
+      "title": "H(z) · Fórmula",
+      "category": "Sistemas LTI",
+      "tool": [
+        "system_analysis",
+        0
+      ],
+      "statement": "H(z) · Fórmula.",
+      "objective": "Verificar la transferencia y la lectura del análisis con un resultado conocido.",
+      "data": "Ingresá 1/(1-0.6/z) y seleccioná ROC causal. Se obtiene la misma respuesta que al cargar sus coeficientes.",
+      "form": {
+        "domain": 1,
+        "definition_mode": 1,
+        "w0": "",
+        "w1": "",
+        "count": "65",
+        "frequency_scale": 0,
+        "margins": false,
+        "roc_choice": 0,
+        "transfer_formula": "1/(1-0.6/z)"
+      },
+      "procedure": "Cargá el ejemplo. Calculá. Consultá la transferencia exacta en el Resumen. Si hay respuesta numérica, abrila desde Frecuencia.",
+      "expected": "Ingresá 1/(1-0.6/z) y seleccioná ROC causal. Se obtiene la misma respuesta que al cargar sus coeficientes.",
+      "conditions": "Con ROC explícita, el informe decide si la frontera de Fourier pertenece a la región. Sin ROC especificada se conserva la evaluación al sustituir la frecuencia cuando es representable. La realización temporal sigue indeterminada. Una fórmula con retardo o parámetros libres puede conservarse para el CAS aunque no tenga representación racional numérica.",
+      "interpretation": "El análisis entrega la definición algebraica y, si se puede evaluar la rejilla, la respuesta compleja, módulo, fase y retardo de grupo. Una transferencia racional sin parámetros libres también puede enviarse como sistema a otras herramientas."
+    },
+    {
+      "id": "lti-roc-interior",
+      "guide": "formula-z",
+      "title": "Misma H(z) con secuencia izquierda",
+      "category": "Sistemas LTI",
+      "tool": [
+        "system_analysis",
+        0
+      ],
+      "statement": "Misma H(z) con secuencia izquierda.",
+      "objective": "Verificar la transferencia y la lectura del análisis con un resultado conocido.",
+      "data": "H(z) = 1/(1−0,6/z), ROC |z| < 0,6.",
+      "form": {
+        "domain": 1,
+        "definition_mode": 1,
+        "w0": "",
+        "w1": "",
+        "count": "65",
+        "frequency_scale": 0,
+        "margins": false,
+        "roc_choice": 1,
+        "transfer_formula": "1/(1-0.6/z)"
+      },
+      "procedure": "Calculá. Leé el Resumen y abrí Polos y ceros.",
+      "expected": "Se conserva el polo en 0,6. La frontera |z| = 1 queda fuera de la ROC, por lo que no aparece la respuesta en frecuencia.",
+      "conditions": "El soporte corresponde a una secuencia izquierda.",
+      "interpretation": "La misma expresión algebraica permite otra interpretación temporal según la ROC."
+    },
+    {
+      "id": "lti-roc-anillo",
+      "guide": "formula-z",
+      "title": "Una región anular que incluye |z| = 1",
+      "category": "Sistemas LTI",
+      "tool": [
+        "system_analysis",
+        0
+      ],
+      "statement": "Una región anular que incluye |z| = 1.",
+      "objective": "Verificar la transferencia y la lectura del análisis con un resultado conocido.",
+      "data": "H(z) = 1/(1−0,5/z) + 1/(1−2/z). Elegí un radio interior igual a 1.",
+      "form": {
+        "domain": 1,
+        "definition_mode": 1,
+        "w0": "",
+        "w1": "",
+        "count": "65",
+        "frequency_scale": 0,
+        "margins": false,
+        "roc_choice": 2,
+        "transfer_formula": "1/(1-0.5/z)+1/(1-2/z)",
+        "roc_radius": "1"
+      },
+      "procedure": "Calculá y leé el Resumen antes de abrir Frecuencia.",
+      "expected": "El anillo es 0,5 < |z| < 2. La respuesta en ω=0 vale 1.",
+      "conditions": "El radio debe quedar estrictamente entre ambos polos.",
+      "interpretation": "La secuencia contiene una contribución a la derecha y otra a la izquierda."
+    },
+    {
+      "id": "lti-frecuencia-z",
+      "guide": "frecuencia-z",
+      "title": "H(z) · Respuesta en frecuencia",
+      "category": "Sistemas LTI",
+      "tool": [
+        "system_analysis",
+        0
+      ],
+      "statement": "H(z) · Respuesta en frecuencia.",
+      "objective": "Verificar la transferencia y la lectura del análisis con un resultado conocido.",
+      "data": "Usá 1 para |w| ≤ π/4 y 0 en los demás casos. En Frecuencia aparece un pasabajos con corte π/4 rad/muestra.",
+      "form": {
+        "domain": 1,
+        "definition_mode": 2,
+        "w0": "-pi",
+        "w1": "pi",
+        "count": "65",
+        "frequency_scale": 0,
+        "margins": false,
+        "transfer_formula": "Piecewise((1, abs(w) <= pi/4), (0, True))"
+      },
+      "procedure": "Cargá el ejemplo. Calculá. Abrí Frecuencia y verificá los valores dentro y fuera de la banda. Podés enviar la definición a Filtros ideales para estudiar h.",
+      "expected": "Usá 1 para |w| ≤ π/4 y 0 en los demás casos. En Frecuencia aparece un pasabajos con corte π/4 rad/muestra.",
+      "conditions": "El campo w tiene unidades de rad/muestra. Una respuesta directa puede describir un filtro ideal sin una representación racional finita.",
+      "interpretation": "La expresión define puntos de la respuesta compleja. Los ceros del módulo dejan el ángulo indefinido y el retardo no se interpreta en los saltos."
+    },
+    {
+      "id": "lti-retardo-z",
+      "guide": "frecuencia-z",
+      "title": "Retardo puro de 2 muestras",
+      "category": "Sistemas LTI",
+      "tool": [
+        "system_analysis",
+        0
+      ],
+      "statement": "Retardo puro de 2 muestras.",
+      "objective": "Verificar la transferencia y la lectura del análisis con un resultado conocido.",
+      "data": "H(w)=exp(-i*w*2).",
+      "form": {
+        "domain": 1,
+        "definition_mode": 2,
+        "w0": "-pi",
+        "w1": "pi",
+        "count": "65",
+        "frequency_scale": 0,
+        "margins": false,
+        "transfer_formula": "exp(-i*w*2)"
+      },
+      "procedure": "Calculá y compará módulo, fase y retardo.",
+      "expected": "Un retardo de 2 muestras conserva |H|=1 y produce fase −2·w. El retardo de grupo queda en 2 muestras.",
+      "conditions": "Rejilla bilateral −π a π rad/muestra.",
+      "interpretation": "Leé el retardo en la tercera fila de Frecuencia."
+    },
+    {
+      "id": "lti-diagrama-z",
+      "guide": "diagrama-z",
+      "title": "H(z) · Diagrama",
+      "category": "Sistemas LTI",
+      "tool": [
+        "system_analysis",
+        0
+      ],
+      "statement": "H(z) · Diagrama.",
+      "objective": "Verificar la transferencia y la lectura del análisis con un resultado conocido.",
+      "data": "Conectá en serie 1/(1−0,6z⁻¹) y una ganancia 2. La transferencia total es el doble de la del bloque dinámico. El bloque declara T=0,01 s y el modelo hereda ese período.",
+      "form": {
+        "domain": 1,
+        "definition_mode": 3,
+        "w0": "",
+        "w1": "",
+        "count": "65",
+        "frequency_scale": 0,
+        "margins": false,
+        "diagram_document": {
+          "kind": "signallab-realization",
+          "version": 2,
+          "domain": "digital",
+          "blocks": [
+            {
+              "id": 1,
+              "kind": "input",
+              "x": 0,
+              "y": 0,
+              "gain": "1"
+            },
+            {
+              "id": 2,
+              "kind": "output",
+              "x": 600,
+              "y": 0,
+              "gain": "1"
+            },
+            {
+              "id": 3,
+              "kind": "transfer",
+              "x": 180,
+              "y": 0,
+              "gain": "1",
+              "formula": "1/(1-0.6/z)",
+              "sample_period_s": 0.01
+            },
+            {
+              "id": 4,
+              "kind": "gain",
+              "x": 410,
+              "y": 0,
+              "gain": "2"
+            }
+          ],
+          "wires": [
+            {
+              "source": 1,
+              "target": 3,
+              "sign": 1
+            },
+            {
+              "source": 3,
+              "target": 4,
+              "sign": 1
+            },
+            {
+              "source": 4,
+              "target": 2,
+              "sign": 1
+            }
+          ]
+        }
+      },
+      "procedure": "Cargá el ejemplo. Abrí el diagrama para editar o leer las ecuaciones y confirmá Usar diagrama. Calculá para obtener Y/X y las vistas de análisis.",
+      "expected": "Conectá en serie 1/(1−0,6z⁻¹) y una ganancia 2. La transferencia total es el doble de la del bloque dinámico. El bloque declara T=0,01 s y el modelo hereda ese período.",
+      "conditions": "El cálculo supone estado inicial nulo. Un lazo algebraico sin solución única requiere revisar las conexiones. Los bloques digitales con reloj declarado deben compartir período.",
+      "interpretation": "El informe muestra la transferencia total. La pestaña Realización muestra una representación de la transferencia obtenida. Conservá el diagrama de entrada si necesitás sus conexiones internas."
+    },
+    {
+      "id": "lti-lazo-locus",
+      "guide": "locus",
+      "title": "Lugar de raíces",
+      "category": "Sistemas LTI",
+      "tool": [
+        "system_analysis",
+        0
+      ],
+      "statement": "Lugar de raíces.",
+      "objective": "Verificar la transferencia y la lectura del análisis con un resultado conocido.",
+      "data": "Planta P(s)=1/(s+1). Analizá H(s)=1/(s+1). En Lazo de control, elegí Lugar de raíces con K inicial 0 y final 2. La raíz del lazo cerrado es −1−K, por eso inicia en −1 y termina en −3.",
+      "form": {
+        "domain": 0,
+        "definition_mode": 0,
+        "b": "1",
+        "a": "1,1",
+        "roc_choice": 0,
+        "impulse": false,
+        "w0": "",
+        "w1": "",
+        "count": "65",
+        "frequency_scale": 0,
+        "margins": false,
+        "loop_inputs": {
+          "mode": "locus",
+          "low": "0",
+          "high": "2",
+          "count": "3"
+        }
+      },
+      "procedure": "Cargá y calculá la planta. Abrí Lazo de control, seleccioná Lugar de raíces y calculá el estudio.",
+      "expected": "Analizá H(s)=1/(s+1). En Lazo de control, elegí Lugar de raíces con K inicial 0 y final 2. La raíz del lazo cerrado es −1−K, por eso inicia en −1 y termina en −3.",
+      "conditions": "En continuo la estabilidad exige parte real negativa. En discreto exige módulo menor que uno. Interpretá las ramas como polos del modelo causal de lazo cerrado.",
+      "interpretation": "Cada rama une polos correspondientes a valores sucesivos de K. Revisá en qué parte del plano cae la rama al aumentar la ganancia."
+    },
+    {
+      "id": "lti-lazo-sensitivity",
+      "guide": "sensitivity",
+      "title": "Sensibilidad del lazo",
+      "category": "Sistemas LTI",
+      "tool": [
+        "system_analysis",
+        0
+      ],
+      "statement": "Sensibilidad del lazo.",
+      "objective": "Verificar la transferencia y la lectura del análisis con un resultado conocido.",
+      "data": "Planta P(s)=1/(s+1). Analizá H(s)=1/(s+1) con intervalo que incluya frecuencia cero. Elegí Sensibilidad del lazo, K=1. En continua, |S|=|T|=1/2.",
+      "form": {
+        "domain": 0,
+        "definition_mode": 0,
+        "b": "1",
+        "a": "1,1",
+        "roc_choice": 0,
+        "impulse": false,
+        "w0": "",
+        "w1": "",
+        "count": "65",
+        "frequency_scale": 0,
+        "margins": false,
+        "loop_inputs": {
+          "mode": "sensitivity",
+          "gain": "1"
+        }
+      },
+      "procedure": "Cargá y calculá la planta. Abrí Lazo de control y calculá Sensibilidad del lazo.",
+      "expected": "Analizá H(s)=1/(s+1) con intervalo que incluya frecuencia cero. Elegí Sensibilidad del lazo, K=1. En continua, |S|=|T|=1/2.",
+      "conditions": "Un pico de sensibilidad es una propiedad en frecuencia. Comprobá la estabilidad antes de interpretar el margen de robustez.",
+      "interpretation": "El módulo de S indica cómo se amplifican las perturbaciones según la frecuencia. T describe la respuesta complementaria del lazo. P·S corresponde a una perturbación sumada a la entrada de la planta. La derivada de T respecto de K es P·S²."
+    },
+    {
+      "id": "lti-lazo-parameter",
+      "guide": "parameter",
+      "title": "Barrido de ganancia K",
+      "category": "Sistemas LTI",
+      "tool": [
+        "system_analysis",
+        0
+      ],
+      "statement": "Barrido de ganancia K.",
+      "objective": "Verificar la transferencia y la lectura del análisis con un resultado conocido.",
+      "data": "Planta P(s)=1/(s+1). Analizá H(s)=1/(s+1). Barré K de 0 a 2 con 3 escenarios y semilla vacía. Los polos del lazo cerrado para K=0,1,2 son −1,−2,−3.",
+      "form": {
+        "domain": 0,
+        "definition_mode": 0,
+        "b": "1",
+        "a": "1,1",
+        "roc_choice": 0,
+        "impulse": false,
+        "w0": "",
+        "w1": "",
+        "count": "65",
+        "frequency_scale": 0,
+        "margins": false,
+        "loop_inputs": {
+          "mode": "parameter",
+          "parameter": "gain",
+          "parameter_low": "0",
+          "parameter_high": "2",
+          "scenarios": "3",
+          "seed": ""
+        }
+      },
+      "procedure": "Cargá y calculá la planta. Abrí Lazo de control, elegí Variar un parámetro y calculá el estudio.",
+      "expected": "Analizá H(s)=1/(s+1). Barré K de 0 a 2 con 3 escenarios y semilla vacía. Los polos del lazo cerrado para K=0,1,2 son −1,−2,−3.",
+      "conditions": "El barrido cubre los valores evaluados. Un cambio abrupto entre dos escenarios puede requerir un barrido más fino.",
+      "interpretation": "Buscá qué escenario produce la mayor sensibilidad o acerca más un polo al borde de estabilidad."
+    },
+    {
+      "id": "lti-lazo-parameter-coefficient",
+      "guide": "parameter-coefficient",
+      "title": "Barrido de un coeficiente del denominador",
+      "category": "Sistemas LTI",
+      "tool": [
+        "system_analysis",
+        0
+      ],
+      "statement": "Barrido de un coeficiente del denominador.",
+      "objective": "Verificar la transferencia y la lectura del análisis con un resultado conocido.",
+      "data": "Planta P(s)=1/(s+1). Con P(s) = 1/(s+1) y K=1, variá a[1] entre 0,5 y 1,5. El polo de lazo cerrado cambia desde −1,5 hasta −2,5.",
+      "form": {
+        "domain": 0,
+        "definition_mode": 0,
+        "b": "1",
+        "a": "1,1",
+        "roc_choice": 0,
+        "impulse": false,
+        "w0": "",
+        "w1": "",
+        "count": "65",
+        "frequency_scale": 0,
+        "margins": false,
+        "loop_inputs": {
+          "mode": "parameter",
+          "parameter": "denominator",
+          "coefficient": "1",
+          "gain": "1",
+          "parameter_low": "0.5",
+          "parameter_high": "1.5",
+          "scenarios": "3",
+          "seed": ""
+        }
+      },
+      "procedure": "Cargá y calculá la planta. Abrí Lazo de control, elegí Variar un parámetro y calculá el estudio.",
+      "expected": "Con P(s) = 1/(s+1) y K=1, variá a[1] entre 0,5 y 1,5. El polo de lazo cerrado cambia desde −1,5 hasta −2,5.",
+      "conditions": "El barrido cubre los valores evaluados. Un cambio abrupto entre dos escenarios puede requerir un barrido más fino.",
+      "interpretation": "Buscá qué escenario produce la mayor sensibilidad o acerca más un polo al borde de estabilidad."
     }
   ]
 }

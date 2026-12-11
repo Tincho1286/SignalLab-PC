@@ -197,3 +197,11 @@ Las guías identifican la referencia de entrada, la impedancia característica y
 En Windows con Qt offscreen se cargaron diez casos desde la Biblioteca. Se compararon VSWR, impedancia característica y velocidad con expresiones cerradas. Para la red L, el cuarto de onda y ambos stubs se contrastaron la adaptación, la potencia entregada y las curvas de sensibilidad con ecuaciones de circuito y de línea. Se verificó la ayuda de los cuatro paneles de RF y se inspeccionó el esquema de puertos con Qt en Windows.
 
 El inventario de Windows sobre `fd33d237ddcf681a6f1c7cb2a13443e269e9056f` limpio registró 551 guías en 125 herramientas. De 11 389 observaciones, 10 605 abrieron una explicación de parámetro con F1. Cubrió las 143 observaciones de derivación e integración, 75 de raíces y 157 de líneas RF. Quedan 784 observaciones sin ese enlace. Se generaron los inventarios de formularios, operaciones y trazabilidad con `tools/audit_workbench_ux.py` y `tools/audit_library.py --render-figures`.
+
+## Definición, frecuencia y control de sistemas LTI
+
+Ocho guías distinguen los cuatro modos de entrada de H(s) y H(z). Se documentaron las unidades, la posición de los coeficientes, el intervalo de evaluación, la respuesta por tramos y el uso de bloques de transferencia. El esquema compara la frontera de Fourier con la región de convergencia en ambos planos. Cuatro guías de lazo cubren lugar de raíces, sensibilidad, barrido de K y variación de un coeficiente. F1 toma el editor que tiene el foco aunque el estudio de lazo siga abierto.
+
+La Biblioteca carga el diagrama o la configuración del estudio junto con los datos. Al cargar un ejemplo independiente se descarta el vínculo con una definición importada previa, incluso si los coeficientes coinciden. Se preserva el reloj que pertenece al propio diagrama.
+
+En Windows con Qt offscreen se verificaron 17 ejemplos cargables contra funciones racionales, retardos puros, pasabajos por tramos y polos de lazo cerrado. Se comprobaron las regiones de Laplace y Z, incluida una que excluye el círculo unidad, así como la procedencia de los ejemplos. Aprobaron las cinco pruebas seleccionadas. Se inspeccionó la figura de regiones de convergencia con Qt en Windows.
