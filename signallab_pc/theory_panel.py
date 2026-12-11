@@ -138,7 +138,9 @@ class TheoryPanel(QWidget):
         keywords = normalize(' '.join((section.get('original_title', ''), section['topic'], section['category'], *aliases)))
         body = [name + ' ' + value for name, value in section['blocks']]
         body.extend(form['syntax'] for form in section.get('forms', []))
-        body.extend(guide.title + ' ' + guide.summary for guide in section.get('operations', ()))
+        for guide in section.get('operations', ()):
+            body.append(guide.title + ' ' + guide.summary)
+            body.extend(name + ' ' + value for name, value in guide.field_rows())
         return section, title, aliases, keywords, normalize(' '.join(body))
 
     def select_topic(self, item, *_):
@@ -374,6 +376,8 @@ class TheoryPanel(QWidget):
         featured = (operation.diagram if operation is not None else '') or (context.diagram if context is not None else '')
         if featured:
             illustrations = sorted(illustrations, key=lambda diagram: diagram[0] != featured)
+        figure_sections = operation.figure_sections if operation is not None else {}
+        illustrated = set()
         self.diagram_descriptions = [(title, caption) for title, _, caption in illustrations]
         is_guide = section.get('field_reference', False)
         forms = section.get('forms',[])
@@ -398,9 +402,10 @@ class TheoryPanel(QWidget):
         def append_illustrations(indices):
             for index in indices:
                 title,picture,caption=illustrations[index]
+                illustrated.add(index)
                 url=QUrl(f'help-diagram-{index}');self.text.document().addResource(QTextDocument.ResourceType.ImageResource,url,picture)
                 width=min(680,max(120,self.text.viewport().width()-50));height=round(picture.height()*width/picture.width())
-                add_heading(title, 'diagrams' if is_guide and index == 0 else None)
+                add_heading(title, 'diagrams' if is_guide and 'diagrams' not in self.guide_anchors else None)
                 body.append(f'<img src="{url.toString()}" width="{width}" height="{height}">'
                             f'<p>{html.escape(caption)} <a href="library:diagram/{index}">Ampliar esquema</a></p>')
 
@@ -418,16 +423,19 @@ class TheoryPanel(QWidget):
             body.append('</table>')
             form_blocks.append((title,'\n\n'.join(name+'\n'+meaning for name,meaning in fields)))
 
-        def append_block(title,content):
-            chapter = {'Cómo interpretar la salida': 'results', 'Resultados': 'results',
-                       'Parámetros de entrada': 'fields'}.get(title) if is_guide else None
-            add_heading(title, chapter)
+        def append_content(title, content):
             if title=='Relación matemática':
                 for line in content.splitlines():
                     if line.strip():body.append(self.text._render_formula(line) or '<p>'+html.escape(line)+'</p>')
             else:
                 for paragraph in re.split(r'\n\s*\n', content.strip()):
                     if paragraph:body.append('<p>'+html.escape(paragraph).replace('\n','<br>')+'</p>')
+
+        def append_block(title,content):
+            chapter = {'Cómo interpretar la salida': 'results', 'Resultados': 'results',
+                       'Parámetros de entrada': 'fields'}.get(title) if is_guide else None
+            add_heading(title, chapter)
+            append_content(title,content)
         if is_guide:
             from .library_articles import article_chapters
             from .library_fields import field_rows
@@ -454,17 +462,11 @@ class TheoryPanel(QWidget):
                 append_block('Cómo preparar el cálculo',usage)
             details = [(title,content) for title,content in details
                        if content not in (purpose,usage,reading,limits)]
-            if details:
-                add_heading('Método y convenciones')
-                for title,content in details:
-                    body.append('<h3>'+html.escape(title)+'</h3>')
-                    if title=='Relación matemática':
-                        for line in content.splitlines():
-                            if line.strip():body.append(self.text._render_formula(line) or '<p>'+html.escape(line)+'</p>')
-                    else:
-                        for paragraph in re.split(r'\n\s*\n', content.strip()):
-                            if paragraph:body.append('<p>'+html.escape(paragraph).replace('\n','<br>')+'</p>')
-            append_illustrations(range(len(illustrations)))
+            for title,content in details:
+                append_block(title,content)
+                append_illustrations(index for index, (name, _, _) in enumerate(illustrations)
+                                     if figure_sections.get(name) == title and index not in illustrated)
+            append_illustrations(index for index in range(len(illustrations)) if index not in illustrated)
             if reading:
                 append_block('Cómo interpretar la salida',reading)
             if limits:

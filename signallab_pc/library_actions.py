@@ -10,7 +10,7 @@ def fill_example(owner, values):
     from .rf_matrix_editor import RFMatrixEditor
     from .toolbox import LocalInput
 
-    typed_loader=getattr(owner,'load_example_form',None)
+    typed_loader=getattr(getattr(owner,'panel',owner),'load_example_form',None)
     if typed_loader is not None:
         typed_loader(values)
         return
@@ -49,7 +49,7 @@ def apply_example(window,example):
     route=ROUTES[tuple(example['tool'])]
     if 'form' in example:
         window.open_tool(route)
-        fill_example(window.pages[route].panel, example['form'])
+        fill_example(window.pages[route], example['form'])
         window.statusBar().showMessage('Datos de demostración cargados. Revisá las entradas y presioná Calcular.')
         return
     request=example['request']

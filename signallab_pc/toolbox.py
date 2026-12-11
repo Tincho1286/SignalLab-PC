@@ -292,6 +292,19 @@ class LocalInput(QGroupBox):
         button=QPushButton('Explorar resultados…');self.browse_results=button;button.clicked.connect(self.choose_project);self.layout().addRow(button)
         self.layout().setRowVisible(self.recent,self.mode.currentIndex()==2 and self.entry_modes.view==3);self.layout().setRowVisible(button,self.mode.currentIndex()==2 and self.entry_modes.view==3)
         self.refresh_recent()
+
+    def guide_controls(self):
+        """Named widgets of this source editor for operation-specific help."""
+        return {
+            **dict(zip(('source_formula', 'source_samples', 'source_file', 'source_results'),
+                       self.entry_modes.buttons)),
+            **self.expression.guide_controls(),
+            'samples': self.samples,
+            'origin': self.origin,
+            'count': self.count,
+            'recent': self.recent,
+        }
+
     def refresh_recent(self):
         if not hasattr(self,'recent'):return
         from .reuse_sources import compatible
@@ -1254,6 +1267,7 @@ class ToolPage(QWidget):
             self.first.layout().labelForField(self.first.expression).setText('X[k] · usar n como índice k')
             self.first.layout().labelForField(self.first.samples).setText('X[0], X[1], …, X[N−1]')
             self.first.coordinate_labels[self.first.count].setText('Coeficientes N')
+            self.first.count.setAccessibleName('Coeficientes N')
             self.first.origin.setText('0');self.first.origin.parentWidget().hide()
             self.restore_dft_origin=QCheckBox('Restaurar el índice inicial')
             self.restore_dft_origin.setToolTip('Recuperar el índice de la primera muestra de la señal original, si quedó guardado con la DFT.')
@@ -1300,7 +1314,12 @@ class ToolPage(QWidget):
         button=QPushButton('Calcular');button.setObjectName('primary');box.insertWidget(0,button);box.addStretch()
         result=ResultView();layout.addWidget(result,2)
         self.basic_result=result
-        if operation=='dft':self.dft_study.attach_result(result)
+        if operation in ('dft', 'idft'):
+            self.help_fields = {**self.first.guide_controls(), 'result_components': result.plot_mode,
+                                'result_axis': result.dft_axis}
+        if operation == 'dft':
+            self.dft_study.attach_result(result)
+            self.help_fields['dft_result'] = self.dft_study.output
         if operation=='convolve':
             from .convolution_inspector import ConvolutionInspector
             self.convolution_inspector=ConvolutionInspector();self.convolution_step_index=result.views.addTab(self.convolution_inspector,'Paso a paso');result.views.setTabVisible(self.convolution_step_index,False)

@@ -381,4 +381,28 @@ def diagrams_for(section):
                        'El ejemplo empieza en n=0 con seis muestras. Con N=4 se usan las primeras cuatro. '
                        'Con N=8 se conservan las seis y se agregan dos ceros. La separación es 2π/N rad/muestra.')
             diagrams.insert(0, ('Muestras de entrada y puntos de la DFT', dft_length_image(windows=windows), caption))
+        if route[1:3] == ('basic', 'dft'):
+            from .fourier_choice_help import dft_grid_image
+            diagrams.append(('La misma DTFT sobre dos rejillas', dft_grid_image(),
+                             'Verde: módulo de la DTFT de [1, 1, 1, 1] desde n=0. Azul: los cuatro bins de N=4. '
+                             'Ámbar: los doce bins adicionales de N=16. El máximo permanece en 4 y los primeros ceros '
+                             'del lóbulo permanecen en ±π/2 rad/muestra.'))
+        if route[1:3] == ('basic', 'idft'):
+            from .fourier_choice_help import idft_cancellation_image
+            diagrams.append(('Sumar los fasores de la inversa', idft_cancellation_image(),
+                             'Cada trazo azul es un término X[k]·exp(j·2πkm/N) antes de dividir por N=4. '
+                             'En m=0 los cuatro términos coinciden en +1. En m=1 sus extremos están en '
+                             '+1, +j, −1 y −j. El promedio es cero. Los ejes representan las partes real e imaginaria.'))
+        if route[1:3] == ('dtft_symbolic', 0):
+            from .fourier_choice_help import dtft_lines_image
+            diagrams.append(('Tono bilateral y sus líneas', dtft_lines_image(),
+                             'Verde: las líneas de peso π en ±π/4 rad/muestra. Azul: las mismas líneas desplazadas '
+                             '±2π. Las flechas representan pesos de Dirac. Un tono de duración finita usaría una curva '
+                             'espectral en lugar de estas líneas.'))
+        if kind == 'fourier_symbolic':
+            from .fourier_choice_help import gaussian_fourier_image
+            diagrams.append(('El par gaussiano en tiempo y frecuencia', gaussian_fourier_image(),
+                             'Azul: exp(−t²), con máximo 1 en t=0. Verde: √π·exp(−ω²/4), con máximo √π en ω=0. '
+                             'Cada panel usa sus propias unidades y su propia escala vertical. Las curvas muestran '
+                             'el par exacto de la convención angular.'))
     return diagrams

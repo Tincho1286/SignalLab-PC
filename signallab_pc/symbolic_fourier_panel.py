@@ -21,6 +21,7 @@ class SymbolicFourierPanel(QWidget):
             form.addRow('Índice inicial (entero o -oo)',self.lower);form.addRow('Índice final (entero u oo)',self.upper)
         note=QLabel('DTFT inversa: x[n] = ∫ de −π a π X(w) exp(iwn) dw / (2π), con n entero.' if discrete and inverse else 'DTFT: X(w) = Σ x[n] exp(−iwn). w en rad/muestra; espectro periódico cada 2π.' if discrete else 'Inversa: x(t) = ∫ X(w) exp(iwt) dw / (2π).' if inverse else 'Directa: X(w) = ∫ x(t) exp(−iwt) dt.');note.setWordWrap(True);form.addRow(note)
         choose=QPushButton('Copiar un resultado algebraico…');choose.clicked.connect(self.choose);form.addRow(choose)
+        self.help_fields = {**self.expression.guide_controls(), 'choose_expression': choose}
         self.source_note=QLabel();self.source_note.setWordWrap(True);self.source_note.setObjectName('muted');form.addRow(self.source_note);self.source_note.hide()
         self._expression_origin=None;self._input_conditions=();self._frequency_condition='True';self._frequency_origin=None;self.expression.textChanged.connect(self.refresh_origin)
         self.calculate_button=QPushButton('Calcular transformada algebraica');self.calculate_button.setObjectName('primary');self.calculate_button.clicked.connect(self.calculate);form.addRow(self.calculate_button)

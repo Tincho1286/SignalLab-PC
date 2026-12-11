@@ -1,6 +1,6 @@
 """Authored scientific guidance for concrete operations, shared by F1 and the library."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import lru_cache
 import json
 import re
@@ -40,9 +40,12 @@ class OperationGuide:
     example: str = ''
     procedure: str = ''
     input_notes: str = ''
+    field_details: dict = field(default_factory=dict)
+    figure_sections: dict = field(default_factory=dict)
 
     def field_rows(self):
-        return [(self.field_labels[key],text) for key,text in self.fields.items() if key in self.field_labels]
+        return [(self.field_labels[key], '\n\n'.join(filter(None, (text, self.field_details.get(key)))))
+                for key, text in self.fields.items()]
 
 
 @lru_cache(maxsize=1)
@@ -76,14 +79,22 @@ def operation_guides():
             references = tuple(block_pairs(sources)) if sources else ()
             if not all(urlsplit(url).scheme == 'https' and urlsplit(url).hostname for _, url in references):
                 raise ValueError(f'Una referencia no tiene una dirección HTTPS válida en {path.name}.')
-            fields, labels = row.get('fields', {}), row.get('field_labels', {})
+            shared_fields = [document.get('field_sets', {})[name] for name in row.get('field_sets', ())]
+            fields, labels, field_details = ({name: value for source in (*shared_fields, row)
+                                             for name, value in source.get(group, {}).items()}
+                                            for group in ('fields', 'field_labels', 'field_details'))
+            figure_sections = row.get('figure_sections', {})
             if not all(isinstance(entries, dict) and all(isinstance(name, str) and isinstance(value, str) and value.strip()
-                                                         for name, value in entries.items()) for entries in (fields, labels)):
+                                                         for name, value in entries.items())
+                       for entries in (fields, labels, field_details, figure_sections)):
                 raise ValueError(f'Parámetros de ayuda inválidos para {route} / {key}.')
-            if not fields.keys() <= labels.keys():
+            if not field_details.keys() <= fields.keys() <= labels.keys():
                 raise ValueError(f'Faltan nombres visibles de parámetros para {route} / {key}.')
+            if not set(figure_sections.values()) <= {heading for heading, _ in details}:
+                raise ValueError(f'Una figura apunta a una sección inexistente de {route} / {key}.')
             guide_list.append(OperationGuide(key, row['title'], row['summary'], row.get('when', {}),
                                              tuple(details), references, fields, labels, row.get('diagram', ''),
+                                             field_details=field_details, figure_sections=figure_sections,
                                              **content))
     return {key: tuple(values) for key, values in catalog.items()}
 
@@ -93,7 +104,7 @@ def panel_fields(panel):
     for scope in (getattr(panel,'panel',None), panel):
         if scope is not None:
             fields.update(vars(scope))
-            for attribute in ('fields', 'editors', 'example_fields'):
+            for attribute in ('fields', 'editors', 'example_fields', 'help_fields'):
                 controls = getattr(scope, attribute, {})
                 if isinstance(controls, dict):
                     fields.update(controls)

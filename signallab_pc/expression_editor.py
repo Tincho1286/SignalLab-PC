@@ -67,6 +67,11 @@ class ExpressionEditor(QWidget):
         self.setText(value)
     def selectAll(self):
         if not self._has_cases:self.field.selectAll()
+
+    def guide_controls(self):
+        return {'formula': self.field, 'formula_mode': self.method_buttons.buttons[0],
+                'pieces_mode': self.method_buttons.buttons[1], 'pieces': self.table,
+                'other': self.other, 'preview': self.preview_toggle}
     def variable(self):
         expected = self.property('variableHint')
         if expected:

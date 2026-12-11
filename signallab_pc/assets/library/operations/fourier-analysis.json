@@ -7,6 +7,26 @@
     "dfs": [["A. V. Oppenheim · Serie de Fourier en tiempo discreto", "https://ocw.mit.edu/courses/res-6-007-signals-and-systems-spring-2011/resources/lecture-10-discrete-time-fourier-series/"]],
     "cfs": [["A. V. Oppenheim · Serie de Fourier en tiempo continuo", "https://ocw.mit.edu/courses/res-6-007-signals-and-systems-spring-2011/resources/lecture-7-continuous-time-fourier-series/"]]
   },
+  "field_sets": {
+    "expression-editor": {
+      "fields": {
+        "formula_mode": "Escribí una expresión para toda la variable de entrada.",
+        "pieces_mode": "Definí valores distintos según la región de la variable de entrada.",
+        "pieces": "Cada fila tiene un valor y una condición. Se usa la primera condición verdadera.",
+        "other": "Valor fuera de los tramos. El valor inicial es 0. Vacío deja esa región sin definir.",
+        "preview": "Mostrá u ocultá la notación matemática de la expresión ingresada."
+      },
+      "field_labels": {
+        "formula_mode": "Fórmula (modo de edición)", "pieces_mode": "Por tramos", "pieces": "Valor / Cuando",
+        "other": "En los demás casos", "preview": "Vista previa"
+      }
+    },
+    "angular-plot": {
+      "fields": {"count": "Cantidad entera de evaluaciones del gráfico. Usá un valor de al menos 2. El inicial es 501."},
+      "field_labels": {"count": "Cantidad de puntos"},
+      "field_details": {"count": "Ajustalo desde Intervalo del gráfico. Una rejilla más densa puede mostrar el detalle de una curva. El cálculo algebraico y las posiciones de sus impulsos espectrales permanecen iguales."}
+    }
+  },
   "guides": [
     {
       "route": [
@@ -103,27 +123,73 @@
       "title": "DFT de un registro discreto",
       "summary": "Calcula N coeficientes complejos de las muestras observadas. Sirve para identificar componentes y medir cómo la observación y la ventana afectan el espectro.",
       "blocks": [
-        ["Relación matemática", "X[k] = Sum(v[n]*exp(-i*2*pi*k*n/N),(n,n0,n0+L-1))"],
-        ["Observación y fase", "v[n] son las L muestras de la señal después de multiplicarlas por la ventana. Si la fase se refiere a la primera muestra, el exponente usa m=n−n₀. Cambiar esa referencia altera la fase y conserva el módulo."]
+        ["Aplicaciones", "Usá la DFT para encontrar tonos en un registro de laboratorio, comprobar el espectro de una señal de prueba o estudiar cómo cambia una banda después de filtrar. Para comparar mediciones en Hz, conservá el reloj de cada registro."],
+        ["Fundamento", "La transformada de Fourier de tiempo discreto (DTFT) de un registro finito es una función periódica de la frecuencia angular. Cada bin de la DFT evalúa esa función en una frecuencia determinada. La FFT es el algoritmo con el que SignalLab calcula todos los bins de la rejilla elegida."],
+        ["Relación matemática", "v[r] = x[n0+r]*w[r]\nX[k] = Sum(v[r]*exp(-i*2*pi*k*(n0+r)/N),(r,0,L-1))\nomega[k] = 2*pi*k/N"],
+        ["Índices, unidades y fase", "n₀ es el índice de la primera muestra de x. El índice relativo r recorre de 0 a L−1. La ventana w[r] tiene L pesos sin unidad. N fija el número de bins y ω[k] se mide en rad/muestra. El eje centrado usa los índices de −⌊N/2⌋ a ⌈N/2⌉−1.\n\nCon la referencia Primera muestra del registro, el exponente usa r en lugar de n₀+r. Para obtener la fase respecto de los índices de la señal, multiplicá esa DFT por exp(−j·2πkn₀/N). Ambas convenciones tienen el mismo módulo."],
+        ["Observación de la señal", "Primero se toman L muestras consecutivas desde el comienzo del registro. La ventana multiplica cada muestra por su peso. Si N es mayor que L, las N−L posiciones restantes se completan con ceros."],
+        ["Separación entre bins y resolución", "Los bins quedan separados por Δω = 2π/N. Con un reloj físico, esa separación equivale a Fs/N Hz. Podés hacer la rejilla más densa aumentando N sin modificar el tramo observado.\n\nEl ancho del lóbulo principal y los lóbulos secundarios dependen de la duración de la observación y de la ventana. Para distinguir dos tonos cercanos, observá más muestras o elegí una ventana adecuada para su diferencia de amplitudes. Aumentar N por sí solo muestra con más detalle la misma curva."],
+        ["Ventanas y fuga espectral", "Si un tono no coincide con un bin de la observación, su contribución aparece repartida entre varios bins. La Rectangular usa peso unitario. Hann y Hamming usan ventanas de cosenos y reducen los lóbulos secundarios con respecto a la Rectangular. Blackman intensifica la atenuación de los bordes. Bartlett aplica una ponderación triangular. Kaiser permite ajustar la ponderación con β.\n\nUn lóbulo principal más ancho puede ocultar tonos vecinos. Una menor altura de los lóbulos secundarios puede revelar un tono débil junto a otro fuerte. En SignalLab las ventanas de esta operación son simétricas. Su ganancia coherente es el promedio de sus pesos."],
+        ["Comprobación de fase", "Cargá [1, 0, 0, 0] desde n₀=3 con ventana Rectangular, L=4 y N=8. Para k=1, la referencia a índices de la señal da exp(−j·3π/4). La referencia a la primera muestra da 1. Los ocho módulos valen 1 en ambos casos. Usá Parte real e imaginaria para comprobar el signo de cada componente."]
       ],
       "fields": {
+        "source_formula": "Evalúa una definición temporal en los índices enteros del registro.",
+        "source_samples": "Usa la lista de valores desde el índice inicial en el orden cargado.",
+        "source_file": "Abre un registro discreto compatible de CSV, JSON o MATLAB.",
+        "source_results": "Selecciona una señal discreta publicada en el proyecto.",
+        "formula_mode": "Evalúa una única expresión de n en el intervalo del registro.",
+        "pieces_mode": "Definí el valor de x[n] en cada región de su dominio.",
+        "formula": "Escribí una fórmula en n, por ejemplo cos(pi*n/2). Se evalúa en índices enteros.",
+        "pieces": "Cada fila especifica un valor y una condición en n. Se aplica la primera condición que se cumple.",
+        "other": "Valor para los índices que no cumplen ningún tramo. El valor inicial es 0.",
+        "preview": "Muestra la notación matemática de la entrada. Su visibilidad no afecta la DFT.",
+        "samples": "Ingresá valores en orden, separados por comas. Se admiten constantes y complejos.",
+        "origin": "Primer índice entero del registro. Usá 0 para comenzar en n=0.",
+        "count": "Cantidad de índices consecutivos donde se evalúa la fórmula. El valor inicial es 64.",
+        "recent": "Copia un resultado discreto y conserva su índice inicial y su reloj si lo tiene.",
         "dft_observed": "Elegí cuántas muestras iniciales de la entrada vas a analizar. Si queda vacío, se usa todo el registro, limitado a N si elegís un N menor.",
         "dft_length": "Cantidad de puntos de la transformada. Vacío toma N=L. Cuando L es explícito, N debe ser al menos L.",
         "dft_window": "Rectangular conserva las muestras. Las otras ventanas ponderan el tramo para modificar la fuga y el ancho del lóbulo.",
         "dft_beta": "Parámetro no negativo de Kaiser. En blanco se usa β=5.",
         "dft_phase_reference": "Usá los índices originales para conservar el efecto de n₀ en la fase. Usá la primera muestra si comparás copias con distintos índices iniciales.",
-        "dft_overlay": "Superpone la DTFT de las mismas muestras enventanadas, con la misma referencia de fase.",
-        "dft_points": "Cantidad de evaluaciones de la curva DTFT. Cambia el detalle de la curva y conserva los N bins."
+        "dft_overlay": "Superpone la DTFT de las mismas muestras y con la misma referencia de fase. Empieza desactivada.",
+        "dft_points": "Cantidad de evaluaciones de la DTFT. Ingresá un entero de al menos 2. En blanco se usan 2049 frecuencias.",
+        "dft_result": "Elegí el espectro, los bins o una de las señales intermedias del último cálculo.",
+        "result_axis": "Alterná entre frecuencia angular en rad/muestra e índice k centrado. El eje k se ofrece para bins DFT.",
+        "result_components": "Elegí módulo y fase o parte real e imaginaria para ver los mismos valores complejos."
       },
       "field_labels": {
+        "source_formula": "Expresión", "source_samples": "Muestras", "source_file": "Archivo", "source_results": "Resultados",
+        "formula_mode": "Fórmula (modo de edición)", "pieces_mode": "Por tramos", "formula": "Fórmula", "pieces": "Valor / Cuando",
+        "other": "En los demás casos", "preview": "Vista previa", "samples": "Valores separados por coma",
+        "origin": "Índice inicial n₀", "count": "Muestras de la señal", "recent": "Señales recientes compatibles",
         "dft_observed": "Muestras observadas L", "dft_length": "Longitud de la DFT N (puntos)",
         "dft_window": "Ventana de análisis", "dft_beta": "β de Kaiser", "dft_phase_reference": "Referencia de fase",
-        "dft_overlay": "Superponer DTFT", "dft_points": "Evaluaciones de la DTFT"
+        "dft_overlay": "Superponer DTFT", "dft_points": "Evaluaciones de la DTFT",
+        "dft_result": "Resultado del análisis DFT", "result_axis": "Eje horizontal de la DFT", "result_components": "Representación del resultado"
       },
-      "procedure": "Cargá una secuencia. Definí L, N y la ventana en Observación y resolución. Al calcular, podés leer la DFT mediante frecuencia angular o índices k y abrir la señal observada si aplicaste una ventana.",
-      "reading": "Los bins están separados 2π/N rad/muestra, o Fs/N Hz con reloj físico. La DFT directa carece de factor 1/N. Para preservar lo observado al cambiar N, fijá L primero.",
-      "limits": "El relleno con ceros agrega evaluaciones entre bins. Para separar dos tonos cercanos importa cuánto dura el tramo observado y qué ventana elegiste.",
-      "example": "Ingresá [1, 0, −1, 0], n₀=0, ventana rectangular, L=4 y N=4. Los bins k=−1 y k=1 valen 2. Al usar N=8 y conservar L=4, los bins con esos valores pasan a k=−2 y k=2, a la misma frecuencia angular.",
+      "field_details": {
+        "source_formula": "La fórmula define los valores de la entrada disponible. Muestras observadas L puede seleccionar un tramo más corto para la transformada.",
+        "source_file": "Revisá las coordenadas después de cargar el archivo. Para interpretar el espectro en Hz hace falta la tasa de muestreo del registro.",
+        "origin": "Con índice inicial −2 y tres valores, las muestras ocupan −2, −1 y 0. Si usás los índices de la señal como referencia de fase, el origen introduce el factor exp(−j·2πkn₀/N).",
+        "count": "Usá un entero positivo. Por ejemplo, para generar cuatro muestras de cos(pi*n/2) fijá Muestras de la señal en 4 e Índice inicial n₀ en 0. Si cargás una lista o un archivo, su longitud proviene de sus datos.",
+        "dft_observed": "Acepta un entero entre 1 y la longitud disponible. Elegí L explícitamente antes de comparar varias longitudes N. Así se mantiene el mismo tramo en cada cálculo.",
+        "dft_length": "Acepta un entero positivo. Con L=4, N=16 añade 12 ceros y cambia Δω de π/2 a π/8. Podés fijar N menor que la longitud disponible cuando L es automático. En ese caso se toman las primeras N muestras.",
+        "dft_window": "El valor inicial es Rectangular. Para estudiar fuga, compará Hann, Hamming, Blackman o Bartlett manteniendo L y N. Si seleccionás Kaiser podés ajustar β en Avanzadas. La amplitud de un tono depende de la suma de pesos.",
+        "dft_beta": "Sólo aparece en Avanzadas con Kaiser. β=0 reproduce los pesos rectangulares. Aumentar β intensifica la ponderación de los bordes.",
+        "dft_phase_reference": "El valor inicial es Índices de la señal (n). Está en Avanzadas. Elegí Primera muestra del registro (m=0) si querés que dos listas iguales con orígenes diferentes compartan la misma fase.",
+        "dft_points": "Sólo aparece en Avanzadas cuando Superponer DTFT está activo. Afecta la densidad de la curva. La DFT conserva N coeficientes.",
+        "dft_result": "DFT y DTFT dibuja la curva y sus bins. Sólo bins de la DFT deja visibles los coeficientes, con la opción de eje k. Cuando el estudio prepara una ventana, también ofrece Señal observada, Ventana de análisis y DFT de la ventana."
+      },
+      "figure_sections": {
+        "Muestras de entrada y puntos de la DFT": "Observación de la señal",
+        "La misma DTFT sobre dos rejillas": "Separación entre bins y resolución",
+        "Elegir transformada y dirección": "Fundamento"
+      },
+      "procedure": "1. Elegí Expresión, Muestras, Archivo o Resultados y comprobá el índice inicial.\n2. En Observación y resolución, fijá L, N y la ventana. Revisá cuántas muestras se usarán.\n3. Para ver la relación con la DTFT, activá Superponer DTFT.\n4. Pulsá Calcular. En el selector de resultado elegí qué espectro o señal querés inspeccionar.",
+      "reading": "En Informe comprobá L, N, los ceros agregados y Δω. La DFT directa entrega coeficientes sin el factor 1/N. Para recuperar la amplitud de un tono complejo aislado y centrado en un bin, dividí su módulo por la suma de pesos. Una senoide real tiene componentes en dos frecuencias, salvo en 0 y Nyquist.\n\nEn Valores podés leer los coeficientes complejos. Fijar DFT de referencia permite comparar otro N. Para atribuir una diferencia sólo a la rejilla, conservá L, la ventana, la señal y la referencia de fase. Desde Resultados podés reutilizar el espectro en DFT inversa o en medidas espectrales.",
+      "limits": "Abrí una secuencia temporal discreta con índices consecutivos. Una entrada sin reloj permite interpretar frecuencias en rad/muestra o en bins. Una PSD o un módulo exportado no conserva toda la información de la DFT compleja. Reducí las evaluaciones de DTFT si sólo necesitás inspeccionar los bins y el registro es grande.",
+      "example": "Medí la frecuencia de [1, 0, −1, 0], n₀=0, ventana Rectangular, L=4 y N=4. Por suma directa, X[k]=1−exp(−j·4πk/N), de modo que X[±1]=2. Conservá L=4 y cambiá N a 8. Los bins con ese valor pasan a k=±2, a la misma frecuencia angular ±π/2. La transformada gana puntos entre ellos y el tramo observado se mantiene.",
       "diagram": "Muestras de entrada y puntos de la DFT",
       "references": "dft"
     },
@@ -133,16 +199,46 @@
       "title": "Reconstruir a partir de bins DFT",
       "summary": "Recupera las N muestras que representa un espectro DFT completo. Reusa la fase y el reloj registrados por la directa.",
       "blocks": [
+        ["Aplicaciones", "Recuperá una secuencia a partir de sus coeficientes complejos. También podés usar la inversa después de modificar bins con un filtro en frecuencia. La definición de esos bins y su fase determina el registro que se obtiene."],
         ["Relación matemática", "x[m] = Sum(X[k]*exp(i*2*pi*k*m/N),(k,0,N-1))/N"],
-        ["Coordenadas", "En la fórmula m cuenta desde la primera muestra de un registro con esa referencia de fase. Cuando el espectro usa índices globales, la herramienta corrige la fase según el índice original antes de entregar el registro."]
+        ["Fundamento", "N es el número de coeficientes y m es la posición dentro del registro reconstruido. El exponente tiene signo positivo y la suma se divide por N. Las exponenciales de distintos bins son ortogonales sobre los N índices del registro. Esa propiedad permite recuperar cada muestra a partir de la DFT completa."],
+        ["Referencia de fase e índice", "Para una lista escrita a mano, el primer número es X[0]. La herramienta interpreta la fase respecto de la primera muestra. Un resultado DFT guardado puede estar ordenado por k centrado. SignalLab lee su orden y su fase desde los metadatos.\n\nCuando la fase usa índices globales, la inversa compensa el factor asociado al índice inicial para reconstruir el mismo orden de muestras. Restaurar el índice inicial recupera la coordenada de origen si se guardó con la DFT."]
       ],
-      "fields": {"restore_dft_origin": "Usa el índice guardado con la DFT para ubicar las primeras muestras. Si la desactivás, el eje de salida comienza en 0."},
-      "field_labels": {"restore_dft_origin": "Restaurar el índice inicial"},
+      "fields": {
+        "source_formula": "Genera una lista X[k] al evaluar la fórmula en cada bin, empezando por k=0.",
+        "source_samples": "Ingresá todos los bins complejos en orden desde X[0] hasta X[N−1].",
+        "source_file": "Cargá los coeficientes de una DFT completa. Revisá el orden y los metadatos del archivo.",
+        "source_results": "Elegí un espectro DFT guardado para conservar su fase y reloj.",
+        "formula_mode": "Elegí una expresión para los coeficientes. En este editor n representa el índice k.",
+        "pieces_mode": "Definí los coeficientes por condiciones sobre n, que aquí representa k.",
+        "formula": "Escribí una fórmula de n para evaluar X[k] con n=k. Por ejemplo, 1 genera bins de valor unitario.",
+        "pieces": "Ingresá un valor y una condición para el índice de cada tramo. Se usa el primer tramo coincidente.",
+        "other": "Completa los bins fuera de los tramos. Cero es el valor inicial.",
+        "preview": "Abre o cierra la vista de la expresión. Los coeficientes se calculan de la misma manera.",
+        "samples": "Pegá todo el vector complejo, comenzando por frecuencia cero. El ejemplo inicial es 1, 1, 1, 1.",
+        "count": "Cantidad de coeficientes de la fórmula. Se evalúa para los índices de 0 a N−1.",
+        "recent": "Seleccioná un espectro reciente compatible. Un registro temporal o una PSD no aporta los bins requeridos.",
+        "restore_dft_origin": "Usa el índice guardado con la DFT para ubicar las primeras muestras. Si la desactivás, el eje de salida comienza en 0.",
+        "result_components": "Elegí parte real e imaginaria o módulo y fase para el registro reconstruido."
+      },
+      "field_labels": {
+        "source_formula": "Expresión", "source_samples": "Muestras", "source_file": "Archivo", "source_results": "Resultados",
+        "formula_mode": "Fórmula (modo de edición)", "pieces_mode": "Por tramos", "formula": "Fórmula", "pieces": "Valor / Cuando",
+        "other": "En los demás casos", "preview": "Vista previa", "samples": "X[0], X[1], …, X[N−1]",
+        "count": "Coeficientes N", "recent": "Señales recientes compatibles", "restore_dft_origin": "Restaurar el índice inicial",
+        "result_components": "Representación del resultado"
+      },
+      "field_details": {
+        "samples": "El orden manual es modular. En N=4, el último coeficiente X[3] representa el bin −1. Si tenés un vector escrito como k=−2,−1,0,1, reordenalo a 0,1,−2,−1 o cargá el resultado DFT con su eje registrado.",
+        "count": "Ingresá un entero positivo. Con una lista, N se obtiene de la cantidad de valores. Por ejemplo, cuatro coeficientes unitarios producen una muestra unitaria en n=0 y tres ceros.",
+        "restore_dft_origin": "Aparece al reutilizar una DFT que registra un índice inicial distinto de cero. Está activada inicialmente. Revisá el primer índice en Valores si lo necesitás para combinar la señal con otro resultado."
+      },
       "input_notes": "Cargá un resultado DFT o ingresá la lista completa X[0], …, X[N−1], con fase respecto de la primera muestra.",
-      "procedure": "Elegí DFT inversa y cargá los coeficientes. Para conservar el reloj y las coordenadas, usá Resultados y dejá activada la restauración del índice inicial.",
-      "reading": "La salida tiene N muestras. Si la directa usó una ventana o truncó la entrada, se reconstruye lo que la DFT recibió. Los ceros agregados en la directa también aparecen.",
-      "limits": "Hace falta el vector complejo completo. Una curva de módulo o una PSD carece de la información de fase necesaria.",
-      "example": "Ingresá [1, 1, 1, 1] en orden X[0]…X[3]. La salida es [1, 0, 0, 0], desde n=0.",
+      "figure_sections": {"Sumar los fasores de la inversa": "Fundamento"},
+      "procedure": "1. Elegí DFT inversa. Seleccioná Resultados si ya calculaste el espectro.\n2. Verificá la cantidad de bins y su orden. Para conservar el índice guardado, dejá activada la opción correspondiente.\n3. Pulsá Calcular y revisá los índices y valores de salida. Podés enviar la secuencia a otra herramienta o volver a calcular su DFT para comprobarla.",
+      "reading": "La salida tiene N muestras. Si la directa usó una ventana, la inversa recupera las muestras ponderadas. Si truncó, sólo se obtienen las muestras retenidas. Los ceros agregados también aparecen. En doble precisión pueden quedar residuos imaginarios pequeños en una señal que teóricamente es real.",
+      "limits": "Hace falta el vector complejo completo sobre una rejilla DFT. Una curva de módulo o una PSD carece de fase. Si ingresás un conjunto de bins incompleto como si fuese el espectro entero, cambia N y cambia la señal reconstruida.",
+      "example": "Ingresá [1, 1, 1, 1] en orden X[0]…X[3]. En m=0 los cuatro términos valen 1 y su promedio es 1. En los otros tres índices, los términos se cancelan por simetría en el círculo unitario. La salida es [1, 0, 0, 0], desde n=0. Como variante, ingresá [0, 4, 0, 0] y comprobá [1, j, −1, −j].",
       "references": "dft"
     },
     {
@@ -171,18 +267,30 @@
       "id": "dtft-formula",
       "title": "DTFT de una expresión en n",
       "summary": "Calcula la transformada simbólica de una secuencia con soporte definido mediante índices inclusivos.",
+      "field_sets": ["expression-editor", "angular-plot"],
       "blocks": [
+        ["Aplicaciones", "Obtené la respuesta en frecuencia de una respuesta al impulso discreta, el espectro de una secuencia por tramos o las líneas de una señal periódica. Elegí este modo si conocés la fórmula de la secuencia y querés conservar su soporte completo."],
         ["Relación matemática", "X(w) = Sum(x[n]*exp(-i*w*n),(n,a,b))"],
-        ["Periodicidad", "ω se expresa en rad/muestra. El factor exponencial toma el mismo valor al sumar 2π a ω, para cada n entero."]
+        ["Periodicidad", "n es un índice entero. a y b son los extremos incluidos en la suma. ω se expresa en rad/muestra. Como exp(−j·2πn)=1, sumar 2π a ω devuelve el mismo espectro. Las frecuencias fuera del período principal son equivalentes a otras dentro de él."],
+        ["Existencia y tipos de espectro", "Una secuencia absolutamente sumable produce una DTFT ordinaria continua. Algunas secuencias bilaterales no sumables, como un coseno sostenido, se representan mediante distribuciones. Sus líneas muestran posiciones y pesos. El peso de una línea es el área del impulso espectral, independiente de la altura con que se dibuje el tallo.\n\nAl limitar un tono bilateral a un semieje cambia el problema. El resultado puede contener líneas y términos en valor principal. Si en cambio tomás sólo una cantidad finita de muestras, obtenés una curva ordinaria y se observa la fuga del registro."],
+        ["Tono bilateral y secuencia geométrica", "Escribí cos(pi*n/4) con a=−∞ y b=∞. El coseno es la suma de dos exponenciales de peso 1/2. En el período principal aparecen líneas en ω=±π/4, cada una con peso π. Las copias se repiten cada 2π.\n\nPara x[n]=(1/2)^n con a=0 y b=∞, la razón de la suma es (1/2)·exp(−jω). Su módulo es 1/2 para todo ω, así que la suma converge a 1/(1−(1/2)·exp(−jω)). En el origen vale 2."
+        ]
       ],
-      "fields": {"expression":"Expresión de x[n]. Usá n para el índice e i para la unidad imaginaria.",
+      "fields": {"formula":"Expresión de x[n]. Usá n para el índice e i para la unidad imaginaria.",
                  "lower":"Primer índice incluido. El valor inicial -oo calcula la señal bilateral; usá 0 u otro entero si la señal empieza allí.",
-                 "upper":"Último índice incluido. Usá oo si la suma se extiende hacia la derecha."},
-      "field_labels": {"expression":"x[n]","lower":"Índice inicial (entero o -oo)","upper":"Índice final (entero u oo)"},
-      "procedure": "Ingresá la expresión e indicá el soporte que debe entrar en la suma. Después de calcular, revisá las condiciones y abrí el gráfico de la expresión si es evaluable en el intervalo elegido.",
-      "reading": "El informe conserva la expresión de X y sus condiciones. En una suma de tonos bilaterales, cada frecuencia equivalente módulo 2π se combina en una sola línea con peso complejo. Para tonos truncados en un semieje, la DTFT generalizada agrega un valor principal.",
-      "limits": "Una secuencia absolutamente sumable tiene una DTFT ordinaria continua. Algunas señales periódicas se representan mediante impulsos espectrales. Revisá las condiciones antes de tratar el resultado como una curva ordinaria.",
-      "example": "Ingresá (1/2)^n de n=0 a oo. La suma geométrica da X(ω)=1/(1−(1/2)·exp(−jω)), y X(0)=2.",
+                 "upper":"Último índice incluido. El valor inicial oo extiende la suma hacia la derecha.",
+                 "start":"Comienzo del período o tramo del gráfico, en rad/muestra. Empieza en −π.",
+                 "stop":"Final del gráfico en rad/muestra, mayor que el inicio. Empieza en π.",
+                 "choose_expression":"Copia una fórmula temporal compatible en n junto con sus condiciones."},
+      "field_labels": {"formula":"Fórmula","lower":"Índice inicial (entero o -oo)","upper":"Índice final (entero u oo)",
+                       "start":"Inicio (rad/muestra)","stop":"Final (rad/muestra)","choose_expression":"Copiar un resultado algebraico…"},
+      "field_details": {"formula":"Si la expresión ya contiene Step(n) o tramos, podés mantener los límites bilaterales. Los límites sólo determinan qué índices entran en la suma. Un valor removible se trata según la definición y las condiciones conservadas por el motor.",
+                        "start":"Cambialo desde la flecha de Abrir gráfico. Por periodicidad, [0,2π] muestra la misma información básica que [−π,π], desplazada en el eje."},
+      "figure_sections": {"Tono bilateral y sus líneas": "Tono bilateral y secuencia geométrica"},
+      "procedure": "1. Ingresá una fórmula en n o copiá un resultado algebraico.\n2. Comprobá si querés incluir todo el eje, un semieje o un tramo finito.\n3. Calculá y leé Expresión y condiciones.\n4. Si la expresión es evaluable, abrí la figura desde los resultados. El intervalo del gráfico se ajusta después del cálculo.",
+      "reading": "El informe distingue una fórmula resuelta de una suma indicada. La vista ordinaria muestra el valor complejo por frecuencia. Para líneas, leé posición y peso. En una suma de tonos, las frecuencias equivalentes módulo 2π se combinan. Podés reutilizar la expresión evaluada en la inversa o enviarla a CAS con sus condiciones.",
+      "limits": "Una secuencia infinita requiere sus condiciones de convergencia o una interpretación distribucional admitida. Si queda una suma pendiente, el programa conserva esa representación. Para una medición por muestras, usá el método numérico y documentá el intervalo observado.",
+      "example": "Para (1/2)^n de n=0 a oo, verificá X(0)=2 y X(π)=2/3. Es la misma suma geométrica con razones 1/2 y −1/2, respectivamente. Probá truncar en n=3. En ω=0 la suma pasa a 1+1/2+1/4+1/8=15/8.",
       "references": "dtft"
     },
     {
@@ -190,16 +298,26 @@
       "id": "idft-angular-formula",
       "title": "DTFT inversa algebraica",
       "summary": "Obtiene una expresión de x[n] a partir de un período de X(ω), usando pares conocidos o una integral simbólica.",
+      "field_sets": ["expression-editor"],
       "blocks": [
+        ["Aplicaciones", "Usá esta inversa para deducir h[n] a partir de un filtro ideal, recuperar una secuencia periódica a partir de sus líneas o pasar una fórmula espectral al tiempo antes de aplicar una ventana."],
         ["Relación matemática", "x[n] = Integral(X(w)*exp(i*w*n),(w,-pi,pi))/(2*pi)"],
-        ["Bandas", "Una respuesta ideal se puede cargar como una función por tramos en el período principal. La inversa interpreta esos tramos como parte del espectro periódico."]
+        ["Fundamento", "X(ω) representa un período completo de 2π en rad/muestra. Para obtener x[n] se multiplica por la exponencial con signo positivo, se integra y se divide por 2π. El número n es un índice entero. El resultado puede incluir índices negativos sin que sea necesario elegir una hipótesis de causalidad."],
+        ["Respuesta ideal por bandas", "Definí el valor de X en cada banda del período principal y el valor de los demás casos. Por ejemplo, X=1 entre −π/3 y π/3 y X=0 en el resto da una sinc bilateral. En n=0 la exponencial vale 1, así que se obtiene el ancho de la banda dividido por 2π. Para n≠0, integrar la exponencial entre los dos bordes da sin(πn/3)/(πn)."],
+        ["Impulsos en frecuencia", "Un impulso de peso A en ω₀ del período aporta (A/2π)·exp(jω₀n) a la señal. Podés verificar el resultado de DTFT algebraica copiando las líneas de un tono a esta herramienta."]
       ],
-      "fields": {"expression":"Ingresá X(w) con w en rad/muestra. Para un filtro ideal, definí valores por regiones dentro de [−π,π]."},
-      "field_labels": {"expression":"X(w), con w en rad/muestra"},
-      "procedure": "Ingresá la fórmula o cargá un resultado algebraico que cubra un período. Calculá y elegí desde qué índice y cuántas muestras visualizar.",
-      "reading": "La fórmula describe valores en n entero. Una expresión por tramos puede separar n=0 para completar un valor por continuidad.",
-      "limits": "Un espectro a trozos necesita definir cómo se cubre todo el período. La integral indicada puede quedar como resultado si no se obtiene forma cerrada.",
-      "example": "Ingresá 1/(1−0.5*exp(−i*w)). El resultado es (1/2)^n·u[n], con x[0]=1, x[1]=0,5 y x[−1]=0.",
+      "fields": {"formula":"Ingresá X(w) con w en rad/muestra. Una respuesta ideal puede definirse por regiones en [−π,π].",
+                 "start":"Primer índice entero del gráfico. El valor inicial es −16.",
+                 "count":"Cantidad positiva de índices consecutivos que se grafican. El valor inicial es 33.",
+                 "choose_expression":"Copia un resultado algebraico en w, con unidad compatible y conservando sus condiciones."},
+      "field_labels": {"formula":"Fórmula","start":"Primer índice n","count":"Cantidad de muestras",
+                       "choose_expression":"Copiar un resultado algebraico…"},
+      "field_details": {"count":"Con primer índice −16 y 33 muestras, la evaluación incluye los enteros de −16 a 16. Ese intervalo sólo se aplica al gráfico y al registro que generás desde él."},
+      "figure_sections": {"Un período y sus muestras": "Respuesta ideal por bandas"},
+      "procedure": "1. Ingresá una fórmula o definí los tramos de X.\n2. Calculá y revisá la expresión en n.\n3. Usá la flecha de Abrir gráfico para elegir el primer índice y la cantidad de muestras.\n4. Reutilizá la expresión o el registro numérico desde el menú de resultados.",
+      "reading": "Leé la fórmula sobre n entero. Un tramo especial para n=0 completa el valor de una sinc sin dividir por cero. Si el espectro es conjugado simétrico, la secuencia temporal es real. La figura muestra las muestras como tallos independientes.",
+      "limits": "Una respuesta por bandas debe definir el período completo. Si el motor conserva una integral sin evaluar, consultá su condición y el intervalo. Una lista de valores espectrales se procesa por cuadratura con la inversa numérica.",
+      "example": "Ingresá where(abs(w)<=pi/3,1,0). Esperá x[0]=1/3 y x[n]=sin(πn/3)/(πn) para n distinto de 0. Para comprobar simetría, evaluá n=−1 y n=1. En ambos casos obtenés √3/(2π).",
       "diagram": "Un período y sus muestras",
       "references": "dtft"
     },
@@ -208,18 +326,38 @@
       "id": "idft-angular-cuadratura",
       "title": "DTFT inversa desde valores espectrales",
       "summary": "Calcula muestras temporales a partir de una cuadratura sobre un período de la DTFT.",
+      "field_sets": ["expression-editor"],
       "blocks": [
-        ["Relación matemática", "x[n] = Integral(X(w)*exp(i*w*n),(w,w0,w0+2*pi))/(2*pi)"],
-        ["Rejilla", "La rejilla puede guardar ambos extremos separados por 2π, o N puntos sin repetir el extremo con paso 2π/N. Con ambos extremos se ponderan los bordes como en la regla trapezoidal."]
+        ["Aplicaciones", "Usá una tabla de frecuencia simulada o medida para estimar la respuesta al impulso de un sistema discreto. El espectro debe cubrir todo un período con sus valores complejos. La rejilla puede empezar en cualquier frecuencia siempre que conserve el paso uniforme."],
+        ["Relación matemática", "x[n] = Integral(X(w)*exp(i*w*n),(w,w0,w0+2*pi))/(2*pi)\nx[n] = (dw/(2*pi))*Sum(a[m]*X(w0+m*dw)*exp(i*(w0+m*dw)*n),(m,0,N-1))"],
+        ["Rejilla de entrada", "ω₀ identifica la primera frecuencia y Δω es el paso en rad/muestra. Si hay N valores y ambos extremos están separados por 2π, los pesos a[m] valen 1/2 en los extremos y 1 en el interior. Si el último punto queda a Δω del extremo, hacen falta N·Δω=2π y se usan todos los pesos iguales a 1."],
+        ["Resolución de la cuadratura", "La suma aproxima la integral con los puntos examinados. En una rejilla con P frecuencias independientes, los índices temporales separados por P tienen los mismos factores relativos. El inicio de frecuencia puede introducir un factor de fase. Pedir una salida más larga aumenta la cantidad de índices que ves. Para reducir la ambigüedad necesitás más frecuencias independientes en la entrada."],
+        ["Ejemplo con una banda ideal", "Al ingresar una banda ideal, las muestras aproximan la sinc bilateral. En n=0 el valor es el área aproximada de la banda dividida por 2π. Si movés el borde entre muestras de frecuencia, la cuadratura puede representar ese borde con un ancho ligeramente distinto al analítico. Aumentá P o calculá la inversa algebraica para comparar."]
       ],
-      "fields": {"source":"X(ω) debe cubrir un período de 2π en rad/muestra, con puntos crecientes uniformes.",
-                 "start":"Primer índice entero de salida. Puede ser negativo.",
-                 "count":"Cantidad de índices consecutivos desde el inicio."},
-      "field_labels": {"source":"X(ω): un período de la DTFT","start":"Primer índice n de salida","count":"Cantidad de muestras de salida"},
-      "procedure": "Elegí Expresión o cargá un espectro complejo. En una expresión, la cantidad de puntos fija automáticamente el paso para cubrir un período. Después indicá qué tramo de n querés calcular.",
-      "reading": "El informe corresponde a la cuadratura con la rejilla de entrada. Aumentar la cantidad de muestras de salida extiende el intervalo en n y conserva la resolución de la integral.",
-      "limits": "Una banda parcial de X(ω) no basta para integrar el período completo. Los impulsos espectrales ideales requieren la inversa algebraica.",
-      "example": "Usá X(w)=1 en un período con 1025 puntos y pedí n=−1,0,1. Se obtienen 0, 1 y 0 salvo error de redondeo.",
+      "fields": {"source_formula":"Evalúa X(w) en un período completo de 2π, incluidos los dos extremos.",
+                 "source_samples":"Cargá los valores de X(w) en orden creciente de frecuencia.",
+                 "source_file":"El archivo debe aportar un eje uniforme y un período completo en rad/muestra.",
+                 "source_results":"Seleccioná un espectro complejo compatible en rad/muestra.",
+                 "formula":"Ingresá la función de frecuencia angular en w. Por ejemplo, 1 evalúa un espectro plano.",
+                 "samples":"Lista de valores complejos de X, separados por comas y ordenados por frecuencia.",
+                 "origin":"Primera frecuencia del período en rad/muestra. Empieza en −π.",
+                 "frequency_count":"Cantidad de puntos para evaluar la expresión, contando los dos extremos. El valor inicial es 1025.",
+                 "frequency_step":"Paso positivo en rad/muestra. Para N valores usá 2*pi/N sin duplicar el extremo o 2*pi/(N-1) si lo incluís.",
+                 "recent":"Usá una rejilla espectral completa y conservá su origen y paso al copiarla.",
+                 "start":"Primer índice entero de salida. Empieza en −16 y puede ser negativo.",
+                 "count":"Cantidad positiva de índices consecutivos desde el inicio. El valor inicial es 33."},
+      "field_labels": {"source_formula":"Expresión","source_samples":"Muestras","source_file":"Archivo","source_results":"Resultados",
+                       "formula":"Fórmula","samples":"Valores separados por coma","origin":"Frecuencia inicial ω₀",
+                       "frequency_count":"Puntos N","frequency_step":"Paso Δω","recent":"Señales recientes compatibles",
+                       "start":"Primer índice n de salida","count":"Cantidad de muestras de salida"},
+      "field_details": {"frequency_count":"Ingresá al menos 2. Con Expresión y N=1025, SignalLab calcula Δω=2π/1024. Los extremos de un mismo período comparten peso, de modo que quedan 1024 frecuencias independientes.",
+                        "frequency_step":"Disponible al cargar una lista. Por ejemplo, 4 frecuencias desde −π con Δω=π/2 cubren un período sin repetir el extremo. Si tenés 5 valores desde −π a π, el mismo Δω configura el caso con extremo repetido.",
+                        "count":"Si empezás en n=−2 y pedís 5 muestras, se evalúan −2, −1, 0, 1 y 2. Cambiar ese número no refina la rejilla en frecuencia."},
+      "figure_sections": {"Un período y sus muestras": "Ejemplo con una banda ideal"},
+      "procedure": "1. Definí la expresión o cargá el espectro complejo.\n2. Confirmá que N, Δω y la inclusión de extremos formen un período. En Expresión, SignalLab calcula el paso.\n3. Elegí qué índices de n querés obtener y calculá.\n4. Revisá en el informe cuántas frecuencias independientes se usaron y qué regla de cuadratura se aplicó.",
+      "reading": "El resultado es un registro de muestras y conserva el reloj disponible en el espectro. El informe muestra el modelo aproximado y las frecuencias independientes. Cuando puede obtenerse una forma algebraica de la definición original, esa expresión se registra junto con las muestras. Podés exportar la salida o continuar con filtrado, enventanado y análisis temporal.",
+      "limits": "Usá un período completo en rad/muestra. Una banda parcial, una PSD o un espectro de módulo no aporta todos los datos para la inversa. Los impulsos espectrales ideales requieren la inversa algebraica.",
+      "example": "Usá X(w)=1 desde −π con 1025 puntos y pedí 3 muestras desde n=−1. La cuadratura da [0, 1, 0] salvo redondeo. Con n=0 todos los términos son constantes y su integral normalizada es 1. En n=±1 las fases cubren el círculo y se cancelan. Probá incluir n=1024 en la salida. El valor periódico de la cuadratura reaparece por el número finito de frecuencias independientes.",
       "diagram": "Un período y sus muestras",
       "references": "dtft"
     },
@@ -228,16 +366,26 @@
       "id": "ctft-formula",
       "title": "Transformar una expresión continua",
       "summary": "Calcula X(ω) para una definición de x(t), con t en segundos y ω en rad/s.",
+      "field_sets": ["expression-editor", "angular-plot"],
       "blocks": [
+        ["Aplicaciones", "Estudiá el contenido en frecuencia de una señal descrita en el tiempo. La fórmula de la transformada permite comparar un pulso con su versión desplazada o examinar el espectro de un conjunto de tonos sin depender de una rejilla de muestras."],
         ["Relación matemática", "X(w) = Integral(x(t)*exp(-i*w*t),(t,-oo,oo))"],
-        ["Distribuciones", "Un impulso de área A centrado en t₀ tiene transformada A·exp(−jωt₀). Una señal periódica puede producir líneas con pesos de Dirac."]
+        ["Significado de la convención angular", "t se mide en segundos y ω en rad/s. La integral compara x(t) con una exponencial compleja de frecuencia ω. Un desplazamiento de t₀ segundos multiplica la transformada por exp(−jωt₀). Esto cambia la fase y conserva el módulo."],
+        ["Soporte y distribuciones", "La integral bilateral usa la definición en todo el eje. Indicá los intervalos donde existe x(t) mediante escalones o tramos. Una señal integrable produce una función espectral ordinaria. Un impulso de área A en t₀ tiene transformada A·exp(−jωt₀), ya que el impulso evalúa la exponencial en ese instante. Un tono periódico de amplitud A puede producir líneas de Dirac en frecuencia."]
       ],
-      "fields": {"expression":"Definí x(t) para todo el eje. Si tiene duración limitada, usá escalones o tramos para indicar el soporte."},
-      "field_labels": {"expression":"x(t), con t en segundos"},
-      "procedure": "Ingresá la fórmula o recuperá una expresión del proyecto. Calculá la transformada y consultá las condiciones antes de evaluar numéricamente o enviar a CAS.",
-      "reading": "La expresión utiliza frecuencia angular. Los límites que elegís al graficarla gobiernan la evaluación de la expresión en pantalla.",
-      "limits": "La convergencia depende de la definición temporal. Las distribuciones se muestran por posición y peso. Un gráfico o un registro numérico usa una rejilla finita.",
-      "example": "Para exp(−t^2), X(ω)=√π·exp(−ω²/4) y X(0)=√π.",
+      "fields": {"formula":"Definí x(t) en segundos. Si dura un tiempo finito, indicá el soporte con tramos o escalones.",
+                 "start":"Primera frecuencia del gráfico, en rad/s. Inicialmente −5.",
+                 "stop":"Última frecuencia del gráfico, en rad/s y mayor que el inicio. Inicialmente 5.",
+                 "choose_expression":"Copia una definición en t del proyecto. Sus condiciones acompañan el cálculo."},
+      "field_labels": {"formula":"Fórmula","start":"Inicio (rad/s)","stop":"Final (rad/s)",
+                       "choose_expression":"Copiar un resultado algebraico…"},
+      "field_details": {"formula":"Probá exp(-t^2), where(abs(t)<=1,1,0) o DiracDelta(t-2). En la tabla por tramos, el valor de En los demás casos forma parte de la definición integrada.",
+                        "start":"El intervalo está en el menú de Abrir gráfico. Para centrar la observación en 0, usá límites simétricos. Esto no acota la integral en t ni modifica X(ω)."},
+      "figure_sections": {"El par gaussiano en tiempo y frecuencia": "Significado de la convención angular"},
+      "procedure": "1. Ingresá la expresión en t o copiá una definición compatible.\n2. Calculá y leé la expresión y sus condiciones.\n3. Si el resultado admite evaluación, abrí el gráfico. Podés modificar el intervalo de frecuencias desde la flecha.\n4. Para operar con la fórmula conservando sus condiciones, usá el menú de reutilización o CAS.",
+      "reading": "La fórmula utiliza frecuencia angular. En una parte ordinaria podés leer módulo y fase. Las líneas se interpretan por frecuencia y peso. Una expresión pendiente de evaluación sigue siendo una representación simbólica del problema y puede venir acompañada de condiciones.",
+      "limits": "El soporte temporal debe estar incluido en la definición. El gráfico evalúa una rejilla finita y guarda por separado los impulsos que admite. Si sólo disponés de muestras temporales, usá Fourier continua numérica y verificá el intervalo observado y la interpolación.",
+      "example": "Ingresá exp(-t^2). La integral gaussiana en t da √π en ω=0. Al completar el cuadrado se obtiene X(ω)=√π·exp(−ω²/4), real, par y positiva. Si cambiás la entrada a exp(-(t-2)^2), el módulo se conserva y la fase agrega −2ω donde el módulo es distinto de cero.",
       "references": "ctft"
     },
     {
@@ -245,16 +393,27 @@
       "id": "ictft-formula",
       "title": "Reconstruir una expresión continua",
       "summary": "Calcula la transformada inversa de una expresión en frecuencia angular. Puede recuperar impulsos temporales a partir de componentes espectrales compatibles.",
+      "field_sets": ["expression-editor", "angular-plot"],
       "blocks": [
+        ["Aplicaciones", "Obtené x(t) desde un espectro continuo definido por una fórmula. Podés usar esta operación para calcular la respuesta al impulso de un filtro analógico ideal o reconstruir en el tiempo una señal periódica descrita mediante líneas de frecuencia."],
         ["Relación matemática", "x(t) = Integral(X(w)*exp(i*w*t),(w,-oo,oo))/(2*pi)"],
-        ["Convención angular", "El factor 1/(2π) corresponde a integrar en rad/s. Al escribir un espectro definido en Hz hay que convertir el argumento y cuidar los pesos de las distribuciones."]
+        ["Convención angular", "La variable ω está en rad/s y t en segundos. El factor 1/(2π) corresponde al cambio de variable ω=2πf. Si la definición está expresada en Hz, sustituí f por ω/(2π). Cuando hay impulsos, aplicá también el cambio de escala del delta para conservar su peso bajo la integral."],
+        ["Espectros por bandas", "Un espectro que vale 1 en |ω|≤Ωc y 0 fuera de esa banda produce sin(Ωct)/(πt) para t distinto de cero. En t=0, la integranda vale 1 dentro de la banda. Su integral dividida por 2π vale Ωc/π. El resultado describe una función temporal bilateral."],
+        ["Líneas espectrales", "Una línea de peso A en ω₀ aporta A/(2π)·exp(jω₀t). Por ejemplo, dos líneas de peso π en ±ω₀ producen cos(ω₀t). Al desplazar la frecuencia de una línea, cambia la frecuencia de la oscilación temporal."]
       ],
-      "fields": {"expression":"Ingresá X(w), incluyendo los tramos o las condiciones donde cada término es válido."},
-      "field_labels": {"expression":"X(w), con w en rad/s"},
-      "procedure": "Elegí Inversa y Algebraica. Ingresá un espectro complejo definido para las frecuencias de integración o cargá un resultado algebraico y revisá sus condiciones.",
-      "reading": "Los términos regulares y los impulsos de Dirac se interpretan por separado. El rango del gráfico elige instantes para observar x(t).",
-      "limits": "Una lista de valores de frecuencia finitos se procesa con la inversa numérica. Para definir una función algebraica por bandas, indicá los tramos y su valor fuera de cada banda.",
-      "example": "Para sqrt(pi)*exp(−w^2/4), la inversa es exp(−t^2). En t=0 vale 1.",
+      "fields": {"formula":"Ingresá X(w) con w en rad/s. Indicá los valores que corresponden dentro y fuera de las bandas.",
+                 "start":"Primer instante del gráfico en segundos. Inicialmente −5.",
+                 "stop":"Último instante del gráfico en segundos. Debe ser mayor que el inicio. Inicialmente 5.",
+                 "choose_expression":"Copia una definición de espectro en w con unidad compatible y sus condiciones."},
+      "field_labels": {"formula":"Fórmula","start":"Inicio (s)","stop":"Final (s)",
+                       "choose_expression":"Copiar un resultado algebraico…"},
+      "field_details": {"formula":"Para dejar una banda unitaria en ±1 rad/s, usá where(abs(w)<=1,1,0). También podés ingresar el valor y la condición en Por tramos y fijar En los demás casos en 0.",
+                        "start":"Se ajusta desde Intervalo del gráfico. Si buscás una sinc bilateral, elegí un inicio negativo y un final positivo para observar ambos lados de t=0."},
+      "figure_sections": {"El par gaussiano en tiempo y frecuencia": "Convención angular"},
+      "procedure": "1. Elegí Fourier continua, Inversa y Algebraica.\n2. Ingresá el espectro complejo o cargá una fórmula del proyecto.\n3. Calculá y revisá la definición y las condiciones.\n4. Abrí la figura para observar el tiempo. Si necesitás muestras para otro cálculo, reutilizá el registro generado al graficar.",
+      "reading": "La expresión regular se evalúa en segundos. Un impulso de Dirac temporal se lee por ubicación y área. Si el informe muestra un caso separado en t=0, evaluá ese caso antes de sustituir cero en el cociente de otra rama.",
+      "limits": "El cálculo requiere una definición sobre el eje de frecuencias y las condiciones de la integral. El intervalo del gráfico sólo delimita la evaluación de la salida. Una lista de valores espectrales se procesa con Fourier continua inversa numérica.",
+      "example": "Ingresá sqrt(pi)*exp(-w^2/4). La inversa es exp(-t^2). En t=0, integrar la gaussiana en w y dividir por 2π da 1. En t=±1, la fórmula da 1/e. Compará con la transformada directa de exp(-t^2) usando las mismas unidades.",
       "references": "ctft"
     },
     {

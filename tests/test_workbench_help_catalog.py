@@ -3,7 +3,7 @@ from unittest.mock import patch
 
 from PySide6.QtCore import QUrl
 from PySide6.QtGui import QColor, QTextDocument
-from PySide6.QtWidgets import QComboBox, QDialog, QFileDialog
+from PySide6.QtWidgets import QComboBox, QDialog, QFileDialog, QMessageBox
 
 from signallab_pc.library_catalog import sections
 from signallab_pc.visual_help import diagrams_for
@@ -188,8 +188,12 @@ class HelpCatalogContracts(DesktopSessionFixture):
         self.assertEqual(library.guide_context.operation.key, 'dft-registro')
         self.assertIn('field:' + normalize(page.dft_length.accessibleName()), library.guide_anchors)
         body = library.text.toPlainText()
-        self.assertIn('Para preservar lo observado al cambiar N, fijá L primero.', body)
-        self.assertIn('Al usar N=8 y conservar L=4', body)
+        self.assertIn('Elegí L explícitamente antes de comparar varias longitudes N.', body)
+        self.assertIn('Conservá L=4 y cambiá N a 8', body)
+        self.assertIn('Se evalúa en índices enteros.', page.first.expression.field.toolTip())
+        visible = library.text.document().toPlainText()
+        self.assertLess(visible.index('Separación entre bins y resolución'), visible.index('La misma DTFT sobre dos rejillas'))
+        self.assertLess(visible.index('La misma DTFT sobre dos rejillas'), visible.index('Ventanas y fuga espectral'))
         library.return_to_tool()
         self.assertIs(window.pages[window.current_operation], page)
 
@@ -204,6 +208,79 @@ class HelpCatalogContracts(DesktopSessionFixture):
                     window.open_help()
                     self.assertEqual(library.guide_context.operation.key, guide_id)
                     library.return_to_tool()
+
+    def test_dft_library_examples_load_the_visible_controls_and_reproduce_the_oracles(self):
+        from cmath import exp
+        from math import pi
+        import numpy as np
+
+        window = self.window()
+        window.show_menu('Biblioteca')
+        library = window.pages['menu', 'Biblioteca']
+        with patch.object(QMessageBox, 'question', return_value=QMessageBox.StandardButton.Yes):
+            for identifier, expected in (
+                ('dft-cuatro-muestras-dos-rejillas', [0, 2, 0, 2]),
+                ('dft-referencia-origen', [exp(-3j*pi*k/4) for k in range(-4,4)]),
+                ('idft-tono-complejo-cuatro-muestras', [1, 1j, -1, -1j]),
+            ):
+                with self.subTest(example=identifier):
+                    window.show_menu('Biblioteca')
+                    library.follow_reference(QUrl('library:example/'+identifier))
+                    self.assertEqual(library.selected_example['id'], identifier)
+                    before = window.project.headers()
+                    library.open_button.click()
+                    self.assertEqual(window.project.headers(), before)
+                    window.calculate_active()
+                    self.wait_for_calculation(window)
+                    page = window.pages[window.current_operation]
+                    result = page.basic_result.result
+                    values = result[0].values if isinstance(result, tuple) else result.values
+                    np.testing.assert_allclose(values, expected, atol=1e-14)
+        self.warning.assert_not_called()
+
+    def test_angular_fourier_examples_reproduce_discrete_and_continuous_reference_results(self):
+        import numpy as np
+        import sympy as sp
+
+        from signallab_pc.symbolic import parse
+
+        window = self.window()
+        window.show_menu('Biblioteca')
+        library = window.pages['menu', 'Biblioteca']
+        for identifier in ('dtft-tono-bilateral', 'dtft-inversa-banda-unitaria', 'dtft-cuadratura-espectro-plano',
+                           'fourier-gaussiana-angular', 'fourier-inversa-gaussiana-angular'):
+            with self.subTest(example=identifier):
+                window.show_menu('Biblioteca')
+                library.follow_reference(QUrl('library:example/'+identifier))
+                library.open_button.click()
+                window.calculate_active()
+                self.wait_for_calculation(window)
+                panel = window.pages[window.current_operation].panel
+                if identifier == 'dtft-cuadratura-espectro-plano':
+                    np.testing.assert_array_equal(panel.result.axis, [-1, 0, 1])
+                    np.testing.assert_allclose(panel.result.values, [0, 1, 0], atol=1e-14)
+                    self.assertEqual(panel.result.metadata['independent_frequencies'], 1024)
+                    continue
+                _, result = panel.last
+                self.assertTrue(result['evaluated'])
+                expression = parse(result['result'])
+                variable, = expression.free_symbols
+                if identifier == 'dtft-tono-bilateral':
+                    from signallab_pc.periodic_signals import ImpulseTrain
+
+                    lines = expression.atoms(ImpulseTrain)
+                    self.assertEqual({sp.simplify(variable-line.args[0]) for line in lines}, {-sp.pi/4, sp.pi/4})
+                    for line in lines:
+                        self.assertEqual(sp.simplify(line.args[1]), 2*sp.pi)
+                        self.assertEqual(expression.coeff(line), sp.pi)
+                elif identifier == 'dtft-inversa-banda-unitaria':
+                    self.assertEqual(sp.simplify(expression.subs(variable, 0)), sp.Rational(1,3))
+                    self.assertEqual(sp.simplify(expression.subs(variable, -1)), sp.sqrt(3)/(2*sp.pi))
+                elif identifier == 'fourier-gaussiana-angular':
+                    self.assertEqual(sp.simplify(expression.subs(variable, 2)), sp.sqrt(sp.pi)/sp.E)
+                else:
+                    self.assertEqual(sp.simplify(expression.subs(variable, -1)), 1/sp.E)
+        self.warning.assert_not_called()
 
     def test_spectral_estimators_keep_their_controls_visible_and_match_help(self):
         from signallab_pc.tool_catalog import normalize
@@ -349,6 +426,8 @@ class HelpCatalogContracts(DesktopSessionFixture):
                 self.assertTrue(diagrams)
                 if route in route_titles:
                     self.assertIn(route_titles[route],[title for title,_,_ in diagrams])
+                for operation in guide.get('operations', ()):
+                    self.assertLessEqual(operation.figure_sections.keys(), {title for title, _, _ in diagrams})
                 for title,picture,caption in diagrams:
                     self.assertTrue(title.strip())
                     self.assertTrue(caption.strip())
