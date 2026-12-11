@@ -11,8 +11,10 @@ from time import monotonic
 
 if __package__:
     from .driver_wire import DriverError
+    from .native_pluto import MAX_RX_DMA_SAMPLES, RX_RING_SLOTS
 else:
     from driver_wire import DriverError
+    from native_pluto import MAX_RX_DMA_SAMPLES, RX_RING_SLOTS
 
 
 CONSTANTS=('SOAPY_SDR_RX','SOAPY_SDR_TX','SOAPY_SDR_TIMEOUT','SOAPY_SDR_OVERFLOW','SOAPY_SDR_HAS_TIME')
@@ -174,6 +176,7 @@ class NativeSoapy:
         self.rx_codes = None
         self.rx_shared = None
         self.rx_shared_limit = 0
+        self.rx_ring = False
 
     @property
     def api(self):
@@ -287,11 +290,15 @@ class NativeSoapy:
             return self.read(args['samples'],args['timeout_us'],packed=True)
         if operation=='soapy_rx_shared_open' and args.keys()=={'name','size'}:
             return self.open_rx_shared(args),b''
-        if operation=='soapy_read_shared' and args.keys()=={'samples','timeout_us'} and self.rx_shared is not None:
+        if operation=='soapy_rx_ring_open' and args.keys()=={'name','size'}:
+            return self.open_rx_shared(args, ring=True),b''
+        if operation=='soapy_read_shared' and args.keys()=={'samples','timeout_us'} and self.rx_shared is not None and not self.rx_ring:
             return self.read_rx_shared(args),b''
+        if operation=='soapy_read_ring' and args.keys()=={'samples','timeout_us'} and self.rx_ring:
+            return self.read_rx_ring(args),b''
         raise DriverError('protocol','Operación SDR no admitida por el perfil RX.')
 
-    def open_rx_shared(self, args):
+    def open_rx_shared(self, args, *, ring=False):
         # The isolated host can attach only a private, bounded RX mapping
         # created by its parent. The mapping is never used for TX or for a
         # foreign file; the control protocol remains request/reply.
@@ -300,8 +307,10 @@ class NativeSoapy:
                 or self.rx_shared is not None):
             raise DriverError('protocol','La memoria compartida requiere RX directo del Pluto activo.')
         stride = self._pluto_iio.stride
+        maximum = RX_RING_SLOTS*MAX_RX_DMA_SAMPLES*stride if ring else MAX_SAMPLES*stride
         if (not isinstance(name,str) or re.fullmatch(r'slrx_[0-9a-f]{24}',name) is None
-                or type(size) is not int or not stride<=size<=MAX_SAMPLES*stride or size%stride):
+                or type(size) is not int or not stride<=size<=maximum or size%stride
+                or ring and size != RX_RING_SLOTS * self._pluto_iio.buffer_samples * stride):
             raise ValueError('La memoria de recepción solicitada es inválida.')
         try:
             from multiprocessing.shared_memory import SharedMemory
@@ -310,11 +319,26 @@ class NativeSoapy:
             raise DriverError('shared_unavailable','El entorno no permite una memoria RX compartida.') from error
         # Windows can round an attached mapping up to a page. Only the
         # explicitly negotiated byte range is accessible to RX operations.
-        if not size <= mapping.size <= MAX_SAMPLES*stride+65536:
+        if not size <= mapping.size <= maximum+65536:
             mapping.close()
             raise ValueError('El tamaño real de la memoria de recepción no coincide.')
+        if ring:
+            try:
+                self._pluto_iio.attach_refill_ring(mapping)
+            except BaseException:
+                mapping.close()
+                raise
         self.rx_shared = mapping
         self.rx_shared_limit = size
+        self.rx_ring = ring
+
+    def read_rx_ring(self, args):
+        samples, timeout = args['samples'], args['timeout_us']
+        if (type(samples) is not int or not 1 <= samples <= MAX_SAMPLES
+                or type(timeout) is not int or not 1 <= timeout <= 5_000_000 or not self.active):
+            raise ValueError('Lectura del anillo RX inválida.')
+        result, offset = self._pluto_iio.read_ring(samples, timeout)
+        return {**vars(result), 'offset':offset, 'refill':self._pluto_iio.refill_statistics()}
 
     def read_rx_shared(self, args):
         samples = args['samples']
@@ -555,28 +579,30 @@ class NativeSoapy:
         return {'ret':accepted}
 
     def _close_stream(self):
-        if self.rx_shared is not None:
-            mapping,self.rx_shared=self.rx_shared,None
-            self.rx_shared_limit = 0
-            mapping.close()
+        mapping,self.rx_shared=self.rx_shared,None
+        self.rx_shared_limit = 0
+        self.rx_ring = False
         device,stream=self.device,self.stream
         active=self.activation_attempted
         self.stream=self.buffer=self.direction=None
         self.rx_encoding=self.rx_scale=self.rx_codes=None
         self.active=False
         self.activation_attempted=False
-        if stream is not None:
-            try:
+        try:
+            if stream is not None:
                 try:
                     if active:
                         code=int(device.deactivateStream(stream))
                         if code!=0:raise DriverError('stream',f'El controlador rechazó detener el flujo ({code}).')
                 finally:
                     device.closeStream(stream)
-            except BaseException:
-                self.poisoned=True
-                self.device=self.tx=None
-                raise
+        except BaseException:
+            self.poisoned=True
+            self.device=self.tx=None
+            raise
+        finally:
+            if mapping is not None:
+                mapping.close()
 
     def close(self):
         try:

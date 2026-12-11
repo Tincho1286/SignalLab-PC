@@ -9,7 +9,7 @@ import sys
 from queue import Empty, Full, Queue
 from threading import Event, Thread
 from types import SimpleNamespace
-from time import monotonic
+from time import monotonic, monotonic_ns
 
 if __package__:
     from .driver_wire import DriverError
@@ -20,6 +20,8 @@ else:
 BLOCK_SAMPLES = 32_768
 DMA_BUFFERS = 8
 HOST_BUFFERS = 8
+RX_RING_SLOTS = 8
+MAX_RX_DMA_SAMPLES = 1_536_000
 RX_MODE = b'adi,2rx-2tx-mode-enable'
 RX_INPUT = b'adi,1rx-1tx-mode-use-rx-num'
 RX_ENABLE_REGISTER = 0x003
@@ -96,12 +98,17 @@ class PackedPlutoRx:
         self.buffer_samples = BLOCK_SAMPLES
         self.network = uri.startswith('ip:')
         self.pending = b''
+        self.pending_bytes = 0
+        self.pending_slot = None
         self.offset = 0
         self.timeout_ms = None
         self.stream_rate = None
         self.reader = None
         self.refill_queue = None
         self.refill_stop = None
+        self.shared_refills = None
+        self.free_slots = None
+        self.refill_bytes = self.refill_ns = self.refill_wait_ns = 0
         try:
             version = self.iio.iio_context_get_attr_value(self.context,b'fw_version') or b''
             tezuka = version.lower().startswith(b'tezuka')
@@ -282,6 +289,7 @@ class PackedPlutoRx:
         if result not in (-errno.ENOSYS,-errno.EOPNOTSUPP):
             self._check(result,'Preparar los búferes DMA del Pluto')
         self.stream_rate=self.getSampleRate()
+        self.refill_bytes = self.refill_ns = self.refill_wait_ns = 0
         self._size_buffer(self.stream_rate)
         self.buffer = self.iio.iio_device_create_buffer(self.rx,self.buffer_samples,False)
         if not self.buffer:
@@ -299,7 +307,31 @@ class PackedPlutoRx:
         return result
 
     def read_packed(self, count, timeout_us):
-        if self.offset==len(self.pending):
+        if self.shared_refills is not None:
+            raise DriverError('protocol','Usá el anillo RX negociado para leer el Pluto.')
+        result, start, end = self._read_span(count, timeout_us)
+        return result, memoryview(self.pending)[start:end]
+
+    def attach_refill_ring(self, mapping):
+        if self.buffer is None or self.reader is not None or self.shared_refills is not None:
+            raise DriverError('protocol','La memoria RX debe prepararse antes de la primera lectura.')
+        self.shared_refills = mapping
+        self.free_slots = Queue(maxsize=RX_RING_SLOTS)
+        for slot in range(RX_RING_SLOTS):
+            self.free_slots.put_nowait(slot)
+
+    def read_ring(self, count, timeout_us):
+        result, start, _ = self._read_span(count, timeout_us)
+        # Release a slot only on a subsequent request, after the client has
+        # decoded the last reply for that slot.
+        offset = self.pending_slot*self.buffer_samples*self.stride+start if result.ret>0 else None
+        return result, offset
+
+    def _read_span(self, count, timeout_us):
+        if self.offset == self.pending_bytes:
+            if self.pending_slot is not None:
+                self.free_slots.put_nowait(self.pending_slot)
+                self.pending_slot = None
             if self.reader is None:
                 self.refill_queue = Queue(maxsize=HOST_BUFFERS)
                 self.refill_stop = Event()
@@ -308,30 +340,48 @@ class PackedPlutoRx:
             try:
                 item = self.refill_queue.get(timeout=timeout_us/1e6)
             except Empty:
-                return SimpleNamespace(ret=self.soapy.SOAPY_SDR_TIMEOUT,flags=0,timeNs=None),b''
+                return SimpleNamespace(ret=self.soapy.SOAPY_SDR_TIMEOUT,flags=0,timeNs=None),0,0
             if isinstance(item, Exception):
                 raise item
-            status, data = item
+            status, data, slot = item
             if status:
-                return SimpleNamespace(ret=status,flags=0,timeNs=None),b''
-            self.pending=data
-            self.offset=0
-        available = min(count,(len(self.pending)-self.offset)//self.stride)
+                return SimpleNamespace(ret=status,flags=0,timeNs=None),0,0
+            self.pending_slot = slot
+            self.pending_bytes = len(data) if slot is None else data
+            if slot is None:
+                self.pending = data
+            self.offset = 0
+        available = min(count,(self.pending_bytes-self.offset)//self.stride)
         start = self.offset
         self.offset+=available*self.stride
-        return SimpleNamespace(ret=available,flags=0,timeNs=None),memoryview(self.pending)[start:self.offset]
+        return SimpleNamespace(ret=available,flags=0,timeNs=None),start,self.offset
 
     def _pump(self, timeout_us):
         next_rate_check = monotonic()+.5
         while not self.refill_stop.is_set():
+            slot = None
+            if self.free_slots is not None:
+                try:
+                    slot = self.free_slots.get_nowait()
+                except Empty:
+                    before = monotonic_ns()
+                    try:
+                        slot = self.free_slots.get(timeout=.05)
+                    except Empty:
+                        continue
+                    finally:
+                        self.refill_wait_ns += monotonic_ns()-before
             try:
                 if monotonic() >= next_rate_check:
                     next_rate_check = monotonic()+.5
                     if self.getSampleRate()!=self.stream_rate:
                         raise DriverError('clock_changed','El Pluto cambió su reloj RX. El flujo debe abrir un segmento nuevo.')
-                item = self._refill(timeout_us)
+                status, data = self._refill(timeout_us, slot)
+                item = (status, data, slot)
             except Exception as error:
                 item = error
+            if slot is not None and (isinstance(item, Exception) or item[0]):
+                self.free_slots.put_nowait(slot)
             while not self.refill_stop.is_set():
                 try:
                     self.refill_queue.put(item, timeout=.05)
@@ -341,9 +391,11 @@ class PackedPlutoRx:
             if isinstance(item, Exception):
                 return
 
-    def _refill(self, timeout_us):
+    def _refill(self, timeout_us, slot):
         self._timeout(max(1,ceil(timeout_us/1000)))
+        before = monotonic_ns()
         size = self.iio.iio_buffer_refill(self.buffer)
+        self.refill_ns += monotonic_ns()-before
         if size in (0,-errno.ETIMEDOUT,-errno.EAGAIN,-errno.EINTR):
             return self.soapy.SOAPY_SDR_TIMEOUT,b''
         if size==-errno.EOVERFLOW:
@@ -352,7 +404,16 @@ class PackedPlutoRx:
         address = self.iio.iio_buffer_start(self.buffer)
         if not address or size%self.stride or size>self.stride*self.buffer_samples or self.iio.iio_buffer_step(self.buffer)!=self.stride:
             raise DriverError('response','El Pluto devolvió un bloque I/Q con empaquetado inválido.')
+        self.refill_bytes += size
+        if slot is not None:
+            offset = slot*self.buffer_samples*self.stride
+            destination = ct.addressof(ct.c_char.from_buffer(self.shared_refills.buf, offset))
+            ct.memmove(destination, address, size)
+            return 0, size
         return 0,ct.string_at(address,size)
+
+    def refill_statistics(self):
+        return {'bytes':self.refill_bytes, 'reading_ns':self.refill_ns, 'waiting_ns':self.refill_wait_ns}
 
     def deactivateStream(self,stream):
         if self.buffer:
@@ -364,6 +425,10 @@ class PackedPlutoRx:
             self.iio.iio_buffer_destroy(self.buffer)
             self.buffer=None
         self.pending=b''
+        self.pending_bytes=0
+        self.pending_slot=None
+        self.shared_refills=None
+        self.free_slots=None
         self.offset=0
         return 0
 

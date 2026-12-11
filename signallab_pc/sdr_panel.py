@@ -145,10 +145,11 @@ class SdrPanel(QWidget):
         self.bandwidth.setToolTip('Se aplica al iniciar RX. La ventana del espectro depende de la tasa de muestreo efectiva.')
         self.channel = self._field('channel', 'Canal RX', '0')
         self.channel.setToolTip('En Pluto, 0 selecciona RX1 y 1 selecciona RX2. Cambiá el canal con la recepción detenida.')
-        self.antenna = self._field('antenna', 'Antena anunciada', '')
-        self.fft = self._field('nfft', 'Longitud FFT', '1024')
+        self.antenna = self._field('antenna', 'Antena / puerto RF (opcional)', '')
+        self.fft = self._field('nfft', 'Longitud FFT', '')
         self.windowing = self._choice('window', 'Ventana', (
-            ('Hann', 'hann'), ('Hamming', 'hamming'), ('Rectangular', 'boxcar'), ('Blackman', 'blackman')))
+            ('Hann', 'hann'), ('Hamming', 'hamming'), ('Rectangular', 'boxcar'), ('Blackman', 'blackman'),
+            ('Blackman-Harris · cuatro términos', 'blackmanharris')))
         self.overlap = self._field('overlap_percent', 'Solapamiento (%)', '50')
         self.waterfall = self._field('waterfall_rows', 'Filas del waterfall', '64')
         self.average = self._field('average_windows', 'Ventanas para promediar PSD', '')
@@ -157,6 +158,9 @@ class SdrPanel(QWidget):
         self.live_spectrum = self._choice('live_spectrum','Ventanas del análisis en vivo',(
             ('Por intervalos · menor carga',False),('Todas · mayor carga',True)))
         self.live_spectrum.setToolTip('Por intervalos conserva el ancho completo de la FFT y evalúa menos ventanas por segundo.')
+        self.remove_dc = QCheckBox('Quitar la media de cada ventana FFT')
+        self.fields['remove_mean'] = self.remove_dc
+        self.form.addRow(self.remove_dc)
         self.wall = self._field('wall_s', 'Límite de tiempo de captura (s)', '15')
         self.buffer = self._field('buffer_samples', 'Muestras por bloque', '')
         self.buffer.setPlaceholderText('Automático')
@@ -167,7 +171,7 @@ class SdrPanel(QWidget):
         self.numerator = self._field('numerator', 'Coeficientes del numerador b[k]', '1')
         self.denominator = self._field('denominator', 'Coeficientes del denominador a[k]', '1')
         advanced = (self.gain, self.bandwidth, self.antenna, self.fft, self.windowing,
-                    self.overlap, self.waterfall, self.average, self.fps, self.live_spectrum, self.wall, self.buffer, self.processing,
+                    self.overlap, self.waterfall, self.average, self.fps, self.live_spectrum, self.remove_dc, self.wall, self.buffer, self.processing,
                     self.offset, self.decimate, self.numerator, self.denominator,
                     self.driver_button, self.reset_driver_button)
         self.advanced = AdvancedOptions(self.form, advanced)
@@ -276,6 +280,8 @@ class SdrPanel(QWidget):
                                                   and dict(selected.address).get('uri','').startswith(('usb:','ip:')))
         self.rf_rate.setPlaceholderText('Usar Fs actual del Pluto' if direct_pluto else f'{self.default_hardware_rate(selected):.4g} muestras/s si lo dejás vacío')
         monitoring = capture == 'monitor'
+        self.fft.setPlaceholderText('Automática · según la tasa efectiva' if physical and monitoring and self.live_workflow is None
+                                    else 'Automática · 1024 puntos')
         archive = not monitoring and (self.destination.currentData() == 'archive' or capture == 'continuous')
         for field, visible in ((self.devices, source == 'hardware'), (self.find_devices, source == 'hardware'),
                                (self.replay_button, source == 'replay'),(self.raw_button,source=='replay' and self.live_workflow is None),
@@ -588,15 +594,19 @@ class SdrPanel(QWidget):
                                        agc_mode=self.agc_mode.currentData() if pluto_iio and self.agc.isChecked() else None)
             if pluto_iio:
                 options=replace(options,follow_device_rate=not self.rf_rate.text().strip())
+                if monitoring and request.buffer_samples >= 262_144:
+                    options = replace(options, queue_blocks=32, queue_bytes=128*1024**2)
                 address = dict(descriptor.address)
                 if encoding in (None,'CF32','CS16'):
                     address['signallab_pluto_iio'] = '1'
                 if request.channel==1:
                     address['signallab_second_rx'] = '1'
                 descriptor = replace(descriptor,address=tuple(sorted(address.items())))
-            length = integer_field(self.fft, minimum=2, maximum=65_536)
+            automatic_fft = hardware and monitoring and self.live_workflow is None and not self.fft.text().strip()
+            length = integer_field(self.fft, minimum=2, maximum=65_536, default=1024)
             overlap = int(length*real_field(self.overlap, minimum=0, maximum=99.999)/100)
-            spectrum = StreamingSpectrumPlan(length, overlap, length, self.windowing.currentData())
+            spectrum = StreamingSpectrumPlan(length, overlap, length, self.windowing.currentData(),
+                                             remove_mean=self.remove_dc.isChecked())
             analysis=self.live_workflow.analysis if self.live_workflow is not None else None
             if analysis is not None and analysis.spectrum is not None:
                 spectrum=analysis.spectrum
@@ -604,7 +614,7 @@ class SdrPanel(QWidget):
             average = integer_field(self.average, minimum=1) if self.average.text().strip() else None
             view = DisplayOptions(spectrum, frames_per_second=fps, average_windows=average,
                                   waterfall_rows=min(integer_field(self.waterfall, minimum=1),2_097_152//spectrum.nfft),processor=self.processor(),
-                                  full_live_spectrum=self.live_spectrum.currentData())
+                                  full_live_spectrum=self.live_spectrum.currentData(), automatic_fft=automatic_fft)
             file_precision = self.datatype.currentData()
             python=configured_driver_python(sdr=True) if hardware else None
         except (ValueError, TypeError, MemoryError) as error:
@@ -846,8 +856,13 @@ class SdrPanel(QWidget):
             rows.extend([('Muestras omitidas por saturación del visor', result.queue.rejected_samples),
                          ('Grabación', 'Sin guardar')])
         if result.input_encoding:
-            rows.append(('Canal RX efectivo',timing.channel))
+            rows.append(('Canal RX efectivo (índice)',timing.channel))
             rows.append(('Formato I/Q de recepción',result.input_encoding))
+            rows.append(('Antena / puerto RF efectivo',timing.antenna or 'Sin lectura del equipo'))
+            rows.append(('Ganancia', 'Automática (AGC)' if timing.agc else f'{timing.gain_db:g} dB' if timing.gain_db is not None else 'Sin lectura del equipo'))
+        if (refill := result.rx_refill) is not None and refill['reading_ns']:
+            rows.append(('Lectura de libiio en el último tramo (MB/s)', f"{1000*refill['bytes']/refill['reading_ns']:.2f}"))
+            rows.append(('Tiempo de espera por espacio en el anillo (s)', f"{refill['waiting_ns']/1e9:.3f}"))
         if timing.agc_mode:
             rows.append(('Modo AGC efectivo',timing.agc_mode))
         if self.live_workflow is not None:
@@ -858,12 +873,16 @@ class SdrPanel(QWidget):
             ipc = receiver.configuration.get('driver_runtime',{}).get('rx_ipc')
             if ipc is not None:
                 rows.append(('Transporte de muestras al proceso principal',
-                             'Memoria compartida' if ipc=='shared-memory' else 'Canal binario'))
+                             {'shared-ring':'Anillo de memoria compartida', 'shared-memory':'Memoria compartida',
+                              'pipe':'Canal binario'}.get(ipc, ipc)))
             values = self.sdr_view.frame.measurements
             details = [(label, values[key]) for key, label in (
-                ('peak_offset_hz', 'Pico en banda base (Hz)'), ('peak_rf_hz', 'Pico RF (Hz)'),
+                ('peak_offset_hz', 'Pico de la última FFT en banda base (Hz)'), ('peak_rf_hz', 'Pico de la última FFT en RF (Hz)'),
                 ('digital_power', 'Potencia digital media'), ('digital_power_dbfs', 'Potencia respecto de escala completa (dBFS)'),
-                ('power_dbm', 'Potencia calibrada (dBm)'), ('fft_bin_spacing_hz', 'Separación de bins (Hz)'),
+                ('median_density_dbfs_hz', 'Mediana de densidad espectral (dBFS/Hz)'),
+                ('median_bin_dbfs', 'Mediana de potencia por bin (dBFS)'),
+                ('power_dbm', 'Potencia calibrada (dBm)'), ('fft_length', 'Longitud FFT'), ('fft_window', 'Ventana'),
+                ('fft_bin_spacing_hz', 'Separación de bins (Hz)'), ('fft_enbw_hz', 'Ancho equivalente de ruido de la ventana (Hz)'),
                 ('occupied_bandwidth_99_hz', 'Ancho ocupado al 99 % (Hz)'),
                 ('average_windows', 'Ventanas promediadas'), ('samples','Muestras medidas'), ('energy','Energía acumulada'), ('power','Potencia media'), ('rms','Valor RMS')) if values.get(key) is not None]
         sections = [Section('Configuración y recepción', rows=rows)]

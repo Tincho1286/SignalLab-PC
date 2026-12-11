@@ -31,6 +31,18 @@ class SdrDesktopTests(DesktopSessionFixture):
         self.assertIsNone(self.panel._job)
         self.assertEqual(self.errors, [])
 
+    def test_sdr_guide_documents_every_acquisition_input_and_antenna(self):
+        from signallab_pc.operation_guides import operation_guides
+
+        guide, = operation_guides()['sdr_capture',0]
+        self.assertEqual(set(self.panel.fields)-set(guide.fields), set())
+        self.assertIn('Nombre exacto del puerto RF', self.panel.antenna.toolTip())
+        self.host.open_help()
+        library = self.host.pages['menu','Biblioteca']
+        text = library.text.toPlainText()
+        for required in ('Antena / puerto RF', 'Promedio reciente', 'Longitud FFT', 'Modo AGC del Pluto'):
+            self.assertIn(required, text)
+
     def test_pluto_network_reception_opens_the_entered_uri_with_rf_defaults(self):
         from signallab_pc.sdr_virtual import VirtualSdr
 

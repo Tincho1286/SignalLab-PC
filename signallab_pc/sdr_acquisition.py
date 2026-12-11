@@ -26,6 +26,7 @@ from .sigmf_storage import DEFAULT_MAX_BYTES, SigmfWriter
 MAX_MEMORY_SAMPLES = 4_194_304
 MAX_WATERFALL_CELLS = 2_097_152
 WIDEBAND_MONITOR_RATE = 10_000_000
+AUTO_FFT_MAX_POINTS = 16_384
 
 
 @dataclass(frozen=True, slots=True)
@@ -106,6 +107,7 @@ class DisplayOptions:
     processor: StreamingFilter | ConversionPlan | LiveWorkflow | None = None
     average_windows: int | None = None
     full_live_spectrum: bool = False
+    automatic_fft: bool = False
 
     def __post_init__(self):
         if isinstance(self.processor,LiveWorkflow) and self.processor.analysis is not None and self.processor.analysis.spectrum is not None:
@@ -114,7 +116,7 @@ class DisplayOptions:
                 object.__setattr__(self,'average_windows',self.processor.analysis.average_windows)
         if not isinstance(self.spectrum, StreamingSpectrumPlan):
             raise TypeError('Se requiere el plan FFT del visor.')
-        if type(self.full_live_spectrum) is not bool:
+        if type(self.full_live_spectrum) is not bool or type(self.automatic_fft) is not bool:
             raise TypeError('Elegí el modo de análisis del visor.')
         fps = _finite(self.frames_per_second, 'Frecuencia de dibujo', positive=True)
         if self.average_windows is not None and (type(self.average_windows) is not int or not 1 <= self.average_windows <= 1024):
@@ -130,6 +132,24 @@ class DisplayOptions:
     @property
     def retained_rows(self):
         return max(self.waterfall_rows, self.average_windows or 0)
+
+    @property
+    def fft_point_limit(self):
+        if not self.automatic_fft:
+            return self.spectrum.nfft
+        budget = min(AUTO_FFT_MAX_POINTS, MAX_WATERFALL_CELLS//self.retained_rows)
+        return 1 << (budget.bit_length()-1)
+
+    def spectrum_for_rate(self, rate):
+        if not self.automatic_fft:
+            return self.spectrum
+        # Seek about 1 kHz or finer while respecting the live history budget.
+        bins = int(math.ceil(min(self.fft_point_limit, max(4096., rate/1000.))))
+        size = 1 << (bins-1).bit_length()
+        if self.spectrum.length == self.spectrum.nfft == size:
+            return self.spectrum
+        overlap = size*self.spectrum.overlap//self.spectrum.length
+        return replace(self.spectrum, length=size, nfft=size, overlap=overlap)
 
 
 @dataclass(frozen=True, slots=True)
@@ -155,15 +175,20 @@ class DisplayMailbox:
         self._replaced = 0
         self._status = None
 
-    def publish(self, frame):
+    def publish(self, frame, *, waterfall_rows=()):
         with self._lock:
             self._replaced += int(self._pending is not None)
-            self._pending = frame
+            self._pending = (frame, waterfall_rows)
 
     def take(self):
         with self._lock:
             value, self._pending = self._pending, None
-            return value
+        if value is None:
+            return None
+        frame, rows = value
+        # Retained rows are owned by the analyzer. Assemble the raster only
+        # for the frame the display actually takes out of the mailbox.
+        return replace(frame, waterfall=np.stack(rows)) if rows else frame
 
     def update_status(self, telemetry, continuity, queue):
         with self._lock:
@@ -201,6 +226,8 @@ class _LiveAnalyzer:
         self.analysis = options.processor.analysis if isinstance(options.processor, LiveWorkflow) else analysis
         self.snapshot_tail = np.empty(0,dtype=complex)
         self.snapshot_index = None
+        self.requested_display = options
+        self.spectrum_rate = None
 
     def analyze(self, block, *, receiver_context=None):
         receiver_context = receiver_context or block.context
@@ -219,6 +246,10 @@ class _LiveAnalyzer:
             block, self.dsp_state = convert_frequency(processor, block, self.dsp_state, execution=self.ctx)
         if block is None:
             return
+        rate = block.context.clock.sample_rate_hz
+        if self.options.automatic_fft and self.spectrum_rate != rate:
+            self.spectrum_rate = rate
+            self.options = replace(self.options, spectrum=self.requested_display.spectrum_for_rate(rate))
         analysis = self.analysis
         if analysis is not None:
             analysis.validate_clock(block.context)
@@ -323,11 +354,15 @@ class _LiveAnalyzer:
                     mean += (frame_density-mean)/index
             peak = int(np.argmax(np.abs(self.fft)))
             offset = float(self.frequency[peak])
-            bandwidth = block.context.clock.sample_rate_hz/self.options.spectrum.nfft
+            plan = self.options.spectrum
+            bandwidth = block.context.clock.sample_rate_hz/plan.nfft
             peak_density = float(np.max(mean))
             power = 0.
             log_power = None
-            measurement = {'peak_offset_hz': offset, 'fft_bin_spacing_hz': bandwidth, 'average_windows': average_count}
+            measurement = {'peak_offset_hz': offset, 'fft_bin_spacing_hz': bandwidth,
+                           'fft_length': plan.nfft, 'fft_window': plan.window,
+                           'fft_enbw_hz': block.context.clock.sample_rate_hz * (plan.energy / plan.gain**2),
+                           'average_windows': average_count}
             if self.sampled_spectrum:
                 measurement['sampled_spectrum'] = True
             if peak_density:
@@ -343,6 +378,11 @@ class _LiveAnalyzer:
                     measurement['peak_rf_hz'] = rf_peak
             if log_power is not None and block.context.full_scale is not None:
                 measurement['digital_power_dbfs'] = 10*log_power/math.log(10)-20*math.log10(block.context.full_scale)
+                median = float(np.median(mean))
+                if median > 0:
+                    floor = 10*math.log10(median)-20*math.log10(block.context.full_scale)
+                    measurement['median_density_dbfs_hz'] = floor
+                    measurement['median_bin_dbfs'] = floor + 10*math.log10(measurement['fft_enbw_hz'])
             if log_power is not None and block.context.calibrated_watts_per_unit2 is not None:
                 measurement['power_dbm'] = 30+10*(log_power/math.log(10)+math.log10(block.context.calibrated_watts_per_unit2))
         analysis = self.analysis
@@ -365,11 +405,12 @@ class _LiveAnalyzer:
             stats = self.statistics.measurements()
             measurement['samples']=stats['samples']
             measurement.update({key:stats[key]['text'] for key in ('energy','power','rms')})
-        waterfall = np.stack(tuple(row[1] for row in waterfall_rows)) if waterfall_rows else np.empty((0, len(self.frequency)))
+        waterfall = np.empty((0, len(self.frequency)))
         self.mailbox.publish(DisplayFrame(block.next_index-length, block.values[-length:].copy(), block.context,
                                           self.frequency.copy(), self.fft.copy(), mean,
                                           waterfall, tuple(row[0] for row in waterfall_rows), measurement,
-                                          self.receiver_context,self.dft_frame))
+                                          self.receiver_context,self.dft_frame),
+                             waterfall_rows=tuple(row[1] for row in waterfall_rows))
         self.last_published = now
 
 
@@ -423,6 +464,7 @@ class AcquisitionResult:
     source_reference: dict | None = None
     input_encoding: str | None = None
     recoveries: int = 0
+    rx_refill: dict | None = None
 
 
 def _run_receiver(device, request, options, queue, stop, ctx, outcome, memory_limit, overflow_policy, monitor=False):
@@ -551,6 +593,8 @@ def _run_receiver(device, request, options, queue, stop, ctx, outcome, memory_li
     finally:
         if opened:
             try:
+                if (measure := getattr(device, 'rx_refill_statistics', None)) is not None:
+                    outcome['rx_refill'] = measure()
                 device.close()
             except Exception as error:
                 outcome.setdefault('error', error)
@@ -618,7 +662,7 @@ def acquire(device, request, options: AcquisitionOptions, *, path=None, encoding
         analyzer = (_LiveAnalyzer(display,box,ctx,snapshot_monitor=monitor and not device.descriptor.virtual
                                   and not display.full_live_spectrum)
                     if display is not None else None)
-        retained = 0 if display is None else display.retained_rows*display.spectrum.nfft*24
+        retained = 0 if display is None else display.retained_rows*display.fft_point_limit*24
     queue = BoundedBlockQueue(max_blocks=options.queue_blocks, max_bytes=options.queue_bytes)
     tracker = StreamContinuity()
     sink = SigmfWriter(path, encoding, max_bytes=options.data_bytes, execution=ctx) if path is not None else nullcontext()
@@ -687,4 +731,4 @@ def acquire(device, request, options: AcquisitionOptions, *, path=None, encoding
     source_reference=source.reference() if isinstance(source,SigmfRecording) else None
     return AcquisitionResult(outcome['configuration'], outcome['telemetry'], tracker.progress, queue.progress,
                              finish, target, outcome['elapsed_s'], box.replaced, tuple(records), reference,source_reference,
-                             outcome.get('input_encoding'),outcome.get('recoveries',0))
+                             outcome.get('input_encoding'),outcome.get('recoveries',0),outcome.get('rx_refill'))

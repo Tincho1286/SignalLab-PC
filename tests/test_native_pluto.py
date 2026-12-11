@@ -8,7 +8,7 @@ from unittest.mock import patch
 import numpy as np
 
 from signallab_pc.assets.driver_wire import DriverError
-from signallab_pc.assets.native_pluto import DMA_BUFFERS, HOST_BUFFERS, PackedPlutoRx, RX_ENABLE_REGISTER, RX_INPUT, RX_MODE
+from signallab_pc.assets.native_pluto import DMA_BUFFERS, HOST_BUFFERS, RX_RING_SLOTS, PackedPlutoRx, RX_ENABLE_REGISTER, RX_INPUT, RX_MODE
 from signallab_pc.sdr_device import SdrConfiguration, SdrError
 from signallab_pc.sdr_isolation import IsolatedSoapySdr
 from signallab_pc.sdr_soapy import pluto_network_descriptor, pluto_packed_rx
@@ -161,7 +161,7 @@ class TezukaReceiveTests(TestCase):
         device.open();device.configure(SdrConfiguration(101e6,2.5e6));device.start_rx()
         block=device.read()
         self.assertEqual(block.context.configuration['transport_iq_format'],'CS16')
-        self.assertTrue(any(row[0]=='soapy_read_shared' for row in device.client.calls))
+        self.assertTrue(any(row[0]=='soapy_read_ring' for row in device.client.calls))
         np.testing.assert_array_equal(block.values,[2047/2048-1j])
 
     def test_pluto_verifies_selected_modes_and_pumps_usb_without_an_ipc_request_per_read(self):
@@ -231,9 +231,12 @@ class TezukaReceiveTests(TestCase):
         native_read=client.host.dispatch
         with patch.object(client.host,'dispatch',wraps=native_read) as dispatch:
             block=self.device.read()
-        self.assertEqual(dispatch.call_args.args[0],'soapy_read_shared')
+        self.assertEqual(dispatch.call_args.args[0],'soapy_read_ring')
         np.testing.assert_array_equal(block.values,[-1+127j/128,.5-.5j,(-1+1j)/128])
         self.assertEqual(block.context.clock.sample_rate_hz,45e6)
+        stats = self.device.rx_refill_statistics()
+        self.assertEqual(stats['bytes'], 6)
+        self.assertGreater(stats['reading_ns'], 0)
 
     def test_shared_transfer_is_bounded_and_releases_mapping_when_rx_stops(self):
         from multiprocessing.shared_memory import SharedMemory
@@ -242,15 +245,16 @@ class TezukaReceiveTests(TestCase):
         self.device.start_rx()
         remote = self.device.client.host.soapy
         name = self.device._device.rx_shared.name
-        self.assertEqual(remote.rx_shared_limit, 4)
+        self.assertEqual(remote.rx_shared_limit, self.iio.dma_samples*2*RX_RING_SLOTS)
+        self.assertTrue(remote.rx_ring)
         with self.assertRaises(ValueError):
-            remote.read_rx_shared({'samples':3,'timeout_us':100000})
+            remote.read_rx_ring({'samples':262145,'timeout_us':100000})
         with self.assertRaises(DriverError):
             remote.open_rx_shared({'name':name,'size':4})
         first,second = self.device.read(),self.device.read()
         np.testing.assert_array_equal(first.values,[-1+127j/128,.5-.5j])
         np.testing.assert_array_equal(second.values,[(-1+1j)/128])
-        self.assertEqual(first.context.configuration['driver_runtime']['rx_ipc'],'shared-memory')
+        self.assertEqual(first.context.configuration['driver_runtime']['rx_ipc'],'shared-ring')
         self.device.stop_rx()
         self.assertIsNone(remote.rx_shared)
         self.assertIsNone(self.device._device.rx_shared)
@@ -283,7 +287,7 @@ class TezukaReceiveTests(TestCase):
                     self.device.configure(SdrConfiguration(101e6,2.5e6,buffer_samples=2))
                     self.device.start_rx()
                     first, second = self.device.read(), self.device.read()
-                    self.assertEqual(first.context.configuration['driver_runtime']['rx_ipc'],'shared-memory')
+                    self.assertEqual(first.context.configuration['driver_runtime']['rx_ipc'],'shared-ring')
                     np.testing.assert_array_equal(first.values,[-1+127j/128,.5-.5j])
                     np.testing.assert_array_equal(second.values,[(-1+1j)/128])
                     self.assertEqual(second.first_index,2)
@@ -293,6 +297,7 @@ class TezukaReceiveTests(TestCase):
     def test_older_host_falls_back_to_packed_pipe_without_changing_samples(self):
         self.device.open()
         self.device.configure(SdrConfiguration(101e6,2.5e6,buffer_samples=2))
+        self.device.client.faults['soapy_rx_ring_open'] = DriverError('protocol','fixture')
         self.device.client.faults['soapy_rx_shared_open'] = DriverError('shared_unavailable','fixture')
         self.device.start_rx()
         self.assertIsNone(self.device._device.rx_shared)
@@ -342,11 +347,70 @@ class TezukaReceiveTests(TestCase):
         self.assertIsNone(self.device._device.rx_shared)
         np.testing.assert_array_equal(self.device.read().values,[-1+127j/128,.5-.5j])
         self.device.stop_rx()
-        self.device.client.faults['soapy_rx_shared_open']=(None,b'unexpected')
+        self.device.client.faults['soapy_rx_ring_open']=(None,b'unexpected')
         with self.assertRaisesRegex(SdrError,'no confirmó'):
             self.device.start_rx()
         self.assertIsNone(self.device._shared_owner)
         self.assertIsNone(self.device.client.host.soapy.stream)
+
+    def test_legacy_mapping_remains_available_when_host_does_not_offer_the_ring(self):
+        self.device.open()
+        self.device.configure(SdrConfiguration(101e6,2.5e6,buffer_samples=2))
+        self.device.client.faults['soapy_rx_ring_open'] = DriverError('protocol','fixture')
+        self.device.start_rx()
+        first = self.device.read()
+        np.testing.assert_array_equal(first.values, [-1+127j/128,.5-.5j])
+        self.assertEqual(first.context.configuration['driver_runtime']['rx_ipc'], 'shared-memory')
+
+    def test_ring_reuses_slots_without_overwriting_partly_consumed_refills(self):
+        self.device.open()
+        self.device.configure(SdrConfiguration(101e6,2.5e6,buffer_samples=2))
+        next_code = iter(range(1, 2*RX_RING_SLOTS+1))
+
+        def refill(_buffer):
+            if (code := next(next_code, None)) is None:
+                return -errno.ETIMEDOUT
+            ct.memmove(self.iio.payload, bytes((code,1,code,2,code,3)), 6)
+            return 6
+
+        with patch.object(self.iio, 'iio_buffer_refill', side_effect=refill):
+            self.device.start_rx()
+            for code in range(1, 2*RX_RING_SLOTS+1):
+                first, last = self.device.read(), self.device.read()
+                np.testing.assert_array_equal(first.values, [(code+1j)/128,(code+2j)/128])
+                np.testing.assert_array_equal(last.values, [(code+3j)/128])
+            self.device.stop_rx()
+
+    def test_ring_rejects_a_reply_that_crosses_a_slot_boundary(self):
+        self.device.open()
+        self.device.configure(SdrConfiguration(101e6,2.5e6,buffer_samples=2))
+        self.device.start_rx()
+        self.device.client.faults['soapy_read_ring'] = ({'ret':2,'flags':0,'timeNs':None,
+                                                         'offset':self.iio.dma_samples*2-2,
+                                                         'refill':{'bytes':0,'reading_ns':0,'waiting_ns':0}}, b'')
+        with self.assertRaisesRegex(SdrError,'posición inválida'):
+            self.device.read()
+        self.assertIsNone(self.device.client.host.soapy.rx_shared)
+
+    def test_ring_validates_timeout_replies_and_transport_counters(self):
+        self.device.open()
+        self.device.configure(SdrConfiguration(101e6,2.5e6,buffer_samples=2))
+        self.device.start_rx()
+        wire = self.device._device
+        reply = {'ret':self.device._api.SOAPY_SDR_TIMEOUT, 'flags':0, 'timeNs':None,
+                 'offset':None, 'refill':{'bytes':6,'reading_ns':2000,'waiting_ns':1000}}
+        buffer = np.zeros(2, dtype=np.complex128)
+        self.device.client.faults['soapy_read_ring'] = (reply,b'')
+        result = wire.readStream(self.device._stream,[buffer],2,100000)
+        self.assertEqual(result.ret,reply['ret'])
+        self.assertEqual(wire.rx_refill,reply['refill'])
+        np.testing.assert_array_equal(buffer,[0,0])
+        for invalid, message in (({'offset':0}, 'sin muestras'),
+                                 ({'refill':{**reply['refill'],'bytes':-1}},'medición de transporte')):
+            with self.subTest(invalid=invalid):
+                self.device.client.faults['soapy_read_ring'] = ({**reply,**invalid},b'')
+                with self.assertRaisesRegex(SdrError,message):
+                    wire.readStream(self.device._stream,[buffer],2,100000)
 
     def test_existing_dashboard_rate_sizes_dma_without_resetting_decimation(self):
         self.iio.attributes[b'sampling_frequency']='45000000'

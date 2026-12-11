@@ -10,6 +10,7 @@ from uuid import uuid4
 import numpy as np
 
 from .assets.native_soapy import CONSTANTS, QUERIES, SETTERS, RANGE_LISTS, MAX_SAMPLES, validate_driver, _address
+from .assets.native_pluto import MAX_RX_DMA_SAMPLES, RX_RING_SLOTS
 from .driver_runtime import DriverClient, DriverError, managed_sdr_root, sdr_runtime_python
 from .execution import ExecutionContext
 from .sdr_device import SdrError,SettingRange
@@ -102,6 +103,8 @@ class _Device:
     def __init__(self,client,*,legacy_iio=False,rtl=False):
         self.wire_rx=None
         self.rx_shared=None
+        self.rx_ring_slot_bytes = 0
+        self.rx_refill = None
         self.client=client;self.tx_maximum=None;self.legacy_iio=legacy_iio;self.rtl=rtl
 
     def __getattr__(self,method):
@@ -135,21 +138,31 @@ class _Device:
         if not valid:raise SdrError('response','El controlador devolvió un resultado inválido para '+method+'.')
         return result
 
-    def enable_shared_rx(self, count):
-        """Negotiate the bounded mapping; retain the pipe for older runtimes."""
-        from multiprocessing.shared_memory import SharedMemory
+    def enable_shared_rx(self, count, dma_samples=0):
+        """Prefer direct DMA refills, with the previous shared buffer as fallback."""
         stride = {'CS8':2,'CS16':4}[self.wire_rx]
-        size = count*stride
+        if count <= dma_samples <= MAX_RX_DMA_SAMPLES:
+            slot_bytes = dma_samples * stride
+            if self._open_shared_rx(RX_RING_SLOTS*slot_bytes, slot_bytes):
+                return True
+        return self._open_shared_rx(count*stride, 0)
+
+    def _open_shared_rx(self, size, slot_bytes):
+        from multiprocessing.shared_memory import SharedMemory
+
         try:
             mapping = SharedMemory(name='slrx_'+uuid4().hex[:24], create=True, size=size)
         except OSError:
             return False
         accepted = False
         try:
-            result,payload = _call(self.client,'soapy_rx_shared_open',{'name':mapping.name,'size':size})
+            operation = 'soapy_rx_ring_open' if slot_bytes else 'soapy_rx_shared_open'
+            result,payload = _call(self.client,operation,{'name':mapping.name,'size':size})
             if result is not None or payload:
                 raise SdrError('response','El controlador no confirmó la memoria de recepción.')
             self.rx_shared = mapping
+            self.rx_ring_slot_bytes = slot_bytes
+            self.rx_refill = None
             accepted = True
             return True
         except SdrError as error:
@@ -164,6 +177,7 @@ class _Device:
     def close_shared_rx(self):
         if self.rx_shared is not None:
             mapping,self.rx_shared=self.rx_shared,None
+            self.rx_ring_slot_bytes = 0
             try:
                 mapping.close()
             finally:
@@ -179,7 +193,9 @@ class _Device:
             deadline=max(deadline,5500)
         if self.rtl:
             deadline=max(deadline,1500)
-        operation = 'soapy_read_shared' if self.rx_shared is not None else 'soapy_read_packed' if self.wire_rx else 'soapy_read'
+        ring = self.rx_ring_slot_bytes
+        operation = ('soapy_read_ring' if ring else 'soapy_read_shared' if self.rx_shared is not None
+                     else 'soapy_read_packed' if self.wire_rx else 'soapy_read')
         bytes_per_sample = {'CS8':2,'CS16':4}.get(self.wire_rx,8)
         try:
             result,payload=_call(self.client,operation,{'samples':count,'timeout_us':timeoutUs},
@@ -189,17 +205,33 @@ class _Device:
                 raise SdrError('timeout','El RTL-SDR abrió su interfaz USB, pero el controlador dejó de responder al leer. '
                                'Cerrá otros programas SDR y probá otra vez con el receptor conectado directamente al USB.') from error
             raise
-        if (not isinstance(result,dict) or result.keys()!={'ret','flags','timeNs'}
+        fields = {'ret','flags','timeNs','offset','refill'} if ring else {'ret','flags','timeNs'}
+        if (not isinstance(result,dict) or result.keys()!=fields
                 or type(result['ret']) is not int or type(result['flags']) is not int
                 or result['timeNs'] is not None and (type(result['timeNs']) is not int or not -(2**63)<=result['timeNs']<2**63)
                 or result['ret']>count or len(payload)!=(0 if self.rx_shared is not None else max(0,result['ret'])*bytes_per_sample)):
             raise SdrError('response','El controlador devolvió un bloque RX inválido.')
+        offset = 0
+        if ring:
+            offset = result['offset']
+            if result['ret'] > 0:
+                length = result['ret'] * bytes_per_sample
+                if (type(offset) is not int or not 0 <= offset < RX_RING_SLOTS*ring
+                        or offset % bytes_per_sample or offset % ring + length > ring):
+                    raise SdrError('response','El controlador devolvió una posición inválida del anillo RX.')
+            elif offset is not None:
+                raise SdrError('response','El controlador asignó memoria a una lectura sin muestras.')
+            stats = result['refill']
+            if (not isinstance(stats, dict) or stats.keys() != {'bytes','reading_ns','waiting_ns'}
+                    or not all(type(value) is int and 0 <= value < 2**63 for value in stats.values())):
+                raise SdrError('response','El controlador devolvió una medición de transporte inválida.')
+            self.rx_refill = stats
         if result['ret']>0:
             output = buffers[0][:result['ret']]
             if self.wire_rx:
                 source = self.rx_shared.buf if self.rx_shared is not None else payload
                 pairs = np.frombuffer(source,dtype='i1' if self.wire_rx=='CS8' else '<i2',
-                                      count=2*result['ret'])
+                                      count=2*result['ret'],offset=offset)
                 try:
                     factor = 1/128 if self.wire_rx=='CS8' else 1/2048
                     np.multiply(pairs, factor, out=output.view(output.real.dtype))
@@ -207,7 +239,7 @@ class _Device:
                     del pairs
             else:
                 output[:]=np.frombuffer(payload,dtype='<c8')
-        return SimpleNamespace(**result)
+        return SimpleNamespace(ret=result['ret'], flags=result['flags'], timeNs=result['timeNs'])
 
     def writeStream(self,stream,buffers,count,flags,timeoutUs):
         if (stream!='tx' or self.tx_maximum is None or type(count) is not int or not 1<=count<=MAX_SAMPLES
@@ -285,6 +317,10 @@ class IsolatedSoapySdr(SoapySdr):
         finally:
             self._release_shared_rx()
 
+    def rx_refill_statistics(self):
+        if self._device is not None:
+            return self._device.rx_refill
+
     def start_rx(self, *, execution=None):
         super().start_rx(execution=execution)
         try:
@@ -304,9 +340,11 @@ class IsolatedSoapySdr(SoapySdr):
                 # Decode the integer codes directly into the scientific block's
                 # dtype instead of converting to complex64 and promoting again.
                 self._buffer = np.empty(len(self._buffer), dtype=np.complex128)
-                if self._device.enable_shared_rx(len(self._buffer)):
+                dma_samples = self._device.getStreamMTU(self._stream)
+                if self._device.enable_shared_rx(len(self._buffer), dma_samples):
                     self._shared_owner = self._device
-            self._api.driver_info['rx_ipc'] = 'shared-memory' if self._shared_owner is not None else 'pipe'
+            self._api.driver_info['rx_ipc'] = ('shared-ring' if self._device.rx_ring_slot_bytes
+                                              else 'shared-memory' if self._shared_owner is not None else 'pipe')
         except SdrError as error:
             self._fail_read(error)
             raise

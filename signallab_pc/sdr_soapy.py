@@ -335,9 +335,13 @@ class SoapySdr:
             document['rx_route']=route
         if (driver_info:=getattr(self._api,'driver_info',None)) is not None:
             document['driver_runtime']=driver_info
+        # These transport paths explicitly divide integer codes by their
+        # full-scale value before delivering the scientific I/Q block.
+        full_scale = 1. if encoding in ('CS8 por libiio (Tezuka)', 'CS16 por libiio', 'CS8', 'CS12', 'CS16', 'CS32') else None
         return ExperimentalContext(clock, center_hz=config.center_hz, bandwidth_hz=config.bandwidth_hz,
                                    gain_db=config.gain_db, sample_format='cf32_le' if np.little_endian else 'cf32_be',
-                                   device=self.descriptor.identity, index_basis='observed', configuration_json=_json_document(document))
+                                   device=self.descriptor.identity, index_basis='observed', configuration_json=_json_document(document),
+                                   full_scale=full_scale)
 
     def read(self, *, timeout_ms=100, execution=None):
         check_timeout(timeout_ms)

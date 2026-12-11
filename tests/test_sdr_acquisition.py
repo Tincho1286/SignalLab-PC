@@ -265,6 +265,37 @@ class AcquisitionTests(unittest.TestCase):
                 self.assertGreaterEqual(result.measurements['average_windows'],4)
                 self.assertLessEqual(result.measurements['average_windows'],4*(1+18*65_536/(rate/15)))
 
+    def test_automatic_fft_separates_nearby_carriers_without_changing_noise_density(self):
+        from scipy.signal import find_peaks
+        from signallab_pc.sdr_acquisition import _LiveAnalyzer
+
+        fs = 10e6
+        n = np.arange(131072)
+        rng = np.random.default_rng(571)
+        strong, weak = np.array([1200, 1209])*fs/16384
+        values = (.25*np.exp(2j*np.pi*strong*n/fs) + .035*np.exp(2j*np.pi*weak*n/fs)
+                  + .12*(rng.standard_normal(n.size)+1j*rng.standard_normal(n.size)))
+        context = ExperimentalContext(ExperimentalClock(fs), center_hz=100e6, full_scale=1.)
+        frames = []
+        for automatic in (False, True):
+            mailbox = DisplayMailbox()
+            display = DisplayOptions(StreamingSpectrumPlan(1024,512,1024), automatic_fft=automatic)
+            analyzer = _LiveAnalyzer(display, mailbox, ExecutionContext(), snapshot_monitor=True)
+            analyzer.analyze(SampleBlock(values,0,context))
+            analyzer.publish(final=True)
+            frames.append(mailbox.take())
+        coarse, fine = frames
+        self.assertEqual(fine.measurements['fft_length'], 16384)
+        self.assertEqual(fine.measurements['fft_bin_spacing_hz'], fs/16384)
+        for frame, carriers in ((coarse,[strong]),(fine,[strong,weak])):
+            peaks, _ = find_peaks(np.abs(frame.fft), height=.025)
+            np.testing.assert_allclose(frame.frequencies_hz[peaks], carriers, atol=fs/16384, rtol=0)
+        self.assertAlmostEqual(np.abs(fine.fft).max(), .25, delta=.004)
+        self.assertAlmostEqual(coarse.measurements['median_density_dbfs_hz'],
+                               fine.measurements['median_density_dbfs_hz'], delta=1.0)
+        self.assertAlmostEqual(coarse.measurements['median_bin_dbfs']-fine.measurements['median_bin_dbfs'],
+                               10*np.log10(16), delta=1.0)
+
     def test_capture_duration_and_mailbox_conserve_rate_and_detect_baseband_peak(self):
         device = VirtualSdr(self.plan)
         mailbox = DisplayMailbox()
