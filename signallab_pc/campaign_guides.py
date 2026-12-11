@@ -4,7 +4,7 @@ import json
 from functools import lru_cache
 
 from .library_content import data_root
-from .probability import FAMILIES
+from .probability_families import FAMILIES
 
 
 @lru_cache(maxsize=1)
@@ -33,7 +33,7 @@ def _case(family, metric):
 
 def campaign_examples():
     metrics = {'mean': ('media', 'Media'), 'variance': ('varianza', 'Varianza'),
-               'probability': ('evento', 'Probabilidad de un evento')}
+               'probability': ('evento', 'Probabilidad')}
     for family, model in FAMILIES.items():
         for metric, (key, name) in metrics.items():
             data, expected, condition, form, impossible = _case(family, metric)

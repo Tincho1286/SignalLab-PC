@@ -815,7 +815,7 @@ class HelpCatalogContracts(DesktopSessionFixture):
         panel = window.pages[route].panel
         for method, segment, overlap, example in [
                 ('bartlett', True, False, 'Los dos bloques'),
-                ('cross', True, True, 'La coherencia en Nyquist es 1.'),
+                ('cross', True, True, 'En +2 Hz, Sxy=j/4 y la coherencia vale 1.'),
                 ('lomb', False, False, 'la curva alcanza 1 en 1 Hz.')]:
             with self.subTest(estimator=method):
                 index = panel.estimator.findData(method)
@@ -826,11 +826,13 @@ class HelpCatalogContracts(DesktopSessionFixture):
                 self.assertEqual(not panel.rate.isHidden(), method != 'lomb')
                 window.open_help()
                 library = window.pages['menu', 'Biblioteca']
-                self.assertEqual(library.guide_context.operation.key, 'psd-' + method)
-                self.assertIn(example, library.text.toPlainText())
-                label = 'Un tiempo en segundos por muestra' if method == 'lomb' else 'Muestras por segmento'
-                self.assertIn('field:' + normalize(label), library.guide_anchors)
-                library.return_to_tool()
+                try:
+                    self.assertEqual(library.guide_context.operation.key, 'psd-' + method)
+                    self.assertIn(example, library.text.toPlainText())
+                    label = 'Un tiempo en segundos por muestra' if method == 'lomb' else 'Muestras por segmento'
+                    self.assertIn('field:' + normalize(label), library.guide_anchors)
+                finally:
+                    library.return_to_tool()
 
     def test_legacy_operation_guide_uses_its_own_procedure_and_example(self):
         window = self.window()

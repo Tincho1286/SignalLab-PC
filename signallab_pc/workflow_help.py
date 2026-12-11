@@ -21,10 +21,9 @@ def _references(entries):
 
 @lru_cache(maxsize=1)
 def settings_help():
-    from .workflow_fields import FIELDS, parameter_help_keys, parameter_names
-
     result = {}
     shared = read_data('workflow-blocks.json', 'settings_sets')
+    all_labels = read_data('workflow-blocks.json', 'setting_labels')
     for row in read_data('workflow-blocks.json', 'guides'):
         block = row['block']
         sources = [shared[name] for name in row.get('settings_sets', ())]
@@ -33,14 +32,10 @@ def settings_help():
                    for source in sources):
             raise ValueError(f'Ayuda de parámetros inválida para {block}.')
         description = {key: value for source in sources for key, value in source.items()}
-        documented = {}
-        for path, label in parameter_names(FIELDS[block]):
-            key = next((key for key in parameter_help_keys(path) if key in description), None)
-            if key is not None:
-                documented[key] = (label, description[key])
-        if description.keys() != documented.keys():
-            raise ValueError(f'La guía de {block} tiene parámetros que no aparecen en el editor.')
-        result[block] = documented
+        labels = all_labels[block]
+        if description.keys() != labels.keys():
+            raise ValueError(f'La guía de {block} requiere un rótulo por cada parámetro.')
+        result[block] = {key: (label, description[key]) for key, label in labels.items()}
     return result
 
 

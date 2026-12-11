@@ -134,8 +134,12 @@ class WorkflowBuilderTests(unittest.TestCase):
             sources = tuple(f'in_{index}' for index in range(min(_ARITY[operation])))
             with self.subTest(operation=operation):
                 guidance = settings_help()[operation]
-                for path, _ in parameter_names(spec):
-                    self.assertTrue(any(key in guidance for key in parameter_help_keys(path)), (operation, path))
+                labels = {}
+                for path, label in parameter_names(spec):
+                    key = next((key for key in parameter_help_keys(path) if key in guidance), None)
+                    self.assertIsNotNone(key, (operation, path))
+                    labels[key] = label
+                self.assertEqual(labels, {key: label for key,(label,_) in guidance.items()})
                 expected = _parameters(operation, sources, initial(spec))
                 widget, read = parameter_editor(spec, expected, guidance=guidance)
                 self.assertEqual(_parameters(operation, sources, read()), expected)
