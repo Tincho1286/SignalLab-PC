@@ -8,7 +8,7 @@ La versión LTS es la [2.0.0](https://github.com/Tincho1286/SignalLab-PC/release
 - **Escritorio.** La pantalla de carga prepara todos los formularios y el escritorio los reutiliza desde la primera apertura.
 - **SDR.** Rango vertical automático estable o manual en todas las vistas, historial continuo del waterfall y trazas legibles en espectros densos.
 
-[Novedades](docs/releases/v2.9.6.md) · [Guía de revisión](docs/engineering/phase_11/OWNER_ACCEPTANCE_2.9.6.md)
+[Novedades](docs/releases/v2.9.6.md) · [Descargas](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.9.6) · [Guía de revisión](docs/engineering/phase_11/OWNER_ACCEPTANCE_2.9.6.md)
 
 ## 2.9.5 · Preview
 

@@ -2,12 +2,13 @@
 
 [← Documentación](../README.md)
 
-La **2.0.0** es la versión LTS. La **2.9.5 Preview** agiliza la recepción Pluto y el escritorio e incorpora el promedio opcional del espectro SDR. Está calificada en Windows y Linux. [Descargas de la LTS](https://github.com/Tincho1286/SignalLab-PC/releases/latest) · [Notas de la LTS](v2.0.0.md) · [Notas de Preview](v2.9.5.md)
+La **2.0.0** es la versión LTS. La **2.9.6 Preview** amplía la Biblioteca, prepara todas las herramientas durante la carga y agrega el rango vertical configurable al visor SDR. Está calificada en Windows y Linux. [Descargas de la LTS](https://github.com/Tincho1286/SignalLab-PC/releases/latest) · [Notas de la LTS](v2.0.0.md) · [Notas de Preview](v2.9.6.md)
 
 Este índice conserva el canal y las notas de cada publicación.
 
 | Versión | Cambios principales | Canal |
 | --- | --- | --- |
+| [2.9.6](v2.9.6.md) | Biblioteca, precarga de herramientas y visualización SDR | Preview |
 | [2.9.5](v2.9.5.md) | Recepción Pluto, diagnóstico de pérdidas, espectro SDR y rendimiento del escritorio | Preview |
 | [2.9.4](v2.9.4.md) | Formularios, duración de cálculo, SDR, Flujos y nombres de resultados | Preview |
 | [2.9.3](v2.9.3.md) | Flujos en vivo, SDR virtual, informes, Biblioteca y Fourier | Preview |

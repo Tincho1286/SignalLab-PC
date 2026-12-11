@@ -1,10 +1,10 @@
 # Fase 11 · Scientific Usability & Performance
 
-**Última entrega** · [2.9.5 Preview](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.9.5). [Calificación](QUALIFICATION_2.9.5.md) · [Guía del propietario](OWNER_ACCEPTANCE_2.9.5.md) · [Evidencia de operaciones](OPERATION_VERIFICATION.md).
+**Última entrega** · [2.9.6 Preview](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.9.6). [Calificación](QUALIFICATION_2.9.6.md) · [Guía del propietario](OWNER_ACCEPTANCE_2.9.6.md) · [Evidencia de Biblioteca](library_redesign/VALIDATION_2.9.6.md).
 
 **Cambios de 2.9.5.** Recepción Pluto de mayor caudal, lectura del espectro con promedio opcional y menor costo de arranque y repintado. [Notas](../../releases/v2.9.5.md).
 
-**Candidato 2.9.6.** La Biblioteca incorpora guías y ejemplos para cada variante inventariada. El escritorio prepara las 125 herramientas durante el arranque y el visor SDR incluye un rango vertical configurable en todas las vistas. [Notas](../../releases/v2.9.6.md) · [Auditoría de Biblioteca](library_redesign/INITIAL_AUDIT.md) · [Guía de revisión](OWNER_ACCEPTANCE_2.9.6.md).
+**Cambios de 2.9.6.** La Biblioteca incorpora guías y ejemplos para cada variante inventariada. El escritorio prepara las 125 herramientas durante el arranque y el visor SDR incluye un rango vertical configurable en todas las vistas. [Notas](../../releases/v2.9.6.md) · [Auditoría de Biblioteca](library_redesign/INITIAL_AUDIT.md) · [Guía de revisión](OWNER_ACCEPTANCE_2.9.6.md).
 
 **Cambios de 2.9.4.** correcciones de formularios, preparación visual e indicador inferior de cálculo; navegador SDR, visores de Flujos y nombres de resultados. [Notas](../../releases/v2.9.4.md) · [Revisión visual](UI_LAYOUT_2.9.4.md) · [Guía de revisión](OWNER_ACCEPTANCE_2.9.4.md).
 
