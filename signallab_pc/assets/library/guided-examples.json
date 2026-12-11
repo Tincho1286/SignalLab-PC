@@ -2,6 +2,1497 @@
   "version": 1,
   "examples": [
     {
+      "id": "modelo-bernoulli-poblacion",
+      "title": "Bernoulli · media y varianza",
+      "category": "Señales aleatorias",
+      "tool": [
+        "random",
+        "generate"
+      ],
+      "statement": "Consultá las propiedades teóricas de la distribución Bernoulli.",
+      "objective": "Qué representa la variable",
+      "data": "Probabilidad de obtener 1 .25.",
+      "form": {
+        "distribution": "bernoulli",
+        "method": "population",
+        "probability": ".25"
+      },
+      "procedure": "Elegí la familia y cargá sus parámetros. Seleccioná Propiedades poblacionales y calculá.",
+      "expected": "Media 0,25 y varianza 0,1875.",
+      "conditions": "Los parámetros deben respetar el soporte indicado para este modelo.",
+      "interpretation": "Estos valores son propiedades de la ley. Una realización finita puede tener media y varianza distintas."
+    },
+    {
+      "id": "modelo-binomial-poblacion",
+      "title": "Binomial · media y varianza",
+      "category": "Señales aleatorias",
+      "tool": [
+        "random",
+        "generate"
+      ],
+      "statement": "Consultá las propiedades teóricas de la distribución Binomial.",
+      "objective": "Qué representa la variable",
+      "data": "Cantidad de ensayos 4 · Probabilidad de éxito .25.",
+      "form": {
+        "distribution": "binomial",
+        "method": "population",
+        "binomial.trials": "4",
+        "binomial.p": ".25"
+      },
+      "procedure": "Elegí la familia y cargá sus parámetros. Seleccioná Propiedades poblacionales y calculá.",
+      "expected": "Media 1 y varianza 0,75.",
+      "conditions": "Los parámetros deben respetar el soporte indicado para este modelo.",
+      "interpretation": "Estos valores son propiedades de la ley. Una realización finita puede tener media y varianza distintas."
+    },
+    {
+      "id": "modelo-negative-binomial-poblacion",
+      "title": "Binomial negativa · media y varianza",
+      "category": "Señales aleatorias",
+      "tool": [
+        "random",
+        "generate"
+      ],
+      "statement": "Consultá las propiedades teóricas de la distribución Binomial negativa.",
+      "objective": "Qué representa la variable",
+      "data": "Cantidad de éxitos 2 · Probabilidad de éxito .5.",
+      "form": {
+        "distribution": "negative_binomial",
+        "method": "population",
+        "negative_binomial.successes": "2",
+        "negative_binomial.p": ".5"
+      },
+      "procedure": "Elegí la familia y cargá sus parámetros. Seleccioná Propiedades poblacionales y calculá.",
+      "expected": "Media 2 y varianza 4.",
+      "conditions": "Los parámetros deben respetar el soporte indicado para este modelo.",
+      "interpretation": "Estos valores son propiedades de la ley. Una realización finita puede tener media y varianza distintas."
+    },
+    {
+      "id": "modelo-poisson-poblacion",
+      "title": "Poisson · media y varianza",
+      "category": "Señales aleatorias",
+      "tool": [
+        "random",
+        "generate"
+      ],
+      "statement": "Consultá las propiedades teóricas de la distribución Poisson.",
+      "objective": "Qué representa la variable",
+      "data": "Media de recuentos λ 3.",
+      "form": {
+        "distribution": "poisson",
+        "method": "population",
+        "poisson.rate": "3"
+      },
+      "procedure": "Elegí la familia y cargá sus parámetros. Seleccioná Propiedades poblacionales y calculá.",
+      "expected": "Media 3 y varianza 3.",
+      "conditions": "Los parámetros deben respetar el soporte indicado para este modelo.",
+      "interpretation": "Estos valores son propiedades de la ley. Una realización finita puede tener media y varianza distintas."
+    },
+    {
+      "id": "modelo-geometric-poblacion",
+      "title": "Geométrica · media y varianza",
+      "category": "Señales aleatorias",
+      "tool": [
+        "random",
+        "generate"
+      ],
+      "statement": "Consultá las propiedades teóricas de la distribución Geométrica.",
+      "objective": "Qué representa la variable",
+      "data": "Probabilidad de éxito .25.",
+      "form": {
+        "distribution": "geometric",
+        "method": "population",
+        "geometric.p": ".25"
+      },
+      "procedure": "Elegí la familia y cargá sus parámetros. Seleccioná Propiedades poblacionales y calculá.",
+      "expected": "Media 4 y varianza 12.",
+      "conditions": "Los parámetros deben respetar el soporte indicado para este modelo.",
+      "interpretation": "Estos valores son propiedades de la ley. Una realización finita puede tener media y varianza distintas."
+    },
+    {
+      "id": "modelo-hypergeometric-poblacion",
+      "title": "Hipergeométrica · media y varianza",
+      "category": "Señales aleatorias",
+      "tool": [
+        "random",
+        "generate"
+      ],
+      "statement": "Consultá las propiedades teóricas de la distribución Hipergeométrica.",
+      "objective": "Qué representa la variable",
+      "data": "Tamaño de la población 10 · Cantidad de éxitos 4 · Extracciones sin reemplazo 2.",
+      "form": {
+        "distribution": "hypergeometric",
+        "method": "population",
+        "hypergeometric.population": "10",
+        "hypergeometric.successes": "4",
+        "hypergeometric.draws": "2"
+      },
+      "procedure": "Elegí la familia y cargá sus parámetros. Seleccioná Propiedades poblacionales y calculá.",
+      "expected": "Media 0,8 y varianza 32/75.",
+      "conditions": "Los parámetros son conteos enteros. Si M=1, el recuento posible queda determinado y su varianza es cero.",
+      "interpretation": "Estos valores son propiedades de la ley. Una realización finita puede tener media y varianza distintas."
+    },
+    {
+      "id": "modelo-discrete-uniform-poblacion",
+      "title": "Uniforme discreta · media y varianza",
+      "category": "Señales aleatorias",
+      "tool": [
+        "random",
+        "generate"
+      ],
+      "statement": "Consultá las propiedades teóricas de la distribución Uniforme discreta.",
+      "objective": "Qué representa la variable",
+      "data": "Límite inferior -2 · Límite superior 2.",
+      "form": {
+        "distribution": "discrete_uniform",
+        "method": "population",
+        "discrete_uniform.low": "-2",
+        "discrete_uniform.high": "2"
+      },
+      "procedure": "Elegí la familia y cargá sus parámetros. Seleccioná Propiedades poblacionales y calculá.",
+      "expected": "Media 0 y varianza 2.",
+      "conditions": "Los parámetros deben respetar el soporte indicado para este modelo.",
+      "interpretation": "Estos valores son propiedades de la ley. Una realización finita puede tener media y varianza distintas."
+    },
+    {
+      "id": "modelo-categorical-poblacion",
+      "title": "Categórica · media y varianza",
+      "category": "Señales aleatorias",
+      "tool": [
+        "random",
+        "generate"
+      ],
+      "statement": "Consultá las propiedades teóricas de la distribución Categórica.",
+      "objective": "Qué representa la variable",
+      "data": "Probabilidades por categoría .25,.5,.25.",
+      "form": {
+        "distribution": "categorical",
+        "method": "population",
+        "categorical.probabilities": ".25,.5,.25"
+      },
+      "procedure": "Elegí la familia y cargá sus parámetros. Seleccioná Propiedades poblacionales y calculá.",
+      "expected": "Media 1 y varianza 0,5.",
+      "conditions": "Los parámetros deben respetar el soporte indicado para este modelo.",
+      "interpretation": "Estos valores son propiedades de la ley. Una realización finita puede tener media y varianza distintas."
+    },
+    {
+      "id": "modelo-uniform-poblacion",
+      "title": "Uniforme continua · media y varianza",
+      "category": "Señales aleatorias",
+      "tool": [
+        "random",
+        "generate"
+      ],
+      "statement": "Consultá las propiedades teóricas de la distribución Uniforme continua.",
+      "objective": "Qué representa la variable",
+      "data": "Media teórica 1 · Desviación estándar 2.",
+      "form": {
+        "distribution": "uniform",
+        "method": "population",
+        "mean": "1",
+        "std": "2"
+      },
+      "procedure": "Elegí la familia y cargá sus parámetros. Seleccioná Propiedades poblacionales y calculá.",
+      "expected": "Media 1 y varianza 4.",
+      "conditions": "Los parámetros deben respetar el soporte indicado para este modelo.",
+      "interpretation": "Estos valores son propiedades de la ley. Una realización finita puede tener media y varianza distintas."
+    },
+    {
+      "id": "modelo-gaussian-poblacion",
+      "title": "Gaussiana · media y varianza",
+      "category": "Señales aleatorias",
+      "tool": [
+        "random",
+        "generate"
+      ],
+      "statement": "Consultá las propiedades teóricas de la distribución Gaussiana.",
+      "objective": "Qué representa la variable",
+      "data": "Media teórica -1 · Desviación estándar 2.",
+      "form": {
+        "distribution": "gaussian",
+        "method": "population",
+        "mean": "-1",
+        "std": "2"
+      },
+      "procedure": "Elegí la familia y cargá sus parámetros. Seleccioná Propiedades poblacionales y calculá.",
+      "expected": "Media −1 y varianza 4.",
+      "conditions": "Los parámetros deben respetar el soporte indicado para este modelo.",
+      "interpretation": "Estos valores son propiedades de la ley. Una realización finita puede tener media y varianza distintas."
+    },
+    {
+      "id": "modelo-exponential-poblacion",
+      "title": "Exponencial · media y varianza",
+      "category": "Señales aleatorias",
+      "tool": [
+        "random",
+        "generate"
+      ],
+      "statement": "Consultá las propiedades teóricas de la distribución Exponencial.",
+      "objective": "Qué representa la variable",
+      "data": "Escala 2.",
+      "form": {
+        "distribution": "exponential",
+        "method": "population",
+        "exponential.scale": "2"
+      },
+      "procedure": "Elegí la familia y cargá sus parámetros. Seleccioná Propiedades poblacionales y calculá.",
+      "expected": "Media 2 y varianza 4.",
+      "conditions": "Los parámetros deben respetar el soporte indicado para este modelo.",
+      "interpretation": "Estos valores son propiedades de la ley. Una realización finita puede tener media y varianza distintas."
+    },
+    {
+      "id": "modelo-gamma-poblacion",
+      "title": "Gamma · media y varianza",
+      "category": "Señales aleatorias",
+      "tool": [
+        "random",
+        "generate"
+      ],
+      "statement": "Consultá las propiedades teóricas de la distribución Gamma.",
+      "objective": "Qué representa la variable",
+      "data": "Parámetro de forma 3 · Escala 2.",
+      "form": {
+        "distribution": "gamma",
+        "method": "population",
+        "gamma.shape": "3",
+        "gamma.scale": "2"
+      },
+      "procedure": "Elegí la familia y cargá sus parámetros. Seleccioná Propiedades poblacionales y calculá.",
+      "expected": "Media 6 y varianza 12.",
+      "conditions": "Los parámetros deben respetar el soporte indicado para este modelo.",
+      "interpretation": "Estos valores son propiedades de la ley. Una realización finita puede tener media y varianza distintas."
+    },
+    {
+      "id": "modelo-beta-poblacion",
+      "title": "Beta · media y varianza",
+      "category": "Señales aleatorias",
+      "tool": [
+        "random",
+        "generate"
+      ],
+      "statement": "Consultá las propiedades teóricas de la distribución Beta.",
+      "objective": "Qué representa la variable",
+      "data": "Forma α 2 · Forma β 3.",
+      "form": {
+        "distribution": "beta",
+        "method": "population",
+        "beta.alpha": "2",
+        "beta.beta": "3"
+      },
+      "procedure": "Elegí la familia y cargá sus parámetros. Seleccioná Propiedades poblacionales y calculá.",
+      "expected": "Media 0,4 y varianza 0,04.",
+      "conditions": "Los parámetros deben respetar el soporte indicado para este modelo.",
+      "interpretation": "Estos valores son propiedades de la ley. Una realización finita puede tener media y varianza distintas."
+    },
+    {
+      "id": "modelo-rayleigh-poblacion",
+      "title": "Rayleigh · media y varianza",
+      "category": "Señales aleatorias",
+      "tool": [
+        "random",
+        "generate"
+      ],
+      "statement": "Consultá las propiedades teóricas de la distribución Rayleigh.",
+      "objective": "Qué representa la variable",
+      "data": "Escala 2.",
+      "form": {
+        "distribution": "rayleigh",
+        "method": "population",
+        "rayleigh.scale": "2"
+      },
+      "procedure": "Elegí la familia y cargá sus parámetros. Seleccioná Propiedades poblacionales y calculá.",
+      "expected": "Media √(2π) y varianza 8−2π.",
+      "conditions": "Los parámetros deben respetar el soporte indicado para este modelo.",
+      "interpretation": "Estos valores son propiedades de la ley. Una realización finita puede tener media y varianza distintas."
+    },
+    {
+      "id": "modelo-rician-poblacion",
+      "title": "Rician · media y varianza",
+      "category": "Señales aleatorias",
+      "tool": [
+        "random",
+        "generate"
+      ],
+      "statement": "Consultá las propiedades teóricas de la distribución Rician.",
+      "objective": "Qué representa la variable",
+      "data": "Relación amplitud fija / desviación 0 · Escala 1.",
+      "form": {
+        "distribution": "rician",
+        "method": "population",
+        "rician.ratio": "0",
+        "rician.scale": "1"
+      },
+      "procedure": "Elegí la familia y cargá sus parámetros. Seleccioná Propiedades poblacionales y calculá.",
+      "expected": "Con cociente cero y escala 1, media √(π/2) y varianza 2−π/2.",
+      "conditions": "Los parámetros deben respetar el soporte indicado para este modelo.",
+      "interpretation": "Estos valores son propiedades de la ley. Una realización finita puede tener media y varianza distintas."
+    },
+    {
+      "id": "modelo-nakagami-poblacion",
+      "title": "Nakagami · media y varianza",
+      "category": "Señales aleatorias",
+      "tool": [
+        "random",
+        "generate"
+      ],
+      "statement": "Consultá las propiedades teóricas de la distribución Nakagami.",
+      "objective": "Qué representa la variable",
+      "data": "Parámetro de forma 1 · Escala 1.",
+      "form": {
+        "distribution": "nakagami",
+        "method": "population",
+        "nakagami.shape": "1",
+        "nakagami.scale": "1"
+      },
+      "procedure": "Elegí la familia y cargá sus parámetros. Seleccioná Propiedades poblacionales y calculá.",
+      "expected": "Con m=1 y a=1, media √π/2 y varianza 1−π/4.",
+      "conditions": "Los parámetros deben respetar el soporte indicado para este modelo.",
+      "interpretation": "Estos valores son propiedades de la ley. Una realización finita puede tener media y varianza distintas."
+    },
+    {
+      "id": "modelo-weibull-poblacion",
+      "title": "Weibull · media y varianza",
+      "category": "Señales aleatorias",
+      "tool": [
+        "random",
+        "generate"
+      ],
+      "statement": "Consultá las propiedades teóricas de la distribución Weibull.",
+      "objective": "Qué representa la variable",
+      "data": "Parámetro de forma 1 · Escala 2.",
+      "form": {
+        "distribution": "weibull",
+        "method": "population",
+        "weibull.shape": "1",
+        "weibull.scale": "2"
+      },
+      "procedure": "Elegí la familia y cargá sus parámetros. Seleccioná Propiedades poblacionales y calculá.",
+      "expected": "Para k=1, media 2 y varianza 4.",
+      "conditions": "Los parámetros deben respetar el soporte indicado para este modelo.",
+      "interpretation": "Estos valores son propiedades de la ley. Una realización finita puede tener media y varianza distintas."
+    },
+    {
+      "id": "modelo-lognormal-poblacion",
+      "title": "Lognormal · media y varianza",
+      "category": "Señales aleatorias",
+      "tool": [
+        "random",
+        "generate"
+      ],
+      "statement": "Consultá las propiedades teóricas de la distribución Lognormal.",
+      "objective": "Qué representa la variable",
+      "data": "Media del logaritmo 0 · Desviación del logaritmo 1.",
+      "form": {
+        "distribution": "lognormal",
+        "method": "population",
+        "lognormal.log_mean": "0",
+        "lognormal.log_std": "1"
+      },
+      "procedure": "Elegí la familia y cargá sus parámetros. Seleccioná Propiedades poblacionales y calculá.",
+      "expected": "Media √e y varianza e·(e−1).",
+      "conditions": "Los parámetros deben respetar el soporte indicado para este modelo.",
+      "interpretation": "Estos valores son propiedades de la ley. Una realización finita puede tener media y varianza distintas."
+    },
+    {
+      "id": "modelo-chi-square-poblacion",
+      "title": "Chi-cuadrado · media y varianza",
+      "category": "Señales aleatorias",
+      "tool": [
+        "random",
+        "generate"
+      ],
+      "statement": "Consultá las propiedades teóricas de la distribución Chi-cuadrado.",
+      "objective": "Qué representa la variable",
+      "data": "Grados de libertad 4.",
+      "form": {
+        "distribution": "chi_square",
+        "method": "population",
+        "chi_square.df": "4"
+      },
+      "procedure": "Elegí la familia y cargá sus parámetros. Seleccioná Propiedades poblacionales y calculá.",
+      "expected": "Media 4 y varianza 8.",
+      "conditions": "Los parámetros deben respetar el soporte indicado para este modelo.",
+      "interpretation": "Estos valores son propiedades de la ley. Una realización finita puede tener media y varianza distintas."
+    },
+    {
+      "id": "modelo-student-t-poblacion",
+      "title": "Student t · media y varianza",
+      "category": "Señales aleatorias",
+      "tool": [
+        "random",
+        "generate"
+      ],
+      "statement": "Consultá las propiedades teóricas de la distribución Student t.",
+      "objective": "Qué representa la variable",
+      "data": "Grados de libertad 4.",
+      "form": {
+        "distribution": "student_t",
+        "method": "population",
+        "student_t.df": "4"
+      },
+      "procedure": "Elegí la familia y cargá sus parámetros. Seleccioná Propiedades poblacionales y calculá.",
+      "expected": "Con 4 grados de libertad, media 0 y varianza 2.",
+      "conditions": "Los parámetros deben respetar el soporte indicado para este modelo.",
+      "interpretation": "Estos valores son propiedades de la ley. Una realización finita puede tener media y varianza distintas."
+    },
+    {
+      "id": "modelo-f-poblacion",
+      "title": "F · media y varianza",
+      "category": "Señales aleatorias",
+      "tool": [
+        "random",
+        "generate"
+      ],
+      "statement": "Consultá las propiedades teóricas de la distribución F.",
+      "objective": "Qué representa la variable",
+      "data": "Grados de libertad del numerador 4 · Grados de libertad del denominador 6.",
+      "form": {
+        "distribution": "f",
+        "method": "population",
+        "f.df_num": "4",
+        "f.df_den": "6"
+      },
+      "procedure": "Elegí la familia y cargá sus parámetros. Seleccioná Propiedades poblacionales y calculá.",
+      "expected": "Media 1,5 y varianza 4,5.",
+      "conditions": "Los parámetros deben respetar el soporte indicado para este modelo.",
+      "interpretation": "Estos valores son propiedades de la ley. Una realización finita puede tener media y varianza distintas."
+    },
+    {
+      "id": "modelo-laplace-poblacion",
+      "title": "Laplace · media y varianza",
+      "category": "Señales aleatorias",
+      "tool": [
+        "random",
+        "generate"
+      ],
+      "statement": "Consultá las propiedades teóricas de la distribución Laplace.",
+      "objective": "Qué representa la variable",
+      "data": "Ubicación 2 · Escala 3.",
+      "form": {
+        "distribution": "laplace",
+        "method": "population",
+        "laplace.location": "2",
+        "laplace.scale": "3"
+      },
+      "procedure": "Elegí la familia y cargá sus parámetros. Seleccioná Propiedades poblacionales y calculá.",
+      "expected": "Media 2 y varianza 18.",
+      "conditions": "Los parámetros deben respetar el soporte indicado para este modelo.",
+      "interpretation": "Estos valores son propiedades de la ley. Una realización finita puede tener media y varianza distintas."
+    },
+    {
+      "id": "modelo-cauchy-poblacion",
+      "title": "Cauchy · media y varianza",
+      "category": "Señales aleatorias",
+      "tool": [
+        "random",
+        "generate"
+      ],
+      "statement": "Consultá las propiedades teóricas de la distribución Cauchy.",
+      "objective": "Qué representa la variable",
+      "data": "Ubicación 0 · Escala 1.",
+      "form": {
+        "distribution": "cauchy",
+        "method": "population",
+        "cauchy.location": "0",
+        "cauchy.scale": "1"
+      },
+      "procedure": "Elegí la familia y cargá sus parámetros. Seleccioná Propiedades poblacionales y calculá.",
+      "expected": "Media y varianza reportadas como indefinidas.",
+      "conditions": "Los parámetros deben respetar el soporte indicado para este modelo.",
+      "interpretation": "Estos valores son propiedades de la ley. Una realización finita puede tener media y varianza distintas."
+    },
+    {
+      "id": "modelo-realizacion",
+      "title": "Generar realizaciones",
+      "category": "Señales aleatorias",
+      "tool": [
+        "random",
+        "generate"
+      ],
+      "statement": "Extraé muestras de una ley de probabilidad con una semilla reproducible.",
+      "objective": "Registros independientes",
+      "data": "Bernoulli p=1, 8 muestras, desde −3 y Fs=8 Hz, dos réplicas.",
+      "form": {
+        "distribution": "bernoulli",
+        "method": "generate",
+        "probability": "1",
+        "count": "8",
+        "advanced": true,
+        "seed": "42",
+        "replicas": "2",
+        "origin": "-3",
+        "sample_rate": "8"
+      },
+      "procedure": "Elegí los parámetros, el número de muestras y, si corresponde, el reloj, el origen y las réplicas en Opciones avanzadas.",
+      "expected": "Dos registros de ocho unos, con los mismos índices y reloj.",
+      "conditions": "Usá cantidades positivas y una semilla entera. Cambiar la tasa etiqueta el reloj de la secuencia. Cada valor conserva la ley marginal elegida.",
+      "interpretation": "Con p=1 cada extracción da uno. El caso comprueba la cantidad de registros y la rejilla."
+    },
+    {
+      "id": "modelo-masa-densidad",
+      "title": "Masa o densidad en un punto",
+      "category": "Señales aleatorias",
+      "tool": [
+        "random",
+        "generate"
+      ],
+      "statement": "Evaluá la ley de una variable en una amplitud o recuento.",
+      "objective": "Masa y densidad",
+      "data": "Binomial de dos ensayos y p=1/2, en k=1.",
+      "form": {
+        "distribution": "binomial",
+        "binomial.trials": "2",
+        "binomial.p": ".5",
+        "method": "density",
+        "argument": "1"
+      },
+      "procedure": "Elegí la ley y completá el punto de evaluación. Para una masa, comprobá que el punto está en el soporte discreto.",
+      "expected": "Masa 1/2.",
+      "conditions": "Una densidad continua puede superar uno en un intervalo angosto. Una singularidad integrable en un borde puede dar densidad infinita.",
+      "interpretation": "Hay dos patrones favorables entre cuatro igualmente probables."
+    },
+    {
+      "id": "modelo-cdf",
+      "title": "Probabilidad acumulada",
+      "category": "Señales aleatorias",
+      "tool": [
+        "random",
+        "generate"
+      ],
+      "statement": "Calculá la probabilidad de un valor menor o igual al umbral.",
+      "objective": "Umbral inclusivo",
+      "data": "Binomial de dos ensayos y p=1/2. Umbral 1.",
+      "form": {
+        "distribution": "binomial",
+        "binomial.trials": "2",
+        "binomial.p": ".5",
+        "method": "cdf",
+        "argument": "1"
+      },
+      "procedure": "Elegí Probabilidad acumulada e indicá el umbral.",
+      "expected": "P(X≤1)=3/4.",
+      "conditions": "La CDF puede presentar tramos planos fuera del soporte o entre átomos.",
+      "interpretation": "Se incluye la probabilidad en uno."
+    },
+    {
+      "id": "modelo-ccdf",
+      "title": "Probabilidad de excedencia",
+      "category": "Señales aleatorias",
+      "tool": [
+        "random",
+        "generate"
+      ],
+      "statement": "Calculá la probabilidad en la cola estrictamente superior.",
+      "objective": "Cola superior",
+      "data": "Binomial de dos ensayos y p=1/2. Umbral 1.",
+      "form": {
+        "distribution": "binomial",
+        "binomial.trials": "2",
+        "binomial.p": ".5",
+        "method": "survival",
+        "argument": "1"
+      },
+      "procedure": "Elegí Probabilidad de excedencia y cargá el umbral en las unidades de la variable.",
+      "expected": "P(X>1)=1/4.",
+      "conditions": "En colas extremas, un valor inferior al rango de representación puede redondearse a cero.",
+      "interpretation": "Sólo dos éxitos superan el umbral."
+    },
+    {
+      "id": "modelo-cuantil",
+      "title": "Cuantil",
+      "category": "Señales aleatorias",
+      "tool": [
+        "random",
+        "generate"
+      ],
+      "statement": "Encontrá el umbral de una probabilidad acumulada.",
+      "objective": "Probabilidad de entrada",
+      "data": "Binomial de dos ensayos y p=1/2. Probabilidad q=0,6.",
+      "form": {
+        "distribution": "binomial",
+        "binomial.trials": "2",
+        "binomial.p": ".5",
+        "method": "quantile",
+        "argument": ".6"
+      },
+      "procedure": "Cargá la probabilidad como fracción entre 0 y 1.",
+      "expected": "Cuantil 1.",
+      "conditions": "Los cuantiles de probabilidad cero o uno pueden quedar sin cota.",
+      "interpretation": "La CDF vale 1/4 en cero y 3/4 en uno."
+    },
+    {
+      "id": "modelo-intervalo",
+      "title": "Probabilidad en un intervalo",
+      "category": "Señales aleatorias",
+      "tool": [
+        "random",
+        "generate"
+      ],
+      "statement": "Calculá la probabilidad entre dos bordes incluidos.",
+      "objective": "Bordes incluidos",
+      "data": "Binomial de dos ensayos y p=1/2. Intervalo [0,1].",
+      "form": {
+        "distribution": "binomial",
+        "binomial.trials": "2",
+        "binomial.p": ".5",
+        "method": "interval",
+        "argument": "0",
+        "upper": "1"
+      },
+      "procedure": "Indicá el límite inferior y el superior en orden.",
+      "expected": "Probabilidad 3/4.",
+      "conditions": "Un intervalo fuera del soporte tiene probabilidad cero.",
+      "interpretation": "Se añaden las masas de cero y uno."
+    },
+    {
+      "id": "modelo-momento",
+      "title": "Momento no central",
+      "category": "Señales aleatorias",
+      "tool": [
+        "random",
+        "generate"
+      ],
+      "statement": "Calculá la esperanza de una potencia de la variable.",
+      "objective": "Momentos respecto del origen",
+      "data": "Binomial de dos ensayos y p=1/2. Orden 2.",
+      "form": {
+        "distribution": "binomial",
+        "binomial.trials": "2",
+        "binomial.p": ".5",
+        "method": "moment",
+        "order": "2"
+      },
+      "procedure": "Elegí el orden de la potencia y calculá.",
+      "expected": "E[X²]=3/2.",
+      "conditions": "Para algunas colas el momento diverge o no está definido.",
+      "interpretation": "El segundo momento suma 0, 1/2 y 4·1/4."
+    },
+    {
+      "id": "modelo-random-walk-trayectoria",
+      "title": "Caminata gaussiana · trayectoria",
+      "category": "Señales aleatorias",
+      "tool": [
+        "random",
+        "generate"
+      ],
+      "statement": "Comportamiento de la trayectoria.",
+      "objective": "La caminata suma incrementos gaussianos independientes. Su dispersión crece con el número de pasos desde el origen.",
+      "data": "Inicio 2, deriva 0,5, desviación 0 y cuatro muestras.",
+      "form": {
+        "distribution": "random_walk",
+        "method": "generate",
+        "random_walk.initial": "2",
+        "random_walk.drift": ".5",
+        "random_walk.std": "0",
+        "advanced": true,
+        "count": "4",
+        "replicas": "1",
+        "seed": "42",
+        "origin": "0",
+        "sample_rate": ""
+      },
+      "procedure": "Cargá los parámetros y la condición inicial. Indicá la cantidad de puntos y el reloj para un modelo en segundos. Opciones avanzadas permite fijar réplicas, semilla y origen.",
+      "expected": "Muestras [2, 2.5, 3, 3.5].",
+      "conditions": "La primera muestra es el estado inicial, aunque el índice elegido sea distinto de cero. La familia determina la distribución de los pasos.",
+      "interpretation": "La deriva aporta 0,5 en cada paso."
+    },
+    {
+      "id": "modelo-random-walk-momentos",
+      "title": "Caminata gaussiana · momentos y transición",
+      "category": "Señales aleatorias",
+      "tool": [
+        "random",
+        "generate"
+      ],
+      "statement": "Momento y transición.",
+      "objective": "La caminata suma incrementos gaussianos independientes. Su dispersión crece con el número de pasos desde el origen.",
+      "data": "Posiciones 2 y 4, inicio 2, deriva 0,5 y desviación 1.",
+      "form": {
+        "distribution": "random_walk",
+        "method": "population",
+        "random_walk.initial": "2",
+        "random_walk.drift": ".5",
+        "random_walk.std": "1",
+        "theory_first": "2",
+        "theory_second": "4"
+      },
+      "procedure": "Seleccioná Propiedades poblacionales. Cargá el modelo y las posiciones. Elegí Fs cuando el modelo usa segundos.",
+      "expected": "Medias 3 y 4, varianzas 2 y 4 y covarianza 2.",
+      "conditions": "La estacionariedad es una propiedad del modelo y de su inicio. El resultado teórico usa los offsets y los parámetros indicados.",
+      "interpretation": "Los dos instantes comparten los dos primeros incrementos."
+    },
+    {
+      "id": "modelo-wiener-trayectoria",
+      "title": "Wiener con deriva · trayectoria",
+      "category": "Señales aleatorias",
+      "tool": [
+        "random",
+        "generate"
+      ],
+      "statement": "Comportamiento de la trayectoria.",
+      "objective": "En un intervalo Δt, el incremento tiene media d·Δt y varianza σ²·Δt.",
+      "data": "Inicio 2, deriva 2 por segundo, difusión 0 y Fs=4 Hz.",
+      "form": {
+        "distribution": "wiener",
+        "method": "generate",
+        "wiener.initial": "2",
+        "wiener.drift": "2",
+        "wiener.std": "0",
+        "advanced": true,
+        "count": "4",
+        "replicas": "1",
+        "seed": "42",
+        "origin": "0",
+        "sample_rate": "4"
+      },
+      "procedure": "Cargá los parámetros y la condición inicial. Indicá la cantidad de puntos y el reloj para un modelo en segundos. Opciones avanzadas permite fijar réplicas, semilla y origen.",
+      "expected": "Muestras [2, 2.5, 3, 3.5].",
+      "conditions": "La primera muestra es el estado inicial, aunque el índice elegido sea distinto de cero. La familia determina la distribución de los pasos.",
+      "interpretation": "La deriva por paso es 2/4."
+    },
+    {
+      "id": "modelo-wiener-momentos",
+      "title": "Wiener con deriva · momentos y transición",
+      "category": "Señales aleatorias",
+      "tool": [
+        "random",
+        "generate"
+      ],
+      "statement": "Momento y transición.",
+      "objective": "En un intervalo Δt, el incremento tiene media d·Δt y varianza σ²·Δt.",
+      "data": "Posiciones 2 y 4, inicio 2, deriva 2, difusión 1 y Fs=4 Hz.",
+      "form": {
+        "distribution": "wiener",
+        "method": "population",
+        "wiener.initial": "2",
+        "wiener.drift": "2",
+        "wiener.std": "1",
+        "theory_first": "2",
+        "theory_second": "4",
+        "sample_rate": "4"
+      },
+      "procedure": "Seleccioná Propiedades poblacionales. Cargá el modelo y las posiciones. Elegí Fs cuando el modelo usa segundos.",
+      "expected": "Medias 3 y 4, varianzas 0,5 y 1 y covarianza 0,5.",
+      "conditions": "La estacionariedad es una propiedad del modelo y de su inicio. El resultado teórico usa los offsets y los parámetros indicados.",
+      "interpretation": "Los instantes físicos están a 0,5 s y 1 s del origen."
+    },
+    {
+      "id": "modelo-poisson-process-trayectoria",
+      "title": "Proceso de Poisson · trayectoria",
+      "category": "Señales aleatorias",
+      "tool": [
+        "random",
+        "generate"
+      ],
+      "statement": "Comportamiento de la trayectoria.",
+      "objective": "El resultado acumula eventos. Cada intervalo agrega un recuento Poisson independiente de media λ·Δt.",
+      "data": "Recuento inicial 3, tasa cero y Fs=4 Hz.",
+      "form": {
+        "distribution": "poisson_process",
+        "method": "generate",
+        "poisson_process.initial": "3",
+        "poisson_process.event_rate": "0",
+        "advanced": true,
+        "count": "4",
+        "replicas": "1",
+        "seed": "42",
+        "origin": "0",
+        "sample_rate": "4"
+      },
+      "procedure": "Cargá los parámetros y la condición inicial. Indicá la cantidad de puntos y el reloj para un modelo en segundos. Opciones avanzadas permite fijar réplicas, semilla y origen.",
+      "expected": "Cuatro muestras con recuento 3.",
+      "conditions": "La primera muestra es el estado inicial, aunque el índice elegido sea distinto de cero. La familia determina la distribución de los pasos.",
+      "interpretation": "Con tasa cero se conserva el recuento inicial."
+    },
+    {
+      "id": "modelo-poisson-process-momentos",
+      "title": "Proceso de Poisson · momentos y transición",
+      "category": "Señales aleatorias",
+      "tool": [
+        "random",
+        "generate"
+      ],
+      "statement": "Momento y transición.",
+      "objective": "El resultado acumula eventos. Cada intervalo agrega un recuento Poisson independiente de media λ·Δt.",
+      "data": "Posiciones 2 y 4, inicio 3, tasa 4/s y Fs=4 Hz.",
+      "form": {
+        "distribution": "poisson_process",
+        "method": "population",
+        "poisson_process.initial": "3",
+        "poisson_process.event_rate": "4",
+        "theory_first": "2",
+        "theory_second": "4",
+        "sample_rate": "4"
+      },
+      "procedure": "Seleccioná Propiedades poblacionales. Cargá el modelo y las posiciones. Elegí Fs cuando el modelo usa segundos.",
+      "expected": "Medias 5 y 7, varianzas 2 y 4 y covarianza 2.",
+      "conditions": "La estacionariedad es una propiedad del modelo y de su inicio. El resultado teórico usa los offsets y los parámetros indicados.",
+      "interpretation": "Los recuentos acumulados incluyen los eventos anteriores."
+    },
+    {
+      "id": "modelo-ornstein-uhlenbeck-trayectoria",
+      "title": "Ornstein–Uhlenbeck · trayectoria",
+      "category": "Señales aleatorias",
+      "tool": [
+        "random",
+        "generate"
+      ],
+      "statement": "Comportamiento de la trayectoria.",
+      "objective": "La memoria decae de forma exponencial. En equilibrio, la covarianza es la varianza estacionaria por exp(−θ·|Δt|).",
+      "data": "Inicio 3, equilibrio 1, θ=1, difusión cero y Fs=4 Hz.",
+      "form": {
+        "distribution": "ornstein_uhlenbeck",
+        "method": "generate",
+        "ornstein_uhlenbeck.initial": "3",
+        "ornstein_uhlenbeck.mean": "1",
+        "ornstein_uhlenbeck.reversion": "1",
+        "ornstein_uhlenbeck.std": "0",
+        "advanced": true,
+        "count": "4",
+        "replicas": "1",
+        "seed": "42",
+        "origin": "0",
+        "sample_rate": "4"
+      },
+      "procedure": "Cargá los parámetros y la condición inicial. Indicá la cantidad de puntos y el reloj para un modelo en segundos. Opciones avanzadas permite fijar réplicas, semilla y origen.",
+      "expected": "Muestra k igual a 1+2exp(−k/4).",
+      "conditions": "La primera muestra es el estado inicial, aunque el índice elegido sea distinto de cero. La familia determina la distribución de los pasos.",
+      "interpretation": "El primer valor es 3 y el modelo decae hacia 1."
+    },
+    {
+      "id": "modelo-ornstein-uhlenbeck-momentos",
+      "title": "Ornstein–Uhlenbeck · momentos y transición",
+      "category": "Señales aleatorias",
+      "tool": [
+        "random",
+        "generate"
+      ],
+      "statement": "Momento y transición.",
+      "objective": "La memoria decae de forma exponencial. En equilibrio, la covarianza es la varianza estacionaria por exp(−θ·|Δt|).",
+      "data": "Equilibrio, media 1, θ=2, difusión 2, posiciones 0 y 2 a Fs=4 Hz.",
+      "form": {
+        "distribution": "ornstein_uhlenbeck",
+        "method": "population",
+        "ornstein_uhlenbeck.initial": "",
+        "ornstein_uhlenbeck.mean": "1",
+        "ornstein_uhlenbeck.reversion": "2",
+        "ornstein_uhlenbeck.std": "2",
+        "theory_first": "0",
+        "theory_second": "2",
+        "sample_rate": "4"
+      },
+      "procedure": "Seleccioná Propiedades poblacionales. Cargá el modelo y las posiciones. Elegí Fs cuando el modelo usa segundos.",
+      "expected": "Varianzas 1, medias 1 y covarianza e⁻¹.",
+      "conditions": "La estacionariedad es una propiedad del modelo y de su inicio. El resultado teórico usa los offsets y los parámetros indicados.",
+      "interpretation": "Medio segundo separa las posiciones y reduce la memoria por e⁻¹."
+    },
+    {
+      "id": "modelo-telegraph-trayectoria",
+      "title": "Telegráfico · trayectoria",
+      "category": "Señales aleatorias",
+      "tool": [
+        "random",
+        "generate"
+      ],
+      "statement": "Comportamiento de la trayectoria.",
+      "objective": "Es un proceso de dos niveles con tiempos de permanencia aleatorios. En equilibrio la probabilidad de alto depende de ambas tasas. Si la tasa ascendente es cero, el nivel bajo es absorbente.",
+      "data": "Nivel bajo −1 y alto 2. Inicio bajo, tasa ascendente cero y Fs=4 Hz.",
+      "form": {
+        "distribution": "telegraph",
+        "method": "generate",
+        "telegraph.initial": "0",
+        "telegraph.low": "-1",
+        "telegraph.high": "2",
+        "telegraph.rate_up": "0",
+        "telegraph.rate_down": "2",
+        "advanced": true,
+        "count": "4",
+        "replicas": "1",
+        "seed": "42",
+        "origin": "0",
+        "sample_rate": "4"
+      },
+      "procedure": "Cargá los parámetros y la condición inicial. Indicá la cantidad de puntos y el reloj para un modelo en segundos. Opciones avanzadas permite fijar réplicas, semilla y origen.",
+      "expected": "Todas las muestras valen −1.",
+      "conditions": "La primera muestra es el estado inicial, aunque el índice elegido sea distinto de cero. La familia determina la distribución de los pasos.",
+      "interpretation": "El proceso empieza en el estado absorbente."
+    },
+    {
+      "id": "modelo-telegraph-momentos",
+      "title": "Telegráfico · momentos y transición",
+      "category": "Señales aleatorias",
+      "tool": [
+        "random",
+        "generate"
+      ],
+      "statement": "Momento y transición.",
+      "objective": "Es un proceso de dos niveles con tiempos de permanencia aleatorios. En equilibrio la probabilidad de alto depende de ambas tasas. Si la tasa ascendente es cero, el nivel bajo es absorbente.",
+      "data": "Equilibrio. Niveles −1 y 2, tasas 1/s, posiciones 0 y 2 a Fs=4 Hz.",
+      "form": {
+        "distribution": "telegraph",
+        "method": "population",
+        "telegraph.initial": "",
+        "telegraph.low": "-1",
+        "telegraph.high": "2",
+        "telegraph.rate_up": "1",
+        "telegraph.rate_down": "1",
+        "theory_first": "0",
+        "theory_second": "2",
+        "sample_rate": "4"
+      },
+      "procedure": "Seleccioná Propiedades poblacionales. Cargá el modelo y las posiciones. Elegí Fs cuando el modelo usa segundos.",
+      "expected": "Medias 0,5, varianzas 2,25 y covarianza 2,25e⁻¹.",
+      "conditions": "La estacionariedad es una propiedad del modelo y de su inicio. El resultado teórico usa los offsets y los parámetros indicados.",
+      "interpretation": "A medio segundo, la memoria de la amplitud decrece en e⁻¹."
+    },
+    {
+      "id": "modelo-markov-trayectoria",
+      "title": "Cadena de Markov · trayectoria",
+      "category": "Señales aleatorias",
+      "tool": [
+        "random",
+        "generate"
+      ],
+      "statement": "Comportamiento de la trayectoria.",
+      "objective": "Cada paso usa la fila del estado actual. Los índices de estado empezando en 0 son las amplitudes de la trayectoria. El autovalor 1 caracteriza un equilibrio.",
+      "data": "Dos estados con transición determinista al otro estado. Inicio 0, cuatro muestras.",
+      "form": {
+        "distribution": "markov",
+        "method": "generate",
+        "markov.initial": "0",
+        "markov.transition": "0,1;1,0",
+        "advanced": true,
+        "count": "4",
+        "replicas": "1",
+        "seed": "42",
+        "origin": "0",
+        "sample_rate": ""
+      },
+      "procedure": "Cargá los parámetros y la condición inicial. Indicá la cantidad de puntos y el reloj para un modelo en segundos. Opciones avanzadas permite fijar réplicas, semilla y origen.",
+      "expected": "La trayectoria es [0,1,0,1].",
+      "conditions": "La primera muestra es el estado inicial, aunque el índice elegido sea distinto de cero. La familia determina la distribución de los pasos.",
+      "interpretation": "Un paso cambia el estado y dos pasos lo devuelven al origen."
+    },
+    {
+      "id": "modelo-markov-momentos",
+      "title": "Cadena de Markov · momentos y transición",
+      "category": "Señales aleatorias",
+      "tool": [
+        "random",
+        "generate"
+      ],
+      "statement": "Momento y transición.",
+      "objective": "Cada paso usa la fila del estado actual. Los índices de estado empezando en 0 son las amplitudes de la trayectoria. El autovalor 1 caracteriza un equilibrio.",
+      "data": "Equilibrio. Matriz con diagonal 3/4 y fuera de ella 1/4. Posiciones 0 y 2.",
+      "form": {
+        "distribution": "markov",
+        "method": "population",
+        "markov.initial": "",
+        "markov.transition": ".75,.25;.25,.75",
+        "theory_first": "0",
+        "theory_second": "2"
+      },
+      "procedure": "Seleccioná Propiedades poblacionales. Cargá el modelo y las posiciones. Elegí Fs cuando el modelo usa segundos.",
+      "expected": "Medias 0,5, varianzas 0,25 y covarianza 0,0625.",
+      "conditions": "La estacionariedad es una propiedad del modelo y de su inicio. El resultado teórico usa los offsets y los parámetros indicados.",
+      "interpretation": "La relación entre estados decae con la potencia del autovalor 1/2."
+    },
+    {
+      "id": "modelo-white-noise-realizar",
+      "title": "Ruido blanco gaussiano · realización",
+      "category": "Señales aleatorias",
+      "tool": [
+        "random",
+        "generate"
+      ],
+      "statement": "De la densidad a las muestras.",
+      "objective": "Cada muestra es independiente y la PSD bilateral es constante en la rejilla.",
+      "data": "Varianza 2 · Salida compleja propia activada. Fs=8 Hz, 8 muestras y semilla 42.",
+      "form": {
+        "distribution": "white_noise",
+        "method": "generate",
+        "white_noise.variance": "2",
+        "white_noise.complex": true,
+        "advanced": true,
+        "count": "8",
+        "sample_rate": "8",
+        "replicas": "1",
+        "origin": "0",
+        "seed": "42"
+      },
+      "procedure": "Cargá el modelo y elegí la cantidad de muestras. Configurá Fs cuando indique cortes o frecuencias. Usá la misma semilla y parámetros para repetir el registro.",
+      "expected": "Un registro de ocho muestras a 8 Hz. A Fs=8 Hz y varianza 2, la densidad es 0,25 por Hz.",
+      "conditions": "La varianza medida de una realización no tiene por qué coincidir exactamente con la del modelo. Los cortes se muestrean en la rejilla espectral elegida.",
+      "interpretation": "La varianza total esperada es 2. En el ruido complejo propio, I y Q tienen varianza teórica 1."
+    },
+    {
+      "id": "modelo-white-noise-psd",
+      "title": "Ruido blanco gaussiano · PSD teórica",
+      "category": "Señales aleatorias",
+      "tool": [
+        "random",
+        "generate"
+      ],
+      "statement": "Densidad de potencia bilateral.",
+      "objective": "Cada muestra es independiente y la PSD bilateral es constante en la rejilla.",
+      "data": "Varianza 2 · Salida compleja propia activada. Fs=8 Hz y ocho bins.",
+      "form": {
+        "distribution": "white_noise",
+        "method": "population",
+        "white_noise.variance": "2",
+        "white_noise.complex": true,
+        "count": "8",
+        "sample_rate": "8"
+      },
+      "procedure": "Elegí Propiedades poblacionales, completá el modelo, Fs y la cantidad de bins. Consultá la densidad en frecuencia.",
+      "expected": "A Fs=8 Hz y varianza 2, la densidad es 0,25 por Hz.",
+      "conditions": "Usá un ancho de rejilla que incluya los cortes y suficiente cantidad de bins para resolver zonas angostas. La salida es la PSD teórica del modelo.",
+      "interpretation": "La varianza total esperada es 2. En el ruido complejo propio, I y Q tienen varianza teórica 1."
+    },
+    {
+      "id": "modelo-colored-noise-realizar",
+      "title": "Ruido por color espectral · realización",
+      "category": "Señales aleatorias",
+      "tool": [
+        "random",
+        "generate"
+      ],
+      "statement": "De la densidad a las muestras.",
+      "objective": "La constante C normaliza el área en los bins activos. En esta familia el bin de continua vale cero y la densidad se anula fuera de la banda.",
+      "data": "Color espectral pink · Varianza 4 · Corte inferior (Hz) 1 · Corte superior (Hz) 3 · Salida compleja propia desactivada. Fs=8 Hz, 8 muestras y semilla 42.",
+      "form": {
+        "distribution": "colored_noise",
+        "method": "generate",
+        "colored_noise.color": "pink",
+        "colored_noise.variance": "4",
+        "colored_noise.low_hz": "1",
+        "colored_noise.high_hz": "3",
+        "colored_noise.complex": false,
+        "advanced": true,
+        "count": "8",
+        "sample_rate": "8",
+        "replicas": "1",
+        "origin": "0",
+        "seed": "42"
+      },
+      "procedure": "Cargá el modelo y elegí la cantidad de muestras. Configurá Fs cuando indique cortes o frecuencias. Usá la misma semilla y parámetros para repetir el registro.",
+      "expected": "Un registro de ocho muestras a 8 Hz. PSD rosa a Fs=8 Hz. Los bins f=±1, ±2, ±3 tienen pesos proporcionales a 1, 1/2, 1/3 y el área total es 4.",
+      "conditions": "La varianza medida de una realización no tiene por qué coincidir exactamente con la del modelo. Los cortes se muestrean en la rejilla espectral elegida.",
+      "interpretation": "El espectro esperado es simétrico. La amplitud bin a bin de una realización puede fluctuar."
+    },
+    {
+      "id": "modelo-colored-noise-psd",
+      "title": "Ruido por color espectral · PSD teórica",
+      "category": "Señales aleatorias",
+      "tool": [
+        "random",
+        "generate"
+      ],
+      "statement": "Densidad de potencia bilateral.",
+      "objective": "La constante C normaliza el área en los bins activos. En esta familia el bin de continua vale cero y la densidad se anula fuera de la banda.",
+      "data": "Color espectral pink · Varianza 4 · Corte inferior (Hz) 1 · Corte superior (Hz) 3 · Salida compleja propia desactivada. Fs=8 Hz y ocho bins.",
+      "form": {
+        "distribution": "colored_noise",
+        "method": "population",
+        "colored_noise.color": "pink",
+        "colored_noise.variance": "4",
+        "colored_noise.low_hz": "1",
+        "colored_noise.high_hz": "3",
+        "colored_noise.complex": false,
+        "count": "8",
+        "sample_rate": "8"
+      },
+      "procedure": "Elegí Propiedades poblacionales, completá el modelo, Fs y la cantidad de bins. Consultá la densidad en frecuencia.",
+      "expected": "PSD rosa a Fs=8 Hz. Los bins f=±1, ±2, ±3 tienen pesos proporcionales a 1, 1/2, 1/3 y el área total es 4.",
+      "conditions": "Usá un ancho de rejilla que incluya los cortes y suficiente cantidad de bins para resolver zonas angostas. La salida es la PSD teórica del modelo.",
+      "interpretation": "El espectro esperado es simétrico. La amplitud bin a bin de una realización puede fluctuar."
+    },
+    {
+      "id": "modelo-impulsive-noise-realizar",
+      "title": "Ruido impulsivo · realización",
+      "category": "Señales aleatorias",
+      "tool": [
+        "random",
+        "generate"
+      ],
+      "statement": "De la densidad a las muestras.",
+      "objective": "En cada índice se elige un régimen gaussiano centrado. La mezcla cambia la forma de la distribución de amplitudes. El modelo sigue siendo blanco.",
+      "data": "Desviación de fondo 1 · Desviación de los impulsos 3 · Probabilidad de impulso .25 · Salida compleja propia desactivada. Fs=8 Hz, 8 muestras y semilla 42.",
+      "form": {
+        "distribution": "impulsive_noise",
+        "method": "generate",
+        "impulsive_noise.background_std": "1",
+        "impulsive_noise.impulse_std": "3",
+        "impulsive_noise.impulse_probability": ".25",
+        "impulsive_noise.complex": false,
+        "advanced": true,
+        "count": "8",
+        "sample_rate": "8",
+        "replicas": "1",
+        "origin": "0",
+        "seed": "42"
+      },
+      "procedure": "Cargá el modelo y elegí la cantidad de muestras. Configurá Fs cuando indique cortes o frecuencias. Usá la misma semilla y parámetros para repetir el registro.",
+      "expected": "Un registro de ocho muestras a 8 Hz. Varianza 3 y PSD bilateral constante 3/8 por Hz.",
+      "conditions": "La varianza medida de una realización no tiene por qué coincidir exactamente con la del modelo. Los cortes se muestrean en la rejilla espectral elegida.",
+      "interpretation": "La contribución de cada régimen está ponderada por su probabilidad."
+    },
+    {
+      "id": "modelo-impulsive-noise-psd",
+      "title": "Ruido impulsivo · PSD teórica",
+      "category": "Señales aleatorias",
+      "tool": [
+        "random",
+        "generate"
+      ],
+      "statement": "Densidad de potencia bilateral.",
+      "objective": "En cada índice se elige un régimen gaussiano centrado. La mezcla cambia la forma de la distribución de amplitudes. El modelo sigue siendo blanco.",
+      "data": "Desviación de fondo 1 · Desviación de los impulsos 3 · Probabilidad de impulso .25 · Salida compleja propia desactivada. Fs=8 Hz y ocho bins.",
+      "form": {
+        "distribution": "impulsive_noise",
+        "method": "population",
+        "impulsive_noise.background_std": "1",
+        "impulsive_noise.impulse_std": "3",
+        "impulsive_noise.impulse_probability": ".25",
+        "impulsive_noise.complex": false,
+        "count": "8",
+        "sample_rate": "8"
+      },
+      "procedure": "Elegí Propiedades poblacionales, completá el modelo, Fs y la cantidad de bins. Consultá la densidad en frecuencia.",
+      "expected": "Varianza 3 y PSD bilateral constante 3/8 por Hz.",
+      "conditions": "Usá un ancho de rejilla que incluya los cortes y suficiente cantidad de bins para resolver zonas angostas. La salida es la PSD teórica del modelo.",
+      "interpretation": "La contribución de cada régimen está ponderada por su probabilidad."
+    },
+    {
+      "id": "modelo-specified-noise-realizar",
+      "title": "Ruido con PSD especificada · realización",
+      "category": "Señales aleatorias",
+      "tool": [
+        "random",
+        "generate"
+      ],
+      "statement": "De la densidad a las muestras.",
+      "objective": "La síntesis usa la densidad en una rejilla centrada con Δf = Fs/N. La suma de la densidad por Δf estima la varianza del modelo en esa rejilla.",
+      "data": "Frecuencias en Hz 0,4 · PSD bilateral por Hz .25,.25 · Salida compleja propia desactivada. Fs=8 Hz, 8 muestras y semilla 42.",
+      "form": {
+        "distribution": "specified_noise",
+        "method": "generate",
+        "specified_noise.frequency_hz": "0,4",
+        "specified_noise.density": ".25,.25",
+        "specified_noise.complex": false,
+        "advanced": true,
+        "count": "8",
+        "sample_rate": "8",
+        "replicas": "1",
+        "origin": "0",
+        "seed": "42"
+      },
+      "procedure": "Cargá el modelo y elegí la cantidad de muestras. Configurá Fs cuando indique cortes o frecuencias. Usá la misma semilla y parámetros para repetir el registro.",
+      "expected": "Un registro de ocho muestras a 8 Hz. En los ocho bins de una rejilla a Fs=8 Hz, PSD 0,25 por Hz y varianza 2.",
+      "conditions": "La varianza medida de una realización no tiene por qué coincidir exactamente con la del modelo. Los cortes se muestrean en la rejilla espectral elegida.",
+      "interpretation": "La densidad simétrica cubre el intervalo de Nyquist."
+    },
+    {
+      "id": "modelo-specified-noise-psd",
+      "title": "Ruido con PSD especificada · PSD teórica",
+      "category": "Señales aleatorias",
+      "tool": [
+        "random",
+        "generate"
+      ],
+      "statement": "Densidad de potencia bilateral.",
+      "objective": "La síntesis usa la densidad en una rejilla centrada con Δf = Fs/N. La suma de la densidad por Δf estima la varianza del modelo en esa rejilla.",
+      "data": "Frecuencias en Hz 0,4 · PSD bilateral por Hz .25,.25 · Salida compleja propia desactivada. Fs=8 Hz y ocho bins.",
+      "form": {
+        "distribution": "specified_noise",
+        "method": "population",
+        "specified_noise.frequency_hz": "0,4",
+        "specified_noise.density": ".25,.25",
+        "specified_noise.complex": false,
+        "count": "8",
+        "sample_rate": "8"
+      },
+      "procedure": "Elegí Propiedades poblacionales, completá el modelo, Fs y la cantidad de bins. Consultá la densidad en frecuencia.",
+      "expected": "En los ocho bins de una rejilla a Fs=8 Hz, PSD 0,25 por Hz y varianza 2.",
+      "conditions": "Usá un ancho de rejilla que incluya los cortes y suficiente cantidad de bins para resolver zonas angostas. La salida es la PSD teórica del modelo.",
+      "interpretation": "La densidad simétrica cubre el intervalo de Nyquist."
+    },
+    {
+      "id": "modelo-fir-noise-realizar",
+      "title": "Ruido blanco filtrado por FIR · realización",
+      "category": "Señales aleatorias",
+      "tool": [
+        "random",
+        "generate"
+      ],
+      "statement": "De la densidad a las muestras.",
+      "objective": "La respuesta en frecuencia del FIR pondera la PSD de entrada. La salida empieza en régimen estacionario gracias a una prehistoria independiente.",
+      "data": "Coeficientes h[n] del FIR .5,.5 · Varianza 1 · Salida compleja propia desactivada. Fs=8 Hz, 8 muestras y semilla 42.",
+      "form": {
+        "distribution": "fir_noise",
+        "method": "generate",
+        "fir_noise.taps": ".5,.5",
+        "fir_noise.variance": "1",
+        "fir_noise.complex": false,
+        "advanced": true,
+        "count": "8",
+        "sample_rate": "8",
+        "replicas": "1",
+        "origin": "0",
+        "seed": "42"
+      },
+      "procedure": "Cargá el modelo y elegí la cantidad de muestras. Configurá Fs cuando indique cortes o frecuencias. Usá la misma semilla y parámetros para repetir el registro.",
+      "expected": "Un registro de ocho muestras a 8 Hz. Con h=[1/2,1/2] a 8 Hz, la PSD vale 1/8 en continua y cero en Nyquist. La varianza exacta es 1/2.",
+      "conditions": "La varianza medida de una realización no tiene por qué coincidir exactamente con la del modelo. Los cortes se muestrean en la rejilla espectral elegida.",
+      "interpretation": "El promedio de dos muestras blancas reduce la varianza y atenúa frecuencias altas."
+    },
+    {
+      "id": "modelo-fir-noise-psd",
+      "title": "Ruido blanco filtrado por FIR · PSD teórica",
+      "category": "Señales aleatorias",
+      "tool": [
+        "random",
+        "generate"
+      ],
+      "statement": "Densidad de potencia bilateral.",
+      "objective": "La respuesta en frecuencia del FIR pondera la PSD de entrada. La salida empieza en régimen estacionario gracias a una prehistoria independiente.",
+      "data": "Coeficientes h[n] del FIR .5,.5 · Varianza 1 · Salida compleja propia desactivada. Fs=8 Hz y ocho bins.",
+      "form": {
+        "distribution": "fir_noise",
+        "method": "population",
+        "fir_noise.taps": ".5,.5",
+        "fir_noise.variance": "1",
+        "fir_noise.complex": false,
+        "count": "8",
+        "sample_rate": "8"
+      },
+      "procedure": "Elegí Propiedades poblacionales, completá el modelo, Fs y la cantidad de bins. Consultá la densidad en frecuencia.",
+      "expected": "Con h=[1/2,1/2] a 8 Hz, la PSD vale 1/8 en continua y cero en Nyquist. La varianza exacta es 1/2.",
+      "conditions": "Usá un ancho de rejilla que incluya los cortes y suficiente cantidad de bins para resolver zonas angostas. La salida es la PSD teórica del modelo.",
+      "interpretation": "El promedio de dos muestras blancas reduce la varianza y atenúa frecuencias altas."
+    },
+    {
+      "id": "modelo-normal-vector-realizar",
+      "title": "Normal multivariada · realización",
+      "category": "Señales aleatorias",
+      "tool": [
+        "random",
+        "generate"
+      ],
+      "statement": "Componentes de una observación.",
+      "objective": "Una extracción produce un vector real. Las columnas de cada muestra pertenecen a la misma observación. La covarianza controla la relación entre componentes.",
+      "data": "Vector de medias 0,1 · Covarianza 1,0;0,4. Seis observaciones con semilla 42.",
+      "form": {
+        "distribution": "normal_vector",
+        "method": "generate",
+        "location": "0,1",
+        "covariance": "1,0;0,4",
+        "count": "6",
+        "advanced": true,
+        "seed": "42",
+        "replicas": "1",
+        "sample_rate": "8",
+        "origin": "0"
+      },
+      "procedure": "Cargá el modelo, la cantidad de observaciones y, si corresponde, la semilla y el reloj. Calculá y elegí la componente que quieras inspeccionar.",
+      "expected": "Una realización de seis observaciones por componente, con reloj 8 Hz. Rango real 2, medias [0,1] y varianzas [1,4].",
+      "conditions": "Una covarianza singular permite generar sobre un subespacio. En ese caso la densidad respecto de todas las coordenadas reales se informa como singular.",
+      "interpretation": "Leé las componentes como partes sincronizadas de un vector."
+    },
+    {
+      "id": "modelo-normal-vector-poblacion",
+      "title": "Normal multivariada · propiedades",
+      "category": "Señales aleatorias",
+      "tool": [
+        "random",
+        "generate"
+      ],
+      "statement": "Componentes de una observación.",
+      "objective": "Una extracción produce un vector real. Las columnas de cada muestra pertenecen a la misma observación. La covarianza controla la relación entre componentes.",
+      "data": "Vector de medias 0,1 · Covarianza 1,0;0,4.",
+      "form": {
+        "distribution": "normal_vector",
+        "method": "population",
+        "location": "0,1",
+        "covariance": "1,0;0,4"
+      },
+      "procedure": "Cargá el modelo y pulsá Calcular para consultar sus propiedades poblacionales.",
+      "expected": "Rango real 2, medias [0,1] y varianzas [1,4].",
+      "conditions": "Una covarianza singular permite generar sobre un subespacio. En ese caso la densidad respecto de todas las coordenadas reales se informa como singular.",
+      "interpretation": "Los parámetros son teóricos y se mantienen aunque cambie la semilla."
+    },
+    {
+      "id": "modelo-normal-vector-punto",
+      "title": "Normal multivariada · punto conjunto",
+      "category": "Señales aleatorias",
+      "tool": [
+        "random",
+        "generate"
+      ],
+      "statement": "Componentes de una observación.",
+      "objective": "Una extracción produce un vector real. Las columnas de cada muestra pertenecen a la misma observación. La covarianza controla la relación entre componentes.",
+      "data": "Vector de medias 0,1 · Covarianza 1,0;0,4. Punto 0,1.",
+      "form": {
+        "distribution": "normal_vector",
+        "method": "density",
+        "location": "0,1",
+        "covariance": "1,0;0,4",
+        "observation": "0,1"
+      },
+      "procedure": "Seleccioná Densidad o masa y cargá el punto conjunto usando el mismo orden que en el modelo.",
+      "expected": "En el vector medio [0,1] la densidad conjunta es 1/(4π).",
+      "conditions": "Una covarianza singular permite generar sobre un subespacio. En ese caso la densidad respecto de todas las coordenadas reales se informa como singular.",
+      "interpretation": "La evaluación usa todas las componentes a la vez."
+    },
+    {
+      "id": "modelo-complex-vector-realizar",
+      "title": "Normal compleja · realización",
+      "category": "Señales aleatorias",
+      "tool": [
+        "random",
+        "generate"
+      ],
+      "statement": "Componentes de una observación.",
+      "objective": "Cada componente tiene parte real e imaginaria. La pseudocovarianza indica cómo se relacionan esas partes. En el modelo propio escalar, la potencia se reparte por igual.",
+      "data": "Vector de medias 0 · Covarianza 2 · Pseudocovarianza opcional vacía. Seis observaciones con semilla 42.",
+      "form": {
+        "distribution": "complex_vector",
+        "method": "generate",
+        "location": "0",
+        "covariance": "2",
+        "pseudocovariance": "",
+        "count": "6",
+        "advanced": true,
+        "seed": "42",
+        "replicas": "1",
+        "sample_rate": "8",
+        "origin": "0"
+      },
+      "procedure": "Cargá el modelo, la cantidad de observaciones y, si corresponde, la semilla y el reloj. Calculá y elegí la componente que quieras inspeccionar.",
+      "expected": "Una realización de seis observaciones por componente, con reloj 8 Hz. Rango real 2, media 0 y covarianza 2 con pseudocovarianza nula.",
+      "conditions": "Una covarianza singular permite generar sobre un subespacio. En ese caso la densidad respecto de todas las coordenadas reales se informa como singular.",
+      "interpretation": "Leé las componentes como partes sincronizadas de un vector."
+    },
+    {
+      "id": "modelo-complex-vector-poblacion",
+      "title": "Normal compleja · propiedades",
+      "category": "Señales aleatorias",
+      "tool": [
+        "random",
+        "generate"
+      ],
+      "statement": "Componentes de una observación.",
+      "objective": "Cada componente tiene parte real e imaginaria. La pseudocovarianza indica cómo se relacionan esas partes. En el modelo propio escalar, la potencia se reparte por igual.",
+      "data": "Vector de medias 0 · Covarianza 2 · Pseudocovarianza opcional vacía.",
+      "form": {
+        "distribution": "complex_vector",
+        "method": "population",
+        "location": "0",
+        "covariance": "2",
+        "pseudocovariance": ""
+      },
+      "procedure": "Cargá el modelo y pulsá Calcular para consultar sus propiedades poblacionales.",
+      "expected": "Rango real 2, media 0 y covarianza 2 con pseudocovarianza nula.",
+      "conditions": "Una covarianza singular permite generar sobre un subespacio. En ese caso la densidad respecto de todas las coordenadas reales se informa como singular.",
+      "interpretation": "Los parámetros son teóricos y se mantienen aunque cambie la semilla."
+    },
+    {
+      "id": "modelo-complex-vector-punto",
+      "title": "Normal compleja · punto conjunto",
+      "category": "Señales aleatorias",
+      "tool": [
+        "random",
+        "generate"
+      ],
+      "statement": "Componentes de una observación.",
+      "objective": "Cada componente tiene parte real e imaginaria. La pseudocovarianza indica cómo se relacionan esas partes. En el modelo propio escalar, la potencia se reparte por igual.",
+      "data": "Vector de medias 0 · Covarianza 2 · Pseudocovarianza opcional vacía. Punto 0.",
+      "form": {
+        "distribution": "complex_vector",
+        "method": "density",
+        "location": "0",
+        "covariance": "2",
+        "pseudocovariance": "",
+        "observation": "0"
+      },
+      "procedure": "Seleccioná Densidad o masa y cargá el punto conjunto usando el mismo orden que en el modelo.",
+      "expected": "En cero, la densidad conjunta en coordenadas real e imaginaria es 1/(2π).",
+      "conditions": "Una covarianza singular permite generar sobre un subespacio. En ese caso la densidad respecto de todas las coordenadas reales se informa como singular.",
+      "interpretation": "La evaluación usa todas las componentes a la vez."
+    },
+    {
+      "id": "modelo-multinomial-realizar",
+      "title": "Multinomial · realización",
+      "category": "Señales aleatorias",
+      "tool": [
+        "random",
+        "generate"
+      ],
+      "statement": "Componentes de una observación.",
+      "objective": "Cada observación enumera los éxitos en todas las categorías. Los recuentos suman el total de ensayos y están ligados por esa suma.",
+      "data": "Cantidad de ensayos 2 · Probabilidades por categoría .25,.75. Seis observaciones con semilla 42.",
+      "form": {
+        "distribution": "multinomial",
+        "method": "generate",
+        "multinomial.trials": "2",
+        "multinomial.probabilities": ".25,.75",
+        "count": "6",
+        "advanced": true,
+        "seed": "42",
+        "replicas": "1",
+        "sample_rate": "8",
+        "origin": "0"
+      },
+      "procedure": "Cargá el modelo, la cantidad de observaciones y, si corresponde, la semilla y el reloj. Calculá y elegí la componente que quieras inspeccionar.",
+      "expected": "Una realización de seis observaciones por componente, con reloj 8 Hz. Medias [0,5; 1,5] y varianzas 3/8. La covarianza entre categorías es −3/8.",
+      "conditions": "Los recuentos son enteros no negativos y su suma es la cantidad de ensayos.",
+      "interpretation": "Leé las componentes como partes sincronizadas de un vector."
+    },
+    {
+      "id": "modelo-multinomial-poblacion",
+      "title": "Multinomial · propiedades",
+      "category": "Señales aleatorias",
+      "tool": [
+        "random",
+        "generate"
+      ],
+      "statement": "Componentes de una observación.",
+      "objective": "Cada observación enumera los éxitos en todas las categorías. Los recuentos suman el total de ensayos y están ligados por esa suma.",
+      "data": "Cantidad de ensayos 2 · Probabilidades por categoría .25,.75.",
+      "form": {
+        "distribution": "multinomial",
+        "method": "population",
+        "multinomial.trials": "2",
+        "multinomial.probabilities": ".25,.75"
+      },
+      "procedure": "Cargá el modelo y pulsá Calcular para consultar sus propiedades poblacionales.",
+      "expected": "Medias [0,5; 1,5] y varianzas 3/8. La covarianza entre categorías es −3/8.",
+      "conditions": "Los recuentos son enteros no negativos y su suma es la cantidad de ensayos.",
+      "interpretation": "Los parámetros son teóricos y se mantienen aunque cambie la semilla."
+    },
+    {
+      "id": "modelo-multinomial-punto",
+      "title": "Multinomial · punto conjunto",
+      "category": "Señales aleatorias",
+      "tool": [
+        "random",
+        "generate"
+      ],
+      "statement": "Componentes de una observación.",
+      "objective": "Cada observación enumera los éxitos en todas las categorías. Los recuentos suman el total de ensayos y están ligados por esa suma.",
+      "data": "Cantidad de ensayos 2 · Probabilidades por categoría .25,.75. Punto 1,1.",
+      "form": {
+        "distribution": "multinomial",
+        "method": "density",
+        "multinomial.trials": "2",
+        "multinomial.probabilities": ".25,.75",
+        "observation": "1,1"
+      },
+      "procedure": "Seleccioná Densidad o masa y cargá el punto conjunto usando el mismo orden que en el modelo.",
+      "expected": "La masa conjunta de [1,1] es 3/8.",
+      "conditions": "Los recuentos son enteros no negativos y su suma es la cantidad de ensayos.",
+      "interpretation": "La evaluación usa todas las componentes a la vez."
+    },
+    {
       "id": "estadistica-describir",
       "title": "Describir el registro",
       "category": "Señales aleatorias",

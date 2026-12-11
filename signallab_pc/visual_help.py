@@ -139,6 +139,9 @@ def _diagrams_for(section):
     if route and route[1:3]==('random','statistics'):
         from .random_guide_visuals import distribution_diagram, inference_diagram
         return [distribution_diagram(), inference_diagram()]
+    if route and route[1:3]==('random','generate'):
+        from .random_guide_visuals import probability_diagram, trajectory_diagram, noise_diagram
+        return [probability_diagram(), trajectory_diagram(), noise_diagram()]
     if route and route[1] in ('random_model','random_correlation'):
         if route[1:3]==('random_model','fit'):
             from .ar_estimation_help import image

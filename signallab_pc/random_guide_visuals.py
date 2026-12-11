@@ -1,6 +1,6 @@
 """Visual examples of statistical measurements on sampled data."""
 
-from math import exp, pi, sqrt
+from math import cos, exp, pi, sqrt
 
 from .calculation_help_images import Diagram
 
@@ -89,3 +89,64 @@ def inference_diagram():
     return ('De la muestra al contraste', d.finish(),
             'Verde: distribución del estadístico bajo H₀ en el caso normal Z. Azul: resultados al menos tan alejados '
             'como el valor observado en este contraste bilateral. La cola y la calibración cambian según la prueba.')
+
+
+def probability_diagram():
+    d = Diagram()
+    d.text(30, 12, 425, 'Masa · dos ensayos con p=1/2', 'blue', 16)
+    d.text(511, 12, 425, 'Acumulada · el salto incluye el punto', 'green', 16)
+    for origin in (65, 548):
+        d.line(origin, 220, origin+370, 220);d.line(origin, 66, origin, 220)
+    for x,y,label in ((138,155,'¼'),(247,90,'½'),(356,155,'¼')):
+        d.line(x,220,x,y,'blue',3);d.circle(x,y,4,'blue',True)
+        d.text(x-9,y-33,55,label,'blue',16)
+    for index,x in enumerate((138,247,356)):
+        d.text(x-6,227,44,str(index),size=12)
+    points=[(548,220),(621,220),(621,185),(730,185),(730,115),(839,115),(839,80),(918,80)]
+    d.line_series(points,'green')
+    for index,(x,y,label) in enumerate(((621,185,'¼'),(730,115,'¾'),(839,80,'1'))):
+        d.circle(x,y,4,'green',True)
+        d.text(x+8,y-29,60,label,'green',14)
+        d.text(x-6,227,44,str(index),size=12)
+    d.text(30, 268, 900, 'Para X ≤ 1, la probabilidad acumulada es ¼ + ½ = ¾.', size=14)
+    return ('Distribución y acumulación', d.finish(),
+            'Azul: masa de cada recuento en dos ensayos independientes. Verde: acumulación de esas masas. '
+            'Las probabilidades acumuladas incluyen el salto en el punto donde se evalúan.')
+
+
+def trajectory_diagram():
+    d = Diagram()
+    d.text(28, 12, 900, 'Caminata gaussiana · media desde X₀ = 2 con deriva 1/2 por paso', size=16)
+    d.line(85, 238, 914, 238);d.line(85, 61, 85, 238)
+    points=[(133+180*k,202-21*k) for k in range(5)]
+    d.line_series(points,'green')
+    for k,(x,y) in enumerate(points):
+        d.circle(x,y,5,'green',True)
+        d.text(x-12,y-48,84,f'{2+.5*k:g}', 'green',14)
+        d.line(x,238,x,244)
+        d.text(x-7,248,50,str(k),size=12)
+    d.line_series([(133,202),(313,171),(493,174),(673,120),(853,154)],'blue')
+    d.line_series([(133,202),(313,213),(493,183),(673,174),(853,193)],'amber')
+    d.text(26, 270, 900, 'Pasos desde el inicio · cada réplica recorre una trayectoria distinta', size=14)
+    return ('Trayectoria y momentos', d.finish(),
+            'Verde: media teórica para la caminata de deriva 1/2. Azul y ámbar: trayectorias ilustrativas. '
+            'Los momentos teóricos en dos posiciones se definen a partir de todas las realizaciones del modelo.')
+
+
+def noise_diagram():
+    d = Diagram()
+    d.text(28, 12, 905, 'PSD de ruido blanco a la salida de un promedio de dos muestras', size=16)
+    d.text(28, 44, 905, 'Varianza de entrada 1   ·   Fs = 8 Hz   ·   Δf = 1 Hz', 'blue', 14)
+    d.line(104, 231, 919, 231);d.line(104, 76, 104, 231)
+    for k in range(-4,4):
+        x = 153+100*(k+4)
+        y = 231-145*(.5+.5*cos(2*pi*k/8))
+        d.fill(x-24, y, 48, 231-y, 'green', 90)
+        d.circle(x,y,4,'green',True)
+        d.text(x-10,238,50,str(k).replace('-', '−'),size=12)
+    d.line(104,86,896,86,'blue')
+    d.text(25, 73, 77, '1/8', 'blue', 13)
+    d.text(402, 269, 505, 'Frecuencias centradas [Hz]', size=14)
+    return ('Frecuencia y potencia', d.finish(),
+            'Azul: densidad plana del ruido de entrada. Verde: densidad tras aplicar h=[1/2, 1/2]. '
+            'Cada bin mide 1 Hz de ancho. Al sumar sus contribuciones se obtiene una varianza de salida de 1/2.')

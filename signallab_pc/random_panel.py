@@ -325,6 +325,7 @@ class RandomPanel(QWidget):
         fresh = QPushButton('Elegir otra semilla')
         fresh.clicked.connect(lambda: self.seed.setText(str(secrets.randbits(32))))
         form.addRow(fresh)
+        self.help_fields = {'fresh_seed': fresh}
         self.distribution_note = QLabel()
         self.distribution_note.setWordWrap(True)
         form.addRow(self.distribution_note)
