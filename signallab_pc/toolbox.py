@@ -302,6 +302,7 @@ class LocalInput(QGroupBox):
             'samples': self.samples,
             'origin': self.origin,
             'count': self.count,
+            'step': self.step,
             'recent': self.recent,
         }
 
@@ -1310,6 +1311,13 @@ class ToolPage(QWidget):
             def change_source(index):
                 self.first=self.discrete_source if index==0 else self.continuous_source
                 self.discrete_source.setVisible(index==0);self.continuous_source.setVisible(index==1)
+                if operation=='generate':
+                    self.help_fields = {**self.first.guide_controls(),
+                                        'discrete_domain': self.source_domains.buttons[0],
+                                        'continuous_domain': self.source_domains.buttons[1],
+                                        'repeat_period': self.first.repeat_period,
+                                        'period': self.first.period,
+                                        'period_origin': self.first.period_origin}
             self.source_domain.currentIndexChanged.connect(change_source)
         if self.second:self.second.bind_project(window)
         self.parameter=QLineEdit('2' if operation=='scale' else '1')
@@ -1320,6 +1328,10 @@ class ToolPage(QWidget):
         if operation in ('dft', 'idft'):
             self.help_fields = {**self.first.guide_controls(), 'result_components': result.plot_mode,
                                 'result_axis': result.dft_axis}
+        elif operation in ('convolve', 'circular', 'continuous_convolve'):
+            self.help_fields = {prefix+name: control
+                                for prefix, source in (('first_', self.first), ('second_', self.second))
+                                for name, control in source.guide_controls().items()}
         if operation == 'dft':
             self.dft_study.attach_result(result)
             self.help_fields['dft_result'] = self.dft_study.output
@@ -1331,6 +1343,7 @@ class ToolPage(QWidget):
         sources=[field for field in (self.first,self.second,getattr(self,'continuous_source',None)) if field is not None]
         if operation=='generate':
             for field in sources:tracked.extend(field.enable_periodic_definition())
+            change_source(self.source_domain.currentIndex())
         if hasattr(self,'source_domain'):tracked.append(self.source_domain)
         if operation=='dft':tracked.extend(self.dft_study.fields)
         if operation=='idft':tracked.append(self.restore_dft_origin)

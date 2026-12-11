@@ -14,11 +14,12 @@ def fill_example(owner, values):
     if typed_loader is not None:
         typed_loader(values)
         return
-    fields = panel_fields(owner)
-    if not values.keys() <= fields.keys():
+    if not values.keys() <= panel_fields(owner).keys():
         raise ValueError('El ejemplo contiene campos que la herramienta no reconoce.')
     for name, value in values.items():
-        control = fields[name]
+        # A mode selector can replace the inputs used by later fields in the
+        # same example. Resolve them against the currently active form.
+        control = panel_fields(owner)[name]
         if isinstance(control, QComboBox):
             index = control.findData(value)
             if index < 0 and type(value) is int and 0 <= value < control.count() and control.itemData(value) is None:

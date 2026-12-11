@@ -477,6 +477,105 @@ class HelpCatalogContracts(DesktopSessionFixture):
                         self.assertEqual(signal.metadata['sample_rate_hz'], 4.)
         self.warning.assert_not_called()
 
+    def test_signal_transformation_examples_load_both_domains(self):
+        import numpy as np
+
+        cases = (
+            ('desplazar-discreta', [1, 3], [1, 2]),
+            ('reflejar-discreta', [2, 3, 1], [-1, 0, 1]),
+            ('amplitud-discreta', [1, 5], [0, 1]),
+            ('paridad-discreta', [[1.5, 1, 1.5], [-1.5, 0, 1.5]], [-1, 0, 1]),
+            ('desplazar-continua', [1, 3], [.25, .75]),
+            ('reflejar-continua', [2, 3, 1], [-.5, 0, .5]),
+            ('amplitud-continua', [1, 5], [0, 1]),
+            ('paridad-continua', [[1.5, 1, 1.5], [-1.5, 0, 1.5]], [-1, 0, 1]),
+            ('afine', [5, 1, -1], [0, .5, 1]),
+            ('suma-discreta', [1, 4, 2], [0, 1, 2]),
+            ('suma-continua', [1, 4, 2], [0, 1, 2]),
+            ('producto-discreta', [0, 1, 3], [0, 1, 2]),
+            ('producto-continua', [0, 1, 3], [0, 1, 2]),
+        )
+        window = self.window()
+        for name, values, axis in cases:
+            with self.subTest(example=name):
+                window.show_menu('Biblioteca')
+                library = window.pages['menu', 'Biblioteca']
+                library.follow_reference(QUrl('library:example/senales-'+name))
+                with patch.object(QMessageBox, 'question', return_value=QMessageBox.StandardButton.Yes):
+                    library.open_button.click()
+                page = window.pages[window.current_operation]
+                window.calculate_active()
+                self.wait_for_calculation(window)
+                result = page.panel.result
+                if name.startswith('paridad'):
+                    for signal, expected in zip(result, values, strict=True):
+                        np.testing.assert_allclose(signal.values, expected)
+                        np.testing.assert_allclose(signal.axis, axis)
+                else:
+                    np.testing.assert_allclose(result.values, values)
+                    np.testing.assert_allclose(result.axis, axis)
+                if name.endswith(('continua', 'discreta')):
+                    signal = result[0] if isinstance(result, tuple) else result
+                    self.assertEqual(signal.domain, 'continuous' if name.endswith('continua') else 'discrete')
+
+    def test_generation_measures_and_convolution_library_examples(self):
+        import numpy as np
+        from signallab_pc.symbolic import parse
+
+        samples = {
+            'generar-coseno-discreta': [0, 1, 0, -1, 0],
+            'generar-coseno-continua': [1, 2**-.5, 0, -2**-.5, -1],
+            'convolucion-ejemplo-convolve': [1, 3, 2],
+            'convolucion-ejemplo-circular': [4, 3, 5],
+            'convolucion-ejemplo-continuous-convolve': [0, 1, 0],
+        }
+        measures = {
+            'medir-global-discreta': (5/3, 0),
+            'medir-global-continua': (1, 0),
+            'medir-interval-discreta': (2, 2/3),
+            'medir-interval-continua': (8/3, 4/3),
+            'medir-periodic-discreta': (float('inf'), .5),
+            'medir-periodic-continua': (float('inf'), .5),
+        }
+        record_measures = {'medir-registro-discreta': (14, 14/3, 2),
+                           'medir-registro-continua': (2, 1, 1)}
+        algebra = ('convolucion-pulsos-0', 'convolucion-pulsos-1', 'correlacion-ejemplo-0',
+                   'correlacion-ejemplo-1', 'correlacion-ejemplo-2')
+        window = self.window()
+        for identifier in (*samples, *measures, *record_measures, *algebra):
+            with self.subTest(example=identifier):
+                window.show_menu('Biblioteca')
+                library = window.pages['menu', 'Biblioteca']
+                library.follow_reference(QUrl('library:example/'+identifier))
+                with patch.object(QMessageBox, 'question', return_value=QMessageBox.StandardButton.Yes):
+                    library.open_button.click()
+                page = window.pages[window.current_operation]
+                window.calculate_active()
+                self.wait_for_calculation(window)
+                if identifier in samples:
+                    np.testing.assert_allclose(page.basic_result.result.values, samples[identifier], atol=1e-12)
+                    if identifier == 'convolucion-ejemplo-convolve':
+                        self.assertEqual(page.basic_result.result.origin, 1)
+                elif identifier in measures:
+                    result = page.panel.last[1]
+                    for entry, expected in zip(('energy', 'mean_square'), measures[identifier], strict=True):
+                        self.assertAlmostEqual(float(parse(result[entry]['exact'])), expected)
+                elif identifier in record_measures:
+                    expected = record_measures[identifier]
+                    result = page.panel.result
+                    self.assertAlmostEqual(result['measures']['energy']['value'], expected[0])
+                    self.assertAlmostEqual(result['measures']['power']['value'], expected[1])
+                    self.assertAlmostEqual(result['mean'][0], expected[2])
+                else:
+                    signal = page.panel.result.result
+                    if identifier.startswith('convolucion'):
+                        axis = np.array([-1., 0., .5, 1., 1.5, 2., 3.])
+                        expected = np.maximum(0, 1-np.abs(axis-1))
+                    else:
+                        axis = np.array([-2., -1., 0., 1., 2.])
+                        expected = np.maximum(0, 1-np.abs(axis)) if identifier.endswith('-2') else np.pi*np.cos(axis)
+                    np.testing.assert_allclose(np.interp(axis, signal.axis, signal.values.real), expected, atol=2e-4)
+
     def test_general_guide_preserves_nonstandard_chapters_and_display_order(self):
         window = self.window()
         route = ROUTES['time_transform',0]

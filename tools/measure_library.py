@@ -1,6 +1,7 @@
-"""Measure cold-library use and first opening of a recently used tool."""
+"""Measure desktop startup, navigation and library reading on the same build."""
 
 import argparse
+from contextlib import nullcontext
 import json
 import os
 from pathlib import Path
@@ -20,7 +21,7 @@ os.environ.setdefault('OPENBLAS_NUM_THREADS', '1')
 os.environ.setdefault('OMP_NUM_THREADS', '1')
 
 
-def trial():
+def trial(*, cold=False):
     from PySide6.QtCore import QSettings
     from PySide6.QtWidgets import QApplication, QMessageBox
     from check_resource_limits import peak_rss
@@ -28,6 +29,7 @@ def trial():
     from signallab_pc.desktop_startup import build_desktop
     from signallab_pc.theme_presets import select
     from signallab_pc.workbench import WorkbenchWindow
+    from signallab_pc.tool_catalog import DETAIL_ENTRIES
     from signallab_pc.workspaces import ROUTES
 
     app = QApplication([])
@@ -35,7 +37,8 @@ def trial():
     with TemporaryDirectory(prefix='sl-library-profile-') as directory:
         settings = QSettings(str(Path(directory)/'settings.ini'), QSettings.Format.IniFormat)
         settings.setValue('studio/recent-tools', '[ ["basic", "dft"], ["system_analysis", 0] ]')
-        with (patch('signallab_pc.workbench.desktop_settings', return_value=settings),
+        preload = patch('signallab_pc.desktop_render.prepare_desktop_views') if cold else nullcontext()
+        with (preload, patch('signallab_pc.workbench.desktop_settings', return_value=settings),
               patch('signallab_pc.update_ui.installed', return_value=None),
               patch('signallab_pc.theme_presets.restore', side_effect=lambda: select('navy')),
               patch.object(WorkbenchWindow, '_fit_to_screen', lambda window: window.resize(1280, 850)),
@@ -58,6 +61,7 @@ def trial():
             measure('recent_tool_open_ms', lambda: window.open_tool(route))
             if prepared is not None and window.pages[route] is not prepared:
                 raise RuntimeError('La primera apertura descartó la vista preparada.')
+            recent_reused = prepared is not None
             measure('library_open_ms', lambda: window.show_menu('Biblioteca', browse=False))
             library = window.pages['menu','Biblioteca']
             target = 'tool:system_analysis:0'
@@ -70,9 +74,36 @@ def trial():
             measure('library_search_ms', lambda: library.search.setText('retardo'))
             if not library.filtered:
                 raise RuntimeError('La búsqueda de referencia no encontró coincidencias.')
+            window.show_home()
+            app.processEvents()
+            measure('recent_tool_reopen_ms', lambda: window.open_tool(route))
+            navigation = [{'route': ('basic','dft'), 'first_ms': timings['recent_tool_open_ms'],
+                           'reopen_ms': timings['recent_tool_reopen_ms']}]
+            for detail in DETAIL_ENTRIES:
+                route = ROUTES[detail['key']]
+                if route == ROUTES['basic','dft']:
+                    continue  # This route was measured above.
+                window.show_home()
+                app.processEvents()
+                prepared = window.pages.get(route)
+                started = perf_counter()
+                window.open_tool(route)
+                app.processEvents()
+                first = (perf_counter()-started)*1000
+                page = window.pages[route]
+                if not cold and page is not prepared:
+                    raise RuntimeError(f'La precarga no se reutilizó para {detail["key"]}.')
+                window.show_home()
+                app.processEvents()
+                started = perf_counter()
+                window.open_tool(route)
+                app.processEvents()
+                navigation.append({'route': detail['key'], 'first_ms': first,
+                                   'reopen_ms': (perf_counter()-started)*1000})
             result = {'timings': timings, 'gfx': app.platformName(), 'startup_peak_rss_bytes': startup_rss,
                       'final_peak_rss_bytes': peak_rss(), 'window': [window.width(), window.height()],
-                      'recent_view_reused': prepared is not None, 'search_matches': len(library.filtered)}
+                      'preloaded': not cold, 'recent_view_reused': recent_reused, 'navigation': navigation,
+                      'search_matches': len(library.filtered)}
             close_profile(window)
             return result
 
@@ -80,11 +111,12 @@ def trial():
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--trial', action='store_true')
+    parser.add_argument('--cold', action='store_true', help='Omitir la precarga para medir la apertura bajo demanda.')
     parser.add_argument('--trials', type=int, default=3)
     parser.add_argument('--output', type=Path)
     args = parser.parse_args()
     if args.trial:
-        print(json.dumps(trial()))
+        print(json.dumps(trial(cold=args.cold)))
         return
     if args.output is None or args.trials < 1:
         parser.error('Indicá --output y una cantidad positiva de repeticiones.')
@@ -93,8 +125,9 @@ def main():
     source = source_identity()
     results = []
     for _ in range(args.trials):
-        run = subprocess.run([sys.executable, '-B', '-X', 'utf8', __file__, '--trial'], cwd=ROOT,
-                             check=True, capture_output=True, text=True, encoding='utf-8', timeout=100)
+        run = subprocess.run([sys.executable, '-B', '-X', 'utf8', __file__, '--trial',
+                              *(['--cold'] if args.cold else [])], cwd=ROOT,
+                             check=True, capture_output=True, text=True, encoding='utf-8', timeout=240)
         results.append(json.loads(run.stdout.splitlines()[-1]))
     if source != source_identity():
         raise RuntimeError('Cambió el código mientras se medía la Biblioteca.')

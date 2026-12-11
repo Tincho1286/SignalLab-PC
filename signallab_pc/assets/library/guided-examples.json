@@ -2,6 +2,788 @@
   "version": 1,
   "examples": [
     {
+      "id": "generar-coseno-discreta",
+      "title": "Registrar un coseno discreta",
+      "category": "Señales continuas y discretas",
+      "tool": [
+        "basic",
+        "generate"
+      ],
+      "statement": "Creá una señal de amplitud uno.",
+      "objective": "Conservar la definición y la coordenada inicial.",
+      "data": "x[n]=cos(pi*n/2), n₀=−1, N=5.",
+      "form": {
+        "source_domain": 0,
+        "first": {
+          "view": 0,
+          "expression": "cos(pi*n/2)",
+          "origin": "-1",
+          "count": "5",
+          "repeat_period": false
+        }
+      },
+      "procedure": "Cargá los parámetros, presioná Calcular y contrastá el informe con el resultado esperado.",
+      "expected": "[0,1,0,−1,0] en n=−1…3.",
+      "conditions": "Fórmula válida en todo el eje; sólo se observa la ventana seleccionada.",
+      "interpretation": "El registro conserva cinco puntos y la fórmula se puede usar en operaciones simbólicas."
+    },
+    {
+      "id": "medir-registro-discreta",
+      "title": "Medidas de un registro discreta",
+      "category": "Señales continuas y discretas",
+      "tool": [
+        "basic",
+        "measures"
+      ],
+      "statement": "Calculá energía y media para un registro simple.",
+      "objective": "Comprobar la diferencia entre acumular y promediar.",
+      "data": "x=[1,2,3] desde n=0.",
+      "form": {
+        "domain": 0,
+        "source": {
+          "view": 1,
+          "samples": "1,2,3",
+          "origin": "0"
+        },
+        "low": "",
+        "high": "",
+        "component": "real",
+        "level": "1.5",
+        "fraction": "90"
+      },
+      "procedure": "Cargá los parámetros, presioná Calcular y contrastá el informe con el resultado esperado.",
+      "expected": "E=14; media=2; potencia observada=14/3.",
+      "conditions": "Se usan los puntos completos del registro y en continuo se integra entre extremos.",
+      "interpretation": "El promedio cuadrático describe la ventana; la componente continua es la media."
+    },
+    {
+      "id": "medir-global-discreta",
+      "title": "Energía y potencia · todo el eje discreta",
+      "category": "Señales continuas y discretas",
+      "tool": [
+        "expression_measures",
+        "global"
+      ],
+      "statement": "Medí una expresión con el alcance elegido.",
+      "objective": "Comprobar el cálculo algebraico exacto.",
+      "data": "(1/2)^abs(n) en todo el eje.",
+      "form": {
+        "domain": 1,
+        "expression": "(1/2)^abs(n)"
+      },
+      "procedure": "Cargá los parámetros, presioná Calcular y contrastá el informe con el resultado esperado.",
+      "expected": "E=5/3 y P=0.",
+      "conditions": "La señal decae al infinito.",
+      "interpretation": "La energía finita y positiva implica potencia media bilateral nula."
+    },
+    {
+      "id": "medir-interval-discreta",
+      "title": "Energía y potencia · intervalo discreta",
+      "category": "Señales continuas y discretas",
+      "tool": [
+        "expression_measures",
+        "interval"
+      ],
+      "statement": "Medí una expresión con el alcance elegido.",
+      "objective": "Comprobar el cálculo algebraico exacto.",
+      "data": "n, límites −1 y 1, enteros.",
+      "form": {
+        "domain": 1,
+        "expression": "n",
+        "lower": "-1",
+        "upper": "1"
+      },
+      "procedure": "Cargá los parámetros, presioná Calcular y contrastá el informe con el resultado esperado.",
+      "expected": "E=2; promedio cuadrático=2/3.",
+      "conditions": "La expresión se integra o suma sólo en los límites indicados.",
+      "interpretation": "La energía se divide por la duración o cantidad de índices del intervalo."
+    },
+    {
+      "id": "medir-periodic-discreta",
+      "title": "Energía y potencia · período discreta",
+      "category": "Señales continuas y discretas",
+      "tool": [
+        "expression_measures",
+        "periodic"
+      ],
+      "statement": "Medí una expresión con el alcance elegido.",
+      "objective": "Comprobar el cálculo algebraico exacto.",
+      "data": "sin(pi*n/2), período 4 muestras.",
+      "form": {
+        "domain": 1,
+        "expression": "sin(pi*n/2)",
+        "period": "4"
+      },
+      "procedure": "Cargá los parámetros, presioná Calcular y contrastá el informe con el resultado esperado.",
+      "expected": "E=∞ y P=1/2.",
+      "conditions": "La señal se repite en todo el eje y el período es común a un ciclo completo.",
+      "interpretation": "El área cuadrática de cada ciclo se acumula sin límite en toda la señal, pero el promedio se conserva."
+    },
+    {
+      "id": "generar-coseno-continua",
+      "title": "Registrar un coseno continua",
+      "category": "Señales continuas y discretas",
+      "tool": [
+        "basic",
+        "generate"
+      ],
+      "statement": "Creá una señal de amplitud uno.",
+      "objective": "Conservar la definición y la coordenada inicial.",
+      "data": "x(t)=cos(pi*t/2), t₀=0 s, Δt=0,5 s, N=5.",
+      "form": {
+        "source_domain": 1,
+        "first": {
+          "view": 0,
+          "expression": "cos(pi*t/2)",
+          "origin": "0",
+          "count": "5",
+          "step": "0.5",
+          "repeat_period": false
+        }
+      },
+      "procedure": "Cargá los parámetros, presioná Calcular y contrastá el informe con el resultado esperado.",
+      "expected": "[1,√2/2,0,−√2/2,−1] en t=0…2 s.",
+      "conditions": "Fórmula válida en todo el eje; sólo se observa la ventana seleccionada.",
+      "interpretation": "El registro conserva cinco puntos y la fórmula se puede usar en operaciones simbólicas."
+    },
+    {
+      "id": "medir-registro-continua",
+      "title": "Medidas de un registro continua",
+      "category": "Señales continuas y discretas",
+      "tool": [
+        "basic",
+        "measures"
+      ],
+      "statement": "Calculá energía y media para un registro simple.",
+      "objective": "Comprobar la diferencia entre acumular y promediar.",
+      "data": "x=[1,1] desde t=0 s, Δt=2 s.",
+      "form": {
+        "domain": 1,
+        "source": {
+          "view": 1,
+          "samples": "1,1",
+          "origin": "0",
+          "step": "2"
+        },
+        "low": "",
+        "high": "",
+        "component": "real",
+        "level": "1.5",
+        "fraction": "90"
+      },
+      "procedure": "Cargá los parámetros, presioná Calcular y contrastá el informe con el resultado esperado.",
+      "expected": "E=2; media=1; potencia observada=1.",
+      "conditions": "Se usan los puntos completos del registro y en continuo se integra entre extremos.",
+      "interpretation": "El promedio cuadrático describe la ventana; la componente continua es la media."
+    },
+    {
+      "id": "medir-global-continua",
+      "title": "Energía y potencia · todo el eje continua",
+      "category": "Señales continuas y discretas",
+      "tool": [
+        "expression_measures",
+        "global"
+      ],
+      "statement": "Medí una expresión con el alcance elegido.",
+      "objective": "Comprobar el cálculo algebraico exacto.",
+      "data": "exp(-abs(t)) en todo el eje.",
+      "form": {
+        "domain": 0,
+        "expression": "exp(-abs(t))"
+      },
+      "procedure": "Cargá los parámetros, presioná Calcular y contrastá el informe con el resultado esperado.",
+      "expected": "E=1 y P=0.",
+      "conditions": "La señal decae al infinito.",
+      "interpretation": "La energía finita y positiva implica potencia media bilateral nula."
+    },
+    {
+      "id": "medir-interval-continua",
+      "title": "Energía y potencia · intervalo continua",
+      "category": "Señales continuas y discretas",
+      "tool": [
+        "expression_measures",
+        "interval"
+      ],
+      "statement": "Medí una expresión con el alcance elegido.",
+      "objective": "Comprobar el cálculo algebraico exacto.",
+      "data": "t, límites 0 y 2 s.",
+      "form": {
+        "domain": 0,
+        "expression": "t",
+        "lower": "0",
+        "upper": "2"
+      },
+      "procedure": "Cargá los parámetros, presioná Calcular y contrastá el informe con el resultado esperado.",
+      "expected": "E=8/3; promedio cuadrático=4/3.",
+      "conditions": "La expresión se integra o suma sólo en los límites indicados.",
+      "interpretation": "La energía se divide por la duración o cantidad de índices del intervalo."
+    },
+    {
+      "id": "medir-periodic-continua",
+      "title": "Energía y potencia · período continua",
+      "category": "Señales continuas y discretas",
+      "tool": [
+        "expression_measures",
+        "periodic"
+      ],
+      "statement": "Medí una expresión con el alcance elegido.",
+      "objective": "Comprobar el cálculo algebraico exacto.",
+      "data": "sin(t), período 2*pi s.",
+      "form": {
+        "domain": 0,
+        "expression": "sin(t)",
+        "period": "2*pi"
+      },
+      "procedure": "Cargá los parámetros, presioná Calcular y contrastá el informe con el resultado esperado.",
+      "expected": "E=∞ y P=1/2.",
+      "conditions": "La señal se repite en todo el eje y el período es común a un ciclo completo.",
+      "interpretation": "El área cuadrática de cada ciclo se acumula sin límite en toda la señal, pero el promedio se conserva."
+    },
+    {
+      "id": "convolucion-ejemplo-convolve",
+      "title": "Convolución lineal",
+      "category": "Convolución y correlación",
+      "tool": [
+        "basic",
+        "convolve"
+      ],
+      "statement": "Combiná los dos registros indicados.",
+      "objective": "Comparar el valor de salida con la suma o integral de solapamientos.",
+      "data": "x=[1,2] desde -1; h=[1,1] desde 2.",
+      "form": {
+        "first": {
+          "view": 1,
+          "samples": "1,2",
+          "origin": "-1"
+        },
+        "second": {
+          "view": 1,
+          "samples": "1,1",
+          "origin": "2"
+        }
+      },
+      "procedure": "Cargá los parámetros, presioná Calcular y contrastá el informe con el resultado esperado.",
+      "expected": "[1,3,2] desde n=1.",
+      "conditions": "Listas de soporte finito, suma de orígenes −1+2=1.",
+      "interpretation": "El soporte y la escala de la salida siguen la convención especificada por el cálculo."
+    },
+    {
+      "id": "convolucion-ejemplo-circular",
+      "title": "Convolución circular",
+      "category": "Convolución y correlación",
+      "tool": [
+        "basic",
+        "circular"
+      ],
+      "statement": "Combiná los dos registros indicados.",
+      "objective": "Comparar el valor de salida con la suma o integral de solapamientos.",
+      "data": "x=[1,2,3] desde 0; h=[1,1] desde 0.",
+      "form": {
+        "first": {
+          "view": 1,
+          "samples": "1,2,3",
+          "origin": "0"
+        },
+        "second": {
+          "view": 1,
+          "samples": "1,1",
+          "origin": "0"
+        }
+      },
+      "procedure": "Cargá los parámetros, presioná Calcular y contrastá el informe con el resultado esperado.",
+      "expected": "[4,3,5] desde n=0.",
+      "conditions": "Período de tres muestras; la segunda lista se rellena con cero.",
+      "interpretation": "El soporte y la escala de la salida siguen la convención especificada por el cálculo."
+    },
+    {
+      "id": "convolucion-ejemplo-continuous-convolve",
+      "title": "Convolución continua numérica",
+      "category": "Convolución y correlación",
+      "tool": [
+        "basic",
+        "continuous_convolve"
+      ],
+      "statement": "Combiná los dos registros indicados.",
+      "objective": "Comparar el valor de salida con la suma o integral de solapamientos.",
+      "data": "x=[1,1] desde 0; h=[1,1] desde 0. Paso común: 1 s.",
+      "form": {
+        "first": {
+          "view": 1,
+          "samples": "1,1",
+          "origin": "0",
+          "step": "1"
+        },
+        "second": {
+          "view": 1,
+          "samples": "1,1",
+          "origin": "0",
+          "step": "1"
+        }
+      },
+      "procedure": "Cargá los parámetros, presioná Calcular y contrastá el informe con el resultado esperado.",
+      "expected": "[0,1,0] desde t=0, paso 1 s.",
+      "conditions": "Interpolación lineal constante dentro de [0,1] s, cero fuera.",
+      "interpretation": "El soporte y la escala de la salida siguen la convención especificada por el cálculo."
+    },
+    {
+      "id": "convolucion-pulsos-0",
+      "title": "Convolución de dos pulsos · causal",
+      "category": "Convolución y correlación",
+      "tool": [
+        "convolution_algebra",
+        0
+      ],
+      "statement": "Convolucioná dos pulsos rectangulares unitarios.",
+      "objective": "Derivar la respuesta triangular.",
+      "data": "Step(t)-Step(t-1) para x y h; soporte causal.",
+      "form": {
+        "left": "Step(t)-Step(t-1)",
+        "right": "Step(t)-Step(t-1)",
+        "support": 0,
+        "plot_start": "-1",
+        "plot_stop": "3"
+      },
+      "procedure": "Cargá los parámetros, presioná Calcular y contrastá el informe con el resultado esperado.",
+      "expected": "y(t)=t de 0 a 1 s; 2−t de 1 a 2 s; cero fuera.",
+      "conditions": "Las dos entradas ya son causales, por lo que ambos modos tienen este mismo resultado.",
+      "interpretation": "El valor máximo 1 corresponde al solapamiento completo de los dos pulsos."
+    },
+    {
+      "id": "convolucion-pulsos-1",
+      "title": "Convolución de dos pulsos · bilateral",
+      "category": "Convolución y correlación",
+      "tool": [
+        "convolution_algebra",
+        0
+      ],
+      "statement": "Convolucioná dos pulsos rectangulares unitarios.",
+      "objective": "Derivar la respuesta triangular.",
+      "data": "Step(t)-Step(t-1) para x y h; soporte bilateral.",
+      "form": {
+        "left": "Step(t)-Step(t-1)",
+        "right": "Step(t)-Step(t-1)",
+        "support": 1,
+        "plot_start": "-1",
+        "plot_stop": "3"
+      },
+      "procedure": "Cargá los parámetros, presioná Calcular y contrastá el informe con el resultado esperado.",
+      "expected": "y(t)=t de 0 a 1 s; 2−t de 1 a 2 s; cero fuera.",
+      "conditions": "Las dos entradas ya son causales, por lo que ambos modos tienen este mismo resultado.",
+      "interpretation": "El valor máximo 1 corresponde al solapamiento completo de los dos pulsos."
+    },
+    {
+      "id": "correlacion-ejemplo-0",
+      "title": "Correlación automática",
+      "category": "Convolución y correlación",
+      "tool": [
+        "correlation_algebra",
+        0
+      ],
+      "statement": "Correlacioná dos cosenos iguales.",
+      "objective": "Interpretar la integral al desplazar la segunda señal.",
+      "data": "cos(t) para ambas entradas.",
+      "form": {
+        "left": "cos(t)",
+        "right": "cos(t)",
+        "model": 0,
+        "plot_start": "-2",
+        "plot_stop": "2"
+      },
+      "procedure": "Cargá los parámetros, presioná Calcular y contrastá el informe con el resultado esperado.",
+      "expected": "R(τ)=π cos(τ).",
+      "conditions": "Integral por un ciclo, sin normalización.",
+      "interpretation": "El máximo está en retardo cero. La correlación por período conserva la escala de la integral."
+    },
+    {
+      "id": "correlacion-ejemplo-1",
+      "title": "Correlación periódica",
+      "category": "Convolución y correlación",
+      "tool": [
+        "correlation_algebra",
+        0
+      ],
+      "statement": "Correlacioná dos cosenos iguales.",
+      "objective": "Interpretar la integral al desplazar la segunda señal.",
+      "data": "cos(t) para ambas entradas. T=2*pi s.",
+      "form": {
+        "left": "cos(t)",
+        "right": "cos(t)",
+        "model": 1,
+        "period": "2*pi",
+        "plot_start": "-2",
+        "plot_stop": "2"
+      },
+      "procedure": "Cargá los parámetros, presioná Calcular y contrastá el informe con el resultado esperado.",
+      "expected": "R(τ)=π cos(τ).",
+      "conditions": "Integral por un ciclo, sin normalización.",
+      "interpretation": "El máximo está en retardo cero. La correlación por período conserva la escala de la integral."
+    },
+    {
+      "id": "correlacion-ejemplo-2",
+      "title": "Correlación bilateral",
+      "category": "Convolución y correlación",
+      "tool": [
+        "correlation_algebra",
+        0
+      ],
+      "statement": "Correlacioná dos pulsos unitarios.",
+      "objective": "Interpretar la integral al desplazar la segunda señal.",
+      "data": "Step(t)-Step(t-1) para ambas entradas.",
+      "form": {
+        "left": "Step(t)-Step(t-1)",
+        "right": "Step(t)-Step(t-1)",
+        "model": 2,
+        "plot_start": "-2",
+        "plot_stop": "2"
+      },
+      "procedure": "Cargá los parámetros, presioná Calcular y contrastá el informe con el resultado esperado.",
+      "expected": "R(τ)=max(0,1−|τ|).",
+      "conditions": "Integración bilateral de dos señales con soporte finito.",
+      "interpretation": "El máximo está en retardo cero. La correlación por período conserva la escala de la integral."
+    },
+    {
+      "id": "senales-desplazar-discreta",
+      "title": "Retardar un registro discreto",
+      "category": "Operaciones y transformaciones de señales",
+      "tool": [
+        "basic",
+        "shift"
+      ],
+      "statement": "Retardá un registro de dos valores.",
+      "objective": "Separar el movimiento del eje de la amplitud.",
+      "data": "x=[1,3], n₀=−1, m=2.",
+      "form": {
+        "source": {
+          "view": 1,
+          "samples": "1,3",
+          "origin": "-1"
+        },
+        "delay": "2"
+      },
+      "procedure": "Cargá el ejemplo, presioná Calcular y compará el eje y los valores del resultado con las relaciones del informe.",
+      "expected": "[1,3] en n=1 y n=2.",
+      "conditions": "Registros finitos, sin cambio de tasa de muestreo.",
+      "interpretation": "El retardo positivo desplaza el registro completo hacia la derecha."
+    },
+    {
+      "id": "senales-reflejar-discreta",
+      "title": "Reflejar una señal discreta asimétrica",
+      "category": "Operaciones y transformaciones de señales",
+      "tool": [
+        "basic",
+        "reverse"
+      ],
+      "statement": "Invertí el sentido del eje de una entrada asimétrica.",
+      "objective": "Distinguir inversión temporal y cambio de signo.",
+      "data": "x=[1,3,2] desde n=−1.",
+      "form": {
+        "source": {
+          "view": 1,
+          "samples": "1,3,2",
+          "origin": "-1"
+        }
+      },
+      "procedure": "Cargá el ejemplo, presioná Calcular y compará el eje y los valores del resultado con las relaciones del informe.",
+      "expected": "[2,3,1] en los mismos índices.",
+      "conditions": "Reflexión respecto al origen, con valores ordinarios.",
+      "interpretation": "La muestra de índice o tiempo cero permanece fija; las demás intercambian su posición."
+    },
+    {
+      "id": "senales-amplitud-discreta",
+      "title": "Escalar y trasladar la amplitud discreta",
+      "category": "Operaciones y transformaciones de señales",
+      "tool": [
+        "basic",
+        "scale"
+      ],
+      "statement": "Aplicá un cambio de amplitud y un nivel constante.",
+      "objective": "Leer por separado A y B.",
+      "data": "x=[1,3] desde n=0, A=2, B=−1.",
+      "form": {
+        "source": {
+          "view": 1,
+          "samples": "1,3",
+          "origin": "0"
+        },
+        "amplitude": "2",
+        "offset": "-1"
+      },
+      "procedure": "Cargá el ejemplo, presioná Calcular y compará el eje y los valores del resultado con las relaciones del informe.",
+      "expected": "[1,5] en los mismos índices.",
+      "conditions": "A y B modifican las amplitudes sobre la ventana del registro.",
+      "interpretation": "El escalado se aplica primero; cada valor se desplaza luego una unidad hacia abajo."
+    },
+    {
+      "id": "senales-paridad-discreta",
+      "title": "Separar parte par e impar discreta",
+      "category": "Operaciones y transformaciones de señales",
+      "tool": [
+        "basic",
+        "parity"
+      ],
+      "statement": "Descomponé una señal que sólo tiene valores desde el origen.",
+      "objective": "Comprobar simetría y reconstrucción por suma.",
+      "data": "x=[1,3] desde n=0.",
+      "form": {
+        "source": {
+          "view": 1,
+          "samples": "1,3",
+          "origin": "0"
+        }
+      },
+      "procedure": "Cargá el ejemplo, presioná Calcular y compará el eje y los valores del resultado con las relaciones del informe.",
+      "expected": "Sobre −1,0,1, parte par [1.5,1,1.5] e impar [−1.5,0,1.5].",
+      "conditions": "Entrada finita, extendida con ceros.",
+      "interpretation": "La suma de las dos partes recupera la entrada, con cero en la coordenada negativa."
+    },
+    {
+      "id": "senales-desplazar-continua",
+      "title": "Retardar un registro continuo",
+      "category": "Operaciones y transformaciones de señales",
+      "tool": [
+        "time_transform",
+        1
+      ],
+      "statement": "Retardá un registro de dos valores.",
+      "objective": "Separar el movimiento del eje de la amplitud.",
+      "data": "x=[1,3], t₀=−0,5 s, Δt=0,5 s, t_d=0,75 s.",
+      "form": {
+        "source": {
+          "view": 1,
+          "samples": "1,3",
+          "origin": "-0.5",
+          "step": "0.5"
+        },
+        "delay": "0.75"
+      },
+      "procedure": "Cargá el ejemplo, presioná Calcular y compará el eje y los valores del resultado con las relaciones del informe.",
+      "expected": "[1,3] en 0,25 s y 0,75 s.",
+      "conditions": "Registros finitos, sin cambio de tasa de muestreo.",
+      "interpretation": "El retardo positivo desplaza el registro completo hacia la derecha."
+    },
+    {
+      "id": "senales-reflejar-continua",
+      "title": "Reflejar una señal continua asimétrica",
+      "category": "Operaciones y transformaciones de señales",
+      "tool": [
+        "time_transform",
+        2
+      ],
+      "statement": "Invertí el sentido del eje de una entrada asimétrica.",
+      "objective": "Distinguir inversión temporal y cambio de signo.",
+      "data": "x=[1,3,2] desde −0,5 s con paso 0,5 s.",
+      "form": {
+        "source": {
+          "view": 1,
+          "samples": "1,3,2",
+          "origin": "-0.5",
+          "step": "0.5"
+        }
+      },
+      "procedure": "Cargá el ejemplo, presioná Calcular y compará el eje y los valores del resultado con las relaciones del informe.",
+      "expected": "[2,3,1] en los mismos tiempos.",
+      "conditions": "Reflexión respecto al origen, con valores ordinarios.",
+      "interpretation": "La muestra de índice o tiempo cero permanece fija; las demás intercambian su posición."
+    },
+    {
+      "id": "senales-amplitud-continua",
+      "title": "Escalar y trasladar la amplitud continua",
+      "category": "Operaciones y transformaciones de señales",
+      "tool": [
+        "time_transform",
+        3
+      ],
+      "statement": "Aplicá un cambio de amplitud y un nivel constante.",
+      "objective": "Leer por separado A y B.",
+      "data": "x=[1,3] desde 0 s, Δt=1 s, A=2, B=−1.",
+      "form": {
+        "source": {
+          "view": 1,
+          "samples": "1,3",
+          "origin": "0",
+          "step": "1"
+        },
+        "amplitude": "2",
+        "offset": "-1"
+      },
+      "procedure": "Cargá el ejemplo, presioná Calcular y compará el eje y los valores del resultado con las relaciones del informe.",
+      "expected": "[1,5] en los mismos tiempos.",
+      "conditions": "A y B modifican las amplitudes sobre la ventana del registro.",
+      "interpretation": "El escalado se aplica primero; cada valor se desplaza luego una unidad hacia abajo."
+    },
+    {
+      "id": "senales-paridad-continua",
+      "title": "Separar parte par e impar continua",
+      "category": "Operaciones y transformaciones de señales",
+      "tool": [
+        "time_transform",
+        4
+      ],
+      "statement": "Descomponé una señal que sólo tiene valores desde el origen.",
+      "objective": "Comprobar simetría y reconstrucción por suma.",
+      "data": "x=[1,3] desde 0 s, Δt=1 s.",
+      "form": {
+        "source": {
+          "view": 1,
+          "samples": "1,3",
+          "origin": "0",
+          "step": "1"
+        }
+      },
+      "procedure": "Cargá el ejemplo, presioná Calcular y compará el eje y los valores del resultado con las relaciones del informe.",
+      "expected": "Sobre −1,0,1, parte par [1.5,1,1.5] e impar [−1.5,0,1.5].",
+      "conditions": "Entrada finita, extendida con ceros.",
+      "interpretation": "La suma de las dos partes recupera la entrada, con cero en la coordenada negativa."
+    },
+    {
+      "id": "senales-afine",
+      "title": "Combinar reflejo, escala y retardo",
+      "category": "Operaciones y transformaciones de señales",
+      "tool": [
+        "time_transform",
+        0
+      ],
+      "statement": "Transformá una señal en las dos dimensiones.",
+      "objective": "Comprobar el orden de la transformación afín.",
+      "data": "x=[0,1,3] desde 0 s, Δt=1 s; a=−2, t₀=1 s, A=2, B=−1.",
+      "form": {
+        "source": {
+          "view": 1,
+          "samples": "0,1,3",
+          "origin": "0",
+          "step": "1"
+        },
+        "scale": "-2",
+        "delay": "1",
+        "amplitude": "2",
+        "offset": "-1"
+      },
+      "procedure": "Cargá el ejemplo, presioná Calcular y compará el eje y los valores del resultado con las relaciones del informe.",
+      "expected": "Valores [5,1,−1] en t=0,0,5,1 s.",
+      "conditions": "Escala temporal real no nula, entrada finita.",
+      "interpretation": "La escala negativa invierte el orden y comprime el eje antes de aplicar el retardo de 1 s."
+    },
+    {
+      "id": "senales-suma-discreta",
+      "title": "Sumar dos registros desalineados (discreta)",
+      "category": "Operaciones y transformaciones de señales",
+      "tool": [
+        "basic",
+        "sum"
+      ],
+      "statement": "Sumá registros de intervalos parcialmente coincidentes.",
+      "objective": "Alinear por coordenadas del eje y no por posición de la lista.",
+      "data": "x=[1,2,3] desde 0 y v=[2,−1] desde 1.",
+      "form": {
+        "domain": 0,
+        "first": {
+          "view": 1,
+          "samples": "1,2,3",
+          "origin": "0"
+        },
+        "second": {
+          "view": 1,
+          "samples": "2,-1",
+          "origin": "1"
+        }
+      },
+      "procedure": "Cargá el ejemplo, presioná Calcular y compará el eje y los valores del resultado con las relaciones del informe.",
+      "expected": "[1,4,2] desde 0.",
+      "conditions": "Ambas entradas valen cero fuera de su intervalo; los pasos son iguales.",
+      "interpretation": "El valor 4 aparece en la coordenada común 1, donde se suman 2 y 2."
+    },
+    {
+      "id": "senales-producto-discreta",
+      "title": "Enventanar un registro (discreta)",
+      "category": "Operaciones y transformaciones de señales",
+      "tool": [
+        "signal_product",
+        0
+      ],
+      "statement": "Multiplicá una entrada por una ventana de dos valores.",
+      "objective": "Comprobar cómo se alinea la ventana con la entrada.",
+      "data": "x=[1,2,3] desde 0 y w=[0.5,1] desde 1.",
+      "form": {
+        "domain": 0,
+        "first": {
+          "view": 1,
+          "samples": "1,2,3",
+          "origin": "0"
+        },
+        "second": {
+          "view": 1,
+          "samples": "0.5,1",
+          "origin": "1"
+        }
+      },
+      "procedure": "Cargá el ejemplo, presioná Calcular y compará el eje y los valores del resultado con las relaciones del informe.",
+      "expected": "[0,1,3] desde 0.",
+      "conditions": "Ventana ordinaria de soporte finito, extendida con ceros.",
+      "interpretation": "El primer valor desaparece, el segundo se reduce a la mitad, el tercero se conserva."
+    },
+    {
+      "id": "senales-suma-continua",
+      "title": "Sumar dos registros desalineados (continua)",
+      "category": "Operaciones y transformaciones de señales",
+      "tool": [
+        "basic",
+        "sum"
+      ],
+      "statement": "Sumá registros de intervalos parcialmente coincidentes.",
+      "objective": "Alinear por coordenadas del eje y no por posición de la lista.",
+      "data": "x=[1,2,3] desde 0 y v=[2,−1] desde 1. Δt=1 s en ambas.",
+      "form": {
+        "domain": 1,
+        "first": {
+          "view": 1,
+          "samples": "1,2,3",
+          "origin": "0",
+          "step": "1"
+        },
+        "second": {
+          "view": 1,
+          "samples": "2,-1",
+          "origin": "1",
+          "step": "1"
+        }
+      },
+      "procedure": "Cargá el ejemplo, presioná Calcular y compará el eje y los valores del resultado con las relaciones del informe.",
+      "expected": "[1,4,2] desde 0.",
+      "conditions": "Ambas entradas valen cero fuera de su intervalo; los pasos son iguales.",
+      "interpretation": "El valor 4 aparece en la coordenada común 1, donde se suman 2 y 2."
+    },
+    {
+      "id": "senales-producto-continua",
+      "title": "Enventanar un registro (continua)",
+      "category": "Operaciones y transformaciones de señales",
+      "tool": [
+        "signal_product",
+        0
+      ],
+      "statement": "Multiplicá una entrada por una ventana de dos valores.",
+      "objective": "Comprobar cómo se alinea la ventana con la entrada.",
+      "data": "x=[1,2,3] desde 0 y w=[0.5,1] desde 1. Δt=1 s en ambas.",
+      "form": {
+        "domain": 1,
+        "first": {
+          "view": 1,
+          "samples": "1,2,3",
+          "origin": "0",
+          "step": "1"
+        },
+        "second": {
+          "view": 1,
+          "samples": "0.5,1",
+          "origin": "1",
+          "step": "1"
+        }
+      },
+      "procedure": "Cargá el ejemplo, presioná Calcular y compará el eje y los valores del resultado con las relaciones del informe.",
+      "expected": "[0,1,3] desde 0.",
+      "conditions": "Ventana ordinaria de soporte finito, extendida con ceros.",
+      "interpretation": "El primer valor desaparece, el segundo se reduce a la mitad, el tercero se conserva."
+    },
+    {
       "id": "muestreo-origen-del-reloj",
       "title": "Desplazar el origen de una rejilla temporal",
       "category": "Muestreo y reconstrucción",
@@ -543,15 +1325,29 @@
       "id": "sdr-virtual-rejilla-rf",
       "title": "Leer la banda de un SDR virtual",
       "category": "Ingeniería experimental",
-      "tool": ["sdr_capture", 0],
+      "tool": [
+        "sdr_capture",
+        0
+      ],
       "statement": "Inspeccioná cómo se ubican los bins de la FFT en una captura virtual de ruido I/Q.",
       "objective": "Comprobar que la tasa fija el ancho de la vista y que el centro desplaza su eje de RF.",
       "data": "SDR virtual · ruido I/Q. Fc=100 MHz, Fs=48 kHz, captura de 8192 muestras al proyecto, FFT=1024, ventana Hann, solapamiento del 50 %. Reproducción acelerada con vista Espectro y waterfall.",
       "form": {
-        "source": "virtual", "center_hz": "100000000", "sample_rate_hz": "48000", "capture_mode": "samples",
-        "samples": "8192", "destination": "memory", "playback": "accelerated", "processing": "raw",
-        "nfft": "1024", "window": "hann", "overlap_percent": "50", "remove_mean": false,
-        "view": "radio", "frequency": "absolute", "trace": "instant"
+        "source": "virtual",
+        "center_hz": "100000000",
+        "sample_rate_hz": "48000",
+        "capture_mode": "samples",
+        "samples": "8192",
+        "destination": "memory",
+        "playback": "accelerated",
+        "processing": "raw",
+        "nfft": "1024",
+        "window": "hann",
+        "overlap_percent": "50",
+        "remove_mean": false,
+        "view": "radio",
+        "frequency": "absolute",
+        "trace": "instant"
       },
       "procedure": "Iniciá la recepción y abrí Vista RX. Compará la banda en Radiofrecuencia con la banda base. Después elegí Densidad promedio para observar el fondo con varias ventanas.",
       "expected": "T = 8192/48000 s. Los bins distan 46,875 Hz en ambos ejes. El primero en banda base es −24000 Hz. El primero en RF es 99,976 MHz y el último es 100,023953125 MHz. Las amplitudes fluctúan alrededor de la potencia media teórica de 1/16 en unidades de muestra al cuadrado.",
@@ -562,11 +1358,18 @@
       "id": "osciloscopio-virtual-codigos-a-voltios",
       "title": "Convertir una traza virtual a voltios y segundos",
       "category": "Ingeniería experimental",
-      "tool": ["instrument_scope", 0],
+      "tool": [
+        "instrument_scope",
+        0
+      ],
       "statement": "Leé una traza virtual y verificá las dos conversiones del osciloscopio.",
       "objective": "Recuperar la amplitud a partir de los códigos binarios y ubicar cada muestra respecto del disparo.",
       "data": "Osciloscopio virtual. Máximo de puntos automático y plazo de 3000 ms. El preámbulo tiene origen −1,25 ms, paso 0,25 ms, origen vertical 0,125 V y escala 0,0025 V por código.",
-      "form": {"source": "virtual", "max_points": "", "timeout_ms": "3000"},
+      "form": {
+        "source": "virtual",
+        "max_points": "",
+        "timeout_ms": "3000"
+      },
       "procedure": "Pulsá Leer traza y abrí Informe. Revisá el origen temporal, el paso y la unidad. Abrí el gráfico para verificar la segunda muestra con el cursor.",
       "expected": "A partir de los códigos [0, 100, −100, 10, 13, 250] se obtienen [0,125; 0,375; −0,125; 0,15; 0,1575; 0,75] V. Los instantes van de −1,25 a 0 ms en pasos de 0,25 ms. El segundo punto es (−1 ms, 0,375 V).",
       "conditions": "La fuente es simulada. En el perfil de un equipo físico, las escalas y los instantes provienen del preámbulo de la traza leída.",
@@ -576,14 +1379,25 @@
       "id": "dft-cuatro-muestras-dos-rejillas",
       "title": "Un tono con dos rejillas DFT",
       "category": "Series y transformadas de Fourier",
-      "tool": ["basic", "dft"],
+      "tool": [
+        "basic",
+        "dft"
+      ],
       "statement": "Medí la frecuencia del registro x[n]=[1, 0, −1, 0] y compará qué cambia al agregar ceros.",
       "objective": "Identificar los mismos picos a ±π/2 rad/muestra usando N=4 y N=8.",
       "data": "Muestras 1, 0, −1, 0 desde n₀=0. L=4. Ventana Rectangular. Fase respecto de los índices de la señal. Superponer DTFT activo, con 2049 evaluaciones.",
       "form": {
-        "first": {"view": 1, "samples": "1, 0, -1, 0", "origin": "0"},
-        "dft_observed": "4", "dft_length": "4", "dft_window": "boxcar", "dft_phase_reference": "sample_indices",
-        "dft_overlay": true, "dft_points": "2049"
+        "first": {
+          "view": 1,
+          "samples": "1, 0, -1, 0",
+          "origin": "0"
+        },
+        "dft_observed": "4",
+        "dft_length": "4",
+        "dft_window": "boxcar",
+        "dft_phase_reference": "sample_indices",
+        "dft_overlay": true,
+        "dft_points": "2049"
       },
       "procedure": "Calculá con N=4. Elegí Sólo bins de la DFT y el eje Índice k centrado. Fijá esa DFT como referencia. Cambiá N a 8, conservá L=4 y volvé a calcular. Para comparar las dos rejillas en el mismo gráfico, elegí el eje en rad/muestra.",
       "expected": "Por suma directa, X[k]=1−exp(−j·4πk/N). En N=4 los coeficientes centrados son [0, 2, 0, 2]. En N=8, X[−2]=X[2]=2. La DTFT común tiene sus picos en ±π/2.",
@@ -594,13 +1408,23 @@
       "id": "dft-referencia-origen",
       "title": "Leer la fase de un impulso desplazado",
       "category": "Series y transformadas de Fourier",
-      "tool": ["basic", "dft"],
+      "tool": [
+        "basic",
+        "dft"
+      ],
       "statement": "Compará las dos convenciones de fase de la DFT para un impulso situado en n=3.",
       "objective": "Determinar qué cambia en el espectro al tomar la primera muestra como origen de fase.",
       "data": "Muestras [1,0,0,0], índice inicial 3, L=4, N=8 y ventana Rectangular. Desactivá Superponer DTFT.",
       "form": {
-        "first": {"view": 1, "samples": "1, 0, 0, 0", "origin": "3"},
-        "dft_observed": "4", "dft_length": "8", "dft_window": "boxcar", "dft_phase_reference": "sample_indices",
+        "first": {
+          "view": 1,
+          "samples": "1, 0, 0, 0",
+          "origin": "3"
+        },
+        "dft_observed": "4",
+        "dft_length": "8",
+        "dft_window": "boxcar",
+        "dft_phase_reference": "sample_indices",
         "dft_overlay": false
       },
       "procedure": "Calculá con Índices de la señal (n) y leé k=1 en Valores. En Avanzadas, cambiá a Primera muestra del registro (m=0) y recalculá.",
@@ -612,11 +1436,20 @@
       "id": "idft-tono-complejo-cuatro-muestras",
       "title": "Reconstruir un tono complejo desde un bin",
       "category": "Series y transformadas de Fourier",
-      "tool": ["basic", "idft"],
+      "tool": [
+        "basic",
+        "idft"
+      ],
       "statement": "Encontrá la secuencia de cuatro muestras cuyo único bin distinto de cero es X[1]=4.",
       "objective": "Comprobar el signo del exponente y el factor 1/N de la DFT inversa.",
       "data": "Muestras X[0], X[1], X[2], X[3] iguales a 0, 4, 0, 0 en orden modular. N=4.",
-      "form": {"first": {"view": 1, "samples": "0, 4, 0, 0"}, "restore_dft_origin": true},
+      "form": {
+        "first": {
+          "view": 1,
+          "samples": "0, 4, 0, 0"
+        },
+        "restore_dft_origin": true
+      },
       "procedure": "Cargá el ejemplo y calculá. En Valores compará ambas partes de cada muestra. Podés enviar la secuencia obtenida a DFT directa y recuperar los coeficientes iniciales.",
       "expected": "La suma inversa tiene un único término. x[n]=exp(j·πn/2), y las muestras son 1, j, −1, −j desde n=0.",
       "conditions": "La lista manual fija la fase respecto de la primera muestra. Para reproducir el espectro usá la ventana Rectangular, los cuatro valores y N=4.",
@@ -626,11 +1459,21 @@
       "id": "dtft-tono-bilateral",
       "title": "Dos líneas de un tono bilateral",
       "category": "Series y transformadas de Fourier",
-      "tool": ["dtft_symbolic", 0],
+      "tool": [
+        "dtft_symbolic",
+        0
+      ],
       "statement": "Obtené la DTFT de un coseno discreto que existe para todos los índices.",
       "objective": "Identificar las dos líneas en el período principal y leer su peso.",
       "data": "Fórmula cos(pi*n/4), desde -oo hasta oo. Para el gráfico, intervalo −π a π rad/muestra.",
-      "form": {"expression": "cos(pi*n/4)", "lower": "-oo", "upper": "oo", "start": "-pi", "stop": "pi", "count": "501"},
+      "form": {
+        "expression": "cos(pi*n/4)",
+        "lower": "-oo",
+        "upper": "oo",
+        "start": "-pi",
+        "stop": "pi",
+        "count": "501"
+      },
       "procedure": "Calculá en DTFT algebraica. Leé la expresión y abrí la figura. Comprobá las dos posiciones y enviá la fórmula a la DTFT inversa si querés recuperar el coseno.",
       "expected": "Cada exponencial del coseno aporta la mitad de un tren espectral de peso 2π. En −π a π aparecen dos líneas de peso π, en −π/4 y π/4 rad/muestra.",
       "conditions": "Los pesos son áreas de impulsos, en un cálculo bilateral distribucional. La extensión periódica en frecuencia repite cada 2π.",
@@ -640,11 +1483,18 @@
       "id": "dtft-inversa-banda-unitaria",
       "title": "De una banda ideal a una sinc discreta",
       "category": "Series y transformadas de Fourier",
-      "tool": ["dtft_symbolic", 1],
+      "tool": [
+        "dtft_symbolic",
+        1
+      ],
       "statement": "Calculá las muestras de tiempo que corresponden a un espectro unitario entre −π/3 y π/3.",
       "objective": "Obtener la expresión bilateral y su valor finito en n=0.",
       "data": "Fórmula where(abs(w)<=pi/3,1,0) en rad/muestra. Para el gráfico elegí 17 muestras desde n=−8.",
-      "form": {"expression": "where(abs(w)<=pi/3,1,0)", "start": "-8", "count": "17"},
+      "form": {
+        "expression": "where(abs(w)<=pi/3,1,0)",
+        "start": "-8",
+        "count": "17"
+      },
       "procedure": "Calculá la inversa algebraica. Revisá el caso n=0 y después abrí el gráfico. Confirmá que los tallos de ambos lados se reflejen respecto de n=0.",
       "expected": "La integral de longitud 2π/3 da x[0]=1/3. Para n distinto de cero, integrar la exponencial da sin(πn/3)/(πn), con x[−1]=x[1]=√3/(2π).",
       "conditions": "La expresión especifica toda la banda principal. Los valores aislados en los bordes no cambian la integral.",
@@ -654,11 +1504,23 @@
       "id": "dtft-cuadratura-espectro-plano",
       "title": "Comprobar la cuadratura con un espectro plano",
       "category": "Series y transformadas de Fourier",
-      "tool": ["inverse_dtft", 0],
+      "tool": [
+        "inverse_dtft",
+        0
+      ],
       "statement": "Recuperá el impulso discreto correspondiente a un período de X(ω)=1.",
       "objective": "Comprobar el valor en n=0 y distinguirlo de la resolución de la rejilla espectral.",
       "data": "Expresión 1 desde ω₀=−π, con 1025 puntos contando ambos extremos. Tres muestras de salida desde n=−1.",
-      "form": {"source": {"view": 0, "expression": "1", "origin": "-pi", "count": "1025"}, "start": "-1", "count": "3"},
+      "form": {
+        "source": {
+          "view": 0,
+          "expression": "1",
+          "origin": "-pi",
+          "count": "1025"
+        },
+        "start": "-1",
+        "count": "3"
+      },
       "procedure": "Calculá la DTFT inversa numérica. Leé la regla trapezoidal y las 1024 frecuencias independientes del informe. Revisá los tres valores de salida.",
       "expected": "El promedio de 1 sobre el período vale 1. La suma de las exponenciales sobre una vuelta completa da 0 en n=−1 y en n=1. El registro es [0, 1, 0] salvo redondeo.",
       "conditions": "La rejilla cubre 2π rad/muestra y comparte peso entre los extremos. El modelo discreto de la cuadratura usa 1024 frecuencias independientes.",
@@ -668,11 +1530,19 @@
       "id": "fourier-gaussiana-angular",
       "title": "Transformar una gaussiana en rad/s",
       "category": "Series y transformadas de Fourier",
-      "tool": ["fourier_symbolic", 0],
+      "tool": [
+        "fourier_symbolic",
+        0
+      ],
       "statement": "Calculá X(ω) de x(t)=exp(−t²) con la convención angular.",
       "objective": "Comprobar el factor √π y el ancho del espectro.",
       "data": "Fórmula exp(-t^2), t en segundos. Gráfico de −6 a 6 rad/s con 501 puntos.",
-      "form": {"expression": "exp(-t^2)", "start": "-6", "stop": "6", "count": "501"},
+      "form": {
+        "expression": "exp(-t^2)",
+        "start": "-6",
+        "stop": "6",
+        "count": "501"
+      },
       "procedure": "Calculá Fourier continua algebraica. Observá la fórmula y su módulo. Copiá el resultado a Fourier continua inversa si querés comprobar el recorrido completo.",
       "expected": "Al completar el cuadrado en la integral resulta √π·exp(−ω²/4). En ω=0 el área de la gaussiana da √π y en ω=±2 se obtiene √π/e.",
       "conditions": "Se integra sobre todo el eje temporal y ω se mide en rad/s.",
@@ -682,11 +1552,19 @@
       "id": "fourier-inversa-gaussiana-angular",
       "title": "Reconstruir la gaussiana desde su espectro",
       "category": "Series y transformadas de Fourier",
-      "tool": ["fourier_symbolic", 1],
+      "tool": [
+        "fourier_symbolic",
+        1
+      ],
       "statement": "Recuperá x(t) desde X(ω)=√π·exp(−ω²/4).",
       "objective": "Verificar la normalización de la inversa angular.",
       "data": "Fórmula sqrt(pi)*exp(-w^2/4) en rad/s. Gráfico temporal de −3 a 3 s con 501 puntos.",
-      "form": {"expression": "sqrt(pi)*exp(-w^2/4)", "start": "-3", "stop": "3", "count": "501"},
+      "form": {
+        "expression": "sqrt(pi)*exp(-w^2/4)",
+        "start": "-3",
+        "stop": "3",
+        "count": "501"
+      },
       "procedure": "Calculá la inversa algebraica. Revisá x(t) y compará sus valores en −1, 0 y 1 s.",
       "expected": "El cambio de variable u=ω/2 transforma la integral en la misma gaussiana básica. El factor 1/(2π) deja x(t)=exp(−t²). Los valores esperados son 1/e, 1 y 1/e.",
       "conditions": "Se usa frecuencia angular y todo el eje espectral. El intervalo del gráfico no limita la integral.",
@@ -1202,11 +2080,23 @@
       "id": "edo-oscilador-segundo-orden",
       "title": "Escalón y condición inicial en una EDO",
       "category": "Ecuaciones diferenciales y en diferencias",
-      "tool": ["numerical_ode", 0],
+      "tool": [
+        "numerical_ode",
+        0
+      ],
       "statement": "Resolver y″ + 3y′ + 2y = 1 con y(0)=1 e y′(0)=−1.",
       "objective": "Comparar la integración de dos estados con la solución analítica.",
       "data": "De 0 a 2 s, 400 pasos RK4.",
-      "form": {"method":"rk4","equations":"y2\n1-3*y2-2*y1","initial":"1, -1","start":"0","stop":"2","steps":"400","event":"","refinement":true},
+      "form": {
+        "method": "rk4",
+        "equations": "y2\n1-3*y2-2*y1",
+        "initial": "1, -1",
+        "start": "0",
+        "stop": "2",
+        "steps": "400",
+        "event": "",
+        "refinement": true
+      },
       "procedure": "Integrá. En Estados en el tiempo, elegí y1 y compará con 0,5 + 0,5 exp(−2t).",
       "expected": "y1(2) ≈ 0,5091578194.",
       "conditions": "Estados reales y entrada constante durante todo el intervalo.",
@@ -1216,11 +2106,21 @@
       "id": "integrar-una-onda-senoidal",
       "title": "Cuadratura de sin(x)",
       "category": "Herramientas matemáticas complementarias",
-      "tool": ["numerical_methods", "calculus"],
+      "tool": [
+        "numerical_methods",
+        "calculus"
+      ],
       "statement": "Integrar sin(x) desde 0 a π con Gauss–Legendre.",
       "objective": "Contrastar la estimación con la primitiva −cos(x).",
       "data": "Diez nodos en un intervalo continuo y acotado.",
-      "form": {"operation":"gauss","expression":"sin(x)","start":"0","stop":"pi","size":"10","second_axis":false},
+      "form": {
+        "operation": "gauss",
+        "expression": "sin(x)",
+        "start": "0",
+        "stop": "pi",
+        "size": "10",
+        "second_axis": false
+      },
       "procedure": "Calculá y compará el valor con 2. Repetí con menos nodos para observar el indicador.",
       "expected": "Integral 2 dentro del redondeo.",
       "conditions": "Una variable real y ángulos en radianes.",
@@ -1230,11 +2130,19 @@
       "id": "matriz-ajuste-minimos-cuadrados",
       "title": "Ajustar una recta con tres datos",
       "category": "Herramientas matemáticas complementarias",
-      "tool": ["numerical_matrix", 0],
+      "tool": [
+        "numerical_matrix",
+        0
+      ],
       "statement": "Ajustar a + b·x a los puntos (0,1), (1,2) y (2,4).",
       "objective": "Leer la solución, el rango de la matriz y el residuo de mínimos cuadrados.",
       "data": "Cada fila de A contiene 1 y x. B contiene las tres observaciones.",
-      "form": {"operation":"least_squares","matrix_a":"1,0; 1,1; 1,2","matrix_b":"1; 2; 4","rcond":""},
+      "form": {
+        "operation": "least_squares",
+        "matrix_a": "1,0; 1,1; 1,2",
+        "matrix_b": "1; 2; 4",
+        "rcond": ""
+      },
       "procedure": "Calculá. La primera fila de la solución es a y la segunda es b.",
       "expected": "a = 5/6 y b = 1,5.",
       "conditions": "Se da el mismo peso a las tres observaciones.",
@@ -1244,11 +2152,21 @@
       "id": "poisson-contorno-campo-armonico",
       "title": "Campo armónico en un cuadrado",
       "category": "Ecuaciones diferenciales y en diferencias",
-      "tool": ["numerical_field", 0],
+      "tool": [
+        "numerical_field",
+        0
+      ],
       "statement": "Resolver ∇²u=0 en un cuadrado con u=x²−y² sobre el borde.",
       "objective": "Comprobar la orientación de la malla y la condición de contorno.",
       "data": "Cuadrado unitario, malla de 21 × 21 nodos y condiciones Dirichlet.",
-      "form": {"equation":"laplace","width":"1","height":"1","nodes":"21","nodes_y":"21","boundary_formula":"x^2-y^2"},
+      "form": {
+        "equation": "laplace",
+        "width": "1",
+        "height": "1",
+        "nodes": "21",
+        "nodes_y": "21",
+        "boundary_formula": "x^2-y^2"
+      },
       "procedure": "Resolvé el campo. Compará sobre ambas diagonales y usá el informe para leer el residuo.",
       "expected": "u=x²−y² en todos los puntos de la malla.",
       "conditions": "Los valores de contorno se prescriben en los cuatro lados.",
@@ -1258,11 +2176,22 @@
       "id": "z-inversa-roc-interior-numero",
       "title": "Invertir en Z con una ROC interior",
       "category": "Transformadas de Laplace y Z",
-      "tool": ["transform_numeric", "z"],
+      "tool": [
+        "transform_numeric",
+        "z"
+      ],
       "statement": "Calcular muestras de X(z)=1/(1−0,5/z) en la ROC |z|<0,5.",
       "objective": "Usar el radio dentro de la región para elegir el soporte izquierdo.",
       "data": "Radio = 0,25. Índices de −3 a 3.",
-      "form": {"domain":"digital","operation":"inverse","formula":"1/(1-0.5/z)","region":2,"start":"-3","stop":"3","radius":"0.25"},
+      "form": {
+        "domain": "digital",
+        "operation": "inverse",
+        "formula": "1/(1-0.5/z)",
+        "region": 2,
+        "start": "-3",
+        "stop": "3",
+        "radius": "0.25"
+      },
       "procedure": "Calculá. Abrí Valores calculados y verificá la ausencia de cola a la derecha.",
       "expected": "Muestras [−8, −4, −2, 0, 0, 0, 0] dentro de la tolerancia.",
       "conditions": "El radio debe ser positivo y menor que 0,5.",
@@ -1272,12 +2201,22 @@
       "id": "empate-q-par",
       "title": "A · Redondear un empate en Q",
       "category": "Muestreo y reconstrucción",
-      "tool": ["sampling", 5],
+      "tool": [
+        "sampling",
+        5
+      ],
       "statement": "Convertir 3/16 a una palabra I2Q3.",
       "objective": "Identificar el código al aplicar el empate al par.",
       "data": "Dos bits enteros, tres fraccionarios y complemento a dos.",
-      "form": {"study": 3, "fixed_operation": "convert", "fixed_output_integer": "2", "fixed_output_fraction": "3",
-               "fixed_output_signed": true, "fixed_output_rounding": "nearest_even", "fixed_a_value": "3/16"},
+      "form": {
+        "study": 3,
+        "fixed_operation": "convert",
+        "fixed_output_integer": "2",
+        "fixed_output_fraction": "3",
+        "fixed_output_signed": true,
+        "fixed_output_rounding": "nearest_even",
+        "fixed_a_value": "3/16"
+      },
       "procedure": "Calculá y leé el valor, el código decimal y el patrón.",
       "expected": "Valor 1/4, código 2 y patrón 00.010.",
       "conditions": "El formato incluye el bit de signo y la entrada se interpreta como fracción exacta.",
@@ -1287,13 +2226,29 @@
       "id": "fir-q-impulso",
       "title": "B · Ejecutar un FIR en punto fijo",
       "category": "Muestreo y reconstrucción",
-      "tool": ["sampling", 5],
+      "tool": [
+        "sampling",
+        5
+      ],
       "statement": "Cuantizar y ejecutar un FIR simétrico ante un impulso.",
       "objective": "Verificar que los códigos de salida siguen los coeficientes de la respuesta al impulso.",
       "data": "b=[1/4, 1/2, 1/4], a=[1] y I2Q4.",
-      "form": {"study": 2, "operation_rounding": 2, "integer_bits": "2", "fractional_bits": "4", "b": "1/4, 1/2, 1/4",
-               "a": "1", "definition_mode": 0, "initial": "0", "tail": "0",
-               "input": {"view": 1, "samples": "1, 0, 0, 0", "origin": "-2"}},
+      "form": {
+        "study": 2,
+        "operation_rounding": 2,
+        "integer_bits": "2",
+        "fractional_bits": "4",
+        "b": "1/4, 1/2, 1/4",
+        "a": "1",
+        "definition_mode": 0,
+        "initial": "0",
+        "tail": "0",
+        "input": {
+          "view": 1,
+          "samples": "1, 0, 0, 0",
+          "origin": "-2"
+        }
+      },
       "procedure": "Calculá y compará la salida con la referencia. Después repetí con un bit fraccionario.",
       "expected": "Los códigos con cuatro bits fraccionarios son 4, 8, 4 y 0. El error en ese formato es cero.",
       "conditions": "El filtro se encuentra en reposo. Al bajar la resolución, 1/4 deja de ser un nivel del formato.",
@@ -1303,13 +2258,30 @@
       "id": "iir-ciclo-dos-muestras",
       "title": "C · Observar un ciclo límite IIR",
       "category": "Muestreo y reconstrucción",
-      "tool": ["sampling", 5],
+      "tool": [
+        "sampling",
+        5
+      ],
       "statement": "Observar la respuesta con entrada nula de un filtro con memoria inicial.",
       "objective": "Distinguir el polo lineal y el ciclo de los estados cuantizados.",
       "data": "H(z)=1/(1+0.75 z⁻¹), I2Q2 y estado inicial 1/4.",
-      "form": {"study": 2, "operation_rounding": 2, "filter_structure": "direct_ii", "integer_bits": "2", "fractional_bits": "2",
-               "b": "1", "a": "1, 0.75", "definition_mode": 0, "initial": "1/4", "tail": "10",
-               "input": {"view": 1, "samples": "0", "origin": "0"}},
+      "form": {
+        "study": 2,
+        "operation_rounding": 2,
+        "filter_structure": "direct_ii",
+        "integer_bits": "2",
+        "fractional_bits": "2",
+        "b": "1",
+        "a": "1, 0.75",
+        "definition_mode": 0,
+        "initial": "1/4",
+        "tail": "10",
+        "input": {
+          "view": 1,
+          "samples": "0",
+          "origin": "0"
+        }
+      },
       "procedure": "Calculá y buscá el período del ciclo en el informe y la alternancia en el gráfico.",
       "expected": "Salida −1/4, 1/4, −1/4, 1/4, … . El período es de dos muestras.",
       "conditions": "Entrada exactamente nula y la misma regla de redondeo en todos los estados.",
@@ -1319,13 +2291,31 @@
       "id": "cic-decimacion-por-bloques",
       "title": "D · Decimar con un CIC por bloques",
       "category": "Muestreo y reconstrucción",
-      "tool": ["rational_resampling", 0],
+      "tool": [
+        "rational_resampling",
+        0
+      ],
       "statement": "Decimar una constante usando un CIC de tres etapas.",
       "objective": "Verificar la ganancia de continua y comparar distintas longitudes de bloque.",
       "data": "R=4, D=1, tres etapas y Fs de entrada 8192 Hz.",
-      "form": {"implementation": "cic", "mode": 0, "cic_up": "1", "cic_down": "4", "cic_phase": "0", "blocks": "7",
-               "cic_stages": "3", "differential": "1", "cic_normalize": true, "rate": "8192",
-               "source": {"view": 0, "expression": "1", "origin": "0", "count": "64"}},
+      "form": {
+        "implementation": "cic",
+        "mode": 0,
+        "cic_up": "1",
+        "cic_down": "4",
+        "cic_phase": "0",
+        "blocks": "7",
+        "cic_stages": "3",
+        "differential": "1",
+        "cic_normalize": true,
+        "rate": "8192",
+        "source": {
+          "view": 0,
+          "expression": "1",
+          "origin": "0",
+          "count": "64"
+        }
+      },
       "procedure": "Calculá y repetí con 64 muestras por bloque. Compará la salida y el reloj.",
       "expected": "Fs de salida 2048 Hz, ganancia sin normalizar 64 y salida estable de amplitud 1.",
       "conditions": "La normalización está activa y las memorias comienzan en cero.",
@@ -1335,12 +2325,27 @@
       "id": "adc-dac-escalones",
       "title": "E · Reconstruir las palabras de un ADC",
       "category": "Muestreo y reconstrucción",
-      "tool": ["converter", 0],
+      "tool": [
+        "converter",
+        0
+      ],
       "statement": "Codificar cuatro muestras en escala de 0 a 4 V y reconstruir su nivel nominal.",
       "objective": "Relacionar las transiciones del ADC con los niveles de salida del DAC.",
       "data": "Resolución de dos bits y valores 0.7, 1.7, 2.7 y 3.7 V.",
-      "form": {"mode": "adc", "adc_source": "discrete", "bits": "2", "low": "0", "high": "4", "rate": "16", "start": "0",
-               "discrete_source": {"view": 1, "samples": "0.7, 1.7, 2.7, 3.7", "origin": "0"}},
+      "form": {
+        "mode": "adc",
+        "adc_source": "discrete",
+        "bits": "2",
+        "low": "0",
+        "high": "4",
+        "rate": "16",
+        "start": "0",
+        "discrete_source": {
+          "view": 1,
+          "samples": "0.7, 1.7, 2.7, 3.7",
+          "origin": "0"
+        }
+      },
       "procedure": "Calculá, elegí los códigos ADC y enviá ese registro al DAC. Usá reconstrucción ZOH.",
       "expected": "Códigos 0, 1, 2 y 3. Niveles DAC 0.5, 1.5, 2.5 y 3.5 V.",
       "conditions": "Ganancia uno, offset y ruido cero, transiciones uniformes.",
@@ -1350,12 +2355,27 @@
       "id": "sigma-delta-continua",
       "title": "F · Medir ruido sigma-delta en banda",
       "category": "Muestreo y reconstrucción",
-      "tool": ["converter", 0],
+      "tool": [
+        "converter",
+        0
+      ],
       "statement": "Procesar una constante con un modulador bipolar de primer orden.",
       "objective": "Comparar la salida binaria, el ruido en banda y la secuencia decimada.",
       "data": "512 muestras de amplitud 1/4, Fs 8192 Hz, OSR 8 y nivel bipolar unitario.",
-      "form": {"mode": "oversampling", "oversampling": "sigma_delta", "osr": "8", "sigma_level": "1", "decimate": true,
-               "rate": "8192", "discrete_source": {"view": 0, "expression": "1/4", "origin": "0", "count": "512"}},
+      "form": {
+        "mode": "oversampling",
+        "oversampling": "sigma_delta",
+        "osr": "8",
+        "sigma_level": "1",
+        "decimate": true,
+        "rate": "8192",
+        "discrete_source": {
+          "view": 0,
+          "expression": "1/4",
+          "origin": "0",
+          "count": "512"
+        }
+      },
       "procedure": "Calculá y elegí la salida del modulador, la PSD del error y la salida decimada.",
       "expected": "El flujo toma niveles −1 y 1, tiene media 1/4 y se decima a 1024 Hz.",
       "conditions": "Modelo de primer orden, sin ruido externo, con estado inicial cero.",
@@ -1365,11 +2385,18 @@
       "id": "fir-halfband-exportacion",
       "title": "G · Diseñar y exportar un FIR",
       "category": "Diseño de filtros FIR e IIR",
-      "tool": ["systems", 0],
+      "tool": [
+        "systems",
+        0
+      ],
       "statement": "Diseñar un half-band para la cadena embebida.",
       "objective": "Transferir el filtro a una realización por etapas y exportar palabras exactas.",
       "data": "Longitud 31 y borde de paso 0.4π rad/muestra.",
-      "form": {"fir_method": "halfband", "taps": "31", "fir_halfband_edge": "0.4*pi"},
+      "form": {
+        "fir_method": "halfband",
+        "taps": "31",
+        "fir_halfband_edge": "0.4*pi"
+      },
       "procedure": "Calculá, usá el filtro en Precisión numérica y ejecutalo con un impulso. Exportá los vectores y guardá la sesión.",
       "expected": "Coeficiente central 1/2. Los alternos respecto del centro son cero. El formato de exportación conserva los códigos.",
       "conditions": "Las bandas están centradas de forma simétrica alrededor de π/2.",

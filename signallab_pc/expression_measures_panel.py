@@ -20,6 +20,7 @@ class ExpressionMeasuresPanel(QWidget):
         controls=QWidget();form=QFormLayout(controls)
         self.domain=QComboBox();self.domain.addItems(['Continua · x(t)','Discreta · x[n]']);form.addRow('Dominio',self.domain)
         self.expression=ExpressionEditor('sin(t)' if mode=='periodic' else 'exp(-abs(t))');self.expression.symbolic=True;form.addRow('Expresión',self.expression)
+        self.help_fields = self.expression.guide_controls()
         self.expression.setProperty('variableHint', 't')
         initial,final=('-5','5') if mode=='interval' else ('-oo','oo')
         self.lower=QLineEdit(initial);self.upper=QLineEdit(final);self.period=QLineEdit()

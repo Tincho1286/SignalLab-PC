@@ -62,7 +62,7 @@ def capture(window):
         tabs.append(tab)
     workspace = dict(tools=[dict(route=list(key), inputs=state) for key,state in tools.items()],
                      tabs=tabs, active=active)
-    if CAS_ROUTE in window.pages:
+    if window.has_tool_draft(CAS_ROUTE):
         workspace['cas'] = window.pages[CAS_ROUTE].session_snapshot()
     return workspace
 
@@ -132,24 +132,53 @@ def restore(window, project, state, pages, worksheet):
     window.documents.blockSignals(False)
     window.variant_strip.reset()
     auxiliary = {key: page for key, page in window.pages.items() if key[0] == 'menu'}
+    # A new project invalidates edited forms and their result panes. Untouched
+    # startup forms are still valid; preserve their original widgets and views.
+    previous_pages = window.pages
+    pristine = {route: previous_pages[route] for route in window._preloaded_tools
+                if route in previous_pages and route not in pages and (route != CAS_ROUTE or worksheet is None)}
+    retained = dict(auxiliary)
     for key, view in list(window.views.items()):
-        if key not in auxiliary:
-            window.stack.removeWidget(view)
-            view.deleteLater()
-            del window.views[key]
-    for page in {page for page in window.pages.values() if isinstance(page, ToolPage) and page.parent() is None}:
+        if key in auxiliary:
+            continue
+        if key == CAS_ROUTE and key in pristine:
+            retained[key] = pristine[key]
+            continue
+        if len(key) > 1 and key[1] == 'workspace' and window._all_tools_prepared:
+            document = previous_pages[key]
+            for route, page in list(document.pages.items()):
+                if route not in pristine:
+                    document.stack.removeWidget(page)
+                    page.hide()
+                    page.deleteLater()
+                    del document.pages[route]
+            document.current_page = document.current_route = None
+            view.active_page = view.panel = view.context = None
+            retained[key] = document
+            continue
+        window.stack.removeWidget(view)
+        view.deleteLater()
+        del window.views[key]
+    for page in {page for page in previous_pages.values() if isinstance(page, ToolPage) and page.parent() is None}:
         page.deleteLater()
-    window.pages = {('browser',): window.pages[('browser',)], **auxiliary, **pages}
-    window._preloaded_tools.clear()
+    window.pages = {('browser',): previous_pages[('browser',)], **retained, **pristine, **pages}
+    window._preloaded_tools = set(pristine)
     window.project = project
     if worksheet is not None:
         window.pages[CAS_ROUTE] = worksheet
         window._add_auxiliary_view(CAS_ROUTE, worksheet, scroll=False)
+        window._configure_readable_layouts(worksheet, window.views[CAS_ROUTE])
     window._published_signals.clear()
     getattr(window, '_published_values', {}).clear()
     for page in pages.values():
         for field in page.findChildren(LocalInput):
             field.refresh_recent()
+    builder = getattr(window, '_workflow_builder', None)
+    if builder is not None and getattr(builder, '_pristine_preload', False):
+        builder.project = project
+    if window._all_tools_prepared:
+        from .desktop_render import prepare_desktop_views
+        prepare_desktop_views(window, lambda *_: None)
     for tab in state['tabs']:
         if tab[0] == 'tool':
             window.open_tool(_route(tab[1:]))

@@ -63,25 +63,14 @@ class StartupContracts(DesktopSessionFixture):
         self.assertEqual(observed[0].progress.value(), 100)
         self.assertFalse(observed[0].isVisible())
         self.assertIsNone(window.current_operation)
-        self.assertTrue(all(detail['route'] not in window.pages for detail in DETAIL_ENTRIES))
+        self.assertTrue(all(ROUTES[detail['key']] in window.pages for detail in DETAIL_ENTRIES))
         self.assertEqual(window.documents.count(), 1)
         self.assertEqual(capture(window)['tools'], [])
         self.assertNotIn('cas', capture(window))
 
         route = ROUTES['system_analysis', 0]
-        previous = window.stack.currentWidget()
-        configure = window._configure_readable_layouts
-
-        def check_configuration(page, view):
-            self.assertIs(window.stack.currentWidget(), previous)
-            self.assertTrue(previous.isVisible())
-            self.assertFalse(view.isVisible())
-            self.assertFalse(page.isVisible())
-            configure(page, view)
-
-        with patch.object(window, '_configure_readable_layouts', side_effect=check_configuration) as preparation:
+        with patch.object(window, '_configure_readable_layouts', side_effect=AssertionError('Se volvió a configurar una herramienta')):
             window.open_tool(route)
-        preparation.assert_called_once()
         self.app.processEvents()
         page = window.pages[route]
         self.assertTrue(page.isVisible())
@@ -106,8 +95,9 @@ class StartupContracts(DesktopSessionFixture):
     def test_first_open_uses_the_preloaded_widget_and_keeps_session_pristine_until_then(self):
         from signallab_pc.problem_document import document_route
         from signallab_pc.session_desktop import capture
-        from signallab_pc.tool_catalog import BY_KEY
+        from signallab_pc.tool_catalog import BY_KEY, DETAIL_ENTRIES
         from signallab_pc.toolbox import ToolPage
+        from signallab_pc.cas_reference import CAS_ROUTE
         from signallab_pc.workbench import WorkbenchWindow
         from signallab_pc.workspaces import ROUTES
 
@@ -145,27 +135,50 @@ class StartupContracts(DesktopSessionFixture):
         self.assertIn(page, rendered)
         self.assertFalse(view.isVisible())
         self.assertIn(ROUTES[recent[1]], window.pages)
-        self.assertNotIn(ROUTES[recent[2]], window.pages)
-        self.assertNotIn(('menu','Biblioteca'), window.pages)
+        self.assertIn(ROUTES[recent[2]], window.pages)
+        self.assertIn(('menu','Biblioteca'), window.pages)
         self.assertEqual(capture(window)['tools'], [])
+        self.assertNotIn('cas', capture(window))
         self.assertFalse(window.has_tool_draft(route))
+        expected = {ROUTES[detail['key']] for detail in DETAIL_ENTRIES}
+        self.assertEqual(window._preloaded_tools, expected | {CAS_ROUTE})
+        self.assertEqual(set(rendered), {window.pages[item] for item in expected})
 
+        preloaded = {item:window.pages[item] for item in expected}
         with patch.object(ToolPage, '__init__', side_effect=AssertionError('Se reconstruyó la precarga')):
+            for item in expected:
+                window.open_tool(item)
+                self.assertIs(window.pages[item], preloaded[item])
+                self.assertIs(window.stack.currentWidget().active_page, preloaded[item])
             window.open_tool(route)
         self.assertIs(window.pages[route], page)
         self.assertIs(window.stack.currentWidget(), view)
         self.assertTrue(page.isVisible())
         self.assertTrue(window.has_tool_draft(route))
-        self.assertEqual([row['route'] for row in capture(window)['tools']], [['basic', 'dft']])
+        self.assertEqual({tuple(row['route']) for row in capture(window)['tools']}, {item[1:3] for item in expected})
+        cas = window.pages[CAS_ROUTE]
+        window.open_cas()
+        self.assertIs(window.pages[CAS_ROUTE], cas)
+        self.assertIn('cas', capture(window))
+        builder = window._workflow_builder
+        window.open_flow_builder()
+        self.assertIs(window._workflow_builder, builder)
+        self.assertTrue(builder.isVisible())
+        builder.hide()
 
     def test_session_recovery_has_priority_over_preloading_default_forms(self):
         from signallab_pc import session
+        from signallab_pc.model import Signal
         from signallab_pc.project import Project
+        from signallab_pc.session_desktop import capture
+        from signallab_pc.tool_catalog import DETAIL_ENTRIES
         from signallab_pc.workbench import WorkbenchWindow
         from signallab_pc.workspaces import ROUTES
 
         path = self.path/'recovery.slproj'
-        session.save(path, Project(), session.empty_workspace())
+        project = Project()
+        project.add(Signal([1, 2, 3]))
+        session.save(path, project, session.empty_workspace())
 
         def construct(**options):
             window = WorkbenchWindow(recovery_directory=self.path, **options)
@@ -176,4 +189,19 @@ class StartupContracts(DesktopSessionFixture):
         with patch('signallab_pc.workbench.WorkbenchWindow', side_effect=construct):
             window = build_desktop()
         self.assertTrue(window.sessions.protected)
-        self.assertNotIn(ROUTES['basic','dft'], window.pages)
+        dft_route = ROUTES['basic','dft']
+        edited_route = ROUTES['basic','generate']
+        dft = window.pages[dft_route]
+        builder = window._workflow_builder
+        window.open_tool(edited_route)
+        edited = window.pages[edited_route]
+        edited.first.expression.setText('3*n')
+        self.assertTrue(window.sessions.open_path(path, recovery=True))
+        self.assertIs(window.pages[dft_route], dft)
+        self.assertIsNot(window.pages[edited_route], edited)
+        self.assertIs(window._workflow_builder, builder)
+        self.assertIs(builder.project, window.project)
+        self.assertTrue(all(ROUTES[detail['key']] in window.pages for detail in DETAIL_ENTRIES))
+        self.assertFalse(window.has_tool_draft(dft_route))
+        self.assertEqual(capture(window)['tools'], [])
+        self.assertEqual(len(window.project.headers()), 1)

@@ -87,6 +87,16 @@ def _diagrams_for(section):
             caption='Azul: parte ordinaria de la señal. Verde: posición y peso del impulso ideal. La flecha indica área, no una altura finita ni una muestra de la rejilla.' if section['illustration']=='dirac' else 'Esquema de la función elemental. Los tallos representan muestras independientes.'
         return [('Representación',reference_diagram(section['illustration']),caption)]
     route=section['route']
+    if route and route[1:3]==('basic','generate'):
+        from .signal_analysis_help import definition_diagram
+        return [definition_diagram()]
+    if route and route[1]=='expression_measures':
+        from .signal_analysis_help import measure_diagram
+        return [measure_diagram()]
+    if route and (route[1:3] in (('basic','convolve'),('basic','circular'),('basic','continuous_convolve')) or route[1] in ('convolution_algebra','correlation_algebra')):
+        from .signal_analysis_help import convolution_diagram
+        task = route[2] if route[1]=='basic' else route[1]
+        return [convolution_diagram(task)]
     if route and route[1:3]==('sampling',3):
         from .reconstruction_studies_help import image
         return [('Núcleos, reloj y aportes',image(),'Los marcadores señalan las muestras compartidas. Azul: retención de orden cero. Verde: interpolación lineal. Ámbar: interpolación sinc del registro finito extendido por cero. El inspector compara en una rejilla común. Para verificar la recuperación entre muestras, compará las curvas con la señal de referencia.')]
@@ -125,7 +135,12 @@ def _diagrams_for(section):
         return [('Sumar en el mismo índice',windowing_help_image(sum_mode=True),'Azul: primera señal x[n]. Ámbar: segunda señal v[n]. Verde: suma de los valores correspondientes. Las tres figuras usan la misma escala de amplitud. La salida cubre ambos registros y cada entrada vale cero fuera de sus datos. En continuo se aplica la misma suma temporal sobre una rejilla interpolada; los impulsos Dirac se mantienen separados de las muestras.') ]
     if route and route[1:3] in (('signal_product',0),('fir_window',0)):
         from .windowing_help import windowing_help_image
-        return [('Enventanado punto a punto',windowing_help_image(),'Azul: señal o h[n] cargada. Ámbar: ventana alineada sobre los mismos índices. Verde: producto de los valores de cada índice. En este ejemplo n₀=−2 y N=5; retardar dos muestras lleva el registro resultante a n=0…4. En FIR, L se elige independientemente de h[n]; el ejemplo usa L=5 y n_w=−2. La fórmula se evalúa en ese intervalo; un registro finito vale cero fuera de sus datos.')]
+        caption = ('Azul: señal de entrada. Ámbar: ventana alineada por índice. Verde: producto de ambas '
+                   'amplitudes. La salida usa el intervalo de la señal azul. La ventana aporta cero en las posiciones '
+                   'fuera de su registro.' if route[1]=='signal_product' else
+                   'Azul: h[n]. Ámbar: ventana de L=5 desde n=−2. Verde: producto. Un retardo de dos muestras '
+                   'lo lleva a n=0…4. El largo L de la ventana se elige independientemente de h[n].')
+        return [('Enventanado punto a punto', windowing_help_image(), caption)]
     if route and route[1:3] in (('inverse_dtft',0),('dtft_symbolic',1)):
         from .inverse_dtft_help import inverse_dtft_help_image
         return [('Un período y sus muestras',inverse_dtft_help_image(),'Azul: X(ω) durante un período de 2π, en rad/muestra. Verde: la secuencia resultante en índices enteros, también negativos. En el ejemplo, la banda |ω|≤π/3 produce x[0]=1/3 y x[n]=sin(πn/3)/(πn) para n≠0. El intervalo de salida no recorta la secuencia teórica.')]

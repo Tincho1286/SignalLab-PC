@@ -90,25 +90,23 @@ def build_desktop():
     splash = StartupSplash()
     splash.show()
     try:
-        splash.set_stage(8, 'Cargando cálculo numérico…')
+        splash.set_stage(5, 'Cargando cálculo numérico…')
         import scipy.signal
-        splash.set_stage(30, 'Cargando cálculo algebraico…')
+        splash.set_stage(16, 'Cargando cálculo algebraico…')
         import sympy
-        splash.set_stage(50, 'Cargando gráficos…')
+        splash.set_stage(28, 'Cargando gráficos…')
         import matplotlib.backends.backend_qtagg
-        splash.set_stage(70, 'Cargando el escritorio…')
+        splash.set_stage(38, 'Cargando el escritorio…')
         from .workbench import WorkbenchWindow
 
-        splash.set_stage(88, 'Preparando el espacio de trabajo…')
+        splash.set_stage(45, 'Preparando el espacio de trabajo…')
         window = WorkbenchWindow(defer_startup=True)
-        window.show()
-        if window.recent_tools:
-            from .desktop_render import prepare_recent_views
-            from .session_desktop import recovery_pending
+        from .desktop_render import prepare_desktop_views
 
-            if not recovery_pending(window._recovery_directory):
-                prepare_recent_views(window, lambda index, title: splash.set_stage(90+5*index, 'Preparando '+title+'…'))
+        prepare_desktop_views(window, lambda index, total, title: splash.set_stage(
+            48 + int(51*index/total), f'Preparando {index+1}/{total} · {title}…'))
         splash.set_stage(100, 'SignalLab listo')
+        window.show()
         window.start_desktop_services()
         return window
     finally:

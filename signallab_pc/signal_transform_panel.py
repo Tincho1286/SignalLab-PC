@@ -14,6 +14,7 @@ class SignalTransformPanel(QWidget):
         from .toolbox import LocalInput,ResultView
         root=QHBoxLayout(self);root.setContentsMargins(6,6,6,6);controls=QWidget();layout=QVBoxLayout(controls);layout.setContentsMargins(4,4,4,4)
         self.source=LocalInput('Señal x[n]' if domain=='discrete' else 'Señal x(t)',domain);self.source.bind_project(window);layout.addWidget(self.source)
+        self.help_fields = self.source.guide_controls()
         form=QFormLayout();form.setProperty('stackFields',True);layout.addLayout(form);self.amplitude=QLineEdit('1');self.scale=QLineEdit('1');self.delay=QLineEdit('0');fields=[]
         self.offset=QLineEdit('0')
         if operation in ('scale','affine'):

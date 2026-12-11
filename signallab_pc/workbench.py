@@ -5,7 +5,7 @@ import unicodedata
 from PySide6.QtCore import QCoreApplication,Qt,QThreadPool,QSize,QTimer
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (QApplication,QHeaderView,QComboBox,QMainWindow,QWidget,QHBoxLayout,QVBoxLayout,QLabel,QLineEdit,
-    QPushButton,QStackedWidget,QSplitter,QTabBar,QToolButton,QScrollArea,QFrame,QDockWidget,QTreeWidget,QTreeWidgetItem,QStyle,QButtonGroup,QSizePolicy)
+    QPushButton,QSplitter,QTabBar,QToolButton,QScrollArea,QFrame,QDockWidget,QTreeWidget,QTreeWidgetItem,QStyle,QButtonGroup,QSizePolicy)
 from .toolbox import ToolboxWindow,ToolPage
 from .project import Project
 from .design import configure_theme,icon
@@ -40,6 +40,7 @@ class WorkbenchWindow(ToolboxWindow):
         self.project=Project();self._published_signals={};self._workers=[];self._thread_pool=QThreadPool(self);self._thread_pool.setMaxThreadCount(1)
         self.current_operation=None;self.pages={};self.views={};self.category='Inicio';self.active_route=None
         self._preloaded_tools = set()
+        self._all_tools_prepared = False
         self._project_catalog_dirty = True
         self._workspace_tree_dirty = True
         from .theme_presets import restore
@@ -98,7 +99,8 @@ class WorkbenchWindow(ToolboxWindow):
         from .workflow_selector import WorkflowSelector
         self.variant_strip=WorkflowSelector(self)
         body.addWidget(self.variant_strip)
-        self.stack=QStackedWidget();self.stack.setObjectName('documentStack');body.addWidget(self.stack,1);self.setCentralWidget(root)
+        from .active_stack import ActiveStack
+        self.stack=ActiveStack();self.stack.setObjectName('documentStack');body.addWidget(self.stack,1);self.setCentralWidget(root)
         self.build_explorer();self.build_workspace()
         from .studio_shell import install_toolbar
         self.settings=desktop_settings()
@@ -591,6 +593,7 @@ class WorkbenchWindow(ToolboxWindow):
     @document_transition
     def open_cas(self,*_):
         page=self.ensure_cas();self.active_route=CAS_ROUTE;self.current_operation=CAS_ROUTE;self.current_entry=None;self.category='CAS';self.navigation_area=None
+        self._preloaded_tools.discard(CAS_ROUTE)
         self.variant_strip.hide();self.operation_menu.hide();self.back.hide();self.help.show();self.activate_view(CAS_ROUTE,'Calculadora CAS',self.views[CAS_ROUTE])
         self._render_tools(self.search.text());self._refresh_primary_action();page.input.setFocus()
 

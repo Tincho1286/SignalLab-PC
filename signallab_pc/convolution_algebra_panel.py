@@ -8,6 +8,9 @@ class ConvolutionAlgebraPanel(QWidget):
         super().__init__();self.window=window;self.correlation=correlation;root=QHBoxLayout(self)
         controls=QWidget();form=QFormLayout(controls);form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapAllRows)
         self.left=ExpressionEditor('exp(-t^2)' if correlation else 'exp(-t)*Step(t)',symbolic=True);self.right=ExpressionEditor('exp(-t^2)' if correlation else 'exp(-2*t)*Step(t)',symbolic=True)
+        self.help_fields = {prefix+name: control
+                            for prefix, editor in (('first_', self.left), ('second_', self.right))
+                            for name, control in editor.guide_controls().items()}
         from .expression_import import install_expression_import
         for editor in (self.left,self.right):
             editor.setProperty('variableHint','t')
