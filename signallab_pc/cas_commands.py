@@ -190,10 +190,12 @@ class CasCommandDialog(QDialog):
         self.insert_button.setAutoDefault(False)
         buttons.addButton(self.insert_button, QDialogButtonBox.ButtonRole.ActionRole)
         self.insert_button.clicked.connect(self.insert_selected)
+        self.help_button = None
         if on_help is not None:
-            help_button = buttons.addButton('Guía de argumentos', QDialogButtonBox.ButtonRole.HelpRole)
-            help_button.setAutoDefault(False)
-            help_button.clicked.connect(lambda: (self.close(), on_help()))
+            self.help_button = buttons.addButton('Ayuda del comando', QDialogButtonBox.ButtonRole.HelpRole)
+            self.help_button.setAutoDefault(False)
+            self.help_button.setShortcut('F1')
+            self.help_button.clicked.connect(lambda: self.show_command_help(on_help))
         root.addWidget(buttons)
         self.populate('')
 
@@ -237,6 +239,20 @@ class CasCommandDialog(QDialog):
     def update_selection(self, *_):
         item = self.commands.currentItem()
         self.insert_button.setEnabled(item is not None and bool(item.data(0, Qt.ItemDataRole.UserRole)))
+
+    def show_command_help(self, callback):
+        from .cas_reference import command_names
+
+        item = self.commands.currentItem()
+        template = item.data(0, Qt.ItemDataRole.UserRole) if item is not None else None
+        command = next(iter(command_names(template or '')), None)
+        query = self.search.text().strip()
+        if command is not None and COMMAND_ALIASES.get(query.lower()) == command:
+            # Lowercase n is a worksheet variable, whereas N is a command.
+            if query.lower() != 'n' or query == 'N':
+                command = query if query == 'N' else query.lower()
+        self.close()
+        callback(command)
 
     def insert_selected(self, *_):
         item = self.commands.currentItem()

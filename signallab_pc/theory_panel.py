@@ -386,7 +386,7 @@ class TheoryPanel(QWidget):
         def append_forms():
             for form in forms:
                 title, syntax = form['title'], form['syntax']
-                add_heading(title)
+                add_heading(title, 'form:'+syntax)
                 body.append(f'<p><code>{html.escape(syntax)}</code></p>')
                 lines = [syntax]
                 for name, meaning in form['arguments']:

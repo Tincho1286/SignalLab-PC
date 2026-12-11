@@ -50,6 +50,21 @@ def result(source,state=None,cell=1):
     return restore(answer['state']['results'][str(cell)]),answer
 
 class ReferenceContracts(unittest.TestCase):
+    def test_every_registered_command_has_a_documented_form_and_examples(self):
+        from signallab_pc.cas_engine import FUNCTIONS, SPECIAL
+        from signallab_pc.cas_reference import ARGUMENTS_ARTICLE, command_argument_locations
+        from signallab_pc.library_content import read_data
+
+        syntax = {ARGUMENTS_ARTICLE: {form['syntax']: form for form in read_data('cas.json', 'forms')}}
+        syntax.update({row['id']: {form['syntax']: form for form in row.get('forms', ())}
+                       for row in read_data('functions.json', 'references')})
+        locations = command_argument_locations()
+        for command in sorted(FUNCTIONS.keys() | SPECIAL | {'N'}):
+            with self.subTest(command=command):
+                article, form = locations[command]
+                self.assertTrue(syntax[article][form]['arguments'])
+                self.assertTrue(syntax[article][form]['examples'])
+
     def test_exact_scalar_identities(self):
         for name,source,expected in SCALARS:
             with self.subTest(command=name):

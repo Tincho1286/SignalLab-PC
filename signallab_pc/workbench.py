@@ -647,13 +647,15 @@ class WorkbenchWindow(ToolboxWindow):
 
     def has_tool_draft(self, route):
         return route in self.pages and route not in self._preloaded_tools
-    def show_function_help(self, article=None):
+    def show_function_help(self, article=None, *, formula=None):
         origin = self.current_operation if self.category not in ('Inicio','Proyecto','Biblioteca') else None
         self.show_menu('Biblioteca', browse=False)
         library = self.pages['menu','Biblioteca']
         library.set_return_route(origin)
         if isinstance(article, str):library.select_article(article, kind=3)
         else:library.select_functions()
+        if formula is not None:
+            library.open_chapter('form:'+formula)
     def show_interface_help(self):
         from .desktop_help import ARTICLE_ID
         self.show_menu('Biblioteca', browse=False);self.pages['menu','Biblioteca'].select_article(ARTICLE_ID)

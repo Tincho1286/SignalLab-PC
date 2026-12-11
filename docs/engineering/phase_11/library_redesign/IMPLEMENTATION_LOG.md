@@ -10,4 +10,12 @@ Los nombres de los campos se contrastaron con los formularios de recepción, el 
 
 Los dos ejemplos se cargan desde la Biblioteca. El SDR virtual se comprueba en 8192 muestras con una rejilla de 1024 bins a 46,875 Hz por bin. Para el osciloscopio virtual se comprueban las seis amplitudes obtenidas por conversión afín, el paso temporal y la transferencia a DFT. El ensayo usa simulación de escritorio en Windows y la geometría matemática de esos casos. La validación del hardware físico pertenece a ensayos con equipo.
 
-Los cambios dejan pendientes la revisión individual de las demás guías, la ayuda integral de CAS y Flujos y la calificación acumulativa.
+## Ayuda de comandos CAS
+
+El diálogo Comandos permite abrir la referencia del comando seleccionado con su botón de ayuda o F1. Se usa la sintaxis de los artículos existentes para localizar la sección y se conserva el borrador de la hoja. El caso de alias se distingue de la plantilla canónica, por ejemplo `arccosh` frente a `acosh`.
+
+El contrato cruza los 179 nombres registrados, incluidos los operadores lógicos, con guías que contienen argumentos y ejemplos. Se añadieron las formas de los 15 alias que antes dependían de la referencia de su función canónica. Esta verificación comprueba que existe una referencia navegable por nombre. La revisión científica y editorial de cada forma sigue siendo una comprobación independiente.
+
+El manual incorpora construcciones de la hoja, constantes, dominios, restricciones de ecuaciones racionales y lectura de raíces con un ejemplo de cuarto grado. En ejecución local se comprobaron la suma geométrica, el conjunto vacío debido a un polo de la fórmula original y la aproximación de las cuatro raíces del ejemplo. Las pruebas de referencia y navegación del CAS aprobaron en Windows.
+
+Quedan en curso la revisión individual de las demás guías y de Flujos, y la calificación acumulativa.

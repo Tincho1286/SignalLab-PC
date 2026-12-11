@@ -66,6 +66,24 @@ class WorksheetControlContracts(DesktopSessionFixture):
         self.assertEqual(command, 'poly_roots((x-2)^3,x)')
         self.assertEqual(self.evaluation(window, sheet, command), {sp.Integer(2): sp.Integer(3)})
 
+    def test_command_help_opens_the_selected_alias_and_keeps_the_cas_draft(self):
+        from signallab_pc.cas_reference import command_argument_locations
+        from signallab_pc.theory_panel import TheoryPanel
+
+        window, sheet = self.worksheet()
+        sheet.input.setPlainText('x^2-1')
+        sheet.command_button.click()
+        sheet.command_dialog.search.setText('arccosh')
+        with patch.object(TheoryPanel, 'open_chapter', autospec=True) as chapter:
+            sheet.command_dialog.help_button.click()
+        library = window.pages['menu', 'Biblioteca']
+        article, syntax = command_argument_locations()['arccosh']
+        self.assertEqual(library.selected_article_id, article)
+        self.assertIn('form:' + syntax, library.guide_anchors)
+        chapter.assert_called_with(library, 'form:' + syntax)
+        self.assertEqual(sheet.input.toPlainText(), 'x^2-1')
+        self.assertEqual(library.return_route, CAS_ROUTE)
+
     def test_coefficients_and_phasors_are_reusable_from_the_cas_sheet(self):
         from signallab_pc.symbolic import S
 

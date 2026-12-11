@@ -101,8 +101,13 @@ class CasWorksheet(QWidget):
         if self.command_dialog is None:
             from .cas_commands import CasCommandDialog
             library = getattr(self.window, 'show_function_help', None)
-            help_callback = (lambda: library('reference:cas-arguments')) if library is not None else None
-            self.command_dialog = CasCommandDialog(self, self.insert_template, help_callback)
+            def help_callback(name):
+                from .cas_reference import ARGUMENTS_ARTICLE, command_argument_locations
+
+                article, syntax = command_argument_locations().get(name, (ARGUMENTS_ARTICLE, None))
+                library(article, formula=syntax)
+
+            self.command_dialog = CasCommandDialog(self, self.insert_template, help_callback if library is not None else None)
         self.command_dialog.open()
 
     def choose_source(self):

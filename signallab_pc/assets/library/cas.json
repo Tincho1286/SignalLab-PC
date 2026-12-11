@@ -15,7 +15,15 @@
     ],
     [
       "Cómo escribir números y expresiones",
-      "Usá x^2 para potencias, 2*x para multiplicación y 2+3*i para complejos. También se admiten 2x y (x+1)(x-1), pero xy es un nombre único, no x*y. Las constantes pi y e tienen sus significados habituales, y las funciones trigonométricas reciben radianes.\n\nPara una igualdad usá x^2=1. Para guardar un valor usá :=, como a:=2. Esta diferencia evita confundir una ecuación que querés resolver con una definición que querés conservar."
+      "Usá x^2 o x**2 para potencias, 2*x para multiplicación y 2+3*i para complejos. Se admiten productos implícitos como 2x y (x+1)(x-1). Escribí x*y cuando quieras multiplicar dos símbolos. xy se interpreta como un solo nombre. Las funciones trigonométricas reciben radianes.\n\nPara una igualdad usá x^2=1, x^2==1 o eq(x^2,1). Para guardar un valor usá :=, como a:=2. Esta diferencia evita confundir una ecuación que querés resolver con una definición que querés conservar."
+    ],
+    [
+      "Operadores, condiciones y estructuras",
+      "Las operaciones +, −, *, / y ^ conservan la precedencia habitual. Agrupá con paréntesis cuando quieras cambiarla. El operador % calcula el resto módulo. Por ejemplo, −7 % 3 devuelve 2. Las comparaciones <, <=, =, !=, >= y > construyen condiciones. Podés escribir 0 <= x < 2 para combinar dos comparaciones.\n\nUsá and, or y not para combinar condiciones. Con paréntesis también se admiten (x>=0) & (x<2), (x<0) | (x>1) y ~(x>0). No uses los operadores binarios sin paréntesis alrededor de las comparaciones. En una función por tramos, el CAS toma el primer tramo cuya condición es verdadera.\n\nLos corchetes crean listas y los paréntesis con comas crean tuplas. {1,2} crea un conjunto finito. {x:2,y:3} asocia cada clave a un valor y es útil en sustituciones simultáneas. Los accesos a listas y matrices empiezan en cero, como A[0,1] para la segunda columna de la primera fila. Sobre un resultado con claves, como un diccionario de raíces, usá la clave que devuelve el comando."
+    ],
+    [
+      "Constantes y dominios",
+      "pi (o π) es π. e es la constante de Euler. i y j representan la unidad imaginaria. true y false sirven para condiciones y ramas por defecto.\n\nUsá oo, infinity o ∞ para infinito positivo y anteponé un signo negativo para el límite inferior infinito. zoo representa infinito complejo. nan representa un valor indefinido.\n\nreals, complexes e integers representan ℝ, ℂ y ℤ. naturals empieza en 1 y naturals0 incluye 0. emptyset representa el conjunto vacío. EulerGamma es la constante de Euler–Mascheroni. Catalan, GoldenRatio y TribonacciConstant representan otras constantes exactas. Elegí approx para consultar sus decimales."
     ],
     [
       "Exactitud y decimales",
@@ -115,7 +123,11 @@
     ],
     [
       "Resolver ecuaciones",
-      "Escribí la búsqueda en una celda o insertá su plantilla desde Comandos. Una expresión sola se iguala a cero. Para usar una ecuación anterior, pasá su referencia como primer argumento, por ejemplo solve(r2,z).\n\nsolve_real(x^2=2,x) devuelve ±√2. solve(z^2+1=0,z) devuelve ±i. Ambos respetan el dominio de la fórmula y los supuestos declarados. Un conjunto vacío indica que no hay soluciones en ese dominio. Un conjunto condicional conserva lo que queda por resolver.\n\nSi las expresiones exactas ocupan mucho espacio, la hoja muestra cada solución con su valor aproximado. Ver forma exacta abre el resultado completo. La referencia rN y Copiar expresión conservan el valor exacto. Para trabajar con un resultado numérico, usá approx(rN, dígitos).\n\nnsolve(cos(x)=x,x,1) obtiene una raíz numérica local, x ≈ 0,7390851332, a partir del valor inicial 1. Para varias ecuaciones usá solve([x+y=3,x-y=1],[x,y]) o linsolve si el sistema es lineal."
+      "Escribí la búsqueda en una celda o insertá su plantilla desde Comandos. Cuando pasás una expresión, el CAS busca dónde vale cero. También se admite una igualdad a la derecha de =. Para usar una ecuación anterior, pasá su referencia como primer argumento, por ejemplo solve(r2,z). La incógnita debe estar libre. Si ya le asignaste un valor, liberala con purge antes de resolver.\n\nsolve busca en los complejos por defecto. Con solve(z^2+1=0,z) se obtienen dos raíces, ±i. solve_real limita la búsqueda a los reales y también admite desigualdades de una incógnita. Por ejemplo, solve_real(x^2<4,x) devuelve el intervalo abierto (−2,2). Ambos respetan el dominio de la fórmula y los supuestos declarados.\n\nUn conjunto vacío indica que no hay soluciones en ese dominio. Por ejemplo, solve((x^2-1)/(x-1)=2,x) rechaza x=1 aunque el cociente se simplifique a x+1. El denominador original se anula allí. Un conjunto condicional conserva lo que queda por resolver. Si querés comprobar una raíz candidata, sustituí en la ecuación original y verificá sus restricciones.\n\nPara varias ecuaciones, ingresá la lista de ecuaciones y la lista ordenada de incógnitas. solve([x+y=3,x-y=1],[x,y]) devuelve (2,1). Para un sistema lineal usá linsolve. Cada tupla conserva el orden de las incógnitas y puede incluir parámetros libres si hay infinitas soluciones."
+    ],
+    [
+      "Leer raíces exactas y aproximadas",
+      "Si las raíces exactas ocupan mucho espacio, la hoja puede presentar una vista breve de aproximaciones. La acción Ver forma exacta abre la salida completa. La referencia rN y Copiar expresión conservan el valor simbólico. Si querés trabajar con los decimales como un resultado nuevo, evaluá approx(rN, dígitos).\n\nProbá solve(x^4+444.3*x^3+2467000*x^2+526200000*x+1.403e12,x) en una hoja vacía. Obtenés cuatro raíces exactas. Luego approx(r1,10) muestra los pares −122,4030067 ±1198,643429·i y −99,74699335 ±978,0003297·i. Como los coeficientes son reales, cada raíz no real se empareja con su conjugada.\n\nnsolve(cos(x)=x,x,1) inicia una búsqueda numérica local desde 1 y obtiene x ≈ 0,7390851332. Si cambiás el valor inicial, el algoritmo puede llegar a otra raíz o agotar su búsqueda. En un polinomio, para certificar multiplicidades usá poly_roots con coeficientes exactos. Para buscar sólo en un intervalo real, usá solve_in."
     ],
     [
       "Intervalo real y multiplicidades",
@@ -175,9 +187,9 @@
     },
     {
       "title": "Aproximación numérica y forma exacta candidata",
-      "syntax": "approx(expresión[, dígitos]) / exact(expresión)",
-      "arguments": [["expresión", "Número o expresión. approx evalúa con la precisión indicada; exact busca una posible representación exacta de un valor aproximado."], ["dígitos", "Entero positivo de dígitos significativos. Por defecto, 15."]],
-      "examples": [["approx(pi,10)", "Devuelve 3,141592654."], ["exact(0.125)", "Devuelve 1/8. Para un dato aproximado, verificá que la forma propuesta represente el valor que necesitás."]]
+      "syntax": "approx(expresión[, dígitos]) / N(expresión[, dígitos]) / evalf(expresión[, dígitos]) / exact(expresión)",
+      "arguments": [["expresión", "Número, expresión, matriz o estructura de valores. approx, N y evalf calculan la misma aproximación. En N la mayúscula es obligatoria. exact busca una posible representación exacta."], ["dígitos", "Entero positivo de cifras significativas, 15 por defecto. Si una precisión baja hace coincidir dos raíces de un conjunto, aumentá la cantidad de cifras."]],
+      "examples": [["approx(pi,10)", "Devuelve 3,141592654."], ["N(sqrt(2),8)", "Devuelve aproximadamente 1,4142136."], ["evalf(1/7,6)", "Devuelve aproximadamente 0,142857."], ["exact(0.125)", "Devuelve 1/8. Para un dato aproximado, verificá que la forma propuesta represente el valor que necesitás."]]
     },
     {
       "title": "Serie de Taylor y Maclaurin",
@@ -187,9 +199,9 @@
     },
     {
       "title": "Sumas y productos",
-      "syntax": "sum(expresión, índice, inicio, fin) / prod(expresión, índice, inicio, fin)",
-      "arguments": [["expresión", "Término que se suma o multiplica."], ["índice", "Variable entera de la iteración."], ["inicio, fin", "Extremos inclusivos del recorrido. Para un desarrollo infinito, indicá oo y revisá las condiciones de convergencia."]],
-      "examples": [["sum(n,n,1,10)", "Devuelve 55."], ["prod(n+1,n,0,4)", "Devuelve 120."]]
+      "syntax": "sum(expresión, índice, inicio, fin) / summation(expresión, índice, inicio, fin) / prod(expresión, índice, inicio, fin) / product(expresión, índice, inicio, fin)",
+      "arguments": [["expresión", "Término que se suma o multiplica. sum y summation son equivalentes. prod y product son equivalentes."], ["índice", "Variable entera de la iteración."], ["inicio, fin", "Extremos inclusivos del recorrido. Para un desarrollo infinito, indicá oo y revisá las condiciones de convergencia."]],
+      "examples": [["sum(n,n,1,10)", "Devuelve 55."], ["summation((1/2)^n,n,0,oo)", "Devuelve 2 por la suma de la serie geométrica de razón 1/2."], ["prod(n+1,n,0,4)", "Devuelve 120."], ["product(n,n,1,4)", "Devuelve 24."]]
     },
     {
       "title": "Operaciones de cálculo sin evaluar",
@@ -247,7 +259,7 @@
     },
     {
       "title": "Derivar",
-      "syntax": "diff(expresión, variable[, orden])",
+      "syntax": "diff(expresión, variable[, orden]) / derive(expresión, variable[, orden])",
       "arguments": [
         [
           "expresión",
@@ -259,7 +271,7 @@
         ],
         [
           "orden",
-          "Cantidad de derivadas. Si lo omitís, calcula la primera."
+          "Cantidad de derivadas. Si lo omitís, calcula la primera. derive es un alias de diff."
         ]
       ],
       "examples": [
@@ -271,7 +283,7 @@
     },
     {
       "title": "Integrar",
-      "syntax": "integrate(expresión, variable[, inferior, superior])",
+      "syntax": "integrate(expresión, variable[, inferior, superior]) / int(expresión, variable[, inferior, superior])",
       "arguments": [
         [
           "expresión",
@@ -283,7 +295,7 @@
         ],
         [
           "inferior, superior",
-          "Límites de la integral definida. Omití ambos para calcular una primitiva."
+          "Límites de la integral definida. Omití ambos para calcular una primitiva. int es un alias de integrate."
         ]
       ],
       "examples": [
@@ -425,9 +437,9 @@
     },
     {
       "title": "Conjugado complejo",
-      "syntax": "conj(valor)",
-      "arguments": [["valor", "Complejo escalar. Conserva la parte real y cambia de signo la parte imaginaria."]],
-      "examples": [["conj(3-4*i)", "Devuelve 3+4i."]]
+      "syntax": "conj(valor) / conjugate(valor)",
+      "arguments": [["valor", "Complejo escalar. Conserva la parte real y cambia de signo la parte imaginaria. conjugate es un alias de conj."]],
+      "examples": [["conj(3-4*i)", "Devuelve 3+4i."], ["conjugate(2+3*i)", "Devuelve 2−3i."]]
     },
     {
       "title": "Módulo y argumento",
@@ -839,6 +851,12 @@
           "log(2)"
         ]
       ]
+    },
+    {
+      "title": "Alias hiperbólicos",
+      "syntax": "senh(v), arcsinh(v), arcsenh(v), arccosh(v), arctanh(v), arcsech(v), arccsch(v), arccoth(v)",
+      "arguments": [["v", "Argumento sin unidades. senh equivale a sinh. arcsinh y arcsenh equivalen a asinh. arccosh equivale a acosh, arctanh a atanh, arcsech a asech, arccsch a acsch y arccoth a acoth. Cada alias conserva el dominio y la rama principal de su función."]],
+      "examples": [["senh(log(2))", "Equivale a 3/4."], ["arcsenh(3/4)", "Equivale a log(2)."], ["arccoth(5/3)", "Equivale a log(2)."]]
     },
     {
       "title": "Factoriales y combinaciones",

@@ -4,23 +4,16 @@ import argparse
 from collections import Counter
 import json
 from pathlib import Path
-import re
 import sys
 
 from audit_workbench_ux import ROOT, source_identity
-
-
-def command_names(text):
-    # Retain the leading invocable command, then include operators that
-    # have no function-call syntax of their own.
-    return list(dict.fromkeys(re.findall(r'\b([A-Za-z][A-Za-z0-9_]*)\s*\(',text)
-                              + re.findall(r'\b(ans|and|or|not)\b',text)))
 
 
 def inventory():
     sys.path.insert(0,str(ROOT))
     from signallab_pc.cas_engine import FUNCTIONS,SPECIAL
     from signallab_pc.cas_commands import COMMAND_ALIASES,GROUPS
+    from signallab_pc.cas_reference import command_names
 
     docs=ROOT/'docs/engineering/phase_11/CAS_VERIFICATION.md'
     help_path=ROOT/'signallab_pc/assets/library/cas.json'
@@ -40,7 +33,7 @@ def inventory():
     sections=[('reference:cas-arguments',forms),*((article['id'],article.get('forms',[])) for article in function_articles)]
     for article,form_list in sections:
         for form in form_list:
-            for name in {item if item == 'N' else item.lower() for item in command_names(form['syntax'])} & names:
+            for name in set(command_names(form['syntax'])) & names:
                 rows[name]['help'].append({'article':article,'title':form['title'],'syntax':form['syntax']})
     for line_number,line in enumerate(docs.read_text(encoding='utf-8').splitlines(),1):
         if line.startswith('| `'):
