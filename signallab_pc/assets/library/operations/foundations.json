@@ -30,13 +30,35 @@
       ],
       "fields": {
         "domain": "Elegí entre una secuencia con índices enteros y un registro continuo con paso temporal.",
-        "source": "Cargá la señal y abrila en la tabla. El menú Operar registro se habilita para secuencias con Fs registrada."
+        "source": "Cargá la señal y abrila en la tabla. El menú Operar registro se habilita para secuencias con Fs registrada.",
+        "name": "Nombre identificador del registro editado en el proyecto.",
+        "origin": "Primer índice entero de una secuencia o primer instante del registro continuo.",
+        "step": "En continuo, separación entre muestras en segundos. La secuencia discreta usa un índice por fila.",
+        "table": "Editá ambas componentes de cada fila. El eje uniforme se establece con los campos de origen y paso."
       },
       "field_labels": {
         "domain": "Dominio",
-        "source": "Señal para editar"
+        "source": "Señal para editar",
+        "name": "Nombre de salida",
+        "origin": "Origen del eje",
+        "step": "Paso del eje",
+        "table": "Muestras · Real e Imaginaria"
       },
-      "references": []
+      "references": [],
+      "local_sources": [
+        {
+          "prefix": "discrete_",
+          "domain": "discrete",
+          "name": "registro para editar",
+          "purpose": "Abrí un registro temporal en la tabla para cambiar sus muestras o su eje. La edición conserva el resultado anterior hasta aplicar los cambios."
+        },
+        {
+          "prefix": "continuous_",
+          "domain": "continuous",
+          "name": "registro para editar",
+          "purpose": "Abrí un registro temporal en la tabla para cambiar sus muestras o su eje. La edición conserva el resultado anterior hasta aplicar los cambios."
+        }
+      ]
     },
     {
       "route": [

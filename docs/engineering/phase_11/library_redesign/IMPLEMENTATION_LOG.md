@@ -225,3 +225,11 @@ Veinte guías cubren autocorrelación y correlación cruzada, modelos finitos y 
 El inventario limpio de `5b19440` cubre las 518 observaciones de estos tres paneles. El total global llega a 11 352 de 11 806 observaciones con explicación accesible mediante F1, quedando 454. En el catálogo se registran 578 guías y 569 artículos de ejemplos.
 
 Se mejoró el enlace entre las guías y los ejemplos que ya tenían configuración reproducible. La Biblioteca utiliza la variante indicada en el ejemplo o una coincidencia inequívoca entre todos los selectores de la variante y el formulario guardado. Con formularios que omiten algún selector decisivo, el ejemplo permanece disponible en la lista de la herramienta. Este enlace deja 75 variantes pendientes de un ejemplo directo.
+
+## Registros, Fourier numérica y procesamiento experimental
+
+Se incorporó una descripción compartida del editor de señales, con significado y rótulos según dominio, función de la entrada, índices o armónicos, reloj y período. La usan el editor de muestras, Fourier numérica, series, el estudio de ventanas, la convolución por bloques, Hilbert, STFT y wavelets. Cada fuente de una operación puede abrir una explicación independiente.
+
+Se añadieron 25 ejemplos cargables. Se verificaron las dos cuadraturas de Fourier, los bins de la DTFT superpuesta, la fase con origen distinto de cero y las series directas e inversas. Los dos algoritmos por bloques coinciden con la convolución de referencia. Se comprobaron la señal analítica, la cobertura de la STFT y su síntesis, la separación Haar de aproximaciones y detalles, los umbrales duro y suave, y las coordenadas y frecuencias de un escalograma. La edición de una muestra conserva los demás valores y el eje. Las ocho guías de wavelets explican el estudio CWT, las tres reconstrucciones y las cuatro combinaciones de clase y alcance de umbral.
+
+En Windows con Qt offscreen aprobaron los 25 casos dentro de dos pruebas de integración y el contrato de figuras del catálogo. Se instaló en el entorno local PyWavelets 1.10.0, la misma versión declarada en pyproject.toml.

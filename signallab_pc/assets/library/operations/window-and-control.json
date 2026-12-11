@@ -13,11 +13,11 @@
       "diagram": "Ventanas y reconstrucción",
       "fields": {
         "domain": "Elegí secuencia discreta o registro continuo con paso uniforme.",
-        "length": "Cantidad de muestras de cada tramo, L. Al aumentar L podés separar tonos más cercanos a costa de localizar peor los cambios temporales.",
-        "overlap": "Muestras compartidas entre tramos. Usá un entero de 0 a L−1. El salto entre ventanas es L menos el solapamiento.",
-        "nfft": "Puntos para evaluar la FFT. Debe ser al menos L. Aumentarlo densifica el eje de frecuencia.",
+        "length": "Entero entre 2 y N. Vacío usa min(32,N). Una ventana larga reduce la anchura del lóbulo y aumenta el intervalo observado.",
+        "overlap": "Entero entre 0 y L−1. Vacío usa el piso de L/2. El salto es L menos ese número.",
+        "nfft": "Entero mayor o igual a L. Vacío usa max(128,L). Aumentarlo densifica la rejilla de cada espectro.",
         "taper": "Seleccioná el peso de los tramos. Hann suaviza los extremos y reduce la fuga con respecto a una rectangular.",
-        "beta": "Parámetro de forma de Kaiser. Usá un valor no negativo.",
+        "beta": "Número no negativo. Vacío usa β=5. Solo se aplica si elegís Kaiser.",
         "padding": "Completa ambos extremos con ceros para ayudar a cubrir las muestras al reconstruir."
       },
       "field_labels": {
@@ -56,6 +56,20 @@
           "SciPy · Transformada de Fourier de tiempo corto",
           "https://docs.scipy.org/doc/scipy/tutorial/signal.html"
         ]
+      ],
+      "local_sources": [
+        {
+          "prefix": "discrete_",
+          "domain": "discrete",
+          "name": "entrada temporal",
+          "purpose": "El registro se divide en tramos de L muestras. El reloj físico, si existe, determina las unidades de los ejes."
+        },
+        {
+          "prefix": "continuous_",
+          "domain": "continuous",
+          "name": "entrada temporal",
+          "purpose": "El registro se divide en tramos de L muestras. El reloj físico, si existe, determina las unidades de los ejes."
+        }
       ]
     },
     {

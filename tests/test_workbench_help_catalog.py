@@ -12,6 +12,126 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class HelpCatalogContracts(DesktopSessionFixture):
+    def test_reused_source_help_and_fourier_examples_preserve_grid_and_phase(self):
+        import numpy as np
+        from signallab_pc.guide_context import configured_guide, field_in_focus
+        from signallab_pc.library_actions import apply_example
+        from signallab_pc.library_catalog import guided_example_records
+
+        identifiers={'dtft-superpuesta-dos','ctft-cuadratura-dos','ictft-tres-puntos','ventana-fft-rejilla',
+                     'serie-continua-coseno-0','serie-continua-coseno-1','serie-discreta-alternada-0',
+                     'serie-discreta-alternada-1','serie-continua-sintesis-coseno',
+                     'serie-discreta-sintesis-alternada'}
+        cases=[case for case in guided_example_records() if case['id'] in identifiers]
+        self.assertEqual(len(cases),len(identifiers))
+        window=self.window()
+        for case in cases:
+            with self.subTest(case=case['id']):
+                apply_example(window,case)
+                route=ROUTES[tuple(case['tool'])]
+                page=window.pages[route]
+                panel=page.panel
+                guide=configured_guide(route,page).operation
+                self.assertEqual(guide.key,case['guide'])
+                source=getattr(page,'example_fields',{}).get('source',getattr(panel,'source',None))
+                if source is not None and 'source' in case['form']:
+                    self.assertIn(field_in_focus(page,source.origin,guide),guide.field_labels.values())
+                name=case['id']
+                if name=='dtft-superpuesta-dos':
+                    panel.compare()
+                else:
+                    window.calculate_active()
+                self.wait_for_calculation(window)
+                if name=='ventana-fft-rejilla':
+                    bins,dense=panel.items[:2]
+                    for spectrum in (bins,dense):
+                        expected=np.exp(-2j*spectrum.axis)+np.exp(-3j*spectrum.axis)
+                        np.testing.assert_allclose(spectrum.values,expected,atol=1e-12)
+                    continue
+                result=panel.result
+                if name=='dtft-superpuesta-dos':
+                    for omega,values in ((result.axis,result.values),panel.comparison):
+                        expected=np.exp(-2j*omega)+np.exp(-3j*omega)
+                        np.testing.assert_allclose(values,expected,atol=1e-12)
+                elif name=='ctft-cuadratura-dos':
+                    np.testing.assert_allclose(result.values,.5+np.exp(-.5j*result.axis),atol=1e-12)
+                elif name=='ictft-tres-puntos':
+                    np.testing.assert_allclose(result.values,[1,.5,0],atol=1e-12)
+                elif name=='serie-continua-sintesis-coseno':
+                    np.testing.assert_allclose(result.values,[1,0,-1,0,1],atol=1e-12)
+                elif name=='serie-discreta-sintesis-alternada':
+                    np.testing.assert_allclose(result.values,[1,-1],atol=1e-12)
+                elif name.startswith('serie-continua'):
+                    np.testing.assert_allclose(result.values,[0,.5,0,.5,0],atol=1e-12)
+                else:
+                    np.testing.assert_allclose(result.values,[0,1],atol=1e-12)
+        self.warning.assert_not_called()
+
+    def test_library_dsp_and_wavelet_examples_use_independent_expected_signals(self):
+        import numpy as np
+        from signallab_pc.guide_context import configured_guide, field_in_focus
+        from signallab_pc.library_actions import apply_example
+        from signallab_pc.library_catalog import guided_example_records
+        from signallab_pc.stft_tools import synthesize
+
+        window=self.window()
+        prefixes=('bloques-convolucion-','hilbert-coseno-','stft-rectangular-','wavelets-','editar-registro-')
+        cases=[case for case in guided_example_records() if case['id'].startswith(prefixes)]
+        self.assertEqual(len(cases),15)
+        for case in cases:
+            with self.subTest(case=case['id']):
+                apply_example(window,case)
+                route=ROUTES[tuple(case['tool'])]
+                page=window.pages[route]
+                panel=page.panel
+                guide=configured_guide(route,page).operation
+                self.assertEqual(guide.key,case['guide'])
+                form=case['form']
+                for name,control in getattr(panel,'example_fields',{}).items():
+                    if name in form:
+                        self.assertIn(field_in_focus(page,control.origin,guide),guide.field_labels.values())
+                name=case['id']
+                if name=='editar-registro-complejo':
+                    panel.load()
+                    panel.table.item(0,1).setText('2')
+                    result=panel.commit()
+                    np.testing.assert_allclose(result.values,[2,1j])
+                    self.assertEqual(result.origin,-1)
+                    continue
+                window.calculate_active()
+                self.wait_for_calculation(window)
+                if name.startswith('bloques-'):
+                    np.testing.assert_allclose(panel.result.values,[1,1,-3,1],atol=1e-12)
+                    self.assertEqual(panel.result.origin,1)
+                elif name.startswith('hilbert-'):
+                    np.testing.assert_allclose(panel.outputs[0].values,[1,1j,-1,-1j],atol=1e-12)
+                    np.testing.assert_allclose(panel.outputs[1].values,[0,1,0,-1],atol=1e-12)
+                    np.testing.assert_allclose(panel.outputs[2].values,np.ones(4))
+                elif name.startswith('stft-'):
+                    expected=np.array([[0,0],[0,0],[1,1],[0,0]])
+                    np.testing.assert_allclose(panel.result['values'],expected,atol=1e-12)
+                    np.testing.assert_allclose(synthesize(panel.result).values,np.ones(8),atol=1e-12)
+                elif name=='wavelets-escalas':
+                    surface=panel.map.surface
+                    np.testing.assert_allclose(surface.scales,[2,4,8])
+                    np.testing.assert_allclose(surface.frequencies,[.5,.25,.125])
+                    np.testing.assert_allclose(surface.coefficients,0)
+                    np.testing.assert_array_equal(surface.coordinates,np.arange(-4,28))
+                else:
+                    result=panel.view.result[1]
+                    mode=form['operation']
+                    if mode=='reconstruct':
+                        expected={'all':[1,3,5,7],'approximation':[2,2,6,6],
+                                  'detail':[-1,1,-1,1]}[form['selection']]
+                    elif form['threshold_mode']=='hard':
+                        expected=[1,3,5,7]
+                    else:
+                        shift=1/np.sqrt(2)
+                        expected=[1+shift,3-shift,5+shift,7-shift]
+                    np.testing.assert_allclose(result.values,expected,atol=1e-12)
+                    self.assertEqual(result.origin,-2)
+        self.warning.assert_not_called()
+
     def test_examples_are_linked_to_their_configured_guide_without_guessing_selectors(self):
         from signallab_pc.library_catalog import example_operation, guided_example_records
         from signallab_pc.operation_guides import operation_guides

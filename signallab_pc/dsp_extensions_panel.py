@@ -45,6 +45,12 @@ class DspExtensionsPanel(QWidget):
                 settings.set_relevant(self.fields['beta'],self.taper.currentData()=='kaiser')
             self.taper.currentIndexChanged.connect(update_window);update_window()
         note=QLabel({'hilbert':'La entrada debe ser real. La FFT supone repetición periódica del registro; los bordes pueden verse afectados.','blocks':'La salida incluye la cola de la convolución. El inspector permite comprobar qué muestras se suman o descartan por bloque.','stft':'Para reconstruir por STFT inversa, elegí completar ambos extremos si la ventana tiene ceros en sus bordes.'}[action]);note.setWordWrap(True);form.addRow(note)
+        self.example_fields={source.kind+'_input':source for source in self.sources}
+        named_sources=[(source.kind,source) for source in self.sources]
+        if self.kernel is not None:
+            named_sources.append(('kernel',self.kernel))
+        self.help_fields={f'{prefix}_{name}':control for prefix,source in named_sources
+                          for name,control in source.guide_controls().items()}
         self.button=QPushButton('Calcular');self.button.setObjectName('primary');self.button.clicked.connect(self.calculate);column.addWidget(self.button)
         scroll=QScrollArea();scroll.setWidgetResizable(True);scroll.setWidget(controls);column.addWidget(scroll,1);root.addWidget(left,1)
         right=QWidget();out=QVBoxLayout(right);root.addWidget(right,2)

@@ -298,7 +298,7 @@ class LocalInput(QGroupBox):
 
     def guide_controls(self):
         """Named widgets of this source editor for operation-specific help."""
-        return {
+        controls = {
             **dict(zip(('source_formula', 'source_samples', 'source_file', 'source_results'),
                        self.entry_modes.buttons)),
             **self.expression.guide_controls(),
@@ -308,6 +308,11 @@ class LocalInput(QGroupBox):
             'step': self.step,
             'recent': self.recent,
         }
+        if hasattr(self,'frequency_units'):
+            controls['frequency_units']=self.frequency_units
+        if hasattr(self,'series_length'):
+            controls['series_length']=self.series_length.field
+        return controls
 
     def refresh_recent(self):
         if not hasattr(self,'recent'):return
@@ -1066,6 +1071,9 @@ class ToolPage(QWidget):
                     elif action_title(button) in ('Serie continua de la expresión','Serie discreta: registro = un periodo','Reconstruir serie continua cargada','Reconstruir serie discreta cargada'):form.setRowVisible(button,False);button.setProperty('primaryAction',False)
             operation.currentIndexChanged.connect(series_mode);series_mode(0)
             if index==4:self.panel.series_method.currentIndexChanged.connect(lambda:series_mode(operation.currentIndex()))
+        if kind=='fourier' and source is not None and index in (0,1,3,4,5):
+            self.example_fields={'source':source}
+            self.help_fields={'source_'+name:control for name,control in source.guide_controls().items()}
         self.context.ready=True
         if kind=='symbolic':
             if index==1:self.panel.expression.setText('1/(s+1)')

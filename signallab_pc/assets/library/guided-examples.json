@@ -13591,6 +13591,758 @@
       "expected": "En 1,5 s el valor es (1/6+j·13/12)/1,5.",
       "conditions": "Las dos entradas describen un período con cierre lineal entre el último y el primer punto. T=N·Δt. Los picos repetidos hacen ambigua una estimación de retardo. El modelo conserva la componente continua de la señal.",
       "interpretation": "La integral usa un período, de duración T=N·Δt. El eje del resultado comienza en t₀x−t₀y y conserva N puntos separados por Δt. Para leer un retardo de una recepción respecto de su referencia, la señal recibida es x y la referencia es y. El informe indica el retardo del primer máximo de módulo y su valor complejo."
+    },
+    {
+      "id": "dtft-superpuesta-dos",
+      "guide": "comparar-fft-dtft",
+      "title": "DTFT de dos muestras retrasadas",
+      "tool": [
+        "fourier",
+        0
+      ],
+      "category": "Series y transformadas de Fourier",
+      "form": {
+        "source": {
+          "view": 1,
+          "samples": "1,1",
+          "origin": "2"
+        },
+        "w0": "-pi",
+        "w1": "pi",
+        "nw": "65"
+      },
+      "statement": "DTFT de dos muestras retrasadas.",
+      "objective": "Comprobar la operación contra una relación matemática conocida.",
+      "data": "x[2]=x[3]=1.",
+      "procedure": "Cargá el ejemplo y calculá. Revisá la fórmula, el eje y los valores.",
+      "expected": "X=e^(−2jω)+e^(−3jω); X(0)=2, X(π)=0.",
+      "conditions": "La definición es un registro finito o un período completo, según el modo seleccionado.",
+      "interpretation": "Compará los valores complejos antes de interpretar el módulo y la fase."
+    },
+    {
+      "id": "ctft-cuadratura-dos",
+      "guide": "ctft-rectangular",
+      "title": "Fourier rectangular de dos puntos",
+      "tool": [
+        "fourier",
+        1
+      ],
+      "category": "Series y transformadas de Fourier",
+      "form": {
+        "source": {
+          "view": 1,
+          "samples": "1,2",
+          "origin": "0",
+          "step": "0.5"
+        },
+        "w0": "-pi",
+        "w1": "pi",
+        "nw": "65"
+      },
+      "statement": "Fourier rectangular de dos puntos.",
+      "objective": "Comprobar la operación contra una relación matemática conocida.",
+      "data": "x(0)=1; x(0,5)=2; Δt=0,5 s.",
+      "procedure": "Cargá el ejemplo y calculá. Revisá la fórmula, el eje y los valores.",
+      "expected": "X(ω)=1/2+exp(−jω/2); X(0)=1,5.",
+      "conditions": "La definición es un registro finito o un período completo, según el modo seleccionado.",
+      "interpretation": "Compará los valores complejos antes de interpretar el módulo y la fase."
+    },
+    {
+      "id": "ictft-tres-puntos",
+      "guide": "ictft-rejilla",
+      "title": "Invertir tres frecuencias constantes",
+      "tool": [
+        "fourier",
+        3
+      ],
+      "category": "Series y transformadas de Fourier",
+      "form": {
+        "source": {
+          "view": 1,
+          "samples": "1,1,1",
+          "origin": "-pi",
+          "step": "pi",
+          "frequency_units": 0
+        },
+        "t0": "0",
+        "t1": "1",
+        "nt": "3"
+      },
+      "statement": "Invertir tres frecuencias constantes.",
+      "objective": "Comprobar la operación contra una relación matemática conocida.",
+      "data": "X=1 en −π, 0, π rad/s.",
+      "procedure": "Cargá el ejemplo y calculá. Revisá la fórmula, el eje y los valores.",
+      "expected": "La integral trapezoidal da y(t)=(1+cos(πt))/2. Los tres valores son [1; 0,5; 0].",
+      "conditions": "La definición es un registro finito o un período completo, según el modo seleccionado.",
+      "interpretation": "Compará los valores complejos antes de interpretar el módulo y la fase."
+    },
+    {
+      "id": "ventana-fft-rejilla",
+      "guide": "resolucion-ventana",
+      "title": "Relleno de ceros en un registro breve",
+      "tool": [
+        "course_tools",
+        "fft"
+      ],
+      "category": "Series y transformadas de Fourier",
+      "form": {
+        "source": {
+          "view": 1,
+          "samples": "1,1",
+          "origin": "2"
+        },
+        "length": "2",
+        "nfft": "8",
+        "window": "boxcar",
+        "beta": "5",
+        "points": "65"
+      },
+      "statement": "Relleno de ceros en un registro breve.",
+      "objective": "Comprobar la operación contra una relación matemática conocida.",
+      "data": "Dos unos desde n=2, ventana rectangular, L=2 y N=8.",
+      "procedure": "Cargá el ejemplo y calculá. Revisá la fórmula, el eje y los valores.",
+      "expected": "La DTFT vale exp(−2jω)+exp(−3jω). Los bins de la DFT evalúan esa curva a intervalos π/4.",
+      "conditions": "La definición es un registro finito o un período completo, según el modo seleccionado.",
+      "interpretation": "Compará los valores complejos antes de interpretar el módulo y la fase."
+    },
+    {
+      "id": "serie-continua-coseno-0",
+      "guide": "cfs-analisis",
+      "title": "Coeficientes de un coseno continuo",
+      "tool": [
+        "fourier",
+        4
+      ],
+      "category": "Series y transformadas de Fourier",
+      "form": {
+        "series_operation": 0,
+        "series_method": 0,
+        "expression": "cos(2*pi*t)",
+        "period": "1",
+        "t0": "0",
+        "harmonics": "2",
+        "nt": "64"
+      },
+      "statement": "Coeficientes de un coseno continuo.",
+      "objective": "Comprobar la operación contra una relación matemática conocida.",
+      "data": "cos(2πt), T=1 s, K=2.",
+      "procedure": "Cargá el ejemplo y calculá. Revisá la fórmula, el eje y los valores.",
+      "expected": "c[−1]=c[1]=1/2, los demás cero. En cuadratura puede quedar ruido de redondeo.",
+      "conditions": "La definición es un registro finito o un período completo, según el modo seleccionado.",
+      "interpretation": "Compará los valores complejos antes de interpretar el módulo y la fase."
+    },
+    {
+      "id": "serie-discreta-alternada-0",
+      "guide": "dfs-analisis",
+      "title": "Coeficientes de un período alternado",
+      "tool": [
+        "fourier",
+        5
+      ],
+      "category": "Series y transformadas de Fourier",
+      "form": {
+        "series_operation": 0,
+        "series_method": 0,
+        "source": {
+          "view": 1,
+          "samples": "1,-1",
+          "origin": "0"
+        }
+      },
+      "statement": "Coeficientes de un período alternado.",
+      "objective": "Comprobar la operación contra una relación matemática conocida.",
+      "data": "Un período [1,−1] desde n=0.",
+      "procedure": "Cargá el ejemplo y calculá. Revisá la fórmula, el eje y los valores.",
+      "expected": "c[0]=0; c[1]=1 y c[k] periódico con N=2.",
+      "conditions": "La definición es un registro finito o un período completo, según el modo seleccionado.",
+      "interpretation": "Compará los valores complejos antes de interpretar el módulo y la fase."
+    },
+    {
+      "id": "serie-continua-coseno-1",
+      "guide": "cfs-analisis",
+      "title": "Coeficientes de un coseno continuo",
+      "tool": [
+        "fourier",
+        4
+      ],
+      "category": "Series y transformadas de Fourier",
+      "form": {
+        "series_operation": 0,
+        "series_method": 1,
+        "expression": "cos(2*pi*t)",
+        "period": "1",
+        "t0": "0",
+        "harmonics": "2",
+        "nt": "64"
+      },
+      "statement": "Coeficientes de un coseno continuo.",
+      "objective": "Comprobar la operación contra una relación matemática conocida.",
+      "data": "cos(2πt), T=1 s, K=2.",
+      "procedure": "Cargá el ejemplo y calculá. Revisá la fórmula, el eje y los valores.",
+      "expected": "c[−1]=c[1]=1/2, los demás cero. En cuadratura puede quedar ruido de redondeo.",
+      "conditions": "La definición es un registro finito o un período completo, según el modo seleccionado.",
+      "interpretation": "Compará los valores complejos antes de interpretar el módulo y la fase."
+    },
+    {
+      "id": "serie-discreta-alternada-1",
+      "guide": "dfs-analisis",
+      "title": "Coeficientes de un período alternado",
+      "tool": [
+        "fourier",
+        5
+      ],
+      "category": "Series y transformadas de Fourier",
+      "form": {
+        "series_operation": 0,
+        "series_method": 1,
+        "source": {
+          "view": 1,
+          "samples": "1,-1",
+          "origin": "0"
+        }
+      },
+      "statement": "Coeficientes de un período alternado.",
+      "objective": "Comprobar la operación contra una relación matemática conocida.",
+      "data": "Un período [1,−1] desde n=0.",
+      "procedure": "Cargá el ejemplo y calculá. Revisá la fórmula, el eje y los valores.",
+      "expected": "c[0]=0; c[1]=1 y c[k] periódico con N=2.",
+      "conditions": "La definición es un registro finito o un período completo, según el modo seleccionado.",
+      "interpretation": "Compará los valores complejos antes de interpretar el módulo y la fase."
+    },
+    {
+      "id": "serie-continua-sintesis-coseno",
+      "guide": "cfs-sintesis",
+      "title": "Reconstrucción de un coseno continuo",
+      "tool": [
+        "fourier",
+        4
+      ],
+      "category": "Series y transformadas de Fourier",
+      "form": {
+        "series_operation": 1,
+        "source": {
+          "view": 1,
+          "samples": "0.5,0,0.5",
+          "origin": "-1"
+        },
+        "synthesis_period": "1",
+        "t0": "0",
+        "t1": "1",
+        "nt": "5"
+      },
+      "statement": "Reconstrucción de un coseno continuo.",
+      "objective": "Comprobar la operación contra una relación matemática conocida.",
+      "data": "c[−1]=c[1]=0,5 y c[0]=0; T=1 s.",
+      "procedure": "Cargá el ejemplo y calculá. Revisá la fórmula, el eje y los valores.",
+      "expected": "x(t)=cos(2πt); las cinco muestras son [1,0,−1,0,1].",
+      "conditions": "La definición es un registro finito o un período completo, según el modo seleccionado.",
+      "interpretation": "Compará los valores complejos antes de interpretar el módulo y la fase."
+    },
+    {
+      "id": "serie-discreta-sintesis-alternada",
+      "guide": "dfs-sintesis",
+      "title": "Reconstrucción de un período alternado",
+      "tool": [
+        "fourier",
+        5
+      ],
+      "category": "Series y transformadas de Fourier",
+      "form": {
+        "series_operation": 1,
+        "source": {
+          "view": 1,
+          "samples": "0,1",
+          "origin": "0"
+        }
+      },
+      "statement": "Reconstrucción de un período alternado.",
+      "objective": "Comprobar la operación contra una relación matemática conocida.",
+      "data": "c[0]=0,c[1]=1.",
+      "procedure": "Cargá el ejemplo y calculá. Revisá la fórmula, el eje y los valores.",
+      "expected": "x[n]=(-1)^n, registro [1,−1].",
+      "conditions": "La definición es un registro finito o un período completo, según el modo seleccionado.",
+      "interpretation": "Compará los valores complejos antes de interpretar el módulo y la fase."
+    },
+    {
+      "id": "bloques-convolucion-0",
+      "guide": "convolucion-por-bloques",
+      "title": "Solapamiento y suma",
+      "tool": [
+        "dsp_extensions",
+        "blocks"
+      ],
+      "category": "Convolución y correlación",
+      "form": {
+        "discrete_input": {
+          "view": 1,
+          "samples": "1,2,-1",
+          "origin": "-2"
+        },
+        "kernel": {
+          "view": 1,
+          "samples": "1,-1",
+          "origin": "3"
+        },
+        "method": 0,
+        "length": "2"
+      },
+      "statement": "Solapamiento y suma.",
+      "objective": "Comprobar la operación contra una relación matemática conocida.",
+      "data": "x=[1,2,−1] desde n=−2; h=[1,−1] desde n=3; L=2.",
+      "procedure": "Calculá e inspeccioná la cola de convolución.",
+      "expected": "y=[1,1,−3,1] desde n=1.",
+      "conditions": "Extensión nula fuera de ambos registros.",
+      "interpretation": "Los dos algoritmos producen los mismos valores de la convolución lineal."
+    },
+    {
+      "id": "bloques-convolucion-1",
+      "guide": "convolucion-por-bloques",
+      "title": "Solapamiento y descarte",
+      "tool": [
+        "dsp_extensions",
+        "blocks"
+      ],
+      "category": "Convolución y correlación",
+      "form": {
+        "discrete_input": {
+          "view": 1,
+          "samples": "1,2,-1",
+          "origin": "-2"
+        },
+        "kernel": {
+          "view": 1,
+          "samples": "1,-1",
+          "origin": "3"
+        },
+        "method": 1,
+        "length": "2"
+      },
+      "statement": "Solapamiento y descarte.",
+      "objective": "Comprobar la operación contra una relación matemática conocida.",
+      "data": "x=[1,2,−1] desde n=−2; h=[1,−1] desde n=3; L=2.",
+      "procedure": "Calculá e inspeccioná la cola de convolución.",
+      "expected": "y=[1,1,−3,1] desde n=1.",
+      "conditions": "Extensión nula fuera de ambos registros.",
+      "interpretation": "Los dos algoritmos producen los mismos valores de la convolución lineal."
+    },
+    {
+      "id": "hilbert-coseno-discrete",
+      "guide": "hilbert-numerica",
+      "title": "Señal analítica de un período",
+      "tool": [
+        "dsp_extensions",
+        "hilbert"
+      ],
+      "category": "Series y transformadas de Fourier",
+      "form": {
+        "domain": 0,
+        "discrete_input": {
+          "view": 1,
+          "samples": "1,0,-1,0",
+          "origin": "0"
+        }
+      },
+      "statement": "Señal analítica de un período.",
+      "objective": "Comprobar la operación contra una relación matemática conocida.",
+      "data": "Cuatro muestras de un coseno de período cuatro puntos.",
+      "procedure": "Calculá y elegí las tres salidas.",
+      "expected": "La parte imaginaria es [0,1,0,−1]; la envolvente tiene módulo 1.",
+      "conditions": "Un período real completo sobre el eje uniforme.",
+      "interpretation": "La fase avanza π/2 por muestra."
+    },
+    {
+      "id": "stft-rectangular-discrete",
+      "guide": "stft-frames",
+      "title": "Dos ventanas rectangulares constantes",
+      "tool": [
+        "dsp_extensions",
+        "stft"
+      ],
+      "category": "Series y transformadas de Fourier",
+      "form": {
+        "domain": 0,
+        "discrete_input": {
+          "view": 1,
+          "samples": "1,1,1,1,1,1,1,1",
+          "origin": "0"
+        },
+        "length": "4",
+        "overlap": "0",
+        "nfft": "4",
+        "taper": "boxcar",
+        "beta": "5",
+        "padding": false
+      },
+      "statement": "Dos ventanas rectangulares constantes.",
+      "objective": "Comprobar la operación contra una relación matemática conocida.",
+      "data": "Ocho unos, dos ventanas disjuntas de cuatro puntos.",
+      "procedure": "Calculá y examiná ambas ventanas. Ejecutá la reconstrucción.",
+      "expected": "Cada ventana tiene solamente el bin de frecuencia cero, con amplitud 1 tras normalizar.",
+      "conditions": "Ventana rectangular y cobertura completa del registro.",
+      "interpretation": "La síntesis recupera ocho unos."
+    },
+    {
+      "id": "hilbert-coseno-continuous",
+      "guide": "hilbert-numerica",
+      "title": "Señal analítica de un período",
+      "tool": [
+        "dsp_extensions",
+        "hilbert"
+      ],
+      "category": "Series y transformadas de Fourier",
+      "form": {
+        "domain": 1,
+        "continuous_input": {
+          "view": 1,
+          "samples": "1,0,-1,0",
+          "origin": "0",
+          "step": "0.25"
+        }
+      },
+      "statement": "Señal analítica de un período.",
+      "objective": "Comprobar la operación contra una relación matemática conocida.",
+      "data": "Cuatro muestras de un coseno de período cuatro puntos.",
+      "procedure": "Calculá y elegí las tres salidas.",
+      "expected": "La parte imaginaria es [0,1,0,−1]; la envolvente tiene módulo 1.",
+      "conditions": "Un período real completo sobre el eje uniforme.",
+      "interpretation": "La fase avanza π/2 por muestra."
+    },
+    {
+      "id": "stft-rectangular-continuous",
+      "guide": "stft-frames",
+      "title": "Dos ventanas rectangulares constantes",
+      "tool": [
+        "dsp_extensions",
+        "stft"
+      ],
+      "category": "Series y transformadas de Fourier",
+      "form": {
+        "domain": 1,
+        "continuous_input": {
+          "view": 1,
+          "samples": "1,1,1,1,1,1,1,1",
+          "origin": "0",
+          "step": "0.25"
+        },
+        "length": "4",
+        "overlap": "0",
+        "nfft": "4",
+        "taper": "boxcar",
+        "beta": "5",
+        "padding": false
+      },
+      "statement": "Dos ventanas rectangulares constantes.",
+      "objective": "Comprobar la operación contra una relación matemática conocida.",
+      "data": "Ocho unos, dos ventanas disjuntas de cuatro puntos.",
+      "procedure": "Calculá y examiná ambas ventanas. Ejecutá la reconstrucción.",
+      "expected": "Cada ventana tiene solamente el bin de frecuencia cero, con amplitud 1 tras normalizar.",
+      "conditions": "Ventana rectangular y cobertura completa del registro.",
+      "interpretation": "La síntesis recupera ocho unos."
+    },
+    {
+      "id": "wavelets-escalas",
+      "guide": "estudiar-wavelets",
+      "title": "Escalograma de una señal nula",
+      "tool": [
+        "experimental_wavelet",
+        0
+      ],
+      "category": "Ingeniería experimental",
+      "form": {
+        "operation": "cwt",
+        "domain": "discrete",
+        "discrete_input": {
+          "view": 0,
+          "expression": "0",
+          "origin": "-4",
+          "count": "32"
+        },
+        "cwt_family": "cmor1.5-1.0",
+        "low": "2",
+        "high": "8",
+        "count": "3"
+      },
+      "statement": "Escalograma de una señal nula.",
+      "objective": "Comprobar la operación contra una relación matemática conocida.",
+      "data": "32 ceros; Morlet compleja, escalas 2,4,8.",
+      "procedure": "Calculá y leé la escala y el eje del mapa.",
+      "expected": "Los coeficientes son cero; frecuencia equivalente 1/2,1/4,1/8 ciclos/muestra.",
+      "conditions": "Rejilla discreta uniforme sin reloj físico.",
+      "interpretation": "La representación de potencia puede usar un piso de visualización para cero."
+    },
+    {
+      "id": "wavelets-reconstruccion-all",
+      "guide": "wavelet-reconstruir-all",
+      "title": "Separar un nivel de Haar",
+      "tool": [
+        "experimental_wavelet",
+        0
+      ],
+      "category": "Ingeniería experimental",
+      "form": {
+        "domain": "discrete",
+        "discrete_input": {
+          "view": 1,
+          "samples": "1,3,5,7",
+          "origin": "-2"
+        },
+        "dwt_family": "haar",
+        "level": "1",
+        "extension": "symmetric",
+        "operation": "reconstruct",
+        "selection": "all",
+        "detail": "1"
+      },
+      "statement": "Separar un nivel de Haar.",
+      "objective": "Comprobar la operación contra una relación matemática conocida.",
+      "data": "x=[1,3,5,7], un nivel Haar.",
+      "procedure": "Calculá y compará señal y bandas.",
+      "expected": "La salida es [1,3,5,7].",
+      "conditions": "Cuatro muestras con extensión simétrica.",
+      "interpretation": "El promedio de cada par representa la aproximación."
+    },
+    {
+      "id": "wavelets-reconstruccion-approximation",
+      "guide": "wavelet-reconstruir-approximation",
+      "title": "Separar un nivel de Haar",
+      "tool": [
+        "experimental_wavelet",
+        0
+      ],
+      "category": "Ingeniería experimental",
+      "form": {
+        "domain": "discrete",
+        "discrete_input": {
+          "view": 1,
+          "samples": "1,3,5,7",
+          "origin": "-2"
+        },
+        "dwt_family": "haar",
+        "level": "1",
+        "extension": "symmetric",
+        "operation": "reconstruct",
+        "selection": "approximation",
+        "detail": "1"
+      },
+      "statement": "Separar un nivel de Haar.",
+      "objective": "Comprobar la operación contra una relación matemática conocida.",
+      "data": "x=[1,3,5,7], un nivel Haar.",
+      "procedure": "Calculá y compará señal y bandas.",
+      "expected": "La salida es [2,2,6,6].",
+      "conditions": "Cuatro muestras con extensión simétrica.",
+      "interpretation": "El promedio de cada par representa la aproximación."
+    },
+    {
+      "id": "wavelets-reconstruccion-detail",
+      "guide": "wavelet-reconstruir-detail",
+      "title": "Separar un nivel de Haar",
+      "tool": [
+        "experimental_wavelet",
+        0
+      ],
+      "category": "Ingeniería experimental",
+      "form": {
+        "domain": "discrete",
+        "discrete_input": {
+          "view": 1,
+          "samples": "1,3,5,7",
+          "origin": "-2"
+        },
+        "dwt_family": "haar",
+        "level": "1",
+        "extension": "symmetric",
+        "operation": "reconstruct",
+        "selection": "detail",
+        "detail": "1"
+      },
+      "statement": "Separar un nivel de Haar.",
+      "objective": "Comprobar la operación contra una relación matemática conocida.",
+      "data": "x=[1,3,5,7], un nivel Haar.",
+      "procedure": "Calculá y compará señal y bandas.",
+      "expected": "La salida es [−1,1,−1,1].",
+      "conditions": "Cuatro muestras con extensión simétrica.",
+      "interpretation": "El promedio de cada par representa la aproximación."
+    },
+    {
+      "id": "wavelets-umbral-soft-all",
+      "guide": "wavelet-umbral-soft-all",
+      "title": "Umbral de detalles Haar",
+      "tool": [
+        "experimental_wavelet",
+        0
+      ],
+      "category": "Ingeniería experimental",
+      "form": {
+        "domain": "discrete",
+        "discrete_input": {
+          "view": 1,
+          "samples": "1,3,5,7",
+          "origin": "-2"
+        },
+        "dwt_family": "haar",
+        "level": "1",
+        "extension": "symmetric",
+        "operation": "denoise",
+        "threshold_mode": "soft",
+        "threshold_scope": "all",
+        "threshold": "1",
+        "detail": "1",
+        "clean": true,
+        "discrete_reference": {
+          "view": 1,
+          "samples": "2,2,6,6",
+          "origin": "-2"
+        }
+      },
+      "statement": "Umbral de detalles Haar.",
+      "objective": "Comprobar la operación contra una relación matemática conocida.",
+      "data": "x=[1,3,5,7], referencia [2,2,6,6], un nivel y umbral 1.",
+      "procedure": "Calculá y compará con la referencia limpia.",
+      "expected": "La salida es [1+1/√2,3−1/√2,5+1/√2,7−1/√2].",
+      "conditions": "Un nivel de descomposición con detalles de módulo √2.",
+      "interpretation": "El umbral suave reduce el RMS de error frente a la referencia; el duro conserva los detalles."
+    },
+    {
+      "id": "wavelets-umbral-soft-detail",
+      "guide": "wavelet-umbral-soft-detail",
+      "title": "Umbral de detalles Haar",
+      "tool": [
+        "experimental_wavelet",
+        0
+      ],
+      "category": "Ingeniería experimental",
+      "form": {
+        "domain": "discrete",
+        "discrete_input": {
+          "view": 1,
+          "samples": "1,3,5,7",
+          "origin": "-2"
+        },
+        "dwt_family": "haar",
+        "level": "1",
+        "extension": "symmetric",
+        "operation": "denoise",
+        "threshold_mode": "soft",
+        "threshold_scope": "detail",
+        "threshold": "1",
+        "detail": "1",
+        "clean": true,
+        "discrete_reference": {
+          "view": 1,
+          "samples": "2,2,6,6",
+          "origin": "-2"
+        }
+      },
+      "statement": "Umbral de detalles Haar.",
+      "objective": "Comprobar la operación contra una relación matemática conocida.",
+      "data": "x=[1,3,5,7], referencia [2,2,6,6], un nivel y umbral 1.",
+      "procedure": "Calculá y compará con la referencia limpia.",
+      "expected": "La salida es [1+1/√2,3−1/√2,5+1/√2,7−1/√2].",
+      "conditions": "Un nivel de descomposición con detalles de módulo √2.",
+      "interpretation": "El umbral suave reduce el RMS de error frente a la referencia; el duro conserva los detalles."
+    },
+    {
+      "id": "wavelets-umbral-hard-all",
+      "guide": "wavelet-umbral-hard-all",
+      "title": "Umbral de detalles Haar",
+      "tool": [
+        "experimental_wavelet",
+        0
+      ],
+      "category": "Ingeniería experimental",
+      "form": {
+        "domain": "discrete",
+        "discrete_input": {
+          "view": 1,
+          "samples": "1,3,5,7",
+          "origin": "-2"
+        },
+        "dwt_family": "haar",
+        "level": "1",
+        "extension": "symmetric",
+        "operation": "denoise",
+        "threshold_mode": "hard",
+        "threshold_scope": "all",
+        "threshold": "1",
+        "detail": "1",
+        "clean": true,
+        "discrete_reference": {
+          "view": 1,
+          "samples": "2,2,6,6",
+          "origin": "-2"
+        }
+      },
+      "statement": "Umbral de detalles Haar.",
+      "objective": "Comprobar la operación contra una relación matemática conocida.",
+      "data": "x=[1,3,5,7], referencia [2,2,6,6], un nivel y umbral 1.",
+      "procedure": "Calculá y compará con la referencia limpia.",
+      "expected": "La salida es [1,3,5,7].",
+      "conditions": "Un nivel de descomposición con detalles de módulo √2.",
+      "interpretation": "El umbral suave reduce el RMS de error frente a la referencia; el duro conserva los detalles."
+    },
+    {
+      "id": "wavelets-umbral-hard-detail",
+      "guide": "wavelet-umbral-hard-detail",
+      "title": "Umbral de detalles Haar",
+      "tool": [
+        "experimental_wavelet",
+        0
+      ],
+      "category": "Ingeniería experimental",
+      "form": {
+        "domain": "discrete",
+        "discrete_input": {
+          "view": 1,
+          "samples": "1,3,5,7",
+          "origin": "-2"
+        },
+        "dwt_family": "haar",
+        "level": "1",
+        "extension": "symmetric",
+        "operation": "denoise",
+        "threshold_mode": "hard",
+        "threshold_scope": "detail",
+        "threshold": "1",
+        "detail": "1",
+        "clean": true,
+        "discrete_reference": {
+          "view": 1,
+          "samples": "2,2,6,6",
+          "origin": "-2"
+        }
+      },
+      "statement": "Umbral de detalles Haar.",
+      "objective": "Comprobar la operación contra una relación matemática conocida.",
+      "data": "x=[1,3,5,7], referencia [2,2,6,6], un nivel y umbral 1.",
+      "procedure": "Calculá y compará con la referencia limpia.",
+      "expected": "La salida es [1,3,5,7].",
+      "conditions": "Un nivel de descomposición con detalles de módulo √2.",
+      "interpretation": "El umbral suave reduce el RMS de error frente a la referencia; el duro conserva los detalles."
+    },
+    {
+      "id": "editar-registro-complejo",
+      "guide": "editar-registros",
+      "title": "Editar dos muestras complejas",
+      "tool": [
+        "signal_editor",
+        0
+      ],
+      "category": "Señales continuas y discretas",
+      "form": {
+        "domain": 0,
+        "discrete_input": {
+          "view": 1,
+          "samples": "1,j",
+          "origin": "-1"
+        }
+      },
+      "statement": "Editar dos muestras complejas.",
+      "objective": "Comprobar la operación contra una relación matemática conocida.",
+      "data": "Registro [1,j] desde n=−1. En la primera fila cambiá la parte real de 1 a 2.",
+      "procedure": "Abrí la tabla, editá la primera celda de la columna Real y aplicá.",
+      "expected": "Al aplicar, se genera un registro [2,j], con índices −1 y 0.",
+      "conditions": "Se conservan los índices y la parte imaginaria.",
+      "interpretation": "El resultado puede reutilizarse de forma independiente."
     }
   ]
 }

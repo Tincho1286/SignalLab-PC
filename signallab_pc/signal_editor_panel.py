@@ -35,6 +35,9 @@ class SignalEditorPanel(QWidget):
         left.addWidget(ChoiceButtons(self.domain));self.sources=ActiveStack();left.addWidget(self.sources)
         for kind in ('discrete','continuous'):
             source=LocalInput('Señal para editar',kind);source.bind_project(window);self.sources.addWidget(source)
+        self.example_fields={kind+'_input':self.sources.widget(index) for index,kind in enumerate(('discrete','continuous'))}
+        self.help_fields={f'{source.kind}_{name}':control for source in self.example_fields.values()
+                          for name,control in source.guide_controls().items()}
         self.domain.currentIndexChanged.connect(self.sources.setCurrentIndex)
         self.load_button=QPushButton('Abrir en tabla');self.load_button.setObjectName('primary')
         self.load_button.clicked.connect(self.load);left.addWidget(self.load_button)

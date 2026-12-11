@@ -1068,6 +1068,14 @@
           "A. V. Oppenheim · Transformada de Fourier continua",
           "https://ocw.mit.edu/courses/res-6-007-signals-and-systems-spring-2011/resources/lecture-8-continuous-time-fourier-transform/"
         ]
+      ],
+      "local_sources": [
+        {
+          "prefix": "source_",
+          "domain": "continuous",
+          "name": "registro x(t)",
+          "purpose": "La parte regular se integra mediante cuadratura rectangular, Δt por cada muestra. Los impulsos Dirac se incorporan por su área y posición."
+        }
       ]
     },
     {
@@ -1089,12 +1097,32 @@
           "Overlap-add suma los extremos que coinciden. Overlap-save agrega M−1 muestras de historial por bloque y descarta la parte circular contaminada."
         ]
       ],
-      "fields": {},
-      "field_labels": {},
+      "fields": {
+        "method": "Solapamiento-suma agrega las colas de bloques consecutivos. Solapamiento-almacenamiento agrega historia y descarta las primeras M−1 salidas circulares.",
+        "length": "Entero positivo. Vacío usa el menor valor entre 32 y la longitud de x. La FFT tiene al menos L+M−1 puntos."
+      },
+      "field_labels": {
+        "method": "Método",
+        "length": "Muestras nuevas por bloque L"
+      },
       "reading": "El inspector muestra cómo participa cada bloque. La fórmula describe la salida completa, con origen igual a la suma de los índices iniciales.",
       "limits": "Ambas entradas son registros discretos de extensión nula. Si usan reloj físico, las tasas deben coincidir.",
       "example": "Con x = [1, 2], h = [1, −1], ambos desde n = 0, y L = 1, los dos métodos dan [1, 1, −2].",
-      "references": []
+      "references": [],
+      "local_sources": [
+        {
+          "prefix": "discrete_",
+          "domain": "discrete",
+          "name": "entrada x[n]",
+          "purpose": "Se procesa en bloques de muestras consecutivas."
+        },
+        {
+          "prefix": "kernel_",
+          "domain": "discrete",
+          "name": "respuesta al impulso h[n]",
+          "purpose": "Sus M coeficientes se usan en cada bloque y fijan el solapamiento de M−1 muestras."
+        }
+      ]
     },
     {
       "route": [
@@ -1129,6 +1157,20 @@
           "SciPy · Señal analítica y envolvente",
           "https://docs.scipy.org/doc/scipy/tutorial/signal.html"
         ]
+      ],
+      "local_sources": [
+        {
+          "prefix": "discrete_",
+          "domain": "discrete",
+          "name": "entrada temporal",
+          "purpose": "Cargá un registro real para formar la señal analítica."
+        },
+        {
+          "prefix": "continuous_",
+          "domain": "continuous",
+          "name": "entrada temporal",
+          "purpose": "Cargá un registro real para formar la señal analítica."
+        }
       ]
     }
   ],

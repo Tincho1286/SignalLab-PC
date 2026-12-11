@@ -98,6 +98,10 @@ def operation_guides():
             if not all(urlsplit(url).scheme == 'https' and urlsplit(url).hostname for _, url in references):
                 raise ValueError(f'Una referencia no tiene una dirección HTTPS válida en {path.name}.')
             shared_fields = [document.get('field_sets', {})[name] for name in row.get('field_sets', ())]
+            if row.get('local_sources'):
+                from .local_input_guides import source_fields
+
+                shared_fields.extend(source_fields(**source) for source in row['local_sources'])
             field_groups = dict(row.get('field_groups', {}))
             if domain := row.get('band_specification'):
                 from .band_specification import guide_fields
