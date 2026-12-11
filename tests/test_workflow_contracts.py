@@ -1147,7 +1147,9 @@ class WorkflowContracts(unittest.TestCase):
             for example in example_records():
                 with self.subTest(example=example['id']):
                     library.search.setText(example['title']);library.kind.setCurrentIndex(4);library.filter(example['title'])
-                    self.assertEqual(len(library.filtered),1);self.assertEqual(library.open_button.text(),'Cargar datos del ejemplo')
+                    self.assertEqual(library.filtered[0]['article_id'],'example:'+example['id'])
+                    self.assertEqual(library.selected_example['id'],example['id'])
+                    self.assertEqual(library.open_button.text(),'Cargar datos del ejemplo')
                     library.open_button.click();self.assertEqual(host.current_operation,ROUTES[tuple(example['tool'])])
                     panel=host.pages[host.current_operation].panel
                     if 'system' in example:self.assertEqual(panel.roc_choice.currentIndex(),1)

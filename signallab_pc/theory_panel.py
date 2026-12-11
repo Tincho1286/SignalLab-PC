@@ -134,8 +134,9 @@ class TheoryPanel(QWidget):
     @staticmethod
     def search_entry(section):
         title = normalize(section['title'])
-        aliases = tuple(normalize(alias) for alias in section.get('search_aliases', []))
-        keywords = normalize(' '.join((section.get('original_title', ''), section['topic'], section['category'], *aliases)))
+        original = section.get('original_title','').removeprefix('Ejemplo: ')
+        aliases = tuple(normalize(alias) for alias in (original,*section.get('search_aliases', ())) if alias)
+        keywords = normalize(' '.join((section['topic'], section['category'], *aliases)))
         body = [name + ' ' + value for name, value in section['blocks']]
         body.extend(form['syntax'] for form in section.get('forms', []))
         body.extend(name + ' ' + meaning for name, meaning in section.get('workflow_settings', {}).values())
