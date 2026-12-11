@@ -474,6 +474,9 @@ def diagrams_for(section):
         elif kind=='numerical_field':
             from .field_guide_visuals import boundary_diagram
             diagrams=[methods_diagram(kind,task), boundary_diagram()]
+        elif kind=='numerical_methods':
+            from .calculus_guide_visuals import derivative_diagram, quadrature_diagram, residual_diagram
+            diagrams=[residual_diagram()] if task=='roots' else [derivative_diagram(),quadrature_diagram()]
         elif kind.startswith('numerical_'):
             diagrams=[methods_diagram(kind,task)]
         from .tool_catalog import locate

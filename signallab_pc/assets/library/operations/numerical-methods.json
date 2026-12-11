@@ -2,522 +2,1288 @@
   "version": 1,
   "guides": [
     {
-      "procedure": "Ingresá la fórmula, el punto y un paso en las unidades de las variables.",
-      "reading": "Cada componente mide el cambio por unidad de su variable. Compará la estimación al refinar el paso.",
-      "limits": "En un punto anguloso, una diferencia central puede devolver un valor aunque la derivada ordinaria no exista.",
       "route": [
         "numerical_methods",
         "calculus"
       ],
       "id": "gradient",
-      "title": "Gradiente o derivada",
-      "summary": "El gradiente contiene una derivada parcial por coordenada. En una variable coincide con la derivada ordinaria.",
+      "title": "Gradiente o derivada · Richardson",
       "when": {
-        "operation": "gradient"
+        "operation": "gradient",
+        "derivative_method": "richardson"
       },
+      "summary": "El gradiente contiene una derivada parcial por coordenada. En una variable coincide con la derivada ordinaria.",
+      "field_sets": [
+        "derivative"
+      ],
+      "field_groups": {
+        "Definición y coordenadas": [
+          "expression",
+          "point"
+        ],
+        "Método": [
+          "operation",
+          "derivative_method",
+          "step"
+        ]
+      },
+      "procedure": "Ingresá la expresión y el punto. Elegí el método y calculá.",
+      "reading": "Compará el resultado con el indicador de refinamiento, que mide el cambio al reducir el paso. Un número pequeño por sí solo no demuestra validez.",
+      "limits": "La fórmula debe ser suave cerca del punto y estar definida en los puntos desplazados. Si el paso es demasiado chico, puede dominar el redondeo.",
+      "example": "Evaluá en (2,3), con paso inicial h=0,01. Usá x^2*y+y^2+3*x. El gradiente en (2,3) es [15,10].",
       "blocks": [
         [
-          "Método y validez",
-          "El gradiente contiene una derivada parcial por coordenada. En una variable coincide con la derivada ordinaria."
+          "Refinar el paso",
+          "Usa diferencias centrales a h, h/2 y h/4. Extrapola con D(h/4)+(D(h/4)−D(h/2))/3."
         ],
         [
-          "Datos reproducibles",
-          "Cargá el ejemplo de esta operación. Revisá el indicador de error o el residuo y compará el resultado con el valor analítico de la biblioteca."
+          "Qué se diferencia",
+          "Una expresión escalar. En una dimensión entrega la derivada ordinaria."
         ]
       ],
       "references": [
         [
-          "SciPy · Cuadratura y error",
-          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.quad.html"
+          "NIST DLMF · Derivación numérica",
+          "https://dlmf.nist.gov/3.4"
         ]
       ],
-      "field_labels": {
-        "expression": "Expresión"
+      "figure_sections": {
+        "Evaluaciones simétricas y refinamiento": "Refinar el paso"
       },
       "fields": {
-        "expression": "Usá x, y o x1, x2, … como coordenadas. En un Jacobiano ingresá una componente por línea."
+        "expression": "Una expresión escalar. En una dimensión entrega la derivada ordinaria."
+      },
+      "field_labels": {
+        "expression": "Expresión"
       }
     },
     {
-      "procedure": "Cargá una componente por línea. Indicá las variables en el orden de las columnas y cargá un valor por coordenada del punto.",
-      "reading": "La fila i describe cómo cambia la salida i respecto de cada entrada. Verificá primero las dimensiones.",
-      "limits": "Los cambios bruscos o discontinuidades dentro de un paso afectan a las diferencias finitas.",
+      "route": [
+        "numerical_methods",
+        "calculus"
+      ],
+      "id": "gradient-central",
+      "title": "Gradiente o derivada · diferencia central",
+      "when": {
+        "operation": "gradient",
+        "derivative_method": "central"
+      },
+      "summary": "El gradiente contiene una derivada parcial por coordenada. En una variable coincide con la derivada ordinaria.",
+      "field_sets": [
+        "derivative"
+      ],
+      "field_groups": {
+        "Definición y coordenadas": [
+          "expression",
+          "point"
+        ],
+        "Método": [
+          "operation",
+          "derivative_method",
+          "step"
+        ]
+      },
+      "procedure": "Ingresá la expresión y el punto. Elegí el método y calculá.",
+      "reading": "Compará el resultado con el indicador de refinamiento, que mide el cambio al reducir el paso. Un número pequeño por sí solo no demuestra validez.",
+      "limits": "La fórmula debe ser suave cerca del punto y estar definida en los puntos desplazados. Si el paso es demasiado chico, puede dominar el redondeo.",
+      "example": "Evaluá en (2,3), con paso inicial h=0,01. Usá x^2*y+y^2+3*x. El gradiente en (2,3) es [15,10].",
+      "blocks": [
+        [
+          "Refinar el paso",
+          "Para una derivada primera, usa el cociente (f(x+h)−f(x−h))/(2h). Aplica un refinamiento a h/2 para el resultado."
+        ],
+        [
+          "Qué se diferencia",
+          "Una expresión escalar. En una dimensión entrega la derivada ordinaria."
+        ]
+      ],
+      "references": [
+        [
+          "NIST DLMF · Derivación numérica",
+          "https://dlmf.nist.gov/3.4"
+        ]
+      ],
+      "figure_sections": {
+        "Evaluaciones simétricas y refinamiento": "Refinar el paso"
+      },
+      "fields": {
+        "expression": "Una expresión escalar. En una dimensión entrega la derivada ordinaria."
+      },
+      "field_labels": {
+        "expression": "Expresión"
+      }
+    },
+    {
       "route": [
         "numerical_methods",
         "calculus"
       ],
       "id": "jacobian",
-      "title": "Jacobiano",
-      "summary": "Cada fila corresponde a una componente de la función y cada columna a una variable. Se evalúa la función vectorial en puntos desplazados.",
+      "title": "Jacobiano · Richardson",
       "when": {
-        "operation": "jacobian"
+        "operation": "jacobian",
+        "derivative_method": "richardson"
       },
+      "summary": "Cada fila corresponde a una componente de la función y cada columna a una variable. Se evalúa la función vectorial en puntos desplazados.",
+      "field_sets": [
+        "derivative"
+      ],
+      "field_groups": {
+        "Definición y coordenadas": [
+          "expression",
+          "point"
+        ],
+        "Método": [
+          "operation",
+          "derivative_method",
+          "step"
+        ]
+      },
+      "procedure": "Ingresá la expresión y el punto. Elegí el método y calculá.",
+      "reading": "Compará el resultado con el indicador de refinamiento, que mide el cambio al reducir el paso. Un número pequeño por sí solo no demuestra validez.",
+      "limits": "La fórmula debe ser suave cerca del punto y estar definida en los puntos desplazados. Si el paso es demasiado chico, puede dominar el redondeo.",
+      "example": "Evaluá en (2,3), con paso inicial h=0,01. Usá una función por línea: x*y y x^2+y^2. El Jacobiano es [3,2;4,6]. Cada fila coincide con una de las dos expresiones.",
       "blocks": [
         [
-          "Método y validez",
-          "Cada fila corresponde a una componente de la función y cada columna a una variable. Se evalúa la función vectorial en puntos desplazados."
+          "Refinar el paso",
+          "Usa diferencias centrales a h, h/2 y h/4. Extrapola con D(h/4)+(D(h/4)−D(h/2))/3."
         ],
         [
-          "Datos reproducibles",
-          "Cargá el ejemplo de esta operación. Revisá el indicador de error o el residuo y compará el resultado con el valor analítico de la biblioteca."
+          "Qué se diferencia",
+          "Una componente por línea. Las filas del resultado siguen ese orden y las columnas siguen el de las coordenadas."
         ]
       ],
       "references": [
         [
-          "SciPy · Cuadratura y error",
-          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.quad.html"
+          "NIST DLMF · Derivación numérica",
+          "https://dlmf.nist.gov/3.4"
         ]
       ],
-      "field_labels": {
-        "expression": "Ecuaciones, una por línea"
+      "figure_sections": {
+        "Evaluaciones simétricas y refinamiento": "Refinar el paso"
       },
       "fields": {
-        "expression": "Usá x, y o x1, x2, … como coordenadas. En un Jacobiano ingresá una componente por línea."
+        "expression": "Una componente por línea. Las filas del resultado siguen ese orden y las columnas siguen el de las coordenadas."
+      },
+      "field_labels": {
+        "expression": "Ecuaciones, una por línea"
       }
     },
     {
-      "procedure": "Ingresá la fórmula, el punto y un paso en las unidades de las variables.",
-      "reading": "La diagonal mide curvaturas por variable. Los términos fuera de la diagonal miden curvaturas mixtas.",
-      "limits": "Hace falta regularidad de segundo orden cerca del punto. Un paso demasiado pequeño puede amplificar el redondeo.",
+      "route": [
+        "numerical_methods",
+        "calculus"
+      ],
+      "id": "jacobian-central",
+      "title": "Jacobiano · diferencia central",
+      "when": {
+        "operation": "jacobian",
+        "derivative_method": "central"
+      },
+      "summary": "Cada fila corresponde a una componente de la función y cada columna a una variable. Se evalúa la función vectorial en puntos desplazados.",
+      "field_sets": [
+        "derivative"
+      ],
+      "field_groups": {
+        "Definición y coordenadas": [
+          "expression",
+          "point"
+        ],
+        "Método": [
+          "operation",
+          "derivative_method",
+          "step"
+        ]
+      },
+      "procedure": "Ingresá la expresión y el punto. Elegí el método y calculá.",
+      "reading": "Compará el resultado con el indicador de refinamiento, que mide el cambio al reducir el paso. Un número pequeño por sí solo no demuestra validez.",
+      "limits": "La fórmula debe ser suave cerca del punto y estar definida en los puntos desplazados. Si el paso es demasiado chico, puede dominar el redondeo.",
+      "example": "Evaluá en (2,3), con paso inicial h=0,01. Usá una función por línea: x*y y x^2+y^2. El Jacobiano es [3,2;4,6]. Cada fila coincide con una de las dos expresiones.",
+      "blocks": [
+        [
+          "Refinar el paso",
+          "Para una derivada primera, usa el cociente (f(x+h)−f(x−h))/(2h). Aplica un refinamiento a h/2 para el resultado."
+        ],
+        [
+          "Qué se diferencia",
+          "Una componente por línea. Las filas del resultado siguen ese orden y las columnas siguen el de las coordenadas."
+        ]
+      ],
+      "references": [
+        [
+          "NIST DLMF · Derivación numérica",
+          "https://dlmf.nist.gov/3.4"
+        ]
+      ],
+      "figure_sections": {
+        "Evaluaciones simétricas y refinamiento": "Refinar el paso"
+      },
+      "fields": {
+        "expression": "Una componente por línea. Las filas del resultado siguen ese orden y las columnas siguen el de las coordenadas."
+      },
+      "field_labels": {
+        "expression": "Ecuaciones, una por línea"
+      }
+    },
+    {
       "route": [
         "numerical_methods",
         "calculus"
       ],
       "id": "hessian",
-      "title": "Hessiano",
-      "summary": "Contiene derivadas parciales de segundo orden. El método calcula términos diagonales y mixtos mediante diferencias centrales.",
+      "title": "Hessiano · Richardson",
       "when": {
-        "operation": "hessian"
+        "operation": "hessian",
+        "derivative_method": "richardson"
       },
+      "summary": "Contiene derivadas parciales de segundo orden. El método calcula términos diagonales y mixtos mediante diferencias centrales.",
+      "field_sets": [
+        "derivative"
+      ],
+      "field_groups": {
+        "Definición y coordenadas": [
+          "expression",
+          "point"
+        ],
+        "Método": [
+          "operation",
+          "derivative_method",
+          "step"
+        ]
+      },
+      "procedure": "Ingresá la expresión y el punto. Elegí el método y calculá.",
+      "reading": "Compará el resultado con el indicador de refinamiento, que mide el cambio al reducir el paso. Un número pequeño por sí solo no demuestra validez.",
+      "limits": "La fórmula debe ser suave cerca del punto y estar definida en los puntos desplazados. Si el paso es demasiado chico, puede dominar el redondeo.",
+      "example": "Evaluá en (2,3), con paso inicial h=0,01. Usá x^2*y+y^2+3*x. El Hessiano en (2,3) es [6,4;4,2]. Los dos términos mixtos coinciden.",
       "blocks": [
         [
-          "Método y validez",
-          "Contiene derivadas parciales de segundo orden. El método calcula términos diagonales y mixtos mediante diferencias centrales."
+          "Refinar el paso",
+          "Usa diferencias centrales a h, h/2 y h/4. Extrapola con D(h/4)+(D(h/4)−D(h/2))/3."
         ],
         [
-          "Datos reproducibles",
-          "Cargá el ejemplo de esta operación. Revisá el indicador de error o el residuo y compará el resultado con el valor analítico de la biblioteca."
+          "Qué se diferencia",
+          "Una expresión escalar. El Hessiano contiene derivadas parciales de segundo orden."
         ]
       ],
       "references": [
         [
-          "SciPy · Cuadratura y error",
-          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.quad.html"
+          "NIST DLMF · Derivación numérica",
+          "https://dlmf.nist.gov/3.4"
         ]
       ],
-      "field_labels": {
-        "expression": "Expresión"
+      "figure_sections": {
+        "Evaluaciones simétricas y refinamiento": "Refinar el paso"
       },
       "fields": {
-        "expression": "Usá x, y o x1, x2, … como coordenadas. En un Jacobiano ingresá una componente por línea."
+        "expression": "Una expresión escalar. El Hessiano contiene derivadas parciales de segundo orden."
+      },
+      "field_labels": {
+        "expression": "Expresión"
       }
     },
     {
-      "procedure": "Ingresá la fórmula, el punto y un paso en las unidades de las variables. Cargá un vector que indique hacia dónde desplazar el punto.",
-      "reading": "El signo indica si la función aumenta o disminuye en esa dirección. El módulo del vector escala el resultado.",
-      "limits": "Para medir cambio por unidad de longitud elegí un vector de norma uno.",
+      "route": [
+        "numerical_methods",
+        "calculus"
+      ],
+      "id": "hessian-central",
+      "title": "Hessiano · diferencia central",
+      "when": {
+        "operation": "hessian",
+        "derivative_method": "central"
+      },
+      "summary": "Contiene derivadas parciales de segundo orden. El método calcula términos diagonales y mixtos mediante diferencias centrales.",
+      "field_sets": [
+        "derivative"
+      ],
+      "field_groups": {
+        "Definición y coordenadas": [
+          "expression",
+          "point"
+        ],
+        "Método": [
+          "operation",
+          "derivative_method",
+          "step"
+        ]
+      },
+      "procedure": "Ingresá la expresión y el punto. Elegí el método y calculá.",
+      "reading": "Compará el resultado con el indicador de refinamiento, que mide el cambio al reducir el paso. Un número pequeño por sí solo no demuestra validez.",
+      "limits": "La fórmula debe ser suave cerca del punto y estar definida en los puntos desplazados. Si el paso es demasiado chico, puede dominar el redondeo.",
+      "example": "Evaluá en (2,3), con paso inicial h=0,01. Usá x^2*y+y^2+3*x. El Hessiano en (2,3) es [6,4;4,2]. Los dos términos mixtos coinciden.",
+      "blocks": [
+        [
+          "Refinar el paso",
+          "Para una derivada primera, usa el cociente (f(x+h)−f(x−h))/(2h). Aplica un refinamiento a h/2 para el resultado."
+        ],
+        [
+          "Qué se diferencia",
+          "Una expresión escalar. El Hessiano contiene derivadas parciales de segundo orden."
+        ]
+      ],
+      "references": [
+        [
+          "NIST DLMF · Derivación numérica",
+          "https://dlmf.nist.gov/3.4"
+        ]
+      ],
+      "figure_sections": {
+        "Evaluaciones simétricas y refinamiento": "Refinar el paso"
+      },
+      "fields": {
+        "expression": "Una expresión escalar. El Hessiano contiene derivadas parciales de segundo orden."
+      },
+      "field_labels": {
+        "expression": "Expresión"
+      }
+    },
+    {
       "route": [
         "numerical_methods",
         "calculus"
       ],
       "id": "directional",
-      "title": "Derivada direccional",
-      "summary": "Estima d/dε f(p+εv). Si querés el cambio por unidad de longitud, cargá un vector dirección unitario.",
+      "title": "Derivada direccional · Richardson",
       "when": {
-        "operation": "directional"
+        "operation": "directional",
+        "derivative_method": "richardson"
       },
+      "summary": "Estima d/dε f(p+εv). Si querés el cambio por unidad de longitud, cargá un vector dirección unitario.",
+      "field_sets": [
+        "derivative"
+      ],
+      "field_groups": {
+        "Definición y coordenadas": [
+          "expression",
+          "point",
+          "direction"
+        ],
+        "Método": [
+          "operation",
+          "derivative_method",
+          "step"
+        ]
+      },
+      "procedure": "Ingresá la expresión y el punto. Elegí el método y calculá.",
+      "reading": "Compará el resultado con el indicador de refinamiento, que mide el cambio al reducir el paso. Un número pequeño por sí solo no demuestra validez.",
+      "limits": "La fórmula debe ser suave cerca del punto y estar definida en los puntos desplazados. Si el paso es demasiado chico, puede dominar el redondeo.",
+      "example": "Evaluá en (2,3), con paso inicial h=0,01. Usá x^2+2*x*y+3*y^2. Usá la dirección [3,4]. El gradiente es [10,22] y el producto con [3,4] da 118.",
       "blocks": [
         [
-          "Método y validez",
-          "Estima d/dε f(p+εv). Si querés el cambio por unidad de longitud, cargá un vector dirección unitario."
+          "Refinar el paso",
+          "Usa diferencias centrales a h, h/2 y h/4. Extrapola con D(h/4)+(D(h/4)−D(h/2))/3."
         ],
         [
-          "Datos reproducibles",
-          "Cargá el ejemplo de esta operación. Revisá el indicador de error o el residuo y compará el resultado con el valor analítico de la biblioteca."
+          "Qué se diferencia",
+          "Una expresión escalar. Se calcula la derivada de f(p+εv) respecto de ε en cero."
         ]
       ],
       "references": [
         [
-          "SciPy · Cuadratura y error",
-          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.quad.html"
+          "NIST DLMF · Derivación numérica",
+          "https://dlmf.nist.gov/3.4"
         ]
       ],
-      "field_labels": {
-        "expression": "Expresión"
+      "figure_sections": {
+        "Evaluaciones simétricas y refinamiento": "Refinar el paso"
       },
       "fields": {
-        "expression": "Usá x, y o x1, x2, … como coordenadas. En un Jacobiano ingresá una componente por línea."
+        "expression": "Una expresión escalar. Se calcula la derivada de f(p+εv) respecto de ε en cero.",
+        "direction": "Vector real distinto de cero con tantas componentes como el punto. No se normaliza. Para una derivada por unidad de longitud, ingresá un vector unitario."
+      },
+      "field_labels": {
+        "expression": "Expresión",
+        "direction": "Vector dirección"
       }
     },
     {
-      "procedure": "Ingresá la expresión en la variable de integración y los dos extremos del intervalo. Marcá los puntos de división si conocés cambios de tramo.",
-      "reading": "Leé el valor junto con la estimación de error. Revisá las advertencias si el algoritmo alcanzó su límite de subdivisiones.",
-      "limits": "Una integral divergente puede producir aproximaciones finitas al recortar el intervalo. Comprobá la convergencia por separado.",
+      "route": [
+        "numerical_methods",
+        "calculus"
+      ],
+      "id": "directional-central",
+      "title": "Derivada direccional · diferencia central",
+      "when": {
+        "operation": "directional",
+        "derivative_method": "central"
+      },
+      "summary": "Estima d/dε f(p+εv). Si querés el cambio por unidad de longitud, cargá un vector dirección unitario.",
+      "field_sets": [
+        "derivative"
+      ],
+      "field_groups": {
+        "Definición y coordenadas": [
+          "expression",
+          "point",
+          "direction"
+        ],
+        "Método": [
+          "operation",
+          "derivative_method",
+          "step"
+        ]
+      },
+      "procedure": "Ingresá la expresión y el punto. Elegí el método y calculá.",
+      "reading": "Compará el resultado con el indicador de refinamiento, que mide el cambio al reducir el paso. Un número pequeño por sí solo no demuestra validez.",
+      "limits": "La fórmula debe ser suave cerca del punto y estar definida en los puntos desplazados. Si el paso es demasiado chico, puede dominar el redondeo.",
+      "example": "Evaluá en (2,3), con paso inicial h=0,01. Usá x^2+2*x*y+3*y^2. Usá la dirección [3,4]. El gradiente es [10,22] y el producto con [3,4] da 118.",
+      "blocks": [
+        [
+          "Refinar el paso",
+          "Para una derivada primera, usa el cociente (f(x+h)−f(x−h))/(2h). Aplica un refinamiento a h/2 para el resultado."
+        ],
+        [
+          "Qué se diferencia",
+          "Una expresión escalar. Se calcula la derivada de f(p+εv) respecto de ε en cero."
+        ]
+      ],
+      "references": [
+        [
+          "NIST DLMF · Derivación numérica",
+          "https://dlmf.nist.gov/3.4"
+        ]
+      ],
+      "figure_sections": {
+        "Evaluaciones simétricas y refinamiento": "Refinar el paso"
+      },
+      "fields": {
+        "expression": "Una expresión escalar. Se calcula la derivada de f(p+εv) respecto de ε en cero.",
+        "direction": "Vector real distinto de cero con tantas componentes como el punto. No se normaliza. Para una derivada por unidad de longitud, ingresá un vector unitario."
+      },
+      "field_labels": {
+        "expression": "Expresión",
+        "direction": "Vector dirección"
+      }
+    },
+    {
       "route": [
         "numerical_methods",
         "calculus"
       ],
       "id": "adaptive",
-      "title": "Cuadratura adaptativa",
-      "summary": "Integra un intervalo y admite extremos infinitos. Los puntos de división permiten tratar discontinuidades o singularidades declaradas de forma separada.",
+      "title": "Cuadratura adaptativa · un intervalo",
       "when": {
         "operation": "adaptive"
       },
+      "summary": "Integra un intervalo y admite extremos infinitos. Los puntos de división permiten tratar discontinuidades o singularidades declaradas de forma separada.",
+      "field_sets": [
+        "quadrature",
+        "adapt"
+      ],
+      "field_groups": {
+        "Definición": [
+          "operation",
+          "expression",
+          "start",
+          "stop"
+        ],
+        "Ajuste del error": [
+          "points",
+          "atol",
+          "rtol"
+        ]
+      },
+      "procedure": "Cargá la expresión, los límites y el tamaño inicial o las tolerancias. Pulsá Calcular.",
+      "reading": "La cuadratura registra un indicador de error. Si falta convergencia dentro de la tolerancia, el informe presenta su diagnóstico.",
+      "limits": "La integral impropia debe converger. Los puntos de división deben ser interiores.",
+      "example": "Integrá exp(-x) en el intervalo [0,∞). La integral de 0 a infinito vale 1.",
       "blocks": [
         [
           "Método y validez",
-          "Integra un intervalo y admite extremos infinitos. Los puntos de división permiten tratar discontinuidades o singularidades declaradas de forma separada."
-        ],
-        [
-          "Datos reproducibles",
-          "Cargá el ejemplo de esta operación. Revisá el indicador de error o el residuo y compará el resultado con el valor analítico de la biblioteca."
+          "Integra un intervalo con selección automática de subintervalos. Puede trabajar con extremos infinitos."
         ]
       ],
       "references": [
         [
-          "SciPy · Cuadratura y error",
-          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.quad.html"
+          "NIST DLMF · Métodos de cuadratura",
+          "https://dlmf.nist.gov/3.5"
         ]
       ],
-      "field_labels": {
-        "expression": "Expresión"
+      "figure_sections": {
+        "Un intervalo o un rectángulo": "Método y validez"
       },
       "fields": {
-        "expression": "Usá x, y o x1, x2, … como coordenadas. En un Jacobiano ingresá una componente por línea."
+        "expression": "Función de la variable x en el intervalo indicado."
+      },
+      "field_labels": {
+        "expression": "Expresión"
       }
     },
     {
-      "procedure": "Ingresá la expresión en la variable de integración y los dos extremos del intervalo. Elegí la cantidad de subintervalos.",
-      "reading": "Al aumentar los subintervalos, compará el resultado y la diferencia entre las dos resoluciones.",
-      "limits": "Para una función con saltos o picos estrechos, agregá divisiones o usá otro método.",
       "route": [
         "numerical_methods",
         "calculus"
       ],
       "id": "trapezoid",
-      "title": "Trapecio compuesto",
-      "summary": "Integra una interpolación lineal por subintervalos. La comparación con media separación aproxima el error si la función es suficientemente suave.",
+      "title": "Trapecio compuesto · un intervalo",
       "when": {
-        "operation": "trapezoid"
+        "operation": "trapezoid",
+        "second_axis": false
       },
+      "summary": "Integra una interpolación lineal por subintervalos. La comparación con media separación aproxima el error si la función es suficientemente suave.",
+      "field_sets": [
+        "quadrature",
+        "fixed"
+      ],
+      "field_groups": {
+        "Definición": [
+          "operation",
+          "expression",
+          "start",
+          "stop",
+          "second_axis"
+        ],
+        "Resolución": [
+          "size"
+        ]
+      },
+      "procedure": "Cargá la expresión, los límites y el tamaño inicial o las tolerancias. Pulsá Calcular.",
+      "reading": "El cálculo fijo compara dos resoluciones. El informe muestra la aproximación refinada y, por separado, el cambio estimado respecto de la malla inicial.",
+      "limits": "Los intervalos deben ser finitos y la función debe poder evaluarse en los nodos. La precisión depende de su regularidad y de la resolución inicial.",
+      "example": "Integrá x^2 en el intervalo [0,1]. Usá 4 subdivisiones. Con ocho subintervalos, la aproximación es 1/3+1/(6·8²)=0,3359375.",
       "blocks": [
         [
           "Método y validez",
-          "Integra una interpolación lineal por subintervalos. La comparación con media separación aproxima el error si la función es suficientemente suave."
-        ],
-        [
-          "Datos reproducibles",
-          "Cargá el ejemplo de esta operación. Revisá el indicador de error o el residuo y compará el resultado con el valor analítico de la biblioteca."
+          "Cada subintervalo aporta el área bajo la recta que une sus valores extremos."
         ]
       ],
       "references": [
         [
-          "SciPy · Cuadratura y error",
-          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.quad.html"
+          "NIST DLMF · Métodos de cuadratura",
+          "https://dlmf.nist.gov/3.5"
         ]
       ],
-      "field_labels": {
-        "expression": "Expresión"
+      "figure_sections": {
+        "Un intervalo o un rectángulo": "Método y validez"
       },
       "fields": {
-        "expression": "Usá x, y o x1, x2, … como coordenadas. En un Jacobiano ingresá una componente por línea."
+        "size": "Cantidad inicial de subintervalos por eje, entre 2 y 16384 y sujeta al presupuesto de evaluaciones. El resultado usa el doble.",
+        "expression": "Función de la variable x en el intervalo indicado."
+      },
+      "field_labels": {
+        "size": "Subdivisiones o nodos",
+        "expression": "Expresión"
       }
     },
     {
-      "procedure": "Ingresá la expresión en la variable de integración y los dos extremos del intervalo. Usá una cantidad par de subintervalos.",
-      "reading": "La comparación entre mallas ayuda a distinguir un resultado estable de uno que aún depende del paso.",
-      "limits": "La ventaja del método supone suavidad dentro de cada par de subintervalos.",
+      "route": [
+        "numerical_methods",
+        "calculus"
+      ],
+      "id": "trapezoid-rectangulo",
+      "title": "Trapecio compuesto · rectángulo",
+      "when": {
+        "operation": "trapezoid",
+        "second_axis": true
+      },
+      "summary": "Integra una interpolación lineal por subintervalos. La comparación con media separación aproxima el error si la función es suficientemente suave.",
+      "field_sets": [
+        "quadrature",
+        "fixed",
+        "rectangle"
+      ],
+      "field_groups": {
+        "Definición": [
+          "operation",
+          "expression",
+          "start",
+          "stop",
+          "second_axis",
+          "start2",
+          "stop2"
+        ],
+        "Resolución": [
+          "size"
+        ]
+      },
+      "procedure": "Cargá la expresión, los límites y el tamaño inicial o las tolerancias. Pulsá Calcular.",
+      "reading": "El cálculo fijo compara dos resoluciones. El informe muestra la aproximación refinada y, por separado, el cambio estimado respecto de la malla inicial.",
+      "limits": "Los intervalos deben ser finitos y la función debe poder evaluarse en los nodos. La precisión depende de su regularidad y de la resolución inicial.",
+      "example": "Integrá x^2*y en el rectángulo [0,1] × [0,1]. Usá 4 subdivisiones por eje. Con ocho subintervalos por eje, la aproximación es 1/6+1/(12·8²)=0,16796875.",
+      "blocks": [
+        [
+          "Método y validez",
+          "Cada subintervalo aporta el área bajo la recta que une sus valores extremos."
+        ]
+      ],
+      "references": [
+        [
+          "NIST DLMF · Métodos de cuadratura",
+          "https://dlmf.nist.gov/3.5"
+        ]
+      ],
+      "figure_sections": {
+        "Un intervalo o un rectángulo": "Método y validez"
+      },
+      "fields": {
+        "size": "Cantidad inicial de subintervalos por eje, entre 2 y 16384 y sujeta al presupuesto de evaluaciones. El resultado usa el doble.",
+        "expression": "Función de x e y en el rectángulo indicado."
+      },
+      "field_labels": {
+        "size": "Subdivisiones o nodos",
+        "expression": "Expresión"
+      }
+    },
+    {
       "route": [
         "numerical_methods",
         "calculus"
       ],
       "id": "simpson",
-      "title": "Simpson compuesto",
-      "summary": "Integra aproximaciones cuadráticas por pares de subintervalos. Requiere una cantidad par.",
+      "title": "Simpson compuesto · un intervalo",
       "when": {
-        "operation": "simpson"
+        "operation": "simpson",
+        "second_axis": false
       },
+      "summary": "Integra aproximaciones cuadráticas por pares de subintervalos. Requiere una cantidad par.",
+      "field_sets": [
+        "quadrature",
+        "fixed"
+      ],
+      "field_groups": {
+        "Definición": [
+          "operation",
+          "expression",
+          "start",
+          "stop",
+          "second_axis"
+        ],
+        "Resolución": [
+          "size"
+        ]
+      },
+      "procedure": "Cargá la expresión, los límites y el tamaño inicial o las tolerancias. Pulsá Calcular.",
+      "reading": "El cálculo fijo compara dos resoluciones. El informe muestra la aproximación refinada y, por separado, el cambio estimado respecto de la malla inicial.",
+      "limits": "Los intervalos deben ser finitos y la función debe poder evaluarse en los nodos. La precisión depende de su regularidad y de la resolución inicial.",
+      "example": "Integrá x^2 en el intervalo [0,1]. Usá 4 subdivisiones. El polinomio cuadrático da integral exactamente 1/3 salvo redondeo.",
       "blocks": [
         [
           "Método y validez",
-          "Integra aproximaciones cuadráticas por pares de subintervalos. Requiere una cantidad par."
-        ],
-        [
-          "Datos reproducibles",
-          "Cargá el ejemplo de esta operación. Revisá el indicador de error o el residuo y compará el resultado con el valor analítico de la biblioteca."
+          "Cada par de subintervalos aproxima la curva por un polinomio cuadrático. Se requiere una cantidad par."
         ]
       ],
       "references": [
         [
-          "SciPy · Cuadratura y error",
-          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.quad.html"
+          "NIST DLMF · Métodos de cuadratura",
+          "https://dlmf.nist.gov/3.5"
         ]
       ],
-      "field_labels": {
-        "expression": "Expresión"
+      "figure_sections": {
+        "Un intervalo o un rectángulo": "Método y validez"
       },
       "fields": {
-        "expression": "Usá x, y o x1, x2, … como coordenadas. En un Jacobiano ingresá una componente por línea."
+        "size": "Cantidad inicial de subintervalos por eje, entre 2 y 16384 y sujeta al presupuesto de evaluaciones. El resultado usa el doble. Debe ser par.",
+        "expression": "Función de la variable x en el intervalo indicado."
+      },
+      "field_labels": {
+        "size": "Subdivisiones o nodos",
+        "expression": "Expresión"
       }
     },
     {
-      "procedure": "Ingresá la expresión en la variable de integración y los dos extremos del intervalo. Elegí el número de nodos.",
-      "reading": "Los nodos se ubican dentro del intervalo. En el ejemplo polinómico, contrastá con una antiderivada exacta.",
-      "limits": "Una zona estrecha con mucho aporte puede quedar entre nodos, especialmente si el orden es bajo.",
+      "route": [
+        "numerical_methods",
+        "calculus"
+      ],
+      "id": "simpson-rectangulo",
+      "title": "Simpson compuesto · rectángulo",
+      "when": {
+        "operation": "simpson",
+        "second_axis": true
+      },
+      "summary": "Integra aproximaciones cuadráticas por pares de subintervalos. Requiere una cantidad par.",
+      "field_sets": [
+        "quadrature",
+        "fixed",
+        "rectangle"
+      ],
+      "field_groups": {
+        "Definición": [
+          "operation",
+          "expression",
+          "start",
+          "stop",
+          "second_axis",
+          "start2",
+          "stop2"
+        ],
+        "Resolución": [
+          "size"
+        ]
+      },
+      "procedure": "Cargá la expresión, los límites y el tamaño inicial o las tolerancias. Pulsá Calcular.",
+      "reading": "El cálculo fijo compara dos resoluciones. El informe muestra la aproximación refinada y, por separado, el cambio estimado respecto de la malla inicial.",
+      "limits": "Los intervalos deben ser finitos y la función debe poder evaluarse en los nodos. La precisión depende de su regularidad y de la resolución inicial.",
+      "example": "Integrá x^2*y en el rectángulo [0,1] × [0,1]. Usá 4 subdivisiones por eje. La integral de x²y sobre el cuadrado unitario da 1/6.",
+      "blocks": [
+        [
+          "Método y validez",
+          "Cada par de subintervalos aproxima la curva por un polinomio cuadrático. Se requiere una cantidad par."
+        ]
+      ],
+      "references": [
+        [
+          "NIST DLMF · Métodos de cuadratura",
+          "https://dlmf.nist.gov/3.5"
+        ]
+      ],
+      "figure_sections": {
+        "Un intervalo o un rectángulo": "Método y validez"
+      },
+      "fields": {
+        "size": "Cantidad inicial de subintervalos por eje, entre 2 y 16384 y sujeta al presupuesto de evaluaciones. El resultado usa el doble. Debe ser par.",
+        "expression": "Función de x e y en el rectángulo indicado."
+      },
+      "field_labels": {
+        "size": "Subdivisiones o nodos",
+        "expression": "Expresión"
+      }
+    },
+    {
       "route": [
         "numerical_methods",
         "calculus"
       ],
       "id": "gauss",
-      "title": "Gauss–Legendre",
-      "summary": "Usa nodos interiores y pesos. La cuadratura de n nodos integra exactamente polinomios de grado hasta 2n−1 en aritmética exacta.",
+      "title": "Gauss–Legendre · un intervalo",
       "when": {
-        "operation": "gauss"
+        "operation": "gauss",
+        "second_axis": false
       },
+      "summary": "Usa nodos interiores y pesos. La cuadratura de n nodos integra exactamente polinomios de grado hasta 2n−1 en aritmética exacta.",
+      "field_sets": [
+        "quadrature",
+        "fixed"
+      ],
+      "field_groups": {
+        "Definición": [
+          "operation",
+          "expression",
+          "start",
+          "stop",
+          "second_axis"
+        ],
+        "Resolución": [
+          "size"
+        ]
+      },
+      "procedure": "Cargá la expresión, los límites y el tamaño inicial o las tolerancias. Pulsá Calcular.",
+      "reading": "El cálculo fijo compara dos resoluciones. El informe muestra la aproximación refinada y, por separado, el cambio estimado respecto de la malla inicial.",
+      "limits": "Los intervalos deben ser finitos y la función debe poder evaluarse en los nodos. La precisión depende de su regularidad y de la resolución inicial.",
+      "example": "Integrá x^5 en el intervalo [0,1]. Usá 2 nodos. Cuatro nodos integran x⁵ exactamente y dan 1/6.",
       "blocks": [
         [
           "Método y validez",
-          "Usa nodos interiores y pesos. La cuadratura de n nodos integra exactamente polinomios de grado hasta 2n−1 en aritmética exacta."
-        ],
-        [
-          "Datos reproducibles",
-          "Cargá el ejemplo de esta operación. Revisá el indicador de error o el residuo y compará el resultado con el valor analítico de la biblioteca."
+          "Usa nodos interiores y pesos. Con N nodos integra exactamente polinomios hasta grado 2N−1 en aritmética exacta."
         ]
       ],
       "references": [
         [
-          "SciPy · Cuadratura y error",
-          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.quad.html"
+          "NIST DLMF · Métodos de cuadratura",
+          "https://dlmf.nist.gov/3.5"
         ]
       ],
-      "field_labels": {
-        "expression": "Expresión"
+      "figure_sections": {
+        "Un intervalo o un rectángulo": "Método y validez"
       },
       "fields": {
-        "expression": "Usá x, y o x1, x2, … como coordenadas. En un Jacobiano ingresá una componente por línea."
+        "size": "Cantidad inicial de nodos por eje, entre 2 y 128. El motor evalúa nuevamente con el doble para el resultado y calcula la diferencia.",
+        "expression": "Función de la variable x en el intervalo indicado."
+      },
+      "field_labels": {
+        "size": "Subdivisiones o nodos",
+        "expression": "Expresión"
       }
     },
     {
-      "procedure": "Ingresá f(x) y dos extremos donde f tenga signos opuestos. Ajustá la tolerancia del intervalo y el máximo de iteraciones.",
-      "reading": "Revisá la estimación x y el residuo f(x). La tolerancia del intervalo por sí sola describe la precisión de la posición.",
-      "limits": "El cambio de signo certifica existencia si f es continua. Un polo también puede cambiar de signo.",
+      "route": [
+        "numerical_methods",
+        "calculus"
+      ],
+      "id": "gauss-rectangulo",
+      "title": "Gauss–Legendre · rectángulo",
+      "when": {
+        "operation": "gauss",
+        "second_axis": true
+      },
+      "summary": "Usa nodos interiores y pesos. La cuadratura de n nodos integra exactamente polinomios de grado hasta 2n−1 en aritmética exacta.",
+      "field_sets": [
+        "quadrature",
+        "fixed",
+        "rectangle"
+      ],
+      "field_groups": {
+        "Definición": [
+          "operation",
+          "expression",
+          "start",
+          "stop",
+          "second_axis",
+          "start2",
+          "stop2"
+        ],
+        "Resolución": [
+          "size"
+        ]
+      },
+      "procedure": "Cargá la expresión, los límites y el tamaño inicial o las tolerancias. Pulsá Calcular.",
+      "reading": "El cálculo fijo compara dos resoluciones. El informe muestra la aproximación refinada y, por separado, el cambio estimado respecto de la malla inicial.",
+      "limits": "Los intervalos deben ser finitos y la función debe poder evaluarse en los nodos. La precisión depende de su regularidad y de la resolución inicial.",
+      "example": "Integrá x^5*y^3 en el rectángulo [0,1] × [0,1]. Usá 2 nodos por eje. Con cuatro nodos por eje, x⁵y³ da 1/24.",
+      "blocks": [
+        [
+          "Método y validez",
+          "Usa nodos interiores y pesos. Con N nodos integra exactamente polinomios hasta grado 2N−1 en aritmética exacta."
+        ]
+      ],
+      "references": [
+        [
+          "NIST DLMF · Métodos de cuadratura",
+          "https://dlmf.nist.gov/3.5"
+        ]
+      ],
+      "figure_sections": {
+        "Un intervalo o un rectángulo": "Método y validez"
+      },
+      "fields": {
+        "size": "Cantidad inicial de nodos por eje, entre 2 y 128. El motor evalúa nuevamente con el doble para el resultado y calcula la diferencia.",
+        "expression": "Función de x e y en el rectángulo indicado."
+      },
+      "field_labels": {
+        "size": "Subdivisiones o nodos",
+        "expression": "Expresión"
+      }
+    },
+    {
       "route": [
         "numerical_methods",
         "roots"
       ],
       "id": "brent",
-      "title": "Método de Brent",
-      "summary": "Combina un intervalo de signo opuesto con pasos de interpolación. Se comprueba también el residuo de la estimación final.",
+      "title": "Brent",
       "when": {
         "operation": "brent"
       },
+      "summary": "Combina un intervalo de signo opuesto con pasos de interpolación. Se comprueba también el residuo de la estimación final.",
+      "field_sets": [
+        "root-selector",
+        "root-limits",
+        "brackets"
+      ],
+      "field_groups": {
+        "Problema": [
+          "operation",
+          "expression",
+          "start",
+          "stop"
+        ],
+        "Parada": [
+          "xtol",
+          "rtol",
+          "ftol",
+          "max_iterations"
+        ]
+      },
+      "procedure": "Cargá la expresión y el intervalo o la estimación inicial. Pulsá Calcular y revisá el residuo.",
+      "reading": "La estimación se acepta cuando el residuo alcanza la tolerancia. Un paso pequeño con residuo grande se informa como estimación sin convergencia acreditada.",
+      "limits": "La función tiene que estar definida en todos los puntos que el método visita. Para asegurar que un cambio de signo encierra una raíz, la función debe ser continua en el intervalo.",
+      "example": "Resolvé x²−2 desde [0,2]. La raíz positiva es √2 ≈ 1,41421356.",
       "blocks": [
         [
-          "Método y validez",
-          "Combina un intervalo de signo opuesto con pasos de interpolación. Se comprueba también el residuo de la estimación final."
-        ],
-        [
-          "Datos reproducibles",
-          "Cargá el ejemplo de esta operación. Revisá el indicador de error o el residuo y compará el resultado con el valor analítico de la biblioteca."
+          "Cómo decide el método",
+          "Mantiene un intervalo con cambio de signo y combina interpolación con bisección."
         ]
       ],
       "references": [
         [
-          "SciPy · Búsqueda de raíces",
-          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.brentq.html"
+          "SciPy · Métodos de búsqueda escalar",
+          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.root_scalar.html"
         ]
       ],
-      "field_labels": {
-        "expression": "Expresión"
+      "figure_sections": {
+        "Residuo y parada de una búsqueda": "Cómo decide el método"
       },
       "fields": {
-        "expression": "En escalar usá x. Para un sistema, ingresá una ecuación por línea."
+        "expression": "Expresión real f(x) cuyo cero querés encontrar."
+      },
+      "field_labels": {
+        "expression": "Expresión"
       }
     },
     {
-      "procedure": "Ingresá f(x) y dos extremos donde f tenga signos opuestos.",
-      "reading": "El informe muestra cómo se reduce el intervalo. Tras cada paso válido, la raíz sigue acotada por los extremos.",
-      "limits": "Una raíz donde f toca el eje sin cambiar de signo requiere otro punto de partida o método.",
       "route": [
         "numerical_methods",
         "roots"
       ],
       "id": "bisection",
       "title": "Bisección",
-      "summary": "Reduce a la mitad un intervalo con cambio de signo. La continuidad es necesaria para concluir la existencia de una raíz en el intervalo.",
       "when": {
         "operation": "bisection"
       },
+      "summary": "Reduce a la mitad un intervalo con cambio de signo. La continuidad es necesaria para concluir la existencia de una raíz en el intervalo.",
+      "field_sets": [
+        "root-selector",
+        "root-limits",
+        "brackets"
+      ],
+      "field_groups": {
+        "Problema": [
+          "operation",
+          "expression",
+          "start",
+          "stop"
+        ],
+        "Parada": [
+          "xtol",
+          "rtol",
+          "ftol",
+          "max_iterations"
+        ]
+      },
+      "procedure": "Cargá la expresión y el intervalo o la estimación inicial. Pulsá Calcular y revisá el residuo.",
+      "reading": "La estimación se acepta cuando el residuo alcanza la tolerancia. Un paso pequeño con residuo grande se informa como estimación sin convergencia acreditada.",
+      "limits": "La función tiene que estar definida en todos los puntos que el método visita. Para asegurar que un cambio de signo encierra una raíz, la función debe ser continua en el intervalo.",
+      "example": "Resolvé x²−2 desde [0,2]. La raíz positiva es √2 ≈ 1,41421356.",
       "blocks": [
         [
-          "Método y validez",
-          "Reduce a la mitad un intervalo con cambio de signo. La continuidad es necesaria para concluir la existencia de una raíz en el intervalo."
-        ],
-        [
-          "Datos reproducibles",
-          "Cargá el ejemplo de esta operación. Revisá el indicador de error o el residuo y compará el resultado con el valor analítico de la biblioteca."
+          "Cómo decide el método",
+          "Toma el punto medio y conserva la mitad donde cambia el signo de f."
         ]
       ],
       "references": [
         [
-          "SciPy · Búsqueda de raíces",
-          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.brentq.html"
+          "SciPy · Métodos de búsqueda escalar",
+          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.root_scalar.html"
         ]
       ],
-      "field_labels": {
-        "expression": "Expresión"
+      "figure_sections": {
+        "Residuo y parada de una búsqueda": "Cómo decide el método"
       },
       "fields": {
-        "expression": "En escalar usá x. Para un sistema, ingresá una ecuación por línea."
+        "expression": "Expresión real f(x) cuyo cero querés encontrar."
+      },
+      "field_labels": {
+        "expression": "Expresión"
       }
     },
     {
-      "procedure": "Cargá f(x) y dos aproximaciones iniciales diferentes.",
-      "reading": "Compará el último desplazamiento y el residuo. Una iteración casi inmóvil puede quedar lejos de un cero si la pendiente estimada falla.",
-      "limits": "El método puede salir de la región donde se espera la raíz. En ese caso, probá un intervalo con cambio de signo.",
       "route": [
         "numerical_methods",
         "roots"
       ],
       "id": "secant",
       "title": "Secante",
-      "summary": "Aproxima la pendiente con las dos últimas evaluaciones. Una diferencia de valores nula o un paso fuera de rango detiene el cálculo.",
       "when": {
         "operation": "secant"
       },
+      "summary": "Aproxima la pendiente con las dos últimas evaluaciones. Una diferencia de valores nula o un paso fuera de rango detiene el cálculo.",
+      "field_sets": [
+        "root-selector",
+        "root-limits"
+      ],
+      "field_groups": {
+        "Problema": [
+          "operation",
+          "expression",
+          "initial"
+        ],
+        "Parada": [
+          "xtol",
+          "rtol",
+          "ftol",
+          "max_iterations"
+        ]
+      },
+      "procedure": "Cargá la expresión y el intervalo o la estimación inicial. Pulsá Calcular y revisá el residuo.",
+      "reading": "La estimación se acepta cuando el residuo alcanza la tolerancia. Un paso pequeño con residuo grande se informa como estimación sin convergencia acreditada.",
+      "limits": "La función tiene que estar definida en todos los puntos que el método visita.",
+      "example": "Resolvé x²−2 desde las semillas 1 y 2. La raíz positiva es √2 ≈ 1,41421356.",
       "blocks": [
         [
-          "Método y validez",
-          "Aproxima la pendiente con las dos últimas evaluaciones. Una diferencia de valores nula o un paso fuera de rango detiene el cálculo."
-        ],
-        [
-          "Datos reproducibles",
-          "Cargá el ejemplo de esta operación. Revisá el indicador de error o el residuo y compará el resultado con el valor analítico de la biblioteca."
+          "Cómo decide el método",
+          "Aproxima la pendiente con las dos estimaciones anteriores."
         ]
       ],
       "references": [
         [
-          "SciPy · Búsqueda de raíces",
-          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.brentq.html"
+          "SciPy · Métodos de búsqueda escalar",
+          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.root_scalar.html"
         ]
       ],
-      "field_labels": {
-        "expression": "Expresión"
+      "figure_sections": {
+        "Residuo y parada de una búsqueda": "Cómo decide el método"
       },
       "fields": {
-        "expression": "En escalar usá x. Para un sistema, ingresá una ecuación por línea."
+        "expression": "Expresión real f(x) cuyo cero querés encontrar.",
+        "initial": "Dos estimaciones iniciales reales, distintas y separadas por coma."
+      },
+      "field_labels": {
+        "expression": "Expresión",
+        "initial": "Estimación inicial"
       }
     },
     {
-      "procedure": "Cargá f(x) y un punto inicial cercano a la raíz. Si conocés la derivada, podés ingresarla.",
-      "reading": "Verificá f(x) en la aproximación final. Para estudiar otra raíz, cambiá el punto inicial.",
-      "limits": "Una derivada nula o muy pequeña puede hacer que el paso sea demasiado grande.",
       "route": [
         "numerical_methods",
         "roots"
       ],
       "id": "newton",
       "title": "Newton–Raphson",
-      "summary": "Usa una pendiente local. Cargá una fórmula de la derivada o dejala vacía para estimarla numéricamente.",
       "when": {
         "operation": "newton"
       },
+      "summary": "Usa una pendiente local. Cargá una fórmula de la derivada o dejala vacía para estimarla numéricamente.",
+      "field_sets": [
+        "root-selector",
+        "root-limits"
+      ],
+      "field_groups": {
+        "Problema": [
+          "operation",
+          "expression",
+          "initial",
+          "derivative"
+        ],
+        "Parada": [
+          "xtol",
+          "rtol",
+          "ftol",
+          "max_iterations"
+        ]
+      },
+      "procedure": "Cargá la expresión y el intervalo o la estimación inicial. Pulsá Calcular y revisá el residuo.",
+      "reading": "La estimación se acepta cuando el residuo alcanza la tolerancia. Un paso pequeño con residuo grande se informa como estimación sin convergencia acreditada.",
+      "limits": "La función tiene que estar definida en todos los puntos que el método visita.",
+      "example": "Resolvé x²−2 desde 1, con derivada 2x. La raíz positiva es √2 ≈ 1,41421356.",
       "blocks": [
         [
-          "Método y validez",
-          "Usa una pendiente local. Cargá una fórmula de la derivada o dejala vacía para estimarla numéricamente."
-        ],
-        [
-          "Datos reproducibles",
-          "Cargá el ejemplo de esta operación. Revisá el indicador de error o el residuo y compará el resultado con el valor analítico de la biblioteca."
+          "Cómo decide el método",
+          "Usa la pendiente local para proponer el siguiente valor. Si la derivada es cero, no hay paso de Newton."
         ]
       ],
       "references": [
         [
-          "SciPy · Búsqueda de raíces",
-          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.brentq.html"
+          "SciPy · Métodos de búsqueda escalar",
+          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.root_scalar.html"
         ]
       ],
-      "field_labels": {
-        "expression": "Expresión"
+      "figure_sections": {
+        "Residuo y parada de una búsqueda": "Cómo decide el método"
       },
       "fields": {
-        "expression": "En escalar usá x. Para un sistema, ingresá una ecuación por línea."
+        "expression": "Expresión real f(x) cuyo cero querés encontrar.",
+        "initial": "Primer valor real que usa el iterador.",
+        "derivative": "Expresión real f′(x). Vacío estima la pendiente con diferencias centrales."
+      },
+      "field_labels": {
+        "expression": "Expresión",
+        "initial": "Estimación inicial",
+        "derivative": "Derivada (opcional)"
       }
     },
     {
-      "procedure": "Cargá la fórmula de g(x) en la forma x = g(x), junto con el punto inicial.",
-      "reading": "La diferencia g(x)−x mide cuánto falta para un punto fijo. Evaluá también la ecuación original si hiciste una transformación.",
-      "limits": "Una forma algebraicamente equivalente puede divergir si la pendiente tiene módulo mayor que uno cerca de la solución.",
       "route": [
         "numerical_methods",
         "roots"
       ],
       "id": "fixedpoint",
       "title": "Punto fijo",
-      "summary": "Itera x siguiente = g(x). El residuo es g(x)−x. La convergencia local puede depender de que la pendiente de g tenga módulo menor que uno.",
       "when": {
         "operation": "fixedpoint"
       },
+      "summary": "Itera x siguiente = g(x). El residuo es g(x)−x. La convergencia local puede depender de que la pendiente de g tenga módulo menor que uno.",
+      "field_sets": [
+        "root-selector",
+        "root-limits"
+      ],
+      "field_groups": {
+        "Problema": [
+          "operation",
+          "expression",
+          "initial"
+        ],
+        "Parada": [
+          "xtol",
+          "rtol",
+          "ftol",
+          "max_iterations"
+        ]
+      },
+      "procedure": "Cargá la expresión y el intervalo o la estimación inicial. Pulsá Calcular y revisá el residuo.",
+      "reading": "La estimación se acepta cuando el residuo alcanza la tolerancia. Un paso pequeño con residuo grande se informa como estimación sin convergencia acreditada.",
+      "limits": "La función tiene que estar definida en todos los puntos que el método visita.",
+      "example": "Iterá cos(x) a partir de 1. La iteración converge al valor 0,73908513, donde cos(x)=x.",
       "blocks": [
         [
-          "Método y validez",
-          "Itera x siguiente = g(x). El residuo es g(x)−x. La convergencia local puede depender de que la pendiente de g tenga módulo menor que uno."
-        ],
-        [
-          "Datos reproducibles",
-          "Cargá el ejemplo de esta operación. Revisá el indicador de error o el residuo y compará el resultado con el valor analítico de la biblioteca."
+          "Cómo decide el método",
+          "Itera x siguiente = g(x) y mide el residuo g(x)−x. La convergencia requiere que la iteración sea apropiada para el punto inicial."
         ]
       ],
       "references": [
         [
-          "SciPy · Búsqueda de raíces",
-          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.brentq.html"
+          "SciPy · Métodos de búsqueda escalar",
+          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.root_scalar.html"
         ]
       ],
-      "field_labels": {
-        "expression": "Iteración x = g(x)"
+      "figure_sections": {
+        "Residuo y parada de una búsqueda": "Cómo decide el método"
       },
       "fields": {
-        "expression": "En escalar usá x. Para un sistema, ingresá una ecuación por línea."
+        "expression": "Expresión g(x) a iterar. Cargá g(x) directamente. El algoritmo calcula el residuo g(x)−x.",
+        "initial": "Primer valor real que usa el iterador."
+      },
+      "field_labels": {
+        "expression": "Iteración x = g(x)",
+        "initial": "Estimación inicial"
       }
     },
     {
-      "procedure": "Cargá un residuo por línea y un punto inicial con una coordenada por incógnita. Las ecuaciones deben estar ordenadas de manera coherente con los datos que usás.",
-      "reading": "Revisá el residuo máximo y cada componente. Un residuo pequeño solo certifica la precisión del sistema cerca de esa solución.",
-      "limits": "Un punto inicial diferente puede conducir a otra raíz. Compará escalas si un residuo domina por sus unidades.",
       "route": [
         "numerical_methods",
         "roots"
       ],
       "id": "hybrid",
       "title": "Sistema no lineal",
-      "summary": "El método híbrido utiliza información del Jacobiano. La norma infinita del residuo se compara con la tolerancia. Puede converger a una raíz local.",
       "when": {
         "operation": "hybrid"
       },
+      "summary": "El método híbrido utiliza información del Jacobiano. La norma infinita del residuo se compara con la tolerancia. Puede converger a una raíz local.",
+      "field_sets": [
+        "root-selector",
+        "root-limits"
+      ],
+      "field_groups": {
+        "Problema": [
+          "operation",
+          "expression",
+          "initial",
+          "jacobian"
+        ],
+        "Parada": [
+          "xtol",
+          "ftol",
+          "max_iterations"
+        ]
+      },
+      "procedure": "Cargá la expresión y el intervalo o la estimación inicial. Pulsá Calcular y revisá el residuo.",
+      "reading": "La estimación se acepta cuando el residuo alcanza la tolerancia. Un paso pequeño con residuo grande se informa como estimación sin convergencia acreditada.",
+      "limits": "La función tiene que estar definida en todos los puntos que el método visita.",
+      "example": "Ecuaciones x²+y−2 y x+y²−2, punto inicial (0,8; 1,2) y Jacobiano [2x,1;1,2y]. La raíz cercana es (1,1), con ambos residuos próximos a cero.",
       "blocks": [
         [
-          "Método y validez",
-          "El método híbrido utiliza información del Jacobiano. La norma infinita del residuo se compara con la tolerancia. Puede converger a una raíz local."
-        ],
-        [
-          "Datos reproducibles",
-          "Cargá el ejemplo de esta operación. Revisá el indicador de error o el residuo y compará el resultado con el valor analítico de la biblioteca."
+          "Cómo decide el método",
+          "El método híbrido de Powell resuelve un conjunto cuadrado de ecuaciones a partir de una estimación inicial."
         ]
       ],
       "references": [
         [
-          "SciPy · Búsqueda de raíces",
-          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.brentq.html"
+          "SciPy · Método híbrido de Powell",
+          "https://docs.scipy.org/doc/scipy/reference/optimize.root-hybr.html"
         ]
       ],
-      "field_labels": {
-        "expression": "Ecuaciones, una por línea"
+      "figure_sections": {
+        "Residuo y parada de una búsqueda": "Cómo decide el método"
       },
       "fields": {
-        "expression": "En escalar usá x. Para un sistema, ingresá una ecuación por línea."
+        "expression": "Una expresión real que debe valer cero por fila. Ingresá tantas ecuaciones como incógnitas.",
+        "initial": "Coordenadas reales separadas por comas, en el orden de las incógnitas.",
+        "jacobian": "Matriz cuadrada. Cada fila corresponde a una ecuación y cada columna a una variable. Si queda vacía, se aproxima por diferencias."
+      },
+      "field_labels": {
+        "expression": "Ecuaciones, una por línea",
+        "initial": "Estimación inicial",
+        "jacobian": "Jacobiano (opcional)"
       }
     }
-  ]
+  ],
+  "field_sets": {
+    "derivative": {
+      "fields": {
+        "operation": "Elegí qué se calcula. El gradiente y el Hessiano corresponden a una función escalar. El Jacobiano describe una función vectorial. La derivada direccional evalúa el cambio en la dirección indicada.",
+        "derivative_method": "Diferencia central combina valores simétricos con orden nominal dos. Richardson combina dos aproximaciones centrales para eliminar el error dominante y obtener orden nominal cuatro en funciones suficientemente suaves.",
+        "point": "Coordenadas reales finitas separadas por comas. Cargá x,y,z o x1,x2,… en ese orden. El número de coordenadas determina la dimensión.",
+        "step": "Paso inicial positivo. Vacío elige el paso según la escala del punto y la precisión numérica. El motor refina a h/2 en diferencia central y a h/4 para la extrapolación de Richardson."
+      },
+      "field_labels": {
+        "operation": "Operación",
+        "derivative_method": "Método de derivación",
+        "point": "Punto de evaluación",
+        "step": "Paso de derivación"
+      }
+    },
+    "quadrature": {
+      "fields": {
+        "operation": "Cuadratura adaptativa elige su propia malla y admite un intervalo impropio. Trapecio, Simpson y Gauss usan un tamaño inicial y permiten integrar en un rectángulo finito.",
+        "start": "Extremo de inicio para la variable x. Si lo ingresás mayor que el final, cambia el signo de la integral en ese eje. Los extremos infinitos están disponibles en adaptativa.",
+        "stop": "Extremo final para x, distinto del inicial. Para escribir infinito en una cuadratura adaptativa, podés usar inf o −inf."
+      },
+      "field_labels": {
+        "operation": "Operación",
+        "start": "Límite inicial",
+        "stop": "Límite final"
+      }
+    },
+    "adapt": {
+      "fields": {
+        "points": "Lista separada por comas, con hasta 64 puntos interiores. Sirve para partir explícitamente el intervalo cerca de un cambio de fórmula o un punto singular integrable.",
+        "atol": "Cota de error estimado en unidades de la integral. Usá un valor real positivo. Fija el umbral cerca de un resultado cero.",
+        "rtol": "Fracción positiva menor que 1. Se compara su producto con el módulo de la integral con la tolerancia absoluta al comprobar el error estimado."
+      },
+      "field_labels": {
+        "points": "Puntos de división (opcional)",
+        "atol": "Tolerancia absoluta",
+        "rtol": "Tolerancia relativa"
+      }
+    },
+    "fixed": {
+      "fields": {
+        "second_axis": "Activa una cuadratura de producto en un rectángulo. La fórmula usa x,y y los dos pares de límites son independientes. Los límites de un eje son constantes."
+      },
+      "field_labels": {
+        "second_axis": "Integrar una segunda variable"
+      }
+    },
+    "rectangle": {
+      "fields": {
+        "start2": "Extremo inicial finito del eje y. Se mantiene constante para todos los valores de x.",
+        "stop2": "Extremo final finito del eje y, distinto del inicial. Invertir sus extremos cambia el signo en ese eje."
+      },
+      "field_labels": {
+        "start2": "Límite inicial de y",
+        "stop2": "Límite final de y"
+      }
+    },
+    "root-selector": {
+      "fields": {
+        "operation": "Brent y bisección delimitan una raíz con un intervalo. Secante, Newton y punto fijo empiezan desde valores iniciales. Para varias ecuaciones, elegí Sistema no lineal."
+      },
+      "field_labels": {
+        "operation": "Operación"
+      }
+    },
+    "root-limits": {
+      "fields": {
+        "xtol": "Número real positivo. En los métodos escalares limita la parte absoluta del cambio entre iteraciones. En el sistema híbrido configura el criterio de paso del iterador.",
+        "rtol": "Número real positivo menor que 1 y compatible con float64. Escala la tolerancia de paso con el tamaño de la estimación escalar.",
+        "ftol": "Magnitud positiva máxima de |f(x)| para aceptar una raíz. En un sistema se usa el máximo de los residuos absolutos de todas las ecuaciones.",
+        "max_iterations": "Entero de 1 a 10000. En el problema escalar limita las iteraciones. En el sistema limita las evaluaciones de las ecuaciones."
+      },
+      "field_labels": {
+        "xtol": "Tolerancia absoluta de paso",
+        "rtol": "Tolerancia relativa de paso",
+        "ftol": "Tolerancia de residuo",
+        "max_iterations": "Límite de iteraciones o evaluaciones"
+      }
+    },
+    "brackets": {
+      "fields": {
+        "start": "Extremo inferior finito del intervalo. Verificá que el signo de f cambie entre extremos, o que haya una raíz en uno.",
+        "stop": "Extremo superior finito y mayor que el inicial. El método mantiene el intervalo mientras intenta reducirlo."
+      },
+      "field_labels": {
+        "start": "Extremo inicial",
+        "stop": "Extremo final"
+      }
+    }
+  }
 }

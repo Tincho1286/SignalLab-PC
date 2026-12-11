@@ -10517,6 +10517,594 @@
       "expected": "X(z)=z+2. Su primera evaluación es 3. Todos los puntos tienen radio 1 y el vector X se evalúa sobre un período de DTFT.",
       "conditions": "El registro es finito y vale cero fuera de sus dos muestras.",
       "interpretation": "La curva del contorno usa el plano complejo de z. El espectro se muestra contra el índice k de cada punto."
+    },
+    {
+      "id": "calculo-gradient",
+      "guide": "gradient",
+      "title": "Gradiente o derivada · Richardson",
+      "category": "Herramientas matemáticas complementarias",
+      "tool": [
+        "numerical_methods",
+        "calculus"
+      ],
+      "statement": "Evaluá la operación numérica con los datos indicados.",
+      "objective": "Contrastar el resultado del método con una referencia independiente.",
+      "data": "Evaluá en (2,3), con paso inicial h=0,01. Usá x^2*y+y^2+3*x.",
+      "form": {
+        "operation": "gradient",
+        "derivative_method": "richardson",
+        "expression": "x^2*y+y^2+3*x",
+        "point": "2,3",
+        "step": "0.01"
+      },
+      "procedure": "Ingresá la expresión y el punto. Elegí el método y calculá.",
+      "expected": "El gradiente en (2,3) es [15,10].",
+      "conditions": "La fórmula debe ser suave cerca del punto y estar definida en los puntos desplazados. Si el paso es demasiado chico, puede dominar el redondeo.",
+      "interpretation": "Compará el resultado con el indicador de refinamiento, que mide el cambio al reducir el paso. Un número pequeño por sí solo no demuestra validez."
+    },
+    {
+      "id": "calculo-gradient-central",
+      "guide": "gradient-central",
+      "title": "Gradiente o derivada · diferencia central",
+      "category": "Herramientas matemáticas complementarias",
+      "tool": [
+        "numerical_methods",
+        "calculus"
+      ],
+      "statement": "Evaluá la operación numérica con los datos indicados.",
+      "objective": "Contrastar el resultado del método con una referencia independiente.",
+      "data": "Evaluá en (2,3), con paso inicial h=0,01. Usá x^2*y+y^2+3*x.",
+      "form": {
+        "operation": "gradient",
+        "derivative_method": "central",
+        "expression": "x^2*y+y^2+3*x",
+        "point": "2,3",
+        "step": "0.01"
+      },
+      "procedure": "Ingresá la expresión y el punto. Elegí el método y calculá.",
+      "expected": "El gradiente en (2,3) es [15,10].",
+      "conditions": "La fórmula debe ser suave cerca del punto y estar definida en los puntos desplazados. Si el paso es demasiado chico, puede dominar el redondeo.",
+      "interpretation": "Compará el resultado con el indicador de refinamiento, que mide el cambio al reducir el paso. Un número pequeño por sí solo no demuestra validez."
+    },
+    {
+      "id": "calculo-jacobian",
+      "guide": "jacobian",
+      "title": "Jacobiano · Richardson",
+      "category": "Herramientas matemáticas complementarias",
+      "tool": [
+        "numerical_methods",
+        "calculus"
+      ],
+      "statement": "Evaluá la operación numérica con los datos indicados.",
+      "objective": "Contrastar el resultado del método con una referencia independiente.",
+      "data": "Evaluá en (2,3), con paso inicial h=0,01. Usá una función por línea: x*y y x^2+y^2.",
+      "form": {
+        "operation": "jacobian",
+        "derivative_method": "richardson",
+        "expression": "x*y\nx^2+y^2",
+        "point": "2,3",
+        "step": "0.01"
+      },
+      "procedure": "Ingresá la expresión y el punto. Elegí el método y calculá.",
+      "expected": "El Jacobiano es [3,2;4,6]. Cada fila coincide con una de las dos expresiones.",
+      "conditions": "La fórmula debe ser suave cerca del punto y estar definida en los puntos desplazados. Si el paso es demasiado chico, puede dominar el redondeo.",
+      "interpretation": "Compará el resultado con el indicador de refinamiento, que mide el cambio al reducir el paso. Un número pequeño por sí solo no demuestra validez."
+    },
+    {
+      "id": "calculo-jacobian-central",
+      "guide": "jacobian-central",
+      "title": "Jacobiano · diferencia central",
+      "category": "Herramientas matemáticas complementarias",
+      "tool": [
+        "numerical_methods",
+        "calculus"
+      ],
+      "statement": "Evaluá la operación numérica con los datos indicados.",
+      "objective": "Contrastar el resultado del método con una referencia independiente.",
+      "data": "Evaluá en (2,3), con paso inicial h=0,01. Usá una función por línea: x*y y x^2+y^2.",
+      "form": {
+        "operation": "jacobian",
+        "derivative_method": "central",
+        "expression": "x*y\nx^2+y^2",
+        "point": "2,3",
+        "step": "0.01"
+      },
+      "procedure": "Ingresá la expresión y el punto. Elegí el método y calculá.",
+      "expected": "El Jacobiano es [3,2;4,6]. Cada fila coincide con una de las dos expresiones.",
+      "conditions": "La fórmula debe ser suave cerca del punto y estar definida en los puntos desplazados. Si el paso es demasiado chico, puede dominar el redondeo.",
+      "interpretation": "Compará el resultado con el indicador de refinamiento, que mide el cambio al reducir el paso. Un número pequeño por sí solo no demuestra validez."
+    },
+    {
+      "id": "calculo-hessian",
+      "guide": "hessian",
+      "title": "Hessiano · Richardson",
+      "category": "Herramientas matemáticas complementarias",
+      "tool": [
+        "numerical_methods",
+        "calculus"
+      ],
+      "statement": "Evaluá la operación numérica con los datos indicados.",
+      "objective": "Contrastar el resultado del método con una referencia independiente.",
+      "data": "Evaluá en (2,3), con paso inicial h=0,01. Usá x^2*y+y^2+3*x.",
+      "form": {
+        "operation": "hessian",
+        "derivative_method": "richardson",
+        "expression": "x^2*y+y^2+3*x",
+        "point": "2,3",
+        "step": "0.01"
+      },
+      "procedure": "Ingresá la expresión y el punto. Elegí el método y calculá.",
+      "expected": "El Hessiano en (2,3) es [6,4;4,2]. Los dos términos mixtos coinciden.",
+      "conditions": "La fórmula debe ser suave cerca del punto y estar definida en los puntos desplazados. Si el paso es demasiado chico, puede dominar el redondeo.",
+      "interpretation": "Compará el resultado con el indicador de refinamiento, que mide el cambio al reducir el paso. Un número pequeño por sí solo no demuestra validez."
+    },
+    {
+      "id": "calculo-hessian-central",
+      "guide": "hessian-central",
+      "title": "Hessiano · diferencia central",
+      "category": "Herramientas matemáticas complementarias",
+      "tool": [
+        "numerical_methods",
+        "calculus"
+      ],
+      "statement": "Evaluá la operación numérica con los datos indicados.",
+      "objective": "Contrastar el resultado del método con una referencia independiente.",
+      "data": "Evaluá en (2,3), con paso inicial h=0,01. Usá x^2*y+y^2+3*x.",
+      "form": {
+        "operation": "hessian",
+        "derivative_method": "central",
+        "expression": "x^2*y+y^2+3*x",
+        "point": "2,3",
+        "step": "0.01"
+      },
+      "procedure": "Ingresá la expresión y el punto. Elegí el método y calculá.",
+      "expected": "El Hessiano en (2,3) es [6,4;4,2]. Los dos términos mixtos coinciden.",
+      "conditions": "La fórmula debe ser suave cerca del punto y estar definida en los puntos desplazados. Si el paso es demasiado chico, puede dominar el redondeo.",
+      "interpretation": "Compará el resultado con el indicador de refinamiento, que mide el cambio al reducir el paso. Un número pequeño por sí solo no demuestra validez."
+    },
+    {
+      "id": "calculo-directional",
+      "guide": "directional",
+      "title": "Derivada direccional · Richardson",
+      "category": "Herramientas matemáticas complementarias",
+      "tool": [
+        "numerical_methods",
+        "calculus"
+      ],
+      "statement": "Evaluá la operación numérica con los datos indicados.",
+      "objective": "Contrastar el resultado del método con una referencia independiente.",
+      "data": "Evaluá en (2,3), con paso inicial h=0,01. Usá x^2+2*x*y+3*y^2. Usá la dirección [3,4].",
+      "form": {
+        "operation": "directional",
+        "derivative_method": "richardson",
+        "expression": "x^2+2*x*y+3*y^2",
+        "point": "2,3",
+        "step": "0.01",
+        "direction": "3,4"
+      },
+      "procedure": "Ingresá la expresión y el punto. Elegí el método y calculá.",
+      "expected": "El gradiente es [10,22] y el producto con [3,4] da 118.",
+      "conditions": "La fórmula debe ser suave cerca del punto y estar definida en los puntos desplazados. Si el paso es demasiado chico, puede dominar el redondeo.",
+      "interpretation": "Compará el resultado con el indicador de refinamiento, que mide el cambio al reducir el paso. Un número pequeño por sí solo no demuestra validez."
+    },
+    {
+      "id": "calculo-directional-central",
+      "guide": "directional-central",
+      "title": "Derivada direccional · diferencia central",
+      "category": "Herramientas matemáticas complementarias",
+      "tool": [
+        "numerical_methods",
+        "calculus"
+      ],
+      "statement": "Evaluá la operación numérica con los datos indicados.",
+      "objective": "Contrastar el resultado del método con una referencia independiente.",
+      "data": "Evaluá en (2,3), con paso inicial h=0,01. Usá x^2+2*x*y+3*y^2. Usá la dirección [3,4].",
+      "form": {
+        "operation": "directional",
+        "derivative_method": "central",
+        "expression": "x^2+2*x*y+3*y^2",
+        "point": "2,3",
+        "step": "0.01",
+        "direction": "3,4"
+      },
+      "procedure": "Ingresá la expresión y el punto. Elegí el método y calculá.",
+      "expected": "El gradiente es [10,22] y el producto con [3,4] da 118.",
+      "conditions": "La fórmula debe ser suave cerca del punto y estar definida en los puntos desplazados. Si el paso es demasiado chico, puede dominar el redondeo.",
+      "interpretation": "Compará el resultado con el indicador de refinamiento, que mide el cambio al reducir el paso. Un número pequeño por sí solo no demuestra validez."
+    },
+    {
+      "id": "calculo-adaptive",
+      "guide": "adaptive",
+      "title": "Cuadratura adaptativa · un intervalo",
+      "category": "Herramientas matemáticas complementarias",
+      "tool": [
+        "numerical_methods",
+        "calculus"
+      ],
+      "statement": "Evaluá la operación numérica con los datos indicados.",
+      "objective": "Contrastar el resultado del método con una referencia independiente.",
+      "data": "Integrá exp(-x) en el intervalo [0,∞).",
+      "form": {
+        "operation": "adaptive",
+        "start": "0",
+        "stop": "inf",
+        "points": "",
+        "atol": "1e-9",
+        "rtol": "1e-7",
+        "expression": "exp(-x)"
+      },
+      "procedure": "Cargá la expresión, los límites y el tamaño inicial o las tolerancias. Pulsá Calcular.",
+      "expected": "La integral de 0 a infinito vale 1.",
+      "conditions": "La integral impropia debe converger. Los puntos de división deben ser interiores.",
+      "interpretation": "La cuadratura registra un indicador de error. Si falta convergencia dentro de la tolerancia, el informe presenta su diagnóstico."
+    },
+    {
+      "id": "calculo-trapezoid",
+      "guide": "trapezoid",
+      "title": "Trapecio compuesto · un intervalo",
+      "category": "Herramientas matemáticas complementarias",
+      "tool": [
+        "numerical_methods",
+        "calculus"
+      ],
+      "statement": "Evaluá la operación numérica con los datos indicados.",
+      "objective": "Contrastar el resultado del método con una referencia independiente.",
+      "data": "Integrá x^2 en el intervalo [0,1]. Usá 4 subdivisiones.",
+      "form": {
+        "operation": "trapezoid",
+        "start": "0",
+        "stop": "1",
+        "second_axis": false,
+        "size": "4",
+        "expression": "x^2"
+      },
+      "procedure": "Cargá la expresión, los límites y el tamaño inicial o las tolerancias. Pulsá Calcular.",
+      "expected": "Con ocho subintervalos, la aproximación es 1/3+1/(6·8²)=0,3359375.",
+      "conditions": "Los intervalos deben ser finitos y la función debe poder evaluarse en los nodos. La precisión depende de su regularidad y de la resolución inicial.",
+      "interpretation": "El cálculo fijo compara dos resoluciones. El informe muestra la aproximación refinada y, por separado, el cambio estimado respecto de la malla inicial."
+    },
+    {
+      "id": "calculo-trapezoid-rectangulo",
+      "guide": "trapezoid-rectangulo",
+      "title": "Trapecio compuesto · rectángulo",
+      "category": "Herramientas matemáticas complementarias",
+      "tool": [
+        "numerical_methods",
+        "calculus"
+      ],
+      "statement": "Evaluá la operación numérica con los datos indicados.",
+      "objective": "Contrastar el resultado del método con una referencia independiente.",
+      "data": "Integrá x^2*y en el rectángulo [0,1] × [0,1]. Usá 4 subdivisiones por eje.",
+      "form": {
+        "operation": "trapezoid",
+        "start": "0",
+        "stop": "1",
+        "second_axis": true,
+        "size": "4",
+        "start2": "0",
+        "stop2": "1",
+        "expression": "x^2*y"
+      },
+      "procedure": "Cargá la expresión, los límites y el tamaño inicial o las tolerancias. Pulsá Calcular.",
+      "expected": "Con ocho subintervalos por eje, la aproximación es 1/6+1/(12·8²)=0,16796875.",
+      "conditions": "Los intervalos deben ser finitos y la función debe poder evaluarse en los nodos. La precisión depende de su regularidad y de la resolución inicial.",
+      "interpretation": "El cálculo fijo compara dos resoluciones. El informe muestra la aproximación refinada y, por separado, el cambio estimado respecto de la malla inicial."
+    },
+    {
+      "id": "calculo-simpson",
+      "guide": "simpson",
+      "title": "Simpson compuesto · un intervalo",
+      "category": "Herramientas matemáticas complementarias",
+      "tool": [
+        "numerical_methods",
+        "calculus"
+      ],
+      "statement": "Evaluá la operación numérica con los datos indicados.",
+      "objective": "Contrastar el resultado del método con una referencia independiente.",
+      "data": "Integrá x^2 en el intervalo [0,1]. Usá 4 subdivisiones.",
+      "form": {
+        "operation": "simpson",
+        "start": "0",
+        "stop": "1",
+        "second_axis": false,
+        "size": "4",
+        "expression": "x^2"
+      },
+      "procedure": "Cargá la expresión, los límites y el tamaño inicial o las tolerancias. Pulsá Calcular.",
+      "expected": "El polinomio cuadrático da integral exactamente 1/3 salvo redondeo.",
+      "conditions": "Los intervalos deben ser finitos y la función debe poder evaluarse en los nodos. La precisión depende de su regularidad y de la resolución inicial.",
+      "interpretation": "El cálculo fijo compara dos resoluciones. El informe muestra la aproximación refinada y, por separado, el cambio estimado respecto de la malla inicial."
+    },
+    {
+      "id": "calculo-simpson-rectangulo",
+      "guide": "simpson-rectangulo",
+      "title": "Simpson compuesto · rectángulo",
+      "category": "Herramientas matemáticas complementarias",
+      "tool": [
+        "numerical_methods",
+        "calculus"
+      ],
+      "statement": "Evaluá la operación numérica con los datos indicados.",
+      "objective": "Contrastar el resultado del método con una referencia independiente.",
+      "data": "Integrá x^2*y en el rectángulo [0,1] × [0,1]. Usá 4 subdivisiones por eje.",
+      "form": {
+        "operation": "simpson",
+        "start": "0",
+        "stop": "1",
+        "second_axis": true,
+        "size": "4",
+        "start2": "0",
+        "stop2": "1",
+        "expression": "x^2*y"
+      },
+      "procedure": "Cargá la expresión, los límites y el tamaño inicial o las tolerancias. Pulsá Calcular.",
+      "expected": "La integral de x²y sobre el cuadrado unitario da 1/6.",
+      "conditions": "Los intervalos deben ser finitos y la función debe poder evaluarse en los nodos. La precisión depende de su regularidad y de la resolución inicial.",
+      "interpretation": "El cálculo fijo compara dos resoluciones. El informe muestra la aproximación refinada y, por separado, el cambio estimado respecto de la malla inicial."
+    },
+    {
+      "id": "calculo-gauss",
+      "guide": "gauss",
+      "title": "Gauss–Legendre · un intervalo",
+      "category": "Herramientas matemáticas complementarias",
+      "tool": [
+        "numerical_methods",
+        "calculus"
+      ],
+      "statement": "Evaluá la operación numérica con los datos indicados.",
+      "objective": "Contrastar el resultado del método con una referencia independiente.",
+      "data": "Integrá x^5 en el intervalo [0,1]. Usá 2 nodos.",
+      "form": {
+        "operation": "gauss",
+        "start": "0",
+        "stop": "1",
+        "second_axis": false,
+        "size": "2",
+        "expression": "x^5"
+      },
+      "procedure": "Cargá la expresión, los límites y el tamaño inicial o las tolerancias. Pulsá Calcular.",
+      "expected": "Cuatro nodos integran x⁵ exactamente y dan 1/6.",
+      "conditions": "Los intervalos deben ser finitos y la función debe poder evaluarse en los nodos. La precisión depende de su regularidad y de la resolución inicial.",
+      "interpretation": "El cálculo fijo compara dos resoluciones. El informe muestra la aproximación refinada y, por separado, el cambio estimado respecto de la malla inicial."
+    },
+    {
+      "id": "calculo-gauss-rectangulo",
+      "guide": "gauss-rectangulo",
+      "title": "Gauss–Legendre · rectángulo",
+      "category": "Herramientas matemáticas complementarias",
+      "tool": [
+        "numerical_methods",
+        "calculus"
+      ],
+      "statement": "Evaluá la operación numérica con los datos indicados.",
+      "objective": "Contrastar el resultado del método con una referencia independiente.",
+      "data": "Integrá x^5*y^3 en el rectángulo [0,1] × [0,1]. Usá 2 nodos por eje.",
+      "form": {
+        "operation": "gauss",
+        "start": "0",
+        "stop": "1",
+        "second_axis": true,
+        "size": "2",
+        "start2": "0",
+        "stop2": "1",
+        "expression": "x^5*y^3"
+      },
+      "procedure": "Cargá la expresión, los límites y el tamaño inicial o las tolerancias. Pulsá Calcular.",
+      "expected": "Con cuatro nodos por eje, x⁵y³ da 1/24.",
+      "conditions": "Los intervalos deben ser finitos y la función debe poder evaluarse en los nodos. La precisión depende de su regularidad y de la resolución inicial.",
+      "interpretation": "El cálculo fijo compara dos resoluciones. El informe muestra la aproximación refinada y, por separado, el cambio estimado respecto de la malla inicial."
+    },
+    {
+      "id": "calculo-adaptativa-division",
+      "guide": "adaptive",
+      "title": "Cuadratura adaptativa con un punto de división",
+      "category": "Herramientas matemáticas complementarias",
+      "tool": [
+        "numerical_methods",
+        "calculus"
+      ],
+      "statement": "Evaluá la operación numérica con los datos indicados.",
+      "objective": "Contrastar el resultado del método con una referencia independiente.",
+      "data": "Integrá abs(x−0,5) entre 0 y 1 con un punto de división en 0,5.",
+      "form": {
+        "operation": "adaptive",
+        "expression": "abs(x-0.5)",
+        "start": "0",
+        "stop": "1",
+        "points": "0.5",
+        "atol": "1e-9",
+        "rtol": "1e-7"
+      },
+      "procedure": "Cargá el ejemplo. En Opciones avanzadas comprobá el punto de división y calculá.",
+      "expected": "La suma de las dos áreas triangulares vale 0,25.",
+      "conditions": "La función es continua en [0,1]. El punto de división pertenece al interior y separa los dos tramos lineales.",
+      "interpretation": "El punto de división separa los dos tramos. La integral conserva el signo de los límites cargados."
+    },
+    {
+      "id": "raiz-numerica-brent",
+      "guide": "brent",
+      "title": "Brent",
+      "category": "Herramientas matemáticas complementarias",
+      "tool": [
+        "numerical_methods",
+        "roots"
+      ],
+      "statement": "Evaluá la operación numérica con los datos indicados.",
+      "objective": "Contrastar el resultado del método con una referencia independiente.",
+      "data": "Resolvé x²−2 desde [0,2].",
+      "form": {
+        "operation": "brent",
+        "expression": "x^2-2",
+        "xtol": "1e-12",
+        "ftol": "1e-9",
+        "max_iterations": "200",
+        "rtol": "1e-10",
+        "start": "0",
+        "stop": "2"
+      },
+      "procedure": "Cargá la expresión y el intervalo o la estimación inicial. Pulsá Calcular y revisá el residuo.",
+      "expected": "La raíz positiva es √2 ≈ 1,41421356.",
+      "conditions": "La función tiene que estar definida en todos los puntos que el método visita. Para asegurar que un cambio de signo encierra una raíz, la función debe ser continua en el intervalo.",
+      "interpretation": "La estimación se acepta cuando el residuo alcanza la tolerancia. Un paso pequeño con residuo grande se informa como estimación sin convergencia acreditada."
+    },
+    {
+      "id": "raiz-numerica-bisection",
+      "guide": "bisection",
+      "title": "Bisección",
+      "category": "Herramientas matemáticas complementarias",
+      "tool": [
+        "numerical_methods",
+        "roots"
+      ],
+      "statement": "Evaluá la operación numérica con los datos indicados.",
+      "objective": "Contrastar el resultado del método con una referencia independiente.",
+      "data": "Resolvé x²−2 desde [0,2].",
+      "form": {
+        "operation": "bisection",
+        "expression": "x^2-2",
+        "xtol": "1e-12",
+        "ftol": "1e-9",
+        "max_iterations": "200",
+        "rtol": "1e-10",
+        "start": "0",
+        "stop": "2"
+      },
+      "procedure": "Cargá la expresión y el intervalo o la estimación inicial. Pulsá Calcular y revisá el residuo.",
+      "expected": "La raíz positiva es √2 ≈ 1,41421356.",
+      "conditions": "La función tiene que estar definida en todos los puntos que el método visita. Para asegurar que un cambio de signo encierra una raíz, la función debe ser continua en el intervalo.",
+      "interpretation": "La estimación se acepta cuando el residuo alcanza la tolerancia. Un paso pequeño con residuo grande se informa como estimación sin convergencia acreditada."
+    },
+    {
+      "id": "raiz-numerica-secant",
+      "guide": "secant",
+      "title": "Secante",
+      "category": "Herramientas matemáticas complementarias",
+      "tool": [
+        "numerical_methods",
+        "roots"
+      ],
+      "statement": "Evaluá la operación numérica con los datos indicados.",
+      "objective": "Contrastar el resultado del método con una referencia independiente.",
+      "data": "Resolvé x²−2 desde las semillas 1 y 2.",
+      "form": {
+        "operation": "secant",
+        "expression": "x^2-2",
+        "xtol": "1e-12",
+        "ftol": "1e-9",
+        "max_iterations": "200",
+        "rtol": "1e-10",
+        "initial": "1,2"
+      },
+      "procedure": "Cargá la expresión y el intervalo o la estimación inicial. Pulsá Calcular y revisá el residuo.",
+      "expected": "La raíz positiva es √2 ≈ 1,41421356.",
+      "conditions": "La función tiene que estar definida en todos los puntos que el método visita.",
+      "interpretation": "La estimación se acepta cuando el residuo alcanza la tolerancia. Un paso pequeño con residuo grande se informa como estimación sin convergencia acreditada."
+    },
+    {
+      "id": "raiz-numerica-newton",
+      "guide": "newton",
+      "title": "Newton–Raphson",
+      "category": "Herramientas matemáticas complementarias",
+      "tool": [
+        "numerical_methods",
+        "roots"
+      ],
+      "statement": "Evaluá la operación numérica con los datos indicados.",
+      "objective": "Contrastar el resultado del método con una referencia independiente.",
+      "data": "Resolvé x²−2 desde 1, con derivada 2x.",
+      "form": {
+        "operation": "newton",
+        "expression": "x^2-2",
+        "xtol": "1e-12",
+        "ftol": "1e-9",
+        "max_iterations": "200",
+        "rtol": "1e-10",
+        "initial": "1",
+        "derivative": "2*x"
+      },
+      "procedure": "Cargá la expresión y el intervalo o la estimación inicial. Pulsá Calcular y revisá el residuo.",
+      "expected": "La raíz positiva es √2 ≈ 1,41421356.",
+      "conditions": "La función tiene que estar definida en todos los puntos que el método visita.",
+      "interpretation": "La estimación se acepta cuando el residuo alcanza la tolerancia. Un paso pequeño con residuo grande se informa como estimación sin convergencia acreditada."
+    },
+    {
+      "id": "raiz-numerica-fixedpoint",
+      "guide": "fixedpoint",
+      "title": "Punto fijo",
+      "category": "Herramientas matemáticas complementarias",
+      "tool": [
+        "numerical_methods",
+        "roots"
+      ],
+      "statement": "Evaluá la operación numérica con los datos indicados.",
+      "objective": "Contrastar el resultado del método con una referencia independiente.",
+      "data": "Iterá cos(x) a partir de 1.",
+      "form": {
+        "operation": "fixedpoint",
+        "expression": "cos(x)",
+        "xtol": "1e-12",
+        "ftol": "1e-9",
+        "max_iterations": "200",
+        "rtol": "1e-10",
+        "initial": "1"
+      },
+      "procedure": "Cargá la expresión y el intervalo o la estimación inicial. Pulsá Calcular y revisá el residuo.",
+      "expected": "La iteración converge al valor 0,73908513, donde cos(x)=x.",
+      "conditions": "La función tiene que estar definida en todos los puntos que el método visita.",
+      "interpretation": "La estimación se acepta cuando el residuo alcanza la tolerancia. Un paso pequeño con residuo grande se informa como estimación sin convergencia acreditada."
+    },
+    {
+      "id": "raiz-numerica-hybrid",
+      "guide": "hybrid",
+      "title": "Sistema no lineal",
+      "category": "Herramientas matemáticas complementarias",
+      "tool": [
+        "numerical_methods",
+        "roots"
+      ],
+      "statement": "Evaluá la operación numérica con los datos indicados.",
+      "objective": "Contrastar el resultado del método con una referencia independiente.",
+      "data": "Ecuaciones x²+y−2 y x+y²−2, punto inicial (0,8; 1,2) y Jacobiano [2x,1;1,2y].",
+      "form": {
+        "operation": "hybrid",
+        "expression": "x^2+y-2\nx+y^2-2",
+        "xtol": "1e-12",
+        "ftol": "1e-9",
+        "max_iterations": "200",
+        "initial": "0.8,1.2",
+        "jacobian": "2*x,1;1,2*y"
+      },
+      "procedure": "Cargá la expresión y el intervalo o la estimación inicial. Pulsá Calcular y revisá el residuo.",
+      "expected": "La raíz cercana es (1,1), con ambos residuos próximos a cero.",
+      "conditions": "La función tiene que estar definida en todos los puntos que el método visita.",
+      "interpretation": "La estimación se acepta cuando el residuo alcanza la tolerancia. Un paso pequeño con residuo grande se informa como estimación sin convergencia acreditada."
+    },
+    {
+      "id": "raiz-numerica-discontinuidad",
+      "guide": "brent",
+      "title": "Cambio de signo sin un cero",
+      "category": "Herramientas matemáticas complementarias",
+      "tool": [
+        "numerical_methods",
+        "roots"
+      ],
+      "statement": "Usá Brent sobre una función con un salto de −1 a 1.",
+      "objective": "Distinguir la reducción del intervalo de la convergencia a una raíz.",
+      "data": "f(x)=Where(x<0.2,-1,1) en [0,1]. Tolerancia de residuo 10⁻⁹.",
+      "form": {
+        "operation": "brent",
+        "expression": "Where(x<0.2,-1,1)",
+        "start": "0",
+        "stop": "1",
+        "ftol": "1e-9",
+        "xtol": "1e-12",
+        "rtol": "1e-10",
+        "max_iterations": "200"
+      },
+      "procedure": "Cargá el ejemplo, pulsá Calcular y consultá el residuo máximo del informe.",
+      "expected": "La estimación se acerca a 0,2, pero el residuo absoluto vale 1. Se informa una estimación sin convergencia acreditada.",
+      "conditions": "La función es discontinua en 0,2 y nunca toma el valor cero.",
+      "interpretation": "Un intervalo pequeño puede rodear una discontinuidad. Contrastá la estimación con el residuo antes de reutilizarla."
     }
   ]
 }

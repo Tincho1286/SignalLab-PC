@@ -183,3 +183,9 @@ Zoom FFT abre una guía según su ventana. Se documentan las once disponibles, s
 Aprobaron en Windows con Qt offscreen trece casos cargables. Se contrastaron las evaluaciones contra sumas directas sobre índices globales, la fase y el módulo según el contorno, tapers de referencia independientes y un tono complejo entre bins. Se verificaron las rutas de ayuda de RF y el contrato de las ilustraciones. La figura de Chirp-Z se revisó con Qt en Windows.
 
 La captura limpia de `fb2db9a256771e3205080304da3cf5fb0e689f45` alcanzó las 125 rutas y 538 guías. Registró 849 formas de entrada dentro de guías y 281 desde configuraciones iniciales. De 11 238 observaciones de campos, 10 283 abrieron una explicación específica con F1. El inventario ya no muestra brechas de F1 en los campos observados de conversión racional, Zoom FFT, Chirp-Z o ecuaciones de campos.
+
+## Derivación, cuadratura y raíces numéricas
+
+Las guías de derivación distinguen la función escalar del Jacobiano y el efecto de la dirección y el paso. Las de cuadratura explican los dos tamaños de malla, los intervalos impropios y la distinción entre un intervalo y un rectángulo. Las seis guías de raíces documentan la diferencia entre paso pequeño y residuo aceptable, los datos iniciales y el uso opcional de derivada o Jacobiano. Las opciones avanzadas del panel usan el control común que puede abrir el inventario de formularios.
+
+En Windows con Qt offscreen se verificaron los 23 ejemplos cargables contra derivadas de polinomios, integrales exactas y discretas, ceros escalares y un sistema de dos ecuaciones. El ejemplo de Brent sobre una discontinuidad verifica que el método conserva el residuo y no acredita convergencia. Las tres figuras se inspeccionaron con Qt en Windows y aprobó el contrato general de diagramas.

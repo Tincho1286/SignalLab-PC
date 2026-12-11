@@ -4,9 +4,10 @@ import numpy as np
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg, NavigationToolbar2QT
 from matplotlib.figure import Figure
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QFormLayout, QLineEdit, QPlainTextEdit,
-                               QPushButton, QToolButton, QVBoxLayout, QWidget)
+                               QPushButton, QVBoxLayout, QWidget)
 
 from .active_stack import ActiveTabs
+from .form_options import AdvancedOptions
 from .matrix_editor import MatrixEditor
 from .numeric_input import integer_field, real_field, real_list
 from .numerical_application import NumericalRequest
@@ -51,9 +52,6 @@ class NumericalMethodsPanel(QWidget):
         self.expression.setPlaceholderText('Variables x, y o x1, x2, …')
         self.expression.textChanged.connect(lambda:setattr(self,'input_id',None))
         self.form.addRow('Expresión',self.expression)
-        self.advanced = QToolButton()
-        self.advanced.setText('Opciones avanzadas')
-        self.advanced.setCheckable(True)
         self.fields = {}
         self.derivative_method = None
         self.jacobian = None
@@ -72,17 +70,16 @@ class NumericalMethodsPanel(QWidget):
             self.field('start2','Límite inicial de y','0')
             self.field('stop2','Límite final de y','1')
             self.field('size','Subdivisiones o nodos','16')
-            self.form.addRow(self.advanced)
             self.field('step','Paso de derivación').setPlaceholderText('Automático')
             self.field('points','Puntos de división (opcional)')
             self.field('atol','Tolerancia absoluta','1e-9')
             self.field('rtol','Tolerancia relativa','1e-7')
+            extra = tuple(self.fields[name] for name in ('step','points','atol','rtol'))
             self.second_axis.toggled.connect(self.update_form)
         else:
             self.field('start','Extremo inicial','0')
             self.field('stop','Extremo final','2')
             self.field('initial','Estimación inicial','1')
-            self.form.addRow(self.advanced)
             self.field('derivative','Derivada (opcional)')
             self.jacobian = MatrixEditor(hint='Una derivada parcial por celda. Dejá la matriz vacía para calcularla numéricamente.')
             self.form.addRow('Jacobiano (opcional)',self.jacobian)
@@ -90,6 +87,10 @@ class NumericalMethodsPanel(QWidget):
             self.field('rtol','Tolerancia relativa de paso','1e-10')
             self.field('ftol','Tolerancia de residuo','1e-9')
             self.field('max_iterations','Límite de iteraciones o evaluaciones','200')
+            extra = (self.fields['derivative'], self.jacobian,
+                     *(self.fields[name] for name in ('xtol','rtol','ftol','max_iterations')))
+        self.advanced_options = AdvancedOptions(self.form, extra)
+        self.advanced = self.advanced_options.button
         example = QPushButton('Cargar ejemplo')
         example.clicked.connect(self.load_example)
         self.form.addRow(example)
@@ -117,7 +118,6 @@ class NumericalMethodsPanel(QWidget):
         self.workspace = ToolWorkspace(inputs,outputs,self,titles=('Expresión y método','Resultado'))
         QVBoxLayout(self).addWidget(self.workspace)
         self.operation.currentIndexChanged.connect(self.update_form)
-        self.advanced.toggled.connect(self.update_form)
         self.update_form()
         bind_operation_help(('numerical_methods',family),self)
 
@@ -129,7 +129,6 @@ class NumericalMethodsPanel(QWidget):
 
     def update_form(self,*_):
         mode = self.operation.currentData()
-        expanded = self.advanced.isChecked()
         if self.family == 'calculus':
             derivation = mode in _DERIVATIVES
             fixed_integral = mode in _INTEGRALS and mode!='adaptive'
@@ -140,21 +139,16 @@ class NumericalMethodsPanel(QWidget):
                 'start2':double,'stop2':double,'points':mode=='adaptive',
                 'atol':mode=='adaptive','rtol':mode=='adaptive',
             }
-            advanced_fields = {'step','points','atol','rtol'}
-            selectors = ((self.derivative_method,derivation,False),(self.second_axis,fixed_integral,False))
+            selectors = ((self.derivative_method,derivation),(self.second_axis,fixed_integral))
         else:
             bracket = mode in ('bisection','brent')
             visible = {'start':bracket,'stop':bracket,'initial':not bracket,'derivative':mode=='newton',
                        'xtol':True,'rtol':mode!='hybrid','ftol':True,'max_iterations':True}
-            advanced_fields = {'derivative','xtol','rtol','ftol','max_iterations'}
-            selectors = ((self.jacobian,mode=='hybrid',True),)
+            selectors = ((self.jacobian,mode=='hybrid'),)
         for name,active in visible.items():
-            control = self.fields[name]
-            self.form.setRowVisible(control,active and (expanded or name not in advanced_fields))
-            control.setProperty('calculationInput',active)
-        for control,active,requires_advanced in selectors:
-            control.setProperty('calculationInput',active)
-            self.form.setRowVisible(control,active and (expanded or not requires_advanced))
+            self.advanced_options.set_relevant(self.fields[name],active)
+        for control,active in selectors:
+            self.advanced_options.set_relevant(control,active)
         title = 'Iteración x = g(x)' if mode=='fixedpoint' else 'Ecuaciones, una por línea' if mode in ('hybrid','jacobian') else 'Expresión'
         self.form.labelForField(self.expression).setText(title)
         self.state.refresh()
