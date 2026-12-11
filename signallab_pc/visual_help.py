@@ -455,6 +455,9 @@ def diagrams_for(section):
             diagrams.append(sampling_diagram(task))
         elif (kind,task)==('system_analysis',0):
             diagrams.append(loop_diagram())
+        elif kind=='numerical_ode':
+            from .ode_guide_visuals import event_diagram
+            diagrams=[methods_diagram(kind,task), event_diagram()]
         elif kind.startswith('numerical_'):
             diagrams=[methods_diagram(kind,task)]
         from .tool_catalog import locate

@@ -4,9 +4,10 @@ import numpy as np
 from matplotlib.figure import Figure
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg, NavigationToolbar2QT
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QFormLayout, QHBoxLayout, QLabel, QLineEdit, QMenu,
-                               QPlainTextEdit, QPushButton, QSpinBox, QToolButton, QVBoxLayout, QWidget)
+                               QPlainTextEdit, QPushButton, QSpinBox, QVBoxLayout, QWidget)
 
 from .active_stack import ActiveTabs
+from .form_options import AdvancedOptions
 from .jobs import checkpoint
 from .numeric_input import integer_field, real_field
 from .ode_application import OdeRequest, run_ode, store_ode
@@ -61,15 +62,14 @@ class OdePanel(QWidget):
         self.refinement = QCheckBox('Estimar error por refinamiento')
         self.refinement.setToolTip('Compara la solución final al reducir el tamaño del paso.')
         self.form.addRow(self.refinement)
-        self.advanced = QToolButton()
-        self.advanced.setText('Límites de ejecución')
-        self.advanced.setCheckable(True)
-        self.form.addRow(self.advanced)
         for key,label,value in (('max_steps','Pasos aceptados máximos','5000'),
                                 ('max_evaluations','Evaluaciones máximas','100000')):
             field = QLineEdit(value)
             self.fields[key] = field
             self.form.addRow(label,field)
+        self.advanced_options = AdvancedOptions(self.form, (self.fields['max_steps'],self.fields['max_evaluations']))
+        self.advanced = self.advanced_options.button
+        self.advanced.setText('Límites de ejecución')
         example = QPushButton('Cargar oscilador')
         example.clicked.connect(self.load_example)
         self.form.addRow(example)
@@ -133,7 +133,6 @@ class OdePanel(QWidget):
         QVBoxLayout(self).addWidget(self.workspace)
         self.method.currentIndexChanged.connect(self.update_form)
         self.fields['event'].textChanged.connect(self.update_form)
-        self.advanced.toggled.connect(self.update_form)
         self.update_form()
         bind_operation_help(('numerical_ode',0),self)
 
@@ -150,8 +149,6 @@ class OdePanel(QWidget):
                               (self.refinement,fixed),(self.complex_state,method!='radau')):
             field.setProperty('calculationInput',visible)
             self.form.setRowVisible(field,visible)
-        for key in ('max_steps','max_evaluations'):
-            self.form.setRowVisible(self.fields[key],self.advanced.isChecked())
         self.state.refresh()
 
     def load_example(self):

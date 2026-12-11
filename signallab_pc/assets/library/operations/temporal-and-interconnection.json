@@ -133,8 +133,8 @@
         9
       ],
       "id": "escalon-continuo",
-      "title": "Respuesta al escalón · continuo",
-      "summary": "Estudiá el transitorio y la respuesta del modelo con la excitación seleccionada.",
+      "title": "Respuesta al escalón · H(s)",
+      "summary": "Aplicá un escalón unitario para observar el transitorio y la respuesta en régimen de H(s).",
       "when": {
         "domain": 0,
         "stimulus": 0
@@ -188,8 +188,8 @@
         9
       ],
       "id": "impulso-continuo",
-      "title": "Respuesta al impulso · continuo",
-      "summary": "Estudiá el transitorio y la respuesta del modelo con la excitación seleccionada.",
+      "title": "Respuesta al impulso · H(s)",
+      "summary": "Usá un impulso de Dirac de área 1 para obtener la respuesta al impulso de H(s).",
       "when": {
         "domain": 0,
         "stimulus": 1
@@ -241,8 +241,8 @@
         9
       ],
       "id": "entrada-continuo",
-      "title": "Respuesta a una entrada definida · continuo",
-      "summary": "Estudiá el transitorio y la respuesta del modelo con la excitación seleccionada.",
+      "title": "Respuesta a una entrada definida · H(s)",
+      "summary": "Cargá una entrada propia en el tiempo para calcular cómo responde H(s).",
       "when": {
         "domain": 0,
         "stimulus": 2
@@ -293,8 +293,8 @@
         9
       ],
       "id": "escalon-discreto",
-      "title": "Respuesta al escalón · discreto",
-      "summary": "Estudiá el transitorio y la respuesta del modelo con la excitación seleccionada.",
+      "title": "Respuesta al escalón · H(z)",
+      "summary": "Aplicá un escalón unitario discreto para estudiar el transitorio de H(z).",
       "when": {
         "domain": 1,
         "stimulus": 0
@@ -354,8 +354,8 @@
         9
       ],
       "id": "impulso-discreto",
-      "title": "Respuesta al impulso · discreto",
-      "summary": "Estudiá el transitorio y la respuesta del modelo con la excitación seleccionada.",
+      "title": "Respuesta al impulso · H(z)",
+      "summary": "Usá una muestra unitaria como impulso discreto para obtener la respuesta de H(z).",
       "when": {
         "domain": 1,
         "stimulus": 1
@@ -413,8 +413,8 @@
         9
       ],
       "id": "entrada-discreto",
-      "title": "Respuesta a una entrada definida · discreto",
-      "summary": "Estudiá el transitorio y la respuesta del modelo con la excitación seleccionada.",
+      "title": "Respuesta a una entrada definida · H(z)",
+      "summary": "Cargá una entrada propia en índices enteros para calcular cómo responde H(z).",
       "when": {
         "domain": 1,
         "stimulus": 2
@@ -471,8 +471,8 @@
         9
       ],
       "id": "entrada-discreta-historial",
-      "title": "Respuesta con valores anteriores",
-      "summary": "Separá el efecto del historial de la respuesta a la entrada nueva.",
+      "title": "Respuesta con valores anteriores · H(z)",
+      "summary": "Cargá una entrada propia en índices enteros para calcular cómo responde H(z).",
       "when": {
         "domain": 1,
         "stimulus": 2,

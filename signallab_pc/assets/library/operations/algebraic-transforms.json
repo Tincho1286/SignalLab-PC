@@ -236,7 +236,7 @@
       ],
       "id": "exterior",
       "title": "Inversa · Exterior a los polos",
-      "summary": "Recuperá los términos que se extienden hacia índices positivos desde la región exterior.",
+      "summary": "Recuperá la secuencia completa a partir de X(z). La región exterior fija secuencias derechas para los términos con polos.",
       "when": {
         "mode": 1,
         "roc": 0
@@ -489,7 +489,7 @@
       ],
       "id": "laplace-1-1",
       "title": "Inversa · Bilateral",
-      "summary": "Recuperá la señal eligiendo el semiplano o la franja que representa X(s).",
+      "summary": "Recuperá la señal a partir de X(s). Elegí el semiplano o la franja de convergencia que corresponde a su soporte.",
       "when": {
         "mode": 1,
         "interpretation": 1

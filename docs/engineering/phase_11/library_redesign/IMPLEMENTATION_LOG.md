@@ -135,3 +135,17 @@ La captura limpia de `7ed9055`, anterior a este lote, encontró 125 guías activ
 Se añadieron 21 guías con ejemplos cargables para identificación, cancelación y predicción. Cada objetivo ofrece un ejemplo por algoritmo, una comparación con los ajustes automáticos y un barrido para cada algoritmo. F1 distingue los dos registros e identifica los controles de paso, piso de energía, regularización, olvido y barrido según el estudio activo. La figura muestra qué muestras actualizan el FIR y qué muestras sirven para evaluar los coeficientes congelados.
 
 En Windows con Qt offscreen se comprobaron los 21 ejemplos contra las fórmulas escalares de la actualización LMS y NLMS y de mínimos cuadrados ponderados para RLS. Las pruebas verificaron tanto la salida y el residuo por muestra como el FIR final y el retardo de predicción. Se revisó la figura con Qt en Windows. El inventario ahora despliega las opciones avanzadas de cada guía activa y registra sus campos adicionales por separado, además de la configuración inicial.
+
+La revisión de `f2d16da` alcanzó las 446 variantes declaradas y las 125 rutas iniciales. Detectó 6 986 destinos específicos de F1 en 8 323 campos observados, incluidos los de las secciones avanzadas. El 83,9 % usa este inventario ampliado. Quedan por observar otras formas de entrada y corregir los campos que todavía carecen de destino.
+
+## Ecuaciones diferenciales numéricas
+
+Los seis métodos enlazan desde sus campos a las explicaciones de intervalo, error, eventos, estados complejos y límites. El formulario usa la sección plegable común para los presupuestos y conserva el botón Límites de ejecución. El ejemplo RK45 muestra un cruce ascendente antes del final. Radau reproduce una solución rígida conocida y BDF integra una rotación compleja hacia atrás. Los otros tres ejemplos comparan los estados con sus recurrencias discretas y muestran el diagnóstico de refinamiento.
+
+En Windows con Qt offscreen aprobaron las once pruebas de ejemplos, núcleo numérico y reutilización desde escritorio y terminal. El contrato de las figuras aprobó y el diagrama del evento se revisó con Qt en Windows. La prueba de navegación también detectó cuatro descripciones anteriores que habían perdido términos científicos importantes. Se restablecieron la diferencia entre fórmula completa y registro graficado, el nombre de la franja de convergencia y la identificación de H(s) y H(z) según la excitación.
+
+## Controles del constructor de Flujos
+
+Flujos permite minimizar y restaurar el mismo borrador desde la barra lateral. El botón Quitar se habilita tanto al seleccionar una entrada externa como al seleccionar una etapa. La barra superior y Propiedades quitan el elemento mediante la misma edición del borrador. Las conexiones dependientes se vacían y se actualizan las asignaciones y salidas que correspondan. La ayuda explica ambas acciones.
+
+Dos pruebas Qt de Windows comprobaron la restauración del borrador y las cuatro combinaciones de tipo de nodo y botón de eliminación. El backend nativo de Windows confirmó que la ventana del constructor expone el botón del sistema para minimizar.

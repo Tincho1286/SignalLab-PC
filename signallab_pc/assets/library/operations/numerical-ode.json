@@ -3,7 +3,7 @@
   "guides": [
     {
       "procedure": "Ingresá una derivada por línea y un valor inicial por componente, en el mismo orden. Definí el intervalo de tiempo. Ajustá la tolerancia absoluta y la relativa si las componentes tienen escalas muy distintas.",
-      "reading": "El estado se muestra sobre el intervalo calculado. Si definiste un evento, revisá el instante de detección antes de interpretar el final como t final.",
+      "reading": "El informe muestra los instantes aceptados y el motivo de terminación. Si hay evento, usá el último instante calculado. La interpolación de la trayectoria aproxima los valores entre puntos.",
       "limits": "Un integrador explícito puede necesitar pasos muy cortos en un problema rígido.",
       "route": [
         "numerical_ode",
@@ -19,10 +19,6 @@
         [
           "Método y validez",
           "El integrador 5(4) adapta el paso con atol y rtol. Podés fijar un paso máximo y detenerte en un evento. Las tolerancias se aplican al error local estimado."
-        ],
-        [
-          "Ejemplo verificable",
-          "Cargá el oscilador y compará y1 con cos(t) e y2 con −sen(t). Si modificás el método o su resolución, verificá el valor final y el plano de fase."
         ]
       ],
       "references": [
@@ -38,11 +34,42 @@
       "fields": {
         "equations": "Ingresá una derivada por estado. Las variables son t y los estados y1, y2, …",
         "initial": "Cargá los estados en el mismo orden que las derivadas."
+      },
+      "field_sets": [
+        "problem",
+        "budget",
+        "adaptive",
+        "complex"
+      ],
+      "field_groups": {
+        "Problema inicial": [
+          "method",
+          "equations",
+          "initial",
+          "start",
+          "stop",
+          "complex_state"
+        ],
+        "Paso y error": [
+          "rtol",
+          "atol",
+          "max_step",
+          "event",
+          "direction"
+        ],
+        "Límites de ejecución": [
+          "max_steps",
+          "max_evaluations"
+        ]
+      },
+      "example": "Derivada 1, estado inicial 0, de 0 a 4 s. Evento y1−2 ascendente. Paso máximo 0,25 s. y1(t)=t y la integración termina a los 2 s con y1=2.",
+      "figure_sections": {
+        "Cruce y terminación anticipada": "Método y validez"
       }
     },
     {
       "procedure": "Ingresá una derivada por línea y un valor inicial por componente, en el mismo orden. Definí el intervalo de tiempo. Elegí Radau si hay escalas temporales muy separadas.",
-      "reading": "Contrastá las trayectorias y el evento con el estado final. El tiempo entre muestras guardadas puede diferir del paso interno.",
+      "reading": "El informe muestra los instantes aceptados y el motivo de terminación. Si hay evento, usá el último instante calculado. La interpolación de la trayectoria aproxima los valores entre puntos.",
       "limits": "Esta entrada admite estados reales. Un sistema complejo se puede separar en partes real e imaginaria.",
       "route": [
         "numerical_ode",
@@ -58,10 +85,6 @@
         [
           "Método y validez",
           "Usa un método implícito de colocación y estima un Jacobiano numérico. Este perfil admite estados reales."
-        ],
-        [
-          "Ejemplo verificable",
-          "Cargá el oscilador y compará y1 con cos(t) e y2 con −sen(t). Si modificás el método o su resolución, verificá el valor final y el plano de fase."
         ]
       ],
       "references": [
@@ -77,11 +100,40 @@
       "fields": {
         "equations": "Ingresá una derivada por estado. Las variables son t y los estados y1, y2, …",
         "initial": "Cargá los estados en el mismo orden que las derivadas."
+      },
+      "field_sets": [
+        "problem",
+        "budget",
+        "adaptive"
+      ],
+      "field_groups": {
+        "Problema inicial": [
+          "method",
+          "equations",
+          "initial",
+          "start",
+          "stop"
+        ],
+        "Paso y error": [
+          "rtol",
+          "atol",
+          "max_step",
+          "event",
+          "direction"
+        ],
+        "Límites de ejecución": [
+          "max_steps",
+          "max_evaluations"
+        ]
+      },
+      "example": "Derivada −100·(y1−cos(t))−sin(t), estado inicial 1, de 0 a 1 s. La solución es cos(t). El valor final es cos(1) ≈ 0,5403023.",
+      "figure_sections": {
+        "Cruce y terminación anticipada": "Método y validez"
       }
     },
     {
       "procedure": "Ingresá una derivada por línea y un valor inicial por componente, en el mismo orden. Definí el intervalo de tiempo. Indicá tolerancias acordes a la escala de cada estado.",
-      "reading": "Observá los transitorios iniciales y compará las trayectorias al refinar las tolerancias.",
+      "reading": "El informe muestra los instantes aceptados y el motivo de terminación. Si hay evento, usá el último instante calculado. La interpolación de la trayectoria aproxima los valores entre puntos.",
       "limits": "Algunos sistemas complejos que contienen módulo o conjugación deben formularse como un sistema real.",
       "route": [
         "numerical_ode",
@@ -97,10 +149,6 @@
         [
           "Método y validez",
           "El integrador implícito usa fórmulas de diferenciación hacia atrás de orden variable. Para estados complejos, la derivada debe ser holomorfa."
-        ],
-        [
-          "Ejemplo verificable",
-          "Cargá el oscilador y compará y1 con cos(t) e y2 con −sen(t). Si modificás el método o su resolución, verificá el valor final y el plano de fase."
         ]
       ],
       "references": [
@@ -116,11 +164,42 @@
       "fields": {
         "equations": "Ingresá una derivada por estado. Las variables son t y los estados y1, y2, …",
         "initial": "Cargá los estados en el mismo orden que las derivadas."
+      },
+      "field_sets": [
+        "problem",
+        "budget",
+        "adaptive",
+        "complex"
+      ],
+      "field_groups": {
+        "Problema inicial": [
+          "method",
+          "equations",
+          "initial",
+          "start",
+          "stop",
+          "complex_state"
+        ],
+        "Paso y error": [
+          "rtol",
+          "atol",
+          "max_step",
+          "event",
+          "direction"
+        ],
+        "Límites de ejecución": [
+          "max_steps",
+          "max_evaluations"
+        ]
+      },
+      "example": "Derivada i·y1 e inicial 1 en t=1. Integrá hasta t=0 con estados complejos. La trayectoria sigue exp(i·(t−1)). El estado final es cos(1)−i·sin(1).",
+      "figure_sections": {
+        "Cruce y terminación anticipada": "Método y validez"
       }
     },
     {
       "procedure": "Ingresá una derivada por línea y un valor inicial por componente, en el mismo orden. Definí el intervalo de tiempo. Elegí un paso fijo y repetí con la mitad del paso para comparar.",
-      "reading": "El error puede ser visible como un desfase o una amplitud incorrecta incluso en un intervalo corto.",
+      "reading": "Cada estado del gráfico corresponde a un punto guardado del paso fijo. La nota de refinamiento estima el error final de la grilla original.",
       "limits": "La convergencia de primer orden supone que la solución es regular y el paso está dentro de la región de estabilidad.",
       "route": [
         "numerical_ode",
@@ -136,10 +215,6 @@
         [
           "Método y validez",
           "Cada paso usa y[k+1] = y[k] + h f(t[k], y[k]). El error global esperado de primer orden requiere una trayectoria regular y pasos adecuados para la estabilidad."
-        ],
-        [
-          "Ejemplo verificable",
-          "Cargá el oscilador y compará y1 con cos(t) e y2 con −sen(t). Si modificás el método o su resolución, verificá el valor final y el plano de fase."
         ]
       ],
       "references": [
@@ -155,11 +230,36 @@
       "fields": {
         "equations": "Ingresá una derivada por estado. Las variables son t y los estados y1, y2, …",
         "initial": "Cargá los estados en el mismo orden que las derivadas."
-      }
+      },
+      "field_sets": [
+        "problem",
+        "budget",
+        "fixed",
+        "complex"
+      ],
+      "field_groups": {
+        "Problema inicial": [
+          "method",
+          "equations",
+          "initial",
+          "start",
+          "stop",
+          "complex_state"
+        ],
+        "Paso y error": [
+          "steps",
+          "refinement"
+        ],
+        "Límites de ejecución": [
+          "max_steps",
+          "max_evaluations"
+        ]
+      },
+      "example": "Derivada −y1, inicial 1, de 0 a 1 s. Cuatro pasos iguales. Activá el refinamiento. Para λ=−1 y h=0,25, cada paso multiplica por 1+h·λ. Se guardan cinco estados. El valor final es aproximadamente 0.31640625."
     },
     {
       "procedure": "Ingresá una derivada por línea y un valor inicial por componente, en el mismo orden. Definí el intervalo de tiempo. Definí el paso y activá el refinamiento si querés comparar h con h/2.",
-      "reading": "Compará el estado final y la diferencia a lo largo de la trayectoria para ver dónde se concentra el error.",
+      "reading": "Cada estado del gráfico corresponde a un punto guardado del paso fijo. La nota de refinamiento estima el error final de la grilla original.",
       "limits": "En problemas regulares y estables, al dividir h por dos el error global tiende a reducirse por un factor cercano a cuatro.",
       "route": [
         "numerical_ode",
@@ -175,10 +275,6 @@
         [
           "Método y validez",
           "Promedia la pendiente inicial y la de una predicción de Euler. Es de segundo orden en problemas regulares. El refinamiento compara paso h y h/2."
-        ],
-        [
-          "Ejemplo verificable",
-          "Cargá el oscilador y compará y1 con cos(t) e y2 con −sen(t). Si modificás el método o su resolución, verificá el valor final y el plano de fase."
         ]
       ],
       "references": [
@@ -194,11 +290,36 @@
       "fields": {
         "equations": "Ingresá una derivada por estado. Las variables son t y los estados y1, y2, …",
         "initial": "Cargá los estados en el mismo orden que las derivadas."
-      }
+      },
+      "field_sets": [
+        "problem",
+        "budget",
+        "fixed",
+        "complex"
+      ],
+      "field_groups": {
+        "Problema inicial": [
+          "method",
+          "equations",
+          "initial",
+          "start",
+          "stop",
+          "complex_state"
+        ],
+        "Paso y error": [
+          "steps",
+          "refinement"
+        ],
+        "Límites de ejecución": [
+          "max_steps",
+          "max_evaluations"
+        ]
+      },
+      "example": "Derivada −y1, inicial 1, de 0 a 1 s. Cuatro pasos iguales. Activá el refinamiento. Para λ=−1 y h=0,25, cada paso multiplica por 1+h·λ+(h·λ)²/2. Se guardan cinco estados. El valor final es aproximadamente 0.37252903."
     },
     {
       "procedure": "Ingresá una derivada por línea y un valor inicial por componente, en el mismo orden. Definí el intervalo de tiempo. Elegí un paso fijo que resuelva el transitorio más rápido.",
-      "reading": "Para una referencia independiente, compará con la solución analítica cuando exista o con otro paso.",
+      "reading": "Cada estado del gráfico corresponde a un punto guardado del paso fijo. La nota de refinamiento estima el error final de la grilla original.",
       "limits": "El orden cuatro no evita la inestabilidad con pasos grandes. Si hay escalas rígidas, probá un integrador implícito.",
       "route": [
         "numerical_ode",
@@ -214,10 +335,6 @@
         [
           "Método y validez",
           "Combina cuatro evaluaciones de la pendiente por paso. Si el problema es regular y el paso es apropiado para su estabilidad, el error global es de cuarto orden."
-        ],
-        [
-          "Ejemplo verificable",
-          "Cargá el oscilador y compará y1 con cos(t) e y2 con −sen(t). Si modificás el método o su resolución, verificá el valor final y el plano de fase."
         ]
       ],
       "references": [
@@ -233,7 +350,90 @@
       "fields": {
         "equations": "Ingresá una derivada por estado. Las variables son t y los estados y1, y2, …",
         "initial": "Cargá los estados en el mismo orden que las derivadas."
+      },
+      "field_sets": [
+        "problem",
+        "budget",
+        "fixed",
+        "complex"
+      ],
+      "field_groups": {
+        "Problema inicial": [
+          "method",
+          "equations",
+          "initial",
+          "start",
+          "stop",
+          "complex_state"
+        ],
+        "Paso y error": [
+          "steps",
+          "refinement"
+        ],
+        "Límites de ejecución": [
+          "max_steps",
+          "max_evaluations"
+        ]
+      },
+      "example": "Derivada −y1, inicial 1, de 0 a 1 s. Cuatro pasos iguales. Activá el refinamiento. Para λ=−1 y h=0,25, cada paso multiplica por 1+h·λ+(h·λ)²/2+(h·λ)³/6+(h·λ)⁴/24. Se guardan cinco estados. El valor final es aproximadamente 0.36789420."
+    }
+  ],
+  "field_sets": {
+    "problem": {
+      "field_labels": {
+        "method": "Método",
+        "start": "Inicio (s)",
+        "stop": "Fin (s)"
+      },
+      "fields": {
+        "method": "RK45 ajusta el paso. Radau y BDF están pensados para problemas rígidos. Euler, Heun y RK4 usan un número fijo de pasos.",
+        "start": "Instante en segundos al que corresponden los valores iniciales. Para integrar hacia atrás, elegí un fin menor que este valor.",
+        "stop": "Extremo temporal solicitado. En métodos adaptativos un evento puede terminar la marcha antes. Debe ser finito y distinto del inicio."
+      }
+    },
+    "budget": {
+      "field_labels": {
+        "max_steps": "Pasos aceptados máximos",
+        "max_evaluations": "Evaluaciones máximas"
+      },
+      "fields": {
+        "max_steps": "Límite entero de pasos aceptados, inicialmente 5000 y como máximo 50000. Si pedís refinamiento fijo, los pasos de la corrida fina también deben caber.",
+        "max_evaluations": "Límite entero de evaluaciones de todas las derivadas, inicialmente 100000 y como máximo 500000. Un paso puede requerir varias evaluaciones."
+      }
+    },
+    "adaptive": {
+      "field_labels": {
+        "rtol": "Tolerancia relativa",
+        "atol": "Tolerancia absoluta",
+        "max_step": "Paso máximo (s)",
+        "event": "Detener cuando la expresión cruce cero",
+        "direction": "Dirección del cruce"
+      },
+      "fields": {
+        "rtol": "Escala la contribución del tamaño del estado a la tolerancia local. El valor inicial es 10⁻⁷. Elegí un valor positivo menor que 1 y compatible con la precisión float64.",
+        "atol": "Piso positivo del control de error local, en unidades de los estados. El valor inicial es 10⁻⁹. Es especialmente importante cerca de cero.",
+        "max_step": "Duración positiva máxima de un paso aceptado. Vacío deja al método elegir. Para eventos cercanos, un paso más corto reduce el riesgo de saltar varios cruces.",
+        "event": "Expresión real g(t,y1,…). Vacío integra hasta el extremo. Cuando se detecta un cruce, se refina su posición dentro del paso.",
+        "direction": "Ascendente sigue cambios de negativo a positivo durante el recorrido. Descendente sigue el cambio inverso. Cualquier dirección detecta ambos."
+      }
+    },
+    "fixed": {
+      "field_labels": {
+        "steps": "Pasos",
+        "refinement": "Estimar error por refinamiento"
+      },
+      "fields": {
+        "steps": "Número entero positivo P. Hay P+1 instantes guardados y paso h=(fin−inicio)/P. Si activás refinamiento se integra además con 2P pasos.",
+        "refinement": "Compara los dos estados finales. La estimación usa |y_fino−y_grueso|/(1−2⁻ᵖ), con p el orden del método. La salida guardada queda en la grilla original."
+      }
+    },
+    "complex": {
+      "field_labels": {
+        "complex_state": "Estados complejos"
+      },
+      "fields": {
+        "complex_state": "Activalo si los datos iniciales o la derivada son complejos. El integrador BDF requiere derivadas complejas diferenciables; si no cumplen, separá las partes real e imaginaria."
       }
     }
-  ]
+  }
 }

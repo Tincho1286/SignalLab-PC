@@ -1261,6 +1261,50 @@ class HelpCatalogContracts(DesktopSessionFixture):
                     np.testing.assert_allclose(result.system.b,[0]*start+[coefficients[-1]],atol=1e-12)
         self.warning.assert_not_called()
 
+    def test_numerical_ode_examples_follow_analytic_and_discrete_oracles(self):
+        from math import factorial
+        import numpy as np
+        from signallab_pc.guide_context import configured_guide, field_in_focus
+        from signallab_pc.library_actions import apply_example
+        from signallab_pc.library_catalog import guided_example_records
+
+        window = self.window()
+        route = ROUTES['numerical_ode',0]
+        cases = [item for item in guided_example_records() if item['id'].startswith('edo-numerica-')]
+        self.assertEqual(len(cases),6)
+        for example in cases:
+            method = example['form']['method']
+            with self.subTest(method=method):
+                apply_example(window,example)
+                page = window.pages[route]
+                panel = getattr(page,'panel',page)
+                guide = configured_guide(route,page).operation
+                self.assertEqual(guide.key,method)
+                panel.advanced.setChecked(True)
+                for name in ('start','stop','max_steps','max_evaluations'):
+                    self.assertEqual(field_in_focus(page,panel.fields[name],guide),guide.field_labels[name])
+                if method == 'rk45':
+                    self.assertEqual(field_in_focus(page,panel.direction,guide),guide.field_labels['direction'])
+                window.calculate_active()
+                self.wait_for_calculation(window)
+                time,values = panel.formula_times,panel.formula_states[:,0]
+                if method == 'rk45':
+                    np.testing.assert_allclose(values,time,atol=1e-12)
+                    self.assertAlmostEqual(time[-1],2.)
+                    self.assertIn('Evento',panel.formula_diagnostic)
+                elif method == 'radau':
+                    np.testing.assert_allclose(values,np.cos(time),atol=2e-8)
+                elif method == 'bdf':
+                    np.testing.assert_allclose(time[[0,-1]],[0,1])
+                    np.testing.assert_allclose(values,np.exp(1j*(time-1)),atol=2e-7)
+                else:
+                    order = {'euler':1,'heun':2,'rk4':4}[method]
+                    factor = sum((-.25)**k/factorial(k) for k in range(order+1))
+                    np.testing.assert_allclose(time,np.arange(5)/4)
+                    np.testing.assert_allclose(values,factor**np.arange(5),atol=1e-12)
+                    self.assertIn('refinamiento',panel.formula_diagnostic)
+        self.warning.assert_not_called()
+
     def test_general_guide_preserves_nonstandard_chapters_and_display_order(self):
         window = self.window()
         route = ROUTES['time_transform',0]

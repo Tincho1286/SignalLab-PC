@@ -8940,6 +8940,180 @@
       "expected": "El primer error es de amplitud 1 porque el FIR parte de cero. Hay dos corridas independientes. Compará los errores de validación con el FIR congelado.",
       "conditions": "La predicción causal debe usar un retardo mayor que cero. Un error bajo sobre el tramo de ajuste puede ocultar una mala generalización.",
       "interpretation": "La salida estima la muestra actual a partir de muestras anteriores observadas. El resultado incluye el error y el FIR fijo. Con datos de validación, compará el MSE de entrenamiento y el MSE del FIR congelado."
+    },
+    {
+      "id": "edo-numerica-rk45",
+      "tool": [
+        "numerical_ode",
+        0
+      ],
+      "title": "Cruce ascendente con RK45",
+      "category": "Ecuaciones diferenciales y en diferencias",
+      "statement": "El integrador 5(4) adapta el paso con atol y rtol. Podés fijar un paso máximo y detenerte en un evento. Las tolerancias se aplican al error local estimado.",
+      "objective": "Verificar un método numérico sobre una ecuación con solución conocida.",
+      "data": "Derivada 1, estado inicial 0, de 0 a 4 s. Evento y1−2 ascendente. Paso máximo 0,25 s.",
+      "form": {
+        "method": "rk45",
+        "equations": "1",
+        "initial": "0",
+        "start": "0",
+        "stop": "4",
+        "max_step": "0.25",
+        "event": "y1-2",
+        "direction": 1,
+        "complex_state": false,
+        "rtol": "1e-8",
+        "atol": "1e-10",
+        "max_steps": "5000",
+        "max_evaluations": "100000"
+      },
+      "procedure": "Cargá el ejemplo y pulsá Calcular. Consultá el informe y el gráfico de estados.",
+      "expected": "y1(t)=t y la integración termina a los 2 s con y1=2.",
+      "conditions": "Un integrador explícito puede necesitar pasos muy cortos en un problema rígido.",
+      "interpretation": "El informe muestra los instantes aceptados y el motivo de terminación. Si hay evento, usá el último instante calculado. La interpolación de la trayectoria aproxima los valores entre puntos."
+    },
+    {
+      "id": "edo-numerica-radau",
+      "tool": [
+        "numerical_ode",
+        0
+      ],
+      "title": "Relajación rígida con Radau",
+      "category": "Ecuaciones diferenciales y en diferencias",
+      "statement": "Usa un método implícito de colocación y estima un Jacobiano numérico. Este perfil admite estados reales.",
+      "objective": "Verificar un método numérico sobre una ecuación con solución conocida.",
+      "data": "Derivada −100·(y1−cos(t))−sin(t), estado inicial 1, de 0 a 1 s.",
+      "form": {
+        "method": "radau",
+        "equations": "-100*(y1-cos(t))-sin(t)",
+        "initial": "1",
+        "start": "0",
+        "stop": "1",
+        "max_step": "0.1",
+        "event": "",
+        "rtol": "1e-8",
+        "atol": "1e-10",
+        "max_steps": "5000",
+        "max_evaluations": "100000"
+      },
+      "procedure": "Cargá el ejemplo y pulsá Calcular. Consultá el informe y el gráfico de estados.",
+      "expected": "La solución es cos(t). El valor final es cos(1) ≈ 0,5403023.",
+      "conditions": "Esta entrada admite estados reales. Un sistema complejo se puede separar en partes real e imaginaria.",
+      "interpretation": "El informe muestra los instantes aceptados y el motivo de terminación. Si hay evento, usá el último instante calculado. La interpolación de la trayectoria aproxima los valores entre puntos."
+    },
+    {
+      "id": "edo-numerica-bdf",
+      "tool": [
+        "numerical_ode",
+        0
+      ],
+      "title": "Trayectoria compleja hacia atrás con BDF",
+      "category": "Ecuaciones diferenciales y en diferencias",
+      "statement": "El integrador implícito usa fórmulas de diferenciación hacia atrás de orden variable. Para estados complejos, la derivada debe ser holomorfa.",
+      "objective": "Verificar un método numérico sobre una ecuación con solución conocida.",
+      "data": "Derivada i·y1 e inicial 1 en t=1. Integrá hasta t=0 con estados complejos.",
+      "form": {
+        "method": "bdf",
+        "equations": "i*y1",
+        "initial": "1",
+        "start": "1",
+        "stop": "0",
+        "max_step": "0.1",
+        "event": "",
+        "complex_state": true,
+        "rtol": "1e-8",
+        "atol": "1e-10",
+        "max_steps": "5000",
+        "max_evaluations": "100000"
+      },
+      "procedure": "Cargá el ejemplo y pulsá Calcular. Consultá el informe y el gráfico de estados.",
+      "expected": "La trayectoria sigue exp(i·(t−1)). El estado final es cos(1)−i·sin(1).",
+      "conditions": "Algunos sistemas complejos que contienen módulo o conjugación deben formularse como un sistema real.",
+      "interpretation": "El informe muestra los instantes aceptados y el motivo de terminación. Si hay evento, usá el último instante calculado. La interpolación de la trayectoria aproxima los valores entre puntos."
+    },
+    {
+      "id": "edo-numerica-euler",
+      "tool": [
+        "numerical_ode",
+        0
+      ],
+      "title": "Decaimiento y refinamiento con Euler",
+      "category": "Ecuaciones diferenciales y en diferencias",
+      "statement": "Cada paso usa y[k+1] = y[k] + h f(t[k], y[k]). El error global esperado de primer orden requiere una trayectoria regular y pasos adecuados para la estabilidad.",
+      "objective": "Verificar un método numérico sobre una ecuación con solución conocida.",
+      "data": "Derivada −y1, inicial 1, de 0 a 1 s. Cuatro pasos iguales. Activá el refinamiento.",
+      "form": {
+        "method": "euler",
+        "equations": "-y1",
+        "initial": "1",
+        "start": "0",
+        "stop": "1",
+        "steps": "4",
+        "refinement": true,
+        "complex_state": false,
+        "max_steps": "5000",
+        "max_evaluations": "100000"
+      },
+      "procedure": "Cargá el ejemplo y pulsá Calcular. Consultá el informe y el gráfico de estados.",
+      "expected": "Para λ=−1 y h=0,25, cada paso multiplica por 1+h·λ. Se guardan cinco estados. El valor final es aproximadamente 0.31640625.",
+      "conditions": "La convergencia de primer orden supone que la solución es regular y el paso está dentro de la región de estabilidad.",
+      "interpretation": "Cada estado del gráfico corresponde a un punto guardado del paso fijo. La nota de refinamiento estima el error final de la grilla original."
+    },
+    {
+      "id": "edo-numerica-heun",
+      "tool": [
+        "numerical_ode",
+        0
+      ],
+      "title": "Decaimiento y refinamiento con Heun",
+      "category": "Ecuaciones diferenciales y en diferencias",
+      "statement": "Promedia la pendiente inicial y la de una predicción de Euler. Es de segundo orden en problemas regulares. El refinamiento compara paso h y h/2.",
+      "objective": "Verificar un método numérico sobre una ecuación con solución conocida.",
+      "data": "Derivada −y1, inicial 1, de 0 a 1 s. Cuatro pasos iguales. Activá el refinamiento.",
+      "form": {
+        "method": "heun",
+        "equations": "-y1",
+        "initial": "1",
+        "start": "0",
+        "stop": "1",
+        "steps": "4",
+        "refinement": true,
+        "complex_state": false,
+        "max_steps": "5000",
+        "max_evaluations": "100000"
+      },
+      "procedure": "Cargá el ejemplo y pulsá Calcular. Consultá el informe y el gráfico de estados.",
+      "expected": "Para λ=−1 y h=0,25, cada paso multiplica por 1+h·λ+(h·λ)²/2. Se guardan cinco estados. El valor final es aproximadamente 0.37252903.",
+      "conditions": "En problemas regulares y estables, al dividir h por dos el error global tiende a reducirse por un factor cercano a cuatro.",
+      "interpretation": "Cada estado del gráfico corresponde a un punto guardado del paso fijo. La nota de refinamiento estima el error final de la grilla original."
+    },
+    {
+      "id": "edo-numerica-rk4",
+      "tool": [
+        "numerical_ode",
+        0
+      ],
+      "title": "Decaimiento y refinamiento con RK4",
+      "category": "Ecuaciones diferenciales y en diferencias",
+      "statement": "Combina cuatro evaluaciones de la pendiente por paso. Si el problema es regular y el paso es apropiado para su estabilidad, el error global es de cuarto orden.",
+      "objective": "Verificar un método numérico sobre una ecuación con solución conocida.",
+      "data": "Derivada −y1, inicial 1, de 0 a 1 s. Cuatro pasos iguales. Activá el refinamiento.",
+      "form": {
+        "method": "rk4",
+        "equations": "-y1",
+        "initial": "1",
+        "start": "0",
+        "stop": "1",
+        "steps": "4",
+        "refinement": true,
+        "complex_state": false,
+        "max_steps": "5000",
+        "max_evaluations": "100000"
+      },
+      "procedure": "Cargá el ejemplo y pulsá Calcular. Consultá el informe y el gráfico de estados.",
+      "expected": "Para λ=−1 y h=0,25, cada paso multiplica por 1+h·λ+(h·λ)²/2+(h·λ)³/6+(h·λ)⁴/24. Se guardan cinco estados. El valor final es aproximadamente 0.36789420.",
+      "conditions": "El orden cuatro no evita la inestabilidad con pasos grandes. Si hay escalas rígidas, probá un integrador implícito.",
+      "interpretation": "Cada estado del gráfico corresponde a un punto guardado del paso fijo. La nota de refinamiento estima el error final de la grilla original."
     }
   ]
 }
