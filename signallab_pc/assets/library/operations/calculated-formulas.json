@@ -2,80 +2,1092 @@
   "version": 1,
   "guides": [
     {
-      "procedure": "Cargá las secuencias observada y de referencia con sus índices iniciales. Elegí lineal para comparar todo el soporte o circular si ambas representan un período. La escala del resultado se elige después del modelo.",
-      "route": ["correlation", 0],
+      "route": [
+        "correlation",
+        0
+      ],
       "id": "correlacion-secuencias",
-      "title": "Correlación de secuencias",
-      "summary": "Calculá la similitud entre dos secuencias al desplazar la referencia un retardo entero k.",
-      "blocks": [
-        ["Relación matemática", "r[k] = Sum(x[n]*conjugate(y[n-k]),(n,-oo,oo))"],
-        ["Modelo circular", "Se repiten ambas entradas cada N muestras y se suma sobre un solo período. Los índices iniciales de x e y se tienen en cuenta."],
-        ["Normalización", "Suma conserva la escala original. Coeficiente por energía divide por la raíz del producto de las energías. Promedio por período divide la suma circular por N."]
-      ],
-      "fields": {
-        "kind": "En autocorrelación se usa x como referencia. En correlación cruzada se cargan x e y.",
-        "model": "Registro finito usa extensión con ceros. Circular requiere el mismo número de muestras por período en ambas entradas.",
-        "normalization": "Elegí la escala de acuerdo con la magnitud que querés interpretar."
+      "title": "Autocorrelación · finita · suma",
+      "summary": "Compara la entrada consigo misma a distintos retardos. La escala conserva la suma del producto de muestras.",
+      "when": {
+        "kind": 0,
+        "model": 0,
+        "normalization": 0
       },
-      "field_labels": {"kind":"Entradas", "model":"Modelo", "normalization":"Escala"},
-      "reading": "Un retardo positivo indica que x se parece a una versión atrasada de la referencia y. En la fórmula compacta, r₀[m] es una muestra calculada del resultado. Si el cálculo es circular, la segunda ecuación indica cómo se repite ese período.",
-      "limits": "La normalización por energía requiere dos energías positivas. Picos repetidos pueden corresponder a más de un retardo.",
-      "example": "En modo finito, cargá x = [0, 1] e y = [1], con índice inicial cero. La correlación alcanza 1 en k = 1.",
+      "diagram": "Cómo leer el signo del retardo",
+      "field_sets": [
+        "correlation-discrete-left"
+      ],
+      "field_labels": {
+        "kind": "Entradas",
+        "model": "Modelo",
+        "normalization": "Escala"
+      },
+      "fields": {
+        "kind": "Autocorrelación usa la propia entrada como referencia. Cruzada permite definir una referencia independiente.",
+        "model": "Cada secuencia vale cero fuera de su soporte. Las dos longitudes pueden ser distintas. Si hay relojes físicos, las tasas deben coincidir.",
+        "normalization": "La escala conserva la suma del producto de muestras."
+      },
+      "procedure": "Cargá la entrada x. Definí el modelo finita y la escala suma. Calculá y revisá la curva y los valores complejos del resultado.",
+      "reading": "La suma recorre la intersección de los soportes al desplazar la referencia. Con longitudes Nx,Ny hay Nx+Ny−1 retardos desde n₀x−n₀y−Ny+1. Para leer un retardo de una recepción respecto de su referencia, la señal recibida es x y la referencia es y. El informe indica el retardo del primer máximo de módulo y su valor complejo.",
+      "limits": "Cada secuencia vale cero fuera de su soporte. Las dos longitudes pueden ser distintas. Si hay relojes físicos, las tasas deben coincidir. Los picos repetidos hacen ambigua una estimación de retardo. El modelo conserva la componente continua de la señal.",
+      "example": "x=[1,2j,−1] desde n=2. En retardo cero el valor es 6.",
+      "blocks": [
+        [
+          "Relación matemática",
+          "r[k] = Σ x[n]·conj(y[n−k]). En autocorrelación, y=x. El conjugado de la referencia conserva la convención para señales complejas."
+        ],
+        [
+          "Soporte y eje",
+          "La suma recorre la intersección de los soportes al desplazar la referencia. Con longitudes Nx,Ny hay Nx+Ny−1 retardos desde n₀x−n₀y−Ny+1."
+        ],
+        [
+          "Factor de escala",
+          "La escala conserva la suma del producto de muestras."
+        ],
+        [
+          "Interpretar las fórmulas",
+          "El resultado se puede expresar con impulsos discretos en cada retardo. La repetición módulo N representa la misma secuencia por períodos."
+        ]
+      ],
       "references": []
     },
     {
-      "procedure": "Cargá los dos registros con su tiempo inicial y su intervalo entre muestras. La herramienta une las muestras de cada registro con segmentos rectos. Elegí el modelo lineal o periódico y el intervalo de retardos que te interesa.",
-      "route": ["correlation", 1],
+      "route": [
+        "correlation",
+        0
+      ],
+      "id": "correlacion-discrete-auto-finita-energia",
+      "title": "Autocorrelación · finita · coeficiente por energía",
+      "summary": "Compara la entrada consigo misma a distintos retardos. Dividí por √(Eₓ·Eᵧ), con las energías de las entradas sobre sus soportes finitos. El coeficiente es adimensional. El valor de autocorrelación en cero es uno para energía positiva.",
+      "when": {
+        "kind": 0,
+        "model": 0,
+        "normalization": 1
+      },
+      "diagram": "Cómo leer el signo del retardo",
+      "field_sets": [
+        "correlation-discrete-left"
+      ],
+      "field_labels": {
+        "kind": "Entradas",
+        "model": "Modelo",
+        "normalization": "Escala"
+      },
+      "fields": {
+        "kind": "Autocorrelación usa la propia entrada como referencia. Cruzada permite definir una referencia independiente.",
+        "model": "Cada secuencia vale cero fuera de su soporte. Las dos longitudes pueden ser distintas. Si hay relojes físicos, las tasas deben coincidir.",
+        "normalization": "Dividí por √(Eₓ·Eᵧ), con las energías de las entradas sobre sus soportes finitos. El coeficiente es adimensional. El valor de autocorrelación en cero es uno para energía positiva."
+      },
+      "procedure": "Cargá la entrada x. Definí el modelo finita y la escala coeficiente por energía. Calculá y revisá la curva y los valores complejos del resultado.",
+      "reading": "La suma recorre la intersección de los soportes al desplazar la referencia. Con longitudes Nx,Ny hay Nx+Ny−1 retardos desde n₀x−n₀y−Ny+1. Para leer un retardo de una recepción respecto de su referencia, la señal recibida es x y la referencia es y. El informe indica el retardo del primer máximo de módulo y su valor complejo.",
+      "limits": "Cada secuencia vale cero fuera de su soporte. Las dos longitudes pueden ser distintas. Si hay relojes físicos, las tasas deben coincidir. La normalización requiere energía positiva de ambas entradas. Los picos repetidos hacen ambigua una estimación de retardo. El modelo conserva la componente continua de la señal.",
+      "example": "x=[1,2j,−1] desde n=2. En retardo cero el valor es 1.",
+      "blocks": [
+        [
+          "Relación matemática",
+          "r[k] = Σ x[n]·conj(y[n−k]). En autocorrelación, y=x. El conjugado de la referencia conserva la convención para señales complejas."
+        ],
+        [
+          "Soporte y eje",
+          "La suma recorre la intersección de los soportes al desplazar la referencia. Con longitudes Nx,Ny hay Nx+Ny−1 retardos desde n₀x−n₀y−Ny+1."
+        ],
+        [
+          "Factor de escala",
+          "Dividí por √(Eₓ·Eᵧ), con las energías de las entradas sobre sus soportes finitos. El coeficiente es adimensional. El valor de autocorrelación en cero es uno para energía positiva."
+        ],
+        [
+          "Interpretar las fórmulas",
+          "El resultado se puede expresar con impulsos discretos en cada retardo. La repetición módulo N representa la misma secuencia por períodos."
+        ]
+      ],
+      "references": []
+    },
+    {
+      "route": [
+        "correlation",
+        0
+      ],
+      "id": "correlacion-discrete-auto-periodica-suma",
+      "title": "Autocorrelación · circular · suma",
+      "summary": "Compara la entrada consigo misma a distintos retardos. La escala conserva la suma del producto de muestras.",
+      "when": {
+        "kind": 0,
+        "model": 1,
+        "normalization": 0
+      },
+      "diagram": "Cómo leer el signo del retardo",
+      "field_sets": [
+        "correlation-discrete-left"
+      ],
+      "field_labels": {
+        "kind": "Entradas",
+        "model": "Modelo",
+        "normalization": "Escala"
+      },
+      "fields": {
+        "kind": "Autocorrelación usa la propia entrada como referencia. Cruzada permite definir una referencia independiente.",
+        "model": "Ambas secuencias se repiten cada N muestras. Usá igual longitud y los orígenes reales de cada entrada.",
+        "normalization": "La escala conserva la suma del producto de muestras."
+      },
+      "procedure": "Cargá la entrada x. Definí el modelo circular y la escala suma. Calculá y revisá la curva y los valores complejos del resultado.",
+      "reading": "La suma recorre un período; la salida ocupa k=0…N−1. Los orígenes de entrada desplazan el resultado módulo N. Para leer un retardo de una recepción respecto de su referencia, la señal recibida es x y la referencia es y. El informe indica el retardo del primer máximo de módulo y su valor complejo.",
+      "limits": "Ambas secuencias se repiten cada N muestras. Usá igual longitud y los orígenes reales de cada entrada. Los picos repetidos hacen ambigua una estimación de retardo. El modelo conserva la componente continua de la señal.",
+      "example": "x=[1,2j,−1] desde n=2. N=3. En retardo cero el valor es 6.",
+      "blocks": [
+        [
+          "Relación matemática",
+          "r[k] = Σ x[n]·conj(y[n−k]). En autocorrelación, y=x. El conjugado de la referencia conserva la convención para señales complejas."
+        ],
+        [
+          "Soporte y eje",
+          "La suma recorre un período; la salida ocupa k=0…N−1. Los orígenes de entrada desplazan el resultado módulo N."
+        ],
+        [
+          "Factor de escala",
+          "La escala conserva la suma del producto de muestras."
+        ],
+        [
+          "Interpretar las fórmulas",
+          "El resultado se puede expresar con impulsos discretos en cada retardo. La repetición módulo N representa la misma secuencia por períodos."
+        ]
+      ],
+      "references": []
+    },
+    {
+      "route": [
+        "correlation",
+        0
+      ],
+      "id": "correlacion-discrete-auto-periodica-energia",
+      "title": "Autocorrelación · circular · coeficiente por energía",
+      "summary": "Compara la entrada consigo misma a distintos retardos. Dividí por √(Eₓ·Eᵧ), con las energías de las entradas sobre un período. El coeficiente es adimensional. El valor de autocorrelación en cero es uno para energía positiva.",
+      "when": {
+        "kind": 0,
+        "model": 1,
+        "normalization": 1
+      },
+      "diagram": "Cómo leer el signo del retardo",
+      "field_sets": [
+        "correlation-discrete-left"
+      ],
+      "field_labels": {
+        "kind": "Entradas",
+        "model": "Modelo",
+        "normalization": "Escala"
+      },
+      "fields": {
+        "kind": "Autocorrelación usa la propia entrada como referencia. Cruzada permite definir una referencia independiente.",
+        "model": "Ambas secuencias se repiten cada N muestras. Usá igual longitud y los orígenes reales de cada entrada.",
+        "normalization": "Dividí por √(Eₓ·Eᵧ), con las energías de las entradas sobre un período. El coeficiente es adimensional. El valor de autocorrelación en cero es uno para energía positiva."
+      },
+      "procedure": "Cargá la entrada x. Definí el modelo circular y la escala coeficiente por energía. Calculá y revisá la curva y los valores complejos del resultado.",
+      "reading": "La suma recorre un período; la salida ocupa k=0…N−1. Los orígenes de entrada desplazan el resultado módulo N. Para leer un retardo de una recepción respecto de su referencia, la señal recibida es x y la referencia es y. El informe indica el retardo del primer máximo de módulo y su valor complejo.",
+      "limits": "Ambas secuencias se repiten cada N muestras. Usá igual longitud y los orígenes reales de cada entrada. La normalización requiere energía positiva de ambas entradas. Los picos repetidos hacen ambigua una estimación de retardo. El modelo conserva la componente continua de la señal.",
+      "example": "x=[1,2j,−1] desde n=2. N=3. En retardo cero el valor es 1.",
+      "blocks": [
+        [
+          "Relación matemática",
+          "r[k] = Σ x[n]·conj(y[n−k]). En autocorrelación, y=x. El conjugado de la referencia conserva la convención para señales complejas."
+        ],
+        [
+          "Soporte y eje",
+          "La suma recorre un período; la salida ocupa k=0…N−1. Los orígenes de entrada desplazan el resultado módulo N."
+        ],
+        [
+          "Factor de escala",
+          "Dividí por √(Eₓ·Eᵧ), con las energías de las entradas sobre un período. El coeficiente es adimensional. El valor de autocorrelación en cero es uno para energía positiva."
+        ],
+        [
+          "Interpretar las fórmulas",
+          "El resultado se puede expresar con impulsos discretos en cada retardo. La repetición módulo N representa la misma secuencia por períodos."
+        ]
+      ],
+      "references": []
+    },
+    {
+      "route": [
+        "correlation",
+        0
+      ],
+      "id": "correlacion-discrete-auto-periodica-promedio",
+      "title": "Autocorrelación · circular · promedio por período",
+      "summary": "Compara la entrada consigo misma a distintos retardos. La escala divide la suma de un período por N. En autocorrelación en cero se obtiene la potencia media.",
+      "when": {
+        "kind": 0,
+        "model": 1,
+        "normalization": 2
+      },
+      "diagram": "Cómo leer el signo del retardo",
+      "field_sets": [
+        "correlation-discrete-left"
+      ],
+      "field_labels": {
+        "kind": "Entradas",
+        "model": "Modelo",
+        "normalization": "Escala"
+      },
+      "fields": {
+        "kind": "Autocorrelación usa la propia entrada como referencia. Cruzada permite definir una referencia independiente.",
+        "model": "Ambas secuencias se repiten cada N muestras. Usá igual longitud y los orígenes reales de cada entrada.",
+        "normalization": "La escala divide la suma de un período por N. En autocorrelación en cero se obtiene la potencia media."
+      },
+      "procedure": "Cargá la entrada x. Definí el modelo circular y la escala promedio por período. Calculá y revisá la curva y los valores complejos del resultado.",
+      "reading": "La suma recorre un período; la salida ocupa k=0…N−1. Los orígenes de entrada desplazan el resultado módulo N. Para leer un retardo de una recepción respecto de su referencia, la señal recibida es x y la referencia es y. El informe indica el retardo del primer máximo de módulo y su valor complejo.",
+      "limits": "Ambas secuencias se repiten cada N muestras. Usá igual longitud y los orígenes reales de cada entrada. Los picos repetidos hacen ambigua una estimación de retardo. El modelo conserva la componente continua de la señal.",
+      "example": "x=[1,2j,−1] desde n=2. N=3. En retardo cero el valor es (6)/3.",
+      "blocks": [
+        [
+          "Relación matemática",
+          "r[k] = Σ x[n]·conj(y[n−k]). En autocorrelación, y=x. El conjugado de la referencia conserva la convención para señales complejas."
+        ],
+        [
+          "Soporte y eje",
+          "La suma recorre un período; la salida ocupa k=0…N−1. Los orígenes de entrada desplazan el resultado módulo N."
+        ],
+        [
+          "Factor de escala",
+          "La escala divide la suma de un período por N. En autocorrelación en cero se obtiene la potencia media."
+        ],
+        [
+          "Interpretar las fórmulas",
+          "El resultado se puede expresar con impulsos discretos en cada retardo. La repetición módulo N representa la misma secuencia por períodos."
+        ]
+      ],
+      "references": []
+    },
+    {
+      "route": [
+        "correlation",
+        0
+      ],
+      "id": "correlacion-discrete-cruzada-finita-suma",
+      "title": "Cruzada · finita · suma",
+      "summary": "Compara la entrada con una referencia desplazada. La escala conserva la suma del producto de muestras.",
+      "when": {
+        "kind": 1,
+        "model": 0,
+        "normalization": 0
+      },
+      "diagram": "Cómo leer el signo del retardo",
+      "field_sets": [
+        "correlation-discrete-left",
+        "correlation-discrete-right"
+      ],
+      "field_labels": {
+        "kind": "Entradas",
+        "model": "Modelo",
+        "normalization": "Escala"
+      },
+      "fields": {
+        "kind": "Autocorrelación usa la propia entrada como referencia. Cruzada permite definir una referencia independiente.",
+        "model": "Cada secuencia vale cero fuera de su soporte. Las dos longitudes pueden ser distintas. Si hay relojes físicos, las tasas deben coincidir.",
+        "normalization": "La escala conserva la suma del producto de muestras."
+      },
+      "procedure": "Cargá ambas entradas. Definí el modelo finita y la escala suma. Calculá y revisá la curva y los valores complejos del resultado.",
+      "reading": "La suma recorre la intersección de los soportes al desplazar la referencia. Con longitudes Nx,Ny hay Nx+Ny−1 retardos desde n₀x−n₀y−Ny+1. Para leer un retardo de una recepción respecto de su referencia, la señal recibida es x y la referencia es y. El informe indica el retardo del primer máximo de módulo y su valor complejo.",
+      "limits": "Cada secuencia vale cero fuera de su soporte. Las dos longitudes pueden ser distintas. Si hay relojes físicos, las tasas deben coincidir. Los picos repetidos hacen ambigua una estimación de retardo. El modelo conserva la componente continua de la señal.",
+      "example": "x=[1,2j,−1] desde n=2. y=[j,2,0] desde n=−1. En retardo 3 el valor es 3j.",
+      "blocks": [
+        [
+          "Relación matemática",
+          "r[k] = Σ x[n]·conj(y[n−k]). El conjugado de la referencia conserva la convención para señales complejas."
+        ],
+        [
+          "Soporte y eje",
+          "La suma recorre la intersección de los soportes al desplazar la referencia. Con longitudes Nx,Ny hay Nx+Ny−1 retardos desde n₀x−n₀y−Ny+1."
+        ],
+        [
+          "Factor de escala",
+          "La escala conserva la suma del producto de muestras."
+        ],
+        [
+          "Interpretar las fórmulas",
+          "El resultado se puede expresar con impulsos discretos en cada retardo. La repetición módulo N representa la misma secuencia por períodos."
+        ]
+      ],
+      "references": []
+    },
+    {
+      "route": [
+        "correlation",
+        0
+      ],
+      "id": "correlacion-discrete-cruzada-finita-energia",
+      "title": "Cruzada · finita · coeficiente por energía",
+      "summary": "Compara la entrada con una referencia desplazada. Dividí por √(Eₓ·Eᵧ), con las energías de las entradas sobre sus soportes finitos. El coeficiente es adimensional. El valor de autocorrelación en cero es uno para energía positiva.",
+      "when": {
+        "kind": 1,
+        "model": 0,
+        "normalization": 1
+      },
+      "diagram": "Cómo leer el signo del retardo",
+      "field_sets": [
+        "correlation-discrete-left",
+        "correlation-discrete-right"
+      ],
+      "field_labels": {
+        "kind": "Entradas",
+        "model": "Modelo",
+        "normalization": "Escala"
+      },
+      "fields": {
+        "kind": "Autocorrelación usa la propia entrada como referencia. Cruzada permite definir una referencia independiente.",
+        "model": "Cada secuencia vale cero fuera de su soporte. Las dos longitudes pueden ser distintas. Si hay relojes físicos, las tasas deben coincidir.",
+        "normalization": "Dividí por √(Eₓ·Eᵧ), con las energías de las entradas sobre sus soportes finitos. El coeficiente es adimensional. El valor de autocorrelación en cero es uno para energía positiva."
+      },
+      "procedure": "Cargá ambas entradas. Definí el modelo finita y la escala coeficiente por energía. Calculá y revisá la curva y los valores complejos del resultado.",
+      "reading": "La suma recorre la intersección de los soportes al desplazar la referencia. Con longitudes Nx,Ny hay Nx+Ny−1 retardos desde n₀x−n₀y−Ny+1. Para leer un retardo de una recepción respecto de su referencia, la señal recibida es x y la referencia es y. El informe indica el retardo del primer máximo de módulo y su valor complejo.",
+      "limits": "Cada secuencia vale cero fuera de su soporte. Las dos longitudes pueden ser distintas. Si hay relojes físicos, las tasas deben coincidir. La normalización requiere energía positiva de ambas entradas. Los picos repetidos hacen ambigua una estimación de retardo. El modelo conserva la componente continua de la señal.",
+      "example": "x=[1,2j,−1] desde n=2. y=[j,2,0] desde n=−1. En retardo 3 el valor es (3j)/√30.",
+      "blocks": [
+        [
+          "Relación matemática",
+          "r[k] = Σ x[n]·conj(y[n−k]). El conjugado de la referencia conserva la convención para señales complejas."
+        ],
+        [
+          "Soporte y eje",
+          "La suma recorre la intersección de los soportes al desplazar la referencia. Con longitudes Nx,Ny hay Nx+Ny−1 retardos desde n₀x−n₀y−Ny+1."
+        ],
+        [
+          "Factor de escala",
+          "Dividí por √(Eₓ·Eᵧ), con las energías de las entradas sobre sus soportes finitos. El coeficiente es adimensional. El valor de autocorrelación en cero es uno para energía positiva."
+        ],
+        [
+          "Interpretar las fórmulas",
+          "El resultado se puede expresar con impulsos discretos en cada retardo. La repetición módulo N representa la misma secuencia por períodos."
+        ]
+      ],
+      "references": []
+    },
+    {
+      "route": [
+        "correlation",
+        0
+      ],
+      "id": "correlacion-discrete-cruzada-periodica-suma",
+      "title": "Cruzada · circular · suma",
+      "summary": "Compara la entrada con una referencia desplazada. La escala conserva la suma del producto de muestras.",
+      "when": {
+        "kind": 1,
+        "model": 1,
+        "normalization": 0
+      },
+      "diagram": "Cómo leer el signo del retardo",
+      "field_sets": [
+        "correlation-discrete-left",
+        "correlation-discrete-right"
+      ],
+      "field_labels": {
+        "kind": "Entradas",
+        "model": "Modelo",
+        "normalization": "Escala"
+      },
+      "fields": {
+        "kind": "Autocorrelación usa la propia entrada como referencia. Cruzada permite definir una referencia independiente.",
+        "model": "Ambas secuencias se repiten cada N muestras. Usá igual longitud y los orígenes reales de cada entrada.",
+        "normalization": "La escala conserva la suma del producto de muestras."
+      },
+      "procedure": "Cargá ambas entradas. Definí el modelo circular y la escala suma. Calculá y revisá la curva y los valores complejos del resultado.",
+      "reading": "La suma recorre un período; la salida ocupa k=0…N−1. Los orígenes de entrada desplazan el resultado módulo N. Para leer un retardo de una recepción respecto de su referencia, la señal recibida es x y la referencia es y. El informe indica el retardo del primer máximo de módulo y su valor complejo.",
+      "limits": "Ambas secuencias se repiten cada N muestras. Usá igual longitud y los orígenes reales de cada entrada. Los picos repetidos hacen ambigua una estimación de retardo. El modelo conserva la componente continua de la señal.",
+      "example": "x=[1,2j,−1] desde n=2. y=[j,2,0] desde n=−1. N=3. En retardo cero, equivalente a 3 módulo 3 el valor es 3j.",
+      "blocks": [
+        [
+          "Relación matemática",
+          "r[k] = Σ x[n]·conj(y[n−k]). El conjugado de la referencia conserva la convención para señales complejas."
+        ],
+        [
+          "Soporte y eje",
+          "La suma recorre un período; la salida ocupa k=0…N−1. Los orígenes de entrada desplazan el resultado módulo N."
+        ],
+        [
+          "Factor de escala",
+          "La escala conserva la suma del producto de muestras."
+        ],
+        [
+          "Interpretar las fórmulas",
+          "El resultado se puede expresar con impulsos discretos en cada retardo. La repetición módulo N representa la misma secuencia por períodos."
+        ]
+      ],
+      "references": []
+    },
+    {
+      "route": [
+        "correlation",
+        0
+      ],
+      "id": "correlacion-discrete-cruzada-periodica-energia",
+      "title": "Cruzada · circular · coeficiente por energía",
+      "summary": "Compara la entrada con una referencia desplazada. Dividí por √(Eₓ·Eᵧ), con las energías de las entradas sobre un período. El coeficiente es adimensional. El valor de autocorrelación en cero es uno para energía positiva.",
+      "when": {
+        "kind": 1,
+        "model": 1,
+        "normalization": 1
+      },
+      "diagram": "Cómo leer el signo del retardo",
+      "field_sets": [
+        "correlation-discrete-left",
+        "correlation-discrete-right"
+      ],
+      "field_labels": {
+        "kind": "Entradas",
+        "model": "Modelo",
+        "normalization": "Escala"
+      },
+      "fields": {
+        "kind": "Autocorrelación usa la propia entrada como referencia. Cruzada permite definir una referencia independiente.",
+        "model": "Ambas secuencias se repiten cada N muestras. Usá igual longitud y los orígenes reales de cada entrada.",
+        "normalization": "Dividí por √(Eₓ·Eᵧ), con las energías de las entradas sobre un período. El coeficiente es adimensional. El valor de autocorrelación en cero es uno para energía positiva."
+      },
+      "procedure": "Cargá ambas entradas. Definí el modelo circular y la escala coeficiente por energía. Calculá y revisá la curva y los valores complejos del resultado.",
+      "reading": "La suma recorre un período; la salida ocupa k=0…N−1. Los orígenes de entrada desplazan el resultado módulo N. Para leer un retardo de una recepción respecto de su referencia, la señal recibida es x y la referencia es y. El informe indica el retardo del primer máximo de módulo y su valor complejo.",
+      "limits": "Ambas secuencias se repiten cada N muestras. Usá igual longitud y los orígenes reales de cada entrada. La normalización requiere energía positiva de ambas entradas. Los picos repetidos hacen ambigua una estimación de retardo. El modelo conserva la componente continua de la señal.",
+      "example": "x=[1,2j,−1] desde n=2. y=[j,2,0] desde n=−1. N=3. En retardo cero, equivalente a 3 módulo 3 el valor es (3j)/√30.",
+      "blocks": [
+        [
+          "Relación matemática",
+          "r[k] = Σ x[n]·conj(y[n−k]). El conjugado de la referencia conserva la convención para señales complejas."
+        ],
+        [
+          "Soporte y eje",
+          "La suma recorre un período; la salida ocupa k=0…N−1. Los orígenes de entrada desplazan el resultado módulo N."
+        ],
+        [
+          "Factor de escala",
+          "Dividí por √(Eₓ·Eᵧ), con las energías de las entradas sobre un período. El coeficiente es adimensional. El valor de autocorrelación en cero es uno para energía positiva."
+        ],
+        [
+          "Interpretar las fórmulas",
+          "El resultado se puede expresar con impulsos discretos en cada retardo. La repetición módulo N representa la misma secuencia por períodos."
+        ]
+      ],
+      "references": []
+    },
+    {
+      "route": [
+        "correlation",
+        0
+      ],
+      "id": "correlacion-discrete-cruzada-periodica-promedio",
+      "title": "Cruzada · circular · promedio por período",
+      "summary": "Compara la entrada con una referencia desplazada. La escala divide la suma de un período por N. En autocorrelación en cero se obtiene la potencia media.",
+      "when": {
+        "kind": 1,
+        "model": 1,
+        "normalization": 2
+      },
+      "diagram": "Cómo leer el signo del retardo",
+      "field_sets": [
+        "correlation-discrete-left",
+        "correlation-discrete-right"
+      ],
+      "field_labels": {
+        "kind": "Entradas",
+        "model": "Modelo",
+        "normalization": "Escala"
+      },
+      "fields": {
+        "kind": "Autocorrelación usa la propia entrada como referencia. Cruzada permite definir una referencia independiente.",
+        "model": "Ambas secuencias se repiten cada N muestras. Usá igual longitud y los orígenes reales de cada entrada.",
+        "normalization": "La escala divide la suma de un período por N. En autocorrelación en cero se obtiene la potencia media."
+      },
+      "procedure": "Cargá ambas entradas. Definí el modelo circular y la escala promedio por período. Calculá y revisá la curva y los valores complejos del resultado.",
+      "reading": "La suma recorre un período; la salida ocupa k=0…N−1. Los orígenes de entrada desplazan el resultado módulo N. Para leer un retardo de una recepción respecto de su referencia, la señal recibida es x y la referencia es y. El informe indica el retardo del primer máximo de módulo y su valor complejo.",
+      "limits": "Ambas secuencias se repiten cada N muestras. Usá igual longitud y los orígenes reales de cada entrada. Los picos repetidos hacen ambigua una estimación de retardo. El modelo conserva la componente continua de la señal.",
+      "example": "x=[1,2j,−1] desde n=2. y=[j,2,0] desde n=−1. N=3. En retardo cero, equivalente a 3 módulo 3 el valor es (3j)/3.",
+      "blocks": [
+        [
+          "Relación matemática",
+          "r[k] = Σ x[n]·conj(y[n−k]). El conjugado de la referencia conserva la convención para señales complejas."
+        ],
+        [
+          "Soporte y eje",
+          "La suma recorre un período; la salida ocupa k=0…N−1. Los orígenes de entrada desplazan el resultado módulo N."
+        ],
+        [
+          "Factor de escala",
+          "La escala divide la suma de un período por N. En autocorrelación en cero se obtiene la potencia media."
+        ],
+        [
+          "Interpretar las fórmulas",
+          "El resultado se puede expresar con impulsos discretos en cada retardo. La repetición módulo N representa la misma secuencia por períodos."
+        ]
+      ],
+      "references": []
+    },
+    {
+      "route": [
+        "correlation",
+        1
+      ],
       "id": "correlacion-interpolantes",
-      "title": "Correlación de registros continuos",
-      "summary": "Integra el producto de dos señales interpoladas linealmente, con la referencia conjugada y desplazada.",
-      "blocks": [
-        ["Relación matemática", "r(tau) = Integral(x(t)*conjugate(y(t-tau)),(t,-oo,oo))"],
-        ["Período", "Si el registro contiene N puntos y su paso es Δt, el período es T = N·Δt. Cargá los puntos sin repetir el extremo. La integral se toma sobre un solo período en ese modo."]
-      ],
-      "fields": {
-        "kind": "Elegí obtención con una referencia independiente o autocorrelación.",
-        "model": "Para un registro finito el intérprete completa con ceros. Para un período interpola también el cierre de la señal.",
-        "normalization": "Integral, coeficiente normalizado por energía o integral dividida por la duración del período."
+      "title": "Autocorrelación · finita · integral",
+      "summary": "Compara la entrada consigo misma a distintos retardos. La escala conserva la integral del producto en segundos.",
+      "when": {
+        "kind": 0,
+        "model": 0,
+        "normalization": 0
       },
-      "field_labels": {"kind":"Entradas", "model":"Modelo", "normalization":"Escala"},
-      "reading": "El eje horizontal es el retardo τ en segundos. La fórmula por tramos representa el modelo interpolado entre retardos. En modo periódico se indica la repetición.",
-      "limits": "Los registros deben compartir el paso temporal. La interpolación describe el modelo entre las muestras ingresadas.",
-      "example": "Cargá un período de [1, 1] con paso 0,5 s. La autocorrelación por energía vale 1 en todo el período.",
+      "diagram": "Cómo leer el signo del retardo",
+      "field_sets": [
+        "correlation-continuous-left"
+      ],
+      "field_labels": {
+        "kind": "Entradas",
+        "model": "Modelo",
+        "normalization": "Escala"
+      },
+      "fields": {
+        "kind": "Autocorrelación usa la propia entrada como referencia. Cruzada permite definir una referencia independiente.",
+        "model": "La parte regular se interpola linealmente en el soporte de cada registro y vale cero fuera. La integral sobre retardos alineados se calcula exactamente para esos interpolantes.",
+        "normalization": "La escala conserva la integral del producto en segundos."
+      },
+      "procedure": "Cargá la entrada x. Definí el modelo finita y la escala integral. Calculá y revisá la curva y los valores complejos del resultado.",
+      "reading": "La salida se evalúa con el paso de entrada desde t₀x−t₀y−(Ny−1)Δt y contiene Nx+Ny−1 retardos. Para leer un retardo de una recepción respecto de su referencia, la señal recibida es x y la referencia es y. El informe indica el retardo del primer máximo de módulo y su valor complejo.",
+      "limits": "La parte regular se interpola linealmente en el soporte de cada registro y vale cero fuera. La integral sobre retardos alineados se calcula exactamente para esos interpolantes. Los picos repetidos hacen ambigua una estimación de retardo. El modelo conserva la componente continua de la señal.",
+      "example": "x=[1,2j,−1] desde t=1 s, Δt=0,5 s. En retardo cero el valor es 5/3.",
+      "blocks": [
+        [
+          "Relación matemática",
+          "r(τ) = ∫ x(t)·conj(y(t−τ)) dt. En autocorrelación, y=x. El conjugado de la referencia conserva la convención para señales complejas."
+        ],
+        [
+          "Soporte y eje",
+          "La salida se evalúa con el paso de entrada desde t₀x−t₀y−(Ny−1)Δt y contiene Nx+Ny−1 retardos."
+        ],
+        [
+          "Factor de escala",
+          "La escala conserva la integral del producto en segundos."
+        ],
+        [
+          "Interpretar las fórmulas",
+          "La expresión del resultado representa los valores en la rejilla de retardos mediante tramos. Fuera del intervalo finito se extiende con cero; en periódico se repite con T."
+        ]
+      ],
       "references": []
     },
     {
-      "route": ["fourier", 1],
+      "route": [
+        "correlation",
+        1
+      ],
+      "id": "correlacion-continuous-auto-finita-energia",
+      "title": "Autocorrelación · finita · coeficiente por energía",
+      "summary": "Compara la entrada consigo misma a distintos retardos. Dividí por √(Eₓ·Eᵧ), con las energías de las entradas sobre sus soportes finitos. El coeficiente es adimensional. El valor de autocorrelación en cero es uno para energía positiva.",
+      "when": {
+        "kind": 0,
+        "model": 0,
+        "normalization": 1
+      },
+      "diagram": "Cómo leer el signo del retardo",
+      "field_sets": [
+        "correlation-continuous-left"
+      ],
+      "field_labels": {
+        "kind": "Entradas",
+        "model": "Modelo",
+        "normalization": "Escala"
+      },
+      "fields": {
+        "kind": "Autocorrelación usa la propia entrada como referencia. Cruzada permite definir una referencia independiente.",
+        "model": "La parte regular se interpola linealmente en el soporte de cada registro y vale cero fuera. La integral sobre retardos alineados se calcula exactamente para esos interpolantes.",
+        "normalization": "Dividí por √(Eₓ·Eᵧ), con las energías de las entradas sobre sus soportes finitos. El coeficiente es adimensional. El valor de autocorrelación en cero es uno para energía positiva."
+      },
+      "procedure": "Cargá la entrada x. Definí el modelo finita y la escala coeficiente por energía. Calculá y revisá la curva y los valores complejos del resultado.",
+      "reading": "La salida se evalúa con el paso de entrada desde t₀x−t₀y−(Ny−1)Δt y contiene Nx+Ny−1 retardos. Para leer un retardo de una recepción respecto de su referencia, la señal recibida es x y la referencia es y. El informe indica el retardo del primer máximo de módulo y su valor complejo.",
+      "limits": "La parte regular se interpola linealmente en el soporte de cada registro y vale cero fuera. La integral sobre retardos alineados se calcula exactamente para esos interpolantes. La normalización requiere energía positiva de ambas entradas. Los picos repetidos hacen ambigua una estimación de retardo. El modelo conserva la componente continua de la señal.",
+      "example": "x=[1,2j,−1] desde t=1 s, Δt=0,5 s. En retardo cero el valor es 1.",
+      "blocks": [
+        [
+          "Relación matemática",
+          "r(τ) = ∫ x(t)·conj(y(t−τ)) dt. En autocorrelación, y=x. El conjugado de la referencia conserva la convención para señales complejas."
+        ],
+        [
+          "Soporte y eje",
+          "La salida se evalúa con el paso de entrada desde t₀x−t₀y−(Ny−1)Δt y contiene Nx+Ny−1 retardos."
+        ],
+        [
+          "Factor de escala",
+          "Dividí por √(Eₓ·Eᵧ), con las energías de las entradas sobre sus soportes finitos. El coeficiente es adimensional. El valor de autocorrelación en cero es uno para energía positiva."
+        ],
+        [
+          "Interpretar las fórmulas",
+          "La expresión del resultado representa los valores en la rejilla de retardos mediante tramos. Fuera del intervalo finito se extiende con cero; en periódico se repite con T."
+        ]
+      ],
+      "references": []
+    },
+    {
+      "route": [
+        "correlation",
+        1
+      ],
+      "id": "correlacion-continuous-auto-periodica-integral",
+      "title": "Autocorrelación · periódica · integral",
+      "summary": "Compara la entrada consigo misma a distintos retardos. La escala conserva la integral del producto en segundos.",
+      "when": {
+        "kind": 0,
+        "model": 1,
+        "normalization": 0
+      },
+      "diagram": "Cómo leer el signo del retardo",
+      "field_sets": [
+        "correlation-continuous-left"
+      ],
+      "field_labels": {
+        "kind": "Entradas",
+        "model": "Modelo",
+        "normalization": "Escala"
+      },
+      "fields": {
+        "kind": "Autocorrelación usa la propia entrada como referencia. Cruzada permite definir una referencia independiente.",
+        "model": "Las dos entradas describen un período con cierre lineal entre el último y el primer punto. T=N·Δt.",
+        "normalization": "La escala conserva la integral del producto en segundos."
+      },
+      "procedure": "Cargá la entrada x. Definí el modelo periódica y la escala integral. Calculá y revisá la curva y los valores complejos del resultado.",
+      "reading": "La integral usa un período, de duración T=N·Δt. El eje del resultado comienza en t₀x−t₀y y conserva N puntos separados por Δt. Para leer un retardo de una recepción respecto de su referencia, la señal recibida es x y la referencia es y. El informe indica el retardo del primer máximo de módulo y su valor complejo.",
+      "limits": "Las dos entradas describen un período con cierre lineal entre el último y el primer punto. T=N·Δt. Los picos repetidos hacen ambigua una estimación de retardo. El modelo conserva la componente continua de la señal.",
+      "example": "x=[1,2j,−1] desde t=1 s, Δt=0,5 s. T=3/2 s. En retardo cero el valor es 11/6.",
+      "blocks": [
+        [
+          "Relación matemática",
+          "r(τ) = ∫ x(t)·conj(y(t−τ)) dt. En autocorrelación, y=x. El conjugado de la referencia conserva la convención para señales complejas."
+        ],
+        [
+          "Soporte y eje",
+          "La integral usa un período, de duración T=N·Δt. El eje del resultado comienza en t₀x−t₀y y conserva N puntos separados por Δt."
+        ],
+        [
+          "Factor de escala",
+          "La escala conserva la integral del producto en segundos."
+        ],
+        [
+          "Interpretar las fórmulas",
+          "La expresión del resultado representa los valores en la rejilla de retardos mediante tramos. Fuera del intervalo finito se extiende con cero; en periódico se repite con T."
+        ]
+      ],
+      "references": []
+    },
+    {
+      "route": [
+        "correlation",
+        1
+      ],
+      "id": "correlacion-continuous-auto-periodica-energia",
+      "title": "Autocorrelación · periódica · coeficiente por energía",
+      "summary": "Compara la entrada consigo misma a distintos retardos. Dividí por √(Eₓ·Eᵧ), con las energías de las entradas sobre un período. El coeficiente es adimensional. El valor de autocorrelación en cero es uno para energía positiva.",
+      "when": {
+        "kind": 0,
+        "model": 1,
+        "normalization": 1
+      },
+      "diagram": "Cómo leer el signo del retardo",
+      "field_sets": [
+        "correlation-continuous-left"
+      ],
+      "field_labels": {
+        "kind": "Entradas",
+        "model": "Modelo",
+        "normalization": "Escala"
+      },
+      "fields": {
+        "kind": "Autocorrelación usa la propia entrada como referencia. Cruzada permite definir una referencia independiente.",
+        "model": "Las dos entradas describen un período con cierre lineal entre el último y el primer punto. T=N·Δt.",
+        "normalization": "Dividí por √(Eₓ·Eᵧ), con las energías de las entradas sobre un período. El coeficiente es adimensional. El valor de autocorrelación en cero es uno para energía positiva."
+      },
+      "procedure": "Cargá la entrada x. Definí el modelo periódica y la escala coeficiente por energía. Calculá y revisá la curva y los valores complejos del resultado.",
+      "reading": "La integral usa un período, de duración T=N·Δt. El eje del resultado comienza en t₀x−t₀y y conserva N puntos separados por Δt. Para leer un retardo de una recepción respecto de su referencia, la señal recibida es x y la referencia es y. El informe indica el retardo del primer máximo de módulo y su valor complejo.",
+      "limits": "Las dos entradas describen un período con cierre lineal entre el último y el primer punto. T=N·Δt. La normalización requiere energía positiva de ambas entradas. Los picos repetidos hacen ambigua una estimación de retardo. El modelo conserva la componente continua de la señal.",
+      "example": "x=[1,2j,−1] desde t=1 s, Δt=0,5 s. T=3/2 s. En retardo cero el valor es 1.",
+      "blocks": [
+        [
+          "Relación matemática",
+          "r(τ) = ∫ x(t)·conj(y(t−τ)) dt. En autocorrelación, y=x. El conjugado de la referencia conserva la convención para señales complejas."
+        ],
+        [
+          "Soporte y eje",
+          "La integral usa un período, de duración T=N·Δt. El eje del resultado comienza en t₀x−t₀y y conserva N puntos separados por Δt."
+        ],
+        [
+          "Factor de escala",
+          "Dividí por √(Eₓ·Eᵧ), con las energías de las entradas sobre un período. El coeficiente es adimensional. El valor de autocorrelación en cero es uno para energía positiva."
+        ],
+        [
+          "Interpretar las fórmulas",
+          "La expresión del resultado representa los valores en la rejilla de retardos mediante tramos. Fuera del intervalo finito se extiende con cero; en periódico se repite con T."
+        ]
+      ],
+      "references": []
+    },
+    {
+      "route": [
+        "correlation",
+        1
+      ],
+      "id": "correlacion-continuous-auto-periodica-promedio",
+      "title": "Autocorrelación · periódica · promedio por período",
+      "summary": "Compara la entrada consigo misma a distintos retardos. La escala divide la integral de un período por T, en segundos. En autocorrelación en cero se obtiene la potencia media.",
+      "when": {
+        "kind": 0,
+        "model": 1,
+        "normalization": 2
+      },
+      "diagram": "Cómo leer el signo del retardo",
+      "field_sets": [
+        "correlation-continuous-left"
+      ],
+      "field_labels": {
+        "kind": "Entradas",
+        "model": "Modelo",
+        "normalization": "Escala"
+      },
+      "fields": {
+        "kind": "Autocorrelación usa la propia entrada como referencia. Cruzada permite definir una referencia independiente.",
+        "model": "Las dos entradas describen un período con cierre lineal entre el último y el primer punto. T=N·Δt.",
+        "normalization": "La escala divide la integral de un período por T, en segundos. En autocorrelación en cero se obtiene la potencia media."
+      },
+      "procedure": "Cargá la entrada x. Definí el modelo periódica y la escala promedio por período. Calculá y revisá la curva y los valores complejos del resultado.",
+      "reading": "La integral usa un período, de duración T=N·Δt. El eje del resultado comienza en t₀x−t₀y y conserva N puntos separados por Δt. Para leer un retardo de una recepción respecto de su referencia, la señal recibida es x y la referencia es y. El informe indica el retardo del primer máximo de módulo y su valor complejo.",
+      "limits": "Las dos entradas describen un período con cierre lineal entre el último y el primer punto. T=N·Δt. Los picos repetidos hacen ambigua una estimación de retardo. El modelo conserva la componente continua de la señal.",
+      "example": "x=[1,2j,−1] desde t=1 s, Δt=0,5 s. T=3/2 s. En retardo cero el valor es (11/6)/1,5.",
+      "blocks": [
+        [
+          "Relación matemática",
+          "r(τ) = ∫ x(t)·conj(y(t−τ)) dt. En autocorrelación, y=x. El conjugado de la referencia conserva la convención para señales complejas."
+        ],
+        [
+          "Soporte y eje",
+          "La integral usa un período, de duración T=N·Δt. El eje del resultado comienza en t₀x−t₀y y conserva N puntos separados por Δt."
+        ],
+        [
+          "Factor de escala",
+          "La escala divide la integral de un período por T, en segundos. En autocorrelación en cero se obtiene la potencia media."
+        ],
+        [
+          "Interpretar las fórmulas",
+          "La expresión del resultado representa los valores en la rejilla de retardos mediante tramos. Fuera del intervalo finito se extiende con cero; en periódico se repite con T."
+        ]
+      ],
+      "references": []
+    },
+    {
+      "route": [
+        "correlation",
+        1
+      ],
+      "id": "correlacion-continuous-cruzada-finita-integral",
+      "title": "Cruzada · finita · integral",
+      "summary": "Compara la entrada con una referencia desplazada. La escala conserva la integral del producto en segundos.",
+      "when": {
+        "kind": 1,
+        "model": 0,
+        "normalization": 0
+      },
+      "diagram": "Cómo leer el signo del retardo",
+      "field_sets": [
+        "correlation-continuous-left",
+        "correlation-continuous-right"
+      ],
+      "field_labels": {
+        "kind": "Entradas",
+        "model": "Modelo",
+        "normalization": "Escala"
+      },
+      "fields": {
+        "kind": "Autocorrelación usa la propia entrada como referencia. Cruzada permite definir una referencia independiente.",
+        "model": "La parte regular se interpola linealmente en el soporte de cada registro y vale cero fuera. La integral sobre retardos alineados se calcula exactamente para esos interpolantes.",
+        "normalization": "La escala conserva la integral del producto en segundos."
+      },
+      "procedure": "Cargá ambas entradas. Definí el modelo finita y la escala integral. Calculá y revisá la curva y los valores complejos del resultado.",
+      "reading": "La salida se evalúa con el paso de entrada desde t₀x−t₀y−(Ny−1)Δt y contiene Nx+Ny−1 retardos. Para leer un retardo de una recepción respecto de su referencia, la señal recibida es x y la referencia es y. El informe indica el retardo del primer máximo de módulo y su valor complejo.",
+      "limits": "La parte regular se interpola linealmente en el soporte de cada registro y vale cero fuera. La integral sobre retardos alineados se calcula exactamente para esos interpolantes. Los picos repetidos hacen ambigua una estimación de retardo. El modelo conserva la componente continua de la señal.",
+      "example": "x=[1,2j,−1] desde t=1 s, Δt=0,5 s. y=[j,2,0] desde t=−0,5 s con el mismo paso. En 1,5 s el valor es 1/6+j·7/6.",
+      "blocks": [
+        [
+          "Relación matemática",
+          "r(τ) = ∫ x(t)·conj(y(t−τ)) dt. El conjugado de la referencia conserva la convención para señales complejas."
+        ],
+        [
+          "Soporte y eje",
+          "La salida se evalúa con el paso de entrada desde t₀x−t₀y−(Ny−1)Δt y contiene Nx+Ny−1 retardos."
+        ],
+        [
+          "Factor de escala",
+          "La escala conserva la integral del producto en segundos."
+        ],
+        [
+          "Interpretar las fórmulas",
+          "La expresión del resultado representa los valores en la rejilla de retardos mediante tramos. Fuera del intervalo finito se extiende con cero; en periódico se repite con T."
+        ]
+      ],
+      "references": []
+    },
+    {
+      "route": [
+        "correlation",
+        1
+      ],
+      "id": "correlacion-continuous-cruzada-finita-energia",
+      "title": "Cruzada · finita · coeficiente por energía",
+      "summary": "Compara la entrada con una referencia desplazada. Dividí por √(Eₓ·Eᵧ), con las energías de las entradas sobre sus soportes finitos. El coeficiente es adimensional. El valor de autocorrelación en cero es uno para energía positiva.",
+      "when": {
+        "kind": 1,
+        "model": 0,
+        "normalization": 1
+      },
+      "diagram": "Cómo leer el signo del retardo",
+      "field_sets": [
+        "correlation-continuous-left",
+        "correlation-continuous-right"
+      ],
+      "field_labels": {
+        "kind": "Entradas",
+        "model": "Modelo",
+        "normalization": "Escala"
+      },
+      "fields": {
+        "kind": "Autocorrelación usa la propia entrada como referencia. Cruzada permite definir una referencia independiente.",
+        "model": "La parte regular se interpola linealmente en el soporte de cada registro y vale cero fuera. La integral sobre retardos alineados se calcula exactamente para esos interpolantes.",
+        "normalization": "Dividí por √(Eₓ·Eᵧ), con las energías de las entradas sobre sus soportes finitos. El coeficiente es adimensional. El valor de autocorrelación en cero es uno para energía positiva."
+      },
+      "procedure": "Cargá ambas entradas. Definí el modelo finita y la escala coeficiente por energía. Calculá y revisá la curva y los valores complejos del resultado.",
+      "reading": "La salida se evalúa con el paso de entrada desde t₀x−t₀y−(Ny−1)Δt y contiene Nx+Ny−1 retardos. Para leer un retardo de una recepción respecto de su referencia, la señal recibida es x y la referencia es y. El informe indica el retardo del primer máximo de módulo y su valor complejo.",
+      "limits": "La parte regular se interpola linealmente en el soporte de cada registro y vale cero fuera. La integral sobre retardos alineados se calcula exactamente para esos interpolantes. La normalización requiere energía positiva de ambas entradas. Los picos repetidos hacen ambigua una estimación de retardo. El modelo conserva la componente continua de la señal.",
+      "example": "x=[1,2j,−1] desde t=1 s, Δt=0,5 s. y=[j,2,0] desde t=−0,5 s con el mismo paso. En 1,5 s el valor es (1/6+j·7/6)/√((5/3)·(3/2)).",
+      "blocks": [
+        [
+          "Relación matemática",
+          "r(τ) = ∫ x(t)·conj(y(t−τ)) dt. El conjugado de la referencia conserva la convención para señales complejas."
+        ],
+        [
+          "Soporte y eje",
+          "La salida se evalúa con el paso de entrada desde t₀x−t₀y−(Ny−1)Δt y contiene Nx+Ny−1 retardos."
+        ],
+        [
+          "Factor de escala",
+          "Dividí por √(Eₓ·Eᵧ), con las energías de las entradas sobre sus soportes finitos. El coeficiente es adimensional. El valor de autocorrelación en cero es uno para energía positiva."
+        ],
+        [
+          "Interpretar las fórmulas",
+          "La expresión del resultado representa los valores en la rejilla de retardos mediante tramos. Fuera del intervalo finito se extiende con cero; en periódico se repite con T."
+        ]
+      ],
+      "references": []
+    },
+    {
+      "route": [
+        "correlation",
+        1
+      ],
+      "id": "correlacion-continuous-cruzada-periodica-integral",
+      "title": "Cruzada · periódica · integral",
+      "summary": "Compara la entrada con una referencia desplazada. La escala conserva la integral del producto en segundos.",
+      "when": {
+        "kind": 1,
+        "model": 1,
+        "normalization": 0
+      },
+      "diagram": "Cómo leer el signo del retardo",
+      "field_sets": [
+        "correlation-continuous-left",
+        "correlation-continuous-right"
+      ],
+      "field_labels": {
+        "kind": "Entradas",
+        "model": "Modelo",
+        "normalization": "Escala"
+      },
+      "fields": {
+        "kind": "Autocorrelación usa la propia entrada como referencia. Cruzada permite definir una referencia independiente.",
+        "model": "Las dos entradas describen un período con cierre lineal entre el último y el primer punto. T=N·Δt.",
+        "normalization": "La escala conserva la integral del producto en segundos."
+      },
+      "procedure": "Cargá ambas entradas. Definí el modelo periódica y la escala integral. Calculá y revisá la curva y los valores complejos del resultado.",
+      "reading": "La integral usa un período, de duración T=N·Δt. El eje del resultado comienza en t₀x−t₀y y conserva N puntos separados por Δt. Para leer un retardo de una recepción respecto de su referencia, la señal recibida es x y la referencia es y. El informe indica el retardo del primer máximo de módulo y su valor complejo.",
+      "limits": "Las dos entradas describen un período con cierre lineal entre el último y el primer punto. T=N·Δt. Los picos repetidos hacen ambigua una estimación de retardo. El modelo conserva la componente continua de la señal.",
+      "example": "x=[1,2j,−1] desde t=1 s, Δt=0,5 s. y=[j,2,0] desde t=−0,5 s con el mismo paso. T=3/2 s. En 1,5 s el valor es 1/6+j·13/12.",
+      "blocks": [
+        [
+          "Relación matemática",
+          "r(τ) = ∫ x(t)·conj(y(t−τ)) dt. El conjugado de la referencia conserva la convención para señales complejas."
+        ],
+        [
+          "Soporte y eje",
+          "La integral usa un período, de duración T=N·Δt. El eje del resultado comienza en t₀x−t₀y y conserva N puntos separados por Δt."
+        ],
+        [
+          "Factor de escala",
+          "La escala conserva la integral del producto en segundos."
+        ],
+        [
+          "Interpretar las fórmulas",
+          "La expresión del resultado representa los valores en la rejilla de retardos mediante tramos. Fuera del intervalo finito se extiende con cero; en periódico se repite con T."
+        ]
+      ],
+      "references": []
+    },
+    {
+      "route": [
+        "correlation",
+        1
+      ],
+      "id": "correlacion-continuous-cruzada-periodica-energia",
+      "title": "Cruzada · periódica · coeficiente por energía",
+      "summary": "Compara la entrada con una referencia desplazada. Dividí por √(Eₓ·Eᵧ), con las energías de las entradas sobre un período. El coeficiente es adimensional. El valor de autocorrelación en cero es uno para energía positiva.",
+      "when": {
+        "kind": 1,
+        "model": 1,
+        "normalization": 1
+      },
+      "diagram": "Cómo leer el signo del retardo",
+      "field_sets": [
+        "correlation-continuous-left",
+        "correlation-continuous-right"
+      ],
+      "field_labels": {
+        "kind": "Entradas",
+        "model": "Modelo",
+        "normalization": "Escala"
+      },
+      "fields": {
+        "kind": "Autocorrelación usa la propia entrada como referencia. Cruzada permite definir una referencia independiente.",
+        "model": "Las dos entradas describen un período con cierre lineal entre el último y el primer punto. T=N·Δt.",
+        "normalization": "Dividí por √(Eₓ·Eᵧ), con las energías de las entradas sobre un período. El coeficiente es adimensional. El valor de autocorrelación en cero es uno para energía positiva."
+      },
+      "procedure": "Cargá ambas entradas. Definí el modelo periódica y la escala coeficiente por energía. Calculá y revisá la curva y los valores complejos del resultado.",
+      "reading": "La integral usa un período, de duración T=N·Δt. El eje del resultado comienza en t₀x−t₀y y conserva N puntos separados por Δt. Para leer un retardo de una recepción respecto de su referencia, la señal recibida es x y la referencia es y. El informe indica el retardo del primer máximo de módulo y su valor complejo.",
+      "limits": "Las dos entradas describen un período con cierre lineal entre el último y el primer punto. T=N·Δt. La normalización requiere energía positiva de ambas entradas. Los picos repetidos hacen ambigua una estimación de retardo. El modelo conserva la componente continua de la señal.",
+      "example": "x=[1,2j,−1] desde t=1 s, Δt=0,5 s. y=[j,2,0] desde t=−0,5 s con el mismo paso. T=3/2 s. En 1,5 s el valor es (1/6+j·13/12)/√((11/6)·(5/3)).",
+      "blocks": [
+        [
+          "Relación matemática",
+          "r(τ) = ∫ x(t)·conj(y(t−τ)) dt. El conjugado de la referencia conserva la convención para señales complejas."
+        ],
+        [
+          "Soporte y eje",
+          "La integral usa un período, de duración T=N·Δt. El eje del resultado comienza en t₀x−t₀y y conserva N puntos separados por Δt."
+        ],
+        [
+          "Factor de escala",
+          "Dividí por √(Eₓ·Eᵧ), con las energías de las entradas sobre un período. El coeficiente es adimensional. El valor de autocorrelación en cero es uno para energía positiva."
+        ],
+        [
+          "Interpretar las fórmulas",
+          "La expresión del resultado representa los valores en la rejilla de retardos mediante tramos. Fuera del intervalo finito se extiende con cero; en periódico se repite con T."
+        ]
+      ],
+      "references": []
+    },
+    {
+      "route": [
+        "correlation",
+        1
+      ],
+      "id": "correlacion-continuous-cruzada-periodica-promedio",
+      "title": "Cruzada · periódica · promedio por período",
+      "summary": "Compara la entrada con una referencia desplazada. La escala divide la integral de un período por T, en segundos. En autocorrelación en cero se obtiene la potencia media.",
+      "when": {
+        "kind": 1,
+        "model": 1,
+        "normalization": 2
+      },
+      "diagram": "Cómo leer el signo del retardo",
+      "field_sets": [
+        "correlation-continuous-left",
+        "correlation-continuous-right"
+      ],
+      "field_labels": {
+        "kind": "Entradas",
+        "model": "Modelo",
+        "normalization": "Escala"
+      },
+      "fields": {
+        "kind": "Autocorrelación usa la propia entrada como referencia. Cruzada permite definir una referencia independiente.",
+        "model": "Las dos entradas describen un período con cierre lineal entre el último y el primer punto. T=N·Δt.",
+        "normalization": "La escala divide la integral de un período por T, en segundos. En autocorrelación en cero se obtiene la potencia media."
+      },
+      "procedure": "Cargá ambas entradas. Definí el modelo periódica y la escala promedio por período. Calculá y revisá la curva y los valores complejos del resultado.",
+      "reading": "La integral usa un período, de duración T=N·Δt. El eje del resultado comienza en t₀x−t₀y y conserva N puntos separados por Δt. Para leer un retardo de una recepción respecto de su referencia, la señal recibida es x y la referencia es y. El informe indica el retardo del primer máximo de módulo y su valor complejo.",
+      "limits": "Las dos entradas describen un período con cierre lineal entre el último y el primer punto. T=N·Δt. Los picos repetidos hacen ambigua una estimación de retardo. El modelo conserva la componente continua de la señal.",
+      "example": "x=[1,2j,−1] desde t=1 s, Δt=0,5 s. y=[j,2,0] desde t=−0,5 s con el mismo paso. T=3/2 s. En 1,5 s el valor es (1/6+j·13/12)/1,5.",
+      "blocks": [
+        [
+          "Relación matemática",
+          "r(τ) = ∫ x(t)·conj(y(t−τ)) dt. El conjugado de la referencia conserva la convención para señales complejas."
+        ],
+        [
+          "Soporte y eje",
+          "La integral usa un período, de duración T=N·Δt. El eje del resultado comienza en t₀x−t₀y y conserva N puntos separados por Δt."
+        ],
+        [
+          "Factor de escala",
+          "La escala divide la integral de un período por T, en segundos. En autocorrelación en cero se obtiene la potencia media."
+        ],
+        [
+          "Interpretar las fórmulas",
+          "La expresión del resultado representa los valores en la rejilla de retardos mediante tramos. Fuera del intervalo finito se extiende con cero; en periódico se repite con T."
+        ]
+      ],
+      "references": []
+    },
+    {
+      "route": [
+        "fourier",
+        1
+      ],
       "id": "ctft-rectangular",
       "title": "Fourier de un registro continuo",
       "summary": "Aproxima la transformada continua mediante una suma de exponenciales sobre los puntos del registro.",
       "blocks": [
-        ["Relación matemática", "X(w) = dt*Sum(x[m]*exp(-i*w*(t0+m*dt)),(m,0,N-1))"],
-        ["Impulsos Dirac", "Cada impulso de peso a en el instante tᵢ aporta a·exp(−jωtᵢ). Ese término se incluye por separado de la cuadratura."]
+        [
+          "Relación matemática",
+          "X(w) = dt*Sum(x[m]*exp(-i*w*(t0+m*dt)),(m,0,N-1))"
+        ],
+        [
+          "Impulsos Dirac",
+          "Cada impulso de peso a en el instante tᵢ aporta a·exp(−jωtᵢ). Ese término se incluye por separado de la cuadratura."
+        ]
       ],
       "fields": {
         "w0": "Primer valor del eje, en rad/s.",
         "w1": "Último valor del eje, en rad/s, mayor que el primero.",
         "nw": "Cantidad de frecuencias equiespaciadas, incluidos los extremos."
       },
-      "field_labels": {"w0": "ω inicial", "w1": "ω final", "nw": "Puntos de frecuencia"},
+      "field_labels": {
+        "w0": "ω inicial",
+        "w1": "ω final",
+        "nw": "Puntos de frecuencia"
+      },
       "procedure": "Ingresá el registro temporal como fórmula evaluada en una rejilla, lista o señal guardada. Verificá su inicio y paso en segundos y definí las frecuencias donde querés evaluar X(ω).",
       "reading": "El informe da la fórmula de la cuadratura que genera los valores de X(ω), en rad/s. Con un registro corto se puede enviar la suma expandida al CAS.",
       "limits": "El intervalo de la señal y el paso temporal determinan la aproximación. Cambiar el rango de frecuencias solo cambia dónde se evalúa esa fórmula.",
       "example": "Cargá una lista real [1, 1] con inicio 0 s y paso 1 s. La suma calculada es 1 + exp(−jω), y X(0) = 2.",
       "references": [
-        ["A. V. Oppenheim · Transformada de Fourier continua", "https://ocw.mit.edu/courses/res-6-007-signals-and-systems-spring-2011/resources/lecture-8-continuous-time-fourier-transform/"]
+        [
+          "A. V. Oppenheim · Transformada de Fourier continua",
+          "https://ocw.mit.edu/courses/res-6-007-signals-and-systems-spring-2011/resources/lecture-8-continuous-time-fourier-transform/"
+        ]
       ]
     },
     {
       "procedure": "Cargá dos secuencias discretas. Elegí una longitud de bloque que permita alojar la respuesta al impulso y que aproveche la FFT. Compará solapamiento y suma con solapamiento y descarte usando la misma entrada.",
-      "route": ["dsp_extensions", "blocks"],
+      "route": [
+        "dsp_extensions",
+        "blocks"
+      ],
       "id": "convolucion-por-bloques",
       "title": "Convolución por bloques",
       "summary": "Calcula la convolución lineal de dos secuencias mediante FFT de bloques cortos.",
       "blocks": [
-        ["Relación matemática", "y[n] = Sum(x[m]*h[n-m],(m,-oo,oo))"],
-        ["Métodos", "Overlap-add suma los extremos que coinciden. Overlap-save agrega M−1 muestras de historial por bloque y descarta la parte circular contaminada."]
+        [
+          "Relación matemática",
+          "y[n] = Sum(x[m]*h[n-m],(m,-oo,oo))"
+        ],
+        [
+          "Métodos",
+          "Overlap-add suma los extremos que coinciden. Overlap-save agrega M−1 muestras de historial por bloque y descarta la parte circular contaminada."
+        ]
       ],
       "fields": {},
       "field_labels": {},
@@ -85,23 +1097,181 @@
       "references": []
     },
     {
-      "route": ["dsp_extensions", "hilbert"],
+      "route": [
+        "dsp_extensions",
+        "hilbert"
+      ],
       "id": "hilbert-numerica",
       "title": "Hilbert de un registro real",
       "summary": "Calcula por FFT la transformada de Hilbert, la señal analítica y la envolvente.",
       "blocks": [
-        ["Relación matemática", "z[n] = x[n]+i*h[n]\na[n] = abs(z[n])"],
-        ["Convención", "h representa la transformada de Hilbert de x. La FFT interpreta el registro como un período, así que la transición entre su última y primera muestra afecta la salida."]
+        [
+          "Relación matemática",
+          "z[n] = x[n]+i*h[n]\na[n] = abs(z[n])"
+        ],
+        [
+          "Convención",
+          "h representa la transformada de Hilbert de x. La FFT interpreta el registro como un período, así que la transición entre su última y primera muestra afecta la salida."
+        ]
       ],
-      "fields": {"domain": "En discreto cargá los índices y muestras. En continuo definí los instantes en segundos y sus valores sobre una rejilla uniforme."},
-      "field_labels": {"domain": "Dominio"},
+      "fields": {
+        "domain": "En discreto cargá los índices y muestras. En continuo definí los instantes en segundos y sus valores sobre una rejilla uniforme."
+      },
+      "field_labels": {
+        "domain": "Dominio"
+      },
       "procedure": "Elegí el dominio y cargá una señal real. Calculá y seleccioná transformada de Hilbert, señal analítica o envolvente en Resultados.",
       "reading": "Elegí una de las tres salidas para ver su expresión. Para una entrada continua muestreada, la fórmula temporal describe la interpolación de los valores calculados.",
       "limits": "La entrada debe ser real. En continuo se opera sobre el registro muestreado.",
       "example": "Cargá una vuelta de [1, 0, −1, 0]. La transformada de Hilbert vale [0, 1, 0, −1] y la envolvente es constante e igual a 1.",
       "references": [
-        ["SciPy · Señal analítica y envolvente", "https://docs.scipy.org/doc/scipy/tutorial/signal.html"]
+        [
+          "SciPy · Señal analítica y envolvente",
+          "https://docs.scipy.org/doc/scipy/tutorial/signal.html"
+        ]
       ]
     }
-  ]
+  ],
+  "field_sets": {
+    "correlation-discrete-left": {
+      "field_labels": {
+        "left_source_formula": "Definir una fórmula · Entrada x[n]",
+        "left_source_samples": "Ingresar muestras · Entrada x[n]",
+        "left_source_file": "Usar archivo · Entrada x[n]",
+        "left_source_results": "Usar resultado anterior · Entrada x[n]",
+        "left_formula_mode": "Fórmula (modo de edición) · Entrada x[n]",
+        "left_pieces_mode": "Por tramos · Entrada x[n]",
+        "left_formula": "Entrada x[n]",
+        "left_pieces": "Valor y Cuando · Entrada x[n]",
+        "left_other": "En los demás casos · Entrada x[n]",
+        "left_preview": "Vista previa · Entrada x[n]",
+        "left_samples": "Valores separados por coma · Entrada x[n]",
+        "left_recent": "Señales recientes compatibles · Entrada x[n]",
+        "left_origin": "Índice inicial n₀ · Entrada x[n]",
+        "left_count": "Muestras N · Entrada x[n]"
+      },
+      "fields": {
+        "left_source_formula": "Evalúa Entrada x[n] sobre su eje.",
+        "left_source_samples": "Cargá los valores de Entrada x[n] en orden.",
+        "left_source_file": "Elegí un archivo compatible con el dominio de Entrada x[n]. Se admiten CSV, JSON y registros MATLAB compatibles.",
+        "left_source_results": "Reutilizá un registro compatible del proyecto. Se conservan sus valores y su eje.",
+        "left_formula_mode": "Escribí la definición de Entrada x[n] en n.",
+        "left_pieces_mode": "Usá expresiones diferentes por intervalo de n.",
+        "left_formula": "Escribí x[n] en n, en índices enteros.",
+        "left_pieces": "Una expresión y una condición en n por fila. Si coinciden, tiene prioridad la primera fila.",
+        "left_other": "Valor cuando ninguna condición de Entrada x[n] es verdadera. Cargá 0 para completar el resto del eje.",
+        "left_preview": "Muestra la definición en notación matemática.",
+        "left_samples": "Ingresá los valores reales o complejos de Entrada x[n], uno por punto. La lista fija su longitud.",
+        "left_recent": "Seleccioná Entrada x[n] de los registros del proyecto.",
+        "left_origin": "Primer índice entero de Entrada x[n]. Los valores siguientes ocupan los índices consecutivos.",
+        "left_count": "Cantidad entera positiva de muestras que genera la fórmula de Entrada x[n]. "
+      }
+    },
+    "correlation-discrete-right": {
+      "field_labels": {
+        "right_source_formula": "Definir una fórmula · Referencia y[n]",
+        "right_source_samples": "Ingresar muestras · Referencia y[n]",
+        "right_source_file": "Usar archivo · Referencia y[n]",
+        "right_source_results": "Usar resultado anterior · Referencia y[n]",
+        "right_formula_mode": "Fórmula (modo de edición) · Referencia y[n]",
+        "right_pieces_mode": "Por tramos · Referencia y[n]",
+        "right_formula": "Referencia y[n]",
+        "right_pieces": "Valor y Cuando · Referencia y[n]",
+        "right_other": "En los demás casos · Referencia y[n]",
+        "right_preview": "Vista previa · Referencia y[n]",
+        "right_samples": "Valores separados por coma · Referencia y[n]",
+        "right_recent": "Señales recientes compatibles · Referencia y[n]",
+        "right_origin": "Índice inicial n₀ · Referencia y[n]",
+        "right_count": "Muestras N · Referencia y[n]"
+      },
+      "fields": {
+        "right_source_formula": "Evalúa Referencia y[n] sobre su eje.",
+        "right_source_samples": "Cargá los valores de Referencia y[n] en orden.",
+        "right_source_file": "Elegí un archivo compatible con el dominio de Referencia y[n]. Se admiten CSV, JSON y registros MATLAB compatibles.",
+        "right_source_results": "Reutilizá un registro compatible del proyecto. Se conservan sus valores y su eje.",
+        "right_formula_mode": "Escribí la definición de Referencia y[n] en n.",
+        "right_pieces_mode": "Usá expresiones diferentes por intervalo de n.",
+        "right_formula": "Escribí la referencia y[n] en n, en índices enteros.",
+        "right_pieces": "Una expresión y una condición en n por fila. Si coinciden, tiene prioridad la primera fila.",
+        "right_other": "Valor cuando ninguna condición de Referencia y[n] es verdadera. Cargá 0 para completar el resto del eje.",
+        "right_preview": "Muestra la definición en notación matemática.",
+        "right_samples": "Ingresá los valores reales o complejos de Referencia y[n], uno por punto. La lista fija su longitud.",
+        "right_recent": "Seleccioná Referencia y[n] de los registros del proyecto.",
+        "right_origin": "Primer índice entero de Referencia y[n]. Los valores siguientes ocupan los índices consecutivos.",
+        "right_count": "Cantidad entera positiva de muestras que genera la fórmula de Referencia y[n]. "
+      }
+    },
+    "correlation-continuous-left": {
+      "field_labels": {
+        "left_source_formula": "Definir una fórmula · Entrada x(t)",
+        "left_source_samples": "Ingresar muestras · Entrada x(t)",
+        "left_source_file": "Usar archivo · Entrada x(t)",
+        "left_source_results": "Usar resultado anterior · Entrada x(t)",
+        "left_formula_mode": "Fórmula (modo de edición) · Entrada x(t)",
+        "left_pieces_mode": "Por tramos · Entrada x(t)",
+        "left_formula": "Entrada x(t)",
+        "left_pieces": "Valor y Cuando · Entrada x(t)",
+        "left_other": "En los demás casos · Entrada x(t)",
+        "left_preview": "Vista previa · Entrada x(t)",
+        "left_samples": "Valores separados por coma · Entrada x(t)",
+        "left_recent": "Señales recientes compatibles · Entrada x(t)",
+        "left_origin": "Tiempo inicial t₀ (s) · Entrada x(t)",
+        "left_count": "Puntos N · Entrada x(t)",
+        "left_step": "Paso Δt (s) · Entrada x(t)"
+      },
+      "fields": {
+        "left_source_formula": "Evalúa Entrada x(t) sobre su eje.",
+        "left_source_samples": "Cargá los valores de Entrada x(t) en orden.",
+        "left_source_file": "Elegí un archivo compatible con el dominio de Entrada x(t). Se admiten CSV, JSON y registros MATLAB compatibles.",
+        "left_source_results": "Reutilizá un registro compatible del proyecto. Se conservan sus valores y su eje.",
+        "left_formula_mode": "Escribí la definición de Entrada x(t) en t.",
+        "left_pieces_mode": "Usá expresiones diferentes por intervalo de t.",
+        "left_formula": "Escribí x(t) en t, en segundos.",
+        "left_pieces": "Una expresión y una condición en t por fila. Si coinciden, tiene prioridad la primera fila.",
+        "left_other": "Valor cuando ninguna condición de Entrada x(t) es verdadera. Cargá 0 para completar el resto del eje.",
+        "left_preview": "Muestra la definición en notación matemática.",
+        "left_samples": "Ingresá los valores reales o complejos de Entrada x(t), uno por punto. La lista fija su longitud.",
+        "left_recent": "Seleccioná Entrada x(t) de los registros del proyecto.",
+        "left_origin": "Primer instante de Entrada x(t), en segundos.",
+        "left_count": "Cantidad de puntos equiespaciados de la fórmula de Entrada x(t). ",
+        "left_step": "Separación positiva de los puntos de Entrada x(t), en segundos. El último punto está en t₀+(N−1)Δt. "
+      }
+    },
+    "correlation-continuous-right": {
+      "field_labels": {
+        "right_source_formula": "Definir una fórmula · Referencia y(t)",
+        "right_source_samples": "Ingresar muestras · Referencia y(t)",
+        "right_source_file": "Usar archivo · Referencia y(t)",
+        "right_source_results": "Usar resultado anterior · Referencia y(t)",
+        "right_formula_mode": "Fórmula (modo de edición) · Referencia y(t)",
+        "right_pieces_mode": "Por tramos · Referencia y(t)",
+        "right_formula": "Referencia y(t)",
+        "right_pieces": "Valor y Cuando · Referencia y(t)",
+        "right_other": "En los demás casos · Referencia y(t)",
+        "right_preview": "Vista previa · Referencia y(t)",
+        "right_samples": "Valores separados por coma · Referencia y(t)",
+        "right_recent": "Señales recientes compatibles · Referencia y(t)",
+        "right_origin": "Tiempo inicial t₀ (s) · Referencia y(t)",
+        "right_count": "Puntos N · Referencia y(t)",
+        "right_step": "Paso Δt (s) · Referencia y(t)"
+      },
+      "fields": {
+        "right_source_formula": "Evalúa Referencia y(t) sobre su eje.",
+        "right_source_samples": "Cargá los valores de Referencia y(t) en orden.",
+        "right_source_file": "Elegí un archivo compatible con el dominio de Referencia y(t). Se admiten CSV, JSON y registros MATLAB compatibles.",
+        "right_source_results": "Reutilizá un registro compatible del proyecto. Se conservan sus valores y su eje.",
+        "right_formula_mode": "Escribí la definición de Referencia y(t) en t.",
+        "right_pieces_mode": "Usá expresiones diferentes por intervalo de t.",
+        "right_formula": "Escribí la referencia y(t) en t, en segundos.",
+        "right_pieces": "Una expresión y una condición en t por fila. Si coinciden, tiene prioridad la primera fila.",
+        "right_other": "Valor cuando ninguna condición de Referencia y(t) es verdadera. Cargá 0 para completar el resto del eje.",
+        "right_preview": "Muestra la definición en notación matemática.",
+        "right_samples": "Ingresá los valores reales o complejos de Referencia y(t), uno por punto. La lista fija su longitud.",
+        "right_recent": "Seleccioná Referencia y(t) de los registros del proyecto.",
+        "right_origin": "Primer instante de Referencia y(t), en segundos.",
+        "right_count": "Cantidad de puntos equiespaciados de la fórmula de Referencia y(t). ",
+        "right_step": "Separación positiva de los puntos de Referencia y(t), en segundos. El último punto está en t₀+(N−1)Δt. "
+      }
+    }
+  }
 }

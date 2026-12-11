@@ -16,7 +16,14 @@ class EnergyDensityPanel(QWidget):
         controls=QWidget();form=QFormLayout(controls);form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapAllRows)
         self.input_kind=QComboBox();self.input_kind.addItems(['Señal discreta x[n]','Señal continua x(t)','Espectro X(ω) definido por mí']);form.addRow('Partir de',self.input_kind)
         self.inputs=[LocalInput('Señal discreta','discrete'),LocalInput('Señal continua','continuous'),LocalInput('Espectro complejo','frequency')]
+        self.inputs[2].accepted_kinds={'spectrum','frequency_values'}
+        self.inputs[2].accepted_units={'rad/s','rad/muestra'}
         for source in self.inputs:source.bind_project(window);form.addRow(source)
+        self.example_fields=dict(zip(('discrete_input','continuous_input','spectrum_input'),self.inputs,strict=True))
+        self.help_fields={f'{prefix}_{name}': control
+                          for prefix,source in zip(('discrete','continuous','spectrum'),self.inputs,strict=True)
+                          for name,control in source.guide_controls().items()}
+        self.help_fields['spectrum_frequency_units']=self.inputs[2].frequency_units
         self.w0=automatic_entry('el espectro empieza en −π.');self.w1=automatic_entry('el espectro termina en π.')
         self.points=automatic_entry('se evalúa el espectro en 1025 frecuencias.')
         form.addRow('Frecuencia inicial',self.w0);form.addRow('Frecuencia final',self.w1);form.addRow('Puntos del espectro',self.points)
@@ -57,4 +64,9 @@ class EnergyDensityPanel(QWidget):
         except Exception as exc:show_input_error(self,'Revisá la entrada',exc)
     def display(self,*_):
         if self.results:
-            self.view.show_result(self.results[self.selector.currentIndex()]);self.view.text.setPlainText(self.energy_report)
+            from .result_summary import Section,signal_summary
+
+            value=self.results[self.selector.currentIndex()]
+            summary=signal_summary(value)
+            summary.sections.insert(0,Section('Energía y Parseval',paragraphs=self.energy_report.splitlines()[1:]))
+            self.view.show_result(value,summary=summary)

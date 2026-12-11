@@ -320,6 +320,8 @@ def energy_density(spectrum):
     if is_power_spectrum(spectrum):raise ValueError('La entrada ya es una densidad. Cargá una señal o su espectro complejo X.')
     if spectrum.data_kind=='frequency_response':
         raise ValueError('H describe la respuesta de un filtro. Para obtener densidad de energía, cargá una señal o su espectro X.')
+    if spectrum.data_kind not in {'spectrum','frequency_values'}:
+        raise ValueError('La densidad de energía requiere los valores complejos de X(ω) sobre un eje angular.')
     values = _finite_output(abs(spectrum.values)**2, "La densidad de energía")
     from .finite_formula import energy_density_formula
     return Signal(values, spectrum.origin, spectrum.step, spectrum.units, "Densidad_energía", "frequency", "",

@@ -138,6 +138,87 @@ def sampling_diagram(task):
     return 'Niveles y umbrales del cuantizador', d.finish(), 'Los tramos azules son los cuatro valores representables. Las líneas marcan los puntos de decisión al redondear. En ámbar, las entradas que se saturan al nivel inferior o superior.'
 
 
+def energy_band_diagram():
+    d = Diagram()
+    d.text(43, 18, 422, 'Densidad de energía |X(ω)|²', size=16)
+    d.text(500, 18, 420, 'Área y eje de frecuencia', size=16)
+    left, center, right, base = 58, 246, 434, 233
+    curve = [(x, base-40*(2+2*sin(pi*(x-center)/(right-center)))) for x in range(left,right+1)]
+    band = [(x,y) for x,y in curve if center <= x <= center+(right-center)//2]
+    shade = QColor(COLORS['green'])
+    shade.setAlpha(65)
+    d.painter.setPen(Qt.PenStyle.NoPen)
+    d.painter.setBrush(shade)
+    d.painter.drawPolygon(QPolygonF([QPointF(band[0][0],base),*(QPointF(x,y) for x,y in band),QPointF(band[-1][0],base)]))
+    d.line(left,base,right,base)
+    d.line_series(curve)
+    for x,label in ((left,'−π'),(center,'0'),(band[-1][0],'π/2'),(right,'π')):
+        d.line(x,base,x,base+7)
+        d.text(x-10,base+12,44,label,size=12)
+    d.text(500, 75, 424, 'Verde · integral parcial de 0 a π/2', 'green', 15)
+    d.text(500, 133, 424, 'Azul · período completo de −π a π', 'blue', 15)
+    d.text(500, 195, 424, 'Dividí el área por 2π para obtener energía.', size=14)
+    caption = ('La secuencia x[−1]=1, x[0]=j tiene D(ω)=2+2 sen(ω). En un período, su energía es 2. '
+               'La banda sombreada aporta 1/2+1/π. Una malla más densa evalúa la misma banda con más puntos.')
+    return 'Energía en una banda y en un período', d.finish(), caption
+
+
+def correlation_lag_diagram(continuous=False):
+    d = Diagram()
+    if continuous:
+        d.text(37, 18, 428, 'Entrada recibida y referencia', size=16)
+        d.text(510, 18, 417, 'Resultado r(τ)', size=16)
+        for baseline,start,color,label in (
+                (123,1,'blue','Entrada x(t)'),
+                (222,0,'green','Referencia y(t)')):
+            d.text(43,baseline-58,198,label,color,14)
+            d.line(45,baseline,448,baseline)
+            d.line_series([(260+51*start,baseline),(260+51*start,baseline-48),
+                           (260+51*(start+1),baseline-48),(260+51*(start+1),baseline)],color)
+            for k in range(3):
+                x=260+51*k
+                d.line(x,baseline,x,baseline+6)
+                d.text(x-4,baseline+11,28,str(k),size=11)
+        d.line(517,222,926,222)
+        d.line_series([(605,222),(727,122),(849,222)],'amber')
+        for x,k in ((605,0),(727,1),(849,2)):
+            d.line(x,222,x,228)
+            d.text(x-8,235,36,str(k),size=11)
+        d.circle(727,122,6,'amber',True)
+        d.text(691,79,176,'τ = +1 s','amber',14)
+        caption = ('Dos pulsos de duración 1 s ocupan [1,2] y [0,1]. La integral del producto '
+                   'tras desplazar la referencia mide la longitud del solapamiento. La envolvente '
+                   'triangular tiene su máximo de valor uno en τ=1 s. La figura usa señales ideales.')
+        return 'Cómo leer el signo del retardo',d.finish(),caption
+    d.text(37, 18, 428, 'Entrada recibida y referencia', size=16)
+    d.text(510, 18, 417, 'Resultado r[k]', size=16)
+    for baseline,index,color,label in ((123,2,'blue','Entrada x[n]'),(222,0,'green','Referencia y[n]')):
+        d.text(43,baseline-58,198,label,color,14)
+        d.line(45,baseline,448,baseline)
+        for k in range(4):
+            x = 260+51*k
+            d.line(x,baseline,x,baseline+6)
+            d.text(x-4,baseline+11,28,str(k),size=11)
+        stem = 260+51*index
+        d.line(stem,baseline,stem,baseline-48,color,3)
+        d.circle(stem,baseline-48,5,color,True)
+    d.line(517,222,926,222)
+    for k in range(-2,4):
+        x = 699+49*k
+        d.line(x,222,x,228)
+        d.text(x-8,235,36,str(k),size=11)
+        if k==2:
+            d.line(x,222,x,122,'amber',3)
+            d.circle(x,122,6,'amber',True)
+            d.text(x-20,78,116,'k = +2','amber',14)
+        else:
+            d.circle(x,222,3,'blue',True)
+    caption = ('La entrada tiene un impulso en n=2 y la referencia en n=0. Al desplazar la referencia '
+               'dos muestras hacia la derecha se alinean los impulsos. El pico positivo de r[k] '
+               'indica que la entrada llega dos muestras después de la referencia.')
+    return 'Cómo leer el signo del retardo', d.finish(), caption
+
+
 def system_boundaries_diagram():
     d = Diagram()
     d.text(36, 17, 423, 'Tiempo continuo', size=16)

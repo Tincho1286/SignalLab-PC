@@ -60,7 +60,7 @@ def signal_destinations(value,items):
     if kind in {'density','spectral_lines'}:
         from .spectral_measurements import power_lines
         items=[item for item in items if item[1:3] not in (('inverse_dtft',0),('fourier',3),('fourier',6)) and (item[1:3]!=('course_tools','band') or kind=='density' or power_lines(value))]
-    if kind=='frequency_response':
+    if value.domain=='frequency' and (kind not in {'spectrum','frequency_values'} or value.units not in {'rad/s','rad/muestra'}):
         items=[item for item in items if item[1:3]!=('fourier',6)]
     if value.domain=='frequency' and kind not in {'frequency_response','frequency_values'}:
         items=[item for item in items if item[1]!='frequency_filter']
@@ -279,6 +279,9 @@ class LocalInput(QGroupBox):
         accepts_centered = (getattr(self, 'dft_input', False) and ops.is_centered_dft(source)) or source.data_kind in getattr(self,'cross_domain_kinds',())
         if self.kind in ('continuous','discrete','frequency') and source.domain!=self.kind and not accepts_centered:
             raise ValueError('Esta entrada requiere '+('un espectro.' if self.kind=='frequency' else 'una señal continua.' if self.kind=='continuous' else 'una secuencia discreta.'))
+        units=getattr(self,'accepted_units',None)
+        if units is not None and source.units not in units:
+            raise ValueError('La unidad del eje debe ser '+ ' o '.join(sorted(units))+'.')
 
     def set_source(self,source,reference_id=None,*,view=None):
         self.validate_source(source)
@@ -328,7 +331,8 @@ class LocalInput(QGroupBox):
     def source_constraints(self):
         dft=bool(getattr(self,'dft_input',False))
         domains=['discrete','frequency'] if dft else [self.kind] if self.kind in ('continuous','discrete','frequency') else None
-        return dict(domains=domains,dft_input=dft,data_kinds=self.data_kinds(),cross_domain_kinds=getattr(self,'cross_domain_kinds',()))
+        return dict(domains=domains,dft_input=dft,data_kinds=self.data_kinds(),cross_domain_kinds=getattr(self,'cross_domain_kinds',()),
+                    units=getattr(self,'accepted_units',None))
 
     def choose_project(self):
         key=self.project_window.choose_record('signal',**self.source_constraints())

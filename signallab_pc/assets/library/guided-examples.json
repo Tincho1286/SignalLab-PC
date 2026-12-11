@@ -12815,6 +12815,782 @@
       "expected": "Se publican 8 muestras en n=−4…3. La secuencia conserva las primeras ocho muestras de la construcción simétrica de nueve. La forma y normalización se interpretan sobre la rejilla periódica elegida.",
       "conditions": "La secuencia generada vale cero fuera de su soporte, incluso con la malla periódica.",
       "interpretation": "Exportá la señal para reutilizar los coeficientes. Usá el informe para comparar la ganancia coherente y el ancho equivalente de ruido."
+    },
+    {
+      "id": "energia-periodo",
+      "guide": "energia-discrete",
+      "title": "Parseval de dos muestras complejas",
+      "tool": [
+        "fourier",
+        6
+      ],
+      "category": "Series y transformadas de Fourier",
+      "form": {
+        "input_kind": 0,
+        "discrete_input": {
+          "view": 1,
+          "samples": "1,j",
+          "origin": "-1"
+        },
+        "w0": "-pi",
+        "w1": "pi",
+        "points": "1025"
+      },
+      "statement": "Parseval de dos muestras complejas.",
+      "objective": "Contrastar el resultado con un cálculo de referencia.",
+      "data": "Secuencia [1,j] desde n=−1; rejilla −π…π.",
+      "procedure": "Cargá el ejemplo, calculá y alterná Densidad de energía y Espectro complejo. Leé el informe.",
+      "expected": "D=2+2 sen(ω). La suma temporal y la integral de un período valen 2.",
+      "conditions": "Extensión nula de la secuencia discreta y frecuencia angular.",
+      "interpretation": "La energía integrada corresponde a la banda elegida; compará la fórmula de densidad con los valores del gráfico."
+    },
+    {
+      "id": "energia-banda",
+      "guide": "energia-discrete",
+      "title": "Energía parcial en frecuencia positiva",
+      "tool": [
+        "fourier",
+        6
+      ],
+      "category": "Series y transformadas de Fourier",
+      "form": {
+        "input_kind": 0,
+        "discrete_input": {
+          "view": 1,
+          "samples": "1,j",
+          "origin": "-1"
+        },
+        "w0": "0",
+        "w1": "pi/2",
+        "points": "1025"
+      },
+      "statement": "Energía parcial en frecuencia positiva.",
+      "objective": "Contrastar el resultado con un cálculo de referencia.",
+      "data": "Misma secuencia [1,j] desde n=−1; banda 0…π/2.",
+      "procedure": "Cargá el ejemplo, calculá y alterná Densidad de energía y Espectro complejo. Leé el informe.",
+      "expected": "La integral vale aproximadamente 1/2+1/π y la energía temporal se conserva en 2.",
+      "conditions": "La banda ocupa una parte de un período.",
+      "interpretation": "La energía integrada corresponde a la banda elegida; compará la fórmula de densidad con los valores del gráfico."
+    },
+    {
+      "id": "energia-ctft",
+      "guide": "energia-continuous",
+      "title": "Referencia rectangular en tiempo continuo",
+      "tool": [
+        "fourier",
+        6
+      ],
+      "category": "Series y transformadas de Fourier",
+      "form": {
+        "input_kind": 1,
+        "continuous_input": {
+          "view": 1,
+          "samples": "1,1",
+          "origin": "0",
+          "step": "0.5"
+        },
+        "w0": "-pi",
+        "w1": "pi",
+        "points": "1025"
+      },
+      "statement": "Referencia rectangular en tiempo continuo.",
+      "objective": "Contrastar el resultado con un cálculo de referencia.",
+      "data": "Dos puntos de amplitud 1 con Δt=0,5 s.",
+      "procedure": "Cargá el ejemplo, calculá y alterná Densidad de energía y Espectro complejo. Leé el informe.",
+      "expected": "D=(1+cos(ω/2))/2 y la integral de −π a π se aproxima a 1/2+1/π. La referencia temporal rectangular vale 1.",
+      "conditions": "La parte regular se aproxima por la cuadratura rectangular de Fourier.",
+      "interpretation": "La energía integrada corresponde a la banda elegida; compará la fórmula de densidad con los valores del gráfico."
+    },
+    {
+      "id": "energia-dirac",
+      "guide": "energia-continuous",
+      "title": "Densidad de banda de un impulso ideal",
+      "tool": [
+        "fourier",
+        6
+      ],
+      "category": "Series y transformadas de Fourier",
+      "form": {
+        "input_kind": 1,
+        "continuous_input": {
+          "view": 0,
+          "expression": "Dirac(t-0.5)",
+          "origin": "0",
+          "step": "0.125",
+          "count": "9"
+        },
+        "w0": "-pi/2",
+        "w1": "pi/2",
+        "points": "513"
+      },
+      "statement": "Densidad de banda de un impulso ideal.",
+      "objective": "Contrastar el resultado con un cálculo de referencia.",
+      "data": "Impulso unitario de Dirac en t=0,5 s. Banda −π/2…π/2.",
+      "procedure": "Cargá el ejemplo, calculá y alterná Densidad de energía y Espectro complejo. Leé el informe.",
+      "expected": "D=1 en toda la banda. La energía integrada en la banda es 1/2 y el informe indica que la energía ideal total carece de definición ordinaria.",
+      "conditions": "La transformada del impulso se incorpora exactamente como distribución temporal.",
+      "interpretation": "La energía integrada corresponde a la banda elegida; compará la fórmula de densidad con los valores del gráfico."
+    },
+    {
+      "id": "energia-espectro-continuo",
+      "guide": "energia-frequency",
+      "title": "Energía de un espectro complejo conocido",
+      "tool": [
+        "fourier",
+        6
+      ],
+      "category": "Series y transformadas de Fourier",
+      "form": {
+        "input_kind": 2,
+        "spectrum_input": {
+          "view": 0,
+          "expression": "1+i*w",
+          "origin": "-1",
+          "step": "1/100",
+          "count": "201",
+          "frequency_units": 0
+        }
+      },
+      "statement": "Energía de un espectro complejo conocido.",
+      "objective": "Contrastar el resultado con un cálculo de referencia.",
+      "data": "X(ω)=1+jω en [−1,1] rad/s.",
+      "procedure": "Cargá el ejemplo, calculá y alterná Densidad de energía y Espectro complejo. Leé el informe.",
+      "expected": "D=1+ω². La integral de la banda se aproxima a 4/(3π).",
+      "conditions": "El eje angular tiene 201 puntos uniformes; el informe usa trapecios.",
+      "interpretation": "La energía integrada corresponde a la banda elegida; compará la fórmula de densidad con los valores del gráfico."
+    },
+    {
+      "id": "energia-espectro-discreto",
+      "guide": "energia-frequency",
+      "title": "Módulo constante con fase lineal",
+      "tool": [
+        "fourier",
+        6
+      ],
+      "category": "Series y transformadas de Fourier",
+      "form": {
+        "input_kind": 2,
+        "spectrum_input": {
+          "view": 0,
+          "expression": "exp(-2*i*w)",
+          "origin": "-pi",
+          "step": "pi/2",
+          "count": "5",
+          "frequency_units": 1
+        }
+      },
+      "statement": "Módulo constante con fase lineal.",
+      "objective": "Contrastar el resultado con un cálculo de referencia.",
+      "data": "X(ω)=exp(−2jω) desde −π hasta π, paso π/2 rad/muestra.",
+      "procedure": "Cargá el ejemplo, calculá y alterná Densidad de energía y Espectro complejo. Leé el informe.",
+      "expected": "D=1 y la integral de un período vale 1. El espectro de entrada conserva los valores complejos.",
+      "conditions": "X se evalúa en una rejilla angular completa de cinco puntos, incluida la repetición del extremo.",
+      "interpretation": "La energía integrada corresponde a la banda elegida; compará la fórmula de densidad con los valores del gráfico."
+    },
+    {
+      "id": "correlacion-discrete-auto-finita-suma",
+      "guide": "correlacion-secuencias",
+      "title": "Autocorrelación · finita · suma",
+      "tool": [
+        "correlation",
+        0
+      ],
+      "category": "Convolución y correlación",
+      "form": {
+        "kind": 0,
+        "model": 0,
+        "normalization": 0,
+        "left": {
+          "view": 1,
+          "samples": "1,2j,-1",
+          "origin": "2"
+        }
+      },
+      "statement": "Autocorrelación · finita · suma.",
+      "objective": "Contrastar el resultado con un cálculo de referencia.",
+      "data": "x=[1,2j,−1] desde n=2. En retardo cero el valor es 6.",
+      "procedure": "Cargá la entrada x. Definí el modelo finita y la escala suma. Calculá y revisá la curva y los valores complejos del resultado.",
+      "expected": "En retardo cero el valor es 6.",
+      "conditions": "Cada secuencia vale cero fuera de su soporte. Las dos longitudes pueden ser distintas. Si hay relojes físicos, las tasas deben coincidir. Los picos repetidos hacen ambigua una estimación de retardo. El modelo conserva la componente continua de la señal.",
+      "interpretation": "La suma recorre la intersección de los soportes al desplazar la referencia. Con longitudes Nx,Ny hay Nx+Ny−1 retardos desde n₀x−n₀y−Ny+1. Para leer un retardo de una recepción respecto de su referencia, la señal recibida es x y la referencia es y. El informe indica el retardo del primer máximo de módulo y su valor complejo."
+    },
+    {
+      "id": "correlacion-discrete-auto-finita-energia",
+      "guide": "correlacion-discrete-auto-finita-energia",
+      "title": "Autocorrelación · finita · coeficiente por energía",
+      "tool": [
+        "correlation",
+        0
+      ],
+      "category": "Convolución y correlación",
+      "form": {
+        "kind": 0,
+        "model": 0,
+        "normalization": 1,
+        "left": {
+          "view": 1,
+          "samples": "1,2j,-1",
+          "origin": "2"
+        }
+      },
+      "statement": "Autocorrelación · finita · coeficiente por energía.",
+      "objective": "Contrastar el resultado con un cálculo de referencia.",
+      "data": "x=[1,2j,−1] desde n=2. En retardo cero el valor es 1.",
+      "procedure": "Cargá la entrada x. Definí el modelo finita y la escala coeficiente por energía. Calculá y revisá la curva y los valores complejos del resultado.",
+      "expected": "En retardo cero el valor es 1.",
+      "conditions": "Cada secuencia vale cero fuera de su soporte. Las dos longitudes pueden ser distintas. Si hay relojes físicos, las tasas deben coincidir. La normalización requiere energía positiva de ambas entradas. Los picos repetidos hacen ambigua una estimación de retardo. El modelo conserva la componente continua de la señal.",
+      "interpretation": "La suma recorre la intersección de los soportes al desplazar la referencia. Con longitudes Nx,Ny hay Nx+Ny−1 retardos desde n₀x−n₀y−Ny+1. Para leer un retardo de una recepción respecto de su referencia, la señal recibida es x y la referencia es y. El informe indica el retardo del primer máximo de módulo y su valor complejo."
+    },
+    {
+      "id": "correlacion-discrete-auto-periodica-suma",
+      "guide": "correlacion-discrete-auto-periodica-suma",
+      "title": "Autocorrelación · circular · suma",
+      "tool": [
+        "correlation",
+        0
+      ],
+      "category": "Convolución y correlación",
+      "form": {
+        "kind": 0,
+        "model": 1,
+        "normalization": 0,
+        "left": {
+          "view": 1,
+          "samples": "1,2j,-1",
+          "origin": "2"
+        }
+      },
+      "statement": "Autocorrelación · circular · suma.",
+      "objective": "Contrastar el resultado con un cálculo de referencia.",
+      "data": "x=[1,2j,−1] desde n=2. N=3. En retardo cero el valor es 6.",
+      "procedure": "Cargá la entrada x. Definí el modelo circular y la escala suma. Calculá y revisá la curva y los valores complejos del resultado.",
+      "expected": "En retardo cero el valor es 6.",
+      "conditions": "Ambas secuencias se repiten cada N muestras. Usá igual longitud y los orígenes reales de cada entrada. Los picos repetidos hacen ambigua una estimación de retardo. El modelo conserva la componente continua de la señal.",
+      "interpretation": "La suma recorre un período; la salida ocupa k=0…N−1. Los orígenes de entrada desplazan el resultado módulo N. Para leer un retardo de una recepción respecto de su referencia, la señal recibida es x y la referencia es y. El informe indica el retardo del primer máximo de módulo y su valor complejo."
+    },
+    {
+      "id": "correlacion-discrete-auto-periodica-energia",
+      "guide": "correlacion-discrete-auto-periodica-energia",
+      "title": "Autocorrelación · circular · coeficiente por energía",
+      "tool": [
+        "correlation",
+        0
+      ],
+      "category": "Convolución y correlación",
+      "form": {
+        "kind": 0,
+        "model": 1,
+        "normalization": 1,
+        "left": {
+          "view": 1,
+          "samples": "1,2j,-1",
+          "origin": "2"
+        }
+      },
+      "statement": "Autocorrelación · circular · coeficiente por energía.",
+      "objective": "Contrastar el resultado con un cálculo de referencia.",
+      "data": "x=[1,2j,−1] desde n=2. N=3. En retardo cero el valor es 1.",
+      "procedure": "Cargá la entrada x. Definí el modelo circular y la escala coeficiente por energía. Calculá y revisá la curva y los valores complejos del resultado.",
+      "expected": "En retardo cero el valor es 1.",
+      "conditions": "Ambas secuencias se repiten cada N muestras. Usá igual longitud y los orígenes reales de cada entrada. La normalización requiere energía positiva de ambas entradas. Los picos repetidos hacen ambigua una estimación de retardo. El modelo conserva la componente continua de la señal.",
+      "interpretation": "La suma recorre un período; la salida ocupa k=0…N−1. Los orígenes de entrada desplazan el resultado módulo N. Para leer un retardo de una recepción respecto de su referencia, la señal recibida es x y la referencia es y. El informe indica el retardo del primer máximo de módulo y su valor complejo."
+    },
+    {
+      "id": "correlacion-discrete-auto-periodica-promedio",
+      "guide": "correlacion-discrete-auto-periodica-promedio",
+      "title": "Autocorrelación · circular · promedio por período",
+      "tool": [
+        "correlation",
+        0
+      ],
+      "category": "Convolución y correlación",
+      "form": {
+        "kind": 0,
+        "model": 1,
+        "normalization": 2,
+        "left": {
+          "view": 1,
+          "samples": "1,2j,-1",
+          "origin": "2"
+        }
+      },
+      "statement": "Autocorrelación · circular · promedio por período.",
+      "objective": "Contrastar el resultado con un cálculo de referencia.",
+      "data": "x=[1,2j,−1] desde n=2. N=3. En retardo cero el valor es (6)/3.",
+      "procedure": "Cargá la entrada x. Definí el modelo circular y la escala promedio por período. Calculá y revisá la curva y los valores complejos del resultado.",
+      "expected": "En retardo cero el valor es (6)/3.",
+      "conditions": "Ambas secuencias se repiten cada N muestras. Usá igual longitud y los orígenes reales de cada entrada. Los picos repetidos hacen ambigua una estimación de retardo. El modelo conserva la componente continua de la señal.",
+      "interpretation": "La suma recorre un período; la salida ocupa k=0…N−1. Los orígenes de entrada desplazan el resultado módulo N. Para leer un retardo de una recepción respecto de su referencia, la señal recibida es x y la referencia es y. El informe indica el retardo del primer máximo de módulo y su valor complejo."
+    },
+    {
+      "id": "correlacion-discrete-cruzada-finita-suma",
+      "guide": "correlacion-discrete-cruzada-finita-suma",
+      "title": "Cruzada · finita · suma",
+      "tool": [
+        "correlation",
+        0
+      ],
+      "category": "Convolución y correlación",
+      "form": {
+        "kind": 1,
+        "model": 0,
+        "normalization": 0,
+        "left": {
+          "view": 1,
+          "samples": "1,2j,-1",
+          "origin": "2"
+        },
+        "right": {
+          "view": 1,
+          "samples": "j,2,0",
+          "origin": "-1"
+        }
+      },
+      "statement": "Cruzada · finita · suma.",
+      "objective": "Contrastar el resultado con un cálculo de referencia.",
+      "data": "x=[1,2j,−1] desde n=2. y=[j,2,0] desde n=−1. En retardo 3 el valor es 3j.",
+      "procedure": "Cargá ambas entradas. Definí el modelo finita y la escala suma. Calculá y revisá la curva y los valores complejos del resultado.",
+      "expected": "En retardo 3 el valor es 3j.",
+      "conditions": "Cada secuencia vale cero fuera de su soporte. Las dos longitudes pueden ser distintas. Si hay relojes físicos, las tasas deben coincidir. Los picos repetidos hacen ambigua una estimación de retardo. El modelo conserva la componente continua de la señal.",
+      "interpretation": "La suma recorre la intersección de los soportes al desplazar la referencia. Con longitudes Nx,Ny hay Nx+Ny−1 retardos desde n₀x−n₀y−Ny+1. Para leer un retardo de una recepción respecto de su referencia, la señal recibida es x y la referencia es y. El informe indica el retardo del primer máximo de módulo y su valor complejo."
+    },
+    {
+      "id": "correlacion-discrete-cruzada-finita-energia",
+      "guide": "correlacion-discrete-cruzada-finita-energia",
+      "title": "Cruzada · finita · coeficiente por energía",
+      "tool": [
+        "correlation",
+        0
+      ],
+      "category": "Convolución y correlación",
+      "form": {
+        "kind": 1,
+        "model": 0,
+        "normalization": 1,
+        "left": {
+          "view": 1,
+          "samples": "1,2j,-1",
+          "origin": "2"
+        },
+        "right": {
+          "view": 1,
+          "samples": "j,2,0",
+          "origin": "-1"
+        }
+      },
+      "statement": "Cruzada · finita · coeficiente por energía.",
+      "objective": "Contrastar el resultado con un cálculo de referencia.",
+      "data": "x=[1,2j,−1] desde n=2. y=[j,2,0] desde n=−1. En retardo 3 el valor es (3j)/√30.",
+      "procedure": "Cargá ambas entradas. Definí el modelo finita y la escala coeficiente por energía. Calculá y revisá la curva y los valores complejos del resultado.",
+      "expected": "En retardo 3 el valor es (3j)/√30.",
+      "conditions": "Cada secuencia vale cero fuera de su soporte. Las dos longitudes pueden ser distintas. Si hay relojes físicos, las tasas deben coincidir. La normalización requiere energía positiva de ambas entradas. Los picos repetidos hacen ambigua una estimación de retardo. El modelo conserva la componente continua de la señal.",
+      "interpretation": "La suma recorre la intersección de los soportes al desplazar la referencia. Con longitudes Nx,Ny hay Nx+Ny−1 retardos desde n₀x−n₀y−Ny+1. Para leer un retardo de una recepción respecto de su referencia, la señal recibida es x y la referencia es y. El informe indica el retardo del primer máximo de módulo y su valor complejo."
+    },
+    {
+      "id": "correlacion-discrete-cruzada-periodica-suma",
+      "guide": "correlacion-discrete-cruzada-periodica-suma",
+      "title": "Cruzada · circular · suma",
+      "tool": [
+        "correlation",
+        0
+      ],
+      "category": "Convolución y correlación",
+      "form": {
+        "kind": 1,
+        "model": 1,
+        "normalization": 0,
+        "left": {
+          "view": 1,
+          "samples": "1,2j,-1",
+          "origin": "2"
+        },
+        "right": {
+          "view": 1,
+          "samples": "j,2,0",
+          "origin": "-1"
+        }
+      },
+      "statement": "Cruzada · circular · suma.",
+      "objective": "Contrastar el resultado con un cálculo de referencia.",
+      "data": "x=[1,2j,−1] desde n=2. y=[j,2,0] desde n=−1. N=3. En retardo cero, equivalente a 3 módulo 3 el valor es 3j.",
+      "procedure": "Cargá ambas entradas. Definí el modelo circular y la escala suma. Calculá y revisá la curva y los valores complejos del resultado.",
+      "expected": "En retardo cero, equivalente a 3 módulo 3 el valor es 3j.",
+      "conditions": "Ambas secuencias se repiten cada N muestras. Usá igual longitud y los orígenes reales de cada entrada. Los picos repetidos hacen ambigua una estimación de retardo. El modelo conserva la componente continua de la señal.",
+      "interpretation": "La suma recorre un período; la salida ocupa k=0…N−1. Los orígenes de entrada desplazan el resultado módulo N. Para leer un retardo de una recepción respecto de su referencia, la señal recibida es x y la referencia es y. El informe indica el retardo del primer máximo de módulo y su valor complejo."
+    },
+    {
+      "id": "correlacion-discrete-cruzada-periodica-energia",
+      "guide": "correlacion-discrete-cruzada-periodica-energia",
+      "title": "Cruzada · circular · coeficiente por energía",
+      "tool": [
+        "correlation",
+        0
+      ],
+      "category": "Convolución y correlación",
+      "form": {
+        "kind": 1,
+        "model": 1,
+        "normalization": 1,
+        "left": {
+          "view": 1,
+          "samples": "1,2j,-1",
+          "origin": "2"
+        },
+        "right": {
+          "view": 1,
+          "samples": "j,2,0",
+          "origin": "-1"
+        }
+      },
+      "statement": "Cruzada · circular · coeficiente por energía.",
+      "objective": "Contrastar el resultado con un cálculo de referencia.",
+      "data": "x=[1,2j,−1] desde n=2. y=[j,2,0] desde n=−1. N=3. En retardo cero, equivalente a 3 módulo 3 el valor es (3j)/√30.",
+      "procedure": "Cargá ambas entradas. Definí el modelo circular y la escala coeficiente por energía. Calculá y revisá la curva y los valores complejos del resultado.",
+      "expected": "En retardo cero, equivalente a 3 módulo 3 el valor es (3j)/√30.",
+      "conditions": "Ambas secuencias se repiten cada N muestras. Usá igual longitud y los orígenes reales de cada entrada. La normalización requiere energía positiva de ambas entradas. Los picos repetidos hacen ambigua una estimación de retardo. El modelo conserva la componente continua de la señal.",
+      "interpretation": "La suma recorre un período; la salida ocupa k=0…N−1. Los orígenes de entrada desplazan el resultado módulo N. Para leer un retardo de una recepción respecto de su referencia, la señal recibida es x y la referencia es y. El informe indica el retardo del primer máximo de módulo y su valor complejo."
+    },
+    {
+      "id": "correlacion-discrete-cruzada-periodica-promedio",
+      "guide": "correlacion-discrete-cruzada-periodica-promedio",
+      "title": "Cruzada · circular · promedio por período",
+      "tool": [
+        "correlation",
+        0
+      ],
+      "category": "Convolución y correlación",
+      "form": {
+        "kind": 1,
+        "model": 1,
+        "normalization": 2,
+        "left": {
+          "view": 1,
+          "samples": "1,2j,-1",
+          "origin": "2"
+        },
+        "right": {
+          "view": 1,
+          "samples": "j,2,0",
+          "origin": "-1"
+        }
+      },
+      "statement": "Cruzada · circular · promedio por período.",
+      "objective": "Contrastar el resultado con un cálculo de referencia.",
+      "data": "x=[1,2j,−1] desde n=2. y=[j,2,0] desde n=−1. N=3. En retardo cero, equivalente a 3 módulo 3 el valor es (3j)/3.",
+      "procedure": "Cargá ambas entradas. Definí el modelo circular y la escala promedio por período. Calculá y revisá la curva y los valores complejos del resultado.",
+      "expected": "En retardo cero, equivalente a 3 módulo 3 el valor es (3j)/3.",
+      "conditions": "Ambas secuencias se repiten cada N muestras. Usá igual longitud y los orígenes reales de cada entrada. Los picos repetidos hacen ambigua una estimación de retardo. El modelo conserva la componente continua de la señal.",
+      "interpretation": "La suma recorre un período; la salida ocupa k=0…N−1. Los orígenes de entrada desplazan el resultado módulo N. Para leer un retardo de una recepción respecto de su referencia, la señal recibida es x y la referencia es y. El informe indica el retardo del primer máximo de módulo y su valor complejo."
+    },
+    {
+      "id": "correlacion-continuous-auto-finita-integral",
+      "guide": "correlacion-interpolantes",
+      "title": "Autocorrelación · finita · integral",
+      "tool": [
+        "correlation",
+        1
+      ],
+      "category": "Convolución y correlación",
+      "form": {
+        "kind": 0,
+        "model": 0,
+        "normalization": 0,
+        "left": {
+          "view": 1,
+          "samples": "1,2j,-1",
+          "origin": "1",
+          "step": "0.5"
+        }
+      },
+      "statement": "Autocorrelación · finita · integral.",
+      "objective": "Contrastar el resultado con un cálculo de referencia.",
+      "data": "x=[1,2j,−1] desde t=1 s, Δt=0,5 s. En retardo cero el valor es 5/3.",
+      "procedure": "Cargá la entrada x. Definí el modelo finita y la escala integral. Calculá y revisá la curva y los valores complejos del resultado.",
+      "expected": "En retardo cero el valor es 5/3.",
+      "conditions": "La parte regular se interpola linealmente en el soporte de cada registro y vale cero fuera. La integral sobre retardos alineados se calcula exactamente para esos interpolantes. Los picos repetidos hacen ambigua una estimación de retardo. El modelo conserva la componente continua de la señal.",
+      "interpretation": "La salida se evalúa con el paso de entrada desde t₀x−t₀y−(Ny−1)Δt y contiene Nx+Ny−1 retardos. Para leer un retardo de una recepción respecto de su referencia, la señal recibida es x y la referencia es y. El informe indica el retardo del primer máximo de módulo y su valor complejo."
+    },
+    {
+      "id": "correlacion-continuous-auto-finita-energia",
+      "guide": "correlacion-continuous-auto-finita-energia",
+      "title": "Autocorrelación · finita · coeficiente por energía",
+      "tool": [
+        "correlation",
+        1
+      ],
+      "category": "Convolución y correlación",
+      "form": {
+        "kind": 0,
+        "model": 0,
+        "normalization": 1,
+        "left": {
+          "view": 1,
+          "samples": "1,2j,-1",
+          "origin": "1",
+          "step": "0.5"
+        }
+      },
+      "statement": "Autocorrelación · finita · coeficiente por energía.",
+      "objective": "Contrastar el resultado con un cálculo de referencia.",
+      "data": "x=[1,2j,−1] desde t=1 s, Δt=0,5 s. En retardo cero el valor es 1.",
+      "procedure": "Cargá la entrada x. Definí el modelo finita y la escala coeficiente por energía. Calculá y revisá la curva y los valores complejos del resultado.",
+      "expected": "En retardo cero el valor es 1.",
+      "conditions": "La parte regular se interpola linealmente en el soporte de cada registro y vale cero fuera. La integral sobre retardos alineados se calcula exactamente para esos interpolantes. La normalización requiere energía positiva de ambas entradas. Los picos repetidos hacen ambigua una estimación de retardo. El modelo conserva la componente continua de la señal.",
+      "interpretation": "La salida se evalúa con el paso de entrada desde t₀x−t₀y−(Ny−1)Δt y contiene Nx+Ny−1 retardos. Para leer un retardo de una recepción respecto de su referencia, la señal recibida es x y la referencia es y. El informe indica el retardo del primer máximo de módulo y su valor complejo."
+    },
+    {
+      "id": "correlacion-continuous-auto-periodica-integral",
+      "guide": "correlacion-continuous-auto-periodica-integral",
+      "title": "Autocorrelación · periódica · integral",
+      "tool": [
+        "correlation",
+        1
+      ],
+      "category": "Convolución y correlación",
+      "form": {
+        "kind": 0,
+        "model": 1,
+        "normalization": 0,
+        "left": {
+          "view": 1,
+          "samples": "1,2j,-1",
+          "origin": "1",
+          "step": "0.5"
+        }
+      },
+      "statement": "Autocorrelación · periódica · integral.",
+      "objective": "Contrastar el resultado con un cálculo de referencia.",
+      "data": "x=[1,2j,−1] desde t=1 s, Δt=0,5 s. T=3/2 s. En retardo cero el valor es 11/6.",
+      "procedure": "Cargá la entrada x. Definí el modelo periódica y la escala integral. Calculá y revisá la curva y los valores complejos del resultado.",
+      "expected": "En retardo cero el valor es 11/6.",
+      "conditions": "Las dos entradas describen un período con cierre lineal entre el último y el primer punto. T=N·Δt. Los picos repetidos hacen ambigua una estimación de retardo. El modelo conserva la componente continua de la señal.",
+      "interpretation": "La integral usa un período, de duración T=N·Δt. El eje del resultado comienza en t₀x−t₀y y conserva N puntos separados por Δt. Para leer un retardo de una recepción respecto de su referencia, la señal recibida es x y la referencia es y. El informe indica el retardo del primer máximo de módulo y su valor complejo."
+    },
+    {
+      "id": "correlacion-continuous-auto-periodica-energia",
+      "guide": "correlacion-continuous-auto-periodica-energia",
+      "title": "Autocorrelación · periódica · coeficiente por energía",
+      "tool": [
+        "correlation",
+        1
+      ],
+      "category": "Convolución y correlación",
+      "form": {
+        "kind": 0,
+        "model": 1,
+        "normalization": 1,
+        "left": {
+          "view": 1,
+          "samples": "1,2j,-1",
+          "origin": "1",
+          "step": "0.5"
+        }
+      },
+      "statement": "Autocorrelación · periódica · coeficiente por energía.",
+      "objective": "Contrastar el resultado con un cálculo de referencia.",
+      "data": "x=[1,2j,−1] desde t=1 s, Δt=0,5 s. T=3/2 s. En retardo cero el valor es 1.",
+      "procedure": "Cargá la entrada x. Definí el modelo periódica y la escala coeficiente por energía. Calculá y revisá la curva y los valores complejos del resultado.",
+      "expected": "En retardo cero el valor es 1.",
+      "conditions": "Las dos entradas describen un período con cierre lineal entre el último y el primer punto. T=N·Δt. La normalización requiere energía positiva de ambas entradas. Los picos repetidos hacen ambigua una estimación de retardo. El modelo conserva la componente continua de la señal.",
+      "interpretation": "La integral usa un período, de duración T=N·Δt. El eje del resultado comienza en t₀x−t₀y y conserva N puntos separados por Δt. Para leer un retardo de una recepción respecto de su referencia, la señal recibida es x y la referencia es y. El informe indica el retardo del primer máximo de módulo y su valor complejo."
+    },
+    {
+      "id": "correlacion-continuous-auto-periodica-promedio",
+      "guide": "correlacion-continuous-auto-periodica-promedio",
+      "title": "Autocorrelación · periódica · promedio por período",
+      "tool": [
+        "correlation",
+        1
+      ],
+      "category": "Convolución y correlación",
+      "form": {
+        "kind": 0,
+        "model": 1,
+        "normalization": 2,
+        "left": {
+          "view": 1,
+          "samples": "1,2j,-1",
+          "origin": "1",
+          "step": "0.5"
+        }
+      },
+      "statement": "Autocorrelación · periódica · promedio por período.",
+      "objective": "Contrastar el resultado con un cálculo de referencia.",
+      "data": "x=[1,2j,−1] desde t=1 s, Δt=0,5 s. T=3/2 s. En retardo cero el valor es (11/6)/1,5.",
+      "procedure": "Cargá la entrada x. Definí el modelo periódica y la escala promedio por período. Calculá y revisá la curva y los valores complejos del resultado.",
+      "expected": "En retardo cero el valor es (11/6)/1,5.",
+      "conditions": "Las dos entradas describen un período con cierre lineal entre el último y el primer punto. T=N·Δt. Los picos repetidos hacen ambigua una estimación de retardo. El modelo conserva la componente continua de la señal.",
+      "interpretation": "La integral usa un período, de duración T=N·Δt. El eje del resultado comienza en t₀x−t₀y y conserva N puntos separados por Δt. Para leer un retardo de una recepción respecto de su referencia, la señal recibida es x y la referencia es y. El informe indica el retardo del primer máximo de módulo y su valor complejo."
+    },
+    {
+      "id": "correlacion-continuous-cruzada-finita-integral",
+      "guide": "correlacion-continuous-cruzada-finita-integral",
+      "title": "Cruzada · finita · integral",
+      "tool": [
+        "correlation",
+        1
+      ],
+      "category": "Convolución y correlación",
+      "form": {
+        "kind": 1,
+        "model": 0,
+        "normalization": 0,
+        "left": {
+          "view": 1,
+          "samples": "1,2j,-1",
+          "origin": "1",
+          "step": "0.5"
+        },
+        "right": {
+          "view": 1,
+          "samples": "j,2,0",
+          "origin": "-0.5",
+          "step": "0.5"
+        }
+      },
+      "statement": "Cruzada · finita · integral.",
+      "objective": "Contrastar el resultado con un cálculo de referencia.",
+      "data": "x=[1,2j,−1] desde t=1 s, Δt=0,5 s. y=[j,2,0] desde t=−0,5 s con el mismo paso. En 1,5 s el valor es 1/6+j·7/6.",
+      "procedure": "Cargá ambas entradas. Definí el modelo finita y la escala integral. Calculá y revisá la curva y los valores complejos del resultado.",
+      "expected": "En 1,5 s el valor es 1/6+j·7/6.",
+      "conditions": "La parte regular se interpola linealmente en el soporte de cada registro y vale cero fuera. La integral sobre retardos alineados se calcula exactamente para esos interpolantes. Los picos repetidos hacen ambigua una estimación de retardo. El modelo conserva la componente continua de la señal.",
+      "interpretation": "La salida se evalúa con el paso de entrada desde t₀x−t₀y−(Ny−1)Δt y contiene Nx+Ny−1 retardos. Para leer un retardo de una recepción respecto de su referencia, la señal recibida es x y la referencia es y. El informe indica el retardo del primer máximo de módulo y su valor complejo."
+    },
+    {
+      "id": "correlacion-continuous-cruzada-finita-energia",
+      "guide": "correlacion-continuous-cruzada-finita-energia",
+      "title": "Cruzada · finita · coeficiente por energía",
+      "tool": [
+        "correlation",
+        1
+      ],
+      "category": "Convolución y correlación",
+      "form": {
+        "kind": 1,
+        "model": 0,
+        "normalization": 1,
+        "left": {
+          "view": 1,
+          "samples": "1,2j,-1",
+          "origin": "1",
+          "step": "0.5"
+        },
+        "right": {
+          "view": 1,
+          "samples": "j,2,0",
+          "origin": "-0.5",
+          "step": "0.5"
+        }
+      },
+      "statement": "Cruzada · finita · coeficiente por energía.",
+      "objective": "Contrastar el resultado con un cálculo de referencia.",
+      "data": "x=[1,2j,−1] desde t=1 s, Δt=0,5 s. y=[j,2,0] desde t=−0,5 s con el mismo paso. En 1,5 s el valor es (1/6+j·7/6)/√((5/3)·(3/2)).",
+      "procedure": "Cargá ambas entradas. Definí el modelo finita y la escala coeficiente por energía. Calculá y revisá la curva y los valores complejos del resultado.",
+      "expected": "En 1,5 s el valor es (1/6+j·7/6)/√((5/3)·(3/2)).",
+      "conditions": "La parte regular se interpola linealmente en el soporte de cada registro y vale cero fuera. La integral sobre retardos alineados se calcula exactamente para esos interpolantes. La normalización requiere energía positiva de ambas entradas. Los picos repetidos hacen ambigua una estimación de retardo. El modelo conserva la componente continua de la señal.",
+      "interpretation": "La salida se evalúa con el paso de entrada desde t₀x−t₀y−(Ny−1)Δt y contiene Nx+Ny−1 retardos. Para leer un retardo de una recepción respecto de su referencia, la señal recibida es x y la referencia es y. El informe indica el retardo del primer máximo de módulo y su valor complejo."
+    },
+    {
+      "id": "correlacion-continuous-cruzada-periodica-integral",
+      "guide": "correlacion-continuous-cruzada-periodica-integral",
+      "title": "Cruzada · periódica · integral",
+      "tool": [
+        "correlation",
+        1
+      ],
+      "category": "Convolución y correlación",
+      "form": {
+        "kind": 1,
+        "model": 1,
+        "normalization": 0,
+        "left": {
+          "view": 1,
+          "samples": "1,2j,-1",
+          "origin": "1",
+          "step": "0.5"
+        },
+        "right": {
+          "view": 1,
+          "samples": "j,2,0",
+          "origin": "-0.5",
+          "step": "0.5"
+        }
+      },
+      "statement": "Cruzada · periódica · integral.",
+      "objective": "Contrastar el resultado con un cálculo de referencia.",
+      "data": "x=[1,2j,−1] desde t=1 s, Δt=0,5 s. y=[j,2,0] desde t=−0,5 s con el mismo paso. T=3/2 s. En 1,5 s el valor es 1/6+j·13/12.",
+      "procedure": "Cargá ambas entradas. Definí el modelo periódica y la escala integral. Calculá y revisá la curva y los valores complejos del resultado.",
+      "expected": "En 1,5 s el valor es 1/6+j·13/12.",
+      "conditions": "Las dos entradas describen un período con cierre lineal entre el último y el primer punto. T=N·Δt. Los picos repetidos hacen ambigua una estimación de retardo. El modelo conserva la componente continua de la señal.",
+      "interpretation": "La integral usa un período, de duración T=N·Δt. El eje del resultado comienza en t₀x−t₀y y conserva N puntos separados por Δt. Para leer un retardo de una recepción respecto de su referencia, la señal recibida es x y la referencia es y. El informe indica el retardo del primer máximo de módulo y su valor complejo."
+    },
+    {
+      "id": "correlacion-continuous-cruzada-periodica-energia",
+      "guide": "correlacion-continuous-cruzada-periodica-energia",
+      "title": "Cruzada · periódica · coeficiente por energía",
+      "tool": [
+        "correlation",
+        1
+      ],
+      "category": "Convolución y correlación",
+      "form": {
+        "kind": 1,
+        "model": 1,
+        "normalization": 1,
+        "left": {
+          "view": 1,
+          "samples": "1,2j,-1",
+          "origin": "1",
+          "step": "0.5"
+        },
+        "right": {
+          "view": 1,
+          "samples": "j,2,0",
+          "origin": "-0.5",
+          "step": "0.5"
+        }
+      },
+      "statement": "Cruzada · periódica · coeficiente por energía.",
+      "objective": "Contrastar el resultado con un cálculo de referencia.",
+      "data": "x=[1,2j,−1] desde t=1 s, Δt=0,5 s. y=[j,2,0] desde t=−0,5 s con el mismo paso. T=3/2 s. En 1,5 s el valor es (1/6+j·13/12)/√((11/6)·(5/3)).",
+      "procedure": "Cargá ambas entradas. Definí el modelo periódica y la escala coeficiente por energía. Calculá y revisá la curva y los valores complejos del resultado.",
+      "expected": "En 1,5 s el valor es (1/6+j·13/12)/√((11/6)·(5/3)).",
+      "conditions": "Las dos entradas describen un período con cierre lineal entre el último y el primer punto. T=N·Δt. La normalización requiere energía positiva de ambas entradas. Los picos repetidos hacen ambigua una estimación de retardo. El modelo conserva la componente continua de la señal.",
+      "interpretation": "La integral usa un período, de duración T=N·Δt. El eje del resultado comienza en t₀x−t₀y y conserva N puntos separados por Δt. Para leer un retardo de una recepción respecto de su referencia, la señal recibida es x y la referencia es y. El informe indica el retardo del primer máximo de módulo y su valor complejo."
+    },
+    {
+      "id": "correlacion-continuous-cruzada-periodica-promedio",
+      "guide": "correlacion-continuous-cruzada-periodica-promedio",
+      "title": "Cruzada · periódica · promedio por período",
+      "tool": [
+        "correlation",
+        1
+      ],
+      "category": "Convolución y correlación",
+      "form": {
+        "kind": 1,
+        "model": 1,
+        "normalization": 2,
+        "left": {
+          "view": 1,
+          "samples": "1,2j,-1",
+          "origin": "1",
+          "step": "0.5"
+        },
+        "right": {
+          "view": 1,
+          "samples": "j,2,0",
+          "origin": "-0.5",
+          "step": "0.5"
+        }
+      },
+      "statement": "Cruzada · periódica · promedio por período.",
+      "objective": "Contrastar el resultado con un cálculo de referencia.",
+      "data": "x=[1,2j,−1] desde t=1 s, Δt=0,5 s. y=[j,2,0] desde t=−0,5 s con el mismo paso. T=3/2 s. En 1,5 s el valor es (1/6+j·13/12)/1,5.",
+      "procedure": "Cargá ambas entradas. Definí el modelo periódica y la escala promedio por período. Calculá y revisá la curva y los valores complejos del resultado.",
+      "expected": "En 1,5 s el valor es (1/6+j·13/12)/1,5.",
+      "conditions": "Las dos entradas describen un período con cierre lineal entre el último y el primer punto. T=N·Δt. Los picos repetidos hacen ambigua una estimación de retardo. El modelo conserva la componente continua de la señal.",
+      "interpretation": "La integral usa un período, de duración T=N·Δt. El eje del resultado comienza en t₀x−t₀y y conserva N puntos separados por Δt. Para leer un retardo de una recepción respecto de su referencia, la señal recibida es x y la referencia es y. El informe indica el retardo del primer máximo de módulo y su valor complejo."
     }
   ]
 }

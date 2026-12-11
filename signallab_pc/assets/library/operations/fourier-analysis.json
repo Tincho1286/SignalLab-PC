@@ -8,6 +8,114 @@
     "cfs": [["A. V. Oppenheim · Serie de Fourier en tiempo continuo", "https://ocw.mit.edu/courses/res-6-007-signals-and-systems-spring-2011/resources/lecture-7-continuous-time-fourier-series/"]]
   },
   "field_sets": {
+    "energy-discrete": {
+      "field_labels": {
+        "discrete_source_formula": "Definir una fórmula · secuencia",
+        "discrete_source_samples": "Ingresar muestras · secuencia",
+        "discrete_source_file": "Usar archivo · secuencia",
+        "discrete_source_results": "Usar resultado anterior · secuencia",
+        "discrete_formula_mode": "Fórmula (modo de edición) · secuencia",
+        "discrete_pieces_mode": "Por tramos · secuencia",
+        "discrete_formula": "x[n] · secuencia",
+        "discrete_pieces": "Valor y Cuando · secuencia",
+        "discrete_other": "En los demás casos · secuencia",
+        "discrete_preview": "Vista previa · secuencia",
+        "discrete_samples": "Valores separados por coma · secuencia",
+        "discrete_recent": "Señales recientes compatibles · secuencia",
+        "discrete_origin": "Índice inicial n₀ · secuencia",
+        "discrete_count": "Muestras N · secuencia"
+      },
+      "fields": {
+        "discrete_source_formula": "Evalúa secuencia sobre su eje.",
+        "discrete_source_samples": "Cargá los valores de secuencia en orden.",
+        "discrete_source_file": "Elegí un archivo compatible con el dominio de secuencia. Se admiten CSV, JSON y registros MATLAB compatibles.",
+        "discrete_source_results": "Reutilizá un registro compatible del proyecto. Se conservan sus valores y su eje.",
+        "discrete_formula_mode": "Escribí la definición de secuencia en n.",
+        "discrete_pieces_mode": "Usá expresiones diferentes por intervalo de n.",
+        "discrete_formula": "Ingresá la expresión de secuencia en n. Se evalúa en índices enteros.",
+        "discrete_pieces": "Una expresión y una condición en n por fila. Si coinciden, tiene prioridad la primera fila.",
+        "discrete_other": "Valor cuando ninguna condición de secuencia es verdadera. Cargá 0 para completar el resto del eje.",
+        "discrete_preview": "Muestra la definición en notación matemática.",
+        "discrete_samples": "Ingresá los valores reales o complejos de secuencia, uno por punto. La lista fija su longitud.",
+        "discrete_recent": "Seleccioná secuencia de los registros del proyecto.",
+        "discrete_origin": "Primer índice entero de secuencia. Los valores siguientes ocupan los índices consecutivos.",
+        "discrete_count": "Cantidad entera positiva de muestras que genera la fórmula de secuencia. "
+      }
+    },
+    "energy-continuous": {
+      "field_labels": {
+        "continuous_source_formula": "Definir una fórmula · registro temporal",
+        "continuous_source_samples": "Ingresar muestras · registro temporal",
+        "continuous_source_file": "Usar archivo · registro temporal",
+        "continuous_source_results": "Usar resultado anterior · registro temporal",
+        "continuous_formula_mode": "Fórmula (modo de edición) · registro temporal",
+        "continuous_pieces_mode": "Por tramos · registro temporal",
+        "continuous_formula": "x(t) · registro temporal",
+        "continuous_pieces": "Valor y Cuando · registro temporal",
+        "continuous_other": "En los demás casos · registro temporal",
+        "continuous_preview": "Vista previa · registro temporal",
+        "continuous_samples": "Valores separados por coma · registro temporal",
+        "continuous_recent": "Señales recientes compatibles · registro temporal",
+        "continuous_origin": "Tiempo inicial t₀ (s) · registro temporal",
+        "continuous_count": "Puntos N · registro temporal",
+        "continuous_step": "Paso Δt (s) · registro temporal"
+      },
+      "fields": {
+        "continuous_source_formula": "Evalúa registro temporal sobre su eje.",
+        "continuous_source_samples": "Cargá los valores de registro temporal en orden.",
+        "continuous_source_file": "Elegí un archivo compatible con el dominio de registro temporal. Se admiten CSV, JSON y registros MATLAB compatibles.",
+        "continuous_source_results": "Reutilizá un registro compatible del proyecto. Se conservan sus valores y su eje.",
+        "continuous_formula_mode": "Escribí la definición de registro temporal en t.",
+        "continuous_pieces_mode": "Usá expresiones diferentes por intervalo de t.",
+        "continuous_formula": "Ingresá la expresión de registro temporal en t. Se evalúa en los puntos del eje uniforme.",
+        "continuous_pieces": "Una expresión y una condición en t por fila. Si coinciden, tiene prioridad la primera fila.",
+        "continuous_other": "Valor cuando ninguna condición de registro temporal es verdadera. Cargá 0 para completar el resto del eje.",
+        "continuous_preview": "Muestra la definición en notación matemática.",
+        "continuous_samples": "Ingresá los valores reales o complejos de registro temporal, uno por punto. La lista fija su longitud.",
+        "continuous_recent": "Seleccioná registro temporal de los registros del proyecto.",
+        "continuous_origin": "Primer instante de registro temporal, en segundos.",
+        "continuous_count": "Cantidad de puntos equiespaciados de la fórmula de registro temporal. ",
+        "continuous_step": "Separación positiva de los puntos de registro temporal, en segundos. El último punto está en t₀+(N−1)Δt. "
+      }
+    },
+    "energy-spectrum": {
+      "field_labels": {
+        "spectrum_source_formula": "Definir una fórmula · espectro X",
+        "spectrum_source_samples": "Ingresar muestras · espectro X",
+        "spectrum_source_file": "Usar archivo · espectro X",
+        "spectrum_source_results": "Usar resultado anterior · espectro X",
+        "spectrum_formula_mode": "Fórmula (modo de edición) · espectro X",
+        "spectrum_pieces_mode": "Por tramos · espectro X",
+        "spectrum_formula": "X(ω) · espectro X",
+        "spectrum_pieces": "Valor y Cuando · espectro X",
+        "spectrum_other": "En los demás casos · espectro X",
+        "spectrum_preview": "Vista previa · espectro X",
+        "spectrum_samples": "Valores separados por coma · espectro X",
+        "spectrum_recent": "Señales recientes compatibles · espectro X",
+        "spectrum_origin": "Frecuencia inicial ω₀ · espectro X",
+        "spectrum_count": "Puntos N · espectro X",
+        "spectrum_step": "Paso Δω · espectro X",
+        "spectrum_frequency_units": "Unidad del eje de frecuencia · espectro X"
+      },
+      "fields": {
+        "spectrum_source_formula": "Evalúa espectro X sobre su eje.",
+        "spectrum_source_samples": "Cargá los valores de espectro X en orden.",
+        "spectrum_source_file": "Elegí un archivo compatible con el dominio de espectro X. Se admiten CSV, JSON y registros MATLAB compatibles.",
+        "spectrum_source_results": "Reutilizá un registro compatible del proyecto. Se conservan sus valores y su eje.",
+        "spectrum_formula_mode": "Escribí la definición de espectro X en w.",
+        "spectrum_pieces_mode": "Usá expresiones diferentes por intervalo de w.",
+        "spectrum_formula": "Ingresá la expresión de espectro X en w. Se evalúa en los puntos del eje uniforme.",
+        "spectrum_pieces": "Una expresión y una condición en w por fila. Si coinciden, tiene prioridad la primera fila.",
+        "spectrum_other": "Valor cuando ninguna condición de espectro X es verdadera. Cargá 0 para completar el resto del eje.",
+        "spectrum_preview": "Muestra la definición en notación matemática.",
+        "spectrum_samples": "Ingresá los valores reales o complejos de espectro X, uno por punto. La lista fija su longitud.",
+        "spectrum_recent": "Seleccioná espectro X de los registros del proyecto.",
+        "spectrum_origin": "Primera coordenada angular. El signo de la frecuencia se conserva.",
+        "spectrum_count": "Cantidad entera positiva de puntos de la fórmula. Para estimar una integral usá al menos dos puntos.",
+        "spectrum_step": "Separación positiva en la unidad del eje. La última frecuencia es ω₀+(N−1)Δω.",
+        "spectrum_frequency_units": "Elegí rad/s si X corresponde a tiempo continuo o rad/muestra si corresponde a tiempo discreto."
+      }
+    },
     "expression-editor": {
       "fields": {
         "formula_mode": "Escribí una expresión para toda la variable de entrada.",
@@ -43,23 +151,61 @@
         [
           "Relación matemática",
           "D(w) = abs(X(w))^2"
+        ],
+        [
+          "Densidad y energía integrada",
+          "La densidad representa el cuadrado del módulo de los valores complejos de X. Integrar D(ω) sobre una banda y dividir por 2π produce la energía atribuida a esa banda."
+        ],
+        [
+          "Lectura del informe",
+          "En el informe se mantienen la fórmula y la comparación de energía. El selector permite pasar de la densidad al espectro complejo conservado."
         ]
       ],
       "procedure": "Cargá la secuencia con sus índices. Usá de −π a π para cubrir un período del espectro o indicá frecuencias de una banda de interés en las opciones avanzadas.",
       "reading": "El informe compara la integral de D(ω)/(2π) sobre un período de la DTFT con la suma temporal de |x[n]|². Una banda menor da sólo la energía de esa banda.",
-      "limits": "La comparación discreta necesita al menos N+1 puntos de frecuencia para N muestras a lo largo de 2π. El modelo extiende el registro con ceros.",
-      "example": "Ingresá [0,1,0] desde n=0 con la rejilla automática. El espectro es exp(-i*w) y la densidad es uno en todo el intervalo. La energía integrada es 1.",
+      "limits": "La comparación discreta usa una rejilla de al menos N+1 frecuencias, incluidos los extremos de un período de 2π, para N muestras de soporte finito y extensión nula. Una banda superior a un período puede contar réplicas de la energía.",
+      "example": "Cargá [1,j] con índice inicial −1. X(ω)=exp(jω)+j y D(ω)=2+2 sen(ω). La integral de −π a π da 2. Si elegís 0 a π/2, la energía de la banda es 1/2+1/π.",
       "fields": {
-        "w0": "Extremo inferior del eje de la DTFT, en rad/muestra.",
-        "w1": "Extremo superior, en rad/muestra. Tiene que ser mayor que el inferior.",
-        "points": "Cantidad de frecuencias entre ambos extremos. Por defecto se usan 1025."
+        "w0": "Extremo inferior del eje de la DTFT, en rad/muestra. Vacío usa −π.",
+        "w1": "Extremo superior, en rad/muestra. Tiene que ser mayor que el inferior. Vacío usa π.",
+        "points": "Cantidad de frecuencias entre ambos extremos. Por defecto se usan 1025. Se requieren al menos dos frecuencias y se incluyen ambos extremos.",
+        "input_kind": "Elegí una señal discreta, un registro continuo o un espectro complejo ya definido. En los dos primeros modos se calcula X en la rejilla indicada."
       },
       "field_labels": {
         "w0": "Frecuencia inicial (rad/muestra)",
         "w1": "Frecuencia final (rad/muestra)",
-        "points": "Puntos del espectro"
+        "points": "Puntos del espectro",
+        "input_kind": "Partir de"
       },
-      "references": "dtft"
+      "references": "dtft",
+      "field_sets": [
+        "energy-discrete"
+      ],
+      "field_groups": {
+        "Entrada": [
+          "input_kind",
+          "discrete_source_formula",
+          "discrete_source_samples",
+          "discrete_source_file",
+          "discrete_source_results",
+          "discrete_formula_mode",
+          "discrete_pieces_mode",
+          "discrete_formula",
+          "discrete_pieces",
+          "discrete_other",
+          "discrete_preview",
+          "discrete_samples",
+          "discrete_recent",
+          "discrete_origin",
+          "discrete_count"
+        ],
+        "Rejilla de frecuencia": [
+          "w0",
+          "w1",
+          "points"
+        ]
+      },
+      "diagram": "Energía en una banda y en un período"
     },
     {
       "route": [
@@ -76,23 +222,66 @@
         [
           "Relación matemática",
           "D(w) = abs(X(w))^2"
+        ],
+        [
+          "Densidad y energía integrada",
+          "La densidad representa el cuadrado del módulo de los valores complejos de X. Integrar D(ω) sobre una banda y dividir por 2π produce la energía atribuida a esa banda."
+        ],
+        [
+          "Lectura del informe",
+          "En el informe se mantienen la fórmula y la comparación de energía. El selector permite pasar de la densidad al espectro complejo conservado."
+        ],
+        [
+          "Cuadratura y validez",
+          "Para la parte regular, la CTFT numérica se aproxima con Δt·Σx(tₘ)exp(−jωtₘ). Este modelo de muestras uniformes repite el espectro regular cada 2π/Δt. El resultado en frecuencia depende de ese paso, el registro observado y la banda seleccionada. Para impulsos ideales se agregan sus transformadas por separado."
         ]
       ],
       "procedure": "Ingresá el inicio y el paso temporal del registro. Indicá el intervalo en rad/s en opciones avanzadas, y aumentá los puntos si la densidad cambia rápidamente.",
       "reading": "Compará la energía temporal aproximada con la integral de la banda calculada. Ampliar la banda o refinar el paso temporal puede cambiar la diferencia.",
       "limits": "El resultado depende de la discretización del tiempo y de la banda de frecuencia. Un impulso Dirac ideal carece de energía ordinaria; el programa sólo integra su espectro en la banda elegida.",
-      "example": "Para un único valor [1] en t=0 con paso 1 s, la cuadratura de Fourier devuelve X=1. En la banda de −π a π, la integral de la densidad de ese modelo es 1.",
+      "example": "Cargá [1,1] desde t=0 con Δt=1/2 s. La cuadratura rectangular da X(ω)=(1+exp(−jω/2))/2. En −π a π se integra aproximadamente 1/2+1/π. La referencia temporal rectangular vale 1.",
       "fields": {
-        "w0": "Extremo inferior del eje de la CTFT, en rad/s.",
-        "w1": "Extremo superior, en rad/s. Tiene que ser mayor que el inferior.",
-        "points": "Cantidad de frecuencias entre ambos extremos. Por defecto se usan 1025."
+        "w0": "Extremo inferior del eje de la CTFT, en rad/s. Vacío usa −π.",
+        "w1": "Extremo superior, en rad/s. Tiene que ser mayor que el inferior. Vacío usa π.",
+        "points": "Cantidad de frecuencias entre ambos extremos. Por defecto se usan 1025. Se requieren al menos dos frecuencias y se incluyen ambos extremos.",
+        "input_kind": "Elegí una señal discreta, un registro continuo o un espectro complejo ya definido. En los dos primeros modos se calcula X en la rejilla indicada."
       },
       "field_labels": {
         "w0": "Frecuencia inicial (rad/s)",
         "w1": "Frecuencia final (rad/s)",
-        "points": "Puntos del espectro"
+        "points": "Puntos del espectro",
+        "input_kind": "Partir de"
       },
-      "references": "ctft"
+      "references": "ctft",
+      "field_sets": [
+        "energy-continuous"
+      ],
+      "field_groups": {
+        "Entrada": [
+          "input_kind",
+          "continuous_source_formula",
+          "continuous_source_samples",
+          "continuous_source_file",
+          "continuous_source_results",
+          "continuous_formula_mode",
+          "continuous_pieces_mode",
+          "continuous_formula",
+          "continuous_pieces",
+          "continuous_other",
+          "continuous_preview",
+          "continuous_samples",
+          "continuous_recent",
+          "continuous_origin",
+          "continuous_count",
+          "continuous_step"
+        ],
+        "Rejilla de frecuencia": [
+          "w0",
+          "w1",
+          "points"
+        ]
+      },
+      "diagram": "Energía en una banda y en un período"
     },
     {
       "route": [
@@ -109,13 +298,52 @@
         [
           "Relación matemática",
           "D(w) = abs(X(w))^2"
+        ],
+        [
+          "Densidad y energía integrada",
+          "La densidad representa el cuadrado del módulo de los valores complejos de X. Integrar D(ω) sobre una banda y dividir por 2π produce la energía atribuida a esa banda."
+        ],
+        [
+          "Lectura del informe",
+          "En el informe se mantienen la fórmula y la comparación de energía. El selector permite pasar de la densidad al espectro complejo conservado."
         ]
       ],
       "procedure": "Cargá X(ω) por fórmula, lista o resultado guardado. Elegí rad/s para tiempo continuo o rad/muestra para tiempo discreto. Calculá, y alterná entre la densidad y el espectro que conserva fase.",
       "reading": "La integral de la densidad se divide por 2π. Para una DFT completa también se informa la suma de Parseval, |X[k]|² sumado y dividido por N.",
-      "limits": "Una PSD, las líneas de un espectro periódico y una respuesta de filtro son objetos distintos. Usá una transformada de una señal o definí su espectro aquí.",
-      "example": "Ingresá exp(-w^2) en rad/s entre −1 y 1. La densidad es exp(-2*w^2) y alcanza 1 en ω=0 si el eje incluye ese punto.",
-      "references": "ctft"
+      "limits": "Cargá las transformadas complejas de señales ordinarias y conservá su eje angular. Las densidades, las líneas espectrales y las respuestas de filtro tienen otra interpretación física. El selector de resultados ofrece los tipos de entrada compatibles.",
+      "example": "Ingresá 1+i*w entre −1 y 1 rad/s con paso 1/100 y 201 puntos. D(ω)=1+ω². La integral teórica en esa banda es 4/(3π). El resultado numérico se aproxima a ese valor por trapecios.",
+      "references": "ctft",
+      "field_sets": [
+        "energy-spectrum"
+      ],
+      "field_labels": {
+        "input_kind": "Partir de"
+      },
+      "fields": {
+        "input_kind": "Elegí una señal discreta, un registro continuo o un espectro complejo ya definido. En los dos primeros modos se calcula X en la rejilla indicada."
+      },
+      "field_groups": {
+        "Entrada": [
+          "input_kind",
+          "spectrum_source_formula",
+          "spectrum_source_samples",
+          "spectrum_source_file",
+          "spectrum_source_results",
+          "spectrum_formula_mode",
+          "spectrum_pieces_mode",
+          "spectrum_formula",
+          "spectrum_pieces",
+          "spectrum_other",
+          "spectrum_preview",
+          "spectrum_samples",
+          "spectrum_recent",
+          "spectrum_origin",
+          "spectrum_count",
+          "spectrum_step",
+          "spectrum_frequency_units"
+        ]
+      },
+      "diagram": "Energía en una banda y en un período"
     },
     {
       "route": ["basic", "dft"],

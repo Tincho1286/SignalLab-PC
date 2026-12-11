@@ -12,6 +12,148 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class HelpCatalogContracts(DesktopSessionFixture):
+    def test_library_energy_cases_keep_the_complex_spectrum_and_band_integral(self):
+        import numpy as np
+        from signallab_pc.guide_context import configured_guide, field_in_focus
+        from signallab_pc.library_actions import apply_example
+        from signallab_pc.library_catalog import guided_example_records
+        from signallab_pc.fourier import energy_density
+        from signallab_pc.model import Signal
+        from signallab_pc.toolbox import signal_destinations
+
+        window = self.window()
+        route = ROUTES['fourier',6]
+        cases = [case for case in guided_example_records() if tuple(case['tool']) == route[1:3]]
+        self.assertEqual(len(cases),6)
+        for case in cases:
+            with self.subTest(example=case['id']):
+                apply_example(window,case)
+                page = window.pages[route]
+                panel = page.panel
+                guide = configured_guide(route,page).operation
+                self.assertEqual(guide.key,case['guide'])
+                source = panel.inputs[case['form']['input_kind']]
+                self.assertIn(field_in_focus(page,source.origin,guide),guide.field_labels.values())
+                previous = panel.results
+                window.calculate_active()
+                self.wait_for_calculation(window)
+                self.assertIsNot(panel.results,previous)
+                density,spectrum = panel.results
+                w = spectrum.axis
+                name = case['id']
+                if name in ('energia-periodo','energia-banda'):
+                    expected = np.exp(1j*w)+1j
+                    integral = 2 if name=='energia-periodo' else .5+1/np.pi
+                elif name == 'energia-ctft':
+                    expected = (1+np.exp(-.5j*w))/2
+                    integral = .5+1/np.pi
+                elif name == 'energia-dirac':
+                    expected = np.exp(-.5j*w)
+                    integral = .5
+                    self.assertIn('energía ordinaria total de la señal',panel.energy_report)
+                elif name == 'energia-espectro-continuo':
+                    expected = 1+1j*w
+                    integral = 4/(3*np.pi)
+                else:
+                    expected = np.exp(-2j*w)
+                    integral = 1
+                np.testing.assert_allclose(spectrum.values,expected,atol=1e-12)
+                np.testing.assert_allclose(density.values,abs(expected)**2,atol=1e-12)
+                line = next(line for line in panel.energy_report.splitlines()
+                            if line.startswith('Energía integrada en ese intervalo:'))
+                self.assertAlmostEqual(float(line.split(':')[1]),integral,delta=6e-6)
+                panel.selector.setCurrentIndex(0)
+                panel.view.present_report()
+                self.assertTrue(density.metadata['calculated_formula']['source'])
+                panel.selector.setCurrentIndex(1)
+                self.assertIs(panel.view.result,spectrum)
+
+        source = panel.inputs[2]
+        for operation in ('cross_spectral_density','irregular_periodogram','chirp_z'):
+            value = Signal([1,2,3],-1,1,'rad/s',domain='frequency',metadata={'operation':operation})
+            with self.subTest(incompatible=operation):
+                with self.assertRaisesRegex(ValueError,'valores complejos'):
+                    energy_density(value)
+                with self.assertRaises(ValueError):
+                    source.validate_source(value)
+                self.assertNotIn(route,signal_destinations(value,[route]))
+        self.warning.assert_not_called()
+
+    def test_library_correlation_scales_and_sign_agree_with_direct_product_integrals(self):
+        import numpy as np
+        from signallab_pc.guide_context import configured_guide, field_in_focus
+        from signallab_pc.library_actions import apply_example
+        from signallab_pc.library_catalog import guided_example_records
+
+        # Integrate each overlapping pair of linear segments by two-point
+        # Gauss quadrature. Only their relative integer shift enters the integral.
+        def continuous_product(x,y,lag,periodic):
+            total = 0j
+            for index in range(len(x) if periodic else len(x)-1):
+                reference = index-lag
+                if not periodic and not 0<=reference<len(y)-1:
+                    continue
+                for u in ((1-1/np.sqrt(3))/2,(1+1/np.sqrt(3))/2):
+                    first = (1-u)*x[index]+u*x[(index+1)%len(x)]
+                    second = (1-u)*y[reference%len(y)]+u*y[(reference+1)%len(y)]
+                    total += .25*first*np.conj(second)
+            return total
+
+        window = self.window()
+        cases = [case for case in guided_example_records() if case['tool'][0]=='correlation']
+        self.assertEqual(len(cases),20)
+        for case in cases:
+            with self.subTest(example=case['id']):
+                form = case['form']
+                temporal = case['tool'][1]==1
+                route = ROUTES[tuple(case['tool'])]
+                apply_example(window,case)
+                page = window.pages[route]
+                panel = page.panel
+                guide = configured_guide(route,page).operation
+                self.assertEqual(guide.key,case['guide'])
+                self.assertIn(field_in_focus(page,panel.left.origin,guide),guide.field_labels.values())
+                if form['kind']:
+                    self.assertIn(field_in_focus(page,panel.right.samples,guide),guide.field_labels.values())
+                previous = panel.result.result
+                window.calculate_active()
+                self.wait_for_calculation(window)
+                result = panel.result.result
+                self.assertIsNot(result,previous)
+                x = np.array([1,2j,-1])
+                y = np.array([1j,2,0]) if form['kind'] else x
+                periodic = bool(form['model'])
+                scale = form['normalization']
+                shift = (1.5 if temporal else 3) if form['kind'] else 0
+                if temporal:
+                    lags = np.arange(3) if periodic else np.arange(-2,3)
+                    expected = np.array([continuous_product(x,y,k,periodic) for k in lags])
+                    axis = shift+.5*lags
+                    if scale == 1:
+                        denominator = np.sqrt((continuous_product(x,x,0,periodic)*
+                                               continuous_product(y,y,0,periodic)).real)
+                        expected /= denominator
+                    elif scale == 2:
+                        expected /= 1.5
+                else:
+                    lags = np.arange(3) if periodic else np.arange(-2,3)
+                    expected = np.array([sum(x[n]*y[(n-k)%3].conj() for n in range(3)
+                                             if periodic or 0<=n-k<3) for k in lags])
+                    axis = lags if periodic else shift+lags
+                    if periodic:
+                        expected = np.roll(expected,int(shift)%3)
+                    if scale == 1:
+                        expected /= np.sqrt(np.vdot(x,x).real*np.vdot(y,y).real)
+                    elif scale == 2:
+                        expected /= 3
+                np.testing.assert_allclose(result.axis,axis,atol=1e-12)
+                np.testing.assert_allclose(result.values,expected,atol=1e-12)
+                peak = int(np.argmax(abs(expected)))
+                self.assertAlmostEqual(result.metadata['peak_magnitude'],abs(expected[peak]))
+                if not form['kind'] and scale==1:
+                    self.assertAlmostEqual(result.values[np.argmin(abs(axis))].real,1)
+        self.warning.assert_not_called()
+
     def test_library_optimization_cases_distinguish_minima_and_diagnostics(self):
         import numpy as np
         from signallab_pc.guide_context import configured_guide, field_in_focus

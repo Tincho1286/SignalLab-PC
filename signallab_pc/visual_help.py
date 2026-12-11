@@ -466,6 +466,12 @@ def diagrams_for(section):
             diagrams = [conversion_diagram(), converter_spectral_diagram(), noise_shaping_diagram()]
         elif kind=='transform_numeric':
             diagrams=[transform_diagram(task)]
+        elif (kind,task)==('fourier',6):
+            from .calculation_help_images import energy_band_diagram
+            diagrams=[energy_band_diagram()]
+        elif kind=='correlation':
+            from .calculation_help_images import correlation_lag_diagram
+            diagrams=[correlation_lag_diagram(continuous=task==1)]
         elif kind == 'sampling' and task in (0, 1, 2, 4):
             diagrams.append(sampling_diagram(task))
         elif (kind,task)==('system_analysis',0):
