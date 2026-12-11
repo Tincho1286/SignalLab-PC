@@ -243,6 +243,34 @@ class Interaction(unittest.TestCase):
         finally:
             window.close();view.close();view.deleteLater()
 
+    def test_live_spectrum_keeps_instantaneous_by_default_and_averages_in_power(self):
+        from signallab_pc.sdr_view import SdrView
+        from signallab_pc.sdr_acquisition import DisplayFrame
+        from signallab_pc.experimental_signal import ExperimentalContext,ExperimentalClock
+
+        view = SdrView()
+        view.mode.setCurrentIndex(view.mode.findData('fft'))
+        context = ExperimentalContext(ExperimentalClock(4000.), full_scale=1.)
+        frequencies = np.array([-2000.,-1000.,0.,1000.])
+        amplitudes = np.array([[.5,.1,.1,.1],[.1,.1,.1,.1]])
+        enbw = 1500.
+        power_density = amplitudes**2/enbw
+        frame = DisplayFrame(0, np.ones(4), context, frequencies, amplitudes[-1].astype(complex),
+                             power_density.mean(axis=0), power_density, (0,2), {'fft_enbw_hz':enbw})
+        try:
+            view.update_frame(frame)
+            self.assertEqual(view.trace.currentData(), 'instant')
+            self.assertEqual(view.axes.get_ylabel(), 'Amplitud (dBFS)')
+            np.testing.assert_allclose(view._artists[0].get_ydata(), -20.)
+            line = view._artists[0]
+            view.trace.setCurrentIndex(view.trace.findData('average'))
+            self.assertIs(view._artists[0], line)
+            np.testing.assert_allclose(view._artists[0].get_ydata(), 10*np.log10((amplitudes**2).mean(axis=0)))
+            view.trace.setCurrentIndex(view.trace.findData('peak'))
+            np.testing.assert_allclose(view._artists[0].get_ydata(), 20*np.log10(amplitudes.max(axis=0)))
+        finally:
+            view.close();view.deleteLater()
+
     def test_hover_and_leave_do_not_resize_the_plot_when_readings_are_open(self):
         self.probe.table_toggle.setChecked(True)
         self.app.processEvents()
@@ -423,13 +451,15 @@ class Reports(unittest.TestCase):
 
 def _fractional_cursor_render(scale):
     """Run with a fresh QApplication, since Qt applies scale at startup."""
+    from PySide6.QtCore import QEvent, QObject
     from PySide6.QtGui import QImage
     from signallab_pc.plot_probe import PlotProbe
 
-    class ObservedCanvas(FigureCanvasQTAgg):
-        def paintEvent(self,event):
-            self.last_paint=event.rect()
-            super().paintEvent(event)
+    class ObservedPaint(QObject):
+        def eventFilter(self, watched, event):
+            if event.type() == QEvent.Type.Paint:
+                self.last_paint = event.rect()
+            return False
 
     def screen_pixels(canvas):
         pixmap=canvas.screen().grabWindow(int(canvas.winId()))
@@ -441,7 +471,7 @@ def _fractional_cursor_render(scale):
     app=QApplication([])
     widget=QWidget();layout=QVBoxLayout(widget)
     figure=Figure(figsize=(9,5),facecolor='#080808')
-    canvas=ObservedCanvas(figure);layout.addWidget(canvas)
+    canvas=FigureCanvasQTAgg(figure);layout.addWidget(canvas)
     toolbar=NavigationToolbar2QT(canvas,widget)
     axes=figure.subplots(2,1,sharex=True)
     frequency=np.linspace(-np.pi,np.pi,1025)
@@ -450,6 +480,8 @@ def _fractional_cursor_render(scale):
         axis.set_facecolor('#080808')
         axis.plot(frequency,values,color='#a0caff',linewidth=1.35)
     probe=PlotProbe(canvas,toolbar,layout)
+    observer = ObservedPaint(canvas)
+    canvas.installEventFilter(observer)
     widget.resize(963,603);widget.show();canvas.winId()
     app.processEvents();canvas.draw();app.processEvents()
     if abs(canvas.device_pixel_ratio-scale)>1e-9:
@@ -464,9 +496,7 @@ def _fractional_cursor_render(scale):
             probe.motion(MouseEvent('motion_notify_event',canvas,x,y),force=True)
             app.processEvents()
         assert probe.live
-        # A fractional ratio must present the cached raster at one origin.
-        # Integral ratios still limit painting to the dirty logical regions.
-        assert (canvas.last_paint==canvas.rect()) == (not scale.is_integer())
+        assert observer.last_paint != canvas.rect(), 'Cursor repaint reached the entire canvas.'
         before=screen_pixels(canvas)
         renderer=np.asarray(canvas.get_renderer().buffer_rgba()).copy()
         canvas.update();app.processEvents()

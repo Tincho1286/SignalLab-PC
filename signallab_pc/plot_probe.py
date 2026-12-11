@@ -2,8 +2,8 @@
 from collections import Counter
 from math import ceil, floor, hypot, isfinite
 import numpy as np
-from PySide6.QtCore import QEvent, QRect, Qt, QTimer
-from PySide6.QtGui import QActionGroup, QColor, QIcon, QPixmap, QRegion
+from PySide6.QtCore import QEvent, QObject, QPoint, QRect, Qt, QTimer
+from PySide6.QtGui import QActionGroup, QColor, QIcon, QImage, QPainter, QPixmap, QRegion
 from PySide6.QtWidgets import QWidget,QVBoxLayout,QLabel,QMenu,QPushButton,QToolButton,QTableWidget,QTableWidgetItem,QHeaderView,QSizePolicy,QToolTip
 from matplotlib.colors import to_hex
 from matplotlib.lines import Line2D
@@ -52,9 +52,32 @@ class ProbeReadout(QLabel):
         return super().event(event)
 
 
+class FractionalCanvasPaint(QObject):
+    """Keep one physical raster origin while Qt clips to the dirty region."""
+
+    def eventFilter(self, canvas, event):
+        if event.type() != QEvent.Type.Paint or float(canvas.device_pixel_ratio).is_integer():
+            return False
+        canvas._draw_idle()
+        renderer = getattr(canvas, 'renderer', None)
+        if renderer is None:
+            return False
+        buffer = renderer.buffer_rgba()
+        height, width, _ = buffer.shape
+        image = QImage(buffer, width, height, buffer.strides[0], QImage.Format.Format_RGBA8888)
+        image.setDevicePixelRatio(canvas.device_pixel_ratio)
+        with QPainter(canvas) as painter:
+            painter.eraseRect(event.rect())
+            painter.drawImage(QPoint(0, 0), image)
+            canvas._draw_rect_callback(painter)
+        return True
+
+
 class PlotProbe:
     def __init__(self,canvas,toolbar,layout):
         self.canvas=canvas;self.toolbar=toolbar;self.traces=[];self.signature=None;self.background=None
+        self._fractional_paint = FractionalCanvasPaint(canvas)
+        canvas.installEventFilter(self._fractional_paint)
         self.a=None;self.b=None;self.live={};self.active_axis=None;self.artists=[];self.enabled=True;self.exporting=False;self._dragging=None;self.inspector=None;self.readings_dock=None
         self._pending_motion=None
         self._overlay_bounds={}
@@ -875,7 +898,6 @@ class PlotProbe:
             px1,py1=min(width,ceil(min(ax1,x1+pad))),min(height,ceil(min(ay1,y1+pad)))
             if px1>px0 and py1>py0:visible[artist]=(px0,py0,px1,py1)
         regions=QRegion()
-        whole_frame=False
         redraw=set(visible)
         if repaint:
             # Restore only pixels touched by changed overlays. Add intersecting
@@ -889,26 +911,15 @@ class PlotProbe:
                 if not touched:break
                 pending-=touched;redraw|=touched;dirty.update(visible[artist] for artist in touched)
             dpr=self.canvas.device_pixel_ratio
-            # Agg stores physical pixels, whereas Qt's dirty regions have
-            # integer logical coordinates. At fractional DPR QtAgg crops each
-            # partial image and draws it from a rounded logical origin. That
-            # can shift the underlying curve by a pixel at every cursor
-            # position. Restore/redraw only the affected Agg pixels as before,
-            # but present the cached raster from the same origin every time.
-            # This is a QWidget repaint, not a new Matplotlib figure draw.
-            fractional=not float(dpr).is_integer()
-            whole_frame=fractional and bool(dirty)
             for x0,y0,x1,y1 in dirty:
                 top,bottom=height-y1,height-y0
                 frame[top:bottom,x0:x1]=self.background[top:bottom,x0:x1]
-                if not fractional:
-                    left,logical_top=floor(x0/dpr),floor(top/dpr)
-                    regions|=QRegion(QRect(left,logical_top,ceil(x1/dpr)-left,ceil(bottom/dpr)-logical_top))
+                left,logical_top=floor(x0/dpr),floor(top/dpr)
+                regions|=QRegion(QRect(left,logical_top,ceil(x1/dpr)-left,ceil(bottom/dpr)-logical_top))
         for artist in visible:
             if artist in redraw:artist.axes.draw_artist(artist)
         self._overlay_bounds=visible
-        if whole_frame:self.canvas.update()
-        elif not regions.isEmpty():self.canvas.update(regions)
+        if not regions.isEmpty():self.canvas.update(regions)
 
     def before_export(self):
         self.exporting=True

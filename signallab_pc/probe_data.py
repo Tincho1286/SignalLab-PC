@@ -172,7 +172,9 @@ class Trace:
                 shown[shown]=axis.patch.contains_points(points[shown],radius=1e-6)
             self._ids,self._points=ids[shown],points[shown]
             self._tree=None
-            if len(self._ids)>=512:
+            # A fresh scatter view (including a live frame) can be cheaper
+            # to scan directly than to construct and query a spatial tree.
+            if len(self._ids) >= 8192:
                 from scipy.spatial import cKDTree
                 self._tree=cKDTree(self._points,leafsize=24,compact_nodes=False,balanced_tree=False)
             self._spatial_view=view

@@ -42,8 +42,23 @@ class _OperationWorker(QRunnable):
         self.signals = _WorkerSignals()
 
     def run(self):
+        from time import monotonic
+
+        last_progress = None
+        next_update = 0.0
+
+        def report_progress(progress):
+            nonlocal last_progress, next_update
+            if progress == last_progress:
+                return
+            now = monotonic()
+            if now >= next_update:
+                last_progress = progress
+                next_update = now + .08
+                self.signals.progressed.emit(self, progress)
+
         try:
-            jobs.bind(self.cancel_event, lambda progress: self.signals.progressed.emit(self, progress))
+            jobs.bind(self.cancel_event, report_progress)
             jobs.checkpoint()
             result = self.function()
             jobs.checkpoint()

@@ -95,7 +95,7 @@ class CasWorksheet(QWidget):
         self.report.setMinimumHeight(136);right.addWidget(self.report,1)
         from .tool_workspace import ToolWorkspace
         self.workspace=ToolWorkspace(controls,output,self,titles=('Expresión','Hoja CAS'),captions=('', ''));root.setContentsMargins(0,0,0,0);root.addWidget(self.workspace)
-        self.timer=QTimer(self);self.timer.setInterval(200);self.timer.timeout.connect(self.check_pending);self.timer.start();self.render()
+        self.timer=QTimer(self);self.timer.setInterval(200);self.timer.timeout.connect(self.check_pending);self.render()
 
     def open_commands(self):
         if self.command_dialog is None:
@@ -223,6 +223,8 @@ class CasWorksheet(QWidget):
         self._submit({'operation':'cas_import','payload':payload},'Desde Resultados: '+title,[parent] if parent else [],imported=True,on_loaded=on_loaded)
     def _submit(self,request,source,parents,imported=False,on_loaded=None):
         self._serial+=1;cell=self._serial;entry={'cell':cell,'source':source,'status':'pending','imported':imported};self.entries.append(entry);self.pending=entry
+        self.new_button.setEnabled(False)
+        self.timer.start()
         self.render();self._submitting=True;request.update(state=self.state,cell=cell)
         def compute():
             try:return run_request(request)
@@ -230,6 +232,8 @@ class CasWorksheet(QWidget):
             except Exception as exc:return {'error':str(exc)}
         def accept(answer):
             self.pending=None
+            self.timer.stop()
+            self.new_button.setEnabled(True)
             if 'error' in answer:entry.update(status='error',error=answer['error'])
             else:
                 new_state=answer.pop('state')
@@ -264,9 +268,11 @@ class CasWorksheet(QWidget):
         finally:self._submitting=False
 
     def check_pending(self):
-        busy=self.pending is not None;self.new_button.setEnabled(not busy)
-        if busy and not self._submitting and not getattr(self.window,'_workers',[]):
+        if self.pending is not None and not self._submitting and not getattr(self.window,'_workers',[]):
             self.pending.update(status='error',error='Cálculo detenido. Se conservan las variables y el último resultado válido.');self.pending=None;self.render()
+        if self.pending is None:
+            self.timer.stop()
+            self.new_button.setEnabled(True)
 
     def recall(self,direction):
         if not self.commands:return

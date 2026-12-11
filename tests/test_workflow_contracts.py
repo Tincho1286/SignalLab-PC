@@ -576,6 +576,27 @@ class WorkflowContracts(unittest.TestCase):
             text,path=diagnostic(seen[0],worker.failure_details,'Health probe',folder)
             self.assertEqual(path.parent,Path(folder));self.assertIn('ArithmeticError',path.read_text(encoding='utf-8'));self.assertIn('Referencia:',text)
 
+    def test_worker_coalesces_progress_before_queueing_ui_updates(self):
+        from signallab_pc import jobs
+        from signallab_pc.ui import _OperationWorker
+
+        now = 0.0
+
+        def calculate():
+            nonlocal now
+            for now, value in ((0., 0), (.01, 1), (.03, 2), (.09, 3), (.18, 3), (.19, 4)):
+                jobs.publish_progress(value)
+            return 'resultado'
+
+        worker = _OperationWorker(calculate)
+        progress, results = [], []
+        worker.signals.progressed.connect(lambda _worker, value: progress.append(value))
+        worker.signals.finished.connect(lambda _worker, value: results.append(value))
+        with patch('time.monotonic', side_effect=lambda: now):
+            worker.run()
+        self.assertEqual(progress, [0, 3, 4])
+        self.assertEqual(results, ['resultado'])
+
     def test_numerical_frequency_limits_reach_report_and_export(self):
         from signallab_pc.frequency_analysis import export_frequency
         self.host.open_tool(ROUTES['system_analysis',0]);panel=self.host.pages[self.host.current_operation].panel

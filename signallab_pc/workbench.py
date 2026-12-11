@@ -39,6 +39,8 @@ class WorkbenchWindow(ToolboxWindow):
         QMainWindow.__init__(self);self.setWindowTitle('SignalLab '+__version__+' · Escritorio de señales y sistemas');self.resize(1440,900)
         self.project=Project();self._published_signals={};self._workers=[];self._thread_pool=QThreadPool(self);self._thread_pool.setMaxThreadCount(1)
         self.current_operation=None;self.pages={};self.views={};self.category='Inicio';self.active_route=None
+        self._project_catalog_dirty = True
+        self._workspace_tree_dirty = True
         from .theme_presets import restore
         restore();configure_theme();configure_desktop()
         self.setWindowIcon(QIcon(str(Path(__file__).parent/'assets'/'signallab.ico')))
@@ -231,6 +233,7 @@ class WorkbenchWindow(ToolboxWindow):
     def build_workspace(self):
         self.workspace_dock=QDockWidget('Espacio de trabajo · resultados calculados',self);self.workspace_dock.setObjectName('workspaceDock')
         self.workspace_tree=QTreeWidget();self.workspace_tree.setHeaderLabels(['Nombre','Tipo','Operación']);self.workspace_tree.setRootIsDecorated(False);self.workspace_tree.setAlternatingRowColors(True);self.workspace_tree.itemDoubleClicked.connect(self.open_workspace_record);self.workspace_dock.setWidget(self.workspace_tree);self.addDockWidget(Qt.DockWidgetArea.BottomDockWidgetArea,self.workspace_dock);self.workspace_dock.hide()
+        self.workspace_dock.visibilityChanged.connect(self._refresh_workspace_tree)
     def build_menus(self):
         from .tool_catalog import AREAS,ENTRIES
         file = self.menuBar().addMenu('Archivo')
@@ -407,14 +410,16 @@ class WorkbenchWindow(ToolboxWindow):
         self.area_path.setVisible(tool_active and not self._studio_short)
 
     def _refresh_primary_action(self):
-        page=self.pages.get(getattr(self,'current_operation',None))
+        page=self.pages.get(self.current_operation) if self.category not in ('Inicio','Proyecto','Biblioteca') else None
         candidates=[]
         if page is not None:
             candidates=calculation_buttons(page)
         visible=[button for button in candidates if button.isVisibleTo(page)]
         migrated=[button for button in candidates if button.property('commandBarAction')]
         button=next(iter(visible or migrated),None) if self.active_route is not None and self.category not in ('Proyecto','Biblioteca') else None
-        self.current_calculate=button;self.calculate_action.setVisible(button is not None)
+        self.current_calculate=button
+        if self.calculate_action.isHidden() == (button is not None):
+            self.calculate_action.setVisible(button is not None)
         if button is not None:
             state=getattr(page,'result_state',None) or getattr(getattr(page,'panel',None),'result_state',None)
             if state is not None:state.set_button(button)
@@ -424,10 +429,14 @@ class WorkbenchWindow(ToolboxWindow):
                 button.setProperty('commandBarAction', True)
             if not button.isHidden():
                 button.hide()
-            self.calculate_action.setText(label if len(label) <= (12 if compact else 27) else 'Calcular')
-            self.calculate_action.setAccessibleName(label)
-            self.calculate_action.setToolTip(label + ' · Ctrl+Enter')
-            self.calculate_action.setEnabled(button.isEnabled())
+            caption = label if len(label) <= (12 if compact else 27) else 'Calcular'
+            if self.calculate_action.text() != caption:
+                self.calculate_action.setText(caption)
+            if self.calculate_action.accessibleName() != label:
+                self.calculate_action.setAccessibleName(label)
+                self.calculate_action.setToolTip(label + ' · Ctrl+Enter')
+            if self.calculate_action.isEnabled() != button.isEnabled():
+                self.calculate_action.setEnabled(button.isEnabled())
     def calculate_active(self):
         self._refresh_primary_action();button=self.current_calculate
         if button is not None and button.isEnabled():button.click();self._refresh_primary_action()
@@ -530,38 +539,33 @@ class WorkbenchWindow(ToolboxWindow):
         if entry is None:raise ValueError('La herramienta no tiene una ubicación pública: '+str(key))
         doc_route, document, view = self.prepare_tool(route, entry)
         page=self.pages[route]
-        if getattr(page, '_startup_prepared', False):
-            from .toolbox import LocalInput
-            page._startup_prepared = False
-            for field in page.findChildren(LocalInput):
-                field.refresh_recent()
         document.select_page(page);self.pages[requested]=page if requested[1]!='workspace' else document
         view.active_page=page;view.panel=getattr(page,'panel',None);view.context=getattr(page,'context',None)
         from .navigation import TRANSFORM_ALIASES
         if item[1:3] in TRANSFORM_ALIASES:page.panel.select_legacy(item[1:3])
         if item[1:3]==('systems',7):page.panel.fields['method'].setCurrentIndex(1)
         self.active_route=doc_route;self.category=AREA_BY_ID[entry['area']][1];self.activate_view(doc_route,entry['title'],view);self.back.hide();self.help.show()
+        for source in self._active_project_inputs():
+            source.refresh_recent()
         self.operation_changed(route)
         self._remember_tool(key, entry)
 
     def prepare_tool(self, route, entry):
-        """Build a cached variant without opening a tab or changing tool history."""
+        """Finish building a variant before inserting it in the document stack."""
         from .problem_document import ProblemDocument, document_route
         doc_route = document_route(entry)
         if doc_route not in self.pages:
             document = ProblemDocument(entry)
             self.pages[doc_route] = document
-            view = QScrollArea()
+            view = QScrollArea(self.stack)
             view.setWidgetResizable(True)
             view.setFrameShape(QFrame.Shape.NoFrame)
             view.setWidget(document)
             self.views[doc_route] = view
-            self.stack.addWidget(view)
         document, view = self.pages[doc_route], self.views[doc_route]
         if route not in self.pages:
             self.pages[route] = ToolPage(self, route, parent=document.stack)
         page = self.pages[route]
-        document.add_page(page)
         if not getattr(page, '_desktop_configured', False):
             from .operation_guides import bind_operation_help
             from .tool_workspace import install as install_workspace
@@ -571,6 +575,9 @@ class WorkbenchWindow(ToolboxWindow):
             self._configure_readable_layouts(page, view)
             bind_operation_help(route[1:3], page)
             page._desktop_configured = True
+        document.add_page(page)
+        if self.stack.indexOf(view) < 0:
+            self.stack.addWidget(view)
         return doc_route, document, view
     def ensure_cas(self):
         from .cas_panel import CasWorksheet
@@ -582,7 +589,6 @@ class WorkbenchWindow(ToolboxWindow):
     @document_transition
     def open_cas(self,*_):
         page=self.ensure_cas();self.active_route=CAS_ROUTE;self.current_operation=CAS_ROUTE;self.current_entry=None;self.category='CAS';self.navigation_area=None
-        page._startup_prepared=False
         self.variant_strip.hide();self.operation_menu.hide();self.back.hide();self.help.show();self.activate_view(CAS_ROUTE,'Calculadora CAS',self.views[CAS_ROUTE])
         self._render_tools(self.search.text());self._refresh_primary_action();page.input.setFocus()
 
@@ -612,6 +618,9 @@ class WorkbenchWindow(ToolboxWindow):
     def show_menu(self,category, *, browse=True):
         if category not in ('Proyecto','Biblioteca'):self.show_home();return
         key = self.prepare_menu(category)
+        if category == 'Proyecto' and self._project_catalog_dirty:
+            self.pages[key].refresh()
+            self._project_catalog_dirty = False
         if category=='Biblioteca' and browse is not None:self.pages[key].set_return_route(None)
         self.variant_strip.hide();self.current_calculate=None;self.operation_menu.hide();self.calculate_action.hide()
         self.category=category;self.activate_view(key,'Resultados' if category=='Proyecto' else 'Biblioteca',self.views[key]);self.help.hide();self.back.hide()
@@ -624,7 +633,7 @@ class WorkbenchWindow(ToolboxWindow):
         from PySide6.QtWidgets import QMessageBox
 
         route = ROUTES[tuple(example['tool'])]
-        if route in self.pages and not getattr(self.pages[route], '_startup_prepared', False):
+        if route in self.pages:
             result = QMessageBox.question(
                 self, 'Cargar datos del ejemplo',
                 'La herramienta ya está abierta. ¿Querés reemplazar sus datos de entrada con los del ejemplo?',
@@ -703,22 +712,40 @@ class WorkbenchWindow(ToolboxWindow):
         self.navigation.show()
         self.explorer_dock.hide();self.workspace_dock.hide();self._refresh_document_tabs()
 
-    def _opened_project_inputs(self):
+    def _active_project_inputs(self):
         from .toolbox import LocalInput
-        pages = dict.fromkeys(page for page in self.pages.values()
-                              if isinstance(page, ToolPage) and not getattr(page, '_startup_prepared', False))
-        return (field for page in pages for field in page.findChildren(LocalInput))
+        view = self.stack.currentWidget()
+        page = getattr(view, 'active_page', view)
+        if not isinstance(page, ToolPage):
+            return ()
+        return (field for field in page.findChildren(LocalInput) if field.entry_modes.view == 3)
 
-    def refresh_project(self):
-        super().refresh_project(inputs=self._opened_project_inputs())
-        if not hasattr(self,'workspace_tree'):return
+    def refresh_project(self, *, changed_record=None):
+        catalog = self.views.get(('menu', 'Proyecto'))
+        visible = catalog is not None and self.stack.currentWidget() is catalog
+        inputs = dict.fromkeys(self._active_project_inputs())
+        if changed_record is not None:
+            from .toolbox import LocalInput
+            for field in self.findChildren(LocalInput):
+                if field.loaded_reference_id == changed_record:
+                    inputs[field] = None
+        super().refresh_project(inputs=inputs, refresh_catalog=visible)
+        self._project_catalog_dirty = not visible
+        self._workspace_tree_dirty = True
+        if hasattr(self, 'workspace_dock') and self.workspace_dock.isVisible():
+            self._refresh_workspace_tree(True)
+        if hasattr(self,'project_status'):
+            count = self.project.active_count()
+            self.project_status.setText('1 resultado' if count == 1 else f'{count} resultados')
+
+    def _refresh_workspace_tree(self, visible):
+        if not visible or not self._workspace_tree_dirty:
+            return
         self.workspace_tree.clear()
         for record in reversed(self.project.headers(include_archived=False)):
             node=QTreeWidgetItem([record['title'],{'signal':'Señal','system':'Sistema','state_space':'Estados','calculation':'Cálculo'}.get(record['kind'],record['kind']),operation_label(record['operation'])]);node.setData(0,Qt.ItemDataRole.UserRole,record['id']);self.workspace_tree.addTopLevelItem(node)
         self.workspace_tree.resizeColumnToContents(0)
-        if hasattr(self,'project_status'):
-            count = self.workspace_tree.topLevelItemCount()
-            self.project_status.setText('1 resultado' if count == 1 else f'{count} resultados')
+        self._workspace_tree_dirty = False
     def refresh_calculation_status(self):
         if not hasattr(self, 'calculation_status'):
             return

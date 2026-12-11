@@ -7,8 +7,21 @@ def visible_indices(x,y,low,high,budget=4000):
     low,high=sorted((low,high));first=max(0,int(np.searchsorted(x,low))-1);last=min(len(x),int(np.searchsorted(x,high,side='right'))+1)
     count=last-first
     if count<=budget:return np.arange(first,last,dtype=np.int64)
-    block=int(np.ceil(count/max(1,budget//4)));selected=[first,last-1]
-    for start in range(first,last,block):
+    block = (count + budget//4 - 1) // (budget//4)
+    selected = [first, last-1]
+    # Process all complete finite blocks with two array reductions. Keep the
+    # scalar path for gaps so the exact same breaks survive decimation.
+    end = first + (count//block)*block
+    full = np.asarray(y[first:end])
+    if full.size and np.isfinite(full).all():
+        groups = full.reshape(-1, block)
+        starts = np.arange(first, end, block, dtype=np.int64)
+        selected.extend(np.stack((starts, starts+block-1,
+                                  starts+groups.argmin(axis=1),
+                                  starts+groups.argmax(axis=1))).ravel())
+    else:
+        end = first
+    for start in range(end,last,block):
         stop=min(start+block,last);part=np.asarray(y[start:stop]);finite=np.flatnonzero(np.isfinite(part))
         selected.extend((start,stop-1))
         if finite.size:selected.extend((start+int(finite[np.argmin(part[finite])]),start+int(finite[np.argmax(part[finite])])))

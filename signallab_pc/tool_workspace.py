@@ -6,29 +6,34 @@ from .desktop_metrics import INPUT_WIDTH, SPLITTER_WIDTH, SURFACE_GAP, SURFACE_M
 
 
 class Surface(QFrame):
-    def __init__(self,title,caption,content,scroll=False):
-        super().__init__();self.setObjectName('workspaceSurface');self.setMinimumWidth(0);root=QVBoxLayout(self);root.setContentsMargins(SURFACE_MARGIN,SURFACE_MARGIN,SURFACE_MARGIN,SURFACE_MARGIN);root.setSpacing(SURFACE_GAP)
+    def __init__(self,title,caption,content,scroll=False,*,parent=None):
+        super().__init__(parent);self.setObjectName('workspaceSurface');self.setMinimumWidth(0);root=QVBoxLayout(self);root.setContentsMargins(SURFACE_MARGIN,SURFACE_MARGIN,SURFACE_MARGIN,SURFACE_MARGIN);root.setSpacing(SURFACE_GAP)
         self.header=QHBoxLayout();self.title=QLabel(title);self.title.setObjectName('surfaceTitle');self.header.addWidget(self.title,1);root.addLayout(self.header);self.caption=QLabel(caption);self.caption.setObjectName('surfaceCaption');self.caption.setWordWrap(True);root.addWidget(self.caption)
-        if scroll and not isinstance(content,QScrollArea):
+        fields = None
+        if scroll and not isinstance(content, QScrollArea):
             inner=content.layout()
             if inner is not None:
                 for i in range(inner.count()):
                     candidate=inner.itemAt(i).widget()
                     if isinstance(candidate,QScrollArea) and candidate.widget() is not None:
                         body=candidate.takeWidget();item=inner.replaceWidget(candidate,body);del item;candidate.deleteLater()
-            area=QScrollArea();area.setWidgetResizable(True);area.setFrameShape(QFrame.Shape.NoFrame);area.setWidget(content);content=area
+            fields = content
+            content = QScrollArea(self)
+            content.setWidgetResizable(True)
+        elif scroll and content.widget() is not None:
+            fields = content.takeWidget()
         content.setMinimumWidth(0)
         if isinstance(content,QScrollArea):content.setFrameShape(QFrame.Shape.NoFrame);content.setMinimumHeight(0);content.setSizePolicy(QSizePolicy.Policy.Expanding,QSizePolicy.Policy.Expanding)
-        if scroll and isinstance(content, QScrollArea) and content.widget() is not None:
-            fields = content.takeWidget()
-            form_page = QWidget()
+        root.addWidget(content,1);self.content=content
+        if fields is not None:
+            form_page = QWidget(content.viewport())
             form_page.setObjectName('workspaceInputForm')
             form_box = QVBoxLayout(form_page)
             form_box.setContentsMargins(0, 0, 0, 0)
             form_box.setSpacing(0)
-            form_box.addWidget(fields, 1)
             content.setWidget(form_page)
-        root.addWidget(content,1);self.content=content
+            # Inherit the final viewport style before moving the whole form.
+            form_box.addWidget(fields, 1)
         if scroll:
             for form in content.findChildren(QFormLayout):form.setProperty('stackFields',True)
     def minimumSizeHint(self):return QSize(0,max(100 if self.title.isHidden() else 180,super().minimumSizeHint().height()))
@@ -53,10 +58,9 @@ class ToolWorkspace(QWidget):
         self.split.splitterMoved.connect(self.remember_input_width)
         self.tabs=ActiveTabs();self.tabs.setObjectName('workspaceModes');self.modes.addWidget(self.tabs)
         self.tabs.currentChanged.connect(self.schedule_height)
-        self.inputs=Surface(titles[0],captions[0],inputs,True);self.results=Surface(titles[1],captions[1],results)
         # Wait for real geometry before mounting in the splitter or in the tabs.
-        self.inputs.setParent(self)
-        self.results.setParent(self)
+        self.inputs=Surface(titles[0],captions[0],inputs,True,parent=self)
+        self.results=Surface(titles[1],captions[1],results,parent=self)
         self.input_transition = QLabel()
         self.input_transition.setObjectName('muted')
         self.input_transition.setWordWrap(True)

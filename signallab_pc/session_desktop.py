@@ -25,7 +25,7 @@ def capture(window):
     records = {record['id'] for record in window.project.headers()}
     tools = {}
     for page in window.pages.values():
-        if isinstance(page, ToolPage) and not getattr(page, '_startup_prepared', False):
+        if isinstance(page, ToolPage):
             route = normalized_key(page.tool_item)
             if route not in tools:
                 tools[route] = snapshot_page(page, records)
@@ -49,7 +49,7 @@ def capture(window):
         tabs.append(tab)
     workspace = dict(tools=[dict(route=list(key), inputs=state) for key,state in tools.items()],
                      tabs=tabs, active=active)
-    if CAS_ROUTE in window.pages and not getattr(window.pages[CAS_ROUTE], '_startup_prepared', False):
+    if CAS_ROUTE in window.pages:
         workspace['cas'] = window.pages[CAS_ROUTE].session_snapshot()
     return workspace
 
@@ -119,47 +119,18 @@ def restore(window, project, state, pages, worksheet):
     window.documents.blockSignals(False)
     window.variant_strip.reset()
     auxiliary = {key: page for key, page in window.pages.items() if key[0] == 'menu'}
-    # Recovery or opening a session must not destroy the untouched startup
-    # forms. Retain only never-opened pages which are not replaced by the
-    # incoming drafts. They contain no user inputs, results or project ids.
-    cached = {page.tool_item: page for page in window.pages.values()
-              if isinstance(page, ToolPage) and getattr(page, '_startup_prepared', False)
-              and page.tool_item not in pages}
-    documents = {}
-    for route, page in cached.items():
-        key = document_route(locate(route))
-        documents[key] = window.pages[key]
-    # A public document can contain both a stale draft and a warmed variant.
-    # Keep its container, but remove the former; restoring it is transactional.
-    for key, document in documents.items():
-        for route, page in list(document.pages.items()):
-            if route not in cached:
-                document.stack.removeWidget(page)
-                page.deleteLater()
-                del document.pages[route]
-        document.current_page = document.current_route = None
-        view = window.views[key]
-        for attribute in ('active_page', 'panel', 'context'):
-            if hasattr(view, attribute):
-                delattr(view, attribute)
-    cas = window.pages.get(CAS_ROUTE)
-    keep_cas = worksheet is None and getattr(cas, '_startup_prepared', False)
-    if keep_cas:
-        auxiliary[CAS_ROUTE] = cas
     for key, view in list(window.views.items()):
-        if key not in auxiliary and key not in documents:
+        if key not in auxiliary:
             window.stack.removeWidget(view)
             view.deleteLater()
             del window.views[key]
     for page in {page for page in window.pages.values() if isinstance(page, ToolPage) and page.parent() is None}:
         page.deleteLater()
-    window.pages = {('browser',): window.pages[('browser',)], **auxiliary, **documents, **cached, **pages}
+    window.pages = {('browser',): window.pages[('browser',)], **auxiliary, **pages}
     window.project = project
     if worksheet is not None:
         window.pages[CAS_ROUTE] = worksheet
         window._add_auxiliary_view(CAS_ROUTE, worksheet, scroll=False)
-    # A warmed source selector may have seen an older catalogue during
-    # construction. As before, refresh its choices when the tool is opened.
     window._published_signals.clear()
     getattr(window, '_published_values', {}).clear()
     for page in pages.values():

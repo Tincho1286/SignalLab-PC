@@ -11,6 +11,31 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class WorkbenchResultContracts(DesktopSessionFixture):
+    def test_hidden_catalog_defers_publication_refresh_until_opened(self):
+        window = self.window()
+        window.show()
+        window.show_menu('Proyecto')
+        browser = window.result_browser
+        route = ROUTES['basic', 'dft']
+        window.open_tool(route)
+        field = window.pages[route].first
+        field.entry_modes.select(3)
+        with patch.object(browser, 'refresh', wraps=browser.refresh) as refresh:
+            key = window.publish(Signal([2, 5], -1), title='Registro nuevo')
+            refresh.assert_not_called()
+            self.assertGreater(field.recent.findData(key), 0)
+            self.assertEqual(window.project_status.text(), '1 resultado')
+            self.assertEqual(window.workspace_tree.topLevelItemCount(), 0)
+            window.focus_result(key)
+            refresh.assert_called_once()
+            self.assertEqual(browser.active_record['id'], key)
+            window.focus_result(key)
+            refresh.assert_called_once()
+        window.workspace_dock.show()
+        self.app.processEvents()
+        self.assertEqual(window.workspace_tree.topLevelItemCount(), 1)
+        window.workspace_dock.hide()
+
     def test_result_catalog_incorporates_and_resumes_a_verified_campaign(self):
         from PySide6.QtWidgets import QFileDialog
         from signallab_pc.monte_carlo import CAMPAIGN_MANIFEST

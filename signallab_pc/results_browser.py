@@ -389,13 +389,14 @@ class ResultsBrowser(QWidget):
         # Retain the selected ID even if its new name no longer matches the
         # current text search. Provenance and all existing bindings stay put.
         self.revealed_id = record['id']
-        self.window_owner.refresh_project()
+        self.window_owner.refresh_project(changed_record=record['id'])
         self.window_owner.statusBar().showMessage('Nombre del resultado actualizado.')
 
     def edit_current_record(self):
         from .project_catalog_desktop import edit_record
-        if self.active_record is not None and edit_record(self,self.project,self.active_record):
-            self.window_owner.refresh_project()
+        record = self.active_record
+        if record is not None and edit_record(self,self.project,record):
+            self.window_owner.refresh_project(changed_record=record['id'])
 
     def archive_current_record(self):
         record=self.active_record
@@ -403,7 +404,7 @@ class ResultsBrowser(QWidget):
             archived=not record.get('organization',{}).get('archived',False)
             self.project.organize(record['id'],archived=archived)
             self.revealed_id=None
-            self.window_owner.refresh_project()
+            self.window_owner.refresh_project(changed_record=record['id'])
             message='Resultado archivado. Podés restaurarlo desde «Mostrar archivados».' if archived else 'Resultado restaurado al catálogo.'
             self.window_owner.statusBar().showMessage(message)
 

@@ -233,6 +233,11 @@ class Project:
         return [deepcopy({key:value for key,value in record.items() if key!='data'})
                 for record in self._select_records(kind,include_archived)]
 
+    def active_count(self):
+        with self._records_lock:
+            return sum(not record.get('organization', {}).get('archived')
+                       for record in self._records.values())
+
     def organize(self,key,*,title=None,group=None,description=None,tags=None,archived=None):
         """Edit catalog metadata without changing scientific values or provenance."""
         from .project_catalog import organization, title_text

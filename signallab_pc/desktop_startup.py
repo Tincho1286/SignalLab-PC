@@ -1,10 +1,11 @@
 """Paint the startup surface before importing the scientific desktop."""
 
+import os
 from pathlib import Path
 import sys
 
 from PySide6.QtCore import QEventLoop, QSize, Qt
-from PySide6.QtGui import QCursor, QIcon
+from PySide6.QtGui import QColor, QCursor, QIcon, QPainter
 from PySide6.QtWidgets import QApplication, QHBoxLayout, QLabel, QProgressBar, QVBoxLayout, QWidget
 
 from . import __release_channel__, __version__
@@ -15,10 +16,10 @@ class StartupSplash(QWidget):
     def __init__(self):
         super().__init__(None, Qt.WindowType.SplashScreen | Qt.WindowType.FramelessWindowHint)
         self.setAttribute(Qt.WidgetAttribute.WA_QuitOnClose, False)
+        self.setAttribute(Qt.WidgetAttribute.WA_OpaquePaintEvent)
         self.setObjectName('startupSplash')
         self.setWindowTitle('SignalLab Engineering')
         self.setStyleSheet(f'''
-            QWidget#startupSplash {{ background: {C['window']}; border: 1px solid {C['border']}; }}
             QLabel {{ color: {C['text']}; background: transparent; }}
             QLabel#startupVersion {{ color: {C['muted']}; }}
             QLabel#startupStatus {{ color: {C['muted']}; }}
@@ -75,6 +76,12 @@ class StartupSplash(QWidget):
         self.progress.setValue(completed)
         QApplication.processEvents(QEventLoop.ProcessEventsFlag.ExcludeUserInputEvents)
 
+    def paintEvent(self, event):
+        with QPainter(self) as painter:
+            painter.fillRect(event.rect(), QColor(C['window']))
+            painter.setPen(QColor(C['border']))
+            painter.drawRect(self.rect().adjusted(0, 0, -1, -1))
+
 
 def build_desktop():
     from .theme_presets import restore
@@ -83,37 +90,17 @@ def build_desktop():
     splash = StartupSplash()
     splash.show()
     try:
-        splash.set_stage(1, 'Cargando cálculo numérico…')
+        splash.set_stage(8, 'Cargando cálculo numérico…')
         import scipy.signal
-        splash.set_stage(6, 'Cargando cálculo algebraico…')
+        splash.set_stage(30, 'Cargando cálculo algebraico…')
         import sympy
-        splash.set_stage(11, 'Cargando gráficos…')
+        splash.set_stage(50, 'Cargando gráficos…')
         import matplotlib.backends.backend_qtagg
-        splash.set_stage(16, 'Cargando el escritorio…')
+        splash.set_stage(70, 'Cargando el escritorio…')
         from .workbench import WorkbenchWindow
-        from .tool_catalog import DETAIL_ENTRIES, locate
 
-        splash.set_stage(20, 'Preparando el espacio de trabajo…')
+        splash.set_stage(88, 'Preparando el espacio de trabajo…')
         window = WorkbenchWindow(defer_startup=True)
-        from .desktop_render import VisualPreparation
-
-        total = len(DETAIL_ENTRIES) + 3
-        with VisualPreparation(window) as visual:
-            for index, detail in enumerate(DETAIL_ENTRIES):
-                route = detail['route']
-                splash.set_stage(23 + (index * 76)//total, f'Preparando herramienta {index + 1}/{len(DETAIL_ENTRIES)} · {detail["title"]}')
-                _, document, view = window.prepare_tool(route, locate(route))
-                page = window.pages[route]
-                page._startup_prepared = True
-                visual.prepare(view, page=page, document=document)
-            splash.set_stage(23 + (len(DETAIL_ENTRIES)*76)//total, 'Preparando la calculadora CAS…')
-            cas = window.ensure_cas()
-            cas._startup_prepared = True
-            visual.prepare(cas)
-            for index, category, label in ((1,'Biblioteca','la Biblioteca'), (2,'Proyecto','Resultados')):
-                splash.set_stage(23 + ((len(DETAIL_ENTRIES)+index)*76)//total, 'Preparando '+label+'…')
-                key = window.prepare_menu(category)
-                visual.prepare(window.views[key])
         window.show()
         splash.set_stage(100, 'SignalLab listo')
         window.start_desktop_services()
@@ -123,7 +110,16 @@ def build_desktop():
         splash.close()
 
 
+def configure_compute_threads():
+    """Reserve CPU time for the desktop while its numerical worker is active."""
+    logical_cpus = os.process_cpu_count() or 1
+    limit = '1' if logical_cpus <= 8 else '2' if logical_cpus <= 16 else '4'
+    os.environ.setdefault('OMP_NUM_THREADS', limit)
+    os.environ.setdefault('OPENBLAS_NUM_THREADS', os.environ['OMP_NUM_THREADS'])
+
+
 def main():
+    configure_compute_threads()
     if sys.platform == 'win32':
         import ctypes
         ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID('SignalLab.PC.Desktop')
