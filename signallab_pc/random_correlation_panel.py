@@ -23,6 +23,7 @@ class RandomCorrelationPanel(QWidget):
         controls = QWidget()
         layout = QVBoxLayout(controls)
         self.mode = QComboBox()
+        self.mode.setAccessibleName('Modo')
         for label, key in [('Autocorrelación', 'auto'), ('Correlación cruzada', 'cross'),
                            ('Matrices de covarianza y correlación', 'matrix'), ('Momentos de conjunto', 'ensemble')]:
             self.mode.addItem(label, key)

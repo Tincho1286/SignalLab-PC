@@ -51,6 +51,7 @@ class RootEntry(QWidget):
         self.representation.currentIndexChanged.connect(configure);configure();box.addWidget(group)
         self.heading=QLabel('Polos y ceros del diseño');self.heading.setWordWrap(True);box.addWidget(self.heading)
         self.table=QTableWidget(0,2);self.table.setHorizontalHeaderLabels(['Raíz','Valor exacto']);self.table.verticalHeader().hide()
+        self.table.setAccessibleName('Polos y ceros del diseño')
         self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows);self.table.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
         self.table.setEditTriggers(QAbstractItemView.EditTrigger.DoubleClicked|QAbstractItemView.EditTrigger.EditKeyPressed)
         self.table.horizontalHeader().setSectionResizeMode(0,QHeaderView.ResizeMode.ResizeToContents);self.table.horizontalHeader().setSectionResizeMode(1,QHeaderView.ResizeMode.Stretch)

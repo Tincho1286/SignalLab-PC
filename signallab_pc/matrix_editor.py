@@ -51,7 +51,7 @@ class MatrixTable(QTableView):
 
 class MatrixEditor(QWidget):
     def __init__(self,value='',parent=None,*,editable_dimensions=True,dimension_titles=('Filas','Columnas'),
-                 hint=None,fixed_columns=(),initial_rows=0,maximum_rows=2147483647):
+                 hint=None,fixed_columns=(),initial_rows=0,maximum_rows=2147483647,accessible_name=None):
         super().__init__(parent);self._loading=False
         self.setProperty('fullWidthParameter', True)
         self.editable_dimensions = editable_dimensions
@@ -61,6 +61,8 @@ class MatrixEditor(QWidget):
         dimensions=QWidget();bar=WrappedControls(dimensions);policy=dimensions.sizePolicy();policy.setHeightForWidth(True);dimensions.setSizePolicy(policy);box.addWidget(dimensions)
         self.rows=QSpinBox();self.columns=QSpinBox()
         for index,(title,field) in enumerate(zip(dimension_titles,(self.rows,self.columns))):
+            if accessible_name:
+                field.setAccessibleName(f'{title} · {accessible_name}')
             field.setRange(0,2147483647);field.setKeyboardTracking(False);field.setMinimumHeight(44)
             if index==1 and self.fixed_columns:
                 field.setRange(len(self.fixed_columns),len(self.fixed_columns))
@@ -70,6 +72,8 @@ class MatrixEditor(QWidget):
             pair=QWidget();row=QHBoxLayout(pair);row.setContentsMargins(0,0,0,0);row.addWidget(QLabel(title));row.addWidget(field);bar.addWidget(pair)
         dimensions.setVisible(editable_dimensions)
         self.model=MatrixCells(self);self.table=MatrixTable(self);self.table.setSelectionMode(QAbstractItemView.SelectionMode.ContiguousSelection);self.table.setModel(self.model);self.table.setMinimumHeight(160);self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Interactive);self.table.horizontalHeader().setDefaultSectionSize(145);box.addWidget(self.table)
+        if accessible_name:
+            self.table.setAccessibleName(accessible_name)
         self.setFocusProxy(self.table)
         self.rows.setMaximum(maximum_rows)
         self.model.column_labels=self.fixed_columns

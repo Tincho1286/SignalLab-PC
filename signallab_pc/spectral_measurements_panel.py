@@ -20,6 +20,7 @@ class BandEditor(QWidget):
         super().__init__();layout=QVBoxLayout(self);layout.setContentsMargins(0,0,0,0)
         row=QHBoxLayout();layout.addLayout(row);add=QPushButton('+ Banda');remove=QPushButton('Quitar banda');row.addWidget(add);row.addWidget(remove);row.addStretch()
         self.table=QTableWidget(0,3);self.table.setHorizontalHeaderLabels(['Nombre','Desde','Hasta']);self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch);self.table.setMaximumHeight(220);layout.addWidget(self.table)
+        self.table.setAccessibleName('Bandas de medición espectral')
         note=QLabel('Un extremo vacío usa el límite disponible. Se admiten pi, fracciones y notación científica. En bins, el extremo derecho no se incluye.');note.setWordWrap(True);layout.addWidget(note)
         self.table.itemChanged.connect(lambda *_:self.textChanged.emit());add.clicked.connect(self.add);remove.clicked.connect(self.remove);self.add()
     def add(self,*_):

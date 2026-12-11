@@ -62,7 +62,9 @@ class StateSpacePanel(QWidget):
         self.fields={}
         matrices=QTabWidget()
         for label,value in [('A','-1, 0; 0, -2'),('B','1; 1'),('C','1, 0; 0, 1'),('D','0; 0')]:
-            self.fields[label]=MatrixEditor(value);matrices.addTab(self.fields[label],label+' · '+{'A':'Estados','B':'Entradas','C':'Salidas','D':'Paso directo'}[label])
+            title = label+' · '+{'A':'Estados','B':'Entradas','C':'Salidas','D':'Paso directo'}[label]
+            self.fields[label] = MatrixEditor(value,accessible_name=title)
+            matrices.addTab(self.fields[label],title)
         if action!='transfer':form.addRow(matrices)
         self.count=QLineEdit('501');self.initial=QLineEdit('0, 0');self.inputs=None
         if action=='simulation':
