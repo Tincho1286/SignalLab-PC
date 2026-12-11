@@ -93,6 +93,53 @@ def expanded_options(form, page, context, application):
             option.button.setChecked(False)
 
 
+def input_alternatives(form, page, route, application):
+    """Observe source buttons and the fields enabled by the piecewise editor."""
+    from signallab_pc.expression_editor import ExpressionEditor
+    from signallab_pc.guide_context import configured_guide
+    from signallab_pc.toolbox import LocalInput
+
+    def observe(scope, selector, option, index):
+        application.processEvents()
+        context = configured_guide(route, page)
+        return {'selector': selector, 'option': option, 'index': index,
+                'fields': labels(scope, page, context), 'context': context.label if context else None}
+
+    def piecewise(editor, caption):
+        button = editor.method_buttons.buttons[1]
+        if not button.isVisibleTo(form) or not button.isEnabled() or editor.mode.currentIndex() == 1:
+            return
+        initial = editor.text()
+        try:
+            editor.mode.setCurrentIndex(1)
+            yield observe(editor, caption, button.text(), 1)
+        finally:
+            editor.setText(initial)
+            editor.mode.setCurrentIndex(0)
+
+    source_expressions = set()
+    for source in form.findChildren(LocalInput):
+        source_expressions.add(source.expression)
+        selector = source.entry_modes
+        if not selector.isVisibleTo(form) or not selector.isEnabled():
+            continue
+        initial = selector.view
+        try:
+            for index, button in enumerate(selector.buttons):
+                if not button.isVisibleTo(form) or not button.isEnabled():
+                    continue
+                selector.select(index)
+                if index != initial:
+                    yield observe(source, source.title(), button.text(), index)
+                if index == 0:
+                    yield from piecewise(source.expression, source.title())
+        finally:
+            selector.select(initial)
+    for editor in form.findChildren(ExpressionEditor):
+        if editor not in source_expressions and editor.isVisibleTo(form) and editor.isEnabled():
+            yield from piecewise(editor, editor.accessibleName() or 'Editor de expresión')
+
+
 def operation_rows(tools):
     """List actionable configurations and keep observation distinct from qualification."""
     for tool in tools:
@@ -109,11 +156,18 @@ def operation_rows(tools):
                    'fields':[field['name'] for field in guide.get('fields',())],
                    'expanded_fields':[field['name'] for field in guide.get('expanded_fields',())],
                    'review':'pending'}
+            for choice in guide.get('input_choices', ()):
+                yield {**base, 'configuration':'guide-input', 'operation':guide['id'],
+                       'selector':choice['selector'], 'option':choice['option'],
+                       'fields':[field['name'] for field in choice['fields']], 'review':'pending'}
         for choice in tool['choices']:
             yield {**base,'configuration':'selector','selector':choice['selector'],'option':choice['option'],
                    'option_index':choice['index'],
                    'form':'observed','fields':[field['name'] for field in choice['fields']],
                    'review':'pending'}
+        for choice in tool.get('input_choices', ()):
+            yield {**base, 'configuration':'input', 'selector':choice['selector'], 'option':choice['option'],
+                   'fields':[field['name'] for field in choice['fields']], 'review':'pending'}
 
 
 def write_operation_inventory(path, data):
@@ -131,6 +185,7 @@ def write_operation_inventory(path, data):
 def review(window, application, screenshots):
     from PySide6.QtCore import Qt
     from PySide6.QtWidgets import QAbstractButton, QComboBox, QTabWidget
+    from signallab_pc.choice_buttons import ChoiceButtons
     from signallab_pc.guide_context import configured_guide
     from signallab_pc.library_catalog import sections
     from signallab_pc.library_fields import field_rows
@@ -185,7 +240,9 @@ def review(window, application, screenshots):
                 if initial_context is not None:
                     counts['default_contexts'] += 1
                 for name, selector in selectors(page):
-                    if not form.isAncestorOf(selector) or not selector.isVisibleTo(form) or not selector.isEnabled():
+                    proxy = selector.parentWidget()
+                    presented = proxy if isinstance(proxy, ChoiceButtons) else selector
+                    if not form.isAncestorOf(presented) or not presented.isVisibleTo(form) or not presented.isEnabled():
                         continue
                     default = selector.currentIndex()
                     model = selector.model()
@@ -244,12 +301,15 @@ def review(window, application, screenshots):
                                 widget.setChecked(value)
                         context = configured_guide(route, page)
                         live = not unavailable and context is not None and context.operation is guide
+                        input_choices = list(input_alternatives(guide_form, page, route, application)) if live else []
                         record['guides'].append({'id': guide.key, 'title': guide.title, 'conditions': guide.when,
                                                  'chapters': [title for title, _ in guide.blocks],
                                                  'unavailable_options': unavailable,
                                                  'active': live, 'fields': labels(guide_form, page, context),
+                                                 'input_choices': input_choices,
                                                  'expanded_fields': expanded_options(guide_form, page, context, application) if live else []})
                         counts['operation_guides'] += 1
+                        counts['guide_input_choices'] += len(input_choices)
                         if not live:
                             counts['unreachable_guides'] += 1
                     finally:
@@ -260,6 +320,8 @@ def review(window, application, screenshots):
                 extra = expanded_options(form, page, configured_guide(route, page), application)
                 if extra:
                     record['expanded_fields'] = extra
+                record['input_choices'] = list(input_alternatives(form, page, route, application))
+                counts['input_choices'] += len(record['input_choices'])
                 if screenshots and key in views:
                     mode = views[key]
                     if mode is not None:

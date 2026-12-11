@@ -110,9 +110,15 @@ def _observed_fields(tool, guide_fields, article_fields):
             authored = guide_fields.get(row['id'], article_fields)
             yield from observe(row['fields'], {'configuration': 'guide', 'id': row['id']}, authored)
             yield from observe(row.get('expanded_fields', ()), {'configuration': 'guide-advanced', 'id': row['id']}, authored)
+            for choice in row.get('input_choices', ()):
+                yield from observe(choice['fields'], {'configuration': 'guide-input', 'id': row['id'],
+                                                     'label': choice['selector'], 'option': choice['option']}, authored)
     for row in tool['choices']:
         yield from observe(row['fields'], {'configuration': 'selector', 'label': row['selector'],
                                           'option': row['option'], 'index': row['index']}, article_fields)
+    for choice in tool.get('input_choices', ()):
+        yield from observe(choice['fields'], {'configuration': 'input', 'label': choice['selector'],
+                                             'option': choice['option'], 'index': choice['index']}, article_fields)
 
 
 def build(baseline, *, render_figures=False):
