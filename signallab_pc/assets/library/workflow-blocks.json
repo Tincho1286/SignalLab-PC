@@ -133,10 +133,10 @@
       "title": "Ver una señal en el tiempo",
       "diagram": ["Muestras temporales\nReloj de entrada", "Visor temporal\nÚltimas muestras", "Eje temporal\nÍndice y segundos"],
       "blocks": [
-        ["Qué calcula", "Muestra las muestras recientes de la conexión. En una señal I/Q se distinguen las componentes real e imaginaria."],
+        ["Qué calcula", "Visualiza las muestras temporales recientes de cualquier conexión discreta del flujo. Si la señal es real, muestra una sola curva x con sus amplitudes positivas y negativas. En una señal I/Q se distinguen las componentes real e imaginaria."],
         ["Relación matemática", "Si t₀ corresponde al primer índice n₀ del reloj, entonces t[n] = t₀ + (n − n₀)/Fs."],
         ["Parámetros de entrada", "El visor recibe una secuencia temporal. La tasa Fs y el origen vienen de la señal conectada."],
-        ["Cómo usarlo", "Conectá el visor a un generador, un SDR o la salida temporal de un filtro. Pulsá Iniciar flujo en vivo. Para comparar, conectá un segundo visor al bloque anterior al filtro."],
+        ["Cómo usarlo", "Conectá el visor a un generador, un SDR o la salida temporal de un filtro. Para una senoide, cuadrada, ruido o fórmula real, configurá Representación Real en Generar señal en vivo. Pulsá Iniciar flujo en vivo. Para comparar, conectá un segundo visor al bloque anterior al filtro."],
         ["Cómo interpretar la salida", "En el control Eje temporal elegí tiempo relativo en s, ms o µs, o índice de muestra. La escala lineal conserva los signos de I y Q; dB relativos muestra 20 log10(|componente|/referencia), con el pico de la ventana como referencia. dBFS requiere una escala completa declarada. Si hay un bloque que cambia Fs antes del visor, cambia la separación entre muestras."],
         ["Ejemplo reproducible", "Generá una cuadrada de 1 kHz a 48 kHz, con amplitud 1 y fracción en alto 0,25. En cada ciclo completo hay 12 muestras en +1 y 36 en −1."],
         ["Condiciones de validez", "La entrada requiere muestras temporales. Para coeficientes de una DFT, conectá un Visor de espectro."]

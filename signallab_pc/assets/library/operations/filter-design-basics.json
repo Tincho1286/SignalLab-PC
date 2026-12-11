@@ -1,0 +1,944 @@
+{
+  "version": 1,
+  "reference_sets": {
+    "filters": [
+      [
+        "MIT 6.341 · Diseño de filtros FIR",
+        "https://ocw.mit.edu/courses/6-341-discrete-time-signal-processing-fall-2005/e3fd3fd602bd9a2c91b063ce4dc8607b_lec09.pdf"
+      ],
+      [
+        "A. V. Oppenheim · Señales y sistemas",
+        "https://ocw.mit.edu/courses/res-6-007-signals-and-systems-spring-2011/"
+      ]
+    ],
+    "iir": [
+      [
+        "MIT 6.341 · Diseño IIR",
+        "https://ocw.mit.edu/courses/6-341-discrete-time-signal-processing-fall-2005/51e3beff8c8ce2289ba292fcdb0040f4_lec08.pdf"
+      ],
+      [
+        "A. V. Oppenheim · Señales y sistemas",
+        "https://ocw.mit.edu/courses/res-6-007-signals-and-systems-spring-2011/"
+      ]
+    ]
+  },
+  "guides": [
+    {
+      "route": [
+        "systems",
+        0
+      ],
+      "id": "fir-ventana",
+      "title": "FIR por ventana",
+      "summary": "Generá los coeficientes desde cortes ideales y una ventana simétrica.",
+      "when": {
+        "fir_method": "window"
+      },
+      "fields": {
+        "fir_method": "Enventanado multiplica el impulso ideal; Equiripple minimiza el máximo error; Mínimos cuadrados minimiza el error cuadrático; Hilbert y Diferenciador usan simetría impar; Half-band usa bandas complementarias; Savitzky–Golay ajusta polinomios locales.",
+        "kind": "Pasa bajos deja pasar desde 0; Pasa altos hacia π; Pasa banda entre dos cortes; Rechaza banda elimina ese intervalo.",
+        "taps": "Cantidad total L de coeficientes. El orden nominal es M=L−1 y el retardo de fase lineal es (L−1)/2 muestras.",
+        "f1": "Corte ideal angular entre 0 y π. En pasabanda y rechazabanda es el primer borde.",
+        "f2": "Segundo corte de pasabanda o rechazabanda, mayor que el primero.",
+        "window": "Rectangular conserva la respuesta truncada. Hann y Hamming suavizan extremos; Blackman reduce más los lóbulos laterales con transición más ancha; Bartlett es triangular; Kaiser permite ajustar β.",
+        "beta": "β real finito no negativo. Por defecto 8.6. Mayor β reduce la fuga a costa de ensanchar el lóbulo principal."
+      },
+      "field_labels": {
+        "fir_method": "Método FIR",
+        "kind": "Tipo de filtro",
+        "taps": "Coeficientes FIR",
+        "f1": "Frecuencia de corte (rad/muestra) / Frecuencia inferior (rad/muestra)",
+        "f2": "Frecuencia superior (rad/muestra)",
+        "window": "Ventana FIR",
+        "beta": "Beta de Kaiser"
+      },
+      "field_details": {},
+      "diagram": "Enventanar el impulso ideal",
+      "figure_sections": {
+        "Enventanar el impulso ideal": "Impulso y simetría"
+      },
+      "references": "filters",
+      "blocks": [
+        [
+          "Relación matemática",
+          "h[n] = h_ideal[n]*w[n]\nH(z) = Sum(h[n]*z^(-n),(n,0,L-1))"
+        ],
+        [
+          "Impulso y simetría",
+          "Para un pasabajos con corte ωc, hᵢ[n]=sin(ωc(n−M/2))/(π(n−M/2)); en el centro se usa ωc/π. El pasabanda resta dos pasabajos, mientras que el rechazo y el pasaaltos se obtienen por complemento."
+        ],
+        [
+          "Elegir la ventana",
+          "La truncación rectangular corta bruscamente el impulso. Las ventanas suaves reducen las oscilaciones lejanas de la respuesta en frecuencia con una transición más ancha. El motor conserva la ganancia obtenida por enventanado."
+        ]
+      ],
+      "procedure": "Elegí Enventanado, el tipo, la longitud y los cortes. Elegí la ventana y β si es Kaiser. Calculá y consultá h ideal truncada, ventana y coeficientes.",
+      "reading": "El informe y la respuesta incluyen el impulso ideal, el FIR y el retardo de grupo. Si la ganancia deseada requiere tolerancias, utilizá el método Bandas y tolerancias.",
+      "limits": "Pasaaltos y rechazabanda requieren L impar. Los cortes deben estar dentro de (0,π) y en orden creciente. La longitud y ventana determinan el error; el corte ideal no equivale necesariamente a un borde exigido de paso o rechazo.",
+      "example": "Pasa bajos, L=3, ωc=π/2, Rectangular: h=[1/π,1/2,1/π]."
+    },
+    {
+      "route": [
+        "systems",
+        0
+      ],
+      "id": "equiripple",
+      "title": "Equiripple · Remez",
+      "summary": "Minimiza el máximo error ponderado de las bandas de diseño.",
+      "when": {
+        "fir_method": "equiripple"
+      },
+      "fields": {
+        "fir_method": "Enventanado multiplica el impulso ideal; Equiripple minimiza el máximo error; Mínimos cuadrados minimiza el error cuadrático; Hilbert y Diferenciador usan simetría impar; Half-band usa bandas complementarias; Savitzky–Golay ajusta polinomios locales.",
+        "taps": "Cantidad total L de coeficientes. El orden nominal es M=L−1 y el retardo de fase lineal es (L−1)/2 muestras.",
+        "fir_band_editor": "Una fila por banda. Inicio y fin en rad/muestra, ganancia objetivo y peso positivo. En mínimos cuadrados también se admite Ganancia final."
+      },
+      "field_labels": {
+        "fir_method": "Método FIR",
+        "taps": "Coeficientes FIR",
+        "fir_band_editor": "Bandas del diseño FIR"
+      },
+      "field_details": {
+        "fir_band_editor": "Ordená las bandas y dejá una transición entre ellas: 0 ≤ inicio < fin ≤ π. En Hilbert, la ganancia es la magnitud objetivo sin retardo; en diferenciador es el factor de pendiente. Un peso mayor da mayor prioridad al error de esa banda."
+      },
+      "diagram": "Enventanar el impulso ideal",
+      "figure_sections": {
+        "Enventanar el impulso ideal": "Modelo de fase lineal"
+      },
+      "references": "filters",
+      "blocks": [
+        [
+          "Relación matemática",
+          "H(z) = Sum(h[n]*z^(-n),(n,0,L-1))"
+        ],
+        [
+          "Modelo de fase lineal",
+          "La aproximación intercambia extremos del error hasta encontrar una respuesta de ondulación aproximadamente uniforme. El error se evalúa tras retirar el retardo. La figura muestra cómo se interpreta L y la simetría del FIR en una construcción por ventana; el método seleccionado obtiene sus propios coeficientes por optimización de bandas."
+        ],
+        [
+          "Bandas y errores",
+          "El motor evalúa 4097 frecuencias por banda, incluidos los extremos. Informa mínimo, máximo, error pico y RMS. Una banda no declarada no impone un objetivo."
+        ]
+      ],
+      "procedure": "Elegí el método, L y las bandas. Ingresá cada fila con límites, ganancia y peso; calculá y revisá los extremos de cada banda.",
+      "reading": "Leé el retardo (L−1)/2 y la respuesta de fase. Los errores se calculan frente al objetivo del método elegido, retirando el retardo lineal.",
+      "limits": "FIR simétrico; si L es par, una ganancia no nula en Nyquist es incompatible.",
+      "example": "Dos bandas de ejemplo: [0,0,2π] de ganancia 1 y [0,5π,π] de ganancia 0, L=31, pesos 1; la transición queda libre."
+    },
+    {
+      "route": [
+        "systems",
+        0
+      ],
+      "id": "least-squares",
+      "title": "Mínimos cuadrados",
+      "summary": "Minimiza una integral del cuadrado del error ponderado de las bandas.",
+      "when": {
+        "fir_method": "least_squares"
+      },
+      "fields": {
+        "fir_method": "Enventanado multiplica el impulso ideal; Equiripple minimiza el máximo error; Mínimos cuadrados minimiza el error cuadrático; Hilbert y Diferenciador usan simetría impar; Half-band usa bandas complementarias; Savitzky–Golay ajusta polinomios locales.",
+        "taps": "Cantidad total L de coeficientes. El orden nominal es M=L−1 y el retardo de fase lineal es (L−1)/2 muestras.",
+        "fir_band_editor": "Una fila por banda. Inicio y fin en rad/muestra, ganancia objetivo y peso positivo. En mínimos cuadrados también se admite Ganancia final."
+      },
+      "field_labels": {
+        "fir_method": "Método FIR",
+        "taps": "Coeficientes FIR",
+        "fir_band_editor": "Bandas del diseño FIR"
+      },
+      "field_details": {
+        "fir_band_editor": "Ordená las bandas y dejá una transición entre ellas: 0 ≤ inicio < fin ≤ π. En Hilbert, la ganancia es la magnitud objetivo sin retardo; en diferenciador es el factor de pendiente. Un peso mayor da mayor prioridad al error de esa banda."
+      },
+      "diagram": "Enventanar el impulso ideal",
+      "figure_sections": {
+        "Enventanar el impulso ideal": "Modelo de fase lineal"
+      },
+      "references": "filters",
+      "blocks": [
+        [
+          "Relación matemática",
+          "H(z) = Sum(h[n]*z^(-n),(n,0,L-1))"
+        ],
+        [
+          "Modelo de fase lineal",
+          "Al liberar las transiciones y permitir rampas de ganancia, aproxima perfiles que pueden variar linealmente dentro de cada banda. La figura muestra cómo se interpreta L y la simetría del FIR en una construcción por ventana; el método seleccionado obtiene sus propios coeficientes por optimización de bandas."
+        ],
+        [
+          "Bandas y errores",
+          "El motor evalúa 4097 frecuencias por banda, incluidos los extremos. Informa mínimo, máximo, error pico y RMS. Una banda no declarada no impone un objetivo."
+        ]
+      ],
+      "procedure": "Elegí el método, L y las bandas. Ingresá cada fila con límites, ganancia y peso; calculá y revisá los extremos de cada banda.",
+      "reading": "Leé el retardo (L−1)/2 y la respuesta de fase. Los errores se calculan frente al objetivo del método elegido, retirando el retardo lineal.",
+      "limits": "L impar para el diseño simétrico tipo I; las rampas se admiten en este método.",
+      "example": "Las mismas dos bandas de ganancia 1 y 0 y L=31. El error cuadrático se minimiza en las bandas declaradas."
+    },
+    {
+      "route": [
+        "systems",
+        0
+      ],
+      "id": "hilbert",
+      "title": "Transformador de Hilbert",
+      "summary": "Diseñá un FIR de simetría impar que aproxima un desfase de −π/2 a frecuencias positivas.",
+      "when": {
+        "fir_method": "hilbert"
+      },
+      "fields": {
+        "fir_method": "Enventanado multiplica el impulso ideal; Equiripple minimiza el máximo error; Mínimos cuadrados minimiza el error cuadrático; Hilbert y Diferenciador usan simetría impar; Half-band usa bandas complementarias; Savitzky–Golay ajusta polinomios locales.",
+        "taps": "Cantidad total L de coeficientes. El orden nominal es M=L−1 y el retardo de fase lineal es (L−1)/2 muestras.",
+        "fir_band_editor": "Una fila por banda. Inicio y fin en rad/muestra, ganancia objetivo y peso positivo. En mínimos cuadrados también se admite Ganancia final."
+      },
+      "field_labels": {
+        "fir_method": "Método FIR",
+        "taps": "Coeficientes FIR",
+        "fir_band_editor": "Bandas del diseño FIR"
+      },
+      "field_details": {
+        "fir_band_editor": "Ordená las bandas y dejá una transición entre ellas: 0 ≤ inicio < fin ≤ π. En Hilbert, la ganancia es la magnitud objetivo sin retardo; en diferenciador es el factor de pendiente. Un peso mayor da mayor prioridad al error de esa banda."
+      },
+      "diagram": "Enventanar el impulso ideal",
+      "figure_sections": {
+        "Enventanar el impulso ideal": "Modelo de fase lineal"
+      },
+      "references": "filters",
+      "blocks": [
+        [
+          "Relación matemática",
+          "H(w) = -i*exp(-i*w*(L-1)/2)"
+        ],
+        [
+          "Modelo de fase lineal",
+          "La respuesta sin el retardo es aproximadamente −j por unidad de ganancia en las frecuencias positivas de la banda y +j en las negativas. La figura muestra cómo se interpreta L y la simetría del FIR en una construcción por ventana; el método seleccionado obtiene sus propios coeficientes por optimización de bandas."
+        ],
+        [
+          "Bandas y errores",
+          "El motor evalúa 4097 frecuencias por banda, incluidos los extremos. Informa mínimo, máximo, error pico y RMS. Una banda no declarada no impone un objetivo."
+        ]
+      ],
+      "procedure": "Elegí el método, L y las bandas. Ingresá cada fila con límites, ganancia y peso; calculá y revisá los extremos de cada banda.",
+      "reading": "Leé el retardo (L−1)/2 y la respuesta de fase. Los errores se calculan frente al objetivo del método elegido, retirando el retardo lineal.",
+      "limits": "Se necesita longitud al menos 2 y una transición desde ω=0; con longitud impar también hay cero en π.",
+      "example": "L=31, banda [0,1π,0,9π], ganancia 1 y peso 1. En el centro la respuesta sin retardo se aproxima a −j."
+    },
+    {
+      "route": [
+        "systems",
+        0
+      ],
+      "id": "differentiator",
+      "title": "Diferenciador",
+      "summary": "Diseñá un FIR antisimétrico con respuesta proporcional a la frecuencia angular.",
+      "when": {
+        "fir_method": "differentiator"
+      },
+      "fields": {
+        "fir_method": "Enventanado multiplica el impulso ideal; Equiripple minimiza el máximo error; Mínimos cuadrados minimiza el error cuadrático; Hilbert y Diferenciador usan simetría impar; Half-band usa bandas complementarias; Savitzky–Golay ajusta polinomios locales.",
+        "taps": "Cantidad total L de coeficientes. El orden nominal es M=L−1 y el retardo de fase lineal es (L−1)/2 muestras.",
+        "fir_band_editor": "Una fila por banda. Inicio y fin en rad/muestra, ganancia objetivo y peso positivo. En mínimos cuadrados también se admite Ganancia final."
+      },
+      "field_labels": {
+        "fir_method": "Método FIR",
+        "taps": "Coeficientes FIR",
+        "fir_band_editor": "Bandas del diseño FIR"
+      },
+      "field_details": {
+        "fir_band_editor": "Ordená las bandas y dejá una transición entre ellas: 0 ≤ inicio < fin ≤ π. En Hilbert, la ganancia es la magnitud objetivo sin retardo; en diferenciador es el factor de pendiente. Un peso mayor da mayor prioridad al error de esa banda."
+      },
+      "diagram": "Enventanar el impulso ideal",
+      "figure_sections": {
+        "Enventanar el impulso ideal": "Modelo de fase lineal"
+      },
+      "references": "filters",
+      "blocks": [
+        [
+          "Relación matemática",
+          "H(w) = i*w*exp(-i*w*(L-1)/2)"
+        ],
+        [
+          "Modelo de fase lineal",
+          "El objetivo es jω por la pendiente elegida, además del retardo de fase lineal. En la tabla, la ganancia es el multiplicador de ω. La figura muestra cómo se interpreta L y la simetría del FIR en una construcción por ventana; el método seleccionado obtiene sus propios coeficientes por optimización de bandas."
+        ],
+        [
+          "Bandas y errores",
+          "El motor evalúa 4097 frecuencias por banda, incluidos los extremos. Informa mínimo, máximo, error pico y RMS. Una banda no declarada no impone un objetivo."
+        ]
+      ],
+      "procedure": "Elegí el método, L y las bandas. Ingresá cada fila con límites, ganancia y peso; calculá y revisá los extremos de cada banda.",
+      "reading": "Leé el retardo (L−1)/2 y la respuesta de fase. Los errores se calculan frente al objetivo del método elegido, retirando el retardo lineal.",
+      "limits": "La aproximación es limitada por las bandas. La longitud impar fuerza un cero en Nyquist, por lo que se deja una zona libre antes de π.",
+      "example": "L=31, banda [0,1π,0,8π], pendiente 1. En ω=π/2 se aproxima a jπ/2 sin el retardo."
+    },
+    {
+      "route": [
+        "systems",
+        0
+      ],
+      "id": "halfband",
+      "title": "FIR half-band",
+      "summary": "Diseño de paso y rechazo simétricos alrededor de π/2.",
+      "when": {
+        "fir_method": "halfband"
+      },
+      "fields": {
+        "fir_method": "Enventanado multiplica el impulso ideal; Equiripple minimiza el máximo error; Mínimos cuadrados minimiza el error cuadrático; Hilbert y Diferenciador usan simetría impar; Half-band usa bandas complementarias; Savitzky–Golay ajusta polinomios locales.",
+        "taps": "Cantidad total L de coeficientes. El orden nominal es M=L−1 y el retardo de fase lineal es (L−1)/2 muestras.",
+        "fir_halfband_edge": "Borde de paso entre 0 y π/2. El rechazo empieza en π−ωp; por ejemplo 0.4*pi produce rechazo desde 0.6*pi."
+      },
+      "field_labels": {
+        "fir_method": "Método FIR",
+        "taps": "Coeficientes FIR",
+        "fir_halfband_edge": "Fin del paso (rad/muestra)"
+      },
+      "field_details": {},
+      "diagram": "Enventanar el impulso ideal",
+      "figure_sections": {
+        "Enventanar el impulso ideal": "Simetría del diseño"
+      },
+      "references": "filters",
+      "blocks": [
+        [
+          "Relación matemática",
+          "omega_s = pi-omega_p"
+        ],
+        [
+          "Simetría del diseño",
+          "Se fija ganancia 1 en paso y 0 en rechazo. Se utilizan pesos iguales, bordes reflejados y longitud impar. La figura del FIR ilustra su índice central."
+        ],
+        [
+          "Uso en cambio de tasa",
+          "Un half-band suele ser útil para interpolar o decimar por dos. Su estructura simétrica y la relación entre las bandas reducen operaciones en implementaciones especializadas."
+        ]
+      ],
+      "procedure": "Elegí Half-band, L impar y ωp. Calculá y leé las dos bandas.",
+      "reading": "La respuesta sin retardo aproxima una ganancia de 1/2 alrededor de π/2. El informe mide los errores por banda.",
+      "limits": "L impar al menos 3 y borde estrictamente entre 0 y π/2.",
+      "example": "L=31 y fin de paso 0.4*pi. El rechazo empieza en 0.6*pi y el módulo de π/2 es aproximadamente 0.5."
+    },
+    {
+      "route": [
+        "systems",
+        0
+      ],
+      "id": "savitzky",
+      "title": "Suavizado Savitzky–Golay",
+      "summary": "Aproximá cada vecindad por un polinomio local y obtené un FIR.",
+      "when": {
+        "fir_method": "savitzky"
+      },
+      "fields": {
+        "fir_method": "Enventanado multiplica el impulso ideal; Equiripple minimiza el máximo error; Mínimos cuadrados minimiza el error cuadrático; Hilbert y Diferenciador usan simetría impar; Half-band usa bandas complementarias; Savitzky–Golay ajusta polinomios locales.",
+        "taps": "Longitud impar L entre 3 y 513. La ventana se centra en (L−1)/2.",
+        "savitzky_degree": "Entero entre 0 y 12, menor que L. El polinomio se ajusta por mínimos cuadrados.",
+        "savitzky_derivative": "Entero entre 0 y el grado. Cero suaviza; uno obtiene la primera derivada respecto del índice."
+      },
+      "field_labels": {
+        "fir_method": "Método FIR",
+        "taps": "Coeficientes FIR",
+        "savitzky_degree": "Grado del polinomio local",
+        "savitzky_derivative": "Orden de la derivada"
+      },
+      "field_details": {},
+      "diagram": "Enventanar el impulso ideal",
+      "figure_sections": {
+        "Enventanar el impulso ideal": "Ajuste local"
+      },
+      "references": "filters",
+      "blocks": [
+        [
+          "Relación matemática",
+          "y[n] = Sum(h[k]*x[n-k],(k,0,L-1))"
+        ],
+        [
+          "Ajuste local",
+          "Los coeficientes estiman el valor o la derivada del polinomio ajustado a las L observaciones. Para grado 2 y derivada 0, las curvaturas cuadráticas se conservan en el centro de una ventana completa. La figura muestra cómo leer los L índices y el retardo."
+        ],
+        [
+          "Unidades",
+          "El diseño sin reloj físico usa separación de una muestra. La derivada se expresa respecto del índice; para una derivada por segundo se necesita considerar el período físico."
+        ]
+      ],
+      "procedure": "Elegí L, grado y orden de la derivada. Calculá y aplicá el FIR a una señal.",
+      "reading": "Leé la estructura de los coeficientes y el retardo. La respuesta en frecuencia permite ver qué componentes se suavizan o enfatizan.",
+      "limits": "Se requiere L impar y grado menor que L. La derivada no puede superar el grado.",
+      "example": "L=5, grado 2, derivada 0: h=[−3,12,17,12,−3]/35."
+    },
+    {
+      "route": [
+        "systems",
+        1
+      ],
+      "id": "biquad",
+      "title": "Sección IIR biquad",
+      "summary": "Obtené una transferencia digital recursiva y su respuesta en frecuencia.",
+      "when": {
+        "iir_profile": "biquad"
+      },
+      "fields": {
+        "iir_profile": "Biquad general define un pasabajos, pasaaltos, pasabanda o rechazo; Notch elimina una frecuencia; Resonador concentra la ganancia en ella; los peines repiten rechazo o resonancia de forma periódica.",
+        "f1": "Frecuencia angular real entre 0 y π, excluidos. Usá pi/2 para media frecuencia de Nyquist.",
+        "q": "Q real positivo. En los diseños notch y resonador se relaciona ω₀ con el ancho de media potencia.",
+        "kind": "Pasa bajos, pasa altos, pasa banda o rechaza banda. El numerador determina qué zona se atenúa."
+      },
+      "field_labels": {
+        "iir_profile": "Diseño IIR",
+        "f1": "Frecuencia angular ω₀ (rad/muestra)",
+        "q": "Factor de calidad Q (> 0)",
+        "kind": "Tipo de filtro"
+      },
+      "field_details": {
+        "q": "El valor inicial es 1/√2. En el biquad pasabanda general la ganancia de pico vale Q."
+      },
+      "diagram": "Selectividad de un IIR",
+      "figure_sections": {
+        "Selectividad de un IIR": "Modelo de selectividad"
+      },
+      "references": "iir",
+      "blocks": [
+        [
+          "Relación matemática",
+          "H(z) = B(z)/A(z)"
+        ],
+        [
+          "Modelo de selectividad",
+          "Usá los coeficientes de segundo orden obtenidos a partir de ω₀ y Q. Los cuatro tipos comparten denominador con a₀=1+α, a₁=−2cos(ω₀), a₂=1−α y α=sin(ω₀)/(2Q)."
+        ],
+        [
+          "Frecuencia y memoria",
+          "El denominador contiene la realimentación del filtro. Los polos determinan el decaimiento de la respuesta temporal; el gráfico permite leer la magnitud y la fase. Las frecuencias usan rad/muestra y Nyquist corresponde a π."
+        ]
+      ],
+      "procedure": "Elegí el perfil, la frecuencia o separación y Q. Calculá y verificá el módulo en las frecuencias de interés. Usá el sistema en Análisis LTI para ver su impulso o polos.",
+      "reading": "Se informa la transferencia con coeficientes en potencias ascendentes de z⁻¹. Consultá el módulo, la fase y el retardo de grupo.",
+      "limits": "Se requiere 0<ω₀<π y Q>0.",
+      "example": "Pasabajos, ω₀=π/2, Q=1/sqrt(2): módulo 1 en continua y 1/√2 en ω₀."
+    },
+    {
+      "route": [
+        "systems",
+        1
+      ],
+      "id": "notch",
+      "title": "Notch",
+      "summary": "Obtené una transferencia digital recursiva y su respuesta en frecuencia.",
+      "when": {
+        "iir_profile": "notch"
+      },
+      "fields": {
+        "iir_profile": "Biquad general define un pasabajos, pasaaltos, pasabanda o rechazo; Notch elimina una frecuencia; Resonador concentra la ganancia en ella; los peines repiten rechazo o resonancia de forma periódica.",
+        "f1": "Frecuencia angular real entre 0 y π, excluidos. Usá pi/2 para media frecuencia de Nyquist.",
+        "q": "Q real positivo. En los diseños notch y resonador se relaciona ω₀ con el ancho de media potencia."
+      },
+      "field_labels": {
+        "iir_profile": "Diseño IIR",
+        "f1": "Frecuencia angular ω₀ (rad/muestra)",
+        "q": "Factor de calidad Q (> 0)"
+      },
+      "field_details": {
+        "q": "El valor inicial es 1/√2. En el biquad pasabanda general la ganancia de pico vale Q."
+      },
+      "diagram": "Selectividad de un IIR",
+      "figure_sections": {
+        "Selectividad de un IIR": "Modelo de selectividad"
+      },
+      "references": "iir",
+      "blocks": [
+        [
+          "Relación matemática",
+          "H(z) = B(z)/A(z)"
+        ],
+        [
+          "Modelo de selectividad",
+          "El numerador tiene ceros en el círculo unitario en ±ω₀. Los polos se ubican en una sección selectiva que conserva el paso lejos del rechazo."
+        ],
+        [
+          "Frecuencia y memoria",
+          "El denominador contiene la realimentación del filtro. Los polos determinan el decaimiento de la respuesta temporal; el gráfico permite leer la magnitud y la fase. Las frecuencias usan rad/muestra y Nyquist corresponde a π."
+        ]
+      ],
+      "procedure": "Elegí el perfil, la frecuencia o separación y Q. Calculá y verificá el módulo en las frecuencias de interés. Usá el sistema en Análisis LTI para ver su impulso o polos.",
+      "reading": "Se informa la transferencia con coeficientes en potencias ascendentes de z⁻¹. Consultá el módulo, la fase y el retardo de grupo.",
+      "limits": "Se requiere 0<ω₀<π y Q>0.",
+      "example": "ω₀=π/2, Q=2: módulo nulo en π/2."
+    },
+    {
+      "route": [
+        "systems",
+        1
+      ],
+      "id": "resonator",
+      "title": "Resonador",
+      "summary": "Obtené una transferencia digital recursiva y su respuesta en frecuencia.",
+      "when": {
+        "iir_profile": "resonator"
+      },
+      "fields": {
+        "iir_profile": "Biquad general define un pasabajos, pasaaltos, pasabanda o rechazo; Notch elimina una frecuencia; Resonador concentra la ganancia en ella; los peines repiten rechazo o resonancia de forma periódica.",
+        "f1": "Frecuencia angular real entre 0 y π, excluidos. Usá pi/2 para media frecuencia de Nyquist.",
+        "q": "Q real positivo. En los diseños notch y resonador se relaciona ω₀ con el ancho de media potencia."
+      },
+      "field_labels": {
+        "iir_profile": "Diseño IIR",
+        "f1": "Frecuencia angular ω₀ (rad/muestra)",
+        "q": "Factor de calidad Q (> 0)"
+      },
+      "field_details": {
+        "q": "El valor inicial es 1/√2. En el biquad pasabanda general la ganancia de pico vale Q."
+      },
+      "diagram": "Selectividad de un IIR",
+      "figure_sections": {
+        "Selectividad de un IIR": "Modelo de selectividad"
+      },
+      "references": "iir",
+      "blocks": [
+        [
+          "Relación matemática",
+          "H(z) = B(z)/A(z)"
+        ],
+        [
+          "Modelo de selectividad",
+          "El pico está centrado en ω₀. Q relaciona frecuencia central con el ancho de la banda de media potencia. La ganancia unitaria en el centro difiere de la del biquad pasabanda general."
+        ],
+        [
+          "Frecuencia y memoria",
+          "El denominador contiene la realimentación del filtro. Los polos determinan el decaimiento de la respuesta temporal; el gráfico permite leer la magnitud y la fase. Las frecuencias usan rad/muestra y Nyquist corresponde a π."
+        ]
+      ],
+      "procedure": "Elegí el perfil, la frecuencia o separación y Q. Calculá y verificá el módulo en las frecuencias de interés. Usá el sistema en Análisis LTI para ver su impulso o polos.",
+      "reading": "Se informa la transferencia con coeficientes en potencias ascendentes de z⁻¹. Consultá el módulo, la fase y el retardo de grupo.",
+      "limits": "Se requiere 0<ω₀<π y Q>0.",
+      "example": "ω₀=π/2, Q=2: módulo uno en π/2."
+    },
+    {
+      "route": [
+        "systems",
+        1
+      ],
+      "id": "comb-notch",
+      "title": "Peine de rechazo",
+      "summary": "Obtené una transferencia digital recursiva y su respuesta en frecuencia.",
+      "when": {
+        "iir_profile": "comb_notch"
+      },
+      "fields": {
+        "iir_profile": "Biquad general define un pasabajos, pasaaltos, pasabanda o rechazo; Notch elimina una frecuencia; Resonador concentra la ganancia en ella; los peines repiten rechazo o resonancia de forma periódica.",
+        "f1": "Separación angular correspondiente a un P entero. Por ejemplo 2*pi/8.",
+        "q": "Q debe ser mayor que 0.5 para separar las regiones selectivas."
+      },
+      "field_labels": {
+        "iir_profile": "Diseño IIR",
+        "f1": "Separación 2π/P (rad/muestra)",
+        "q": "Factor de calidad Q (> 0)"
+      },
+      "field_details": {
+        "q": "El valor inicial es 1/√2. En el biquad pasabanda general la ganancia de pico vale Q."
+      },
+      "diagram": "Selectividad de un IIR",
+      "figure_sections": {
+        "Selectividad de un IIR": "Modelo de selectividad"
+      },
+      "references": "iir",
+      "blocks": [
+        [
+          "Relación matemática",
+          "H(z) = B(z)/A(z)"
+        ],
+        [
+          "Modelo de selectividad",
+          "La separación entre los rechazos es 2π/P, con P entero. En el eje bilateral aparecen ceros de forma periódica."
+        ],
+        [
+          "Frecuencia y memoria",
+          "El denominador contiene la realimentación del filtro. Los polos determinan el decaimiento de la respuesta temporal; el gráfico permite leer la magnitud y la fase. Las frecuencias usan rad/muestra y Nyquist corresponde a π."
+        ]
+      ],
+      "procedure": "Elegí el perfil, la frecuencia o separación y Q. Calculá y verificá el módulo en las frecuencias de interés. Usá el sistema en Análisis LTI para ver su impulso o polos.",
+      "reading": "Se informa la transferencia con coeficientes en potencias ascendentes de z⁻¹. Consultá el módulo, la fase y el retardo de grupo.",
+      "limits": "P entero, de 3 a 128 dentro del intervalo angular admitido. Se exige Q>0.5.",
+      "example": "P=8, separación 2*pi/8, Q=2: se anulan los múltiplos de π/4."
+    },
+    {
+      "route": [
+        "systems",
+        1
+      ],
+      "id": "comb-peak",
+      "title": "Peine resonante",
+      "summary": "Obtené una transferencia digital recursiva y su respuesta en frecuencia.",
+      "when": {
+        "iir_profile": "comb_peak"
+      },
+      "fields": {
+        "iir_profile": "Biquad general define un pasabajos, pasaaltos, pasabanda o rechazo; Notch elimina una frecuencia; Resonador concentra la ganancia en ella; los peines repiten rechazo o resonancia de forma periódica.",
+        "f1": "Separación angular correspondiente a un P entero. Por ejemplo 2*pi/8.",
+        "q": "Q debe ser mayor que 0.5 para separar las regiones selectivas."
+      },
+      "field_labels": {
+        "iir_profile": "Diseño IIR",
+        "f1": "Separación 2π/P (rad/muestra)",
+        "q": "Factor de calidad Q (> 0)"
+      },
+      "field_details": {
+        "q": "El valor inicial es 1/√2. En el biquad pasabanda general la ganancia de pico vale Q."
+      },
+      "diagram": "Selectividad de un IIR",
+      "figure_sections": {
+        "Selectividad de un IIR": "Modelo de selectividad"
+      },
+      "references": "iir",
+      "blocks": [
+        [
+          "Relación matemática",
+          "H(z) = B(z)/A(z)"
+        ],
+        [
+          "Modelo de selectividad",
+          "La separación entre resonancias es 2π/P. Con la configuración del peine resonante, las resonancias aparecen en ω=(2k+1)π/P; continua y los múltiplos de 2π/P se anulan."
+        ],
+        [
+          "Frecuencia y memoria",
+          "El denominador contiene la realimentación del filtro. Los polos determinan el decaimiento de la respuesta temporal; el gráfico permite leer la magnitud y la fase. Las frecuencias usan rad/muestra y Nyquist corresponde a π."
+        ]
+      ],
+      "procedure": "Elegí el perfil, la frecuencia o separación y Q. Calculá y verificá el módulo en las frecuencias de interés. Usá el sistema en Análisis LTI para ver su impulso o polos.",
+      "reading": "Se informa la transferencia con coeficientes en potencias ascendentes de z⁻¹. Consultá el módulo, la fase y el retardo de grupo.",
+      "limits": "P entero, de 3 a 128 dentro del intervalo angular admitido. Se exige Q>0.5.",
+      "example": "P=8, separación 2*pi/8, Q=2: módulo uno en π/8, 3π/8 y demás múltiplos impares de π/8; cero en continua."
+    },
+    {
+      "route": [
+        "systems",
+        2
+      ],
+      "id": "rc-componentes",
+      "title": "RC desde componentes",
+      "summary": "Diseñá el filtro analógico de una o varias etapas RC ideales.",
+      "when": {
+        "rc_mode": 0
+      },
+      "fields": {
+        "rc_mode": "Conozco R y C crea una etapa o cascada ideal. Desde la frecuencia de corte calcula el componente faltante para una etapa.",
+        "kind": "Pasa bajos toma la salida en el elemento capacitivo. Pasa altos toma la salida resistiva en el modelo ideal.",
+        "r": "Resistencia positiva en ohmios. Ejemplo: 1e3 para 1 kΩ.",
+        "c": "Capacitancia positiva en faradios. Ejemplo: 1e-6 corresponde a 1 µF.",
+        "stages": "Cantidad entera positiva de etapas ideales idénticas en cascada. No supone carga entre ellas."
+      },
+      "field_labels": {
+        "rc_mode": "Cómo definir el circuito",
+        "kind": "Tipo de filtro",
+        "r": "Resistencia · Ω",
+        "c": "Capacitancia · F",
+        "stages": "Etapas RC"
+      },
+      "field_details": {},
+      "diagram": "Frecuencia característica del RC",
+      "figure_sections": {
+        "Frecuencia característica del RC": "Respuesta por etapa"
+      },
+      "references": "iir",
+      "blocks": [
+        [
+          "Relación matemática",
+          "H(s) = 1/(1+s*R*C)\nH(s) = (s*R*C)/(1+s*R*C)\nf_c = 1/(2*pi*R*C)"
+        ],
+        [
+          "Respuesta por etapa",
+          "La constante de tiempo τ=RC fija la frecuencia angular de corte Ωc=1/τ. El pasaaltos y el pasabajos tienen el mismo punto de −3,01 dB para una etapa."
+        ],
+        [
+          "Diseño y cascada",
+          "Un producto de etapas sin carga eleva cada transferencia al número de etapas. El punto de −3 dB de la cascada puede diferir del corte de cada etapa. El cálculo de componente desde fc se aplica a una sola etapa."
+        ]
+      ],
+      "procedure": "Elegí el tipo, R, C y el número de etapas. Calculá y revisá el módulo en Ωc.",
+      "reading": "El informe muestra la transferencia en potencias de s y los componentes; la respuesta en frecuencia usa rad/s. La gráfica muestra la ganancia y el comportamiento de fase.",
+      "limits": "Usá R y C positivos finitos y la cantidad de etapas positiva. La ecuación supone componentes ideales y no modela carga ni parásitos.",
+      "example": "R=1000 Ω, C=1e-6 F, una etapa: Ωc=1000 rad/s y fc≈159,15 Hz."
+    },
+    {
+      "route": [
+        "systems",
+        2
+      ],
+      "id": "rc-resistencia",
+      "title": "RC con resistencia conocida",
+      "summary": "Diseñá el filtro analógico de una o varias etapas RC ideales.",
+      "when": {
+        "rc_mode": 1,
+        "known": 0
+      },
+      "fields": {
+        "rc_mode": "Conozco R y C crea una etapa o cascada ideal. Desde la frecuencia de corte calcula el componente faltante para una etapa.",
+        "kind": "Pasa bajos toma la salida en el elemento capacitivo. Pasa altos toma la salida resistiva en el modelo ideal.",
+        "r": "Resistencia positiva en ohmios. Ejemplo: 1e3 para 1 kΩ.",
+        "known": "Elegí si conocés R o C; el otro valor resulta de la frecuencia de corte.",
+        "fc": "Frecuencia positiva de corte de una etapa en hertz. Se convierte a Ωc=2πfc."
+      },
+      "field_labels": {
+        "rc_mode": "Cómo definir el circuito",
+        "kind": "Tipo de filtro",
+        "r": "Resistencia · Ω",
+        "known": "Diseño RC por frecuencia",
+        "fc": "Corte RC · Hz"
+      },
+      "field_details": {},
+      "diagram": "Frecuencia característica del RC",
+      "figure_sections": {
+        "Frecuencia característica del RC": "Respuesta por etapa"
+      },
+      "references": "iir",
+      "blocks": [
+        [
+          "Relación matemática",
+          "H(s) = 1/(1+s*R*C)\nH(s) = (s*R*C)/(1+s*R*C)\nf_c = 1/(2*pi*R*C)"
+        ],
+        [
+          "Respuesta por etapa",
+          "La constante de tiempo τ=RC fija la frecuencia angular de corte Ωc=1/τ. El pasaaltos y el pasabajos tienen el mismo punto de −3,01 dB para una etapa."
+        ],
+        [
+          "Diseño y cascada",
+          "Un producto de etapas sin carga eleva cada transferencia al número de etapas. El punto de −3 dB de la cascada puede diferir del corte de cada etapa. El cálculo de componente desde fc se aplica a una sola etapa."
+        ]
+      ],
+      "procedure": "Elegí el tipo, Desde la frecuencia de corte, el componente conocido y fc. Ingresá el valor del componente conocido y calculá.",
+      "reading": "El informe muestra la transferencia en potencias de s y los componentes; la respuesta en frecuencia usa rad/s. La gráfica muestra la ganancia y el comportamiento de fase.",
+      "limits": "Usá R y C positivos finitos y la cantidad de etapas positiva. La ecuación supone componentes ideales y no modela carga ni parásitos.",
+      "example": "fc=1000 Hz y R=1000 Ω: C=1/(2π·10^6) F≈159,15 nF."
+    },
+    {
+      "route": [
+        "systems",
+        2
+      ],
+      "id": "rc-capacitor",
+      "title": "RC con capacitor conocido",
+      "summary": "Diseñá el filtro analógico de una o varias etapas RC ideales.",
+      "when": {
+        "rc_mode": 1,
+        "known": 1
+      },
+      "fields": {
+        "rc_mode": "Conozco R y C crea una etapa o cascada ideal. Desde la frecuencia de corte calcula el componente faltante para una etapa.",
+        "kind": "Pasa bajos toma la salida en el elemento capacitivo. Pasa altos toma la salida resistiva en el modelo ideal.",
+        "c": "Capacitancia positiva en faradios. Ejemplo: 1e-6 corresponde a 1 µF.",
+        "known": "Elegí si conocés R o C; el otro valor resulta de la frecuencia de corte.",
+        "fc": "Frecuencia positiva de corte de una etapa en hertz. Se convierte a Ωc=2πfc."
+      },
+      "field_labels": {
+        "rc_mode": "Cómo definir el circuito",
+        "kind": "Tipo de filtro",
+        "c": "Capacitancia · F",
+        "known": "Diseño RC por frecuencia",
+        "fc": "Corte RC · Hz"
+      },
+      "field_details": {},
+      "diagram": "Frecuencia característica del RC",
+      "figure_sections": {
+        "Frecuencia característica del RC": "Respuesta por etapa"
+      },
+      "references": "iir",
+      "blocks": [
+        [
+          "Relación matemática",
+          "H(s) = 1/(1+s*R*C)\nH(s) = (s*R*C)/(1+s*R*C)\nf_c = 1/(2*pi*R*C)"
+        ],
+        [
+          "Respuesta por etapa",
+          "La constante de tiempo τ=RC fija la frecuencia angular de corte Ωc=1/τ. El pasaaltos y el pasabajos tienen el mismo punto de −3,01 dB para una etapa."
+        ],
+        [
+          "Diseño y cascada",
+          "Un producto de etapas sin carga eleva cada transferencia al número de etapas. El punto de −3 dB de la cascada puede diferir del corte de cada etapa. El cálculo de componente desde fc se aplica a una sola etapa."
+        ]
+      ],
+      "procedure": "Elegí el tipo, Desde la frecuencia de corte, el componente conocido y fc. Ingresá el valor del componente conocido y calculá.",
+      "reading": "El informe muestra la transferencia en potencias de s y los componentes; la respuesta en frecuencia usa rad/s. La gráfica muestra la ganancia y el comportamiento de fase.",
+      "limits": "Usá R y C positivos finitos y la cantidad de etapas positiva. La ecuación supone componentes ideales y no modela carga ni parásitos.",
+      "example": "fc=1000 Hz y C=1e-6 F: R=1/(2π·0.001) Ω≈159,15 Ω."
+    },
+    {
+      "route": [
+        "systems",
+        8
+      ],
+      "id": "segundo-orden",
+      "title": "Modelo analógico de segundo orden",
+      "summary": "Definí frecuencia natural, amortiguamiento y ganancia estática para estudiar un sistema continuo.",
+      "fields": {
+        "wn": "Frecuencia natural positiva. El denominador normalizado se construye con ωₙ y ωₙ².",
+        "zeta": "Factor real no negativo que modifica la ubicación de polos. ζ<1 produce polos complejos para ζ≥0; ζ=1 un polo real doble; ζ>1 dos polos reales.",
+        "gain": "Ganancia multiplicativa del modelo. Con ωₙ no nula se obtiene H(0)=K."
+      },
+      "field_labels": {
+        "wn": "ω natural (rad/s)",
+        "zeta": "Amortiguamiento ζ",
+        "gain": "Ganancia K"
+      },
+      "field_details": {},
+      "diagram": "Amortiguamiento y transitorio",
+      "figure_sections": {
+        "Amortiguamiento y transitorio": "Interpretar el amortiguamiento"
+      },
+      "references": "iir",
+      "blocks": [
+        [
+          "Relación matemática",
+          "H(s) = K*wn^2/(s^2+2*zeta*wn*s+wn^2)"
+        ],
+        [
+          "Interpretar el amortiguamiento",
+          "La respuesta transitoria del caso subamortiguado contiene una oscilación que decae si ζ>0. Los casos crítico y sobreamortiguado tienen polos reales."
+        ],
+        [
+          "Estabilidad",
+          "El sistema causal es asintóticamente estable para ζ>0, ωₙ>0. Para ζ=0 los polos imaginarios corresponden a una oscilación sin amortiguar."
+        ]
+      ],
+      "procedure": "Ingresá ωₙ, ζ y K. Calculá. Abrí la respuesta temporal o LTI para comprobar el escalón, los polos y el régimen transitorio.",
+      "reading": "La función de transferencia y sus coeficientes se guardan como sistema analógico. El diagrama muestra ejemplos de cómo cambia el transitorio con ζ.",
+      "limits": "El modelo representa una pareja de polos de segundo orden. Las conclusiones sobre régimen temporal suponen causalidad y condiciones iniciales nulas.",
+      "example": "ωₙ=2 rad/s, ζ=1/2, K=3: H(s)=12/(s²+2s+4), polos −1±j√3, ganancia DC 3."
+    },
+    {
+      "route": [
+        "systems",
+        6
+      ],
+      "id": "raices-z",
+      "title": "Diseñar desde polos y ceros en z",
+      "summary": "Construí una transferencia multiplicando factores asociados a sus raíces y ganancia.",
+      "when": {
+        "domain": 0
+      },
+      "fields": {
+        "domain": "Digital utiliza raíces en el plano z; Analógico utiliza raíces en s. Cada dominio tiene sus fronteras de estabilidad.",
+        "gain": "Factor multiplicativo real o complejo K de la función factorizada.",
+        "root_kind": "Seleccioná Polo × para una raíz del denominador o Cero ○ para una raíz del numerador.",
+        "root_representation": "Binómica recibe a+bi. Polar recibe r∠θ, con θ en radianes.",
+        "root_real": "Coordenada real de la raíz. Admite constantes como pi y fracciones.",
+        "root_imag": "Coordenada imaginaria con signo. Una raíz real usa b=0.",
+        "root_radius": "Distancia real no negativa desde el origen. Cero representa la raíz en el origen.",
+        "root_angle": "Ángulo en radianes medido desde el eje real positivo.",
+        "root_pairs": "Para obtener coeficientes reales, agrega el punto reflejado respecto al eje real si la raíz es compleja.",
+        "root_table": "Lista de raíces del numerador y denominador. La multiplicidad corresponde a raíces repetidas. Podés seleccionar filas para quitarlas.",
+        "root_add": "Agrega los valores de raíz elegidos. Calculá para obtener el sistema actualizado.",
+        "root_remove": "Elimina las raíces seleccionadas de la lista.",
+        "root_plot_mode": "Añadir polo, añadir cero, mover o eliminar el punto de la posición seleccionada.",
+        "root_plot_coordinates": "El plano binómico muestra Re e Im; el polar muestra radio y ángulo.",
+        "root_plot_pairs": "Al editar con el mouse mantiene las parejas conjugadas si corresponde."
+      },
+      "field_labels": {
+        "domain": "Dominio",
+        "gain": "Ganancia polos/ceros",
+        "root_kind": "Tipo",
+        "root_representation": "Formato",
+        "root_real": "Parte real a",
+        "root_imag": "Parte imaginaria b",
+        "root_radius": "Módulo r",
+        "root_angle": "Ángulo θ (rad)",
+        "root_pairs": "Agregar también el conjugado",
+        "root_table": "Polos y ceros del diseño",
+        "root_add": "Agregar a la lista",
+        "root_remove": "Quitar seleccionados",
+        "root_plot_mode": "Acción del mouse en el plano",
+        "root_plot_coordinates": "Plano binómico / Plano polar",
+        "root_plot_pairs": "Conjugados"
+      },
+      "field_details": {},
+      "diagram": "Cargar una raíz exacta",
+      "figure_sections": {
+        "Cargar una raíz exacta": "Posición y multiplicidad"
+      },
+      "references": "iir",
+      "blocks": [
+        [
+          "Relación matemática",
+          "H(z) = K*Product(z-c_i,(i,1,Nz))/Product(z-p_i,(i,1,Np))"
+        ],
+        [
+          "Posición y multiplicidad",
+          "Cada cero anula el numerador en su posición y cada polo es una raíz del denominador. Los ceros en el origen se representan igual que las otras raíces. Repetir una fila aumenta la multiplicidad. La lista admite coordenadas binómicas y polares."
+        ],
+        [
+          "Causalidad y estabilidad",
+          "Para una ROC causal, los polos estrictamente dentro del círculo unitario garantizan estabilidad si se trata de una transferencia propia causal. Una asignación bilateral puede tener otra ROC. Con más ceros que polos puede aparecer un avance."
+        ]
+      ],
+      "procedure": "Elegí el dominio. Cargá raíces una a una en el formulario o con el mouse en el plano; podés alejar la vista con la rueda. Definí K y calculá.",
+      "reading": "Revisá la función de transferencia factorizada o expandida, las raíces y la respuesta en frecuencia. Reutilizá el sistema en Análisis LTI para otros estudios.",
+      "limits": "Las raíces y K deben ser finitos. Si K=0, la transferencia se anula y las raíces originales no determinan un sistema no nulo. La estabilidad depende de la ROC y los polos efectivos.",
+      "example": "Polo 1/2, cero 0 y K=1: H(z)=z/(z−1/2)."
+    },
+    {
+      "route": [
+        "systems",
+        6
+      ],
+      "id": "raices-s",
+      "title": "Diseñar desde polos y ceros en s",
+      "summary": "Construí una transferencia multiplicando factores asociados a sus raíces y ganancia.",
+      "when": {
+        "domain": 1
+      },
+      "fields": {
+        "domain": "Digital utiliza raíces en el plano z; Analógico utiliza raíces en s. Cada dominio tiene sus fronteras de estabilidad.",
+        "gain": "Factor multiplicativo real o complejo K de la función factorizada.",
+        "root_kind": "Seleccioná Polo × para una raíz del denominador o Cero ○ para una raíz del numerador.",
+        "root_representation": "Binómica recibe a+bi. Polar recibe r∠θ, con θ en radianes.",
+        "root_real": "Coordenada real de la raíz. Admite constantes como pi y fracciones.",
+        "root_imag": "Coordenada imaginaria con signo. Una raíz real usa b=0.",
+        "root_radius": "Distancia real no negativa desde el origen. Cero representa la raíz en el origen.",
+        "root_angle": "Ángulo en radianes medido desde el eje real positivo.",
+        "root_pairs": "Para obtener coeficientes reales, agrega el punto reflejado respecto al eje real si la raíz es compleja.",
+        "root_table": "Lista de raíces del numerador y denominador. La multiplicidad corresponde a raíces repetidas. Podés seleccionar filas para quitarlas.",
+        "root_add": "Agrega los valores de raíz elegidos. Calculá para obtener el sistema actualizado.",
+        "root_remove": "Elimina las raíces seleccionadas de la lista.",
+        "root_plot_mode": "Añadir polo, añadir cero, mover o eliminar el punto de la posición seleccionada.",
+        "root_plot_coordinates": "El plano binómico muestra Re e Im; el polar muestra radio y ángulo.",
+        "root_plot_pairs": "Al editar con el mouse mantiene las parejas conjugadas si corresponde."
+      },
+      "field_labels": {
+        "domain": "Dominio",
+        "gain": "Ganancia polos/ceros",
+        "root_kind": "Tipo",
+        "root_representation": "Formato",
+        "root_real": "Parte real a",
+        "root_imag": "Parte imaginaria b",
+        "root_radius": "Módulo r",
+        "root_angle": "Ángulo θ (rad)",
+        "root_pairs": "Agregar también el conjugado",
+        "root_table": "Polos y ceros del diseño",
+        "root_add": "Agregar a la lista",
+        "root_remove": "Quitar seleccionados",
+        "root_plot_mode": "Acción del mouse en el plano",
+        "root_plot_coordinates": "Plano binómico / Plano polar",
+        "root_plot_pairs": "Conjugados"
+      },
+      "field_details": {},
+      "diagram": "Cargar una raíz exacta",
+      "figure_sections": {
+        "Cargar una raíz exacta": "Posición y multiplicidad"
+      },
+      "references": "iir",
+      "blocks": [
+        [
+          "Relación matemática",
+          "H(s) = K*Product(s-c_i,(i,1,Nz))/Product(s-p_i,(i,1,Np))"
+        ],
+        [
+          "Posición y multiplicidad",
+          "Cada cero anula el numerador en su posición y cada polo es una raíz del denominador. Los ceros en el origen se representan igual que las otras raíces. Repetir una fila aumenta la multiplicidad. La lista admite coordenadas binómicas y polares."
+        ],
+        [
+          "Causalidad y estabilidad",
+          "La ROC causal estable incluye el eje imaginario si todos los polos efectivos tienen parte real negativa. Una raíz real positiva en el denominador da un modo creciente causal. Para estabilidad BIBO la transferencia causal ordinaria también debe ser propia."
+        ]
+      ],
+      "procedure": "Elegí el dominio. Cargá raíces una a una en el formulario o con el mouse en el plano; podés alejar la vista con la rueda. Definí K y calculá.",
+      "reading": "Revisá la función de transferencia factorizada o expandida, las raíces y la respuesta en frecuencia. Reutilizá el sistema en Análisis LTI para otros estudios.",
+      "limits": "Las raíces y K deben ser finitos. Si K=0, la transferencia se anula y las raíces originales no determinan un sistema no nulo. La estabilidad depende de la ROC y los polos efectivos.",
+      "example": "Polo −2, sin ceros y K=2: H(s)=2/(s+2), H(0)=1."
+    }
+  ]
+}

@@ -1023,6 +1023,8 @@ class ToolPage(QWidget):
                         elif action_title(button)=='Calcular componente RC desde fc':form.setRowVisible(button,solve);button.setProperty('primaryAction',solve)
                     rc_note.setText('Calculá el componente faltante para una etapa RC. fc = 1 / (2πRC). Capacitancia en faradios; 1 µF = 0,000001 F.' if solve else 'Definí resistencia y capacitancia. Varias etapas representan la cascada ideal sin carga entre ellas. Capacitancia en faradios; 1 µF = 0,000001 F.')
                 rc_mode.currentIndexChanged.connect(update_rc_fields);self.panel.known.currentIndexChanged.connect(update_rc_fields);update_rc_fields()
+        if kind=='systems' and index==8:
+            self.help_fields = self.panel.control_fields
         if kind=='fourier' and index in (4,5):
             if index==5:source.enable_discrete_series_period()
             operation=QComboBox();self.series_operation=operation;operation.addItems(['Obtener coeficientes de una señal','Reconstruir desde coeficientes']);form.insertRow(0,'Operación',operation)
@@ -1154,6 +1156,13 @@ class ToolPage(QWidget):
                 self.pole_editor=PoleZeroEditor(self.panel,self.context);plot_box.insertWidget(0,self.pole_editor)
                 from .root_entry import RootEntry
                 self.root_entry=RootEntry(self.pole_editor);self.panel.root_entry=self.root_entry
+                self.help_fields = {**{'root_'+name: getattr(self.root_entry,name)
+                                       for name in ('kind','representation','real','imag','radius','angle','pairs','table')},
+                                    'root_add': self.root_entry.add_button,
+                                    'root_remove': self.root_entry.remove_button,
+                                    'root_plot_mode': self.pole_editor.mode,
+                                    'root_plot_coordinates': self.pole_editor.coordinates,
+                                    'root_plot_pairs': self.pole_editor.pairs}
                 entry_row,_=form.getWidgetPosition(self.panel.fields['zeros'])
                 form.insertRow(entry_row,self.root_entry)
                 for key in ('zeros','poles'):form.setRowVisible(self.panel.fields[key],False)

@@ -10,6 +10,11 @@ def document_transition(method):
     """Present a complete document, not intermediate geometry or selectors."""
     @wraps(method)
     def present(window, *args, **kwargs):
+        # These documents already have their real widgets and painted layouts.
+        # Qt coalesces their synchronous selection into the next paint event.
+        # Disabling the entire window would traverse every hidden cached form.
+        if window._all_tools_prepared:
+            return method(window, *args, **kwargs)
         enabled = window.updatesEnabled()
         if enabled:
             window.setUpdatesEnabled(False)

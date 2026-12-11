@@ -2,6 +2,396 @@
   "version": 1,
   "examples": [
     {
+      "id": "fir-rectangular-tres",
+      "title": "FIR de tres coeficientes",
+      "category": "Diseño de filtros FIR e IIR",
+      "tool": [
+        "systems",
+        0
+      ],
+      "statement": "FIR de tres coeficientes.",
+      "objective": "Contrastar el modelo y el resultado del diseño con los valores de referencia.",
+      "data": "Pasabajos de longitud 3, corte π/2, ventana rectangular.",
+      "form": {
+        "fir_method": "window",
+        "kind": 0,
+        "taps": "3",
+        "f1": "pi/2",
+        "window": 0
+      },
+      "procedure": "Cargá el ejemplo, calculá y consultá los coeficientes y la respuesta en frecuencia.",
+      "expected": "h=[1/π, 1/2, 1/π]; retardo 1 muestra.",
+      "conditions": "Corte ideal, sin normalización adicional.",
+      "interpretation": "La ganancia de continua es la suma de los coeficientes, aproximadamente 1,1366."
+    },
+    {
+      "id": "fir-equiripple",
+      "title": "Equiripple · Remez con bandas definidas",
+      "category": "Diseño de filtros FIR e IIR",
+      "tool": [
+        "systems",
+        0
+      ],
+      "statement": "Equiripple · Remez con bandas definidas.",
+      "objective": "Contrastar el modelo y el resultado del diseño con los valores de referencia.",
+      "data": "Dos bandas de ejemplo: [0,0,2π] de ganancia 1 y [0,5π,π] de ganancia 0, L=31, pesos 1; la transición queda libre.",
+      "form": {
+        "fir_method": "equiripple",
+        "taps": "31",
+        "fir_band_editor": "0, 0.2*pi, 1, 1, 1; 0.5*pi, pi, 0, 1, 0"
+      },
+      "procedure": "Cargá el ejemplo, calculá y consultá los coeficientes y la respuesta en frecuencia.",
+      "expected": "Módulo próximo a 1 en continua y a 0 en Nyquist; coeficientes simétricos.",
+      "conditions": "FIR simétrico; si L es par, una ganancia no nula en Nyquist es incompatible.",
+      "interpretation": "Compará el error medido y la simetría de los coeficientes."
+    },
+    {
+      "id": "fir-least-squares",
+      "title": "Mínimos cuadrados con bandas definidas",
+      "category": "Diseño de filtros FIR e IIR",
+      "tool": [
+        "systems",
+        0
+      ],
+      "statement": "Mínimos cuadrados con bandas definidas.",
+      "objective": "Contrastar el modelo y el resultado del diseño con los valores de referencia.",
+      "data": "Las mismas dos bandas de ganancia 1 y 0 y L=31. El error cuadrático se minimiza en las bandas declaradas.",
+      "form": {
+        "fir_method": "least_squares",
+        "taps": "31",
+        "fir_band_editor": "0, 0.2*pi, 1, 1, 1; 0.5*pi, pi, 0, 1, 0"
+      },
+      "procedure": "Cargá el ejemplo, calculá y consultá los coeficientes y la respuesta en frecuencia.",
+      "expected": "Módulo próximo a 1 en continua y a 0 en Nyquist; coeficientes simétricos.",
+      "conditions": "L impar para el diseño simétrico tipo I; las rampas se admiten en este método.",
+      "interpretation": "Compará el error medido y la simetría de los coeficientes."
+    },
+    {
+      "id": "fir-hilbert",
+      "title": "Transformador de Hilbert con bandas definidas",
+      "category": "Diseño de filtros FIR e IIR",
+      "tool": [
+        "systems",
+        0
+      ],
+      "statement": "Transformador de Hilbert con bandas definidas.",
+      "objective": "Contrastar el modelo y el resultado del diseño con los valores de referencia.",
+      "data": "L=31, banda [0,1π,0,9π], ganancia 1 y peso 1. En el centro la respuesta sin retardo se aproxima a −j.",
+      "form": {
+        "fir_method": "hilbert",
+        "taps": "31",
+        "fir_band_editor": "0.1*pi, 0.9*pi, 1, 1, 1"
+      },
+      "procedure": "Cargá el ejemplo, calculá y consultá los coeficientes y la respuesta en frecuencia.",
+      "expected": "Respuesta sin el retardo próxima a −j en π/2.",
+      "conditions": "Se necesita longitud al menos 2 y una transición desde ω=0; con longitud impar también hay cero en π.",
+      "interpretation": "Compará el error medido y la simetría de los coeficientes."
+    },
+    {
+      "id": "fir-differentiator",
+      "title": "Diferenciador con bandas definidas",
+      "category": "Diseño de filtros FIR e IIR",
+      "tool": [
+        "systems",
+        0
+      ],
+      "statement": "Diferenciador con bandas definidas.",
+      "objective": "Contrastar el modelo y el resultado del diseño con los valores de referencia.",
+      "data": "L=31, banda [0,1π,0,8π], pendiente 1. En ω=π/2 se aproxima a jπ/2 sin el retardo.",
+      "form": {
+        "fir_method": "differentiator",
+        "taps": "31",
+        "fir_band_editor": "0.1*pi, 0.8*pi, 1, 1, 1"
+      },
+      "procedure": "Cargá el ejemplo, calculá y consultá los coeficientes y la respuesta en frecuencia.",
+      "expected": "Respuesta sin retardo próxima a jπ/2 en π/2.",
+      "conditions": "La aproximación es limitada por las bandas. La longitud impar fuerza un cero en Nyquist, por lo que se deja una zona libre antes de π.",
+      "interpretation": "Compará el error medido y la simetría de los coeficientes."
+    },
+    {
+      "id": "fir-halfband",
+      "title": "Filtros half-band simétricos",
+      "category": "Diseño de filtros FIR e IIR",
+      "tool": [
+        "systems",
+        0
+      ],
+      "statement": "Filtros half-band simétricos.",
+      "objective": "Contrastar el modelo y el resultado del diseño con los valores de referencia.",
+      "data": "L=31; ωp=0.4π.",
+      "form": {
+        "fir_method": "halfband",
+        "taps": "31",
+        "fir_halfband_edge": "0.4*pi"
+      },
+      "procedure": "Cargá el ejemplo, calculá y consultá los coeficientes y la respuesta en frecuencia.",
+      "expected": "Bandas [0,0.4π] y [0.6π,π]; módulo cercano a 0.5 en π/2.",
+      "conditions": "Longitud impar y bandas reflejadas.",
+      "interpretation": "La transición queda centrada en π/2."
+    },
+    {
+      "id": "fir-savitzky",
+      "title": "Suavizado de cinco coeficientes",
+      "category": "Diseño de filtros FIR e IIR",
+      "tool": [
+        "systems",
+        0
+      ],
+      "statement": "Suavizado de cinco coeficientes.",
+      "objective": "Contrastar el modelo y el resultado del diseño con los valores de referencia.",
+      "data": "L=5, grado 2, derivada 0.",
+      "form": {
+        "fir_method": "savitzky",
+        "taps": "5",
+        "savitzky_degree": "2",
+        "savitzky_derivative": "0"
+      },
+      "procedure": "Cargá el ejemplo, calculá y consultá los coeficientes y la respuesta en frecuencia.",
+      "expected": "h=[−3,12,17,12,−3]/35. La suma es 1.",
+      "conditions": "Modelo polinómico cuadrático centrado.",
+      "interpretation": "El filtro preserva constantes y el valor central de polinomios de grado hasta 2."
+    },
+    {
+      "id": "iir-biquad",
+      "title": "Sección IIR biquad con frecuencia conocida",
+      "category": "Diseño de filtros FIR e IIR",
+      "tool": [
+        "systems",
+        1
+      ],
+      "statement": "Sección IIR biquad con frecuencia conocida.",
+      "objective": "Contrastar el modelo y el resultado del diseño con los valores de referencia.",
+      "data": "Pasabajos, ω₀=π/2, Q=1/sqrt(2): módulo 1 en continua y 1/√2 en ω₀.",
+      "form": {
+        "iir_profile": "biquad",
+        "kind": 0,
+        "f1": "pi/2",
+        "q": "1/sqrt(2)"
+      },
+      "procedure": "Cargá el ejemplo, calculá y consultá los coeficientes y la respuesta en frecuencia.",
+      "expected": "Pasabajos, ω₀=π/2, Q=1/sqrt(2): módulo 1 en continua y 1/√2 en ω₀.",
+      "conditions": "Frecuencia dentro del intervalo y Q positivo.",
+      "interpretation": "La respuesta se contrasta en la frecuencia central o en los múltiplos de la separación."
+    },
+    {
+      "id": "iir-notch",
+      "title": "Notch con frecuencia conocida",
+      "category": "Diseño de filtros FIR e IIR",
+      "tool": [
+        "systems",
+        1
+      ],
+      "statement": "Notch con frecuencia conocida.",
+      "objective": "Contrastar el modelo y el resultado del diseño con los valores de referencia.",
+      "data": "ω₀=π/2, Q=2: módulo nulo en π/2.",
+      "form": {
+        "iir_profile": "notch",
+        "f1": "pi/2",
+        "q": "2"
+      },
+      "procedure": "Cargá el ejemplo, calculá y consultá los coeficientes y la respuesta en frecuencia.",
+      "expected": "ω₀=π/2, Q=2: módulo nulo en π/2.",
+      "conditions": "Frecuencia dentro del intervalo y Q positivo.",
+      "interpretation": "La respuesta se contrasta en la frecuencia central o en los múltiplos de la separación."
+    },
+    {
+      "id": "iir-resonator",
+      "title": "Resonador con frecuencia conocida",
+      "category": "Diseño de filtros FIR e IIR",
+      "tool": [
+        "systems",
+        1
+      ],
+      "statement": "Resonador con frecuencia conocida.",
+      "objective": "Contrastar el modelo y el resultado del diseño con los valores de referencia.",
+      "data": "ω₀=π/2, Q=2: módulo uno en π/2.",
+      "form": {
+        "iir_profile": "resonator",
+        "f1": "pi/2",
+        "q": "2"
+      },
+      "procedure": "Cargá el ejemplo, calculá y consultá los coeficientes y la respuesta en frecuencia.",
+      "expected": "ω₀=π/2, Q=2: módulo uno en π/2.",
+      "conditions": "Frecuencia dentro del intervalo y Q positivo.",
+      "interpretation": "La respuesta se contrasta en la frecuencia central o en los múltiplos de la separación."
+    },
+    {
+      "id": "iir-comb-notch",
+      "title": "Peine de rechazo con frecuencia conocida",
+      "category": "Diseño de filtros FIR e IIR",
+      "tool": [
+        "systems",
+        1
+      ],
+      "statement": "Peine de rechazo con frecuencia conocida.",
+      "objective": "Contrastar el modelo y el resultado del diseño con los valores de referencia.",
+      "data": "P=8, separación 2*pi/8, Q=2: se anulan los múltiplos de π/4.",
+      "form": {
+        "iir_profile": "comb_notch",
+        "f1": "2*pi/8",
+        "q": "2"
+      },
+      "procedure": "Cargá el ejemplo, calculá y consultá los coeficientes y la respuesta en frecuencia.",
+      "expected": "P=8, separación 2*pi/8, Q=2: se anulan los múltiplos de π/4.",
+      "conditions": "P=8 entero.",
+      "interpretation": "La respuesta se contrasta en la frecuencia central o en los múltiplos de la separación."
+    },
+    {
+      "id": "iir-comb-peak",
+      "title": "Peine resonante con frecuencia conocida",
+      "category": "Diseño de filtros FIR e IIR",
+      "tool": [
+        "systems",
+        1
+      ],
+      "statement": "Peine resonante con frecuencia conocida.",
+      "objective": "Contrastar el modelo y el resultado del diseño con los valores de referencia.",
+      "data": "P=8; separación 2*pi/8; Q=2.",
+      "form": {
+        "iir_profile": "comb_peak",
+        "f1": "2*pi/8",
+        "q": "2"
+      },
+      "procedure": "Cargá el ejemplo, calculá y consultá los coeficientes y la respuesta en frecuencia.",
+      "expected": "Picos unitarios en los múltiplos impares de π/8; cero en continua.",
+      "conditions": "P=8 entero.",
+      "interpretation": "La respuesta se contrasta en la frecuencia central o en los múltiplos de la separación."
+    },
+    {
+      "id": "rc-ejemplo-0",
+      "title": "RC con R y C",
+      "category": "Diseño de filtros FIR e IIR",
+      "tool": [
+        "systems",
+        2
+      ],
+      "statement": "RC con R y C.",
+      "objective": "Contrastar el modelo y el resultado del diseño con los valores de referencia.",
+      "data": "R=1000 Ω, C=1e-6 F, una etapa: Ωc=1000 rad/s y fc≈159,15 Hz.",
+      "form": {
+        "rc_mode": 0,
+        "kind": 0,
+        "r": "1000",
+        "c": "1e-6",
+        "stages": "1"
+      },
+      "procedure": "Cargá el ejemplo, calculá y consultá los coeficientes y la respuesta en frecuencia.",
+      "expected": "R=1000 Ω, C=1e-6 F, una etapa: Ωc=1000 rad/s y fc≈159,15 Hz.",
+      "conditions": "Modelo de una etapa ideal.",
+      "interpretation": "El producto RC determina el polo y la frecuencia de corte."
+    },
+    {
+      "id": "rc-ejemplo-1",
+      "title": "RC con R conocida",
+      "category": "Diseño de filtros FIR e IIR",
+      "tool": [
+        "systems",
+        2
+      ],
+      "statement": "RC con R conocida.",
+      "objective": "Contrastar el modelo y el resultado del diseño con los valores de referencia.",
+      "data": "fc=1000 Hz y R=1000 Ω: C=1/(2π·10^6) F≈159,15 nF.",
+      "form": {
+        "rc_mode": 1,
+        "kind": 0,
+        "known": 0,
+        "r": "1000",
+        "fc": "1000"
+      },
+      "procedure": "Cargá el ejemplo, calculá y consultá los coeficientes y la respuesta en frecuencia.",
+      "expected": "fc=1000 Hz y R=1000 Ω: C=1/(2π·10^6) F≈159,15 nF.",
+      "conditions": "Modelo de una etapa ideal.",
+      "interpretation": "El producto RC determina el polo y la frecuencia de corte."
+    },
+    {
+      "id": "rc-ejemplo-2",
+      "title": "RC con C conocido",
+      "category": "Diseño de filtros FIR e IIR",
+      "tool": [
+        "systems",
+        2
+      ],
+      "statement": "RC con C conocido.",
+      "objective": "Contrastar el modelo y el resultado del diseño con los valores de referencia.",
+      "data": "fc=1000 Hz y C=1e-6 F: R=1/(2π·0.001) Ω≈159,15 Ω.",
+      "form": {
+        "rc_mode": 1,
+        "kind": 0,
+        "known": 1,
+        "c": "1e-6",
+        "fc": "1000"
+      },
+      "procedure": "Cargá el ejemplo, calculá y consultá los coeficientes y la respuesta en frecuencia.",
+      "expected": "fc=1000 Hz y C=1e-6 F: R=1/(2π·0.001) Ω≈159,15 Ω.",
+      "conditions": "Modelo de una etapa ideal.",
+      "interpretation": "El producto RC determina el polo y la frecuencia de corte."
+    },
+    {
+      "id": "modelo-segundo-orden",
+      "title": "Sistema con polos complejos conjugados",
+      "category": "Diseño de filtros FIR e IIR",
+      "tool": [
+        "systems",
+        8
+      ],
+      "statement": "Sistema con polos complejos conjugados.",
+      "objective": "Contrastar el modelo y el resultado del diseño con los valores de referencia.",
+      "data": "ωₙ=2 rad/s, ζ=0,5, K=3.",
+      "form": {
+        "wn": "2",
+        "zeta": "0.5",
+        "gain": "3"
+      },
+      "procedure": "Cargá el ejemplo, calculá y consultá los coeficientes y la respuesta en frecuencia.",
+      "expected": "H(s)=12/(s²+2s+4). Polos −1±j√3, H(0)=3.",
+      "conditions": "Modelo continuo causal con ζ positivo.",
+      "interpretation": "La frecuencia natural es el módulo de los polos en este caso."
+    },
+    {
+      "id": "raices-ejemplo-z",
+      "title": "Sistema digital con cero en el origen",
+      "category": "Diseño de filtros FIR e IIR",
+      "tool": [
+        "systems",
+        6
+      ],
+      "statement": "Sistema digital con cero en el origen.",
+      "objective": "Contrastar el modelo y el resultado del diseño con los valores de referencia.",
+      "data": "p=0,5; c=0; K=1.",
+      "form": {
+        "domain": 0,
+        "poles": "0.5",
+        "zeros": "0",
+        "gain": "1"
+      },
+      "procedure": "Cargá el ejemplo, calculá y consultá los coeficientes y la respuesta en frecuencia.",
+      "expected": "H(z)=z/(z−0,5).",
+      "conditions": "Raíces exactas en formato binómico.",
+      "interpretation": "El factor de polo determina la estructura del denominador."
+    },
+    {
+      "id": "raices-ejemplo-s",
+      "title": "Sistema analógico con polo real",
+      "category": "Diseño de filtros FIR e IIR",
+      "tool": [
+        "systems",
+        6
+      ],
+      "statement": "Sistema analógico con polo real.",
+      "objective": "Contrastar el modelo y el resultado del diseño con los valores de referencia.",
+      "data": "p=−2; K=2.",
+      "form": {
+        "domain": 1,
+        "poles": "-2",
+        "zeros": "",
+        "gain": "2"
+      },
+      "procedure": "Cargá el ejemplo, calculá y consultá los coeficientes y la respuesta en frecuencia.",
+      "expected": "H(s)=2/(s+2).",
+      "conditions": "Raíces exactas en formato binómico.",
+      "interpretation": "El factor de polo determina la estructura del denominador."
+    },
+    {
       "id": "generar-coseno-discreta",
       "title": "Registrar un coseno discreta",
       "category": "Señales continuas y discretas",

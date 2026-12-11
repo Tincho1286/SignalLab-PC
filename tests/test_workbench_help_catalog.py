@@ -576,6 +576,56 @@ class HelpCatalogContracts(DesktopSessionFixture):
                         expected = np.maximum(0, 1-np.abs(axis)) if identifier.endswith('-2') else np.pi*np.cos(axis)
                     np.testing.assert_allclose(np.interp(axis, signal.axis, signal.values.real), expected, atol=2e-4)
 
+    def test_filter_design_examples_match_their_transfer_functions(self):
+        import numpy as np
+
+        examples = ('fir-rectangular-tres', 'fir-equiripple', 'fir-least-squares', 'fir-hilbert',
+                    'fir-differentiator', 'fir-halfband', 'fir-savitzky', 'iir-biquad', 'iir-notch',
+                    'iir-resonator', 'iir-comb-notch', 'iir-comb-peak', 'rc-ejemplo-0', 'rc-ejemplo-1',
+                    'rc-ejemplo-2', 'modelo-segundo-orden', 'raices-ejemplo-z', 'raices-ejemplo-s')
+        window = self.window()
+        for identifier in examples:
+            with self.subTest(example=identifier):
+                window.show_menu('Biblioteca')
+                library = window.pages['menu', 'Biblioteca']
+                library.follow_reference(QUrl('library:example/'+identifier))
+                with patch.object(QMessageBox, 'question', return_value=QMessageBox.StandardButton.Yes):
+                    library.open_button.click()
+                page = window.pages[window.current_operation]
+                window.calculate_active()
+                self.wait_for_calculation(window)
+                system = page.panel.system
+                if identifier == 'fir-rectangular-tres':
+                    np.testing.assert_allclose(system.b, [1/np.pi, .5, 1/np.pi])
+                elif identifier in ('fir-equiripple', 'fir-least-squares'):
+                    np.testing.assert_allclose(system.b, system.b[::-1], atol=1e-12)
+                    np.testing.assert_allclose(abs(system.response(np.array([0, np.pi]))), [1, 0], atol=.03)
+                elif identifier in ('fir-hilbert', 'fir-differentiator'):
+                    np.testing.assert_allclose(system.b, -system.b[::-1], atol=1e-12)
+                    response = system.response(np.array([np.pi/2]))[0] * np.exp(1j*np.pi/2*15)
+                    expected = -1j if identifier == 'fir-hilbert' else 1j*np.pi/2
+                    self.assertLess(abs(response-expected), .04)
+                elif identifier == 'fir-halfband':
+                    self.assertAlmostEqual(abs(system.response(np.array([np.pi/2]))[0]), .5, places=2)
+                elif identifier == 'fir-savitzky':
+                    np.testing.assert_allclose(system.b, np.array([-3,12,17,12,-3])/35)
+                elif identifier == 'iir-biquad':
+                    np.testing.assert_allclose(abs(system.response(np.array([0, np.pi/2]))), [1, 2**-.5])
+                elif identifier in ('iir-notch', 'iir-resonator'):
+                    self.assertAlmostEqual(abs(system.response(np.array([np.pi/2]))[0]), 0 if identifier == 'iir-notch' else 1)
+                elif identifier in ('iir-comb-notch', 'iir-comb-peak'):
+                    np.testing.assert_allclose(abs(system.response(np.array([0, np.pi/8, np.pi/4]))), [0, 1, 0], atol=1e-12)
+                elif identifier.startswith('rc-ejemplo'):
+                    cutoff = 1000 if identifier.endswith('-0') else 2*np.pi*1000
+                    self.assertAlmostEqual(abs(system.response(np.array([cutoff]))[0]), 2**-.5)
+                elif identifier == 'modelo-segundo-orden':
+                    np.testing.assert_allclose(system.b, [12])
+                    np.testing.assert_allclose(system.a, [1, 2, 4])
+                elif identifier == 'raices-ejemplo-z':
+                    np.testing.assert_allclose(system.response(np.array([0., np.pi])), [2., 2/3])
+                else:
+                    np.testing.assert_allclose(system.response(np.array([0., 2.])), [1., .5-.5j])
+
     def test_general_guide_preserves_nonstandard_chapters_and_display_order(self):
         window = self.window()
         route = ROUTES['time_transform',0]

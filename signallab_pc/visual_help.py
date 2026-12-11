@@ -87,6 +87,9 @@ def _diagrams_for(section):
             caption='Azul: parte ordinaria de la señal. Verde: posición y peso del impulso ideal. La flecha indica área, no una altura finita ni una muestra de la rejilla.' if section['illustration']=='dirac' else 'Esquema de la función elemental. Los tallos representan muestras independientes.'
         return [('Representación',reference_diagram(section['illustration']),caption)]
     route=section['route']
+    if route and route[1]=='systems' and route[2] in (0,1,2,8):
+        from .filter_guide_visuals import fir_diagram, iir_diagram, rc_diagram, second_order_diagram
+        return [{0:fir_diagram,1:iir_diagram,2:rc_diagram,8:second_order_diagram}[route[2]]()]
     if route and route[1:3]==('basic','generate'):
         from .signal_analysis_help import definition_diagram
         return [definition_diagram()]
