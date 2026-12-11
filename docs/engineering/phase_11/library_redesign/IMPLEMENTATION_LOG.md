@@ -205,3 +205,5 @@ Ocho guías distinguen los cuatro modos de entrada de H(s) y H(z). Se documentar
 La Biblioteca carga el diagrama o la configuración del estudio junto con los datos. Al cargar un ejemplo independiente se descarta el vínculo con una definición importada previa, incluso si los coeficientes coinciden. Se preserva el reloj que pertenece al propio diagrama.
 
 En Windows con Qt offscreen se verificaron 17 ejemplos cargables contra funciones racionales, retardos puros, pasabajos por tramos y polos de lazo cerrado. Se comprobaron las regiones de Laplace y Z, incluida una que excluye el círculo unidad, así como la procedencia de los ejemplos. Aprobaron las cinco pruebas seleccionadas. Se inspeccionó la figura de regiones de convergencia con Qt en Windows.
+
+El inventario de `17e85f986acb8a92c041613adbf65d73ee4bf6fa` limpio abrió las doce guías de análisis de sistemas y resolvió sus 150 observaciones de campos con F1. El inventario global alcanzó 560 guías y 10 746 de 11 464 observaciones con explicación contextual. Quedaron 718 pendientes.
