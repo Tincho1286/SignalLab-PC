@@ -8,7 +8,7 @@ La versión LTS es la [2.0.0](https://github.com/Tincho1286/SignalLab-PC/release
 - **Espectro SDR.** Mayor resolución automática en banda ancha, escala dBFS para fuentes que declaran su escala completa y trazas instantánea, promediada y de pico reciente. La Biblioteca describe los ajustes de cada campo.
 - **Escritorio.** Menor carga al arrancar y al actualizar catálogos, con mejoras de repintado de cursores y manejo de gráficas extensas.
 
-[Novedades](docs/releases/v2.9.5.md) · [Guía de revisión](docs/engineering/phase_11/OWNER_ACCEPTANCE_2.9.5.md)
+[Novedades](docs/releases/v2.9.5.md) · [Descargas](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.9.5) · [Guía de revisión](docs/engineering/phase_11/OWNER_ACCEPTANCE_2.9.5.md)
 
 ## 2.9.4 · Preview
 
