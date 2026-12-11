@@ -102,6 +102,12 @@ def build_desktop():
         splash.set_stage(88, 'Preparando el espacio de trabajo…')
         window = WorkbenchWindow(defer_startup=True)
         window.show()
+        if window.recent_tools:
+            from .desktop_render import prepare_recent_views
+            from .session_desktop import recovery_pending
+
+            if not recovery_pending(window._recovery_directory):
+                prepare_recent_views(window, lambda index, title: splash.set_stage(90+5*index, 'Preparando '+title+'…'))
         splash.set_stage(100, 'SignalLab listo')
         window.start_desktop_services()
         return window

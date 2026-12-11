@@ -216,7 +216,7 @@ class WorkflowSelector(QWidget):
         previous = variant_title(self.entry, self.current_key)
         source = self.window.pages.get(self.window.current_operation)
         route = self.window.route_for_key(key)
-        existed = route in self.window.pages
+        existed = self.window.has_tool_draft(route)
         self.window.open_tool(route)
         target = self.window.pages.get(route)
         if source is None or target is None or source is target:

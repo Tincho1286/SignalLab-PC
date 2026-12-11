@@ -102,3 +102,78 @@ class StartupContracts(DesktopSessionFixture):
             with self.assertRaisesRegex(RuntimeError, 'Carga interrumpida'):
                 build_desktop()
         self.assertFalse(observed[0].isVisible())
+
+    def test_first_open_uses_the_preloaded_widget_and_keeps_session_pristine_until_then(self):
+        from signallab_pc.problem_document import document_route
+        from signallab_pc.session_desktop import capture
+        from signallab_pc.tool_catalog import BY_KEY
+        from signallab_pc.toolbox import ToolPage
+        from signallab_pc.workbench import WorkbenchWindow
+        from signallab_pc.workspaces import ROUTES
+
+        recent = ('basic', 'dft'), ('system_analysis', 0), ('basic', 'generate')
+        route = ROUTES[recent[0]]
+        route_view = document_route(BY_KEY[recent[0]])
+        rendered = []
+
+        class PaintTrace(QObject):
+            def eventFilter(self, watched, event):
+                if event.type() == QEvent.Type.Paint:
+                    rendered.append(watched)
+                return False
+
+        trace = PaintTrace()
+
+        def construct(**options):
+            window = WorkbenchWindow(recovery_directory=self.path, **options)
+            self.windows.append(window)
+            window.recent_tools = list(recent)
+            prepare = window.prepare_tool
+
+            def observe(route, entry):
+                result = prepare(route, entry)
+                window.pages[route].installEventFilter(trace)
+                return result
+
+            window.prepare_tool = observe
+            return window
+
+        with patch('signallab_pc.workbench.WorkbenchWindow', side_effect=construct):
+            window = build_desktop()
+        page = window.pages[route]
+        view = window.views[route_view]
+        self.assertIn(page, rendered)
+        self.assertFalse(view.isVisible())
+        self.assertIn(ROUTES[recent[1]], window.pages)
+        self.assertNotIn(ROUTES[recent[2]], window.pages)
+        self.assertNotIn(('menu','Biblioteca'), window.pages)
+        self.assertEqual(capture(window)['tools'], [])
+        self.assertFalse(window.has_tool_draft(route))
+
+        with patch.object(ToolPage, '__init__', side_effect=AssertionError('Se reconstruyó la precarga')):
+            window.open_tool(route)
+        self.assertIs(window.pages[route], page)
+        self.assertIs(window.stack.currentWidget(), view)
+        self.assertTrue(page.isVisible())
+        self.assertTrue(window.has_tool_draft(route))
+        self.assertEqual([row['route'] for row in capture(window)['tools']], [['basic', 'dft']])
+
+    def test_session_recovery_has_priority_over_preloading_default_forms(self):
+        from signallab_pc import session
+        from signallab_pc.project import Project
+        from signallab_pc.workbench import WorkbenchWindow
+        from signallab_pc.workspaces import ROUTES
+
+        path = self.path/'recovery.slproj'
+        session.save(path, Project(), session.empty_workspace())
+
+        def construct(**options):
+            window = WorkbenchWindow(recovery_directory=self.path, **options)
+            self.windows.append(window)
+            window.recent_tools = [('basic', 'dft')]
+            return window
+
+        with patch('signallab_pc.workbench.WorkbenchWindow', side_effect=construct):
+            window = build_desktop()
+        self.assertTrue(window.sessions.protected)
+        self.assertNotIn(ROUTES['basic','dft'], window.pages)

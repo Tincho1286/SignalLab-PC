@@ -39,6 +39,7 @@ class WorkbenchWindow(ToolboxWindow):
         QMainWindow.__init__(self);self.setWindowTitle('SignalLab '+__version__+' · Escritorio de señales y sistemas');self.resize(1440,900)
         self.project=Project();self._published_signals={};self._workers=[];self._thread_pool=QThreadPool(self);self._thread_pool.setMaxThreadCount(1)
         self.current_operation=None;self.pages={};self.views={};self.category='Inicio';self.active_route=None
+        self._preloaded_tools = set()
         self._project_catalog_dirty = True
         self._workspace_tree_dirty = True
         from .theme_presets import restore
@@ -539,6 +540,7 @@ class WorkbenchWindow(ToolboxWindow):
         if entry is None:raise ValueError('La herramienta no tiene una ubicación pública: '+str(key))
         doc_route, document, view = self.prepare_tool(route, entry)
         page=self.pages[route]
+        self._preloaded_tools.discard(route)
         document.select_page(page);self.pages[requested]=page if requested[1]!='workspace' else document
         view.active_page=page;view.panel=getattr(page,'panel',None);view.context=getattr(page,'context',None)
         from .navigation import TRANSFORM_ALIASES
@@ -633,7 +635,7 @@ class WorkbenchWindow(ToolboxWindow):
         from PySide6.QtWidgets import QMessageBox
 
         route = ROUTES[tuple(example['tool'])]
-        if route in self.pages:
+        if self.has_tool_draft(route):
             result = QMessageBox.question(
                 self, 'Cargar datos del ejemplo',
                 'La herramienta ya está abierta. ¿Querés reemplazar sus datos de entrada con los del ejemplo?',
@@ -642,6 +644,9 @@ class WorkbenchWindow(ToolboxWindow):
             if result != QMessageBox.StandardButton.Yes:
                 return
         apply_example(self,example)
+
+    def has_tool_draft(self, route):
+        return route in self.pages and route not in self._preloaded_tools
     def show_function_help(self, article=None):
         origin = self.current_operation if self.category not in ('Inicio','Proyecto','Biblioteca') else None
         self.show_menu('Biblioteca', browse=False)

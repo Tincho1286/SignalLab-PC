@@ -1,0 +1,77 @@
+{
+  "source": {
+    "commit": "e54c8430cd28e25e626ef510af95351b19b9f757",
+    "patch_sha256": "64c5facc6b43b21fd41f12bfe8ea236723c62508d16fd7469071049186883de5",
+    "untracked_source": {}
+  },
+  "platform": "Windows-11-10.0.26300-SP0",
+  "python": "3.14.10",
+  "backend": "offscreen",
+  "median_ms": {
+    "startup_ms": 2553.29,
+    "recent_tool_open_ms": 61.32,
+    "library_open_ms": 180.32,
+    "lti_guide_ms": 86.05,
+    "cas_arguments_ms": 64.42,
+    "library_search_ms": 21.96
+  },
+  "trials": [
+    {
+      "timings": {
+        "startup_ms": 2469.8563999991165,
+        "recent_tool_open_ms": 66.4491999996244,
+        "library_open_ms": 180.32270000003336,
+        "lti_guide_ms": 77.73939999970025,
+        "cas_arguments_ms": 64.41559999984747,
+        "library_search_ms": 17.21730000099342
+      },
+      "gfx": "offscreen",
+      "startup_peak_rss_bytes": 337170432,
+      "final_peak_rss_bytes": 355504128,
+      "window": [
+        1462,
+        850
+      ],
+      "recent_view_reused": true,
+      "search_matches": 1
+    },
+    {
+      "timings": {
+        "startup_ms": 2624.9320000006264,
+        "recent_tool_open_ms": 61.3152000005357,
+        "library_open_ms": 194.0472000005684,
+        "lti_guide_ms": 135.873499999434,
+        "cas_arguments_ms": 131.09590000021853,
+        "library_search_ms": 22.372499999619322
+      },
+      "gfx": "offscreen",
+      "startup_peak_rss_bytes": 337379328,
+      "final_peak_rss_bytes": 355536896,
+      "window": [
+        1462,
+        850
+      ],
+      "recent_view_reused": true,
+      "search_matches": 1
+    },
+    {
+      "timings": {
+        "startup_ms": 2553.2867000001715,
+        "recent_tool_open_ms": 48.92619999918679,
+        "library_open_ms": 177.4275999996462,
+        "lti_guide_ms": 86.04909999849042,
+        "cas_arguments_ms": 60.39330000021437,
+        "library_search_ms": 21.959800000331597
+      },
+      "gfx": "offscreen",
+      "startup_peak_rss_bytes": 337018880,
+      "final_peak_rss_bytes": 355127296,
+      "window": [
+        1462,
+        850
+      ],
+      "recent_view_reused": true,
+      "search_matches": 1
+    }
+  ]
+}
