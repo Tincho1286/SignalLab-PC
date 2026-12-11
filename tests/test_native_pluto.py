@@ -301,6 +301,53 @@ class TezukaReceiveTests(TestCase):
         self.assertEqual(first.context.configuration['driver_runtime']['rx_ipc'],'pipe')
         self.assertTrue(any(row[0]=='soapy_read_packed' for row in self.device.client.calls))
 
+    def test_shared_receive_rejects_invalid_mappings_and_payload_sizes(self):
+        from multiprocessing.shared_memory import SharedMemory
+        from uuid import uuid4
+        from signallab_pc.sdr_isolation import _Device
+
+        self.device.open()
+        remote = self.device.client.host.soapy
+        valid_name = 'slrx_'+uuid4().hex[:24]
+        with self.assertRaises(DriverError):
+            remote.open_rx_shared({'name':valid_name,'size':4})
+        self.device.configure(SdrConfiguration(101e6,2.5e6,buffer_samples=2))
+        with patch.object(_Device,'enable_shared_rx',return_value=False):
+            self.device.start_rx()
+        for name,size in (('../foreign',4),(valid_name,0),(valid_name,3),(valid_name,2**30)):
+            with self.subTest(name=name,size=size),self.assertRaises(ValueError):
+                remote.open_rx_shared({'name':name,'size':size})
+        with self.assertRaisesRegex(DriverError,'memoria RX'):
+            remote.open_rx_shared({'name':valid_name,'size':4})
+        owner=SharedMemory(name=valid_name,create=True,size=4)
+        try:
+            with self.assertRaisesRegex(ValueError,'tamaño real'):
+                remote.open_rx_shared({'name':valid_name,'size':8192})
+            remote.open_rx_shared({'name':valid_name,'size':4})
+            with patch.object(remote,'read',return_value=({'ret':2,'flags':0,'timeNs':None},b'x')):
+                with self.assertRaisesRegex(DriverError,'no coincide'):
+                    remote.read_rx_shared({'samples':2,'timeout_us':100000})
+            self.device.stop_rx()
+            self.assertIsNone(remote.rx_shared)
+        finally:
+            owner.close()
+            owner.unlink()
+
+    def test_shared_allocation_failure_falls_back_and_invalid_acknowledgement_stops_rx(self):
+        self.device.open()
+        request = SdrConfiguration(101e6,2.5e6,buffer_samples=2)
+        self.device.configure(request)
+        with patch('multiprocessing.shared_memory.SharedMemory',side_effect=OSError('fixture')):
+            self.device.start_rx()
+        self.assertIsNone(self.device._device.rx_shared)
+        np.testing.assert_array_equal(self.device.read().values,[-1+127j/128,.5-.5j])
+        self.device.stop_rx()
+        self.device.client.faults['soapy_rx_shared_open']=(None,b'unexpected')
+        with self.assertRaisesRegex(SdrError,'no confirmó'):
+            self.device.start_rx()
+        self.assertIsNone(self.device._shared_owner)
+        self.assertIsNone(self.device.client.host.soapy.stream)
+
     def test_existing_dashboard_rate_sizes_dma_without_resetting_decimation(self):
         self.iio.attributes[b'sampling_frequency']='45000000'
         self.device.open()
