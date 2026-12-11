@@ -900,6 +900,66 @@ class HelpCatalogContracts(DesktopSessionFixture):
                         self.assertAlmostEqual(result['p_value'], probability)
         self.warning.assert_not_called()
 
+    def test_precision_examples_preserve_exact_codes_and_filter_outputs(self):
+        from fractions import Fraction
+        import numpy as np
+        from signallab_pc.library_actions import apply_example
+        from signallab_pc.library_catalog import guided_example_records
+        from signallab_pc.operation_guides import panel_guide
+
+        examples = {row['id'].removeprefix('precision-'):row for row in guided_example_records()
+                    if row['id'].startswith('precision-')}
+        codes = {'palabras-q':-2, 'palabras-add':3, 'palabras-subtract':-1, 'palabras-multiply':2,
+                 'palabras-divide':2, 'palabras-shift':4, 'palabras-mac':3}
+        precisions = {'valor-fixed':2, 'valor-float16':10, 'valor-float32':23, 'valor-float64':52}
+        window = self.window()
+        for name, example in examples.items():
+            with self.subTest(example=name):
+                apply_example(window, example)
+                panel = window.pages[window.current_operation].panel
+                self.assertEqual(panel_guide(('sampling',5),panel).key,name)
+                panel.result = None
+                window.calculate_active()
+                self.wait_for_calculation(window)
+                if name in codes:
+                    result = panel.result['output']
+                    self.assertEqual(int(result['code']),codes[name])
+                    self.assertEqual(Fraction(result['value']),Fraction(codes[name],4))
+                elif name in precisions:
+                    expected = 1+Fraction(1,2**precisions[name])
+                    self.assertEqual(Fraction(panel.result['represented_exact']),expected)
+                elif name == 'coeficientes':
+                    np.testing.assert_allclose(panel.result['system'].b,[.5])
+                elif name == 'cuantizacion-registro':
+                    result, = panel.quantization_results
+                    np.testing.assert_allclose(result.output.values,[.25,.5,-.25])
+                    np.testing.assert_allclose(result.error.values,[.05,0,-.05])
+                else:
+                    np.testing.assert_allclose(panel.output_view.result.values,[.5,.25,-.5])
+        self.warning.assert_not_called()
+
+    def test_time_series_help_targets_input_parameters_in_both_panels(self):
+        from signallab_pc.guide_context import configured_guide, field_in_focus
+
+        window = self.window()
+        for name in ('model','fit'):
+            route = ROUTES['random_model',name]
+            window.open_tool(route)
+            page = window.pages[route]
+            panel = page.panel
+            if name == 'model':
+                panel.kind.setCurrentIndex(2)
+                panel.initialization.setCurrentIndex(panel.initialization.findData('manual'))
+                widgets = {'initial_state':panel.initial_state, 'mean':panel.mean, 'a':panel.a, 'b':panel.b}
+            else:
+                panel.family.setCurrentIndex(panel.family.findData('arima'))
+                widgets = {'differences':panel.differences, 'formula':panel.source.expression.field,
+                           'origin_input':panel.source.origin, 'reserve':panel.reserve}
+            guide = configured_guide(route,page).operation
+            for key, widget in widgets.items():
+                self.assertEqual(widget.toolTip(),guide.fields[key])
+                self.assertEqual(field_in_focus(page,widget,guide),guide.field_labels[key])
+
     def test_general_guide_preserves_nonstandard_chapters_and_display_order(self):
         window = self.window()
         route = ROUTES['time_transform',0]

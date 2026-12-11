@@ -165,6 +165,9 @@ class ARFitPanel(QWidget):
             export.setProperty('resultExport',True)
         page=QWidget();layout=QVBoxLayout(page);self.selector=QComboBox();self.selector.setProperty('sessionTransient',True);layout.addWidget(self.selector);self.output=ResultView();layout.addWidget(self.output,1);self.tabs.addTab(page,'Curvas');self.selector.currentIndexChanged.connect(self.show_curve)
         self.actions=SystemResultActions(window);self.actions.reuse.setText('Usar modelo en…');self.actions.cas_button.setText('Modelo a CAS');self.actions.export_button.setText('Exportar modelo…');right.addWidget(self.actions)
+        self.help_fields = self.source.guide_controls()
+        self.help_fields['origin_input'] = self.help_fields.pop('origin')
+        self.help_fields['count_input'] = self.help_fields.pop('count')
         from .operation_guides import bind_operation_help
         bind_operation_help(('random_model','fit'), self)
 

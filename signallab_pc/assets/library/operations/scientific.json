@@ -558,6 +558,10 @@
       },
       "blocks": [
         [
+          "Relación matemática",
+          "H(z) = 1/A(z)\nS_x(w) = sigma_e^2*Abs(H_w)^2"
+        ],
+        [
           "Fundamento",
           "En H(z)=1/A(z), los polos determinan la memoria del proceso. Para x[n]=a·x[n−1]+e[n], la lista de denominador es [1,−a]."
         ],
@@ -567,7 +571,7 @@
         ],
         [
           "Resultados",
-          "Separamos correlación y PSD teórica de la realización finita. Se puede reutilizar el filtro del modelo."
+          "La media de salida es la media de e multiplicada por H(1). La PSD y la covarianza de las fluctuaciones se informan por separado de la realización finita. El modelo H(z) se puede exportar o reutilizar."
         ],
         [
           "Ejemplo reproducible",
@@ -582,10 +586,6 @@
         [
           "Oppenheim, Schafer y Buck · Procesamiento digital de señales",
           "https://ocw.mit.edu/courses/res-6-dtsp-discrete-time-signal-processing/download/"
-        ],
-        [
-          "Kalman · A New Approach to Linear Filtering and Prediction Problems",
-          "https://www.cs.unc.edu/~welch/kalman/media/pdf/Kalman1960.pdf"
         ]
       ],
       "field_labels": {
@@ -593,9 +593,12 @@
         "std": "Desviación del ruido e[n]"
       },
       "fields": {
-        "a": "Coeficientes [1,a₁,…] del denominador en potencias de z⁻¹.",
+        "a": "Ingresá a₀,a₁,… en potencias crecientes de z⁻¹, con a₀ distinto de cero. Para un modelo estacionario, los polos deben quedar dentro del círculo unidad.",
         "std": "Desviación estándar de la excitación e[n], no la de la salida."
-      }
+      },
+      "field_sets": [
+        "lti-process"
+      ]
     },
     {
       "route": [
@@ -610,6 +613,10 @@
       },
       "blocks": [
         [
+          "Relación matemática",
+          "H(z) = B(z)\nS_x(w) = sigma_e^2*Abs(H_w)^2"
+        ],
+        [
           "Fundamento",
           "H(z)=B(z). La salida pondera la excitación actual y las anteriores. La correlación de un MA de orden q cumple R[k]=0 para |k|>q en media cero."
         ],
@@ -619,7 +626,7 @@
         ],
         [
           "Resultados",
-          "Separamos correlación y PSD teórica de la realización finita. Se puede reutilizar el filtro del modelo."
+          "La media de salida es la media de e multiplicada por H(1). La PSD y la covarianza de las fluctuaciones se informan por separado de la realización finita. El modelo H(z) se puede exportar o reutilizar."
         ],
         [
           "Ejemplo reproducible",
@@ -634,10 +641,6 @@
         [
           "Oppenheim, Schafer y Buck · Procesamiento digital de señales",
           "https://ocw.mit.edu/courses/res-6-dtsp-discrete-time-signal-processing/download/"
-        ],
-        [
-          "Kalman · A New Approach to Linear Filtering and Prediction Problems",
-          "https://www.cs.unc.edu/~welch/kalman/media/pdf/Kalman1960.pdf"
         ]
       ],
       "field_labels": {
@@ -645,9 +648,12 @@
         "std": "Desviación del ruido e[n]"
       },
       "fields": {
-        "b": "Coeficientes [b₀,b₁,…] del numerador en potencias de z⁻¹.",
+        "b": "Ingresá b₀,b₁,… en potencias crecientes de z⁻¹. En AR puro el numerador es 1.",
         "std": "Desviación estándar de la excitación e[n]."
-      }
+      },
+      "field_sets": [
+        "lti-process"
+      ]
     },
     {
       "route": [
@@ -662,6 +668,10 @@
       },
       "blocks": [
         [
+          "Relación matemática",
+          "H(z) = B(z)/A(z)\nS_x(w) = sigma_e^2*Abs(H_w)^2"
+        ],
+        [
           "Fundamento",
           "La fuente blanca pasa por H(z)=B(z)/A(z). La PSD de fluctuaciones es σe²|H(eʲω)|². La media depende de la ganancia en continua y de la media de la excitación."
         ],
@@ -671,7 +681,7 @@
         ],
         [
           "Resultados",
-          "Separamos correlación y PSD teórica de la realización finita. Se puede reutilizar el filtro del modelo."
+          "La media de salida es la media de e multiplicada por H(1). La PSD y la covarianza de las fluctuaciones se informan por separado de la realización finita. El modelo H(z) se puede exportar o reutilizar."
         ],
         [
           "Ejemplo reproducible",
@@ -686,10 +696,6 @@
         [
           "Oppenheim, Schafer y Buck · Procesamiento digital de señales",
           "https://ocw.mit.edu/courses/res-6-dtsp-discrete-time-signal-processing/download/"
-        ],
-        [
-          "Kalman · A New Approach to Linear Filtering and Prediction Problems",
-          "https://www.cs.unc.edu/~welch/kalman/media/pdf/Kalman1960.pdf"
         ]
       ],
       "field_labels": {
@@ -698,10 +704,13 @@
         "initialization": "Condición inicial"
       },
       "fields": {
-        "a": "Denominador del filtro, en orden creciente de retardos.",
-        "b": "Numerador del filtro, en orden creciente de retardos.",
+        "a": "Ingresá a₀,a₁,… en potencias crecientes de z⁻¹, con a₀ distinto de cero. Para un modelo estacionario, los polos deben quedar dentro del círculo unidad.",
+        "b": "Ingresá b₀,b₁,… en potencias crecientes de z⁻¹. En AR puro el numerador es 1.",
         "initialization": "Estado estacionario para estadísticas desde el primer dato. Reposo o estado manual para observar transitorios."
-      }
+      },
+      "field_sets": [
+        "lti-process"
+      ]
     },
     {
       "route": [
@@ -715,6 +724,10 @@
         "family": "ar"
       },
       "blocks": [
+        [
+          "Relación matemática",
+          "H(z) = B(z)/A(z)"
+        ],
         [
           "Fundamento",
           "Cada predicción combina las p muestras anteriores. Yule–Walker usa covarianzas, Burg emplea errores hacia ambos sentidos y mínimos cuadrados usa filas observadas."
@@ -740,10 +753,6 @@
         [
           "Oppenheim, Schafer y Buck · Procesamiento digital de señales",
           "https://ocw.mit.edu/courses/res-6-dtsp-discrete-time-signal-processing/download/"
-        ],
-        [
-          "Kalman · A New Approach to Linear Filtering and Prediction Problems",
-          "https://www.cs.unc.edu/~welch/kalman/media/pdf/Kalman1960.pdf"
         ]
       ],
       "field_labels": {
@@ -751,9 +760,12 @@
         "order": "Orden AR p (0: sólo media y ruido)"
       },
       "fields": {
-        "order": "p indica cuántos retardos entran en el modelo. p=0 ajusta media y ruido.",
-        "method": "Elegí la estimación de AR. Al comparar varios órdenes se usa un intervalo común de entrenamiento."
-      }
+        "order": "Entero no negativo. El orden indica cuántas salidas pasadas retiene el modelo.",
+        "method": "Para AR con orden fijo, elegí Yule–Walker, mínimos cuadrados condicionales, Burg o verosimilitud gaussiana condicional."
+      },
+      "field_sets": [
+        "fit-process"
+      ]
     },
     {
       "route": [
@@ -767,6 +779,10 @@
         "family": "ma"
       },
       "blocks": [
+        [
+          "Relación matemática",
+          "H(z) = B(z)/A(z)"
+        ],
         [
           "Fundamento",
           "Un MA de orden q combina la innovación del instante con q innovaciones anteriores. El ajuste usa verosimilitud gaussiana condicional."
@@ -792,10 +808,6 @@
         [
           "Oppenheim, Schafer y Buck · Procesamiento digital de señales",
           "https://ocw.mit.edu/courses/res-6-dtsp-discrete-time-signal-processing/download/"
-        ],
-        [
-          "Kalman · A New Approach to Linear Filtering and Prediction Problems",
-          "https://www.cs.unc.edu/~welch/kalman/media/pdf/Kalman1960.pdf"
         ]
       ],
       "field_labels": {
@@ -803,9 +815,12 @@
         "reserve": "Muestras finales reservadas (0: sin reserva)"
       },
       "fields": {
-        "ma_order": "q es el número de retardos de la innovación incluidos.",
+        "ma_order": "Número de innovaciones pasadas que usa el modelo, además de la innovación actual.",
         "reserve": "Cantidad de muestras al final que no participa del ajuste."
-      }
+      },
+      "field_sets": [
+        "fit-process"
+      ]
     },
     {
       "route": [
@@ -819,6 +834,10 @@
         "family": "arma"
       },
       "blocks": [
+        [
+          "Relación matemática",
+          "H(z) = B(z)/A(z)"
+        ],
         [
           "Fundamento",
           "Combina retardos de la observación y de las innovaciones. Al comparar, q queda fijo y se varía p."
@@ -844,10 +863,6 @@
         [
           "Oppenheim, Schafer y Buck · Procesamiento digital de señales",
           "https://ocw.mit.edu/courses/res-6-dtsp-discrete-time-signal-processing/download/"
-        ],
-        [
-          "Kalman · A New Approach to Linear Filtering and Prediction Problems",
-          "https://www.cs.unc.edu/~welch/kalman/media/pdf/Kalman1960.pdf"
         ]
       ],
       "field_labels": {
@@ -855,9 +870,12 @@
         "order": "Orden AR p (0: sólo media y ruido)"
       },
       "fields": {
-        "order": "p es el número de retardos de la observación.",
-        "ma_order": "q es el número de retardos de la innovación."
-      }
+        "order": "Entero no negativo. El orden indica cuántas salidas pasadas retiene el modelo.",
+        "ma_order": "Número de innovaciones pasadas que usa el modelo, además de la innovación actual."
+      },
+      "field_sets": [
+        "fit-process"
+      ]
     },
     {
       "route": [
@@ -871,6 +889,10 @@
         "family": "arima"
       },
       "blocks": [
+        [
+          "Relación matemática",
+          "H(z) = B(z)/A(z)"
+        ],
         [
           "Fundamento",
           "Aplica d diferencias a la serie y ajusta ARMA a la serie diferenciada. El pronóstico se reconstruye en los niveles originales."
@@ -896,10 +918,6 @@
         [
           "Oppenheim, Schafer y Buck · Procesamiento digital de señales",
           "https://ocw.mit.edu/courses/res-6-dtsp-discrete-time-signal-processing/download/"
-        ],
-        [
-          "Kalman · A New Approach to Linear Filtering and Prediction Problems",
-          "https://www.cs.unc.edu/~welch/kalman/media/pdf/Kalman1960.pdf"
         ]
       ],
       "field_labels": {
@@ -908,10 +926,13 @@
         "order": "Orden AR p (0: sólo media y ruido)"
       },
       "fields": {
-        "order": "p es el orden AR después de diferenciar.",
-        "ma_order": "q es el orden MA después de diferenciar.",
-        "differences": "d es la cantidad de diferencias sucesivas."
-      }
+        "order": "Entero no negativo. El orden indica cuántas salidas pasadas retiene el modelo.",
+        "ma_order": "Número de innovaciones pasadas que usa el modelo, además de la innovación actual.",
+        "differences": "Cantidad de diferencias discretas aplicadas antes de ajustar. El pronóstico vuelve a los niveles originales."
+      },
+      "field_sets": [
+        "fit-process"
+      ]
     },
     {
       "route": [
@@ -1669,5 +1690,113 @@
         "origin": "Índice inicial entero del registro."
       }
     }
-  ]
+  ],
+  "field_sets": {
+    "lti-process": {
+      "fields": {
+        "kind": "Elegí AR para realimentación en salidas, MA para una suma de innovaciones o ARMA para combinar ambas memorias.",
+        "mean": "Media de las innovaciones antes del filtro, en la unidad de entrada. La media de salida multiplica ese valor por la ganancia en continua.",
+        "std": "Desviación estándar, en la unidad de entrada. Su cuadrado escala la PSD de salida. No puede ser negativa.",
+        "lag": "Mayor retardo entero no negativo que se informa para la autocorrelación o covarianza.",
+        "points": "Cantidad de puntos en la rejilla de frecuencia angular, en rad/muestra.",
+        "partial": "Muestra la relación restante con el pasado al descontar el efecto de retardos intermedios.",
+        "sensitivity": "Elegí un coeficiente o un parámetro de las innovaciones. El modelo original queda como referencia.",
+        "sensitivity_index": "Posición desde cero asociada a z⁻ᵏ. En el denominador normalizado, a₀ permanece fijo en uno.",
+        "sensitivity_values": "Lista de valores absolutos a ensayar para el parámetro. En esta comparación también se aplican sus restricciones de estabilidad o de dominio.",
+        "generate": "Además de las curvas teóricas, simula un registro finito de salida.",
+        "initialization": "Estacionario arranca con la distribución de equilibrio. Reposo inicia las fluctuaciones en cero. Manual usa el estado interno que cargues.",
+        "initial_state": "Una componente por estado de la forma directa II transpuesta, para la parte de la señal centrada en su media.",
+        "warm_up": "Cantidad no negativa de muestras simuladas y descartadas antes del índice inicial del registro.",
+        "count": "Longitud del registro de salida que se conserva.",
+        "origin": "Primer índice entero de las muestras guardadas.",
+        "seed": "Entero no negativo que fija la realización de las innovaciones.",
+        "import_button": "Reutilizá un sistema digital causal del proyecto como filtro de innovaciones. Revisá su estabilidad y completá los parámetros del ruido.",
+        "selector": "Elegí una de las curvas teóricas o una realización generada. Las PSD describen las fluctuaciones alrededor de la media."
+      },
+      "field_labels": {
+        "kind": "Modelo",
+        "mean": "Media del ruido e[n]",
+        "std": "Desviación del ruido e[n]",
+        "lag": "Retardo máximo k (muestras)",
+        "points": "Puntos del espectro",
+        "partial": "Incluir autocorrelación parcial (PACF)",
+        "sensitivity": "Comparar variaciones de",
+        "sensitivity_index": "Índice k del coeficiente",
+        "sensitivity_values": "Valores para comparar",
+        "generate": "Generar una realización",
+        "initialization": "Condición inicial",
+        "initial_state": "Vector de estado inicial",
+        "warm_up": "Muestras de calentamiento",
+        "count": "Muestras de la realización",
+        "origin": "Índice inicial",
+        "seed": "Semilla reproducible",
+        "import_button": "Cargar sistema…",
+        "selector": "Curva mostrada"
+      }
+    },
+    "fit-process": {
+      "fields": {
+        "family": "AR usa retardos de las salidas. MA usa retardos de las innovaciones. ARMA combina ambos. ARIMA ajusta la serie después de aplicar diferencias.",
+        "mode": "Elegí un orden fijo o compará un intervalo de órdenes. Al comparar, se varía p en AR, ARMA y ARIMA, y q en MA.",
+        "minimum": "Orden inferior incluido en la comparación.",
+        "maximum": "Orden superior incluido. Cargá una longitud suficiente para ajustar todos los órdenes y conservar la reserva.",
+        "criterion": "AIC, AICc y BIC penalizan la complejidad de distinta forma. La opción de error de reserva necesita datos reservados.",
+        "reserve": "Cantidad de observaciones finales que se excluyen del ajuste. Se usan para evaluar predicciones sin cambiar los parámetros.",
+        "lag": "Cantidad de retardos que se inspeccionan para revisar autocorrelación de las innovaciones de entrenamiento.",
+        "horizon": "Pasos del pronóstico recursivo desde el fin del registro. Con cero se omite el pronóstico.",
+        "coverage": "Porcentaje de cobertura cuando se calcula pronóstico. Ingresá 95 para 95 %. El intervalo es condicional al ajuste.",
+        "points": "Cantidad de frecuencias de la PSD del núcleo estacionario en rad/muestra. En ARIMA describe la serie diferenciada.",
+        "generate": "Simula el núcleo ajustado cuando es estacionario y su innovación tiene varianza representable.",
+        "count": "Cantidad de observaciones del registro generado a partir del modelo.",
+        "origin": "Primer índice discreto de la simulación. No altera el entrenamiento ni el pronóstico.",
+        "seed": "Entero no negativo que fija las innovaciones de la realización opcional.",
+        "selector": "Elegí residuos, estadísticas del núcleo ajustado, pronóstico, reserva o realización, según los cálculos disponibles.",
+        "source_formula": "Definí un registro real en n y su rejilla de evaluación.",
+        "source_samples": "Cargá los puntos en orden temporal, sin huecos.",
+        "source_file": "Importá una serie discreta real.",
+        "source_results": "Reutilizá una serie temporal discreta y real del proyecto.",
+        "formula_mode": "Escribí x[n] en la variable n.",
+        "pieces_mode": "Definí cada tramo con un valor y una condición sobre n.",
+        "pieces": "En cada índice se aplica la primera condición verdadera.",
+        "other": "Valor donde no coincide ninguna condición.",
+        "preview": "Comprobá las condiciones y el orden de los tramos.",
+        "formula": "La expresión se evalúa en cada índice de la rejilla.",
+        "samples": "Un valor real por índice. Los dos últimos datos reservados, si corresponden, siguen formando parte de la lista.",
+        "origin_input": "Primer índice temporal. Conserva el eje de los residuos, reserva y pronóstico.",
+        "count_input": "Cantidad de índices enteros en los que se evalúa x[n].",
+        "recent": "Elegí un registro que corresponda al mismo experimento y reloj."
+      },
+      "field_labels": {
+        "family": "Familia",
+        "mode": "Cálculo",
+        "minimum": "Desde el orden",
+        "maximum": "Hasta el orden",
+        "criterion": "Elegir inicialmente por",
+        "reserve": "Muestras finales reservadas (0: sin reserva)",
+        "lag": "Retardos del diagnóstico residual",
+        "horizon": "Muestras futuras (0: sin pronóstico)",
+        "coverage": "Cobertura predictiva (%)",
+        "points": "Puntos de la PSD del modelo",
+        "generate": "Generar una realización estacionaria",
+        "count": "Muestras de la realización",
+        "origin": "Índice inicial de la realización",
+        "seed": "Semilla reproducible",
+        "selector": "Curva mostrada",
+        "source_formula": "Expresión",
+        "source_samples": "Muestras",
+        "source_file": "Archivo",
+        "source_results": "Resultados",
+        "formula_mode": "Fórmula",
+        "pieces_mode": "Por tramos",
+        "pieces": "Valor y Cuando",
+        "other": "En los demás casos",
+        "preview": "Vista previa",
+        "formula": "Fórmula de x[n]",
+        "samples": "Valores separados por coma",
+        "origin_input": "Índice inicial del registro",
+        "count_input": "Muestras de la fórmula",
+        "recent": "Reutilizar señal"
+      }
+    }
+  }
 }

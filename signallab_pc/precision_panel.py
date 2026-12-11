@@ -127,6 +127,11 @@ class PrecisionPanel(QWidget):
         self.definition_mode.currentIndexChanged.connect(self.update_structure)
         self.study.currentIndexChanged.connect(self.update_fields);self.format.currentIndexChanged.connect(self.update_fields);self.operation_rounding.currentIndexChanged.connect(self.update_fields);self.update_fields()
         self.update_structure();self.tabs.setTabVisible(1,False);self.tabs.setTabVisible(2,False);self.report.setPlainText('Elegí un formato y completá el número o H(z). El resultado indicará qué valores se pueden almacenar y qué cambios produce la conversión.')
+        self.help_fields = {'system_coefficients': self.definition_buttons.buttons[0],
+                            'system_formula': self.definition_buttons.buttons[1],
+                            'system_formula_input': self.transfer_formula.field}
+        for prefix, source in (('input', self.input), ('quant', self.quantization_input)):
+            self.help_fields.update({prefix+'_'+key: control for key, control in source.guide_controls().items()})
         from .operation_guides import bind_operation_help
         bind_operation_help(('sampling',5),self)
     def update_fields(self,*_):

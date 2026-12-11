@@ -2,6 +2,471 @@
   "version": 1,
   "examples": [
     {
+      "id": "precision-valor-fixed",
+      "title": "Representar un número · Punto fijo IQ",
+      "category": "Procesamiento digital de señales",
+      "tool": [
+        "sampling",
+        5
+      ],
+      "statement": "Representar un número · Punto fijo IQ.",
+      "objective": "El código entero multiplica el paso fijo 2⁻ᶠ.",
+      "data": "Entrada 1+3/(4*4).",
+      "form": {
+        "study": 0,
+        "integer_bits": "2",
+        "fractional_bits": "2",
+        "format": "fixed",
+        "rounding": "nearest_even",
+        "value": "1+3/(4*4)"
+      },
+      "procedure": "Elegí el formato y cargá la constante. En punto fijo, asigná bits y redondeo. Calculá y revisá el error.",
+      "expected": "La representación queda en 1+1/4.",
+      "conditions": "La palabra limita el rango. En IQ el extremo positivo queda un paso por debajo de la magnitud del extremo negativo.",
+      "interpretation": "La entrada está a tres cuartos de paso sobre uno, así que redondear la acerca al nivel superior."
+    },
+    {
+      "id": "precision-valor-float16",
+      "title": "Representar un número · IEEE 754 binary16",
+      "category": "Procesamiento digital de señales",
+      "tool": [
+        "sampling",
+        5
+      ],
+      "statement": "Representar un número · IEEE 754 binary16.",
+      "objective": "La precisión del significando normal es 11 bits, incluido el bit implícito.",
+      "data": "Entrada 1+3/(4*1024).",
+      "form": {
+        "study": 0,
+        "integer_bits": "2",
+        "fractional_bits": "2",
+        "format": "float16",
+        "rounding": "nearest_even",
+        "value": "1+3/(4*1024)"
+      },
+      "procedure": "Elegí el formato y cargá la constante. En punto fijo, asigná bits y redondeo. Calculá y revisá el error.",
+      "expected": "La representación queda en 1+1/1024.",
+      "conditions": "El ancho y exponente del formato limitan los valores finitos. Se distinguen números normales, subnormales y desbordes.",
+      "interpretation": "La entrada está a tres cuartos de paso sobre uno, así que redondear la acerca al nivel superior."
+    },
+    {
+      "id": "precision-valor-float32",
+      "title": "Representar un número · IEEE 754 binary32",
+      "category": "Procesamiento digital de señales",
+      "tool": [
+        "sampling",
+        5
+      ],
+      "statement": "Representar un número · IEEE 754 binary32.",
+      "objective": "La precisión del significando normal es 24 bits, incluido el bit implícito.",
+      "data": "Entrada 1+3/(4*8388608).",
+      "form": {
+        "study": 0,
+        "integer_bits": "2",
+        "fractional_bits": "2",
+        "format": "float32",
+        "rounding": "nearest_even",
+        "value": "1+3/(4*8388608)"
+      },
+      "procedure": "Elegí el formato y cargá la constante. En punto fijo, asigná bits y redondeo. Calculá y revisá el error.",
+      "expected": "La representación queda en 1+1/8388608.",
+      "conditions": "El ancho y exponente del formato limitan los valores finitos. Se distinguen números normales, subnormales y desbordes.",
+      "interpretation": "La entrada está a tres cuartos de paso sobre uno, así que redondear la acerca al nivel superior."
+    },
+    {
+      "id": "precision-valor-float64",
+      "title": "Representar un número · IEEE 754 binary64",
+      "category": "Procesamiento digital de señales",
+      "tool": [
+        "sampling",
+        5
+      ],
+      "statement": "Representar un número · IEEE 754 binary64.",
+      "objective": "La precisión del significando normal es 53 bits, incluido el bit implícito.",
+      "data": "Entrada 1+3/(4*4503599627370496).",
+      "form": {
+        "study": 0,
+        "integer_bits": "2",
+        "fractional_bits": "2",
+        "format": "float64",
+        "rounding": "nearest_even",
+        "value": "1+3/(4*4503599627370496)"
+      },
+      "procedure": "Elegí el formato y cargá la constante. En punto fijo, asigná bits y redondeo. Calculá y revisá el error.",
+      "expected": "La representación queda en 1+1/4503599627370496.",
+      "conditions": "El ancho y exponente del formato limitan los valores finitos. Se distinguen números normales, subnormales y desbordes.",
+      "interpretation": "La entrada está a tres cuartos de paso sobre uno, así que redondear la acerca al nivel superior."
+    },
+    {
+      "id": "precision-coeficientes",
+      "title": "Cuantizar los coeficientes",
+      "category": "Procesamiento digital de señales",
+      "tool": [
+        "sampling",
+        5
+      ],
+      "statement": "Cuantizar los coeficientes.",
+      "objective": "El filtro conserva su estructura y sustituye cada coeficiente por el valor que admite el formato.",
+      "data": "H(z)=0.6 en I2Q2 con redondeo al par.",
+      "form": {
+        "study": 1,
+        "integer_bits": "2",
+        "fractional_bits": "2",
+        "format": "fixed",
+        "rounding": "nearest_even",
+        "definition_mode": 1,
+        "transfer_formula": "0.6"
+      },
+      "procedure": "Cargá H(z), elegí el formato y seleccioná si se conservan las secciones. Calculá y consultá los coeficientes y polos.",
+      "expected": "Se representa como Hq(z)=0,5.",
+      "conditions": "La cuantización del coeficiente supone operaciones posteriores ideales. Filtrar con precisión finita incluye el efecto de la ejecución.",
+      "interpretation": "El coeficiente queda a menor distancia de 0,5 que de 0,75."
+    },
+    {
+      "id": "precision-productos-sumas",
+      "title": "Filtrar · Productos, sumas, salida y memorias",
+      "category": "Procesamiento digital de señales",
+      "tool": [
+        "sampling",
+        5
+      ],
+      "statement": "Filtrar · Productos, sumas, salida y memorias.",
+      "objective": "El modelo convierte productos, sumas, salida y memorias.",
+      "data": "H(z)=1/2, I2Q2 y x=[1,0.5,−1] desde reposo.",
+      "form": {
+        "study": 2,
+        "integer_bits": "2",
+        "fractional_bits": "2",
+        "format": "fixed",
+        "rounding": "nearest_even",
+        "definition_mode": 1,
+        "transfer_formula": "1/2",
+        "operation_rounding": 0,
+        "initial": "0",
+        "tail": "0",
+        "guard_bits": "2",
+        "overflow": 0,
+        "input": {
+          "view": 1,
+          "samples": "1,.5,-1",
+          "origin": "0"
+        }
+      },
+      "procedure": "Cargá H(z), una entrada discreta y el formato. Indicá el historial y si hay ceros adicionales. Calculá y compará la salida ideal con la representada.",
+      "expected": "Salida [0.5,0.25,−0.5].",
+      "conditions": "La estructura y los puntos de redondeo cambian los errores. La misma H(z) ideal no determina por sí sola el comportamiento bajo precisión finita.",
+      "interpretation": "Todos los valores intermedios de este caso pertenecen a la rejilla."
+    },
+    {
+      "id": "precision-salida-y-memorias",
+      "title": "Filtrar · Sólo salida y memorias",
+      "category": "Procesamiento digital de señales",
+      "tool": [
+        "sampling",
+        5
+      ],
+      "statement": "Filtrar · Sólo salida y memorias.",
+      "objective": "El modelo convierte salida y memorias.",
+      "data": "H(z)=1/2, I2Q2 y x=[1,0.5,−1] desde reposo.",
+      "form": {
+        "study": 2,
+        "integer_bits": "2",
+        "fractional_bits": "2",
+        "format": "fixed",
+        "rounding": "nearest_even",
+        "definition_mode": 1,
+        "transfer_formula": "1/2",
+        "operation_rounding": 1,
+        "initial": "0",
+        "tail": "0",
+        "guard_bits": "2",
+        "overflow": 0,
+        "input": {
+          "view": 1,
+          "samples": "1,.5,-1",
+          "origin": "0"
+        }
+      },
+      "procedure": "Cargá H(z), una entrada discreta y el formato. Indicá el historial y si hay ceros adicionales. Calculá y compará la salida ideal con la representada.",
+      "expected": "Salida [0.5,0.25,−0.5].",
+      "conditions": "La estructura y los puntos de redondeo cambian los errores. La misma H(z) ideal no determina por sí sola el comportamiento bajo precisión finita.",
+      "interpretation": "Todos los valores intermedios de este caso pertenecen a la rejilla."
+    },
+    {
+      "id": "precision-palabras-q",
+      "title": "Convertir un valor o patrón",
+      "category": "Procesamiento digital de señales",
+      "tool": [
+        "sampling",
+        5
+      ],
+      "statement": "Convertir un valor o patrón.",
+      "objective": "Cada entrada se interpreta en su formato.",
+      "data": "I2Q2. A=-1/2.",
+      "form": {
+        "study": 3,
+        "fixed_output_integer": "2",
+        "fixed_output_fraction": "2",
+        "fixed_output_rounding": "nearest_even",
+        "fixed_output_signed": true,
+        "fixed_overflow": "error",
+        "fixed_a_custom": false,
+        "fixed_b_custom": false,
+        "fixed_operation": "convert",
+        "fixed_a_value": "-1/2"
+      },
+      "procedure": "Seleccioná la operación y definí el formato de salida. Cargá los operandos como valores exactos o patrones válidos.",
+      "expected": "Resultado -1/2, con patrón 11.10.",
+      "conditions": "El resultado sigue la política de desborde elegida. Los operandos de una operación deben ser representables en sus formatos.",
+      "interpretation": "Multiplicar el valor por 4 da el código entero con signo de I2Q2."
+    },
+    {
+      "id": "precision-palabras-add",
+      "title": "Sumar palabras",
+      "category": "Procesamiento digital de señales",
+      "tool": [
+        "sampling",
+        5
+      ],
+      "statement": "Sumar palabras.",
+      "objective": "Cada entrada se interpreta en su formato.",
+      "data": "I2Q2. A=1/4 y B=1/2.",
+      "form": {
+        "study": 3,
+        "fixed_output_integer": "2",
+        "fixed_output_fraction": "2",
+        "fixed_output_rounding": "nearest_even",
+        "fixed_output_signed": true,
+        "fixed_overflow": "error",
+        "fixed_a_custom": false,
+        "fixed_b_custom": false,
+        "fixed_operation": "add",
+        "fixed_a_value": "1/4",
+        "fixed_b_value": "1/2"
+      },
+      "procedure": "Seleccioná la operación y definí el formato de salida. Cargá los operandos como valores exactos o patrones válidos.",
+      "expected": "Resultado 3/4, con patrón 00.11.",
+      "conditions": "El resultado sigue la política de desborde elegida. Los operandos de una operación deben ser representables en sus formatos.",
+      "interpretation": "Multiplicar el valor por 4 da el código entero con signo de I2Q2."
+    },
+    {
+      "id": "precision-palabras-subtract",
+      "title": "Restar palabras",
+      "category": "Procesamiento digital de señales",
+      "tool": [
+        "sampling",
+        5
+      ],
+      "statement": "Restar palabras.",
+      "objective": "Cada entrada se interpreta en su formato.",
+      "data": "I2Q2. A=1/4 y B=1/2.",
+      "form": {
+        "study": 3,
+        "fixed_output_integer": "2",
+        "fixed_output_fraction": "2",
+        "fixed_output_rounding": "nearest_even",
+        "fixed_output_signed": true,
+        "fixed_overflow": "error",
+        "fixed_a_custom": false,
+        "fixed_b_custom": false,
+        "fixed_operation": "subtract",
+        "fixed_a_value": "1/4",
+        "fixed_b_value": "1/2"
+      },
+      "procedure": "Seleccioná la operación y definí el formato de salida. Cargá los operandos como valores exactos o patrones válidos.",
+      "expected": "Resultado -1/4, con patrón 11.11.",
+      "conditions": "El resultado sigue la política de desborde elegida. Los operandos de una operación deben ser representables en sus formatos.",
+      "interpretation": "Multiplicar el valor por 4 da el código entero con signo de I2Q2."
+    },
+    {
+      "id": "precision-palabras-multiply",
+      "title": "Multiplicar palabras",
+      "category": "Procesamiento digital de señales",
+      "tool": [
+        "sampling",
+        5
+      ],
+      "statement": "Multiplicar palabras.",
+      "objective": "Cada entrada se interpreta en su formato.",
+      "data": "I2Q2. A=1 y B=1/2.",
+      "form": {
+        "study": 3,
+        "fixed_output_integer": "2",
+        "fixed_output_fraction": "2",
+        "fixed_output_rounding": "nearest_even",
+        "fixed_output_signed": true,
+        "fixed_overflow": "error",
+        "fixed_a_custom": false,
+        "fixed_b_custom": false,
+        "fixed_operation": "multiply",
+        "fixed_a_value": "1",
+        "fixed_b_value": "1/2"
+      },
+      "procedure": "Seleccioná la operación y definí el formato de salida. Cargá los operandos como valores exactos o patrones válidos.",
+      "expected": "Resultado 1/2, con patrón 00.10.",
+      "conditions": "El resultado sigue la política de desborde elegida. Los operandos de una operación deben ser representables en sus formatos.",
+      "interpretation": "Multiplicar el valor por 4 da el código entero con signo de I2Q2."
+    },
+    {
+      "id": "precision-palabras-divide",
+      "title": "Dividir palabras",
+      "category": "Procesamiento digital de señales",
+      "tool": [
+        "sampling",
+        5
+      ],
+      "statement": "Dividir palabras.",
+      "objective": "Cada entrada se interpreta en su formato.",
+      "data": "I2Q2. A=1/4 y B=1/2.",
+      "form": {
+        "study": 3,
+        "fixed_output_integer": "2",
+        "fixed_output_fraction": "2",
+        "fixed_output_rounding": "nearest_even",
+        "fixed_output_signed": true,
+        "fixed_overflow": "error",
+        "fixed_a_custom": false,
+        "fixed_b_custom": false,
+        "fixed_operation": "divide",
+        "fixed_a_value": "1/4",
+        "fixed_b_value": "1/2"
+      },
+      "procedure": "Seleccioná la operación y definí el formato de salida. Cargá los operandos como valores exactos o patrones válidos.",
+      "expected": "Resultado 1/2, con patrón 00.10.",
+      "conditions": "El divisor debe ser distinto de cero y ambos operandos deben ser representables en sus formatos.",
+      "interpretation": "Multiplicar el valor por 4 da el código entero con signo de I2Q2."
+    },
+    {
+      "id": "precision-palabras-shift",
+      "title": "Desplazar una palabra",
+      "category": "Procesamiento digital de señales",
+      "tool": [
+        "sampling",
+        5
+      ],
+      "statement": "Desplazar una palabra.",
+      "objective": "Cada entrada se interpreta en su formato.",
+      "data": "I2Q2. A=1/2. Desplazamiento 1.",
+      "form": {
+        "study": 3,
+        "fixed_output_integer": "2",
+        "fixed_output_fraction": "2",
+        "fixed_output_rounding": "nearest_even",
+        "fixed_output_signed": true,
+        "fixed_overflow": "error",
+        "fixed_a_custom": false,
+        "fixed_b_custom": false,
+        "fixed_operation": "shift",
+        "fixed_a_value": "1/2",
+        "fixed_bits": "1"
+      },
+      "procedure": "Seleccioná la operación y definí el formato de salida. Cargá los operandos como valores exactos o patrones válidos.",
+      "expected": "Resultado 1, con patrón 01.00.",
+      "conditions": "El resultado sigue la política de desborde elegida. Los operandos de una operación deben ser representables en sus formatos.",
+      "interpretation": "Multiplicar el valor por 4 da el código entero con signo de I2Q2."
+    },
+    {
+      "id": "precision-palabras-mac",
+      "title": "Multiplicar y acumular",
+      "category": "Procesamiento digital de señales",
+      "tool": [
+        "sampling",
+        5
+      ],
+      "statement": "Multiplicar y acumular.",
+      "objective": "Cada entrada se interpreta en su formato.",
+      "data": "I2Q2. A=1 y B=1/2. Acumulador C=1/4.",
+      "form": {
+        "study": 3,
+        "fixed_output_integer": "2",
+        "fixed_output_fraction": "2",
+        "fixed_output_rounding": "nearest_even",
+        "fixed_output_signed": true,
+        "fixed_overflow": "error",
+        "fixed_a_custom": false,
+        "fixed_b_custom": false,
+        "fixed_operation": "mac",
+        "fixed_a_value": "1",
+        "fixed_b_value": "1/2",
+        "fixed_accumulator_value": "1/4",
+        "fixed_round_product": false
+      },
+      "procedure": "Seleccioná la operación y definí el formato de salida. Cargá los operandos como valores exactos o patrones válidos.",
+      "expected": "Resultado 3/4, con patrón 00.11.",
+      "conditions": "El resultado sigue la política de desborde elegida. Los operandos de una operación deben ser representables en sus formatos.",
+      "interpretation": "Multiplicar el valor por 4 da el código entero con signo de I2Q2."
+    },
+    {
+      "id": "precision-realizacion-q",
+      "title": "Entrada FIR con formatos por etapa",
+      "category": "Procesamiento digital de señales",
+      "tool": [
+        "sampling",
+        5
+      ],
+      "statement": "Aplicá una ganancia en una realización con formatos por etapa.",
+      "objective": "Comparar la referencia y los códigos intermedios con un ejemplo exacto de punto fijo.",
+      "data": "H(z)=1/2. Formato base I2Q2. Entrada [1, 0.5, −1] y reposo.",
+      "form": {
+        "study": 2,
+        "format": "fixed",
+        "integer_bits": "2",
+        "fractional_bits": "2",
+        "rounding": "nearest_even",
+        "definition_mode": 1,
+        "transfer_formula": "1/2",
+        "operation_rounding": 2,
+        "initial": "0",
+        "tail": "0",
+        "filter_structure": "transposed_ii",
+        "filter_policy": "error",
+        "filter_trace": true,
+        "filter_cast_products": false,
+        "filter_cast_sums": false,
+        "input": {
+          "view": 1,
+          "samples": "1,.5,-1",
+          "origin": "0"
+        }
+      },
+      "procedure": "Cargá el ejemplo y calculá. Revisá la salida de punto fijo, su referencia y los códigos disponibles.",
+      "expected": "Salida [0.5, 0.25, −0.5] con los tres valores exactos en I2Q2.",
+      "conditions": "El reloj es discreto y el modelo parte del reposo.",
+      "interpretation": "Las palabras de salida codifican los enteros [2, 1, −2]."
+    },
+    {
+      "id": "precision-cuantizacion-registro",
+      "title": "Error por redondeo sobre una secuencia",
+      "category": "Procesamiento digital de señales",
+      "tool": [
+        "sampling",
+        5
+      ],
+      "statement": "Cuantizá las amplitudes y medí su error registro a registro.",
+      "objective": "Distinguir error de redondeo y desborde.",
+      "data": "x=[0.2,0.5,−0.2], I2Q2, redondeo al más cercano con empate al par.",
+      "form": {
+        "study": 4,
+        "integer_bits": "2",
+        "fractional_bits": "2",
+        "rounding": "nearest_even",
+        "quantization_unsigned": false,
+        "quantization_amplitude": "1",
+        "quantization_overflow": "saturate",
+        "quantization_float": "float32",
+        "quantization_sweep": "none",
+        "quantization_input": {
+          "view": 1,
+          "samples": "1/5,1/2,-1/5",
+          "origin": "0"
+        }
+      },
+      "procedure": "Cargá y calculá. Consultá la tabla de valores y las medidas de error.",
+      "expected": "Salida [0.25,0.5,−0.25] y error [0.05,0,−0.05].",
+      "conditions": "Todas las amplitudes están dentro del rango de I2Q2.",
+      "interpretation": "Las diferencias provienen del paso de 1/4 y no de saturación."
+    },
+    {
       "id": "modelo-bernoulli-poblacion",
       "title": "Bernoulli · media y varianza",
       "category": "Señales aleatorias",

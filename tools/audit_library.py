@@ -86,13 +86,19 @@ def _workflows(library):
 def _observed_fields(tool, guide_fields, article_fields):
     from signallab_pc.tool_catalog import normalize
 
+    focused_tables = {key: {normalize(label) for label in labels} for key, labels in guide_fields.items()}
+    general_table = {normalize(label) for label in article_fields}
+
     def observe(fields, context, authored):
         names = {normalize(name) for name in authored}
         for index, field in enumerate(fields):
             name = field['name']
             identified = name not in ('', 'Este campo')
+            focus = field.get('focused_help')
+            focused_names = focused_tables.get(field.get('focused_operation'), general_table)
             yield {**field, 'context': context, 'position': index,
-                   'label_identified': identified, 'documented_by_exact_label': identified and normalize(name) in names}
+                   'label_identified': identified, 'documented_by_exact_label': identified and normalize(name) in names,
+                   'has_focused_parameter': normalize(focus) in focused_names if focus is not None else None}
 
     yield from observe(tool['default_fields'], {'configuration': 'initial'}, article_fields)
     if 'expanded_fields' in tool:
@@ -172,6 +178,9 @@ def build(baseline, *, render_figures=False):
         counts['occurrences_without_exact_documented_label'] += sum(not row['documented_by_exact_label'] for row in fields)
         counts['occurrences_without_tooltip'] += sum(not row['help'].strip() for row in fields)
         counts['occurrences_without_resolved_label'] += sum(not row['label_identified'] for row in fields)
+        counts['occurrences_with_focused_parameter'] += sum(row['has_focused_parameter'] is True for row in fields)
+        counts['occurrences_without_focused_parameter'] += sum(row['has_focused_parameter'] is False for row in fields)
+        counts['occurrences_without_focus_evidence'] += sum(row['has_focused_parameter'] is None for row in fields)
         routes.append({'key': key, 'article': article['article_id'], 'area': tool['area'], 'variants': variants,
                        'article_field_labels': article_fields, 'observations': fields,
                        'directly_loadable_examples': [identifier for identifier, _ in article.get('examples', ())]})

@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 
-from PySide6.QtWidgets import QCheckBox, QComboBox, QFormLayout, QLineEdit, QPlainTextEdit, QSpinBox, QDoubleSpinBox, QWidget
+from PySide6.QtWidgets import QAbstractItemView, QCheckBox, QComboBox, QLineEdit, QPlainTextEdit, QSpinBox, QDoubleSpinBox, QWidget
 from .operation_guides import OperationGuide, panel_fields, panel_guide
 
 
@@ -99,31 +99,26 @@ def field_in_focus(page, focus, operation=None):
         return ''
     if operation is not None:
         study = getattr(getattr(page,'panel',page), 'loop_study', None)
-        for scope in (page, study):
-            if scope is None:
-                continue
-            fields = panel_fields(scope)
-            for name, label in operation.field_labels.items():
-                control = fields.get(name)
-                if isinstance(control, QWidget) and (control is focus or control.isAncestorOf(focus)):
-                    return label
+        scope = study if study is not None and study.isAncestorOf(focus) else page
+        fields = panel_fields(scope)
+        labels = {}
+        for name, label in operation.field_labels.items():
+            control = fields.get(name)
+            if isinstance(control, QWidget):
+                labels.setdefault(control, label)
+        widget = focus
+        while widget is not None and widget is not page:
+            if widget in labels:
+                return labels[widget]
+            widget = widget.parentWidget()
     workspace = getattr(page, 'workspace', None)
     if workspace is not None and not workspace.inputs.isAncestorOf(focus):
         return ''
     if isinstance(focus, QCheckBox):
         return focus.accessibleName() or focus.text()
-    editors = (QComboBox, QLineEdit, QPlainTextEdit, QSpinBox, QDoubleSpinBox)
+    editors = (QAbstractItemView, QComboBox, QLineEdit, QPlainTextEdit, QSpinBox, QDoubleSpinBox)
     if not isinstance(focus, editors):
         return ''
-    widget = focus
-    while widget is not None and widget is not page:
-        if widget.accessibleName():
-            return widget.accessibleName()
-        parent = widget.parentWidget()
-        layout = parent.layout() if parent is not None else None
-        if isinstance(layout, QFormLayout):
-            label = layout.labelForField(widget)
-            if label is not None and hasattr(label, 'text'):
-                return label.text()
-        widget = parent
-    return 'Campos de entrada'
+    from .numeric_input import field_name
+    name = field_name(focus)
+    return name if name != 'Este campo' else 'Campos de entrada'

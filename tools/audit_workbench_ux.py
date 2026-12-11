@@ -27,11 +27,13 @@ def source_identity():
     return {'commit': revision, 'patch_sha256': sha256(patch_bytes).hexdigest(), 'untracked_source': additions}
 
 
-def labels(form):
+def labels(form, page, context):
     from PySide6.QtWidgets import QAbstractItemView, QCheckBox, QComboBox, QDoubleSpinBox, QHeaderView, QLineEdit, QPlainTextEdit, QSpinBox, QWidget
+    from signallab_pc.guide_context import field_in_focus
     from signallab_pc.numeric_input import field_name
 
     editors = (QLineEdit, QPlainTextEdit, QSpinBox, QDoubleSpinBox, QComboBox, QCheckBox, QAbstractItemView)
+    operation = context.operation if context is not None else None
     fields = []
     for item in form.findChildren(QWidget):
         if not isinstance(item, editors) or isinstance(item,QHeaderView) or not item.isVisibleTo(form):
@@ -53,7 +55,9 @@ def labels(form):
         elif isinstance(item, QPlainTextEdit):
             default = item.toPlainText()
         fields.append({'name': name, 'widget': type(item).__name__, 'help': item.toolTip(),
-                       'enabled': item.isEnabled(), 'default': default})
+                       'enabled': item.isEnabled(), 'default': default,
+                       'focused_help': field_in_focus(page, item, operation),
+                       'focused_operation': operation.key if operation is not None else None})
     return fields
 
 
@@ -146,8 +150,9 @@ def review(window, application, screenshots):
                 form = workspace.inputs if workspace is not None else panel
                 result = workspace.results if workspace is not None else getattr(panel, 'result', panel)
                 article = articles[key]
+                initial_context = configured_guide(route, page)
                 record = {'area': area, 'route': list(key), 'title': entry['title'], 'variant': list(variant),
-                          'summary': entry['summary'], 'open_seconds': opened, 'default_fields': labels(form),
+                          'summary': entry['summary'], 'open_seconds': opened, 'default_fields': labels(form, page, initial_context),
                           'article_sections': [title for title, _ in article['blocks']],
                           'field_help': list(field_rows(route)), 'examples': article.get('examples', []),
                           'result_tabs': sorted({tab.tabText(i) for tab in result.findChildren(QTabWidget)
@@ -155,7 +160,7 @@ def review(window, application, screenshots):
                 counts['routes'] += 1
                 if workspace is not None:
                     record['horizontal_scroll_pixels'] = workspace.inputs.content.horizontalScrollBar().maximum()
-                if configured_guide(route, page) is not None:
+                if initial_context is not None:
                     counts['default_contexts'] += 1
                 for name, selector in selectors(page):
                     if not form.isAncestorOf(selector) or not selector.isVisibleTo(form) or not selector.isEnabled():
@@ -169,7 +174,7 @@ def review(window, application, screenshots):
                         selector.setCurrentIndex(index)
                         application.processEvents()
                         context = configured_guide(route, page)
-                        record['choices'].append({'selector': name, 'option': title, 'index': index, 'fields': labels(form),
+                        record['choices'].append({'selector': name, 'option': title, 'index': index, 'fields': labels(form, page, context),
                                                   'context': context.label if context is not None else None})
                         counts['choices'] += 1
                     selector.setCurrentIndex(default)
@@ -220,7 +225,7 @@ def review(window, application, screenshots):
                         record['guides'].append({'id': guide.key, 'title': guide.title, 'conditions': guide.when,
                                                  'chapters': [title for title, _ in guide.blocks],
                                                  'unavailable_options': unavailable,
-                                                 'active': live, 'fields': labels(guide_form)})
+                                                 'active': live, 'fields': labels(guide_form, page, context)})
                         counts['operation_guides'] += 1
                         if not live:
                             counts['unreachable_guides'] += 1
@@ -233,7 +238,7 @@ def review(window, application, screenshots):
                 if advanced is not None and advanced.button.isVisibleTo(form):
                     advanced.button.setChecked(True)
                     application.processEvents()
-                    record['expanded_fields'] = labels(form)
+                    record['expanded_fields'] = labels(form, page, configured_guide(route, page))
                     advanced.button.setChecked(False)
                 if screenshots and key in views:
                     mode = views[key]
