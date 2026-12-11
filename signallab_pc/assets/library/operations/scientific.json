@@ -271,7 +271,8 @@
           "drive_samples",
           "drive_origin",
           "drive_count",
-          "drive_recent"
+          "drive_recent",
+          "drive_formula"
         ],
         "Salida observada del sistema": [
           "target_source_formula",
@@ -286,7 +287,8 @@
           "target_samples",
           "target_origin",
           "target_count",
-          "target_recent"
+          "target_recent",
+          "target_formula"
         ],
         "Adaptación": [
           "purpose",
@@ -361,7 +363,8 @@
           "drive_samples",
           "drive_origin",
           "drive_count",
-          "drive_recent"
+          "drive_recent",
+          "drive_formula"
         ],
         "Salida observada del sistema": [
           "target_source_formula",
@@ -376,7 +379,8 @@
           "target_samples",
           "target_origin",
           "target_count",
-          "target_recent"
+          "target_recent",
+          "target_formula"
         ],
         "Adaptación": [
           "purpose",
@@ -452,7 +456,8 @@
           "drive_samples",
           "drive_origin",
           "drive_count",
-          "drive_recent"
+          "drive_recent",
+          "drive_formula"
         ],
         "Salida observada del sistema": [
           "target_source_formula",
@@ -467,7 +472,8 @@
           "target_samples",
           "target_origin",
           "target_count",
-          "target_recent"
+          "target_recent",
+          "target_formula"
         ],
         "Adaptación": [
           "purpose",
@@ -539,7 +545,8 @@
           "drive_samples",
           "drive_origin",
           "drive_count",
-          "drive_recent"
+          "drive_recent",
+          "drive_formula"
         ],
         "Salida observada del sistema": [
           "target_source_formula",
@@ -554,7 +561,8 @@
           "target_samples",
           "target_origin",
           "target_count",
-          "target_recent"
+          "target_recent",
+          "target_formula"
         ],
         "Adaptación": [
           "purpose",
@@ -626,7 +634,8 @@
           "drive_samples",
           "drive_origin",
           "drive_count",
-          "drive_recent"
+          "drive_recent",
+          "drive_formula"
         ],
         "Salida observada del sistema": [
           "target_source_formula",
@@ -641,7 +650,8 @@
           "target_samples",
           "target_origin",
           "target_count",
-          "target_recent"
+          "target_recent",
+          "target_formula"
         ],
         "Adaptación": [
           "purpose",
@@ -716,7 +726,8 @@
           "drive_samples",
           "drive_origin",
           "drive_count",
-          "drive_recent"
+          "drive_recent",
+          "drive_formula"
         ],
         "Salida observada del sistema": [
           "target_source_formula",
@@ -731,7 +742,8 @@
           "target_samples",
           "target_origin",
           "target_count",
-          "target_recent"
+          "target_recent",
+          "target_formula"
         ],
         "Adaptación": [
           "purpose",
@@ -807,7 +819,8 @@
           "drive_samples",
           "drive_origin",
           "drive_count",
-          "drive_recent"
+          "drive_recent",
+          "drive_formula"
         ],
         "Salida observada del sistema": [
           "target_source_formula",
@@ -822,7 +835,8 @@
           "target_samples",
           "target_origin",
           "target_count",
-          "target_recent"
+          "target_recent",
+          "target_formula"
         ],
         "Adaptación": [
           "purpose",
@@ -897,7 +911,8 @@
           "drive_samples",
           "drive_origin",
           "drive_count",
-          "drive_recent"
+          "drive_recent",
+          "drive_formula"
         ],
         "Señal contaminada": [
           "target_source_formula",
@@ -912,7 +927,8 @@
           "target_samples",
           "target_origin",
           "target_count",
-          "target_recent"
+          "target_recent",
+          "target_formula"
         ],
         "Adaptación": [
           "purpose",
@@ -987,7 +1003,8 @@
           "drive_samples",
           "drive_origin",
           "drive_count",
-          "drive_recent"
+          "drive_recent",
+          "drive_formula"
         ],
         "Señal contaminada": [
           "target_source_formula",
@@ -1002,7 +1019,8 @@
           "target_samples",
           "target_origin",
           "target_count",
-          "target_recent"
+          "target_recent",
+          "target_formula"
         ],
         "Adaptación": [
           "purpose",
@@ -1078,7 +1096,8 @@
           "drive_samples",
           "drive_origin",
           "drive_count",
-          "drive_recent"
+          "drive_recent",
+          "drive_formula"
         ],
         "Señal contaminada": [
           "target_source_formula",
@@ -1093,7 +1112,8 @@
           "target_samples",
           "target_origin",
           "target_count",
-          "target_recent"
+          "target_recent",
+          "target_formula"
         ],
         "Adaptación": [
           "purpose",
@@ -1165,7 +1185,8 @@
           "drive_samples",
           "drive_origin",
           "drive_count",
-          "drive_recent"
+          "drive_recent",
+          "drive_formula"
         ],
         "Señal contaminada": [
           "target_source_formula",
@@ -1180,7 +1201,8 @@
           "target_samples",
           "target_origin",
           "target_count",
-          "target_recent"
+          "target_recent",
+          "target_formula"
         ],
         "Adaptación": [
           "purpose",
@@ -1252,7 +1274,8 @@
           "drive_samples",
           "drive_origin",
           "drive_count",
-          "drive_recent"
+          "drive_recent",
+          "drive_formula"
         ],
         "Señal contaminada": [
           "target_source_formula",
@@ -1267,7 +1290,8 @@
           "target_samples",
           "target_origin",
           "target_count",
-          "target_recent"
+          "target_recent",
+          "target_formula"
         ],
         "Adaptación": [
           "purpose",
@@ -1342,7 +1366,8 @@
           "drive_samples",
           "drive_origin",
           "drive_count",
-          "drive_recent"
+          "drive_recent",
+          "drive_formula"
         ],
         "Señal contaminada": [
           "target_source_formula",
@@ -1357,7 +1382,8 @@
           "target_samples",
           "target_origin",
           "target_count",
-          "target_recent"
+          "target_recent",
+          "target_formula"
         ],
         "Adaptación": [
           "purpose",
@@ -1433,7 +1459,8 @@
           "drive_samples",
           "drive_origin",
           "drive_count",
-          "drive_recent"
+          "drive_recent",
+          "drive_formula"
         ],
         "Señal contaminada": [
           "target_source_formula",
@@ -1448,7 +1475,8 @@
           "target_samples",
           "target_origin",
           "target_count",
-          "target_recent"
+          "target_recent",
+          "target_formula"
         ],
         "Adaptación": [
           "purpose",
@@ -1522,7 +1550,8 @@
           "drive_samples",
           "drive_origin",
           "drive_count",
-          "drive_recent"
+          "drive_recent",
+          "drive_formula"
         ],
         "Adaptación": [
           "purpose",
@@ -1596,7 +1625,8 @@
           "drive_samples",
           "drive_origin",
           "drive_count",
-          "drive_recent"
+          "drive_recent",
+          "drive_formula"
         ],
         "Adaptación": [
           "purpose",
@@ -1671,7 +1701,8 @@
           "drive_samples",
           "drive_origin",
           "drive_count",
-          "drive_recent"
+          "drive_recent",
+          "drive_formula"
         ],
         "Adaptación": [
           "purpose",
@@ -1742,7 +1773,8 @@
           "drive_samples",
           "drive_origin",
           "drive_count",
-          "drive_recent"
+          "drive_recent",
+          "drive_formula"
         ],
         "Adaptación": [
           "purpose",
@@ -1813,7 +1845,8 @@
           "drive_samples",
           "drive_origin",
           "drive_count",
-          "drive_recent"
+          "drive_recent",
+          "drive_formula"
         ],
         "Adaptación": [
           "purpose",
@@ -1887,7 +1920,8 @@
           "drive_samples",
           "drive_origin",
           "drive_count",
-          "drive_recent"
+          "drive_recent",
+          "drive_formula"
         ],
         "Adaptación": [
           "purpose",
@@ -1962,7 +1996,8 @@
           "drive_samples",
           "drive_origin",
           "drive_count",
-          "drive_recent"
+          "drive_recent",
+          "drive_formula"
         ],
         "Adaptación": [
           "purpose",
@@ -3338,7 +3373,8 @@
         "drive_samples": "Valores separados por coma · Entrada del sistema",
         "drive_origin": "Índice inicial n₀ · Entrada del sistema",
         "drive_count": "Muestras N · Entrada del sistema",
-        "drive_recent": "Reutilizar señal · Entrada del sistema"
+        "drive_recent": "Reutilizar señal · Entrada del sistema",
+        "drive_formula": "Expresión en n · Entrada del sistema"
       },
       "fields": {
         "drive_source_formula": "Generá el registro discreto a partir de su fórmula.",
@@ -3353,7 +3389,8 @@
         "drive_samples": "Cargá «Entrada del sistema» en orden temporal con una amplitud real o compleja por muestra.",
         "drive_origin": "Primer índice entero. Cuando hay dos registros, se alinean por sus índices y sus relojes deben ser compatibles.",
         "drive_count": "Cantidad entera positiva de muestras para la expresión. Si usás una lista, N es el número de valores.",
-        "drive_recent": "Seleccioná un registro disponible conservando sus valores e índices."
+        "drive_recent": "Seleccioná un registro disponible conservando sus valores e índices.",
+        "drive_formula": "Escribí la amplitud de «Entrada del sistema» en función de n. La ventana de evaluación se fija con el índice inicial y N."
       }
     },
     "adaptacion-identification-deseada": {
@@ -3370,7 +3407,8 @@
         "target_samples": "Valores separados por coma · Salida observada del sistema",
         "target_origin": "Índice inicial n₀ · Salida observada del sistema",
         "target_count": "Muestras N · Salida observada del sistema",
-        "target_recent": "Reutilizar señal · Salida observada del sistema"
+        "target_recent": "Reutilizar señal · Salida observada del sistema",
+        "target_formula": "Expresión en n · Salida observada del sistema"
       },
       "fields": {
         "target_source_formula": "Generá el registro discreto a partir de su fórmula.",
@@ -3385,7 +3423,8 @@
         "target_samples": "Cargá «Salida observada del sistema» en orden temporal con una amplitud real o compleja por muestra.",
         "target_origin": "Primer índice entero. Cuando hay dos registros, se alinean por sus índices y sus relojes deben ser compatibles.",
         "target_count": "Cantidad entera positiva de muestras para la expresión. Si usás una lista, N es el número de valores.",
-        "target_recent": "Seleccioná un registro disponible conservando sus valores e índices."
+        "target_recent": "Seleccioná un registro disponible conservando sus valores e índices.",
+        "target_formula": "Escribí la amplitud de «Salida observada del sistema» en función de n. La ventana de evaluación se fija con el índice inicial y N."
       }
     },
     "adaptacion-cancellation-entrada": {
@@ -3402,7 +3441,8 @@
         "drive_samples": "Valores separados por coma · Referencia de ruido",
         "drive_origin": "Índice inicial n₀ · Referencia de ruido",
         "drive_count": "Muestras N · Referencia de ruido",
-        "drive_recent": "Reutilizar señal · Referencia de ruido"
+        "drive_recent": "Reutilizar señal · Referencia de ruido",
+        "drive_formula": "Expresión en n · Referencia de ruido"
       },
       "fields": {
         "drive_source_formula": "Generá el registro discreto a partir de su fórmula.",
@@ -3417,7 +3457,8 @@
         "drive_samples": "Cargá «Referencia de ruido» en orden temporal con una amplitud real o compleja por muestra.",
         "drive_origin": "Primer índice entero. Cuando hay dos registros, se alinean por sus índices y sus relojes deben ser compatibles.",
         "drive_count": "Cantidad entera positiva de muestras para la expresión. Si usás una lista, N es el número de valores.",
-        "drive_recent": "Seleccioná un registro disponible conservando sus valores e índices."
+        "drive_recent": "Seleccioná un registro disponible conservando sus valores e índices.",
+        "drive_formula": "Escribí la amplitud de «Referencia de ruido» en función de n. La ventana de evaluación se fija con el índice inicial y N."
       }
     },
     "adaptacion-cancellation-deseada": {
@@ -3434,7 +3475,8 @@
         "target_samples": "Valores separados por coma · Señal contaminada",
         "target_origin": "Índice inicial n₀ · Señal contaminada",
         "target_count": "Muestras N · Señal contaminada",
-        "target_recent": "Reutilizar señal · Señal contaminada"
+        "target_recent": "Reutilizar señal · Señal contaminada",
+        "target_formula": "Expresión en n · Señal contaminada"
       },
       "fields": {
         "target_source_formula": "Generá el registro discreto a partir de su fórmula.",
@@ -3449,7 +3491,8 @@
         "target_samples": "Cargá «Señal contaminada» en orden temporal con una amplitud real o compleja por muestra.",
         "target_origin": "Primer índice entero. Cuando hay dos registros, se alinean por sus índices y sus relojes deben ser compatibles.",
         "target_count": "Cantidad entera positiva de muestras para la expresión. Si usás una lista, N es el número de valores.",
-        "target_recent": "Seleccioná un registro disponible conservando sus valores e índices."
+        "target_recent": "Seleccioná un registro disponible conservando sus valores e índices.",
+        "target_formula": "Escribí la amplitud de «Señal contaminada» en función de n. La ventana de evaluación se fija con el índice inicial y N."
       }
     },
     "adaptacion-prediction-entrada": {
@@ -3466,7 +3509,8 @@
         "drive_samples": "Valores separados por coma · Registro observado",
         "drive_origin": "Índice inicial n₀ · Registro observado",
         "drive_count": "Muestras N · Registro observado",
-        "drive_recent": "Reutilizar señal · Registro observado"
+        "drive_recent": "Reutilizar señal · Registro observado",
+        "drive_formula": "Expresión en n · Registro observado"
       },
       "fields": {
         "drive_source_formula": "Generá el registro discreto a partir de su fórmula.",
@@ -3481,7 +3525,8 @@
         "drive_samples": "Cargá «Registro observado» en orden temporal con una amplitud real o compleja por muestra.",
         "drive_origin": "Primer índice entero. Cuando hay dos registros, se alinean por sus índices y sus relojes deben ser compatibles.",
         "drive_count": "Cantidad entera positiva de muestras para la expresión. Si usás una lista, N es el número de valores.",
-        "drive_recent": "Seleccioná un registro disponible conservando sus valores e índices."
+        "drive_recent": "Seleccioná un registro disponible conservando sus valores e índices.",
+        "drive_formula": "Escribí la amplitud de «Registro observado» en función de n. La ventana de evaluación se fija con el índice inicial y N."
       }
     }
   }

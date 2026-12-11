@@ -77,7 +77,8 @@
         "samples": "Amplitudes reales de al menos dos observaciones, en el orden de adquisición.",
         "origin": "Índice entero de la primera observación. El remuestreo por bloques conserva el orden que sigue a ese origen.",
         "count": "Cantidad de índices evaluados si usás una fórmula. Con una lista, N surge de su longitud.",
-        "recent": "Seleccioná un registro discreto disponible. Las amplitudes deben ser reales."
+        "recent": "Seleccioná un registro discreto disponible. Las amplitudes deben ser reales.",
+        "formula": "Definí la amplitud real de cada observación. Para consultar la dispersión de un registro medido, cargá sus muestras en lugar de generar otras con una fórmula."
       },
       "field_labels": {
         "source_formula": "Expresión",
@@ -92,7 +93,8 @@
         "samples": "Valores separados por coma",
         "origin": "Índice inicial n₀",
         "count": "Muestras N",
-        "recent": "Reutilizar señal"
+        "recent": "Reutilizar señal",
+        "formula": "Expresión en n"
       }
     },
     "bootstrap-settings": {
@@ -205,7 +207,8 @@
           "samples",
           "origin",
           "count",
-          "recent"
+          "recent",
+          "formula"
         ],
         "Remuestreo": [
           "metric",
@@ -322,7 +325,8 @@
           "samples",
           "origin",
           "count",
-          "recent"
+          "recent",
+          "formula"
         ],
         "Remuestreo": [
           "metric",
@@ -443,7 +447,8 @@
           "samples",
           "origin",
           "count",
-          "recent"
+          "recent",
+          "formula"
         ],
         "Remuestreo": [
           "metric",

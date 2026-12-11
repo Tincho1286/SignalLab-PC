@@ -85,7 +85,8 @@
           "samples",
           "origin",
           "count",
-          "recent"
+          "recent",
+          "formula"
         ],
         "Estimación": [
           "estimator",
@@ -163,7 +164,8 @@
           "samples",
           "origin",
           "count",
-          "recent"
+          "recent",
+          "formula"
         ],
         "Estimación": [
           "estimator",
@@ -235,7 +237,8 @@
           "samples",
           "origin",
           "count",
-          "recent"
+          "recent",
+          "formula"
         ],
         "Estimación": [
           "estimator",
@@ -307,7 +310,8 @@
           "samples",
           "origin",
           "count",
-          "recent"
+          "recent",
+          "formula"
         ],
         "Estimación": [
           "estimator",
@@ -383,7 +387,8 @@
           "samples",
           "origin",
           "count",
-          "recent"
+          "recent",
+          "formula"
         ],
         "Segundo registro": [
           "second_source_formula",
@@ -398,7 +403,8 @@
           "second_samples",
           "second_origin",
           "second_count",
-          "second_recent"
+          "second_recent",
+          "second_formula"
         ],
         "Estimación": [
           "estimator",
@@ -472,7 +478,8 @@
           "samples",
           "origin",
           "count",
-          "recent"
+          "recent",
+          "formula"
         ],
         "Estimación": [
           "estimator",
@@ -547,7 +554,8 @@
           "samples",
           "origin",
           "count",
-          "recent"
+          "recent",
+          "formula"
         ],
         "Estimación": [
           "estimator",
@@ -619,7 +627,8 @@
           "samples",
           "origin",
           "count",
-          "recent"
+          "recent",
+          "formula"
         ],
         "Estimación": [
           "estimator",
@@ -690,7 +699,8 @@
           "samples",
           "origin",
           "count",
-          "recent"
+          "recent",
+          "formula"
         ],
         "Estimación": [
           "estimator",
@@ -728,7 +738,8 @@
         "samples": "Ingresá una amplitud por muestra. Conservá la misma unidad en todo el registro.",
         "origin": "Primer índice entero. En espectros cruzados ayuda a alinear las observaciones de los dos registros.",
         "count": "Cantidad positiva de índices que se evalúan al ingresar una fórmula. Con una lista se toma su longitud.",
-        "recent": "Cargá un registro temporal. Si trae reloj, se conserva su Fs en las estimaciones uniformes."
+        "recent": "Cargá un registro temporal. Si trae reloj, se conserva su Fs en las estimaciones uniformes.",
+        "formula": "Ingresá la amplitud como función del índice n. La densidad se obtiene de las N muestras en la ventana definida."
       },
       "field_labels": {
         "source_formula": "Expresión",
@@ -743,7 +754,8 @@
         "samples": "Valores separados por coma",
         "origin": "Índice inicial n₀",
         "count": "Muestras N",
-        "recent": "Reutilizar señal"
+        "recent": "Reutilizar señal",
+        "formula": "Expresión en n"
       }
     },
     "input-lomb": {
@@ -752,14 +764,16 @@
         "origin": "Primer índice entero de la lista o fórmula. La regresión usa los tiempos explícitos que ingreses debajo.",
         "recent": "Cargá las amplitudes de un registro. El ajuste usa los tiempos explícitos de este formulario.",
         "formula_mode": "La fórmula genera amplitudes por índice n. El estimador asocia luego cada amplitud al tiempo que cargaste para esa posición.",
-        "samples": "Ingresá una amplitud real por cada instante, en el mismo orden en que ingresaste los tiempos."
+        "samples": "Ingresá una amplitud real por cada instante, en el mismo orden en que ingresaste los tiempos.",
+        "formula": "Ingresá una amplitud real por índice. La regresión asocia estas amplitudes con los tiempos explícitos que cargues en el formulario."
       },
       "field_labels": {
         "source_file": "Archivo",
         "origin": "Índice inicial n₀",
         "recent": "Reutilizar señal",
         "formula_mode": "Fórmula",
-        "samples": "Valores separados por coma"
+        "samples": "Valores separados por coma",
+        "formula": "Expresión en n"
       }
     },
     "input-cross": {
@@ -776,7 +790,8 @@
         "second_samples": "Ingresá una amplitud por muestra. Conservá la misma unidad en todo el registro.",
         "second_origin": "Primer índice entero. En espectros cruzados ayuda a alinear las observaciones de los dos registros.",
         "second_count": "Cantidad positiva de índices que se evalúan al ingresar una fórmula. Con una lista se toma su longitud.",
-        "second_recent": "Cargá un registro temporal. Si trae reloj, se conserva su Fs en las estimaciones uniformes."
+        "second_recent": "Cargá un registro temporal. Si trae reloj, se conserva su Fs en las estimaciones uniformes.",
+        "second_formula": "Ingresá las amplitudes del segundo registro como función del índice entero. La estimación usa el tramo común con el primero."
       },
       "field_labels": {
         "second_source_formula": "Expresión · Segundo registro",
@@ -791,7 +806,8 @@
         "second_samples": "Valores separados por coma · Segundo registro",
         "second_origin": "Índice inicial n₀ · Segundo registro",
         "second_count": "Muestras N · Segundo registro",
-        "second_recent": "Reutilizar señal · Segundo registro"
+        "second_recent": "Reutilizar señal · Segundo registro",
+        "second_formula": "Expresión en n · Segundo registro"
       }
     }
   }

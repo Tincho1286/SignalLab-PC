@@ -8002,7 +8002,8 @@
       "procedure": "Cargá el ejemplo desde la Biblioteca, pulsá Calcular y abrí el gráfico o el informe.",
       "expected": "Tres segmentos. P(0) = 0,5 amplitud²/Hz. Los otros bins se anulan y la potencia integrada es 1.",
       "conditions": "El registro es uniforme y las frecuencias están en Hz.",
-      "interpretation": "La gráfica bilateral usa Hz y unidades de amplitud al cuadrado por Hz. Sumá los bins multiplicados por Δf para obtener la potencia estimada."
+      "interpretation": "La gráfica bilateral usa Hz y unidades de amplitud al cuadrado por Hz. Sumá los bins multiplicados por Δf para obtener la potencia estimada.",
+      "guide": "psd-welch"
     },
     {
       "id": "espectral-periodogram",
@@ -8030,7 +8031,8 @@
       "procedure": "Cargá el ejemplo desde la Biblioteca, pulsá Calcular y abrí el gráfico o el informe.",
       "expected": "Un segmento. Sólo se obtiene P(0) = 0,5 amplitud²/Hz. Δf = 2 Hz y la potencia integrada es 1.",
       "conditions": "El registro es uniforme y las frecuencias están en Hz.",
-      "interpretation": "La escala está en amplitud²/Hz y los bins se distribuyen cada Fs/N Hz. La amplitud de una línea depende también del ancho del bin."
+      "interpretation": "La escala está en amplitud²/Hz y los bins se distribuyen cada Fs/N Hz. La amplitud de una línea depende también del ancho del bin.",
+      "guide": "psd-periodogram"
     },
     {
       "id": "espectral-legacy",
@@ -8057,7 +8059,8 @@
       "procedure": "Cargá el ejemplo desde la Biblioteca, pulsá Calcular y abrí el gráfico o el informe.",
       "expected": "Sólo se obtiene P(0) = 4 amplitud². La división es por N=4, sin calibración por Hz.",
       "conditions": "El registro es uniforme y las frecuencias están en Hz.",
-      "interpretation": "Los valores están en amplitud². Fs fija el eje en Hz. La escala vertical depende de N y de la ventana elegida."
+      "interpretation": "Los valores están en amplitud². Fs fija el eje en Hz. La escala vertical depende de N y de la ventana elegida.",
+      "guide": "psd-legacy"
     },
     {
       "id": "espectral-bartlett",
@@ -8085,7 +8088,8 @@
       "procedure": "Cargá el ejemplo desde la Biblioteca, pulsá Calcular y abrí el gráfico o el informe.",
       "expected": "Dos segmentos. P(0) = 0,5 amplitud²/Hz. Los otros bins se anulan y la potencia integrada es 1.",
       "conditions": "El registro es uniforme y las frecuencias están en Hz.",
-      "interpretation": "La salida bilateral se da en amplitud²/Hz. El número de bloques completos controla cuánto se promedia."
+      "interpretation": "La salida bilateral se da en amplitud²/Hz. El número de bloques completos controla cuánto se promedia.",
+      "guide": "psd-bartlett"
     },
     {
       "id": "espectral-cross",
@@ -8119,7 +8123,8 @@
       "procedure": "Cargá el ejemplo desde la Biblioteca, pulsá Calcular y abrí el gráfico o el informe.",
       "expected": "Coherencia 1 en ±2 Hz. Sxy(2 Hz) = j/4 y Sxy(−2 Hz) = −j/4, en amplitud²/Hz.",
       "conditions": "El registro es uniforme y las frecuencias están en Hz.",
-      "interpretation": "Sxy conserva módulo y fase. La coherencia es adimensional, entre 0 y 1, y sólo se interpreta en frecuencias donde ambas señales tienen potencia."
+      "interpretation": "Sxy conserva módulo y fase. La coherencia es adimensional, entre 0 y 1, y sólo se interpreta en frecuencias donde ambas señales tienen potencia.",
+      "guide": "psd-cross"
     },
     {
       "id": "espectral-blackman-tukey",
@@ -8148,7 +8153,8 @@
       "procedure": "Cargá el ejemplo desde la Biblioteca, pulsá Calcular y abrí el gráfico o el informe.",
       "expected": "Los cuatro bins valen 0,25 amplitud²/Hz. Con Δf = 1 Hz, la potencia integrada es 1.",
       "conditions": "El registro es uniforme y las frecuencias están en Hz.",
-      "interpretation": "El resultado está en amplitud²/Hz. Limitar los retardos suaviza la densidad y puede ocultar picos muy cercanos."
+      "interpretation": "El resultado está en amplitud²/Hz. Limitar los retardos suaviza la densidad y puede ocultar picos muy cercanos.",
+      "guide": "psd-blackman-tukey"
     },
     {
       "id": "espectral-multitaper",
@@ -8178,7 +8184,8 @@
       "procedure": "Cargá el ejemplo desde la Biblioteca, pulsá Calcular y abrí el gráfico o el informe.",
       "expected": "Las densidades multiplicadas por Δf = 1 Hz suman 1. Cada ventana aporta la misma potencia integrada.",
       "conditions": "El registro es uniforme y las frecuencias están en Hz.",
-      "interpretation": "Leé la densidad en amplitud²/Hz. Un número mayor de ventanas permite promediar más estimaciones; las últimas pueden tener menor concentración."
+      "interpretation": "Leé la densidad en amplitud²/Hz. Un número mayor de ventanas permite promediar más estimaciones; las últimas pueden tener menor concentración.",
+      "guide": "psd-multitaper"
     },
     {
       "id": "espectral-ar",
@@ -8206,7 +8213,8 @@
       "procedure": "Cargá el ejemplo desde la Biblioteca, pulsá Calcular y abrí el gráfico o el informe.",
       "expected": "Los cuatro bins valen 0,25 amplitud²/Hz. Igual que un modelo de ruido blanco con varianza 1 a Fs = 4 Hz.",
       "conditions": "El registro es uniforme y las frecuencias están en Hz.",
-      "interpretation": "La altura y el ancho de un pico dependen del modelo estimado. Un orden mayor tiene más capacidad de resolver estructura y también más riesgo de ajustar ruido."
+      "interpretation": "La altura y el ancho de un pico dependen del modelo estimado. Un orden mayor tiene más capacidad de resolver estructura y también más riesgo de ajustar ruido.",
+      "guide": "psd-ar"
     },
     {
       "id": "espectral-lomb",
@@ -8234,7 +8242,8 @@
       "procedure": "Cargá el ejemplo desde la Biblioteca, pulsá Calcular y abrí el gráfico o el informe.",
       "expected": "El máximo vale 1 a 1 Hz porque la senoide ajustada reproduce las seis observaciones.",
       "conditions": "Las observaciones son reales y sus tiempos son crecientes. La ordenada es adimensional.",
-      "interpretation": "La altura entre 0 y 1 es la fracción de error cuadrático explicada por añadir la sinusoide a un modelo constante. El máximo indica una periodicidad candidata."
+      "interpretation": "La altura entre 0 y 1 es la fracción de error cuadrático explicada por añadir la sinusoide a un modelo constante. El máximo indica una periodicidad candidata.",
+      "guide": "psd-lomb"
     },
     {
       "id": "adaptativo-identification-one-lms",
@@ -8971,7 +8980,8 @@
       "procedure": "Cargá el ejemplo y pulsá Calcular. Consultá el informe y el gráfico de estados.",
       "expected": "y1(t)=t y la integración termina a los 2 s con y1=2.",
       "conditions": "Un integrador explícito puede necesitar pasos muy cortos en un problema rígido.",
-      "interpretation": "El informe muestra los instantes aceptados y el motivo de terminación. Si hay evento, usá el último instante calculado. La interpolación de la trayectoria aproxima los valores entre puntos."
+      "interpretation": "El informe muestra los instantes aceptados y el motivo de terminación. Si hay evento, usá el último instante calculado. La interpolación de la trayectoria aproxima los valores entre puntos.",
+      "guide": "rk45"
     },
     {
       "id": "edo-numerica-radau",
@@ -9000,7 +9010,8 @@
       "procedure": "Cargá el ejemplo y pulsá Calcular. Consultá el informe y el gráfico de estados.",
       "expected": "La solución es cos(t). El valor final es cos(1) ≈ 0,5403023.",
       "conditions": "Esta entrada admite estados reales. Un sistema complejo se puede separar en partes real e imaginaria.",
-      "interpretation": "El informe muestra los instantes aceptados y el motivo de terminación. Si hay evento, usá el último instante calculado. La interpolación de la trayectoria aproxima los valores entre puntos."
+      "interpretation": "El informe muestra los instantes aceptados y el motivo de terminación. Si hay evento, usá el último instante calculado. La interpolación de la trayectoria aproxima los valores entre puntos.",
+      "guide": "radau"
     },
     {
       "id": "edo-numerica-bdf",
@@ -9030,7 +9041,8 @@
       "procedure": "Cargá el ejemplo y pulsá Calcular. Consultá el informe y el gráfico de estados.",
       "expected": "La trayectoria sigue exp(i·(t−1)). El estado final es cos(1)−i·sin(1).",
       "conditions": "Algunos sistemas complejos que contienen módulo o conjugación deben formularse como un sistema real.",
-      "interpretation": "El informe muestra los instantes aceptados y el motivo de terminación. Si hay evento, usá el último instante calculado. La interpolación de la trayectoria aproxima los valores entre puntos."
+      "interpretation": "El informe muestra los instantes aceptados y el motivo de terminación. Si hay evento, usá el último instante calculado. La interpolación de la trayectoria aproxima los valores entre puntos.",
+      "guide": "bdf"
     },
     {
       "id": "edo-numerica-euler",
@@ -9058,7 +9070,8 @@
       "procedure": "Cargá el ejemplo y pulsá Calcular. Consultá el informe y el gráfico de estados.",
       "expected": "Para λ=−1 y h=0,25, cada paso multiplica por 1+h·λ. Se guardan cinco estados. El valor final es aproximadamente 0.31640625.",
       "conditions": "La convergencia de primer orden supone que la solución es regular y el paso está dentro de la región de estabilidad.",
-      "interpretation": "Cada estado del gráfico corresponde a un punto guardado del paso fijo. La nota de refinamiento estima el error final de la grilla original."
+      "interpretation": "Cada estado del gráfico corresponde a un punto guardado del paso fijo. La nota de refinamiento estima el error final de la grilla original.",
+      "guide": "euler"
     },
     {
       "id": "edo-numerica-heun",
@@ -9086,7 +9099,8 @@
       "procedure": "Cargá el ejemplo y pulsá Calcular. Consultá el informe y el gráfico de estados.",
       "expected": "Para λ=−1 y h=0,25, cada paso multiplica por 1+h·λ+(h·λ)²/2. Se guardan cinco estados. El valor final es aproximadamente 0.37252903.",
       "conditions": "En problemas regulares y estables, al dividir h por dos el error global tiende a reducirse por un factor cercano a cuatro.",
-      "interpretation": "Cada estado del gráfico corresponde a un punto guardado del paso fijo. La nota de refinamiento estima el error final de la grilla original."
+      "interpretation": "Cada estado del gráfico corresponde a un punto guardado del paso fijo. La nota de refinamiento estima el error final de la grilla original.",
+      "guide": "heun"
     },
     {
       "id": "edo-numerica-rk4",
@@ -9114,7 +9128,8 @@
       "procedure": "Cargá el ejemplo y pulsá Calcular. Consultá el informe y el gráfico de estados.",
       "expected": "Para λ=−1 y h=0,25, cada paso multiplica por 1+h·λ+(h·λ)²/2+(h·λ)³/6+(h·λ)⁴/24. Se guardan cinco estados. El valor final es aproximadamente 0.36789420.",
       "conditions": "El orden cuatro no evita la inestabilidad con pasos grandes. Si hay escalas rígidas, probá un integrador implícito.",
-      "interpretation": "Cada estado del gráfico corresponde a un punto guardado del paso fijo. La nota de refinamiento estima el error final de la grilla original."
+      "interpretation": "Cada estado del gráfico corresponde a un punto guardado del paso fijo. La nota de refinamiento estima el error final de la grilla original.",
+      "guide": "rk4"
     },
     {
       "id": "bootstrap-media",
