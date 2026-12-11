@@ -11,7 +11,7 @@ from .active_stack import ActiveTabs
 from .filters import Transfer,validate_roc
 from .jobs import checkpoint
 from .numeric_input import integer_field,list_field,real_field
-from .operation_guides import bind_operation_help
+from .operation_guides import update_field_help
 from .rational_input import formula_system
 from .report_view import ReportView,report_panel
 from .result_state import ResultState
@@ -29,6 +29,7 @@ class TransformNumericPanel(QWidget):
     def __init__(self,window,task=None):
         super().__init__()
         self.window=window
+        self.guide_route = ('transform_numeric', task or 0)
         self.loaded=None
         inputs,outputs=QWidget(),QWidget()
         self.form=QFormLayout(inputs)
@@ -112,7 +113,6 @@ class TransformNumericPanel(QWidget):
             selector.currentIndexChanged.connect(self.update_fields)
         self.count.textChanged.connect(self.update_fields)
         self.update_fields()
-        bind_operation_help(('transform_numeric',task or 0),self)
 
     def update_fields(self,*_):
         digital=self.domain.currentData()=='digital'
@@ -135,6 +135,7 @@ class TransformNumericPanel(QWidget):
             field.setProperty('calculationInput',visible)
             self.form.setRowVisible(field,visible)
         self.state.refresh()
+        update_field_help(self.guide_route, self)
 
     def load_system(self,system,key):
         from .phase_summary import transfer_formula

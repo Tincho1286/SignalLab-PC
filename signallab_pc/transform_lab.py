@@ -18,7 +18,7 @@ class TransformLab(QWidget):
         self._sample_ids = {}
         from .toolbox import ResultView,LocalInput
         root=QHBoxLayout(self);left=QWidget();form=QFormLayout(left);self.form=form;form.setProperty("stackFields",True)
-        self.mode=QComboBox();self.mode.addItems(['Directa','Inversa']);form.addRow('Operación',ChoiceButtons(self.mode))
+        self.mode=QComboBox();self.mode.addItems(['Directa','Inversa']);directions=ChoiceButtons(self.mode);form.addRow('Operación',directions)
         self.direct_input=QComboBox();self.direct_input.addItems(['Expresión x[n]','Secuencia finita']);self.direct_buttons=ChoiceButtons(self.direct_input);form.addRow('Definición de la secuencia',self.direct_buttons)
         self.interpretation=QComboBox();self.interpretation.addItems(['Unilateral / causal','Bilateral · con ROC']);self.interpretation.setCurrentIndex(1);form.addRow('Interpretación',self.interpretation)
         self.laplace_roc=QComboBox();self.laplace_roc.addItems(['A la derecha de todos los polos','A la izquierda de todos los polos','Franja que contiene una línea elegida']);form.addRow('Región de convergencia (ROC)',self.laplace_roc)
@@ -48,6 +48,12 @@ class TransformLab(QWidget):
         self.start=QLineEdit('-16');self.count=QLineEdit('65');samples_form.addRow('Primer índice a visualizar',self.start);samples_form.addRow('Cantidad de muestras',self.count)
         form.addRow(self.sample_settings)
         self.source=LocalInput('Secuencia finita','discrete');self.source.bind_project(window);form.addRow(self.source)
+        self.help_fields = {
+            **self.expression.guide_controls(),
+            **{'record_'+name: field for name, field in self.source.guide_controls().items()},
+            'transform_direct': directions.buttons[0], 'transform_inverse': directions.buttons[1],
+            'sequence_formula': self.direct_buttons.buttons[0], 'sequence_record': self.direct_buttons.buttons[1],
+        }
         self.note=QLabel();self.note.setObjectName('muted');self.note.setWordWrap(True);form.addRow(self.note)
         self.copy_note=QLabel();self.copy_note.setObjectName('muted');self.copy_note.setWordWrap(True);form.addRow(self.copy_note);self.copy_note.hide()
         self.expression.textChanged.connect(lambda *_:self.set_copy_note(''))

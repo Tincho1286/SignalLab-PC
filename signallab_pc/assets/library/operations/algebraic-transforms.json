@@ -1,0 +1,536 @@
+{
+  "version": 1,
+  "reference_sets": {
+    "z": [
+      [
+        "A. V. Oppenheim · Transformada Z, MIT OCW",
+        "https://ocw.mit.edu/courses/res-6-007-signals-and-systems-spring-2011/resources/lecture-22-the-z-transform/"
+      ]
+    ],
+    "laplace": [
+      [
+        "A. V. Oppenheim · Laplace, MIT OCW",
+        "https://ocw.mit.edu/courses/res-6-007-signals-and-systems-spring-2011/resources/lecture-20-the-laplace-transform/"
+      ]
+    ]
+  },
+  "field_sets": {
+    "operacion": {
+      "fields": {
+        "transform_direct": "Parte de x(t) o x[n] y calcula su transformada y las condiciones de existencia.",
+        "transform_inverse": "Parte de X(s) o X(z) y recupera una señal. La región elegida determina su soporte cuando existen varias posibilidades."
+      },
+      "field_labels": {
+        "transform_direct": "Directa",
+        "transform_inverse": "Inversa"
+      }
+    },
+    "editor": {
+      "fields": {
+        "formula_mode": "Escribí la definición en una sola expresión. Usá ^ para las potencias y pi para π.",
+        "pieces_mode": "Cargá una fila por intervalo o condición. La vista previa permite revisar el orden de las ramas.",
+        "pieces": "Asigná una fórmula en Valor y una condición en Cuando. Se usa la primera fila cuya condición se cumple.",
+        "other": "Escribí 0 para que valga cero fuera de las condiciones. Vacío deja la expresión sin definir allí.",
+        "preview": "Muestra la definición escrita con notación matemática. Revisá paréntesis, variable y condiciones antes de calcular.",
+        "load_expression_button": "Buscá una fórmula del proyecto cuya variable sea compatible. Se conservan las condiciones de origen disponibles."
+      },
+      "field_labels": {
+        "formula_mode": "Fórmula",
+        "pieces_mode": "Por tramos",
+        "pieces": "Valor y Cuando",
+        "other": "En los demás casos",
+        "preview": "Vista previa",
+        "load_expression_button": "Cargar expresión…"
+      }
+    },
+    "forma-discreta": {
+      "fields": {
+        "sequence_formula": "Define la secuencia por su fórmula y el intervalo de índices de la suma.",
+        "sequence_record": "Define un registro con índice inicial. Los valores de afuera del registro se toman como cero."
+      },
+      "field_labels": {
+        "sequence_formula": "Expresión x[n]",
+        "sequence_record": "Secuencia finita"
+      }
+    },
+    "inversa-z": {
+      "fields": {
+        "formula": "Expresión en z que se va a invertir. Para una entrada racional podés usar potencias positivas y negativas. Por ejemplo, escribí -18/(z+1) con los paréntesis del denominador.",
+        "roc": "Elegí Exterior para términos derechos, Interior para izquierdos o un anillo delimitado por radios de polos.",
+        "roc_button": "Muestra los polos y las regiones de una fórmula racional numérica. Elegí un área abierta y aplicala antes de invertir.",
+        "include_samples": "Activo también evalúa las muestras para gráfico y tabla. Si el intervalo es inválido, la expresión algebraica se conserva.",
+        "sample_scope": "Intervalo indicado usa el primer índice y la cantidad. Automático según el soporte recupera todo un Laurent finito. En una secuencia infinita usa el intervalo indicado.",
+        "start": "Primer índice entero del registro, −16 inicialmente. Es independiente del primer índice donde la fórmula toma valores no nulos.",
+        "count": "Cantidad entera positiva, 65 inicialmente. Si el primer índice es a, el último mostrado es a más esta cantidad menos uno.",
+        "input_reuse_button": "Abre X(z) como H(z) en Analizar un sistema con la región disponible. Revisá la interpretación antes de calcular."
+      },
+      "field_labels": {
+        "formula": "X(z) · Fórmula",
+        "roc": "Región de convergencia (ROC)",
+        "roc_button": "Explorar ROC…",
+        "include_samples": "Generar un registro numérico",
+        "sample_scope": "Intervalo",
+        "start": "Primer índice a visualizar",
+        "count": "Cantidad de muestras",
+        "input_reuse_button": "Usar entrada en…"
+      }
+    },
+    "interpretacion-laplace": {
+      "fields": {
+        "interpretation": "Bilateral integra en todo el eje y es la opción inicial. Unilateral integra desde 0⁻ y conserva los impulsos en el origen."
+      },
+      "field_labels": {
+        "interpretation": "Interpretación"
+      }
+    },
+    "registro-z": {
+      "fields": {
+        "record_source_formula": "Evalúa una fórmula en n sobre el intervalo finito definido por el índice inicial y la cantidad.",
+        "record_source_samples": "Ingresá un valor por muestra, en orden de índices.",
+        "record_source_file": "Abrí un registro discreto guardado. Se usan su índice inicial y sus muestras.",
+        "record_source_results": "Elegí una secuencia discreta de resultados compatibles. Se conserva su eje.",
+        "record_formula": "Función en n evaluada únicamente en los índices del registro. Por ejemplo, n+1 produce [1,2,3] desde 0 al pedir tres muestras.",
+        "record_formula_mode": "Escribí la definición en una sola expresión. Usá ^ para las potencias y pi para π.",
+        "record_pieces_mode": "Cargá una fila por intervalo o condición. La vista previa permite revisar el orden de las ramas.",
+        "record_pieces": "Asigná una fórmula en Valor y una condición en Cuando. Se usa la primera fila cuya condición se cumple.",
+        "record_other": "Escribí 0 para que valga cero fuera de las condiciones. Vacío deja la expresión sin definir allí.",
+        "record_preview": "Muestra la definición escrita con notación matemática. Revisá paréntesis, variable y condiciones antes de calcular.",
+        "record_samples": "Escribí amplitudes reales o complejas, como 2,3-i. La cantidad se deduce de la lista.",
+        "record_origin": "Primer índice entero del registro. El término inicial contribuye con la potencia z⁻ⁿ⁰.",
+        "record_count": "Cantidad de puntos cuando se genera el registro desde una fórmula.",
+        "record_recent": "Lista de secuencias recientes admitidas. La entrada conserva los índices del registro seleccionado."
+      },
+      "field_labels": {
+        "record_source_formula": "Expresión",
+        "record_source_samples": "Muestras",
+        "record_source_file": "Archivo",
+        "record_source_results": "Resultados",
+        "record_formula": "x[n] · Fórmula",
+        "record_formula_mode": "Fórmula",
+        "record_pieces_mode": "Por tramos",
+        "record_pieces": "Valor y Cuando",
+        "record_other": "En los demás casos",
+        "record_preview": "Vista previa",
+        "record_samples": "Valores separados por coma",
+        "record_origin": "Índice inicial n₀",
+        "record_count": "Muestras N",
+        "record_recent": "Reutilizar señal"
+      }
+    },
+    "directa-laplace": {
+      "fields": {
+        "formula": "Definí x(t) en segundos. Por ejemplo, exp(-t)*Step(t) representa una exponencial que empieza en el origen."
+      },
+      "field_labels": {
+        "formula": "x(t) · Fórmula"
+      }
+    },
+    "inversa-laplace": {
+      "fields": {
+        "formula": "Definí la expresión en s. Usá por ejemplo 1/(s+1). Para un retardo global escribí un factor como exp(-2*s).",
+        "roc_button": "Permite inspeccionar regiones abiertas para una fracción racional numérica y aplicar una región compatible a la inversa.",
+        "input_reuse_button": "Abre la expresión como H(s) en Analizar un sistema, con sus condiciones disponibles."
+      },
+      "field_labels": {
+        "formula": "X(s) · Fórmula",
+        "roc_button": "Explorar ROC…",
+        "input_reuse_button": "Usar entrada en…"
+      }
+    }
+  },
+  "guides": [
+    {
+      "route": [
+        "transform_lab",
+        "z"
+      ],
+      "id": "serie",
+      "title": "Directa · Expresión x[n]",
+      "summary": "Calculá X(z) y determiná los valores de z donde converge la suma de la secuencia.",
+      "when": {
+        "mode": 0,
+        "direct_input": 0
+      },
+      "field_sets": [
+        "operacion",
+        "forma-discreta",
+        "editor"
+      ],
+      "fields": {
+        "formula": "Fórmula en el índice entero n. Si parte de n=0, podés incluir Step(n) o fijar el primer índice en 0.",
+        "lower": "Índice entero incluido. -oo, el valor inicial, deja abierto el extremo izquierdo.",
+        "upper": "Índice entero incluido, igual o posterior al primero. oo, el valor inicial, deja abierto el extremo derecho."
+      },
+      "field_labels": {
+        "formula": "x[n] · Fórmula",
+        "lower": "Primer índice del soporte",
+        "upper": "Último índice del soporte"
+      },
+      "references": "z",
+      "blocks": [
+        [
+          "Aplicaciones",
+          "Usá Z para representar exponenciales y retardos, estudiar la convergencia de una secuencia o preparar el análisis de un sistema digital. Cada muestra aporta una potencia del plano complejo y su índice fija el exponente."
+        ],
+        [
+          "Relación matemática",
+          "X(z) = Σ x[n] z⁻ⁿ"
+        ],
+        [
+          "Soporte y convergencia",
+          "Los límites especifican qué índices entran en la suma. Con −oo y oo, la fórmula se evalúa sobre todo el eje. Para la parte derecha de aⁿ, usá un escalón o limitá el comienzo. La serie geométrica de razón a/z converge si |a/z|<1. Un extremo finito produce una suma distinta y puede eliminar la restricción radial."
+        ],
+        [
+          "Muestras con singularidad removible",
+          "Si aparece un cociente indeterminado en algún índice, SignalLab revisa si existe un límite bilateral finito. Con sin(πn)/(πn), el límite en cero vale 1 y los demás enteros quedan en cero. Esa secuencia es δ[n] y su transformada es 1. En el informe podés consultar el punto que se completó."
+        ]
+      ],
+      "procedure": "Elegí Directa y Expresión x[n]. Escribí la fórmula y revisá los extremos. Calculá. Usá Expresión y condiciones para leer la fórmula y el dominio antes de reutilizarla.",
+      "reading": "Leé la rama que va acompañada de su condición. La directa puede mostrar una forma cerrada en la ROC y la suma original fuera de ella. Si no hay una rama cerrada, el informe indica que el cálculo sigue pendiente. Si aparece una DTFT disponible con ROC vacía, representa un espectro definido sobre la frecuencia angular bajo su propia convención.",
+      "limits": "Para obtener la DTFT como X(eʲω) por sustitución ordinaria, el círculo unitario debe pertenecer a la ROC. Una secuencia sinc bilateral puede tener DTFT y carecer de un anillo Z abierto. No implica que cualquier valor de la fracción fuera del anillo sea una transformada convergente.",
+      "example": "Cargá (1/2)^n con primero 0 y último oo. La suma es geométrica y devuelve z/(z−1/2), con |z|>1/2. Repetí con último 1. Quedan dos términos, 1+z⁻¹/2, válidos en z finito no nulo."
+    },
+    {
+      "route": [
+        "transform_lab",
+        "z"
+      ],
+      "id": "muestras",
+      "title": "Directa · Secuencia finita",
+      "summary": "Convertí cada muestra en un término de un polinomio de Laurent.",
+      "when": {
+        "mode": 0,
+        "direct_input": 1
+      },
+      "field_sets": [
+        "operacion",
+        "forma-discreta",
+        "registro-z"
+      ],
+      "fields": {},
+      "field_labels": {},
+      "references": "z",
+      "blocks": [
+        [
+          "Aplicaciones",
+          "Un registro o una respuesta al impulso de un FIR admite una suma finita exacta. Es útil conservar el índice inicial antes de pasar la expresión a la inversa o a Analizar un sistema."
+        ],
+        [
+          "Relación matemática",
+          "X(z) = Σ x[n₀+k] z⁻⁽ⁿ⁰⁺ᵏ⁾"
+        ],
+        [
+          "Índice y potencias",
+          "El índice cero aporta una constante. Un índice negativo da una potencia positiva de z. Si desplazás una lista m muestras a la derecha, toda su transformada se multiplica por z⁻ᵐ."
+        ]
+      ],
+      "procedure": "Elegí Directa y Secuencia finita. Cargá muestras y su primer índice, una fórmula evaluada sobre un registro finito o un registro existente. Calculá y revisá las potencias antes de enviar a la inversa.",
+      "reading": "El informe indica si la transformada se extiende a z=0 y al infinito. Un término z⁻¹ introduce una singularidad en el origen, mientras que una potencia positiva de z afecta su extensión al infinito.",
+      "limits": "Los valores fuera del registro son cero. Un registro finito tiene una transformada propia aunque sirva como observación de una señal periódica. Si buscás el espectro en líneas, usá la definición bilateral de la señal periódica.",
+      "example": "Cargá 2,3 desde n₀=−1. El primer término es 2z y el segundo 3. Al pedir la inversa automática, recuperás los índices −1 y 0 con valores 2 y 3."
+    },
+    {
+      "route": [
+        "transform_lab",
+        "z"
+      ],
+      "id": "exterior",
+      "title": "Inversa · Exterior a los polos",
+      "summary": "Recuperá los términos que se extienden hacia índices positivos desde la región exterior.",
+      "when": {
+        "mode": 1,
+        "roc": 0
+      },
+      "field_sets": [
+        "operacion",
+        "editor",
+        "inversa-z"
+      ],
+      "fields": {},
+      "field_labels": {},
+      "references": "z",
+      "procedure": "Elegí Inversa, escribí X(z) y seleccioná la región de convergencia. Si querés graficar, dejá activo Generar un registro numérico y revisá el intervalo. Calculá y leé primero la expresión y la ROC.",
+      "reading": "La expresión contiene los impulsos y escalones que indican el soporte. El gráfico y la tabla evalúan las muestras pedidas. Un registro corto alcanza para revisar los primeros valores y conservar la fórmula completa.",
+      "limits": "Un radio exactamente igual al módulo de un polo queda en el borde. Si hay una anulación exacta entre numerador y denominador, se estudia la región de la expresión reducida. En el informe se especifica el comportamiento en el origen y el infinito.",
+      "diagram": "Cómo elegir la región de convergencia",
+      "figure_sections": {
+        "Cómo elegir la región de convergencia": "Región y soporte"
+      },
+      "blocks": [
+        [
+          "Aplicaciones",
+          "Recuperá una secuencia a partir de una función de transferencia, reconstruí una respuesta ante una entrada o compará realizaciones de una misma X(z) con distintas regiones de convergencia."
+        ],
+        [
+          "Región y soporte",
+          "Si el polo a es no nulo, z/(z−a) se desarrolla en potencias de a/z cuando |z|>|a|. Los coeficientes son aⁿ para n≥0. Con varios polos se requiere un radio mayor que el de todos los polos no cancelados."
+        ],
+        [
+          "Términos finitos y registro",
+          "Una potencia z⁻ᵐ aporta un impulso en n=m. Aun con una ROC exterior, esos términos pueden incluir índices negativos. Si el registro es opcional, podés calcular y enviar al CAS la expresión completa sin evaluarla punto a punto."
+        ]
+      ],
+      "example": "Ingresá -18/(z+1) y ROC exterior. Escribiendo −18 z⁻¹/(1+z⁻¹), se obtiene −18(−1)ⁿ⁻¹u[n−1]. En los índices 0 a 4 la salida es [0,−18,18,−18,18]."
+    },
+    {
+      "route": [
+        "transform_lab",
+        "z"
+      ],
+      "id": "interior",
+      "title": "Inversa · Interior a los polos",
+      "summary": "Recuperá los términos que se extienden hacia índices negativos desde la región interior.",
+      "when": {
+        "mode": 1,
+        "roc": 1
+      },
+      "field_sets": [
+        "operacion",
+        "editor",
+        "inversa-z"
+      ],
+      "fields": {},
+      "field_labels": {},
+      "references": "z",
+      "procedure": "Elegí Inversa, escribí X(z) y seleccioná la región de convergencia. Si querés graficar, dejá activo Generar un registro numérico y revisá el intervalo. Calculá y leé primero la expresión y la ROC.",
+      "reading": "La expresión contiene los impulsos y escalones que indican el soporte. El gráfico y la tabla evalúan las muestras pedidas. Un registro corto alcanza para revisar los primeros valores y conservar la fórmula completa.",
+      "limits": "Un radio exactamente igual al módulo de un polo queda en el borde. Si hay una anulación exacta entre numerador y denominador, se estudia la región de la expresión reducida. En el informe se especifica el comportamiento en el origen y el infinito.",
+      "diagram": "Cómo elegir la región de convergencia",
+      "figure_sections": {
+        "Cómo elegir la región de convergencia": "Región y soporte"
+      },
+      "blocks": [
+        [
+          "Aplicaciones",
+          "Recuperá una secuencia a partir de una función de transferencia, reconstruí una respuesta ante una entrada o compará realizaciones de una misma X(z) con distintas regiones de convergencia."
+        ],
+        [
+          "Región y soporte",
+          "Con |z|<|a| y a≠0, z/(z−a) se expresa como −Σ(z/a)ᵐ desde m=1. Como un término zᵐ corresponde al índice −m, la inversa vale −aⁿ en n≤−1."
+        ],
+        [
+          "Términos finitos y registro",
+          "Una potencia z⁻ᵐ aporta un impulso en n=m. Aun con una ROC exterior, esos términos pueden incluir índices negativos. Si el registro es opcional, podés calcular y enviar al CAS la expresión completa sin evaluarla punto a punto."
+        ]
+      ],
+      "example": "Ingresá z/(z-1/2), elegí ROC interior y visualizá de n=−2 a 1. La secuencia es −(1/2)ⁿu[−n−1]. Debe dar [−4,−2,0,0]."
+    },
+    {
+      "route": [
+        "transform_lab",
+        "z"
+      ],
+      "id": "anillo",
+      "title": "Inversa · Anillo de convergencia",
+      "summary": "Obtené una secuencia bilateral eligiendo un radio de la franja entre polos.",
+      "when": {
+        "mode": 1,
+        "roc": 2
+      },
+      "field_sets": [
+        "operacion",
+        "editor",
+        "inversa-z"
+      ],
+      "fields": {
+        "radius": "Número real positivo que identifica la franja abierta. Por ejemplo, 1 cae entre polos de módulo 1/2 y 2."
+      },
+      "field_labels": {
+        "radius": "Radio dentro de la ROC"
+      },
+      "references": "z",
+      "procedure": "Elegí Inversa, escribí X(z) y seleccioná la región de convergencia. Si querés graficar, dejá activo Generar un registro numérico y revisá el intervalo. Calculá y leé primero la expresión y la ROC.",
+      "reading": "La expresión contiene los impulsos y escalones que indican el soporte. El gráfico y la tabla evalúan las muestras pedidas. Un registro corto alcanza para revisar los primeros valores y conservar la fórmula completa.",
+      "limits": "Un radio exactamente igual al módulo de un polo queda en el borde. Si hay una anulación exacta entre numerador y denominador, se estudia la región de la expresión reducida. En el informe se especifica el comportamiento en el origen y el infinito.",
+      "diagram": "Cómo elegir la región de convergencia",
+      "figure_sections": {
+        "Cómo elegir la región de convergencia": "Región y soporte"
+      },
+      "blocks": [
+        [
+          "Aplicaciones",
+          "Recuperá una secuencia a partir de una función de transferencia, reconstruí una respuesta ante una entrada o compará realizaciones de una misma X(z) con distintas regiones de convergencia."
+        ],
+        [
+          "Región y soporte",
+          "Usá un radio representativo dentro de la ROC. Para un polo de módulo menor que ese radio se usa el desarrollo derecho. Para un polo de módulo mayor se usa el desarrollo izquierdo. La ROC resultante es la intersección de esos dominios."
+        ],
+        [
+          "Términos finitos y registro",
+          "Una potencia z⁻ᵐ aporta un impulso en n=m. Aun con una ROC exterior, esos términos pueden incluir índices negativos. Si el registro es opcional, podés calcular y enviar al CAS la expresión completa sin evaluarla punto a punto."
+        ]
+      ],
+      "example": "Ingresá 1/(1-z^(-1)/2)+1/(1-2*z^(-1)) y radio 1. Para |z|>1/2, el primer término da (1/2)ⁿu[n]. Para |z|<2, el segundo da −2ⁿu[−n−1]. La intersección es 1/2<|z|<2. De n=−2 a 2 la secuencia vale [−1/4,−1/2,1,1/2,1/4]."
+    },
+    {
+      "route": [
+        "transform_lab",
+        "laplace"
+      ],
+      "id": "laplace-0-0",
+      "title": "Directa · Unilateral",
+      "summary": "Transformá la parte desde 0⁻ de una señal continua, incluidos los impulsos en el origen.",
+      "when": {
+        "mode": 0,
+        "interpretation": 0
+      },
+      "field_sets": [
+        "operacion",
+        "editor",
+        "interpretacion-laplace",
+        "directa-laplace"
+      ],
+      "fields": {},
+      "field_labels": {},
+      "references": "laplace",
+      "blocks": [
+        [
+          "Aplicaciones",
+          "La Laplace unilateral permite estudiar respuestas a partir de un instante de arranque. En ecuaciones diferenciales, la formulación unilateral permite incorporar los valores previos al origen cuando se transforman derivadas."
+        ],
+        [
+          "Relación matemática",
+          "X(s) = ∫ x(t) e⁻ˢᵗ dt    (0⁻ ≤ t < ∞)"
+        ],
+        [
+          "Qué ocurre en el origen",
+          "El límite 0⁻ integra la masa completa de un impulso en t=0. El valor puntual del escalón en una parte ordinaria no cambia la integral. Los impulsos y las derivadas de Dirac se calculan por su acción sobre la exponencial."
+        ]
+      ],
+      "procedure": "Elegí Directa y Unilateral / causal. Escribí la fórmula en t y calculá. Leé la condición para el semiplano donde la integral converge.",
+      "reading": "Para x(t)=exp(−t) se obtiene 1/(s+1) y converge si Re(s)>−1. Una expresión como 3 dispara un término 3/s en este estudio unilateral.",
+      "limits": "Los valores ordinarios previos a t=0 no se recuperan de esta transformada. Para una señal que se extiende a ambos lados, seleccioná el modo bilateral.",
+      "example": "Cargá exp(-t)+2*Dirac(t). La parte ordinaria aporta 1/(s+1), el impulso de área 2 aporta 2 y la suma converge si Re(s)>−1."
+    },
+    {
+      "route": [
+        "transform_lab",
+        "laplace"
+      ],
+      "id": "laplace-0-1",
+      "title": "Directa · Bilateral",
+      "summary": "Integrá la señal completa en t y obtené la franja de convergencia en el plano s.",
+      "when": {
+        "mode": 0,
+        "interpretation": 1
+      },
+      "field_sets": [
+        "operacion",
+        "editor",
+        "interpretacion-laplace",
+        "directa-laplace"
+      ],
+      "fields": {},
+      "field_labels": {},
+      "references": "laplace",
+      "blocks": [
+        [
+          "Aplicaciones",
+          "Usá Laplace bilateral para señales con soporte a ambos lados, para reconocer la ROC de un sistema y para saber cuándo el eje imaginario permite obtener Fourier."
+        ],
+        [
+          "Relación matemática",
+          "X(s) = ∫ x(t) e⁻ˢᵗ dt    (−∞ < t < ∞)"
+        ],
+        [
+          "Intersección de regiones",
+          "Con s=σ+jΩ, el módulo de la ponderación es exp(−σt). El crecimiento y decaimiento a ambos lados determinan qué σ son admisibles. Cada parte de la señal aporta sus límites. Combiná las condiciones para encontrar su intersección."
+        ]
+      ],
+      "procedure": "Seleccioná Directa y Bilateral · con ROC. Definí la señal de ambos lados con abs(t), escalones o condiciones explícitas. Calculá y revisá la ROC antes de enviar la expresión a otra herramienta.",
+      "reading": "Cuando el eje Re(s)=0 pertenece a la ROC, podés evaluar s=jΩ para obtener Fourier en rad/s. Para una señal periódica bilateral puede aparecer un espectro de líneas con ROC de Laplace vacía.",
+      "limits": "Si la fórmula proviene de un cálculo que sólo vale para t≥0, completá sus condiciones en el resto del eje antes de usarla como señal bilateral.",
+      "example": "Cargá exp(-abs(t)). El lado derecho aporta 1/(1+s) con Re(s)>−1 y el izquierdo 1/(1−s) con Re(s)<1. La suma es 2/(1−s²) para −1<Re(s)<1."
+    },
+    {
+      "route": [
+        "transform_lab",
+        "laplace"
+      ],
+      "id": "laplace-1-0",
+      "title": "Inversa · Unilateral",
+      "summary": "Recuperá la expresión causal de X(s), incluidos los impulsos en el origen.",
+      "when": {
+        "mode": 1,
+        "interpretation": 0
+      },
+      "field_sets": [
+        "operacion",
+        "editor",
+        "interpretacion-laplace",
+        "inversa-laplace"
+      ],
+      "fields": {},
+      "field_labels": {},
+      "references": "laplace",
+      "blocks": [
+        [
+          "Aplicaciones",
+          "Usá este modo para recuperar una respuesta al impulso causal o la parte temporal a partir de la transformada unilateral de una ecuación diferencial."
+        ],
+        [
+          "Polos y términos temporales",
+          "Una fracción 1/(s−a) corresponde a exp(at)u(t) en la convención derecha. Un polo de orden p introduce el factor t elevado a p−1 dividido por (p−1) factorial. Una parte polinómica en s corresponde a impulsos y derivadas."
+        ],
+        [
+          "Retardo",
+          "Un factor exp(−ds), con d≥0, desplaza la respuesta d segundos. Aplica el desplazamiento a la parte regular y a los impulsos."
+        ]
+      ],
+      "procedure": "Elegí Inversa y Unilateral / causal. Cargá X(s), calculá y leé la fórmula de x(t). Si querés comprobar un término singular, abrí Desarrollo o usá el CAS.",
+      "reading": "En la fórmula, δ(t) representa un impulso por su área. Los valores ordinarios del gráfico pueden estar acotados aunque la expresión incluya un impulso.",
+      "limits": "La solución se interpreta hacia t≥0. Si necesitás soporte izquierdo o bilateral, elegí la interpretación y la ROC correspondientes.",
+      "example": "Ingresá 2+1/(s+1)^2. Por el par del polo doble, la parte regular es t·exp(−t)u(t). La constante 2 de X(s) representa un impulso de área 2 en el origen."
+    },
+    {
+      "route": [
+        "transform_lab",
+        "laplace"
+      ],
+      "id": "laplace-1-1",
+      "title": "Inversa · Bilateral",
+      "summary": "Recuperá la señal eligiendo el semiplano o la franja que representa X(s).",
+      "when": {
+        "mode": 1,
+        "interpretation": 1
+      },
+      "field_sets": [
+        "operacion",
+        "editor",
+        "interpretacion-laplace",
+        "inversa-laplace"
+      ],
+      "fields": {
+        "laplace_roc": "Elegí el lado derecho, el izquierdo o una franja que contenga una parte real σ. El mismo cociente puede representar señales distintas.",
+        "sigma": "Valor real de una línea vertical interior. Por ejemplo, 0 pertenece a la franja entre los polos en −1 y +2."
+      },
+      "field_labels": {
+        "laplace_roc": "Región de convergencia (ROC)",
+        "sigma": "Parte real σ dentro de la ROC"
+      },
+      "references": "laplace",
+      "diagram": "ROC y soporte temporal",
+      "figure_sections": {
+        "ROC y soporte temporal": "Elegir una franja"
+      },
+      "blocks": [
+        [
+          "Aplicaciones",
+          "Usá este modo cuando la respuesta impulsional de un sistema puede ser no causal o cuando querés reconstruir una señal con valores de ambos lados del origen."
+        ],
+        [
+          "Elegir una franja",
+          "Los polos con parte real menor que σ producen términos derechos. Los polos con parte real mayor producen términos izquierdos. Para 1/(s−a), la rama derecha aporta exp(at)u(t), y la izquierda aporta −exp(at)u(−t). Los polos fijan la frontera de la ROC, que es abierta."
+        ],
+        [
+          "Comprobar por la directa",
+          "Integrá cada término en su semieje y cruzá las restricciones. Si los dominios se intersectan en la franja elegida, la suma recupera la fórmula original en esa franja."
+        ]
+      ],
+      "procedure": "Ingresá X(s). Elegí Bilateral y seleccioná la región. Si corresponde, indicá una parte real σ entre dos fronteras, o elegila desde Explorar ROC. Calculá y revisá qué lado corresponde a cada término.",
+      "reading": "La fórmula incluye escalones, tramos e impulsos explícitos. En un sistema con respuesta bilateral, los transitorios a ambos lados del origen pertenecen a la misma respuesta, con su propia región.",
+      "limits": "La línea no puede pasar por un polo. Una cancelación exacta puede eliminar una frontera. Para analizar Fourier por sustitución, verificá además que Re(s)=0 esté estrictamente en la región.",
+      "example": "Ingresá 1/(s+1)-1/(s-2) y elegí la franja que contiene σ=0,5. El polo −1 aporta exp(−t)u(t). El polo 2 tiene residuo −1 y aporta exp(2t)u(−t). La ROC es −1<Re(s)<2."
+    }
+  ]
+}

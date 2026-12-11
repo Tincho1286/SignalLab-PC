@@ -351,6 +351,87 @@ class HelpCatalogContracts(DesktopSessionFixture):
         self.assertIn(guide.example, text)
         self.assertNotIn('Procedimiento', dict(guide.blocks))
 
+    def test_algebraic_transform_guides_load_cases_with_independent_expected_results(self):
+        import numpy as np
+        import sympy as sp
+        from signallab_pc.operation_guides import panel_guide
+        from signallab_pc.symbolic import parse
+
+        z, s, t = sp.symbols('z s t')
+        examples = (
+            ('z-geometrica-roc', 'serie', z/(z-sp.Rational(1, 2)), '1/2 < Abs(z)'),
+            ('z-registro-inicio-negativo', 'muestras', 2*z+3, None),
+            ('z-inversa-adelanto-retardo', 'exterior', [0, -18, 18, -18, 18], '1 < |z| < oo'),
+            ('z-inversa-secuencia-izquierda', 'interior', [-4, -2, 0, 0], '0 ≤ |z| < 1/2'),
+            ('z-inversa-dos-polos-anillo', 'anillo', [-.25, -.5, 1, .5, .25], '1/2 < |z| < 2'),
+            ('laplace-directa-unilateral-impulso', 'laplace-0-0', 2+1/(s+1), 'Re(s) > -1'),
+            ('laplace-directa-bilateral-franja', 'laplace-0-1', 2/(1-s**2), '-1 < Re(s) < 1'),
+            ('laplace-inversa-polo-doble', 'laplace-1-0', t*sp.exp(-t)*sp.Heaviside(t)+2*sp.DiracDelta(t), None),
+            ('laplace-inversa-franja-dos-polos', 'laplace-1-1', sp.exp(-t)*sp.Heaviside(t)+sp.exp(2*t)*sp.Heaviside(-t),
+             '-1 < Re(s) < 2'),
+        )
+        window = self.window()
+        for identifier, guide_id, expected, roc in examples:
+            with self.subTest(example=identifier):
+                window.show_menu('Biblioteca')
+                library = window.pages['menu', 'Biblioteca']
+                library.follow_reference(QUrl('library:example/'+identifier))
+                with patch.object(QMessageBox, 'question', return_value=QMessageBox.StandardButton.Yes):
+                    library.open_button.click()
+                route = window.current_operation
+                panel = window.pages[route].panel
+                guide = panel_guide(route[1:3], panel)
+                self.assertEqual(guide.key, guide_id)
+                self.assertEqual(panel.help_fields['transform_direct'].toolTip(), guide.fields['transform_direct'])
+                window.calculate_active()
+                self.wait_for_calculation(window)
+                self.assertTrue(panel.last['evaluated'])
+                if roc is not None:
+                    self.assertEqual(panel.last['roc'], roc)
+                if isinstance(expected, list):
+                    np.testing.assert_allclose(panel.last['numeric_samples'], np.column_stack((expected, np.zeros(len(expected)))))
+                else:
+                    source = panel.last['result']
+                    if guide_id == 'serie':
+                        branch, = panel.last['branches']
+                        self.assertEqual(branch['condition'], roc)
+                        source = branch['expression']
+                    calculated = parse(source)
+                    calculated = calculated.xreplace({symbol: sp.Symbol(symbol.name) for symbol in calculated.free_symbols})
+                    self.assertEqual(sp.simplify(calculated-expected), 0)
+        self.warning.assert_not_called()
+
+    def test_numerical_transform_guides_reproduce_plane_values_and_inverse_samples(self):
+        import numpy as np
+
+        examples = ('transformar-evaluacion-roc', 'laplace-numerica-exponencial', 'z-numerica-contorno-unitario')
+        window = self.window()
+        for identifier in examples:
+            with self.subTest(example=identifier):
+                window.show_menu('Biblioteca')
+                library = window.pages['menu', 'Biblioteca']
+                library.follow_reference(QUrl('library:example/'+identifier))
+                library.open_button.click()
+                route = window.current_operation
+                panel = window.pages[route].panel
+                before = {row['id'] for row in window.project.headers('calculation')}
+                window.calculate_active()
+                self.wait_for_calculation(window)
+                record, = (window.project.get(row['id']) for row in window.project.headers('calculation')
+                           if row['id'] not in before)
+                result = record['result']
+                if route[2] == 0:
+                    self.assertEqual(result['inside_roc']['values'], [False, False, True])
+                    first, pole, last = result['values']['values']
+                    self.assertEqual((first, last), ([-1, 0], [1, 0]))
+                    self.assertEqual(pole[0], {'nonfinite': 'NaN'})
+                else:
+                    signal = window.project.get(panel._result_key)
+                    expected = np.exp(-np.array([.5, 1., 1.5])) if route[2] == 'laplace' else [0, 0, 1, .5, .25, .125]
+                    np.testing.assert_allclose(signal.values, expected, atol=1e-9)
+                    self.assertTrue(all(result['converged']['values']))
+        self.warning.assert_not_called()
+
     def test_general_guide_preserves_nonstandard_chapters_and_display_order(self):
         window = self.window()
         route = ROUTES['time_transform',0]

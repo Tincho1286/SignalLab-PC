@@ -2,9 +2,9 @@
   "version": 1,
   "guides": [
     {
-      "procedure": "Elegí la variable s o z, cargá la fórmula racional e indicá la ROC si la conocés. Ingresá la parte real e imaginaria de cada punto en la misma fila.",
-      "reading": "El cálculo separa el valor complejo de la pertenencia a la ROC. La lista permite comparar puntos de un mismo contorno.",
-      "limits": "Una evaluación algebraica fuera de la ROC puede ser finita aunque la transformada original no converja allí.",
+      "procedure": "Elegí Continua · s o Discreta · z. Cargá la fracción e indicá la ROC si la conocés. Completá las partes real e imaginaria en las dos listas y calculá. Para contrastar una continuación racional fuera de la ROC, activá Evaluar fuera de la ROC y repetí.",
+      "reading": "El informe distingue los puntos dentro de la ROC, los que quedan fuera, y los puntos en los que la fracción es singular. Con la evaluación formal activa, puede aparecer un valor fuera de la ROC. Leé su pertenencia a la región antes de usarlo como valor de la transformada de una señal.",
+      "limits": "Sin declarar la ROC, la pertenencia queda desconocida. Para obtener el valor algebraico en ese caso, activá Evaluar fuera de la ROC. En un polo, la fracción reducida puede quedar singular y carecer de valor finito. Se admiten hasta 4096 puntos por cálculo.",
       "route": [
         "transform_numeric",
         0
@@ -16,6 +16,7 @@
         "operation": "evaluate"
       },
       "diagram": "Puntos y región de convergencia",
+      "figure_sections": {"Puntos y región de convergencia": "Pertenencia al dominio"},
       "fields": {
         "domain": "Elegí s para Laplace o z para una transformada Z.",
         "formula": "Ingresá una fracción racional, como 1/(s+1) o z/(z-0.5).",
@@ -32,22 +33,24 @@
         "real": "Parte real de cada punto",
         "imag": "Parte imaginaria de cada punto",
         "domain": "Variable",
-        "formal": "Incluir evaluación algebraica fuera de la ROC",
+        "formal": "Evaluar fuera de la ROC",
         "start": "Primer tiempo o índice",
         "stop": "Último tiempo o índice",
         "count": "Cantidad de tiempos",
         "radius": "Radio del contorno en z"
       },
       "blocks": [
+        ["Aplicaciones", "Inspeccioná una función racional a lo largo de una recta compleja, compará valores cerca de un polo o evaluá H sobre el eje imaginario o el círculo unitario cuando su ROC lo permite."],
+        ["Pertenencia al dominio", "En Laplace, se compara la parte real de s con las fronteras dadas por las partes reales de los polos. En Z se compara |z| con los radios que delimitan la región. Las fronteras abiertas quedan excluidas. Excluir toda una frontera de la ROC y detectar la singularidad en un polo son comprobaciones distintas."],
         [
           "Ejemplo",
-          "Para 1/(s+1), elegí ROC a la derecha y cargá parte real 0 y parte imaginaria -1,0,1. En el punto s=0 la respuesta es 1."
+          "Para 1/(s+1), elegí ROC a la derecha. Cargá parte real -2,-1,0 y parte imaginaria 0. Con evaluación formal desactivada, sólo s=0 está dentro y vale 1. Con esa evaluación habilitada, s=−2 da −1 fuera de la ROC y s=−1 sigue identificado como singular."
         ]
       ],
       "references": []
     },
     {
-      "procedure": "Elegí la variable de la fórmula y la región de convergencia. En Laplace, indicá los tiempos positivos que querés aproximar. En Z, indicá los índices y un radio válido si querés fijar el contorno.",
+      "procedure": "Elegí la variable de la fórmula y la región de convergencia. En Laplace, indicá los tiempos positivos que querés aproximar. En Z, indicá los índices y el radio del contorno dentro de la región.",
       "reading": "Usá la tabla para contrastar valores individuales. En Z, compará también la posición del primer término y los signos de los índices.",
       "limits": "La rutina de Laplace numérica utiliza el modelo causal admitido. En Z el radio debe pertenecer a la ROC y estar separado de los polos.",
       "example": "Para una inversa causal de Laplace, ingresá 1/(s+1) y un conjunto de tiempos positivos de 0.1 a 2 s. La referencia es exp(-t).",
@@ -63,6 +66,8 @@
       },
       "diagram": "Contorno dentro de la ROC",
       "fields": {
+        "domain": "Elegí s para obtener tiempos continuos o z para recuperar índices discretos.",
+        "operation": "Evaluación en el plano complejo obtiene valores de la fórmula. Inversa numérica calcula valores temporales dentro de la interpretación elegida.",
         "formula": "Ingresá una fracción racional en la variable elegida.",
         "region": "En Laplace, elegí una interpretación causal. En Z, declará exterior, interior o un anillo que contenga el círculo indicado.",
         "region_coordinate": "Es la parte real de una línea dentro de la ROC en Laplace o el radio de un círculo interior en Z.",
@@ -78,7 +83,8 @@
         "real": "Parte real de cada punto",
         "imag": "Parte imaginaria de cada punto",
         "domain": "Variable",
-        "formal": "Incluir evaluación algebraica fuera de la ROC",
+        "formal": "Evaluar fuera de la ROC",
+        "operation": "Operación",
         "start": "Primer tiempo o índice",
         "stop": "Último tiempo o índice",
         "count": "Cantidad de tiempos",

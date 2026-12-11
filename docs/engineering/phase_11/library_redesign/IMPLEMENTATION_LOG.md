@@ -24,4 +24,10 @@ La Biblioteca muestra los parámetros de las 48 operaciones de Flujos a partir d
 
 La comprobación identifica 746 apariciones de campos configurables en las ramas del editor, cubiertas por 412 entradas documentadas entre operaciones. El inventario inicial de 892 incluía contenedores, campos internos del documento y otras apariciones que no son editores configurables. El constructor de SDR usa las ayudas de la guía de recepción y abre esa guía desde la fuente conectada. Se validaron las configuraciones guardadas y la ida y vuelta entre el diagrama y la ayuda mediante 25 pruebas de escritorio offscreen en Windows.
 
+## Transformadas de Laplace y Z
+
+Las nueve variantes algebraicas tienen guías independientes que enlazan el soporte o la interpretación a la ROC. Las ayudas cubren los selectores visibles, la entrada por fórmula o tramos, el registro finito y los parámetros del registro de salida. Los esquemas de Laplace y Z aparecen junto al desarrollo de la franja de convergencia. La guía de Z explica el comportamiento de la selección automática de muestras en expresiones racionales de soporte infinito.
+
+Las guías numéricas explican cómo se evalúa la fracción, el método de de Hoog para Laplace y la cuadratura por FFT para Z. La ayuda se actualiza al cambiar la variable o la región, incluso si el formulario vuelve a crear un tooltip. Se añadieron doce casos cargables. Los resultados se contrastaron con sumas de Laurent, ramas geométricas, el soporte de las inversas, el origen de un impulso de Laplace, una exponencial y la clasificación de puntos frente a un polo. En Windows aprobaron los casos de la Biblioteca y las pruebas del motor numérico. También se verificaron el catálogo headless y las referencias internas.
+
 Quedan en curso la revisión individual de las demás guías, los ejemplos de variantes y la calificación acumulativa.

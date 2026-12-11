@@ -2,9 +2,9 @@
   "version": 1,
   "guides": [
     {
-      "procedure": "Cargá X(s) como fracción racional y elegí la región causal, a la derecha de sus polos. Indicá desde qué tiempo positivo querés observar la inversa y cuántos puntos necesitás.",
-      "reading": "La tabla presenta una aproximación por tiempo. Compará el valor de cada muestra con el siguiente refinamiento para reconocer las zonas donde el resultado aún cambia.",
-      "limits": "El método usa una fracción real y estrictamente propia. Si la inversa contiene impulsos o necesitás una región de convergencia distinta, usá la inversa algebraica.",
+      "procedure": "Escribí una fracción en X(s) o cargá un sistema del proyecto. Elegí Suponer inversa causal si conocés el soporte, o declaralo con una ROC derecha válida. Indicá uno o varios tiempos positivos. Para calcular sólo en un tiempo ingresá 1 en Cantidad de tiempos.",
+      "reading": "La tabla presenta la aproximación y la diferencia entre dos órdenes de inversión para cada tiempo. El informe marca las comparaciones que superan la tolerancia. El indicador informa sensibilidad frente al refinamiento y no garantiza una cota global del error.",
+      "limits": "Se admiten coeficientes reales y una fracción estrictamente propia después de cancelar factores. El límite de la inversa numérica es 32 polos y de 1 a 64 tiempos. Para oscilaciones que el perfil no resuelve a los tiempos pedidos, acortá el intervalo o usá la inversa algebraica. La algebraica también admite impulsos, regiones izquierdas y franjas entre polos.",
       "route": [
         "transform_numeric",
         "laplace"
@@ -14,13 +14,14 @@
       "summary": "Estima x(t) para tiempos positivos a partir de una X(s) racional real y estrictamente propia.",
       "when": {},
       "diagram": "Puntos y región de convergencia",
+      "figure_sections": {"Puntos y región de convergencia": "Inversión sobre una línea vertical"},
       "fields": {
         "formula": "Ingresá una fracción racional en s. El grado del numerador debe ser menor que el del denominador.",
         "region": "Elegí Suponer inversa causal o el semiplano a la derecha de los polos.",
         "region_coordinate": "Si elegís una línea interior, ingresá una parte real σ dentro de la ROC causal.",
-        "start": "Primer tiempo, mayor que cero, en segundos.",
-        "stop": "Último tiempo, en segundos. Se usa si pedís más de una evaluación.",
-        "count": "Cantidad de evaluaciones equiespaciadas. Con 1 sólo se calcula el primer tiempo. El informe compara los refinamientos para cada tiempo."
+        "start": "Primer tiempo estrictamente positivo en segundos. El valor inicial es 0,1 s.",
+        "stop": "Último tiempo en segundos, mayor que el primero. Se usa si pedís más de una evaluación.",
+        "count": "Cantidad entera de tiempos equiespaciados, entre 1 y 64. El valor inicial es 16. Con 1 se calcula sólo el primer tiempo."
       },
       "field_labels": {
         "region": "Región de convergencia (ROC)",
@@ -30,23 +31,25 @@
         "imag": "Parte imaginaria de cada punto",
         "domain": "Variable",
         "formal": "Incluir evaluación algebraica fuera de la ROC",
-        "start": "Primer tiempo",
-        "stop": "Último tiempo",
+        "start": "Primer tiempo (s)",
+        "stop": "Último tiempo (s)",
         "count": "Cantidad de tiempos",
         "radius": "Radio del contorno en z"
       },
       "blocks": [
+        ["Aplicaciones", "Usá una evaluación numérica para contrastar una fórmula exacta, inspeccionar su decaimiento o comparar valores de una respuesta causal en instantes especificados."],
+        ["Inversión sobre una línea vertical", "La fórmula de Bromwich integra X(s)·exp(st) sobre una recta vertical dentro del semiplano de convergencia. SignalLab aplica el método de de Hoog y compara dos órdenes. El método reconstruye los valores ordinarios en tiempos positivos. Para verificar una señal con impulsos o simetrías de soporte, usá la herramienta algebraica."],
         [
           "Ejemplo",
-          "Ingresá 1/(s+1), desde 0.1 hasta 2 s, y compará el resultado con exp(-t). Para una expresión exacta o impulsos usá el método algebraico."
+          "Ingresá 1/(s+1) como causal. Fijá 0,5 s como primer tiempo, 1,5 s como último y pedí 3 tiempos. La referencia exp(−t) vale aproximadamente 0,6065306597, 0,3678794412 y 0,2231301601. Compará los valores y el indicador de refinamiento."
         ]
       ],
       "references": []
     },
     {
-      "procedure": "Cargá X(z) y elegí la región de convergencia que corresponde a la secuencia. Indicá el primer y último índice que querés ver. Para fijar el contorno, ingresá un radio dentro de esa región.",
+      "procedure": "Cargá X(z) y elegí la región correspondiente a la secuencia. Si usás Contiene un círculo, indicá un radio representativo que identifique el anillo. En Radio del contorno en z, fijá el círculo sobre el que se integrará. Indicá el primer y el último índice incluidos y calculá.",
       "reading": "Verificá en qué índices aparecen las primeras muestras distintas de cero. La misma expresión racional puede producir una secuencia a izquierda, a derecha o bilateral según la región elegida.",
-      "limits": "El contorno no puede pasar por un polo. Si el radio se acerca demasiado a uno, la cuadratura puede requerir un refinamiento mayor.",
+      "limits": "El radio debe quedar estrictamente dentro de la ROC. Cerca de un polo, la integración puede requerir más puntos. Los índices admitidos están entre −4096 y 4096, con hasta 4096 muestras consecutivas. Un radio muy alejado de 1 y un índice grande pueden amplificar el redondeo por el factor rⁿ.",
       "example": "Ingresá X(z)=z/(z-1/2), ROC exterior a los polos, radio 1 y tramo de índices de −2 a 3. Las muestras de referencia son [0,0,1,1/2,1/4,1/8].",
       "route": [
         "transform_numeric",
@@ -57,11 +60,12 @@
       "summary": "Recupera muestras x[n] a partir de una X(z) racional. La ROC determina el soporte de la señal.",
       "when": {},
       "diagram": "Contorno dentro de la ROC",
+      "figure_sections": {"Contorno dentro de la ROC": "Círculo de inversión"},
       "fields": {
         "formula": "Usá una fracción racional en z. Por ejemplo, z/(z-0.5).",
         "region": "Elegí exterior para secuencia derecha, interior para izquierda o un anillo que contenga un círculo.",
         "region_coordinate": "Cuando elegís «Contiene una línea o un círculo», este radio identifica el anillo entre polos.",
-        "radius": "Es el radio positivo del contorno de integración. Debe quedar estrictamente dentro de la ROC elegida.",
+        "radius": "Radio positivo y obligatorio del contorno de integración, inicialmente 1. Debe quedar estrictamente dentro de la ROC elegida.",
         "start": "Primer índice entero del registro.",
         "stop": "Último índice entero incluido. Puede ser negativo."
       },
@@ -79,6 +83,8 @@
         "radius": "Radio del contorno en z"
       },
       "blocks": [
+        ["Aplicaciones", "Recuperá muestras de la respuesta impulsional o compará numéricamente dos regiones de una misma función racional. Conservá la ROC al reutilizar la salida."],
+        ["Círculo de inversión", "En z=r·exp(jω), la inversa se puede escribir como rⁿ por el promedio en ω de X(r·exp(jω))·exp(jωn). La app evalúa X en una malla uniforme del círculo y usa la FFT inversa para aproximar todos los coeficientes pedidos. La orientación y la región del contorno determinan qué desarrollo es válido."],
         [
           "Qué muestra el informe",
           "El indicador compara refinamientos del contorno. Revisá los índices que exceden la tolerancia antes de usar la señal."

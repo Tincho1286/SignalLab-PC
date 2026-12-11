@@ -2,6 +2,286 @@
   "version": 1,
   "examples": [
     {
+      "id": "transformar-evaluacion-roc",
+      "title": "Distinguir un polo de un valor fuera de la ROC",
+      "category": "Transformadas de Laplace y Z",
+      "tool": [
+        "transform_numeric",
+        0
+      ],
+      "statement": "Evaluá la misma función en tres puntos que cumplen papeles distintos.",
+      "objective": "Distinguir una continuación racional, un polo y un punto donde converge la transformada.",
+      "data": "Continua · s, X(s)=1/(s+1), ROC a la derecha. Parte real -2,-1,0, parte imaginaria 0. Evaluar fuera de la ROC activo.",
+      "form": {
+        "domain": "analog",
+        "formula": "1/(s+1)",
+        "region": 1,
+        "real": "-2,-1,0",
+        "imag": "0",
+        "formal": true
+      },
+      "procedure": "Calculá y compará la clasificación de los puntos. Desactivá Evaluar fuera de la ROC y repetí.",
+      "expected": "En s=−2 la fracción vale −1 fuera de la ROC. En s=−1 el denominador se anula. En s=0 la transformada vale 1 y converge.",
+      "conditions": "La continuación racional existe tanto dentro como en parte del exterior. El polo carece de valor finito.",
+      "interpretation": "Al desactivar la evaluación formal sólo se admite el valor en s=0."
+    },
+    {
+      "id": "laplace-numerica-exponencial",
+      "title": "Aproximar tres tiempos de una exponencial",
+      "category": "Transformadas de Laplace y Z",
+      "tool": [
+        "transform_numeric",
+        "laplace"
+      ],
+      "statement": "Recuperá tres muestras temporales de una X(s) causal.",
+      "objective": "Calcular la aproximación y contrastarla con el par analítico.",
+      "data": "Laplace · Inversa · Numérica. X(s)=1/(s+1), Suponer inversa causal, de 0,5 a 1,5 s, 3 tiempos.",
+      "form": {
+        "formula": "1/(s+1)",
+        "region": 0,
+        "start": "0.5",
+        "stop": "1.5",
+        "count": "3"
+      },
+      "procedure": "Calculá. Leé el informe y compará con la fórmula de la inversa algebraica.",
+      "expected": "El método aproxima exp(−t). En t=[0,5;1;1,5] s los valores son [0,6065306597;0,3678794412;0,2231301601].",
+      "conditions": "La fracción es real y estrictamente propia. Los tiempos son positivos. La ROC para el par causal es Re(s)>−1.",
+      "interpretation": "El indicador compara dos refinamientos. A igualdad de precisión, la referencia analítica permite comprobar los tres puntos."
+    },
+    {
+      "id": "z-numerica-contorno-unitario",
+      "title": "Integrar la inversa Z sobre el círculo unitario",
+      "category": "Transformadas de Laplace y Z",
+      "tool": [
+        "transform_numeric",
+        "z"
+      ],
+      "statement": "Invertí X(z) en un contorno dentro de la región exterior.",
+      "objective": "Recuperar las muestras a ambos lados de n=0 en un caso de referencia.",
+      "data": "Z · Inversa · Numérica. X(z)=z/(z-1/2), ROC exterior, radio del contorno 1, índices de −2 a 3.",
+      "form": {
+        "formula": "z/(z-1/2)",
+        "region": 1,
+        "radius": "1",
+        "start": "-2",
+        "stop": "3"
+      },
+      "procedure": "Calculá y revisá las muestras y el indicador de refinamiento. Compará con la inversa algebraica.",
+      "expected": "La serie geométrica exterior da (1/2)ⁿu[n]. El registro de referencia es [0,0,1,1/2,1/4,1/8].",
+      "conditions": "El círculo de radio 1 queda dentro del dominio |z|>1/2. Los dos extremos de índice se incluyen.",
+      "interpretation": "Un radio dentro de la misma ROC recupera la misma secuencia dentro de la precisión numérica."
+    },
+    {
+      "id": "z-geometrica-roc",
+      "title": "Sumar una secuencia geométrica en Z",
+      "category": "Transformadas de Laplace y Z",
+      "tool": [
+        "transform_lab",
+        "z"
+      ],
+      "statement": "Encontrá la transformada de una secuencia que decae a la derecha.",
+      "objective": "Localizar la región de convergencia a partir de la razón geométrica.",
+      "data": "Directa · Expresión x[n]. Fórmula (1/2)^n. Soporte de 0 a oo.",
+      "form": {
+        "mode": 0,
+        "direct_input": 0,
+        "expression": "(1/2)^n",
+        "lower": "0",
+        "upper": "oo"
+      },
+      "procedure": "Calculá la expresión. En el informe revisá la condición y volvé a calcular con último índice 1.",
+      "expected": "La razón de la serie es 1/(2z). La suma da z/(z−1/2), con |z|>1/2. La suma truncada es 1+1/(2z).",
+      "conditions": "Los límites de índice se incluyen. Con soporte infinito se exige convergencia absoluta.",
+      "interpretation": "El polo de la suma derecha tiene radio 1/2. Truncar deja una secuencia distinta."
+    },
+    {
+      "id": "z-registro-inicio-negativo",
+      "title": "Conservar el índice de un registro en Z",
+      "category": "Transformadas de Laplace y Z",
+      "tool": [
+        "transform_lab",
+        "z"
+      ],
+      "statement": "Transformá dos muestras cuyo primer índice es negativo.",
+      "objective": "Comprobar que el índice inicial determina las potencias de z.",
+      "data": "Directa · Secuencia finita. Muestras 2,3 con índice inicial −1.",
+      "form": {
+        "mode": 0,
+        "direct_input": 1,
+        "source": {
+          "view": 1,
+          "samples": "2,3",
+          "origin": "-1"
+        }
+      },
+      "procedure": "Calculá la directa y enviá la fórmula a la inversa. Usá el intervalo automático según el soporte.",
+      "expected": "En n=−1 la contribución es 2z. En n=0 es 3. La salida completa es 2z+3.",
+      "conditions": "Solo existen esas dos muestras. Las demás valen cero.",
+      "interpretation": "Una potencia positiva de z representa una muestra previa a n=0."
+    },
+    {
+      "id": "z-inversa-adelanto-retardo",
+      "title": "Leer el comienzo de una inversa Z",
+      "category": "Transformadas de Laplace y Z",
+      "tool": [
+        "transform_lab",
+        "z"
+      ],
+      "statement": "Invertí una fracción racional con un retardo de una muestra.",
+      "objective": "Obtener la expresión y confirmar dónde empieza la secuencia.",
+      "data": "Inversa · Exterior a los polos. X(z)=−18/(z+1), intervalo 0 a 4.",
+      "form": {
+        "mode": 1,
+        "roc": 0,
+        "expression": "-18/(z+1)",
+        "include_samples": true,
+        "sample_scope": 0,
+        "start": "0",
+        "count": "5"
+      },
+      "procedure": "Calculá. Leé la expresión y abrí la tabla de muestras para verificar el primer valor no nulo.",
+      "expected": "X(z)=−18 z⁻¹/(1+z⁻¹). Se obtiene −18(−1)ⁿ⁻¹u[n−1] para |z|>1. Las muestras son [0,−18,18,−18,18].",
+      "conditions": "El radio exterior es estricto. El primer índice del registro no obliga a que la primera muestra sea no nula.",
+      "interpretation": "El factor z⁻¹ desplaza la secuencia hacia la derecha una muestra."
+    },
+    {
+      "id": "z-inversa-secuencia-izquierda",
+      "title": "Recuperar una secuencia izquierda",
+      "category": "Transformadas de Laplace y Z",
+      "tool": [
+        "transform_lab",
+        "z"
+      ],
+      "statement": "Invertí la misma fracción bajo una ROC interior.",
+      "objective": "Comprobar cómo cambia el soporte con la región elegida.",
+      "data": "Inversa · Interior a los polos. X(z)=z/(z-1/2), intervalo de −2 a 1.",
+      "form": {
+        "mode": 1,
+        "roc": 1,
+        "expression": "z/(z-1/2)",
+        "include_samples": true,
+        "sample_scope": 0,
+        "start": "-2",
+        "count": "4"
+      },
+      "procedure": "Calculá y revisá las muestras de ambos lados de cero. Después cambiá la ROC a Exterior y volvé a calcular.",
+      "expected": "Al expandir −Σ(z/(1/2))ᵐ desde m=1, se obtiene −(1/2)ⁿu[−n−1]. Con |z|<1/2 salen [−4,−2,0,0].",
+      "conditions": "El polo fija el radio de la frontera. El desarrollo en z permite índices negativos.",
+      "interpretation": "La fórmula X(z) puede describir otra secuencia con otra ROC."
+    },
+    {
+      "id": "z-inversa-dos-polos-anillo",
+      "title": "Invertir una transformada Z bilateral",
+      "category": "Transformadas de Laplace y Z",
+      "tool": [
+        "transform_lab",
+        "z"
+      ],
+      "statement": "Identificá los lados de una secuencia a partir de un anillo entre dos polos.",
+      "objective": "Separar la contribución derecha de la izquierda.",
+      "data": "Inversa · Anillo que contiene el radio 1. X(z)=1/(1-z^(-1)/2)+1/(1-2*z^(-1)). Muestras de −2 a 2.",
+      "form": {
+        "mode": 1,
+        "roc": 2,
+        "radius": "1",
+        "expression": "1/(1-z^(-1)/2)+1/(1-2*z^(-1))",
+        "include_samples": true,
+        "sample_scope": 0,
+        "start": "-2",
+        "count": "5"
+      },
+      "procedure": "Calculá y leé la ROC. En Explorar ROC ubicá el radio 1 y verificá que queda entre los dos módulos de polos.",
+      "expected": "La ROC es 1/2<|z|<2. El primer término da (1/2)ⁿu[n] y el segundo da −2ⁿu[−n−1]. Muestras [−1/4,−1/2,1,1/2,1/4].",
+      "conditions": "Al tomar radio 1 se exige que ambas sumas se cumplan dentro del mismo anillo abierto.",
+      "interpretation": "El polo interior al radio genera la parte derecha. El exterior genera la parte izquierda."
+    },
+    {
+      "id": "laplace-directa-unilateral-impulso",
+      "title": "Integrar una exponencial con un impulso",
+      "category": "Transformadas de Laplace y Z",
+      "tool": [
+        "transform_lab",
+        "laplace"
+      ],
+      "statement": "Transformá una señal causal que tiene un impulso en el origen.",
+      "objective": "Comprobar el efecto del extremo 0⁻ sobre el impulso.",
+      "data": "Directa · Unilateral. x(t)=exp(-t)+2*Dirac(t).",
+      "form": {
+        "mode": 0,
+        "interpretation": 0,
+        "expression": "exp(-t)+2*Dirac(t)"
+      },
+      "procedure": "Calculá y abrí Expresión y condiciones. Identificá qué término proviene del impulso.",
+      "expected": "El área del impulso aporta 2 y la exponencial aporta 1/(s+1). El semiplano convergente es Re(s)>−1.",
+      "conditions": "El extremo 0⁻ incluye el impulso completo. La parte regular se integra para t>0.",
+      "interpretation": "Podés aplicar la inversa unilateral para volver a separar la parte ordinaria y el impulso."
+    },
+    {
+      "id": "laplace-directa-bilateral-franja",
+      "title": "Encontrar la franja de una exponencial par",
+      "category": "Transformadas de Laplace y Z",
+      "tool": [
+        "transform_lab",
+        "laplace"
+      ],
+      "statement": "Calculá la transformada bilateral de una señal que decae en ambos lados.",
+      "objective": "Intersectar los dominios que producen las integrales de ambos semiejes.",
+      "data": "Directa · Bilateral. x(t)=exp(-abs(t)).",
+      "form": {
+        "mode": 0,
+        "interpretation": 1,
+        "expression": "exp(-abs(t))"
+      },
+      "procedure": "Calculá y leé la expresión junto con su ROC. Después evaluá s=0 en el CAS.",
+      "expected": "Los dos términos son 1/(1+s) y 1/(1−s). La suma es 2/(1−s²) en −1<Re(s)<1. En s=0 el valor es 2.",
+      "conditions": "Se necesita que converjan las dos integrales, por eso se cruzan las dos condiciones.",
+      "interpretation": "El eje imaginario está dentro de la franja. Es posible obtener Fourier como X(jΩ)."
+    },
+    {
+      "id": "laplace-inversa-polo-doble",
+      "title": "Separar un polo doble y un impulso",
+      "category": "Transformadas de Laplace y Z",
+      "tool": [
+        "transform_lab",
+        "laplace"
+      ],
+      "statement": "Recuperá la parte ordinaria y singular de una transformada unilateral.",
+      "objective": "Relacionar un polo repetido con un factor temporal.",
+      "data": "Inversa · Unilateral. X(s)=2+1/(s+1)^2.",
+      "form": {
+        "mode": 1,
+        "interpretation": 0,
+        "expression": "2+1/(s+1)^2"
+      },
+      "procedure": "Calculá y abrí Desarrollo para identificar los dos tipos de términos.",
+      "expected": "El polo doble produce t·exp(−t)u(t), por el par de 1/(s−a)². La constante produce un impulso 2·δ(t).",
+      "conditions": "La interpretación es causal, incluidos los impulsos en el origen.",
+      "interpretation": "Al evaluar valores ordinarios lejos de cero sólo queda la parte regular."
+    },
+    {
+      "id": "laplace-inversa-franja-dos-polos",
+      "title": "Reconstruir una señal con dos semiejes",
+      "category": "Transformadas de Laplace y Z",
+      "tool": [
+        "transform_lab",
+        "laplace"
+      ],
+      "statement": "Recuperá el soporte de cada término a partir de una franja de convergencia.",
+      "objective": "Aplicar el criterio de posición de los polos respecto de σ.",
+      "data": "Inversa · Bilateral, franja que contiene σ=0,5. X(s)=1/(s+1)-1/(s-2).",
+      "form": {
+        "mode": 1,
+        "interpretation": 1,
+        "laplace_roc": 2,
+        "sigma": "1/2",
+        "expression": "1/(s+1)-1/(s-2)"
+      },
+      "procedure": "Abrí Explorar ROC y ubicá la línea entre los polos −1 y 2. Calculá la inversa.",
+      "expected": "La solución es exp(−t)u(t)+exp(2t)u(−t). El término izquierdo tiene signo positivo porque el residuo en 2 es −1. La ROC es −1<Re(s)<2.",
+      "conditions": "La parte real σ sólo identifica la franja abierta a la que pertenece.",
+      "interpretation": "En la directa, cada término recupera su fracción y se conservan las dos restricciones."
+    },
+    {
       "id": "sdr-virtual-rejilla-rf",
       "title": "Leer la banda de un SDR virtual",
       "category": "Ingeniería experimental",
