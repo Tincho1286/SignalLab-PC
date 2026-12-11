@@ -166,7 +166,14 @@ class AcquisitionTests(unittest.TestCase):
 
     def test_live_monitor_processes_continuous_blocks_without_recording(self):
         stop = Event()
-        mailbox = DisplayMailbox()
+        publications = []
+
+        class ObservedMailbox(DisplayMailbox):
+            def publish(self, frame):
+                publications.append(frame.block_index)
+                super().publish(frame)
+
+        mailbox = ObservedMailbox()
         # The DDC must preserve phase across both SDR blocks and regenerated
         # tone chunks. A block size other than a multiple of eight matters.
         config = SdrConfiguration(433e6, 8192., buffer_samples=67)
@@ -198,6 +205,7 @@ class AcquisitionTests(unittest.TestCase):
         frame = mailbox.take()
         np.testing.assert_allclose(frame.values, .5, atol=2e-13)
         self.assertEqual(frame.waterfall.shape, (3, 32))
+        self.assertEqual(publications[-1], frame.block_index)
 
     def test_monitor_distinguishes_end_of_source_and_no_recording(self):
         result = acquire(VirtualSdr(self.plan), self.config, AcquisitionOptions(maximum_wall_s=None),

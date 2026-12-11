@@ -165,6 +165,7 @@ class DisplayFrame:
     measurements: dict
     receiver_context: ExperimentalContext | None = None
     dft_frame: LiveDftFrame | None = None
+    _waterfall_rows: tuple[np.ndarray, ...] = ()
 
 
 class DisplayMailbox:
@@ -175,20 +176,19 @@ class DisplayMailbox:
         self._replaced = 0
         self._status = None
 
-    def publish(self, frame, *, waterfall_rows=()):
+    def publish(self, frame):
         with self._lock:
             self._replaced += int(self._pending is not None)
-            self._pending = (frame, waterfall_rows)
+            self._pending = frame
 
     def take(self):
         with self._lock:
-            value, self._pending = self._pending, None
-        if value is None:
-            return None
-        frame, rows = value
+            frame, self._pending = self._pending, None
         # Retained rows are owned by the analyzer. Assemble the raster only
         # for the frame the display actually takes out of the mailbox.
-        return replace(frame, waterfall=np.stack(rows)) if rows else frame
+        if frame is not None and frame._waterfall_rows:
+            return replace(frame, waterfall=np.stack(frame._waterfall_rows), _waterfall_rows=())
+        return frame
 
     def update_status(self, telemetry, continuity, queue):
         with self._lock:
@@ -409,8 +409,8 @@ class _LiveAnalyzer:
         self.mailbox.publish(DisplayFrame(block.next_index-length, block.values[-length:].copy(), block.context,
                                           self.frequency.copy(), self.fft.copy(), mean,
                                           waterfall, tuple(row[0] for row in waterfall_rows), measurement,
-                                          self.receiver_context,self.dft_frame),
-                             waterfall_rows=tuple(row[1] for row in waterfall_rows))
+                                          self.receiver_context, self.dft_frame,
+                                          _waterfall_rows=tuple(row[1] for row in waterfall_rows)))
         self.last_published = now
 
 
