@@ -1205,6 +1205,62 @@ class HelpCatalogContracts(DesktopSessionFixture):
                     np.testing.assert_allclose(result.values,np.full(4,.25),atol=1e-12)
         self.warning.assert_not_called()
 
+    def test_adaptive_examples_apply_independent_scalar_updates_and_freeze_the_fir(self):
+        import numpy as np
+        from signallab_pc.guide_context import configured_guide, field_in_focus
+        from signallab_pc.library_actions import apply_example
+        from signallab_pc.library_catalog import guided_example_records
+
+        window = self.window()
+        route = ROUTES['estimation','adaptive']
+        cases = [item for item in guided_example_records() if item['id'].startswith('adaptativo-')]
+        self.assertEqual(len(cases),21)
+        for example in cases:
+            with self.subTest(example=example['id']):
+                apply_example(window,example)
+                page = window.pages[route]
+                panel = page.panel
+                guide = configured_guide(route,page).operation
+                self.assertEqual(guide.key,example['id'])
+                fields = {'purpose':panel.purpose,'mode':panel.mode,'drive_samples':panel.drive.samples}
+                if example['form']['purpose'] != 'prediction':
+                    fields['target_samples'] = panel.target.samples
+                if example['form']['mode'] == 'sweep':
+                    fields['sweep'] = panel.sweep
+                for name, control in fields.items():
+                    self.assertEqual(field_in_focus(page,control,guide),guide.field_labels[name])
+
+                window.calculate_active()
+                self.wait_for_calculation(window)
+                form = example['form']
+                purpose, mode = form['purpose'], form['mode']
+                self.assertEqual(len(panel.variants), {'one':1,'methods':3,'sweep':2}[mode])
+                length, start, training, gain = {
+                    'identification':(8,0,6,2), 'cancellation':(8,0,4,2), 'prediction':(5,1,3,1),
+                }[purpose]
+                matched = (-1.)**np.arange(length) if purpose=='cancellation' else np.ones(length)
+                desired = gain*matched
+                if purpose == 'cancellation':
+                    desired[training:] += 1
+                past = np.minimum(np.arange(length),training)
+                for result,_ in panel.variants:
+                    report = result.report
+                    settings = report['settings']
+                    method = report['method']
+                    if method == 'rls':
+                        decay = settings['forgetting']
+                        weights = np.array([sum(decay**j for j in range(i)) for i in range(training+1)])
+                        coefficients = gain*weights/(settings['ridge']*decay**np.arange(training+1)+weights)
+                    else:
+                        divisor = 1+settings['floor'] if method=='nlms' else 1
+                        ratio = 1-settings['step']/divisor
+                        coefficients = gain*(1-ratio**np.arange(training+1))
+                    np.testing.assert_allclose(result.estimate.values,coefficients[past]*matched,atol=1e-12)
+                    np.testing.assert_allclose(result.error.values,desired-coefficients[past]*matched,atol=1e-12)
+                    self.assertEqual(result.error.origin,start)
+                    np.testing.assert_allclose(result.system.b,[0]*start+[coefficients[-1]],atol=1e-12)
+        self.warning.assert_not_called()
+
     def test_general_guide_preserves_nonstandard_chapters_and_display_order(self):
         window = self.window()
         route = ROUTES['time_transform',0]

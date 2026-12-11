@@ -72,6 +72,27 @@ def selectors(page):
     return sorted(by_id.values(), key=lambda row: row[0])
 
 
+def expanded_options(form, page, context, application):
+    """Observe advanced editors wherever the current operation enables them."""
+    from signallab_pc.form_options import AdvancedOptions
+
+    panel = getattr(page, 'panel', page)
+    sections = [option for option in vars(panel).values()
+                if isinstance(option, AdvancedOptions) and option.button.isVisibleTo(form)
+                and not option.button.isChecked()]
+    if not sections:
+        return []
+    before = labels(form, page, context)
+    try:
+        for option in sections:
+            option.button.setChecked(True)
+        application.processEvents()
+        return [field for field in labels(form, page, context) if field not in before]
+    finally:
+        for option in reversed(sections):
+            option.button.setChecked(False)
+
+
 def operation_rows(tools):
     """List actionable configurations and keep observation distinct from qualification."""
     for tool in tools:
@@ -85,7 +106,9 @@ def operation_rows(tools):
         for guide in tool['guides']:
             yield {**base,'configuration':'guide','operation':guide['id'],'label':guide['title'],
                    'when':guide['conditions'],'form':'observed' if guide['active'] else 'unconfirmed',
-                   'fields':[field['name'] for field in guide.get('fields',())],'review':'pending'}
+                   'fields':[field['name'] for field in guide.get('fields',())],
+                   'expanded_fields':[field['name'] for field in guide.get('expanded_fields',())],
+                   'review':'pending'}
         for choice in tool['choices']:
             yield {**base,'configuration':'selector','selector':choice['selector'],'option':choice['option'],
                    'option_index':choice['index'],
@@ -108,7 +131,6 @@ def write_operation_inventory(path, data):
 def review(window, application, screenshots):
     from PySide6.QtCore import Qt
     from PySide6.QtWidgets import QAbstractButton, QComboBox, QTabWidget
-    from signallab_pc.form_options import AdvancedOptions
     from signallab_pc.guide_context import configured_guide
     from signallab_pc.library_catalog import sections
     from signallab_pc.library_fields import field_rows
@@ -225,7 +247,8 @@ def review(window, application, screenshots):
                         record['guides'].append({'id': guide.key, 'title': guide.title, 'conditions': guide.when,
                                                  'chapters': [title for title, _ in guide.blocks],
                                                  'unavailable_options': unavailable,
-                                                 'active': live, 'fields': labels(guide_form, page, context)})
+                                                 'active': live, 'fields': labels(guide_form, page, context),
+                                                 'expanded_fields': expanded_options(guide_form, page, context, application) if live else []})
                         counts['operation_guides'] += 1
                         if not live:
                             counts['unreachable_guides'] += 1
@@ -234,12 +257,9 @@ def review(window, application, screenshots):
                             restore(previous)
                         if restore_tab is not None:
                             panel.result_tabs.setCurrentIndex(restore_tab)
-                advanced = next((obj for obj in vars(panel).values() if isinstance(obj, AdvancedOptions)), None)
-                if advanced is not None and advanced.button.isVisibleTo(form):
-                    advanced.button.setChecked(True)
-                    application.processEvents()
-                    record['expanded_fields'] = labels(form, page, configured_guide(route, page))
-                    advanced.button.setChecked(False)
+                extra = expanded_options(form, page, configured_guide(route, page), application)
+                if extra:
+                    record['expanded_fields'] = extra
                 if screenshots and key in views:
                     mode = views[key]
                     if mode is not None:

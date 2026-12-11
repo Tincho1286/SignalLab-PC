@@ -107,8 +107,9 @@ def _observed_fields(tool, guide_fields, article_fields):
                            {'configuration': 'advanced'}, article_fields)
     for row in tool['guides']:
         if row['active']:
-            yield from observe(row['fields'], {'configuration': 'guide', 'id': row['id']},
-                               guide_fields.get(row['id'], article_fields))
+            authored = guide_fields.get(row['id'], article_fields)
+            yield from observe(row['fields'], {'configuration': 'guide', 'id': row['id']}, authored)
+            yield from observe(row.get('expanded_fields', ()), {'configuration': 'guide-advanced', 'id': row['id']}, authored)
     for row in tool['choices']:
         yield from observe(row['fields'], {'configuration': 'selector', 'label': row['selector'],
                                           'option': row['option'], 'index': row['index']}, article_fields)

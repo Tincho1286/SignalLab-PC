@@ -8234,6 +8234,712 @@
       "expected": "El máximo vale 1 a 1 Hz porque la senoide ajustada reproduce las seis observaciones.",
       "conditions": "Las observaciones son reales y sus tiempos son crecientes. La ordenada es adimensional.",
       "interpretation": "La altura entre 0 y 1 es la fracción de error cuadrático explicada por añadir la sinusoide a un modelo constante. El máximo indica una periodicidad candidata."
+    },
+    {
+      "id": "adaptativo-identification-one-lms",
+      "title": "Identificar un sistema · LMS",
+      "category": "Estadística y estimación",
+      "tool": [
+        "estimation",
+        "adaptive"
+      ],
+      "statement": "d[n] es la salida observada del sistema. El adaptativo compara esa salida con la de un FIR que recibe la entrada conocida.",
+      "objective": "Comprobar el error por muestra y el FIR fijo que queda después de entrenar.",
+      "data": "Cargá la entrada conocida y la salida medida. Un tono o una constante sólo excitan parte de las posibles dinámicas. Usá un coeficiente y reservá 2 muestras. El retardo es 0. Usá μ=0,5.",
+      "form": {
+        "purpose": "identification",
+        "mode": "one",
+        "drive": {
+          "view": 1,
+          "samples": "1, 1, 1, 1, 1, 1, 1, 1",
+          "origin": "0"
+        },
+        "length": "1",
+        "delay": "0",
+        "reserve": "2",
+        "target": {
+          "view": 1,
+          "samples": "2, 2, 2, 2, 2, 2, 2, 2",
+          "origin": "0"
+        },
+        "method": "lms",
+        "step": "0.5"
+      },
+      "procedure": "Abrí el ejemplo y pulsá Calcular. Elegí la corrida en el selector de resultados si hay más de una.",
+      "expected": "El primer error es de amplitud 2 porque el FIR parte de cero. Coeficiente fijo final: 1,96875.",
+      "conditions": "La identificación requiere excitar los modos cuyos coeficientes se buscan. Una constante permite medir una ganancia, pero no identificar cualquier FIR.",
+      "interpretation": "Compará la salida observada con la estimada. El FIR fijo conserva los coeficientes de la última actualización. Su validez depende de las frecuencias que excite la entrada de entrenamiento."
+    },
+    {
+      "id": "adaptativo-identification-one-nlms",
+      "title": "Identificar un sistema · NLMS",
+      "category": "Estadística y estimación",
+      "tool": [
+        "estimation",
+        "adaptive"
+      ],
+      "statement": "d[n] es la salida observada del sistema. El adaptativo compara esa salida con la de un FIR que recibe la entrada conocida.",
+      "objective": "Comprobar el error por muestra y el FIR fijo que queda después de entrenar.",
+      "data": "Cargá la entrada conocida y la salida medida. Un tono o una constante sólo excitan parte de las posibles dinámicas. Usá un coeficiente y reservá 2 muestras. El retardo es 0. Usá μ=0,5. Usá un piso de energía de 0,5.",
+      "form": {
+        "purpose": "identification",
+        "mode": "one",
+        "drive": {
+          "view": 1,
+          "samples": "1, 1, 1, 1, 1, 1, 1, 1",
+          "origin": "0"
+        },
+        "length": "1",
+        "delay": "0",
+        "reserve": "2",
+        "target": {
+          "view": 1,
+          "samples": "2, 2, 2, 2, 2, 2, 2, 2",
+          "origin": "0"
+        },
+        "method": "nlms",
+        "step": "0.5",
+        "floor": "0.5"
+      },
+      "procedure": "Abrí el ejemplo y pulsá Calcular. Elegí la corrida en el selector de resultados si hay más de una.",
+      "expected": "El primer error es de amplitud 2 porque el FIR parte de cero. Coeficiente fijo final: 1,824417.",
+      "conditions": "La identificación requiere excitar los modos cuyos coeficientes se buscan. Una constante permite medir una ganancia, pero no identificar cualquier FIR.",
+      "interpretation": "Compará la salida observada con la estimada. El FIR fijo conserva los coeficientes de la última actualización. Su validez depende de las frecuencias que excite la entrada de entrenamiento."
+    },
+    {
+      "id": "adaptativo-identification-one-rls",
+      "title": "Identificar un sistema · RLS",
+      "category": "Estadística y estimación",
+      "tool": [
+        "estimation",
+        "adaptive"
+      ],
+      "statement": "d[n] es la salida observada del sistema. El adaptativo compara esa salida con la de un FIR que recibe la entrada conocida.",
+      "objective": "Comprobar el error por muestra y el FIR fijo que queda después de entrenar.",
+      "data": "Cargá la entrada conocida y la salida medida. Un tono o una constante sólo excitan parte de las posibles dinámicas. Usá un coeficiente y reservá 2 muestras. El retardo es 0. Usá λ=1 y regularización 1.",
+      "form": {
+        "purpose": "identification",
+        "mode": "one",
+        "drive": {
+          "view": 1,
+          "samples": "1, 1, 1, 1, 1, 1, 1, 1",
+          "origin": "0"
+        },
+        "length": "1",
+        "delay": "0",
+        "reserve": "2",
+        "target": {
+          "view": 1,
+          "samples": "2, 2, 2, 2, 2, 2, 2, 2",
+          "origin": "0"
+        },
+        "method": "rls",
+        "forgetting": "1",
+        "ridge": "1"
+      },
+      "procedure": "Abrí el ejemplo y pulsá Calcular. Elegí la corrida en el selector de resultados si hay más de una.",
+      "expected": "El primer error es de amplitud 2 porque el FIR parte de cero. Coeficiente fijo final: 1,7142857.",
+      "conditions": "La identificación requiere excitar los modos cuyos coeficientes se buscan. Una constante permite medir una ganancia, pero no identificar cualquier FIR.",
+      "interpretation": "Compará la salida observada con la estimada. El FIR fijo conserva los coeficientes de la última actualización. Su validez depende de las frecuencias que excite la entrada de entrenamiento."
+    },
+    {
+      "id": "adaptativo-identification-methods",
+      "title": "Identificar un sistema · Comparación de algoritmos",
+      "category": "Estadística y estimación",
+      "tool": [
+        "estimation",
+        "adaptive"
+      ],
+      "statement": "d[n] es la salida observada del sistema. El adaptativo compara esa salida con la de un FIR que recibe la entrada conocida.",
+      "objective": "Comprobar el error por muestra y el FIR fijo que queda después de entrenar.",
+      "data": "Cargá la entrada conocida y la salida medida. Un tono o una constante sólo excitan parte de las posibles dinámicas. Usá un coeficiente y reservá 2 muestras. El retardo es 0. Usá los parámetros automáticos para los tres algoritmos.",
+      "form": {
+        "purpose": "identification",
+        "mode": "methods",
+        "drive": {
+          "view": 1,
+          "samples": "1, 1, 1, 1, 1, 1, 1, 1",
+          "origin": "0"
+        },
+        "length": "1",
+        "delay": "0",
+        "reserve": "2",
+        "target": {
+          "view": 1,
+          "samples": "2, 2, 2, 2, 2, 2, 2, 2",
+          "origin": "0"
+        }
+      },
+      "procedure": "Abrí el ejemplo y pulsá Calcular. Elegí la corrida en el selector de resultados si hay más de una.",
+      "expected": "El primer error es de amplitud 2 porque el FIR parte de cero. Hay tres corridas con el mismo número de muestras en entrenamiento y validación.",
+      "conditions": "La identificación requiere excitar los modos cuyos coeficientes se buscan. Una constante permite medir una ganancia, pero no identificar cualquier FIR.",
+      "interpretation": "Compará la salida observada con la estimada. El FIR fijo conserva los coeficientes de la última actualización. Su validez depende de las frecuencias que excite la entrada de entrenamiento."
+    },
+    {
+      "id": "adaptativo-identification-sweep-lms",
+      "title": "Identificar un sistema · Barrido LMS",
+      "category": "Estadística y estimación",
+      "tool": [
+        "estimation",
+        "adaptive"
+      ],
+      "statement": "d[n] es la salida observada del sistema. El adaptativo compara esa salida con la de un FIR que recibe la entrada conocida.",
+      "objective": "Comprobar el error por muestra y el FIR fijo que queda después de entrenar.",
+      "data": "Cargá la entrada conocida y la salida medida. Un tono o una constante sólo excitan parte de las posibles dinámicas. Usá un coeficiente y reservá 2 muestras. El retardo es 0. Compará μ=0,25 y μ=0,5.",
+      "form": {
+        "purpose": "identification",
+        "mode": "sweep",
+        "drive": {
+          "view": 1,
+          "samples": "1, 1, 1, 1, 1, 1, 1, 1",
+          "origin": "0"
+        },
+        "length": "1",
+        "delay": "0",
+        "reserve": "2",
+        "target": {
+          "view": 1,
+          "samples": "2, 2, 2, 2, 2, 2, 2, 2",
+          "origin": "0"
+        },
+        "method": "lms",
+        "sweep": "0.25,0.5"
+      },
+      "procedure": "Abrí el ejemplo y pulsá Calcular. Elegí la corrida en el selector de resultados si hay más de una.",
+      "expected": "El primer error es de amplitud 2 porque el FIR parte de cero. Hay dos corridas independientes. Compará los errores de validación con el FIR congelado.",
+      "conditions": "La identificación requiere excitar los modos cuyos coeficientes se buscan. Una constante permite medir una ganancia, pero no identificar cualquier FIR.",
+      "interpretation": "Compará la salida observada con la estimada. El FIR fijo conserva los coeficientes de la última actualización. Su validez depende de las frecuencias que excite la entrada de entrenamiento."
+    },
+    {
+      "id": "adaptativo-identification-sweep-nlms",
+      "title": "Identificar un sistema · Barrido NLMS",
+      "category": "Estadística y estimación",
+      "tool": [
+        "estimation",
+        "adaptive"
+      ],
+      "statement": "d[n] es la salida observada del sistema. El adaptativo compara esa salida con la de un FIR que recibe la entrada conocida.",
+      "objective": "Comprobar el error por muestra y el FIR fijo que queda después de entrenar.",
+      "data": "Cargá la entrada conocida y la salida medida. Un tono o una constante sólo excitan parte de las posibles dinámicas. Usá un coeficiente y reservá 2 muestras. El retardo es 0. Compará μ=0,25 y μ=0,5. Usá un piso de energía de 0,5.",
+      "form": {
+        "purpose": "identification",
+        "mode": "sweep",
+        "drive": {
+          "view": 1,
+          "samples": "1, 1, 1, 1, 1, 1, 1, 1",
+          "origin": "0"
+        },
+        "length": "1",
+        "delay": "0",
+        "reserve": "2",
+        "target": {
+          "view": 1,
+          "samples": "2, 2, 2, 2, 2, 2, 2, 2",
+          "origin": "0"
+        },
+        "method": "nlms",
+        "sweep": "0.25,0.5",
+        "floor": "0.5"
+      },
+      "procedure": "Abrí el ejemplo y pulsá Calcular. Elegí la corrida en el selector de resultados si hay más de una.",
+      "expected": "El primer error es de amplitud 2 porque el FIR parte de cero. Hay dos corridas independientes. Compará los errores de validación con el FIR congelado.",
+      "conditions": "La identificación requiere excitar los modos cuyos coeficientes se buscan. Una constante permite medir una ganancia, pero no identificar cualquier FIR.",
+      "interpretation": "Compará la salida observada con la estimada. El FIR fijo conserva los coeficientes de la última actualización. Su validez depende de las frecuencias que excite la entrada de entrenamiento."
+    },
+    {
+      "id": "adaptativo-identification-sweep-rls",
+      "title": "Identificar un sistema · Barrido RLS",
+      "category": "Estadística y estimación",
+      "tool": [
+        "estimation",
+        "adaptive"
+      ],
+      "statement": "d[n] es la salida observada del sistema. El adaptativo compara esa salida con la de un FIR que recibe la entrada conocida.",
+      "objective": "Comprobar el error por muestra y el FIR fijo que queda después de entrenar.",
+      "data": "Cargá la entrada conocida y la salida medida. Un tono o una constante sólo excitan parte de las posibles dinámicas. Usá un coeficiente y reservá 2 muestras. El retardo es 0. Compará λ=0,5 y λ=1.",
+      "form": {
+        "purpose": "identification",
+        "mode": "sweep",
+        "drive": {
+          "view": 1,
+          "samples": "1, 1, 1, 1, 1, 1, 1, 1",
+          "origin": "0"
+        },
+        "length": "1",
+        "delay": "0",
+        "reserve": "2",
+        "target": {
+          "view": 1,
+          "samples": "2, 2, 2, 2, 2, 2, 2, 2",
+          "origin": "0"
+        },
+        "method": "rls",
+        "sweep": "0.5,1",
+        "ridge": "1"
+      },
+      "procedure": "Abrí el ejemplo y pulsá Calcular. Elegí la corrida en el selector de resultados si hay más de una.",
+      "expected": "El primer error es de amplitud 2 porque el FIR parte de cero. Hay dos corridas independientes. Compará los errores de validación con el FIR congelado.",
+      "conditions": "La identificación requiere excitar los modos cuyos coeficientes se buscan. Una constante permite medir una ganancia, pero no identificar cualquier FIR.",
+      "interpretation": "Compará la salida observada con la estimada. El FIR fijo conserva los coeficientes de la última actualización. Su validez depende de las frecuencias que excite la entrada de entrenamiento."
+    },
+    {
+      "id": "adaptativo-cancellation-one-lms",
+      "title": "Cancelar ruido con referencia · LMS",
+      "category": "Estadística y estimación",
+      "tool": [
+        "estimation",
+        "adaptive"
+      ],
+      "statement": "La entrada del FIR es una referencia correlacionada con el contaminante de d[n]. La diferencia d[n]−ŷ[n] estima la señal limpia.",
+      "objective": "Comprobar el error por muestra y el FIR fijo que queda después de entrenar.",
+      "data": "Cargá una referencia relacionada con el ruido de la señal contaminada. En este caso la referencia alterna de signo. Se añade una señal útil constante de amplitud 1 durante la validación. Usá un coeficiente y reservá 4 muestras. El retardo es 0. Usá μ=0,5.",
+      "form": {
+        "purpose": "cancellation",
+        "mode": "one",
+        "drive": {
+          "view": 1,
+          "samples": "1, -1, 1, -1, 1, -1, 1, -1",
+          "origin": "0"
+        },
+        "length": "1",
+        "delay": "0",
+        "reserve": "4",
+        "target": {
+          "view": 1,
+          "samples": "2, -2, 2, -2, 3, -1, 3, -1",
+          "origin": "0"
+        },
+        "method": "lms",
+        "step": "0.5"
+      },
+      "procedure": "Abrí el ejemplo y pulsá Calcular. Elegí la corrida en el selector de resultados si hay más de una.",
+      "expected": "El primer error es de amplitud 2 porque el FIR parte de cero. Coeficiente fijo final: 1,875. El residuo de validación contiene la señal útil de nivel 1 y el ruido remanente.",
+      "conditions": "Si la referencia también contiene señal útil correlacionada, el cancelador puede atenuarla.",
+      "interpretation": "La salida del FIR estima el ruido correlacionado con la referencia. El residuo aproxima la señal limpia. Si la referencia también capta la señal útil, parte de ella puede aparecer en el ruido estimado."
+    },
+    {
+      "id": "adaptativo-cancellation-one-nlms",
+      "title": "Cancelar ruido con referencia · NLMS",
+      "category": "Estadística y estimación",
+      "tool": [
+        "estimation",
+        "adaptive"
+      ],
+      "statement": "La entrada del FIR es una referencia correlacionada con el contaminante de d[n]. La diferencia d[n]−ŷ[n] estima la señal limpia.",
+      "objective": "Comprobar el error por muestra y el FIR fijo que queda después de entrenar.",
+      "data": "Cargá una referencia relacionada con el ruido de la señal contaminada. En este caso la referencia alterna de signo. Se añade una señal útil constante de amplitud 1 durante la validación. Usá un coeficiente y reservá 4 muestras. El retardo es 0. Usá μ=0,5. Usá un piso de energía de 0,5.",
+      "form": {
+        "purpose": "cancellation",
+        "mode": "one",
+        "drive": {
+          "view": 1,
+          "samples": "1, -1, 1, -1, 1, -1, 1, -1",
+          "origin": "0"
+        },
+        "length": "1",
+        "delay": "0",
+        "reserve": "4",
+        "target": {
+          "view": 1,
+          "samples": "2, -2, 2, -2, 3, -1, 3, -1",
+          "origin": "0"
+        },
+        "method": "nlms",
+        "step": "0.5",
+        "floor": "0.5"
+      },
+      "procedure": "Abrí el ejemplo y pulsá Calcular. Elegí la corrida en el selector de resultados si hay más de una.",
+      "expected": "El primer error es de amplitud 2 porque el FIR parte de cero. Coeficiente fijo final: 1,6049383. El residuo de validación contiene la señal útil de nivel 1 y el ruido remanente.",
+      "conditions": "Si la referencia también contiene señal útil correlacionada, el cancelador puede atenuarla.",
+      "interpretation": "La salida del FIR estima el ruido correlacionado con la referencia. El residuo aproxima la señal limpia. Si la referencia también capta la señal útil, parte de ella puede aparecer en el ruido estimado."
+    },
+    {
+      "id": "adaptativo-cancellation-one-rls",
+      "title": "Cancelar ruido con referencia · RLS",
+      "category": "Estadística y estimación",
+      "tool": [
+        "estimation",
+        "adaptive"
+      ],
+      "statement": "La entrada del FIR es una referencia correlacionada con el contaminante de d[n]. La diferencia d[n]−ŷ[n] estima la señal limpia.",
+      "objective": "Comprobar el error por muestra y el FIR fijo que queda después de entrenar.",
+      "data": "Cargá una referencia relacionada con el ruido de la señal contaminada. En este caso la referencia alterna de signo. Se añade una señal útil constante de amplitud 1 durante la validación. Usá un coeficiente y reservá 4 muestras. El retardo es 0. Usá λ=1 y regularización 1.",
+      "form": {
+        "purpose": "cancellation",
+        "mode": "one",
+        "drive": {
+          "view": 1,
+          "samples": "1, -1, 1, -1, 1, -1, 1, -1",
+          "origin": "0"
+        },
+        "length": "1",
+        "delay": "0",
+        "reserve": "4",
+        "target": {
+          "view": 1,
+          "samples": "2, -2, 2, -2, 3, -1, 3, -1",
+          "origin": "0"
+        },
+        "method": "rls",
+        "forgetting": "1",
+        "ridge": "1"
+      },
+      "procedure": "Abrí el ejemplo y pulsá Calcular. Elegí la corrida en el selector de resultados si hay más de una.",
+      "expected": "El primer error es de amplitud 2 porque el FIR parte de cero. Coeficiente fijo final: 1,6. El residuo de validación contiene la señal útil de nivel 1 y el ruido remanente.",
+      "conditions": "Si la referencia también contiene señal útil correlacionada, el cancelador puede atenuarla.",
+      "interpretation": "La salida del FIR estima el ruido correlacionado con la referencia. El residuo aproxima la señal limpia. Si la referencia también capta la señal útil, parte de ella puede aparecer en el ruido estimado."
+    },
+    {
+      "id": "adaptativo-cancellation-methods",
+      "title": "Cancelar ruido con referencia · Comparación de algoritmos",
+      "category": "Estadística y estimación",
+      "tool": [
+        "estimation",
+        "adaptive"
+      ],
+      "statement": "La entrada del FIR es una referencia correlacionada con el contaminante de d[n]. La diferencia d[n]−ŷ[n] estima la señal limpia.",
+      "objective": "Comprobar el error por muestra y el FIR fijo que queda después de entrenar.",
+      "data": "Cargá una referencia relacionada con el ruido de la señal contaminada. En este caso la referencia alterna de signo. Se añade una señal útil constante de amplitud 1 durante la validación. Usá un coeficiente y reservá 4 muestras. El retardo es 0. Usá los parámetros automáticos para los tres algoritmos.",
+      "form": {
+        "purpose": "cancellation",
+        "mode": "methods",
+        "drive": {
+          "view": 1,
+          "samples": "1, -1, 1, -1, 1, -1, 1, -1",
+          "origin": "0"
+        },
+        "length": "1",
+        "delay": "0",
+        "reserve": "4",
+        "target": {
+          "view": 1,
+          "samples": "2, -2, 2, -2, 3, -1, 3, -1",
+          "origin": "0"
+        }
+      },
+      "procedure": "Abrí el ejemplo y pulsá Calcular. Elegí la corrida en el selector de resultados si hay más de una.",
+      "expected": "El primer error es de amplitud 2 porque el FIR parte de cero. Hay tres corridas con el mismo número de muestras en entrenamiento y validación. El residuo de validación contiene la señal útil de nivel 1 y el ruido remanente.",
+      "conditions": "Si la referencia también contiene señal útil correlacionada, el cancelador puede atenuarla.",
+      "interpretation": "La salida del FIR estima el ruido correlacionado con la referencia. El residuo aproxima la señal limpia. Si la referencia también capta la señal útil, parte de ella puede aparecer en el ruido estimado."
+    },
+    {
+      "id": "adaptativo-cancellation-sweep-lms",
+      "title": "Cancelar ruido con referencia · Barrido LMS",
+      "category": "Estadística y estimación",
+      "tool": [
+        "estimation",
+        "adaptive"
+      ],
+      "statement": "La entrada del FIR es una referencia correlacionada con el contaminante de d[n]. La diferencia d[n]−ŷ[n] estima la señal limpia.",
+      "objective": "Comprobar el error por muestra y el FIR fijo que queda después de entrenar.",
+      "data": "Cargá una referencia relacionada con el ruido de la señal contaminada. En este caso la referencia alterna de signo. Se añade una señal útil constante de amplitud 1 durante la validación. Usá un coeficiente y reservá 4 muestras. El retardo es 0. Compará μ=0,25 y μ=0,5.",
+      "form": {
+        "purpose": "cancellation",
+        "mode": "sweep",
+        "drive": {
+          "view": 1,
+          "samples": "1, -1, 1, -1, 1, -1, 1, -1",
+          "origin": "0"
+        },
+        "length": "1",
+        "delay": "0",
+        "reserve": "4",
+        "target": {
+          "view": 1,
+          "samples": "2, -2, 2, -2, 3, -1, 3, -1",
+          "origin": "0"
+        },
+        "method": "lms",
+        "sweep": "0.25,0.5"
+      },
+      "procedure": "Abrí el ejemplo y pulsá Calcular. Elegí la corrida en el selector de resultados si hay más de una.",
+      "expected": "El primer error es de amplitud 2 porque el FIR parte de cero. Hay dos corridas independientes. Compará los errores de validación con el FIR congelado. El residuo de validación contiene la señal útil de nivel 1 y el ruido remanente.",
+      "conditions": "Si la referencia también contiene señal útil correlacionada, el cancelador puede atenuarla.",
+      "interpretation": "La salida del FIR estima el ruido correlacionado con la referencia. El residuo aproxima la señal limpia. Si la referencia también capta la señal útil, parte de ella puede aparecer en el ruido estimado."
+    },
+    {
+      "id": "adaptativo-cancellation-sweep-nlms",
+      "title": "Cancelar ruido con referencia · Barrido NLMS",
+      "category": "Estadística y estimación",
+      "tool": [
+        "estimation",
+        "adaptive"
+      ],
+      "statement": "La entrada del FIR es una referencia correlacionada con el contaminante de d[n]. La diferencia d[n]−ŷ[n] estima la señal limpia.",
+      "objective": "Comprobar el error por muestra y el FIR fijo que queda después de entrenar.",
+      "data": "Cargá una referencia relacionada con el ruido de la señal contaminada. En este caso la referencia alterna de signo. Se añade una señal útil constante de amplitud 1 durante la validación. Usá un coeficiente y reservá 4 muestras. El retardo es 0. Compará μ=0,25 y μ=0,5. Usá un piso de energía de 0,5.",
+      "form": {
+        "purpose": "cancellation",
+        "mode": "sweep",
+        "drive": {
+          "view": 1,
+          "samples": "1, -1, 1, -1, 1, -1, 1, -1",
+          "origin": "0"
+        },
+        "length": "1",
+        "delay": "0",
+        "reserve": "4",
+        "target": {
+          "view": 1,
+          "samples": "2, -2, 2, -2, 3, -1, 3, -1",
+          "origin": "0"
+        },
+        "method": "nlms",
+        "sweep": "0.25,0.5",
+        "floor": "0.5"
+      },
+      "procedure": "Abrí el ejemplo y pulsá Calcular. Elegí la corrida en el selector de resultados si hay más de una.",
+      "expected": "El primer error es de amplitud 2 porque el FIR parte de cero. Hay dos corridas independientes. Compará los errores de validación con el FIR congelado. El residuo de validación contiene la señal útil de nivel 1 y el ruido remanente.",
+      "conditions": "Si la referencia también contiene señal útil correlacionada, el cancelador puede atenuarla.",
+      "interpretation": "La salida del FIR estima el ruido correlacionado con la referencia. El residuo aproxima la señal limpia. Si la referencia también capta la señal útil, parte de ella puede aparecer en el ruido estimado."
+    },
+    {
+      "id": "adaptativo-cancellation-sweep-rls",
+      "title": "Cancelar ruido con referencia · Barrido RLS",
+      "category": "Estadística y estimación",
+      "tool": [
+        "estimation",
+        "adaptive"
+      ],
+      "statement": "La entrada del FIR es una referencia correlacionada con el contaminante de d[n]. La diferencia d[n]−ŷ[n] estima la señal limpia.",
+      "objective": "Comprobar el error por muestra y el FIR fijo que queda después de entrenar.",
+      "data": "Cargá una referencia relacionada con el ruido de la señal contaminada. En este caso la referencia alterna de signo. Se añade una señal útil constante de amplitud 1 durante la validación. Usá un coeficiente y reservá 4 muestras. El retardo es 0. Compará λ=0,5 y λ=1.",
+      "form": {
+        "purpose": "cancellation",
+        "mode": "sweep",
+        "drive": {
+          "view": 1,
+          "samples": "1, -1, 1, -1, 1, -1, 1, -1",
+          "origin": "0"
+        },
+        "length": "1",
+        "delay": "0",
+        "reserve": "4",
+        "target": {
+          "view": 1,
+          "samples": "2, -2, 2, -2, 3, -1, 3, -1",
+          "origin": "0"
+        },
+        "method": "rls",
+        "sweep": "0.5,1",
+        "ridge": "1"
+      },
+      "procedure": "Abrí el ejemplo y pulsá Calcular. Elegí la corrida en el selector de resultados si hay más de una.",
+      "expected": "El primer error es de amplitud 2 porque el FIR parte de cero. Hay dos corridas independientes. Compará los errores de validación con el FIR congelado. El residuo de validación contiene la señal útil de nivel 1 y el ruido remanente.",
+      "conditions": "Si la referencia también contiene señal útil correlacionada, el cancelador puede atenuarla.",
+      "interpretation": "La salida del FIR estima el ruido correlacionado con la referencia. El residuo aproxima la señal limpia. Si la referencia también capta la señal útil, parte de ella puede aparecer en el ruido estimado."
+    },
+    {
+      "id": "adaptativo-prediction-one-lms",
+      "title": "Predecir desde retardos · LMS",
+      "category": "Estadística y estimación",
+      "tool": [
+        "estimation",
+        "adaptive"
+      ],
+      "statement": "Se estima x[n] con x[n−d], x[n−d−1], … para d positivo. Los datos son del mismo registro, sin usar el futuro en la estimación de cada muestra.",
+      "objective": "Comprobar el error por muestra y el FIR fijo que queda después de entrenar.",
+      "data": "Cargá un solo registro. Con retardo 1 se predice cada muestra usando como entrada del FIR la anterior. Si reservás muestras, la predicción sigue usando valores previos observados. Usá un coeficiente y reservá 2 muestras. El retardo es 1. Usá μ=0,5.",
+      "form": {
+        "purpose": "prediction",
+        "mode": "one",
+        "drive": {
+          "view": 1,
+          "samples": "1, 1, 1, 1, 1, 1",
+          "origin": "0"
+        },
+        "length": "1",
+        "delay": "1",
+        "reserve": "2",
+        "method": "lms",
+        "step": "0.5"
+      },
+      "procedure": "Abrí el ejemplo y pulsá Calcular. Elegí la corrida en el selector de resultados si hay más de una.",
+      "expected": "El primer error es de amplitud 1 porque el FIR parte de cero. Coeficiente fijo final: 0,875.",
+      "conditions": "La predicción causal debe usar un retardo mayor que cero. Un error bajo sobre el tramo de ajuste puede ocultar una mala generalización.",
+      "interpretation": "La salida estima la muestra actual a partir de muestras anteriores observadas. El resultado incluye el error y el FIR fijo. Con datos de validación, compará el MSE de entrenamiento y el MSE del FIR congelado."
+    },
+    {
+      "id": "adaptativo-prediction-one-nlms",
+      "title": "Predecir desde retardos · NLMS",
+      "category": "Estadística y estimación",
+      "tool": [
+        "estimation",
+        "adaptive"
+      ],
+      "statement": "Se estima x[n] con x[n−d], x[n−d−1], … para d positivo. Los datos son del mismo registro, sin usar el futuro en la estimación de cada muestra.",
+      "objective": "Comprobar el error por muestra y el FIR fijo que queda después de entrenar.",
+      "data": "Cargá un solo registro. Con retardo 1 se predice cada muestra usando como entrada del FIR la anterior. Si reservás muestras, la predicción sigue usando valores previos observados. Usá un coeficiente y reservá 2 muestras. El retardo es 1. Usá μ=0,5. Usá un piso de energía de 0,5.",
+      "form": {
+        "purpose": "prediction",
+        "mode": "one",
+        "drive": {
+          "view": 1,
+          "samples": "1, 1, 1, 1, 1, 1",
+          "origin": "0"
+        },
+        "length": "1",
+        "delay": "1",
+        "reserve": "2",
+        "method": "nlms",
+        "step": "0.5",
+        "floor": "0.5"
+      },
+      "procedure": "Abrí el ejemplo y pulsá Calcular. Elegí la corrida en el selector de resultados si hay más de una.",
+      "expected": "El primer error es de amplitud 1 porque el FIR parte de cero. Coeficiente fijo final: 0,7037037.",
+      "conditions": "La predicción causal debe usar un retardo mayor que cero. Un error bajo sobre el tramo de ajuste puede ocultar una mala generalización.",
+      "interpretation": "La salida estima la muestra actual a partir de muestras anteriores observadas. El resultado incluye el error y el FIR fijo. Con datos de validación, compará el MSE de entrenamiento y el MSE del FIR congelado."
+    },
+    {
+      "id": "adaptativo-prediction-one-rls",
+      "title": "Predecir desde retardos · RLS",
+      "category": "Estadística y estimación",
+      "tool": [
+        "estimation",
+        "adaptive"
+      ],
+      "statement": "Se estima x[n] con x[n−d], x[n−d−1], … para d positivo. Los datos son del mismo registro, sin usar el futuro en la estimación de cada muestra.",
+      "objective": "Comprobar el error por muestra y el FIR fijo que queda después de entrenar.",
+      "data": "Cargá un solo registro. Con retardo 1 se predice cada muestra usando como entrada del FIR la anterior. Si reservás muestras, la predicción sigue usando valores previos observados. Usá un coeficiente y reservá 2 muestras. El retardo es 1. Usá λ=1 y regularización 1.",
+      "form": {
+        "purpose": "prediction",
+        "mode": "one",
+        "drive": {
+          "view": 1,
+          "samples": "1, 1, 1, 1, 1, 1",
+          "origin": "0"
+        },
+        "length": "1",
+        "delay": "1",
+        "reserve": "2",
+        "method": "rls",
+        "forgetting": "1",
+        "ridge": "1"
+      },
+      "procedure": "Abrí el ejemplo y pulsá Calcular. Elegí la corrida en el selector de resultados si hay más de una.",
+      "expected": "El primer error es de amplitud 1 porque el FIR parte de cero. Coeficiente fijo final: 0,75.",
+      "conditions": "La predicción causal debe usar un retardo mayor que cero. Un error bajo sobre el tramo de ajuste puede ocultar una mala generalización.",
+      "interpretation": "La salida estima la muestra actual a partir de muestras anteriores observadas. El resultado incluye el error y el FIR fijo. Con datos de validación, compará el MSE de entrenamiento y el MSE del FIR congelado."
+    },
+    {
+      "id": "adaptativo-prediction-methods",
+      "title": "Predecir desde retardos · Comparación de algoritmos",
+      "category": "Estadística y estimación",
+      "tool": [
+        "estimation",
+        "adaptive"
+      ],
+      "statement": "Se estima x[n] con x[n−d], x[n−d−1], … para d positivo. Los datos son del mismo registro, sin usar el futuro en la estimación de cada muestra.",
+      "objective": "Comprobar el error por muestra y el FIR fijo que queda después de entrenar.",
+      "data": "Cargá un solo registro. Con retardo 1 se predice cada muestra usando como entrada del FIR la anterior. Si reservás muestras, la predicción sigue usando valores previos observados. Usá un coeficiente y reservá 2 muestras. El retardo es 1. Usá los parámetros automáticos para los tres algoritmos.",
+      "form": {
+        "purpose": "prediction",
+        "mode": "methods",
+        "drive": {
+          "view": 1,
+          "samples": "1, 1, 1, 1, 1, 1",
+          "origin": "0"
+        },
+        "length": "1",
+        "delay": "1",
+        "reserve": "2"
+      },
+      "procedure": "Abrí el ejemplo y pulsá Calcular. Elegí la corrida en el selector de resultados si hay más de una.",
+      "expected": "El primer error es de amplitud 1 porque el FIR parte de cero. Hay tres corridas con el mismo número de muestras en entrenamiento y validación.",
+      "conditions": "La predicción causal debe usar un retardo mayor que cero. Un error bajo sobre el tramo de ajuste puede ocultar una mala generalización.",
+      "interpretation": "La salida estima la muestra actual a partir de muestras anteriores observadas. El resultado incluye el error y el FIR fijo. Con datos de validación, compará el MSE de entrenamiento y el MSE del FIR congelado."
+    },
+    {
+      "id": "adaptativo-prediction-sweep-lms",
+      "title": "Predecir desde retardos · Barrido LMS",
+      "category": "Estadística y estimación",
+      "tool": [
+        "estimation",
+        "adaptive"
+      ],
+      "statement": "Se estima x[n] con x[n−d], x[n−d−1], … para d positivo. Los datos son del mismo registro, sin usar el futuro en la estimación de cada muestra.",
+      "objective": "Comprobar el error por muestra y el FIR fijo que queda después de entrenar.",
+      "data": "Cargá un solo registro. Con retardo 1 se predice cada muestra usando como entrada del FIR la anterior. Si reservás muestras, la predicción sigue usando valores previos observados. Usá un coeficiente y reservá 2 muestras. El retardo es 1. Compará μ=0,25 y μ=0,5.",
+      "form": {
+        "purpose": "prediction",
+        "mode": "sweep",
+        "drive": {
+          "view": 1,
+          "samples": "1, 1, 1, 1, 1, 1",
+          "origin": "0"
+        },
+        "length": "1",
+        "delay": "1",
+        "reserve": "2",
+        "method": "lms",
+        "sweep": "0.25,0.5"
+      },
+      "procedure": "Abrí el ejemplo y pulsá Calcular. Elegí la corrida en el selector de resultados si hay más de una.",
+      "expected": "El primer error es de amplitud 1 porque el FIR parte de cero. Hay dos corridas independientes. Compará los errores de validación con el FIR congelado.",
+      "conditions": "La predicción causal debe usar un retardo mayor que cero. Un error bajo sobre el tramo de ajuste puede ocultar una mala generalización.",
+      "interpretation": "La salida estima la muestra actual a partir de muestras anteriores observadas. El resultado incluye el error y el FIR fijo. Con datos de validación, compará el MSE de entrenamiento y el MSE del FIR congelado."
+    },
+    {
+      "id": "adaptativo-prediction-sweep-nlms",
+      "title": "Predecir desde retardos · Barrido NLMS",
+      "category": "Estadística y estimación",
+      "tool": [
+        "estimation",
+        "adaptive"
+      ],
+      "statement": "Se estima x[n] con x[n−d], x[n−d−1], … para d positivo. Los datos son del mismo registro, sin usar el futuro en la estimación de cada muestra.",
+      "objective": "Comprobar el error por muestra y el FIR fijo que queda después de entrenar.",
+      "data": "Cargá un solo registro. Con retardo 1 se predice cada muestra usando como entrada del FIR la anterior. Si reservás muestras, la predicción sigue usando valores previos observados. Usá un coeficiente y reservá 2 muestras. El retardo es 1. Compará μ=0,25 y μ=0,5. Usá un piso de energía de 0,5.",
+      "form": {
+        "purpose": "prediction",
+        "mode": "sweep",
+        "drive": {
+          "view": 1,
+          "samples": "1, 1, 1, 1, 1, 1",
+          "origin": "0"
+        },
+        "length": "1",
+        "delay": "1",
+        "reserve": "2",
+        "method": "nlms",
+        "sweep": "0.25,0.5",
+        "floor": "0.5"
+      },
+      "procedure": "Abrí el ejemplo y pulsá Calcular. Elegí la corrida en el selector de resultados si hay más de una.",
+      "expected": "El primer error es de amplitud 1 porque el FIR parte de cero. Hay dos corridas independientes. Compará los errores de validación con el FIR congelado.",
+      "conditions": "La predicción causal debe usar un retardo mayor que cero. Un error bajo sobre el tramo de ajuste puede ocultar una mala generalización.",
+      "interpretation": "La salida estima la muestra actual a partir de muestras anteriores observadas. El resultado incluye el error y el FIR fijo. Con datos de validación, compará el MSE de entrenamiento y el MSE del FIR congelado."
+    },
+    {
+      "id": "adaptativo-prediction-sweep-rls",
+      "title": "Predecir desde retardos · Barrido RLS",
+      "category": "Estadística y estimación",
+      "tool": [
+        "estimation",
+        "adaptive"
+      ],
+      "statement": "Se estima x[n] con x[n−d], x[n−d−1], … para d positivo. Los datos son del mismo registro, sin usar el futuro en la estimación de cada muestra.",
+      "objective": "Comprobar el error por muestra y el FIR fijo que queda después de entrenar.",
+      "data": "Cargá un solo registro. Con retardo 1 se predice cada muestra usando como entrada del FIR la anterior. Si reservás muestras, la predicción sigue usando valores previos observados. Usá un coeficiente y reservá 2 muestras. El retardo es 1. Compará λ=0,5 y λ=1.",
+      "form": {
+        "purpose": "prediction",
+        "mode": "sweep",
+        "drive": {
+          "view": 1,
+          "samples": "1, 1, 1, 1, 1, 1",
+          "origin": "0"
+        },
+        "length": "1",
+        "delay": "1",
+        "reserve": "2",
+        "method": "rls",
+        "sweep": "0.5,1",
+        "ridge": "1"
+      },
+      "procedure": "Abrí el ejemplo y pulsá Calcular. Elegí la corrida en el selector de resultados si hay más de una.",
+      "expected": "El primer error es de amplitud 1 porque el FIR parte de cero. Hay dos corridas independientes. Compará los errores de validación con el FIR congelado.",
+      "conditions": "La predicción causal debe usar un retardo mayor que cero. Un error bajo sobre el tramo de ajuste puede ocultar una mala generalización.",
+      "interpretation": "La salida estima la muestra actual a partir de muestras anteriores observadas. El resultado incluye el error y el FIR fijo. Con datos de validación, compará el MSE de entrenamiento y el MSE del FIR congelado."
     }
   ]
 }

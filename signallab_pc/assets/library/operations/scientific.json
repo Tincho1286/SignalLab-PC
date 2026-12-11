@@ -222,32 +222,26 @@
         "estimation",
         "adaptive"
       ],
-      "id": "identification",
-      "title": "Identificar un sistema",
-      "summary": "Entrená un FIR que cambia sus coeficientes con los datos.",
+      "id": "adaptativo-identification-one-lms",
       "when": {
-        "purpose": "identification"
+        "purpose": "identification",
+        "mode": "one",
+        "method": "lms"
       },
+      "title": "Identificar un sistema · LMS",
+      "summary": "d[n] es la salida observada del sistema. El adaptativo compara esa salida con la de un FIR que recibe la entrada conocida.",
       "blocks": [
         [
-          "Fundamento",
-          "d[n] es la salida observada del sistema. El adaptativo compara esa salida con la de un FIR que recibe la entrada conocida."
+          "Medir antes de adaptar",
+          "Primero se calcula la salida con el FIR anterior y se resta de la señal deseada. La actualización usa ese error. En la reserva final se dejan fijos los coeficientes."
         ],
         [
-          "Procedimiento",
-          "Elegí el objetivo y cargá las señales requeridas. Elegí un algoritmo o compará sobre los mismos registros."
+          "Relación matemática",
+          "El vector x reúne las L muestras desde el retardo d. La estimación suma b[k]·x[n−d−k] para k=0,…,L−1. El error e[n] es la señal deseada menos esa estimación."
         ],
         [
-          "Resultados",
-          "La estimación reproduce la salida observada y el FIR final aproxima la dinámica en esa banda."
-        ],
-        [
-          "Ejemplo reproducible",
-          "Una entrada unitaria, salida 2 y LMS de un coeficiente con μ=0,5 dejan un error de 2, 1, 0,5 y 0,25 en cuatro instantes."
-        ],
-        [
-          "Validez y errores frecuentes",
-          "La identificación requiere excitar los modos cuyos coeficientes se buscan. Una constante permite medir una ganancia, pero no identificar cualquier FIR."
+          "Cálculo de los coeficientes",
+          "b ← b + μ conj(x) e. El paso es fijo y escala el ajuste del vector de coeficientes."
         ]
       ],
       "references": [
@@ -256,54 +250,87 @@
           "https://isl.stanford.edu/people/widrow/papers/j1975adaptivenoise.pdf"
         ]
       ],
-      "field_labels": {
-        "delay": "Retardo de entrada (muestras)",
-        "forgetting": "Factor de olvido λ",
-        "length": "Cantidad de coeficientes",
-        "method": "Algoritmo",
-        "reserve": "Muestras reservadas al final",
-        "step": "Paso de adaptación μ"
+      "field_sets": [
+        "adaptacion-controles",
+        "adaptacion-identification-entrada",
+        "adaptacion-identification-deseada",
+        "adaptacion-algoritmo",
+        "adaptacion-paso"
+      ],
+      "field_groups": {
+        "Entrada del sistema": [
+          "drive_source_formula",
+          "drive_source_samples",
+          "drive_source_file",
+          "drive_source_results",
+          "drive_formula_mode",
+          "drive_pieces_mode",
+          "drive_pieces",
+          "drive_other",
+          "drive_preview",
+          "drive_samples",
+          "drive_origin",
+          "drive_count",
+          "drive_recent"
+        ],
+        "Salida observada del sistema": [
+          "target_source_formula",
+          "target_source_samples",
+          "target_source_file",
+          "target_source_results",
+          "target_formula_mode",
+          "target_pieces_mode",
+          "target_pieces",
+          "target_other",
+          "target_preview",
+          "target_samples",
+          "target_origin",
+          "target_count",
+          "target_recent"
+        ],
+        "Adaptación": [
+          "purpose",
+          "mode",
+          "length",
+          "delay",
+          "reserve",
+          "method",
+          "step"
+        ]
       },
-      "fields": {
-        "length": "Cantidad de coeficientes del FIR.",
-        "delay": "Primer retardo de entrada. En predicción usa muestras anteriores.",
-        "method": "LMS usa un paso fijo, NLMS divide por la energía de entrada más un piso y RLS pondera observaciones pasadas con un factor de olvido.",
-        "step": "Paso μ. Aumentarlo acelera la adaptación y puede volverla inestable.",
-        "forgetting": "En RLS, λ está en (0,1]. λ=1 conserva igual peso de los datos pasados.",
-        "reserve": "Últimas muestras para comprobar el FIR final sin actualizarlo."
-      }
+      "figure_sections": {
+        "Adaptar primero y validar después": "Medir antes de adaptar"
+      },
+      "procedure": "Cargá Entrada del sistema y Salida observada del sistema. Seleccioná lms y calculá. En el informe consultá por separado el MSE de ajuste y el MSE de validación.",
+      "reading": "Compará la salida observada con la estimada. El FIR fijo conserva los coeficientes de la última actualización. Su validez depende de las frecuencias que excite la entrada de entrenamiento.",
+      "limits": "La identificación requiere excitar los modos cuyos coeficientes se buscan. Una constante permite medir una ganancia, pero no identificar cualquier FIR.",
+      "example": "Cargá la entrada conocida y la salida medida. Un tono o una constante sólo excitan parte de las posibles dinámicas. Usá un coeficiente y reservá 2 muestras. El retardo es 0. Usá μ=0,5. El primer error es de amplitud 2 porque el FIR parte de cero. Coeficiente fijo final: 1,96875."
     },
     {
       "route": [
         "estimation",
         "adaptive"
       ],
-      "id": "cancellation",
-      "title": "Cancelar ruido con referencia",
-      "summary": "Entrená un FIR que cambia sus coeficientes con los datos.",
+      "id": "adaptativo-identification-one-nlms",
       "when": {
-        "purpose": "cancellation"
+        "purpose": "identification",
+        "mode": "one",
+        "method": "nlms"
       },
+      "title": "Identificar un sistema · NLMS",
+      "summary": "d[n] es la salida observada del sistema. El adaptativo compara esa salida con la de un FIR que recibe la entrada conocida.",
       "blocks": [
         [
-          "Fundamento",
-          "La entrada del FIR es una referencia correlacionada con el contaminante de d[n]. La diferencia d[n]−ŷ[n] estima la señal limpia."
+          "Medir antes de adaptar",
+          "Primero se calcula la salida con el FIR anterior y se resta de la señal deseada. La actualización usa ese error. En la reserva final se dejan fijos los coeficientes."
         ],
         [
-          "Procedimiento",
-          "Elegí el objetivo y cargá las señales requeridas. Elegí un algoritmo o compará sobre los mismos registros."
+          "Relación matemática",
+          "El vector x reúne las L muestras desde el retardo d. La estimación suma b[k]·x[n−d−k] para k=0,…,L−1. El error e[n] es la señal deseada menos esa estimación."
         ],
         [
-          "Resultados",
-          "La salida estimada del FIR representa el ruido. Para obtener la señal limpia, reutilizá el residuo."
-        ],
-        [
-          "Ejemplo reproducible",
-          "Si la referencia reproduce exactamente la interferencia y el FIR converge a ganancia 1, restarla recupera la señal útil."
-        ],
-        [
-          "Validez y errores frecuentes",
-          "Si la referencia también contiene señal útil correlacionada, el cancelador puede atenuarla."
+          "Cálculo de los coeficientes",
+          "b ← b + μ conj(x) e / (ε + ||x||²). La energía del vector de entrada normaliza el paso."
         ]
       ],
       "references": [
@@ -312,54 +339,89 @@
           "https://isl.stanford.edu/people/widrow/papers/j1975adaptivenoise.pdf"
         ]
       ],
-      "field_labels": {
-        "delay": "Retardo de entrada (muestras)",
-        "forgetting": "Factor de olvido λ",
-        "length": "Cantidad de coeficientes",
-        "method": "Algoritmo",
-        "reserve": "Muestras reservadas al final",
-        "step": "Paso de adaptación μ"
+      "field_sets": [
+        "adaptacion-controles",
+        "adaptacion-identification-entrada",
+        "adaptacion-identification-deseada",
+        "adaptacion-algoritmo",
+        "adaptacion-paso",
+        "adaptacion-piso"
+      ],
+      "field_groups": {
+        "Entrada del sistema": [
+          "drive_source_formula",
+          "drive_source_samples",
+          "drive_source_file",
+          "drive_source_results",
+          "drive_formula_mode",
+          "drive_pieces_mode",
+          "drive_pieces",
+          "drive_other",
+          "drive_preview",
+          "drive_samples",
+          "drive_origin",
+          "drive_count",
+          "drive_recent"
+        ],
+        "Salida observada del sistema": [
+          "target_source_formula",
+          "target_source_samples",
+          "target_source_file",
+          "target_source_results",
+          "target_formula_mode",
+          "target_pieces_mode",
+          "target_pieces",
+          "target_other",
+          "target_preview",
+          "target_samples",
+          "target_origin",
+          "target_count",
+          "target_recent"
+        ],
+        "Adaptación": [
+          "purpose",
+          "mode",
+          "length",
+          "delay",
+          "reserve",
+          "method",
+          "step",
+          "floor"
+        ]
       },
-      "fields": {
-        "length": "Cantidad de coeficientes del FIR.",
-        "delay": "Primer retardo de entrada. En predicción usa muestras anteriores.",
-        "method": "LMS usa un paso fijo, NLMS divide por la energía de entrada más un piso y RLS pondera observaciones pasadas con un factor de olvido.",
-        "step": "Paso μ. Aumentarlo acelera la adaptación y puede volverla inestable.",
-        "forgetting": "En RLS, λ está en (0,1]. λ=1 conserva igual peso de los datos pasados.",
-        "reserve": "Últimas muestras para comprobar el FIR final sin actualizarlo."
-      }
+      "figure_sections": {
+        "Adaptar primero y validar después": "Medir antes de adaptar"
+      },
+      "procedure": "Cargá Entrada del sistema y Salida observada del sistema. Seleccioná nlms y calculá. En el informe consultá por separado el MSE de ajuste y el MSE de validación.",
+      "reading": "Compará la salida observada con la estimada. El FIR fijo conserva los coeficientes de la última actualización. Su validez depende de las frecuencias que excite la entrada de entrenamiento.",
+      "limits": "La identificación requiere excitar los modos cuyos coeficientes se buscan. Una constante permite medir una ganancia, pero no identificar cualquier FIR.",
+      "example": "Cargá la entrada conocida y la salida medida. Un tono o una constante sólo excitan parte de las posibles dinámicas. Usá un coeficiente y reservá 2 muestras. El retardo es 0. Usá μ=0,5. Usá un piso de energía de 0,5. El primer error es de amplitud 2 porque el FIR parte de cero. Coeficiente fijo final: 1,824417."
     },
     {
       "route": [
         "estimation",
         "adaptive"
       ],
-      "id": "prediction",
-      "title": "Predecir desde retardos",
-      "summary": "Entrená un FIR que cambia sus coeficientes con los datos.",
+      "id": "adaptativo-identification-one-rls",
       "when": {
-        "purpose": "prediction"
+        "purpose": "identification",
+        "mode": "one",
+        "method": "rls"
       },
+      "title": "Identificar un sistema · RLS",
+      "summary": "d[n] es la salida observada del sistema. El adaptativo compara esa salida con la de un FIR que recibe la entrada conocida.",
       "blocks": [
         [
-          "Fundamento",
-          "Se estima x[n] con x[n−d], x[n−d−1], … para d positivo. Los datos son del mismo registro, sin usar el futuro en la estimación de cada muestra."
+          "Medir antes de adaptar",
+          "Primero se calcula la salida con el FIR anterior y se resta de la señal deseada. La actualización usa ese error. En la reserva final se dejan fijos los coeficientes."
         ],
         [
-          "Procedimiento",
-          "Elegí el objetivo y cargá las señales requeridas. Elegí un algoritmo o compará sobre los mismos registros."
+          "Relación matemática",
+          "El vector x reúne las L muestras desde el retardo d. La estimación suma b[k]·x[n−d−k] para k=0,…,L−1. El error e[n] es la señal deseada menos esa estimación."
         ],
         [
-          "Resultados",
-          "Obtenés error de predicción y coeficientes del FIR. Separá el tramo de validación si querés estimar el desempeño fuera del ajuste."
-        ],
-        [
-          "Ejemplo reproducible",
-          "Si x[n]=x[n−1] sobre todo el registro, un coeficiente de valor 1 con retardo 1 predice el valor constante."
-        ],
-        [
-          "Validez y errores frecuentes",
-          "La predicción causal debe usar un retardo mayor que cero. Un error bajo sobre el tramo de ajuste puede ocultar una mala generalización."
+          "Cálculo de los coeficientes",
+          "Después de medir el error, ajusta por mínimos cuadrados. Un dato observado hace j pasos pesa λ^j. La regularización inicial se descuenta con el mismo factor."
         ]
       ],
       "references": [
@@ -368,22 +430,1558 @@
           "https://isl.stanford.edu/people/widrow/papers/j1975adaptivenoise.pdf"
         ]
       ],
-      "field_labels": {
-        "delay": "Retardo de entrada (muestras)",
-        "forgetting": "Factor de olvido λ",
-        "length": "Cantidad de coeficientes",
-        "method": "Algoritmo",
-        "reserve": "Muestras reservadas al final",
-        "step": "Paso de adaptación μ"
+      "field_sets": [
+        "adaptacion-controles",
+        "adaptacion-identification-entrada",
+        "adaptacion-identification-deseada",
+        "adaptacion-algoritmo",
+        "adaptacion-olvido",
+        "adaptacion-regularizacion"
+      ],
+      "field_groups": {
+        "Entrada del sistema": [
+          "drive_source_formula",
+          "drive_source_samples",
+          "drive_source_file",
+          "drive_source_results",
+          "drive_formula_mode",
+          "drive_pieces_mode",
+          "drive_pieces",
+          "drive_other",
+          "drive_preview",
+          "drive_samples",
+          "drive_origin",
+          "drive_count",
+          "drive_recent"
+        ],
+        "Salida observada del sistema": [
+          "target_source_formula",
+          "target_source_samples",
+          "target_source_file",
+          "target_source_results",
+          "target_formula_mode",
+          "target_pieces_mode",
+          "target_pieces",
+          "target_other",
+          "target_preview",
+          "target_samples",
+          "target_origin",
+          "target_count",
+          "target_recent"
+        ],
+        "Adaptación": [
+          "purpose",
+          "mode",
+          "length",
+          "delay",
+          "reserve",
+          "method",
+          "forgetting",
+          "ridge"
+        ]
       },
-      "fields": {
-        "length": "Cantidad de coeficientes del FIR.",
-        "delay": "Primer retardo de entrada. En predicción usa muestras anteriores.",
-        "method": "LMS usa un paso fijo, NLMS divide por la energía de entrada más un piso y RLS pondera observaciones pasadas con un factor de olvido.",
-        "step": "Paso μ. Aumentarlo acelera la adaptación y puede volverla inestable.",
-        "forgetting": "En RLS, λ está en (0,1]. λ=1 conserva igual peso de los datos pasados.",
-        "reserve": "Últimas muestras para comprobar el FIR final sin actualizarlo."
-      }
+      "figure_sections": {
+        "Adaptar primero y validar después": "Medir antes de adaptar"
+      },
+      "procedure": "Cargá Entrada del sistema y Salida observada del sistema. Seleccioná rls y calculá. En el informe consultá por separado el MSE de ajuste y el MSE de validación.",
+      "reading": "Compará la salida observada con la estimada. El FIR fijo conserva los coeficientes de la última actualización. Su validez depende de las frecuencias que excite la entrada de entrenamiento.",
+      "limits": "La identificación requiere excitar los modos cuyos coeficientes se buscan. Una constante permite medir una ganancia, pero no identificar cualquier FIR.",
+      "example": "Cargá la entrada conocida y la salida medida. Un tono o una constante sólo excitan parte de las posibles dinámicas. Usá un coeficiente y reservá 2 muestras. El retardo es 0. Usá λ=1 y regularización 1. El primer error es de amplitud 2 porque el FIR parte de cero. Coeficiente fijo final: 1,7142857."
+    },
+    {
+      "route": [
+        "estimation",
+        "adaptive"
+      ],
+      "id": "adaptativo-identification-methods",
+      "when": {
+        "purpose": "identification",
+        "mode": "methods"
+      },
+      "title": "Identificar un sistema · Comparación de algoritmos",
+      "summary": "d[n] es la salida observada del sistema. El adaptativo compara esa salida con la de un FIR que recibe la entrada conocida.",
+      "blocks": [
+        [
+          "Medir antes de adaptar",
+          "Primero se calcula la salida con el FIR anterior y se resta de la señal deseada. La actualización usa ese error. En la reserva final se dejan fijos los coeficientes."
+        ],
+        [
+          "Relación matemática",
+          "El vector x reúne las L muestras desde el retardo d. La estimación suma b[k]·x[n−d−k] para k=0,…,L−1. El error e[n] es la señal deseada menos esa estimación."
+        ],
+        [
+          "Cálculo de los coeficientes",
+          "Los tres algoritmos parten de coeficientes cero. Cada uno se entrena y valida sobre las mismas observaciones con su configuración automática."
+        ]
+      ],
+      "references": [
+        [
+          "Widrow et al. · Adaptive Noise Cancelling",
+          "https://isl.stanford.edu/people/widrow/papers/j1975adaptivenoise.pdf"
+        ]
+      ],
+      "field_sets": [
+        "adaptacion-controles",
+        "adaptacion-identification-entrada",
+        "adaptacion-identification-deseada"
+      ],
+      "field_groups": {
+        "Entrada del sistema": [
+          "drive_source_formula",
+          "drive_source_samples",
+          "drive_source_file",
+          "drive_source_results",
+          "drive_formula_mode",
+          "drive_pieces_mode",
+          "drive_pieces",
+          "drive_other",
+          "drive_preview",
+          "drive_samples",
+          "drive_origin",
+          "drive_count",
+          "drive_recent"
+        ],
+        "Salida observada del sistema": [
+          "target_source_formula",
+          "target_source_samples",
+          "target_source_file",
+          "target_source_results",
+          "target_formula_mode",
+          "target_pieces_mode",
+          "target_pieces",
+          "target_other",
+          "target_preview",
+          "target_samples",
+          "target_origin",
+          "target_count",
+          "target_recent"
+        ],
+        "Adaptación": [
+          "purpose",
+          "mode",
+          "length",
+          "delay",
+          "reserve"
+        ]
+      },
+      "figure_sections": {
+        "Adaptar primero y validar después": "Medir antes de adaptar"
+      },
+      "procedure": "Cargá Entrada del sistema y Salida observada del sistema. Seleccioná comparación de algoritmos y calculá. En el informe consultá por separado el MSE de ajuste y el MSE de validación.",
+      "reading": "Compará la salida observada con la estimada. El FIR fijo conserva los coeficientes de la última actualización. Su validez depende de las frecuencias que excite la entrada de entrenamiento.",
+      "limits": "La identificación requiere excitar los modos cuyos coeficientes se buscan. Una constante permite medir una ganancia, pero no identificar cualquier FIR.",
+      "example": "Cargá la entrada conocida y la salida medida. Un tono o una constante sólo excitan parte de las posibles dinámicas. Usá un coeficiente y reservá 2 muestras. El retardo es 0. Usá los parámetros automáticos para los tres algoritmos. El primer error es de amplitud 2 porque el FIR parte de cero. Hay tres corridas con el mismo número de muestras en entrenamiento y validación."
+    },
+    {
+      "route": [
+        "estimation",
+        "adaptive"
+      ],
+      "id": "adaptativo-identification-sweep-lms",
+      "when": {
+        "purpose": "identification",
+        "mode": "sweep",
+        "method": "lms"
+      },
+      "title": "Identificar un sistema · Barrido LMS",
+      "summary": "d[n] es la salida observada del sistema. El adaptativo compara esa salida con la de un FIR que recibe la entrada conocida.",
+      "blocks": [
+        [
+          "Medir antes de adaptar",
+          "Primero se calcula la salida con el FIR anterior y se resta de la señal deseada. La actualización usa ese error. En la reserva final se dejan fijos los coeficientes."
+        ],
+        [
+          "Relación matemática",
+          "El vector x reúne las L muestras desde el retardo d. La estimación suma b[k]·x[n−d−k] para k=0,…,L−1. El error e[n] es la señal deseada menos esa estimación."
+        ],
+        [
+          "Cálculo de los coeficientes",
+          "b ← b + μ conj(x) e. El paso es fijo y escala el ajuste del vector de coeficientes."
+        ]
+      ],
+      "references": [
+        [
+          "Widrow et al. · Adaptive Noise Cancelling",
+          "https://isl.stanford.edu/people/widrow/papers/j1975adaptivenoise.pdf"
+        ]
+      ],
+      "field_sets": [
+        "adaptacion-controles",
+        "adaptacion-identification-entrada",
+        "adaptacion-identification-deseada",
+        "adaptacion-algoritmo",
+        "adaptacion-barrido-paso"
+      ],
+      "field_groups": {
+        "Entrada del sistema": [
+          "drive_source_formula",
+          "drive_source_samples",
+          "drive_source_file",
+          "drive_source_results",
+          "drive_formula_mode",
+          "drive_pieces_mode",
+          "drive_pieces",
+          "drive_other",
+          "drive_preview",
+          "drive_samples",
+          "drive_origin",
+          "drive_count",
+          "drive_recent"
+        ],
+        "Salida observada del sistema": [
+          "target_source_formula",
+          "target_source_samples",
+          "target_source_file",
+          "target_source_results",
+          "target_formula_mode",
+          "target_pieces_mode",
+          "target_pieces",
+          "target_other",
+          "target_preview",
+          "target_samples",
+          "target_origin",
+          "target_count",
+          "target_recent"
+        ],
+        "Adaptación": [
+          "purpose",
+          "mode",
+          "length",
+          "delay",
+          "reserve",
+          "method",
+          "sweep"
+        ]
+      },
+      "figure_sections": {
+        "Adaptar primero y validar después": "Medir antes de adaptar"
+      },
+      "procedure": "Cargá Entrada del sistema y Salida observada del sistema. Seleccioná barrido lms y calculá. En el informe consultá por separado el MSE de ajuste y el MSE de validación.",
+      "reading": "Compará la salida observada con la estimada. El FIR fijo conserva los coeficientes de la última actualización. Su validez depende de las frecuencias que excite la entrada de entrenamiento.",
+      "limits": "La identificación requiere excitar los modos cuyos coeficientes se buscan. Una constante permite medir una ganancia, pero no identificar cualquier FIR.",
+      "example": "Cargá la entrada conocida y la salida medida. Un tono o una constante sólo excitan parte de las posibles dinámicas. Usá un coeficiente y reservá 2 muestras. El retardo es 0. Compará μ=0,25 y μ=0,5. El primer error es de amplitud 2 porque el FIR parte de cero. Hay dos corridas independientes. Compará los errores de validación con el FIR congelado."
+    },
+    {
+      "route": [
+        "estimation",
+        "adaptive"
+      ],
+      "id": "adaptativo-identification-sweep-nlms",
+      "when": {
+        "purpose": "identification",
+        "mode": "sweep",
+        "method": "nlms"
+      },
+      "title": "Identificar un sistema · Barrido NLMS",
+      "summary": "d[n] es la salida observada del sistema. El adaptativo compara esa salida con la de un FIR que recibe la entrada conocida.",
+      "blocks": [
+        [
+          "Medir antes de adaptar",
+          "Primero se calcula la salida con el FIR anterior y se resta de la señal deseada. La actualización usa ese error. En la reserva final se dejan fijos los coeficientes."
+        ],
+        [
+          "Relación matemática",
+          "El vector x reúne las L muestras desde el retardo d. La estimación suma b[k]·x[n−d−k] para k=0,…,L−1. El error e[n] es la señal deseada menos esa estimación."
+        ],
+        [
+          "Cálculo de los coeficientes",
+          "b ← b + μ conj(x) e / (ε + ||x||²). La energía del vector de entrada normaliza el paso."
+        ]
+      ],
+      "references": [
+        [
+          "Widrow et al. · Adaptive Noise Cancelling",
+          "https://isl.stanford.edu/people/widrow/papers/j1975adaptivenoise.pdf"
+        ]
+      ],
+      "field_sets": [
+        "adaptacion-controles",
+        "adaptacion-identification-entrada",
+        "adaptacion-identification-deseada",
+        "adaptacion-algoritmo",
+        "adaptacion-barrido-paso",
+        "adaptacion-piso"
+      ],
+      "field_groups": {
+        "Entrada del sistema": [
+          "drive_source_formula",
+          "drive_source_samples",
+          "drive_source_file",
+          "drive_source_results",
+          "drive_formula_mode",
+          "drive_pieces_mode",
+          "drive_pieces",
+          "drive_other",
+          "drive_preview",
+          "drive_samples",
+          "drive_origin",
+          "drive_count",
+          "drive_recent"
+        ],
+        "Salida observada del sistema": [
+          "target_source_formula",
+          "target_source_samples",
+          "target_source_file",
+          "target_source_results",
+          "target_formula_mode",
+          "target_pieces_mode",
+          "target_pieces",
+          "target_other",
+          "target_preview",
+          "target_samples",
+          "target_origin",
+          "target_count",
+          "target_recent"
+        ],
+        "Adaptación": [
+          "purpose",
+          "mode",
+          "length",
+          "delay",
+          "reserve",
+          "method",
+          "sweep",
+          "floor"
+        ]
+      },
+      "figure_sections": {
+        "Adaptar primero y validar después": "Medir antes de adaptar"
+      },
+      "procedure": "Cargá Entrada del sistema y Salida observada del sistema. Seleccioná barrido nlms y calculá. En el informe consultá por separado el MSE de ajuste y el MSE de validación.",
+      "reading": "Compará la salida observada con la estimada. El FIR fijo conserva los coeficientes de la última actualización. Su validez depende de las frecuencias que excite la entrada de entrenamiento.",
+      "limits": "La identificación requiere excitar los modos cuyos coeficientes se buscan. Una constante permite medir una ganancia, pero no identificar cualquier FIR.",
+      "example": "Cargá la entrada conocida y la salida medida. Un tono o una constante sólo excitan parte de las posibles dinámicas. Usá un coeficiente y reservá 2 muestras. El retardo es 0. Compará μ=0,25 y μ=0,5. Usá un piso de energía de 0,5. El primer error es de amplitud 2 porque el FIR parte de cero. Hay dos corridas independientes. Compará los errores de validación con el FIR congelado."
+    },
+    {
+      "route": [
+        "estimation",
+        "adaptive"
+      ],
+      "id": "adaptativo-identification-sweep-rls",
+      "when": {
+        "purpose": "identification",
+        "mode": "sweep",
+        "method": "rls"
+      },
+      "title": "Identificar un sistema · Barrido RLS",
+      "summary": "d[n] es la salida observada del sistema. El adaptativo compara esa salida con la de un FIR que recibe la entrada conocida.",
+      "blocks": [
+        [
+          "Medir antes de adaptar",
+          "Primero se calcula la salida con el FIR anterior y se resta de la señal deseada. La actualización usa ese error. En la reserva final se dejan fijos los coeficientes."
+        ],
+        [
+          "Relación matemática",
+          "El vector x reúne las L muestras desde el retardo d. La estimación suma b[k]·x[n−d−k] para k=0,…,L−1. El error e[n] es la señal deseada menos esa estimación."
+        ],
+        [
+          "Cálculo de los coeficientes",
+          "Después de medir el error, ajusta por mínimos cuadrados. Un dato observado hace j pasos pesa λ^j. La regularización inicial se descuenta con el mismo factor."
+        ]
+      ],
+      "references": [
+        [
+          "Widrow et al. · Adaptive Noise Cancelling",
+          "https://isl.stanford.edu/people/widrow/papers/j1975adaptivenoise.pdf"
+        ]
+      ],
+      "field_sets": [
+        "adaptacion-controles",
+        "adaptacion-identification-entrada",
+        "adaptacion-identification-deseada",
+        "adaptacion-algoritmo",
+        "adaptacion-barrido-olvido",
+        "adaptacion-regularizacion"
+      ],
+      "field_groups": {
+        "Entrada del sistema": [
+          "drive_source_formula",
+          "drive_source_samples",
+          "drive_source_file",
+          "drive_source_results",
+          "drive_formula_mode",
+          "drive_pieces_mode",
+          "drive_pieces",
+          "drive_other",
+          "drive_preview",
+          "drive_samples",
+          "drive_origin",
+          "drive_count",
+          "drive_recent"
+        ],
+        "Salida observada del sistema": [
+          "target_source_formula",
+          "target_source_samples",
+          "target_source_file",
+          "target_source_results",
+          "target_formula_mode",
+          "target_pieces_mode",
+          "target_pieces",
+          "target_other",
+          "target_preview",
+          "target_samples",
+          "target_origin",
+          "target_count",
+          "target_recent"
+        ],
+        "Adaptación": [
+          "purpose",
+          "mode",
+          "length",
+          "delay",
+          "reserve",
+          "method",
+          "sweep",
+          "ridge"
+        ]
+      },
+      "figure_sections": {
+        "Adaptar primero y validar después": "Medir antes de adaptar"
+      },
+      "procedure": "Cargá Entrada del sistema y Salida observada del sistema. Seleccioná barrido rls y calculá. En el informe consultá por separado el MSE de ajuste y el MSE de validación.",
+      "reading": "Compará la salida observada con la estimada. El FIR fijo conserva los coeficientes de la última actualización. Su validez depende de las frecuencias que excite la entrada de entrenamiento.",
+      "limits": "La identificación requiere excitar los modos cuyos coeficientes se buscan. Una constante permite medir una ganancia, pero no identificar cualquier FIR.",
+      "example": "Cargá la entrada conocida y la salida medida. Un tono o una constante sólo excitan parte de las posibles dinámicas. Usá un coeficiente y reservá 2 muestras. El retardo es 0. Compará λ=0,5 y λ=1. El primer error es de amplitud 2 porque el FIR parte de cero. Hay dos corridas independientes. Compará los errores de validación con el FIR congelado."
+    },
+    {
+      "route": [
+        "estimation",
+        "adaptive"
+      ],
+      "id": "adaptativo-cancellation-one-lms",
+      "when": {
+        "purpose": "cancellation",
+        "mode": "one",
+        "method": "lms"
+      },
+      "title": "Cancelar ruido con referencia · LMS",
+      "summary": "La entrada del FIR es una referencia correlacionada con el contaminante de d[n]. La diferencia d[n]−ŷ[n] estima la señal limpia.",
+      "blocks": [
+        [
+          "Medir antes de adaptar",
+          "Primero se calcula la salida con el FIR anterior y se resta de la señal deseada. La actualización usa ese error. En la reserva final se dejan fijos los coeficientes."
+        ],
+        [
+          "Relación matemática",
+          "El vector x reúne las L muestras desde el retardo d. La estimación suma b[k]·x[n−d−k] para k=0,…,L−1. El error e[n] es la señal deseada menos esa estimación."
+        ],
+        [
+          "Cálculo de los coeficientes",
+          "b ← b + μ conj(x) e. El paso es fijo y escala el ajuste del vector de coeficientes."
+        ]
+      ],
+      "references": [
+        [
+          "Widrow et al. · Adaptive Noise Cancelling",
+          "https://isl.stanford.edu/people/widrow/papers/j1975adaptivenoise.pdf"
+        ]
+      ],
+      "field_sets": [
+        "adaptacion-controles",
+        "adaptacion-cancellation-entrada",
+        "adaptacion-cancellation-deseada",
+        "adaptacion-algoritmo",
+        "adaptacion-paso"
+      ],
+      "field_groups": {
+        "Referencia de ruido": [
+          "drive_source_formula",
+          "drive_source_samples",
+          "drive_source_file",
+          "drive_source_results",
+          "drive_formula_mode",
+          "drive_pieces_mode",
+          "drive_pieces",
+          "drive_other",
+          "drive_preview",
+          "drive_samples",
+          "drive_origin",
+          "drive_count",
+          "drive_recent"
+        ],
+        "Señal contaminada": [
+          "target_source_formula",
+          "target_source_samples",
+          "target_source_file",
+          "target_source_results",
+          "target_formula_mode",
+          "target_pieces_mode",
+          "target_pieces",
+          "target_other",
+          "target_preview",
+          "target_samples",
+          "target_origin",
+          "target_count",
+          "target_recent"
+        ],
+        "Adaptación": [
+          "purpose",
+          "mode",
+          "length",
+          "delay",
+          "reserve",
+          "method",
+          "step"
+        ]
+      },
+      "figure_sections": {
+        "Adaptar primero y validar después": "Medir antes de adaptar"
+      },
+      "procedure": "Cargá Referencia de ruido y Señal contaminada. Seleccioná lms y calculá. En el informe consultá por separado el MSE de ajuste y el MSE de validación.",
+      "reading": "La salida del FIR estima el ruido correlacionado con la referencia. El residuo aproxima la señal limpia. Si la referencia también capta la señal útil, parte de ella puede aparecer en el ruido estimado.",
+      "limits": "Si la referencia también contiene señal útil correlacionada, el cancelador puede atenuarla.",
+      "example": "Cargá una referencia relacionada con el ruido de la señal contaminada. En este caso la referencia alterna de signo. Se añade una señal útil constante de amplitud 1 durante la validación. Usá un coeficiente y reservá 4 muestras. El retardo es 0. Usá μ=0,5. El primer error es de amplitud 2 porque el FIR parte de cero. Coeficiente fijo final: 1,875. El residuo de validación contiene la señal útil de nivel 1 y el ruido remanente."
+    },
+    {
+      "route": [
+        "estimation",
+        "adaptive"
+      ],
+      "id": "adaptativo-cancellation-one-nlms",
+      "when": {
+        "purpose": "cancellation",
+        "mode": "one",
+        "method": "nlms"
+      },
+      "title": "Cancelar ruido con referencia · NLMS",
+      "summary": "La entrada del FIR es una referencia correlacionada con el contaminante de d[n]. La diferencia d[n]−ŷ[n] estima la señal limpia.",
+      "blocks": [
+        [
+          "Medir antes de adaptar",
+          "Primero se calcula la salida con el FIR anterior y se resta de la señal deseada. La actualización usa ese error. En la reserva final se dejan fijos los coeficientes."
+        ],
+        [
+          "Relación matemática",
+          "El vector x reúne las L muestras desde el retardo d. La estimación suma b[k]·x[n−d−k] para k=0,…,L−1. El error e[n] es la señal deseada menos esa estimación."
+        ],
+        [
+          "Cálculo de los coeficientes",
+          "b ← b + μ conj(x) e / (ε + ||x||²). La energía del vector de entrada normaliza el paso."
+        ]
+      ],
+      "references": [
+        [
+          "Widrow et al. · Adaptive Noise Cancelling",
+          "https://isl.stanford.edu/people/widrow/papers/j1975adaptivenoise.pdf"
+        ]
+      ],
+      "field_sets": [
+        "adaptacion-controles",
+        "adaptacion-cancellation-entrada",
+        "adaptacion-cancellation-deseada",
+        "adaptacion-algoritmo",
+        "adaptacion-paso",
+        "adaptacion-piso"
+      ],
+      "field_groups": {
+        "Referencia de ruido": [
+          "drive_source_formula",
+          "drive_source_samples",
+          "drive_source_file",
+          "drive_source_results",
+          "drive_formula_mode",
+          "drive_pieces_mode",
+          "drive_pieces",
+          "drive_other",
+          "drive_preview",
+          "drive_samples",
+          "drive_origin",
+          "drive_count",
+          "drive_recent"
+        ],
+        "Señal contaminada": [
+          "target_source_formula",
+          "target_source_samples",
+          "target_source_file",
+          "target_source_results",
+          "target_formula_mode",
+          "target_pieces_mode",
+          "target_pieces",
+          "target_other",
+          "target_preview",
+          "target_samples",
+          "target_origin",
+          "target_count",
+          "target_recent"
+        ],
+        "Adaptación": [
+          "purpose",
+          "mode",
+          "length",
+          "delay",
+          "reserve",
+          "method",
+          "step",
+          "floor"
+        ]
+      },
+      "figure_sections": {
+        "Adaptar primero y validar después": "Medir antes de adaptar"
+      },
+      "procedure": "Cargá Referencia de ruido y Señal contaminada. Seleccioná nlms y calculá. En el informe consultá por separado el MSE de ajuste y el MSE de validación.",
+      "reading": "La salida del FIR estima el ruido correlacionado con la referencia. El residuo aproxima la señal limpia. Si la referencia también capta la señal útil, parte de ella puede aparecer en el ruido estimado.",
+      "limits": "Si la referencia también contiene señal útil correlacionada, el cancelador puede atenuarla.",
+      "example": "Cargá una referencia relacionada con el ruido de la señal contaminada. En este caso la referencia alterna de signo. Se añade una señal útil constante de amplitud 1 durante la validación. Usá un coeficiente y reservá 4 muestras. El retardo es 0. Usá μ=0,5. Usá un piso de energía de 0,5. El primer error es de amplitud 2 porque el FIR parte de cero. Coeficiente fijo final: 1,6049383. El residuo de validación contiene la señal útil de nivel 1 y el ruido remanente."
+    },
+    {
+      "route": [
+        "estimation",
+        "adaptive"
+      ],
+      "id": "adaptativo-cancellation-one-rls",
+      "when": {
+        "purpose": "cancellation",
+        "mode": "one",
+        "method": "rls"
+      },
+      "title": "Cancelar ruido con referencia · RLS",
+      "summary": "La entrada del FIR es una referencia correlacionada con el contaminante de d[n]. La diferencia d[n]−ŷ[n] estima la señal limpia.",
+      "blocks": [
+        [
+          "Medir antes de adaptar",
+          "Primero se calcula la salida con el FIR anterior y se resta de la señal deseada. La actualización usa ese error. En la reserva final se dejan fijos los coeficientes."
+        ],
+        [
+          "Relación matemática",
+          "El vector x reúne las L muestras desde el retardo d. La estimación suma b[k]·x[n−d−k] para k=0,…,L−1. El error e[n] es la señal deseada menos esa estimación."
+        ],
+        [
+          "Cálculo de los coeficientes",
+          "Después de medir el error, ajusta por mínimos cuadrados. Un dato observado hace j pasos pesa λ^j. La regularización inicial se descuenta con el mismo factor."
+        ]
+      ],
+      "references": [
+        [
+          "Widrow et al. · Adaptive Noise Cancelling",
+          "https://isl.stanford.edu/people/widrow/papers/j1975adaptivenoise.pdf"
+        ]
+      ],
+      "field_sets": [
+        "adaptacion-controles",
+        "adaptacion-cancellation-entrada",
+        "adaptacion-cancellation-deseada",
+        "adaptacion-algoritmo",
+        "adaptacion-olvido",
+        "adaptacion-regularizacion"
+      ],
+      "field_groups": {
+        "Referencia de ruido": [
+          "drive_source_formula",
+          "drive_source_samples",
+          "drive_source_file",
+          "drive_source_results",
+          "drive_formula_mode",
+          "drive_pieces_mode",
+          "drive_pieces",
+          "drive_other",
+          "drive_preview",
+          "drive_samples",
+          "drive_origin",
+          "drive_count",
+          "drive_recent"
+        ],
+        "Señal contaminada": [
+          "target_source_formula",
+          "target_source_samples",
+          "target_source_file",
+          "target_source_results",
+          "target_formula_mode",
+          "target_pieces_mode",
+          "target_pieces",
+          "target_other",
+          "target_preview",
+          "target_samples",
+          "target_origin",
+          "target_count",
+          "target_recent"
+        ],
+        "Adaptación": [
+          "purpose",
+          "mode",
+          "length",
+          "delay",
+          "reserve",
+          "method",
+          "forgetting",
+          "ridge"
+        ]
+      },
+      "figure_sections": {
+        "Adaptar primero y validar después": "Medir antes de adaptar"
+      },
+      "procedure": "Cargá Referencia de ruido y Señal contaminada. Seleccioná rls y calculá. En el informe consultá por separado el MSE de ajuste y el MSE de validación.",
+      "reading": "La salida del FIR estima el ruido correlacionado con la referencia. El residuo aproxima la señal limpia. Si la referencia también capta la señal útil, parte de ella puede aparecer en el ruido estimado.",
+      "limits": "Si la referencia también contiene señal útil correlacionada, el cancelador puede atenuarla.",
+      "example": "Cargá una referencia relacionada con el ruido de la señal contaminada. En este caso la referencia alterna de signo. Se añade una señal útil constante de amplitud 1 durante la validación. Usá un coeficiente y reservá 4 muestras. El retardo es 0. Usá λ=1 y regularización 1. El primer error es de amplitud 2 porque el FIR parte de cero. Coeficiente fijo final: 1,6. El residuo de validación contiene la señal útil de nivel 1 y el ruido remanente."
+    },
+    {
+      "route": [
+        "estimation",
+        "adaptive"
+      ],
+      "id": "adaptativo-cancellation-methods",
+      "when": {
+        "purpose": "cancellation",
+        "mode": "methods"
+      },
+      "title": "Cancelar ruido con referencia · Comparación de algoritmos",
+      "summary": "La entrada del FIR es una referencia correlacionada con el contaminante de d[n]. La diferencia d[n]−ŷ[n] estima la señal limpia.",
+      "blocks": [
+        [
+          "Medir antes de adaptar",
+          "Primero se calcula la salida con el FIR anterior y se resta de la señal deseada. La actualización usa ese error. En la reserva final se dejan fijos los coeficientes."
+        ],
+        [
+          "Relación matemática",
+          "El vector x reúne las L muestras desde el retardo d. La estimación suma b[k]·x[n−d−k] para k=0,…,L−1. El error e[n] es la señal deseada menos esa estimación."
+        ],
+        [
+          "Cálculo de los coeficientes",
+          "Los tres algoritmos parten de coeficientes cero. Cada uno se entrena y valida sobre las mismas observaciones con su configuración automática."
+        ]
+      ],
+      "references": [
+        [
+          "Widrow et al. · Adaptive Noise Cancelling",
+          "https://isl.stanford.edu/people/widrow/papers/j1975adaptivenoise.pdf"
+        ]
+      ],
+      "field_sets": [
+        "adaptacion-controles",
+        "adaptacion-cancellation-entrada",
+        "adaptacion-cancellation-deseada"
+      ],
+      "field_groups": {
+        "Referencia de ruido": [
+          "drive_source_formula",
+          "drive_source_samples",
+          "drive_source_file",
+          "drive_source_results",
+          "drive_formula_mode",
+          "drive_pieces_mode",
+          "drive_pieces",
+          "drive_other",
+          "drive_preview",
+          "drive_samples",
+          "drive_origin",
+          "drive_count",
+          "drive_recent"
+        ],
+        "Señal contaminada": [
+          "target_source_formula",
+          "target_source_samples",
+          "target_source_file",
+          "target_source_results",
+          "target_formula_mode",
+          "target_pieces_mode",
+          "target_pieces",
+          "target_other",
+          "target_preview",
+          "target_samples",
+          "target_origin",
+          "target_count",
+          "target_recent"
+        ],
+        "Adaptación": [
+          "purpose",
+          "mode",
+          "length",
+          "delay",
+          "reserve"
+        ]
+      },
+      "figure_sections": {
+        "Adaptar primero y validar después": "Medir antes de adaptar"
+      },
+      "procedure": "Cargá Referencia de ruido y Señal contaminada. Seleccioná comparación de algoritmos y calculá. En el informe consultá por separado el MSE de ajuste y el MSE de validación.",
+      "reading": "La salida del FIR estima el ruido correlacionado con la referencia. El residuo aproxima la señal limpia. Si la referencia también capta la señal útil, parte de ella puede aparecer en el ruido estimado.",
+      "limits": "Si la referencia también contiene señal útil correlacionada, el cancelador puede atenuarla.",
+      "example": "Cargá una referencia relacionada con el ruido de la señal contaminada. En este caso la referencia alterna de signo. Se añade una señal útil constante de amplitud 1 durante la validación. Usá un coeficiente y reservá 4 muestras. El retardo es 0. Usá los parámetros automáticos para los tres algoritmos. El primer error es de amplitud 2 porque el FIR parte de cero. Hay tres corridas con el mismo número de muestras en entrenamiento y validación. El residuo de validación contiene la señal útil de nivel 1 y el ruido remanente."
+    },
+    {
+      "route": [
+        "estimation",
+        "adaptive"
+      ],
+      "id": "adaptativo-cancellation-sweep-lms",
+      "when": {
+        "purpose": "cancellation",
+        "mode": "sweep",
+        "method": "lms"
+      },
+      "title": "Cancelar ruido con referencia · Barrido LMS",
+      "summary": "La entrada del FIR es una referencia correlacionada con el contaminante de d[n]. La diferencia d[n]−ŷ[n] estima la señal limpia.",
+      "blocks": [
+        [
+          "Medir antes de adaptar",
+          "Primero se calcula la salida con el FIR anterior y se resta de la señal deseada. La actualización usa ese error. En la reserva final se dejan fijos los coeficientes."
+        ],
+        [
+          "Relación matemática",
+          "El vector x reúne las L muestras desde el retardo d. La estimación suma b[k]·x[n−d−k] para k=0,…,L−1. El error e[n] es la señal deseada menos esa estimación."
+        ],
+        [
+          "Cálculo de los coeficientes",
+          "b ← b + μ conj(x) e. El paso es fijo y escala el ajuste del vector de coeficientes."
+        ]
+      ],
+      "references": [
+        [
+          "Widrow et al. · Adaptive Noise Cancelling",
+          "https://isl.stanford.edu/people/widrow/papers/j1975adaptivenoise.pdf"
+        ]
+      ],
+      "field_sets": [
+        "adaptacion-controles",
+        "adaptacion-cancellation-entrada",
+        "adaptacion-cancellation-deseada",
+        "adaptacion-algoritmo",
+        "adaptacion-barrido-paso"
+      ],
+      "field_groups": {
+        "Referencia de ruido": [
+          "drive_source_formula",
+          "drive_source_samples",
+          "drive_source_file",
+          "drive_source_results",
+          "drive_formula_mode",
+          "drive_pieces_mode",
+          "drive_pieces",
+          "drive_other",
+          "drive_preview",
+          "drive_samples",
+          "drive_origin",
+          "drive_count",
+          "drive_recent"
+        ],
+        "Señal contaminada": [
+          "target_source_formula",
+          "target_source_samples",
+          "target_source_file",
+          "target_source_results",
+          "target_formula_mode",
+          "target_pieces_mode",
+          "target_pieces",
+          "target_other",
+          "target_preview",
+          "target_samples",
+          "target_origin",
+          "target_count",
+          "target_recent"
+        ],
+        "Adaptación": [
+          "purpose",
+          "mode",
+          "length",
+          "delay",
+          "reserve",
+          "method",
+          "sweep"
+        ]
+      },
+      "figure_sections": {
+        "Adaptar primero y validar después": "Medir antes de adaptar"
+      },
+      "procedure": "Cargá Referencia de ruido y Señal contaminada. Seleccioná barrido lms y calculá. En el informe consultá por separado el MSE de ajuste y el MSE de validación.",
+      "reading": "La salida del FIR estima el ruido correlacionado con la referencia. El residuo aproxima la señal limpia. Si la referencia también capta la señal útil, parte de ella puede aparecer en el ruido estimado.",
+      "limits": "Si la referencia también contiene señal útil correlacionada, el cancelador puede atenuarla.",
+      "example": "Cargá una referencia relacionada con el ruido de la señal contaminada. En este caso la referencia alterna de signo. Se añade una señal útil constante de amplitud 1 durante la validación. Usá un coeficiente y reservá 4 muestras. El retardo es 0. Compará μ=0,25 y μ=0,5. El primer error es de amplitud 2 porque el FIR parte de cero. Hay dos corridas independientes. Compará los errores de validación con el FIR congelado. El residuo de validación contiene la señal útil de nivel 1 y el ruido remanente."
+    },
+    {
+      "route": [
+        "estimation",
+        "adaptive"
+      ],
+      "id": "adaptativo-cancellation-sweep-nlms",
+      "when": {
+        "purpose": "cancellation",
+        "mode": "sweep",
+        "method": "nlms"
+      },
+      "title": "Cancelar ruido con referencia · Barrido NLMS",
+      "summary": "La entrada del FIR es una referencia correlacionada con el contaminante de d[n]. La diferencia d[n]−ŷ[n] estima la señal limpia.",
+      "blocks": [
+        [
+          "Medir antes de adaptar",
+          "Primero se calcula la salida con el FIR anterior y se resta de la señal deseada. La actualización usa ese error. En la reserva final se dejan fijos los coeficientes."
+        ],
+        [
+          "Relación matemática",
+          "El vector x reúne las L muestras desde el retardo d. La estimación suma b[k]·x[n−d−k] para k=0,…,L−1. El error e[n] es la señal deseada menos esa estimación."
+        ],
+        [
+          "Cálculo de los coeficientes",
+          "b ← b + μ conj(x) e / (ε + ||x||²). La energía del vector de entrada normaliza el paso."
+        ]
+      ],
+      "references": [
+        [
+          "Widrow et al. · Adaptive Noise Cancelling",
+          "https://isl.stanford.edu/people/widrow/papers/j1975adaptivenoise.pdf"
+        ]
+      ],
+      "field_sets": [
+        "adaptacion-controles",
+        "adaptacion-cancellation-entrada",
+        "adaptacion-cancellation-deseada",
+        "adaptacion-algoritmo",
+        "adaptacion-barrido-paso",
+        "adaptacion-piso"
+      ],
+      "field_groups": {
+        "Referencia de ruido": [
+          "drive_source_formula",
+          "drive_source_samples",
+          "drive_source_file",
+          "drive_source_results",
+          "drive_formula_mode",
+          "drive_pieces_mode",
+          "drive_pieces",
+          "drive_other",
+          "drive_preview",
+          "drive_samples",
+          "drive_origin",
+          "drive_count",
+          "drive_recent"
+        ],
+        "Señal contaminada": [
+          "target_source_formula",
+          "target_source_samples",
+          "target_source_file",
+          "target_source_results",
+          "target_formula_mode",
+          "target_pieces_mode",
+          "target_pieces",
+          "target_other",
+          "target_preview",
+          "target_samples",
+          "target_origin",
+          "target_count",
+          "target_recent"
+        ],
+        "Adaptación": [
+          "purpose",
+          "mode",
+          "length",
+          "delay",
+          "reserve",
+          "method",
+          "sweep",
+          "floor"
+        ]
+      },
+      "figure_sections": {
+        "Adaptar primero y validar después": "Medir antes de adaptar"
+      },
+      "procedure": "Cargá Referencia de ruido y Señal contaminada. Seleccioná barrido nlms y calculá. En el informe consultá por separado el MSE de ajuste y el MSE de validación.",
+      "reading": "La salida del FIR estima el ruido correlacionado con la referencia. El residuo aproxima la señal limpia. Si la referencia también capta la señal útil, parte de ella puede aparecer en el ruido estimado.",
+      "limits": "Si la referencia también contiene señal útil correlacionada, el cancelador puede atenuarla.",
+      "example": "Cargá una referencia relacionada con el ruido de la señal contaminada. En este caso la referencia alterna de signo. Se añade una señal útil constante de amplitud 1 durante la validación. Usá un coeficiente y reservá 4 muestras. El retardo es 0. Compará μ=0,25 y μ=0,5. Usá un piso de energía de 0,5. El primer error es de amplitud 2 porque el FIR parte de cero. Hay dos corridas independientes. Compará los errores de validación con el FIR congelado. El residuo de validación contiene la señal útil de nivel 1 y el ruido remanente."
+    },
+    {
+      "route": [
+        "estimation",
+        "adaptive"
+      ],
+      "id": "adaptativo-cancellation-sweep-rls",
+      "when": {
+        "purpose": "cancellation",
+        "mode": "sweep",
+        "method": "rls"
+      },
+      "title": "Cancelar ruido con referencia · Barrido RLS",
+      "summary": "La entrada del FIR es una referencia correlacionada con el contaminante de d[n]. La diferencia d[n]−ŷ[n] estima la señal limpia.",
+      "blocks": [
+        [
+          "Medir antes de adaptar",
+          "Primero se calcula la salida con el FIR anterior y se resta de la señal deseada. La actualización usa ese error. En la reserva final se dejan fijos los coeficientes."
+        ],
+        [
+          "Relación matemática",
+          "El vector x reúne las L muestras desde el retardo d. La estimación suma b[k]·x[n−d−k] para k=0,…,L−1. El error e[n] es la señal deseada menos esa estimación."
+        ],
+        [
+          "Cálculo de los coeficientes",
+          "Después de medir el error, ajusta por mínimos cuadrados. Un dato observado hace j pasos pesa λ^j. La regularización inicial se descuenta con el mismo factor."
+        ]
+      ],
+      "references": [
+        [
+          "Widrow et al. · Adaptive Noise Cancelling",
+          "https://isl.stanford.edu/people/widrow/papers/j1975adaptivenoise.pdf"
+        ]
+      ],
+      "field_sets": [
+        "adaptacion-controles",
+        "adaptacion-cancellation-entrada",
+        "adaptacion-cancellation-deseada",
+        "adaptacion-algoritmo",
+        "adaptacion-barrido-olvido",
+        "adaptacion-regularizacion"
+      ],
+      "field_groups": {
+        "Referencia de ruido": [
+          "drive_source_formula",
+          "drive_source_samples",
+          "drive_source_file",
+          "drive_source_results",
+          "drive_formula_mode",
+          "drive_pieces_mode",
+          "drive_pieces",
+          "drive_other",
+          "drive_preview",
+          "drive_samples",
+          "drive_origin",
+          "drive_count",
+          "drive_recent"
+        ],
+        "Señal contaminada": [
+          "target_source_formula",
+          "target_source_samples",
+          "target_source_file",
+          "target_source_results",
+          "target_formula_mode",
+          "target_pieces_mode",
+          "target_pieces",
+          "target_other",
+          "target_preview",
+          "target_samples",
+          "target_origin",
+          "target_count",
+          "target_recent"
+        ],
+        "Adaptación": [
+          "purpose",
+          "mode",
+          "length",
+          "delay",
+          "reserve",
+          "method",
+          "sweep",
+          "ridge"
+        ]
+      },
+      "figure_sections": {
+        "Adaptar primero y validar después": "Medir antes de adaptar"
+      },
+      "procedure": "Cargá Referencia de ruido y Señal contaminada. Seleccioná barrido rls y calculá. En el informe consultá por separado el MSE de ajuste y el MSE de validación.",
+      "reading": "La salida del FIR estima el ruido correlacionado con la referencia. El residuo aproxima la señal limpia. Si la referencia también capta la señal útil, parte de ella puede aparecer en el ruido estimado.",
+      "limits": "Si la referencia también contiene señal útil correlacionada, el cancelador puede atenuarla.",
+      "example": "Cargá una referencia relacionada con el ruido de la señal contaminada. En este caso la referencia alterna de signo. Se añade una señal útil constante de amplitud 1 durante la validación. Usá un coeficiente y reservá 4 muestras. El retardo es 0. Compará λ=0,5 y λ=1. El primer error es de amplitud 2 porque el FIR parte de cero. Hay dos corridas independientes. Compará los errores de validación con el FIR congelado. El residuo de validación contiene la señal útil de nivel 1 y el ruido remanente."
+    },
+    {
+      "route": [
+        "estimation",
+        "adaptive"
+      ],
+      "id": "adaptativo-prediction-one-lms",
+      "when": {
+        "purpose": "prediction",
+        "mode": "one",
+        "method": "lms"
+      },
+      "title": "Predecir desde retardos · LMS",
+      "summary": "Se estima x[n] con x[n−d], x[n−d−1], … para d positivo. Los datos son del mismo registro, sin usar el futuro en la estimación de cada muestra.",
+      "blocks": [
+        [
+          "Medir antes de adaptar",
+          "Primero se calcula la salida con el FIR anterior y se resta de la señal deseada. La actualización usa ese error. En la reserva final se dejan fijos los coeficientes."
+        ],
+        [
+          "Relación matemática",
+          "El vector x reúne las L muestras desde el retardo d. La estimación suma b[k]·x[n−d−k] para k=0,…,L−1. El error e[n] es la señal deseada menos esa estimación."
+        ],
+        [
+          "Cálculo de los coeficientes",
+          "b ← b + μ conj(x) e. El paso es fijo y escala el ajuste del vector de coeficientes."
+        ]
+      ],
+      "references": [
+        [
+          "Widrow et al. · Adaptive Noise Cancelling",
+          "https://isl.stanford.edu/people/widrow/papers/j1975adaptivenoise.pdf"
+        ]
+      ],
+      "field_sets": [
+        "adaptacion-controles",
+        "adaptacion-prediction-entrada",
+        "adaptacion-algoritmo",
+        "adaptacion-paso"
+      ],
+      "field_groups": {
+        "Registro observado": [
+          "drive_source_formula",
+          "drive_source_samples",
+          "drive_source_file",
+          "drive_source_results",
+          "drive_formula_mode",
+          "drive_pieces_mode",
+          "drive_pieces",
+          "drive_other",
+          "drive_preview",
+          "drive_samples",
+          "drive_origin",
+          "drive_count",
+          "drive_recent"
+        ],
+        "Adaptación": [
+          "purpose",
+          "mode",
+          "length",
+          "delay",
+          "reserve",
+          "method",
+          "step"
+        ]
+      },
+      "figure_sections": {
+        "Adaptar primero y validar después": "Medir antes de adaptar"
+      },
+      "procedure": "Cargá Registro observado. Seleccioná lms y calculá. En el informe consultá por separado el MSE de ajuste y el MSE de validación.",
+      "reading": "La salida estima la muestra actual a partir de muestras anteriores observadas. El resultado incluye el error y el FIR fijo. Con datos de validación, compará el MSE de entrenamiento y el MSE del FIR congelado.",
+      "limits": "La predicción causal debe usar un retardo mayor que cero. Un error bajo sobre el tramo de ajuste puede ocultar una mala generalización.",
+      "example": "Cargá un solo registro. Con retardo 1 se predice cada muestra usando como entrada del FIR la anterior. Si reservás muestras, la predicción sigue usando valores previos observados. Usá un coeficiente y reservá 2 muestras. El retardo es 1. Usá μ=0,5. El primer error es de amplitud 1 porque el FIR parte de cero. Coeficiente fijo final: 0,875."
+    },
+    {
+      "route": [
+        "estimation",
+        "adaptive"
+      ],
+      "id": "adaptativo-prediction-one-nlms",
+      "when": {
+        "purpose": "prediction",
+        "mode": "one",
+        "method": "nlms"
+      },
+      "title": "Predecir desde retardos · NLMS",
+      "summary": "Se estima x[n] con x[n−d], x[n−d−1], … para d positivo. Los datos son del mismo registro, sin usar el futuro en la estimación de cada muestra.",
+      "blocks": [
+        [
+          "Medir antes de adaptar",
+          "Primero se calcula la salida con el FIR anterior y se resta de la señal deseada. La actualización usa ese error. En la reserva final se dejan fijos los coeficientes."
+        ],
+        [
+          "Relación matemática",
+          "El vector x reúne las L muestras desde el retardo d. La estimación suma b[k]·x[n−d−k] para k=0,…,L−1. El error e[n] es la señal deseada menos esa estimación."
+        ],
+        [
+          "Cálculo de los coeficientes",
+          "b ← b + μ conj(x) e / (ε + ||x||²). La energía del vector de entrada normaliza el paso."
+        ]
+      ],
+      "references": [
+        [
+          "Widrow et al. · Adaptive Noise Cancelling",
+          "https://isl.stanford.edu/people/widrow/papers/j1975adaptivenoise.pdf"
+        ]
+      ],
+      "field_sets": [
+        "adaptacion-controles",
+        "adaptacion-prediction-entrada",
+        "adaptacion-algoritmo",
+        "adaptacion-paso",
+        "adaptacion-piso"
+      ],
+      "field_groups": {
+        "Registro observado": [
+          "drive_source_formula",
+          "drive_source_samples",
+          "drive_source_file",
+          "drive_source_results",
+          "drive_formula_mode",
+          "drive_pieces_mode",
+          "drive_pieces",
+          "drive_other",
+          "drive_preview",
+          "drive_samples",
+          "drive_origin",
+          "drive_count",
+          "drive_recent"
+        ],
+        "Adaptación": [
+          "purpose",
+          "mode",
+          "length",
+          "delay",
+          "reserve",
+          "method",
+          "step",
+          "floor"
+        ]
+      },
+      "figure_sections": {
+        "Adaptar primero y validar después": "Medir antes de adaptar"
+      },
+      "procedure": "Cargá Registro observado. Seleccioná nlms y calculá. En el informe consultá por separado el MSE de ajuste y el MSE de validación.",
+      "reading": "La salida estima la muestra actual a partir de muestras anteriores observadas. El resultado incluye el error y el FIR fijo. Con datos de validación, compará el MSE de entrenamiento y el MSE del FIR congelado.",
+      "limits": "La predicción causal debe usar un retardo mayor que cero. Un error bajo sobre el tramo de ajuste puede ocultar una mala generalización.",
+      "example": "Cargá un solo registro. Con retardo 1 se predice cada muestra usando como entrada del FIR la anterior. Si reservás muestras, la predicción sigue usando valores previos observados. Usá un coeficiente y reservá 2 muestras. El retardo es 1. Usá μ=0,5. Usá un piso de energía de 0,5. El primer error es de amplitud 1 porque el FIR parte de cero. Coeficiente fijo final: 0,7037037."
+    },
+    {
+      "route": [
+        "estimation",
+        "adaptive"
+      ],
+      "id": "adaptativo-prediction-one-rls",
+      "when": {
+        "purpose": "prediction",
+        "mode": "one",
+        "method": "rls"
+      },
+      "title": "Predecir desde retardos · RLS",
+      "summary": "Se estima x[n] con x[n−d], x[n−d−1], … para d positivo. Los datos son del mismo registro, sin usar el futuro en la estimación de cada muestra.",
+      "blocks": [
+        [
+          "Medir antes de adaptar",
+          "Primero se calcula la salida con el FIR anterior y se resta de la señal deseada. La actualización usa ese error. En la reserva final se dejan fijos los coeficientes."
+        ],
+        [
+          "Relación matemática",
+          "El vector x reúne las L muestras desde el retardo d. La estimación suma b[k]·x[n−d−k] para k=0,…,L−1. El error e[n] es la señal deseada menos esa estimación."
+        ],
+        [
+          "Cálculo de los coeficientes",
+          "Después de medir el error, ajusta por mínimos cuadrados. Un dato observado hace j pasos pesa λ^j. La regularización inicial se descuenta con el mismo factor."
+        ]
+      ],
+      "references": [
+        [
+          "Widrow et al. · Adaptive Noise Cancelling",
+          "https://isl.stanford.edu/people/widrow/papers/j1975adaptivenoise.pdf"
+        ]
+      ],
+      "field_sets": [
+        "adaptacion-controles",
+        "adaptacion-prediction-entrada",
+        "adaptacion-algoritmo",
+        "adaptacion-olvido",
+        "adaptacion-regularizacion"
+      ],
+      "field_groups": {
+        "Registro observado": [
+          "drive_source_formula",
+          "drive_source_samples",
+          "drive_source_file",
+          "drive_source_results",
+          "drive_formula_mode",
+          "drive_pieces_mode",
+          "drive_pieces",
+          "drive_other",
+          "drive_preview",
+          "drive_samples",
+          "drive_origin",
+          "drive_count",
+          "drive_recent"
+        ],
+        "Adaptación": [
+          "purpose",
+          "mode",
+          "length",
+          "delay",
+          "reserve",
+          "method",
+          "forgetting",
+          "ridge"
+        ]
+      },
+      "figure_sections": {
+        "Adaptar primero y validar después": "Medir antes de adaptar"
+      },
+      "procedure": "Cargá Registro observado. Seleccioná rls y calculá. En el informe consultá por separado el MSE de ajuste y el MSE de validación.",
+      "reading": "La salida estima la muestra actual a partir de muestras anteriores observadas. El resultado incluye el error y el FIR fijo. Con datos de validación, compará el MSE de entrenamiento y el MSE del FIR congelado.",
+      "limits": "La predicción causal debe usar un retardo mayor que cero. Un error bajo sobre el tramo de ajuste puede ocultar una mala generalización.",
+      "example": "Cargá un solo registro. Con retardo 1 se predice cada muestra usando como entrada del FIR la anterior. Si reservás muestras, la predicción sigue usando valores previos observados. Usá un coeficiente y reservá 2 muestras. El retardo es 1. Usá λ=1 y regularización 1. El primer error es de amplitud 1 porque el FIR parte de cero. Coeficiente fijo final: 0,75."
+    },
+    {
+      "route": [
+        "estimation",
+        "adaptive"
+      ],
+      "id": "adaptativo-prediction-methods",
+      "when": {
+        "purpose": "prediction",
+        "mode": "methods"
+      },
+      "title": "Predecir desde retardos · Comparación de algoritmos",
+      "summary": "Se estima x[n] con x[n−d], x[n−d−1], … para d positivo. Los datos son del mismo registro, sin usar el futuro en la estimación de cada muestra.",
+      "blocks": [
+        [
+          "Medir antes de adaptar",
+          "Primero se calcula la salida con el FIR anterior y se resta de la señal deseada. La actualización usa ese error. En la reserva final se dejan fijos los coeficientes."
+        ],
+        [
+          "Relación matemática",
+          "El vector x reúne las L muestras desde el retardo d. La estimación suma b[k]·x[n−d−k] para k=0,…,L−1. El error e[n] es la señal deseada menos esa estimación."
+        ],
+        [
+          "Cálculo de los coeficientes",
+          "Los tres algoritmos parten de coeficientes cero. Cada uno se entrena y valida sobre las mismas observaciones con su configuración automática."
+        ]
+      ],
+      "references": [
+        [
+          "Widrow et al. · Adaptive Noise Cancelling",
+          "https://isl.stanford.edu/people/widrow/papers/j1975adaptivenoise.pdf"
+        ]
+      ],
+      "field_sets": [
+        "adaptacion-controles",
+        "adaptacion-prediction-entrada"
+      ],
+      "field_groups": {
+        "Registro observado": [
+          "drive_source_formula",
+          "drive_source_samples",
+          "drive_source_file",
+          "drive_source_results",
+          "drive_formula_mode",
+          "drive_pieces_mode",
+          "drive_pieces",
+          "drive_other",
+          "drive_preview",
+          "drive_samples",
+          "drive_origin",
+          "drive_count",
+          "drive_recent"
+        ],
+        "Adaptación": [
+          "purpose",
+          "mode",
+          "length",
+          "delay",
+          "reserve"
+        ]
+      },
+      "figure_sections": {
+        "Adaptar primero y validar después": "Medir antes de adaptar"
+      },
+      "procedure": "Cargá Registro observado. Seleccioná comparación de algoritmos y calculá. En el informe consultá por separado el MSE de ajuste y el MSE de validación.",
+      "reading": "La salida estima la muestra actual a partir de muestras anteriores observadas. El resultado incluye el error y el FIR fijo. Con datos de validación, compará el MSE de entrenamiento y el MSE del FIR congelado.",
+      "limits": "La predicción causal debe usar un retardo mayor que cero. Un error bajo sobre el tramo de ajuste puede ocultar una mala generalización.",
+      "example": "Cargá un solo registro. Con retardo 1 se predice cada muestra usando como entrada del FIR la anterior. Si reservás muestras, la predicción sigue usando valores previos observados. Usá un coeficiente y reservá 2 muestras. El retardo es 1. Usá los parámetros automáticos para los tres algoritmos. El primer error es de amplitud 1 porque el FIR parte de cero. Hay tres corridas con el mismo número de muestras en entrenamiento y validación."
+    },
+    {
+      "route": [
+        "estimation",
+        "adaptive"
+      ],
+      "id": "adaptativo-prediction-sweep-lms",
+      "when": {
+        "purpose": "prediction",
+        "mode": "sweep",
+        "method": "lms"
+      },
+      "title": "Predecir desde retardos · Barrido LMS",
+      "summary": "Se estima x[n] con x[n−d], x[n−d−1], … para d positivo. Los datos son del mismo registro, sin usar el futuro en la estimación de cada muestra.",
+      "blocks": [
+        [
+          "Medir antes de adaptar",
+          "Primero se calcula la salida con el FIR anterior y se resta de la señal deseada. La actualización usa ese error. En la reserva final se dejan fijos los coeficientes."
+        ],
+        [
+          "Relación matemática",
+          "El vector x reúne las L muestras desde el retardo d. La estimación suma b[k]·x[n−d−k] para k=0,…,L−1. El error e[n] es la señal deseada menos esa estimación."
+        ],
+        [
+          "Cálculo de los coeficientes",
+          "b ← b + μ conj(x) e. El paso es fijo y escala el ajuste del vector de coeficientes."
+        ]
+      ],
+      "references": [
+        [
+          "Widrow et al. · Adaptive Noise Cancelling",
+          "https://isl.stanford.edu/people/widrow/papers/j1975adaptivenoise.pdf"
+        ]
+      ],
+      "field_sets": [
+        "adaptacion-controles",
+        "adaptacion-prediction-entrada",
+        "adaptacion-algoritmo",
+        "adaptacion-barrido-paso"
+      ],
+      "field_groups": {
+        "Registro observado": [
+          "drive_source_formula",
+          "drive_source_samples",
+          "drive_source_file",
+          "drive_source_results",
+          "drive_formula_mode",
+          "drive_pieces_mode",
+          "drive_pieces",
+          "drive_other",
+          "drive_preview",
+          "drive_samples",
+          "drive_origin",
+          "drive_count",
+          "drive_recent"
+        ],
+        "Adaptación": [
+          "purpose",
+          "mode",
+          "length",
+          "delay",
+          "reserve",
+          "method",
+          "sweep"
+        ]
+      },
+      "figure_sections": {
+        "Adaptar primero y validar después": "Medir antes de adaptar"
+      },
+      "procedure": "Cargá Registro observado. Seleccioná barrido lms y calculá. En el informe consultá por separado el MSE de ajuste y el MSE de validación.",
+      "reading": "La salida estima la muestra actual a partir de muestras anteriores observadas. El resultado incluye el error y el FIR fijo. Con datos de validación, compará el MSE de entrenamiento y el MSE del FIR congelado.",
+      "limits": "La predicción causal debe usar un retardo mayor que cero. Un error bajo sobre el tramo de ajuste puede ocultar una mala generalización.",
+      "example": "Cargá un solo registro. Con retardo 1 se predice cada muestra usando como entrada del FIR la anterior. Si reservás muestras, la predicción sigue usando valores previos observados. Usá un coeficiente y reservá 2 muestras. El retardo es 1. Compará μ=0,25 y μ=0,5. El primer error es de amplitud 1 porque el FIR parte de cero. Hay dos corridas independientes. Compará los errores de validación con el FIR congelado."
+    },
+    {
+      "route": [
+        "estimation",
+        "adaptive"
+      ],
+      "id": "adaptativo-prediction-sweep-nlms",
+      "when": {
+        "purpose": "prediction",
+        "mode": "sweep",
+        "method": "nlms"
+      },
+      "title": "Predecir desde retardos · Barrido NLMS",
+      "summary": "Se estima x[n] con x[n−d], x[n−d−1], … para d positivo. Los datos son del mismo registro, sin usar el futuro en la estimación de cada muestra.",
+      "blocks": [
+        [
+          "Medir antes de adaptar",
+          "Primero se calcula la salida con el FIR anterior y se resta de la señal deseada. La actualización usa ese error. En la reserva final se dejan fijos los coeficientes."
+        ],
+        [
+          "Relación matemática",
+          "El vector x reúne las L muestras desde el retardo d. La estimación suma b[k]·x[n−d−k] para k=0,…,L−1. El error e[n] es la señal deseada menos esa estimación."
+        ],
+        [
+          "Cálculo de los coeficientes",
+          "b ← b + μ conj(x) e / (ε + ||x||²). La energía del vector de entrada normaliza el paso."
+        ]
+      ],
+      "references": [
+        [
+          "Widrow et al. · Adaptive Noise Cancelling",
+          "https://isl.stanford.edu/people/widrow/papers/j1975adaptivenoise.pdf"
+        ]
+      ],
+      "field_sets": [
+        "adaptacion-controles",
+        "adaptacion-prediction-entrada",
+        "adaptacion-algoritmo",
+        "adaptacion-barrido-paso",
+        "adaptacion-piso"
+      ],
+      "field_groups": {
+        "Registro observado": [
+          "drive_source_formula",
+          "drive_source_samples",
+          "drive_source_file",
+          "drive_source_results",
+          "drive_formula_mode",
+          "drive_pieces_mode",
+          "drive_pieces",
+          "drive_other",
+          "drive_preview",
+          "drive_samples",
+          "drive_origin",
+          "drive_count",
+          "drive_recent"
+        ],
+        "Adaptación": [
+          "purpose",
+          "mode",
+          "length",
+          "delay",
+          "reserve",
+          "method",
+          "sweep",
+          "floor"
+        ]
+      },
+      "figure_sections": {
+        "Adaptar primero y validar después": "Medir antes de adaptar"
+      },
+      "procedure": "Cargá Registro observado. Seleccioná barrido nlms y calculá. En el informe consultá por separado el MSE de ajuste y el MSE de validación.",
+      "reading": "La salida estima la muestra actual a partir de muestras anteriores observadas. El resultado incluye el error y el FIR fijo. Con datos de validación, compará el MSE de entrenamiento y el MSE del FIR congelado.",
+      "limits": "La predicción causal debe usar un retardo mayor que cero. Un error bajo sobre el tramo de ajuste puede ocultar una mala generalización.",
+      "example": "Cargá un solo registro. Con retardo 1 se predice cada muestra usando como entrada del FIR la anterior. Si reservás muestras, la predicción sigue usando valores previos observados. Usá un coeficiente y reservá 2 muestras. El retardo es 1. Compará μ=0,25 y μ=0,5. Usá un piso de energía de 0,5. El primer error es de amplitud 1 porque el FIR parte de cero. Hay dos corridas independientes. Compará los errores de validación con el FIR congelado."
+    },
+    {
+      "route": [
+        "estimation",
+        "adaptive"
+      ],
+      "id": "adaptativo-prediction-sweep-rls",
+      "when": {
+        "purpose": "prediction",
+        "mode": "sweep",
+        "method": "rls"
+      },
+      "title": "Predecir desde retardos · Barrido RLS",
+      "summary": "Se estima x[n] con x[n−d], x[n−d−1], … para d positivo. Los datos son del mismo registro, sin usar el futuro en la estimación de cada muestra.",
+      "blocks": [
+        [
+          "Medir antes de adaptar",
+          "Primero se calcula la salida con el FIR anterior y se resta de la señal deseada. La actualización usa ese error. En la reserva final se dejan fijos los coeficientes."
+        ],
+        [
+          "Relación matemática",
+          "El vector x reúne las L muestras desde el retardo d. La estimación suma b[k]·x[n−d−k] para k=0,…,L−1. El error e[n] es la señal deseada menos esa estimación."
+        ],
+        [
+          "Cálculo de los coeficientes",
+          "Después de medir el error, ajusta por mínimos cuadrados. Un dato observado hace j pasos pesa λ^j. La regularización inicial se descuenta con el mismo factor."
+        ]
+      ],
+      "references": [
+        [
+          "Widrow et al. · Adaptive Noise Cancelling",
+          "https://isl.stanford.edu/people/widrow/papers/j1975adaptivenoise.pdf"
+        ]
+      ],
+      "field_sets": [
+        "adaptacion-controles",
+        "adaptacion-prediction-entrada",
+        "adaptacion-algoritmo",
+        "adaptacion-barrido-olvido",
+        "adaptacion-regularizacion"
+      ],
+      "field_groups": {
+        "Registro observado": [
+          "drive_source_formula",
+          "drive_source_samples",
+          "drive_source_file",
+          "drive_source_results",
+          "drive_formula_mode",
+          "drive_pieces_mode",
+          "drive_pieces",
+          "drive_other",
+          "drive_preview",
+          "drive_samples",
+          "drive_origin",
+          "drive_count",
+          "drive_recent"
+        ],
+        "Adaptación": [
+          "purpose",
+          "mode",
+          "length",
+          "delay",
+          "reserve",
+          "method",
+          "sweep",
+          "ridge"
+        ]
+      },
+      "figure_sections": {
+        "Adaptar primero y validar después": "Medir antes de adaptar"
+      },
+      "procedure": "Cargá Registro observado. Seleccioná barrido rls y calculá. En el informe consultá por separado el MSE de ajuste y el MSE de validación.",
+      "reading": "La salida estima la muestra actual a partir de muestras anteriores observadas. El resultado incluye el error y el FIR fijo. Con datos de validación, compará el MSE de entrenamiento y el MSE del FIR congelado.",
+      "limits": "La predicción causal debe usar un retardo mayor que cero. Un error bajo sobre el tramo de ajuste puede ocultar una mala generalización.",
+      "example": "Cargá un solo registro. Con retardo 1 se predice cada muestra usando como entrada del FIR la anterior. Si reservás muestras, la predicción sigue usando valores previos observados. Usá un coeficiente y reservá 2 muestras. El retardo es 1. Compará λ=0,5 y λ=1. El primer error es de amplitud 1 porque el FIR parte de cero. Hay dos corridas independientes. Compará los errores de validación con el FIR congelado."
     },
     {
       "route": [
@@ -1812,6 +3410,238 @@
         "origin_input": "Índice inicial del registro",
         "count_input": "Muestras de la fórmula",
         "recent": "Reutilizar señal"
+      }
+    },
+    "adaptacion-controles": {
+      "field_labels": {
+        "purpose": "Objetivo",
+        "mode": "Estudio",
+        "length": "Cantidad de coeficientes",
+        "delay": "Retardo de entrada (muestras)",
+        "reserve": "Muestras reservadas al final"
+      },
+      "fields": {
+        "purpose": "Elegí identificación, cancelación con referencia o predicción. El objetivo determina las señales necesarias y la interpretación del error.",
+        "mode": "Un algoritmo ejecuta una configuración. La comparación ejecuta LMS, NLMS y RLS con sus ajustes automáticos. El barrido repite un algoritmo con los valores que indiques.",
+        "length": "Cantidad entera positiva L de coeficientes que se adaptan. Vacío usa 4. El cálculo empieza cuando hay L muestras disponibles para el retardo elegido.",
+        "delay": "Retardo entero de la muestra más reciente que usa el FIR. Vacío usa 1 en predicción y 0 en identificación o cancelación. Para predicción debe ser positivo.",
+        "reserve": "Cantidad de muestras finales que usan el FIR fijo después de entrenar. Cero o vacío usa todos los datos alineados para adaptar. Siempre debe quedar una muestra de entrenamiento."
+      }
+    },
+    "adaptacion-algoritmo": {
+      "field_labels": {
+        "method": "Algoritmo"
+      },
+      "fields": {
+        "method": "LMS ajusta a partir del error instantáneo. NLMS normaliza la actualización por la energía de la entrada. RLS estima los coeficientes con mínimos cuadrados ponderados."
+      }
+    },
+    "adaptacion-paso": {
+      "field_labels": {
+        "step": "Paso de adaptación μ"
+      },
+      "fields": {
+        "step": "Número real positivo. El valor automático es 0,01 en LMS y 0,5 en NLMS. En NLMS se requiere μ < 2. En LMS, la escala de la entrada influye en la estabilidad."
+      }
+    },
+    "adaptacion-piso": {
+      "field_labels": {
+        "floor": "Piso de energía de la entrada"
+      },
+      "fields": {
+        "floor": "Constante positiva ε que se suma a la energía de la ventana de entrada antes de dividir. Vacío usa 10⁻⁸. Evita amplificar ajustes cuando la energía es baja."
+      }
+    },
+    "adaptacion-olvido": {
+      "field_labels": {
+        "forgetting": "Factor de olvido λ"
+      },
+      "fields": {
+        "forgetting": "Número real en (0,1]. Vacío usa 0,99. Con λ=1 todos los datos tienen el mismo peso. Un λ menor descuenta las observaciones antiguas más rápido."
+      }
+    },
+    "adaptacion-regularizacion": {
+      "field_labels": {
+        "ridge": "Regularización inicial"
+      },
+      "fields": {
+        "ridge": "Penalización positiva inicial δ sobre el cuadrado de la norma de los coeficientes. Vacío usa 1. Valores mayores frenan los primeros ajustes con pocos datos."
+      }
+    },
+    "adaptacion-barrido-paso": {
+      "field_labels": {
+        "sweep": "Valores a comparar"
+      },
+      "fields": {
+        "sweep": "Lista de pasos μ positivos separados por comas, con punto decimal. Para NLMS cada μ es menor que 2. El resto de la configuración se comparte."
+      }
+    },
+    "adaptacion-barrido-olvido": {
+      "field_labels": {
+        "sweep": "Valores a comparar"
+      },
+      "fields": {
+        "sweep": "Lista de factores λ separados por comas, con punto decimal. Cada λ está en (0,1]. El resto de la configuración se comparte."
+      }
+    },
+    "adaptacion-identification-entrada": {
+      "field_labels": {
+        "drive_source_formula": "Expresión · Entrada del sistema",
+        "drive_source_samples": "Muestras · Entrada del sistema",
+        "drive_source_file": "Archivo · Entrada del sistema",
+        "drive_source_results": "Resultados · Entrada del sistema",
+        "drive_formula_mode": "Fórmula directa · Entrada del sistema",
+        "drive_pieces_mode": "Por tramos · Entrada del sistema",
+        "drive_pieces": "Valor y Cuando · Entrada del sistema",
+        "drive_other": "En los demás casos · Entrada del sistema",
+        "drive_preview": "Vista previa · Entrada del sistema",
+        "drive_samples": "Valores separados por coma · Entrada del sistema",
+        "drive_origin": "Índice inicial n₀ · Entrada del sistema",
+        "drive_count": "Muestras N · Entrada del sistema",
+        "drive_recent": "Reutilizar señal · Entrada del sistema"
+      },
+      "fields": {
+        "drive_source_formula": "Generá el registro discreto a partir de su fórmula.",
+        "drive_source_samples": "Ingresá el registro como una lista.",
+        "drive_source_file": "Importá un registro discreto con su origen y reloj, si están disponibles.",
+        "drive_source_results": "Reutilizá un registro discreto del proyecto.",
+        "drive_formula_mode": "Escribí la amplitud como función del índice entero n.",
+        "drive_pieces_mode": "Cargá un valor y una condición por fila.",
+        "drive_pieces": "Si coinciden dos condiciones, se usa la primera fila.",
+        "drive_other": "Amplitud para los índices que no cumplen ninguna condición.",
+        "drive_preview": "Inspeccioná la expresión o los tramos antes del cálculo.",
+        "drive_samples": "Cargá «Entrada del sistema» en orden temporal con una amplitud real o compleja por muestra.",
+        "drive_origin": "Primer índice entero. Cuando hay dos registros, se alinean por sus índices y sus relojes deben ser compatibles.",
+        "drive_count": "Cantidad entera positiva de muestras para la expresión. Si usás una lista, N es el número de valores.",
+        "drive_recent": "Seleccioná un registro disponible conservando sus valores e índices."
+      }
+    },
+    "adaptacion-identification-deseada": {
+      "field_labels": {
+        "target_source_formula": "Expresión · Salida observada del sistema",
+        "target_source_samples": "Muestras · Salida observada del sistema",
+        "target_source_file": "Archivo · Salida observada del sistema",
+        "target_source_results": "Resultados · Salida observada del sistema",
+        "target_formula_mode": "Fórmula directa · Salida observada del sistema",
+        "target_pieces_mode": "Por tramos · Salida observada del sistema",
+        "target_pieces": "Valor y Cuando · Salida observada del sistema",
+        "target_other": "En los demás casos · Salida observada del sistema",
+        "target_preview": "Vista previa · Salida observada del sistema",
+        "target_samples": "Valores separados por coma · Salida observada del sistema",
+        "target_origin": "Índice inicial n₀ · Salida observada del sistema",
+        "target_count": "Muestras N · Salida observada del sistema",
+        "target_recent": "Reutilizar señal · Salida observada del sistema"
+      },
+      "fields": {
+        "target_source_formula": "Generá el registro discreto a partir de su fórmula.",
+        "target_source_samples": "Ingresá el registro como una lista.",
+        "target_source_file": "Importá un registro discreto con su origen y reloj, si están disponibles.",
+        "target_source_results": "Reutilizá un registro discreto del proyecto.",
+        "target_formula_mode": "Escribí la amplitud como función del índice entero n.",
+        "target_pieces_mode": "Cargá un valor y una condición por fila.",
+        "target_pieces": "Si coinciden dos condiciones, se usa la primera fila.",
+        "target_other": "Amplitud para los índices que no cumplen ninguna condición.",
+        "target_preview": "Inspeccioná la expresión o los tramos antes del cálculo.",
+        "target_samples": "Cargá «Salida observada del sistema» en orden temporal con una amplitud real o compleja por muestra.",
+        "target_origin": "Primer índice entero. Cuando hay dos registros, se alinean por sus índices y sus relojes deben ser compatibles.",
+        "target_count": "Cantidad entera positiva de muestras para la expresión. Si usás una lista, N es el número de valores.",
+        "target_recent": "Seleccioná un registro disponible conservando sus valores e índices."
+      }
+    },
+    "adaptacion-cancellation-entrada": {
+      "field_labels": {
+        "drive_source_formula": "Expresión · Referencia de ruido",
+        "drive_source_samples": "Muestras · Referencia de ruido",
+        "drive_source_file": "Archivo · Referencia de ruido",
+        "drive_source_results": "Resultados · Referencia de ruido",
+        "drive_formula_mode": "Fórmula directa · Referencia de ruido",
+        "drive_pieces_mode": "Por tramos · Referencia de ruido",
+        "drive_pieces": "Valor y Cuando · Referencia de ruido",
+        "drive_other": "En los demás casos · Referencia de ruido",
+        "drive_preview": "Vista previa · Referencia de ruido",
+        "drive_samples": "Valores separados por coma · Referencia de ruido",
+        "drive_origin": "Índice inicial n₀ · Referencia de ruido",
+        "drive_count": "Muestras N · Referencia de ruido",
+        "drive_recent": "Reutilizar señal · Referencia de ruido"
+      },
+      "fields": {
+        "drive_source_formula": "Generá el registro discreto a partir de su fórmula.",
+        "drive_source_samples": "Ingresá el registro como una lista.",
+        "drive_source_file": "Importá un registro discreto con su origen y reloj, si están disponibles.",
+        "drive_source_results": "Reutilizá un registro discreto del proyecto.",
+        "drive_formula_mode": "Escribí la amplitud como función del índice entero n.",
+        "drive_pieces_mode": "Cargá un valor y una condición por fila.",
+        "drive_pieces": "Si coinciden dos condiciones, se usa la primera fila.",
+        "drive_other": "Amplitud para los índices que no cumplen ninguna condición.",
+        "drive_preview": "Inspeccioná la expresión o los tramos antes del cálculo.",
+        "drive_samples": "Cargá «Referencia de ruido» en orden temporal con una amplitud real o compleja por muestra.",
+        "drive_origin": "Primer índice entero. Cuando hay dos registros, se alinean por sus índices y sus relojes deben ser compatibles.",
+        "drive_count": "Cantidad entera positiva de muestras para la expresión. Si usás una lista, N es el número de valores.",
+        "drive_recent": "Seleccioná un registro disponible conservando sus valores e índices."
+      }
+    },
+    "adaptacion-cancellation-deseada": {
+      "field_labels": {
+        "target_source_formula": "Expresión · Señal contaminada",
+        "target_source_samples": "Muestras · Señal contaminada",
+        "target_source_file": "Archivo · Señal contaminada",
+        "target_source_results": "Resultados · Señal contaminada",
+        "target_formula_mode": "Fórmula directa · Señal contaminada",
+        "target_pieces_mode": "Por tramos · Señal contaminada",
+        "target_pieces": "Valor y Cuando · Señal contaminada",
+        "target_other": "En los demás casos · Señal contaminada",
+        "target_preview": "Vista previa · Señal contaminada",
+        "target_samples": "Valores separados por coma · Señal contaminada",
+        "target_origin": "Índice inicial n₀ · Señal contaminada",
+        "target_count": "Muestras N · Señal contaminada",
+        "target_recent": "Reutilizar señal · Señal contaminada"
+      },
+      "fields": {
+        "target_source_formula": "Generá el registro discreto a partir de su fórmula.",
+        "target_source_samples": "Ingresá el registro como una lista.",
+        "target_source_file": "Importá un registro discreto con su origen y reloj, si están disponibles.",
+        "target_source_results": "Reutilizá un registro discreto del proyecto.",
+        "target_formula_mode": "Escribí la amplitud como función del índice entero n.",
+        "target_pieces_mode": "Cargá un valor y una condición por fila.",
+        "target_pieces": "Si coinciden dos condiciones, se usa la primera fila.",
+        "target_other": "Amplitud para los índices que no cumplen ninguna condición.",
+        "target_preview": "Inspeccioná la expresión o los tramos antes del cálculo.",
+        "target_samples": "Cargá «Señal contaminada» en orden temporal con una amplitud real o compleja por muestra.",
+        "target_origin": "Primer índice entero. Cuando hay dos registros, se alinean por sus índices y sus relojes deben ser compatibles.",
+        "target_count": "Cantidad entera positiva de muestras para la expresión. Si usás una lista, N es el número de valores.",
+        "target_recent": "Seleccioná un registro disponible conservando sus valores e índices."
+      }
+    },
+    "adaptacion-prediction-entrada": {
+      "field_labels": {
+        "drive_source_formula": "Expresión · Registro observado",
+        "drive_source_samples": "Muestras · Registro observado",
+        "drive_source_file": "Archivo · Registro observado",
+        "drive_source_results": "Resultados · Registro observado",
+        "drive_formula_mode": "Fórmula directa · Registro observado",
+        "drive_pieces_mode": "Por tramos · Registro observado",
+        "drive_pieces": "Valor y Cuando · Registro observado",
+        "drive_other": "En los demás casos · Registro observado",
+        "drive_preview": "Vista previa · Registro observado",
+        "drive_samples": "Valores separados por coma · Registro observado",
+        "drive_origin": "Índice inicial n₀ · Registro observado",
+        "drive_count": "Muestras N · Registro observado",
+        "drive_recent": "Reutilizar señal · Registro observado"
+      },
+      "fields": {
+        "drive_source_formula": "Generá el registro discreto a partir de su fórmula.",
+        "drive_source_samples": "Ingresá el registro como una lista.",
+        "drive_source_file": "Importá un registro discreto con su origen y reloj, si están disponibles.",
+        "drive_source_results": "Reutilizá un registro discreto del proyecto.",
+        "drive_formula_mode": "Escribí la amplitud como función del índice entero n.",
+        "drive_pieces_mode": "Cargá un valor y una condición por fila.",
+        "drive_pieces": "Si coinciden dos condiciones, se usa la primera fila.",
+        "drive_other": "Amplitud para los índices que no cumplen ninguna condición.",
+        "drive_preview": "Inspeccioná la expresión o los tramos antes del cálculo.",
+        "drive_samples": "Cargá «Registro observado» en orden temporal con una amplitud real o compleja por muestra.",
+        "drive_origin": "Primer índice entero. Cuando hay dos registros, se alinean por sus índices y sus relojes deben ser compatibles.",
+        "drive_count": "Cantidad entera positiva de muestras para la expresión. Si usás una lista, N es el número de valores.",
+        "drive_recent": "Seleccioná un registro disponible conservando sus valores e índices."
       }
     }
   }

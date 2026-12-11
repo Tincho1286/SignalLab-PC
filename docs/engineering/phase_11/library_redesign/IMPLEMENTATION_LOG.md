@@ -129,3 +129,9 @@ Las nueve guías de estimación espectral enlazan el selector de estimador y los
 En Windows con Qt offscreen se ejecutaron los nueve ejemplos cargados de la Biblioteca y el contrato general de diagramas. Las comparaciones verificaron la calibración bilateral, los bloques completos, el signo de la fase cruzada, los bins con coherencia indefinida, la potencia integrada de DPSS y el máximo de Lomb–Scargle a 1 Hz. Se inspeccionó el render de los diagramas con Qt en Windows.
 
 La captura limpia de `7ed9055`, anterior a este lote, encontró 125 guías activas inicialmente y alcanzó 428 variantes por configuración. En 7 981 observaciones, F1 apuntó a una explicación específica en 6 533 y 1 172 campos carecían de tooltip. El catálogo de esa captura ya cubría los parámetros de los 48 bloques de Flujos y los argumentos de los 179 comandos y alias del CAS. Estas métricas no incluyen todas las combinaciones de opciones anidadas.
+
+## Filtrado adaptativo y opciones avanzadas
+
+Se añadieron 21 guías con ejemplos cargables para identificación, cancelación y predicción. Cada objetivo ofrece un ejemplo por algoritmo, una comparación con los ajustes automáticos y un barrido para cada algoritmo. F1 distingue los dos registros e identifica los controles de paso, piso de energía, regularización, olvido y barrido según el estudio activo. La figura muestra qué muestras actualizan el FIR y qué muestras sirven para evaluar los coeficientes congelados.
+
+En Windows con Qt offscreen se comprobaron los 21 ejemplos contra las fórmulas escalares de la actualización LMS y NLMS y de mínimos cuadrados ponderados para RLS. Las pruebas verificaron tanto la salida y el residuo por muestra como el FIR final y el retardo de predicción. Se revisó la figura con Qt en Windows. El inventario ahora despliega las opciones avanzadas de cada guía activa y registra sus campos adicionales por separado, además de la configuración inicial.
