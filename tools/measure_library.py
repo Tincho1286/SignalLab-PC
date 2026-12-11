@@ -78,7 +78,7 @@ def trial(*, cold=False):
             app.processEvents()
             measure('recent_tool_reopen_ms', lambda: window.open_tool(route))
             navigation = [{'route': ('basic','dft'), 'first_ms': timings['recent_tool_open_ms'],
-                           'reopen_ms': timings['recent_tool_reopen_ms']}]
+                           'reopen_ms': timings['recent_tool_reopen_ms'], 'reused': recent_reused}]
             for detail in DETAIL_ENTRIES:
                 route = ROUTES[detail['key']]
                 if route == ROUTES['basic','dft']:
@@ -99,7 +99,7 @@ def trial(*, cold=False):
                 window.open_tool(route)
                 app.processEvents()
                 navigation.append({'route': detail['key'], 'first_ms': first,
-                                   'reopen_ms': (perf_counter()-started)*1000})
+                                   'reopen_ms': (perf_counter()-started)*1000, 'reused': page is prepared})
             result = {'timings': timings, 'gfx': app.platformName(), 'startup_peak_rss_bytes': startup_rss,
                       'final_peak_rss_bytes': peak_rss(), 'window': [window.width(), window.height()],
                       'preloaded': not cold, 'recent_view_reused': recent_reused, 'navigation': navigation,

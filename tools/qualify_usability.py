@@ -14,6 +14,7 @@ REQUIREMENTS={
     'visualization': ('test_plot_inspection','test_sdr_desktop','test_workbench_results'),
     'desktop_and_compatibility': ('test_desktop_startup','test_desktop_session','test_workbench_help_catalog','test_workflow_builder'),
     'algebra_and_cas': ('test_cas_worksheet','test_phase11_cas_reference','test_symbolic_fourier','test_math_algebra_workflows'),
+    'library_examples': ('test_library_reference_examples',),
 }
 
 
@@ -38,9 +39,13 @@ def qualify(output):
     navigation=output/'usability-navigation.json';algebra=output/'usability-algebra.json'
     for script,path in (('measure_workbench_navigation.py',navigation),('measure_algebraic_desktop.py',algebra)):
         subprocess.run([sys.executable,'-B','-X','utf8',str(ROOT/'tools'/script),'--output',str(path)],cwd=ROOT,check=True,timeout=600)
+    library = output/'usability-library.json'
+    subprocess.run([sys.executable,'-B','-X','utf8',str(ROOT/'tools/measure_library.py'),
+                    '--trials','1','--output',str(library)],cwd=ROOT,check=True,timeout=300)
     if clean_revision()!=revision:raise RuntimeError('El candidato cambió durante los perfiles de usabilidad.')
     report={'schema':1,'phase':'11','commit':revision,'clean_checkout':True,'integral_sha256':sha256(source).hexdigest(),
-            'requirements':requirements,'navigation':json.loads(navigation.read_bytes()),'algebra':json.loads(algebra.read_bytes())}
+            'requirements':requirements,'navigation':json.loads(navigation.read_bytes()),
+            'algebra':json.loads(algebra.read_bytes()),'library':json.loads(library.read_bytes())}
     write_json(output/'usability-qualification.json',report)
     return report
 

@@ -2,6 +2,14 @@
 
 La versión LTS es la [2.0.0](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.0.0). Los objetivos pendientes se consultan en la [hoja de ruta](docs/roadmap.md).
 
+## 2.9.6 · Preview
+
+- **Biblioteca.** Guías por herramienta y variante, ayuda de los campos mediante F1, ejemplos cargables y referencias del CAS y Flujos.
+- **Escritorio.** La pantalla de carga prepara todos los formularios y el escritorio los reutiliza desde la primera apertura.
+- **SDR.** Rango vertical automático estable o manual en todas las vistas, historial continuo del waterfall y trazas legibles en espectros densos.
+
+[Novedades](docs/releases/v2.9.6.md) · [Guía de revisión](docs/engineering/phase_11/OWNER_ACCEPTANCE_2.9.6.md)
+
 ## 2.9.5 · Preview
 
 - **Recepción Pluto.** Un anillo de memoria compartida reduce las copias de bloques CS8 y CS16. El informe distingue desbordamientos, descartes en la aplicación y actualizaciones gráficas omitidas.

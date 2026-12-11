@@ -4,6 +4,8 @@
 
 **Cambios de 2.9.5.** Recepción Pluto de mayor caudal, lectura del espectro con promedio opcional y menor costo de arranque y repintado. [Notas](../../releases/v2.9.5.md).
 
+**Candidato 2.9.6.** La Biblioteca incorpora guías y ejemplos para cada variante inventariada. El escritorio prepara las 125 herramientas durante el arranque y el visor SDR incluye un rango vertical configurable en todas las vistas. [Notas](../../releases/v2.9.6.md) · [Auditoría de Biblioteca](library_redesign/INITIAL_AUDIT.md) · [Guía de revisión](OWNER_ACCEPTANCE_2.9.6.md).
+
 **Cambios de 2.9.4.** correcciones de formularios, preparación visual e indicador inferior de cálculo; navegador SDR, visores de Flujos y nombres de resultados. [Notas](../../releases/v2.9.4.md) · [Revisión visual](UI_LAYOUT_2.9.4.md) · [Guía de revisión](OWNER_ACCEPTANCE_2.9.4.md).
 
 La referencia de partida es 2.8.8 Preview y su calificación acumulativa. [Auditoría y estado de implementación](AUDIT_AND_BASELINE.md) · [Verificación por operación](OPERATION_VERIFICATION.md) · [Guía de aceptación funcional](OWNER_ACCEPTANCE.md) · [Cierre de Fase 10](../phase_10/README.md) · [Consolidación de Flujos, interfaz y Biblioteca](../phase_10/USABILITY_CONSOLIDATION.md)

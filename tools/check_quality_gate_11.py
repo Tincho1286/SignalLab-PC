@@ -52,6 +52,29 @@ def assess_critical(coverage):
     return {name:within_threshold(files.get('signallab_pc/'+name,{}),90,85) for name in CRITICAL}
 
 
+def assess_library_profile(profile,candidate,platform):
+    from signallab_pc.tool_catalog import DETAIL_ENTRIES
+
+    source = profile.get('source',{})
+    if (source.get('commit') != candidate or source.get('patch_sha256') != sha256(b'').hexdigest()
+            or source.get('untracked_source') or profile.get('backend') != 'offscreen'
+            or not str(profile.get('platform','')).startswith(PLATFORMS[platform])):
+        return False
+    expected = {tuple(entry['key']) for entry in DETAIL_ENTRIES}
+    trials = profile.get('trials',[])
+    if len(trials) != 1:
+        return False
+    trial, = trials
+    routes = trial.get('navigation',[])
+    timings = ('startup_ms','recent_tool_open_ms','library_open_ms','lti_guide_ms',
+               'cas_arguments_ms','library_search_ms','recent_tool_reopen_ms')
+    return (trial.get('preloaded') is True and trial.get('recent_view_reused') is True
+            and len(routes) == len(expected) and {tuple(row.get('route',[])) for row in routes} == expected
+            and all(row.get('reused') is True and _valid_metrics(row,('first_ms','reopen_ms')) for row in routes)
+            and _valid_metrics(trial.get('timings',{}),timings)
+            and _valid_metrics(trial,('startup_peak_rss_bytes','final_peak_rss_bytes','search_matches')))
+
+
 def evaluate(folder,candidate,version):
     report=evaluate_phase_ten(folder,candidate,version,previous_preview=upgrade_fixture(version),require_radio=True)
     report['phase']='11'
@@ -68,6 +91,9 @@ def evaluate(folder,candidate,version):
             and qualification.get('requirements')==requirements and all(item['passed'] for item in requirements.values()))
         row['checks']['frozen_exact_fourier']=(read(folders,'packaged-smoke.json') or {}).get('executable_check',{}).get('checks',{}).get('exact_fourier_runtime') is True
         row['checks'].update(assess_profiles(qualification,candidate,platform))
+        if int(version.rsplit('.',1)[1]) >= 6:
+            row['checks']['same_candidate_library_and_all_tools_preload'] = assess_library_profile(
+                qualification.get('library',{}),candidate,platform)
         critical=assess_critical(read(folders,'coverage.json') or {})
         row['checks']['phase_11_critical_coverage']=all(metric['state']=='pass' for values in critical.values() for metric in values.values())
         row['phase_11_critical']=critical
