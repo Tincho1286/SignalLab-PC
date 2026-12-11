@@ -1,8 +1,8 @@
 """Shared scientific descriptions of the source editor, specialized by use."""
 
 
-def source_fields(prefix, domain, name, purpose, *, harmonics=False, period=False):
-    symbol = 'c[k]' if harmonics else {'discrete':'x[n]', 'continuous':'x(t)', 'frequency':'X(ω)'}[domain]
+def source_fields(prefix, domain, name, purpose, *, harmonics=False, period=False, symbol=None):
+    symbol = symbol or ('c[k]' if harmonics else {'discrete':'x[n]', 'continuous':'x(t)', 'frequency':'X(ω)'}[domain])
     variable = 'n' if harmonics else {'discrete':'n', 'continuous':'t', 'frequency':'w'}[domain]
     entries = {
         'source_formula': ('Definir una fórmula', f'Evaluá {name} en los puntos de su rejilla. {purpose}'),

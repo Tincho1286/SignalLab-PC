@@ -39,7 +39,7 @@ class CourseToolsPanel(QWidget):
         if action in ('fft','band','lines'):
             self.source=LocalInput('Entrada local','frequency' if action=='band' else 'discrete');self.source.bind_project(window);form.addRow(self.source)
             if action=='lines':self.source.setTitle('Coeficientes de serie continua c[k]');self.source.set_role('series_coefficients')
-            if action=='fft':
+            if action in ('fft','lines'):
                 self.help_fields={'source_'+name:control for name,control in self.source.guide_controls().items()}
         if action in ('convert','gain','phase','inverse_z'):
             self.domain=QComboBox();self.domain.addItems(['Continuo · H(s)','Discreto · H(z)']);form.addRow('Dominio',self.domain)

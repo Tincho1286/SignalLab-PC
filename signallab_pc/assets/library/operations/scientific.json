@@ -117,7 +117,21 @@
         "reserve": "Cantidad de últimas muestras que se usan para comprobar el ajuste sin entrenarlo con ellas.",
         "mode": "Ajustar desde registros usa pares observado y deseado. Diseñar desde correlaciones utiliza Rxx, Rdx y la potencia del proceso deseado.",
         "offset": "Incluye un término de intercepto además de los coeficientes FIR. Usalo cuando la señal deseada conserva una diferencia de media que querés ajustar."
-      }
+      },
+      "local_sources": [
+        {
+          "prefix": "observed_",
+          "domain": "discrete",
+          "name": "registro observado",
+          "purpose": "Es la entrada del filtro FIR causal."
+        },
+        {
+          "prefix": "desired_",
+          "domain": "discrete",
+          "name": "registro deseado",
+          "purpose": "Debe estar alineado temporalmente con la entrada. El error es d[n]−ŷ[n]."
+        }
+      ]
     },
     {
       "route": [

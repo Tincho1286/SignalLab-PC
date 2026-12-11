@@ -99,19 +99,15 @@ def legacy_context(route, panel):
     return None
 
 
-def field_in_focus(page, focus, operation=None):
+def field_in_focus(page, focus, operation=None, labels=None):
     """Return the visible label of an editor before the workspace changes."""
     if page is None or focus is None or not page.isAncestorOf(focus):
         return ''
     if operation is not None:
         study = getattr(getattr(page,'panel',page), 'loop_study', None)
         scope = study if study is not None and study.isAncestorOf(focus) else page
-        fields = panel_fields(scope)
-        labels = {}
-        for name, label in operation.field_labels.items():
-            control = fields.get(name)
-            if isinstance(control, QWidget):
-                labels.setdefault(control, label)
+        if labels is None:
+            labels = operation_controls(scope, operation)
         widget = focus
         while widget is not None and widget is not page:
             if widget in labels:
@@ -131,3 +127,59 @@ def field_in_focus(page, focus, operation=None):
     from .numeric_input import field_name
     name = field_name(focus)
     return name if name != 'Este campo' else 'Campos de entrada'
+
+
+def operation_controls(scope, operation):
+    fields = panel_fields(scope)
+    labels = {}
+    for name, label in operation.field_labels.items():
+        control = fields.get(name)
+        if isinstance(control, QWidget):
+            labels.setdefault(control, label)
+    return labels
+
+
+def install_contextual_tooltips(route, page):
+    """Extend authored field help to the editors inside composite controls."""
+    from PySide6.QtWidgets import QAbstractButton, QHeaderView, QAbstractSpinBox
+    from .library_fields import field_rows
+    from .operation_guides import operation_guides
+
+    workspace = getattr(page,'workspace',None)
+    scope = workspace.inputs if workspace is not None else page
+    editors = (QAbstractItemView,QCheckBox,QComboBox,QLineEdit,QPlainTextEdit,QSpinBox,QDoubleSpinBox)
+    base_help = dict(field_rows(route))
+
+    def refresh(*_):
+        context = configured_guide(route,page)
+        operation = context.operation if context is not None else None
+        descriptions = dict(operation.field_rows()) if operation is not None else {}
+        labels = operation_controls(page,operation) if operation is not None else {}
+        for control in scope.findChildren(QWidget):
+            if not isinstance(control,editors) or isinstance(control,QHeaderView):
+                continue
+            if isinstance(control.parentWidget(),(QAbstractSpinBox,QComboBox)):
+                continue
+            if control.property('inputError'):
+                continue
+            previous = getattr(control,'_contextual_tooltip',None)
+            if control.toolTip() and control.toolTip() != previous:
+                continue
+            label = field_in_focus(page,control,operation,labels)
+            body = descriptions.get(label) or base_help.get(label,'')
+            if body:
+                control.setToolTip(body)
+                control._contextual_tooltip = body
+            elif previous is not None:
+                control.setToolTip('')
+                control._contextual_tooltip = None
+
+    fields = panel_fields(page)
+    selectors = {name for guide in operation_guides().get(route[1:3],()) for name in guide.when}
+    for name in selectors:
+        control = fields.get(name)
+        if isinstance(control,QComboBox):
+            control.currentIndexChanged.connect(refresh)
+        elif isinstance(control,QAbstractButton):
+            control.toggled.connect(refresh)
+    refresh()

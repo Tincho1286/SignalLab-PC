@@ -10,6 +10,8 @@ def fill_example(owner, values, *, use_loader=True):
     from .matrix_editor import MatrixEditor
     from .operation_guides import panel_fields
     from .rf_matrix_editor import RFMatrixEditor
+    from .spectral_measurements_panel import BandEditor
+    from .communications_pipeline_editor import ChannelPipelineEditor
     from .toolbox import LocalInput
 
     typed_loader=getattr(getattr(owner,'panel',owner),'load_example_form',None) if use_loader else None
@@ -32,6 +34,11 @@ def fill_example(owner, values, *, use_loader=True):
             control.setChecked(value)
         elif isinstance(control, RFMatrixEditor) and isinstance(value, dict):
             control.restore_draft(value)
+        elif isinstance(control,BandEditor) and isinstance(value,list):
+            control.set_rows(value)
+        elif isinstance(control,ChannelPipelineEditor) and isinstance(value,dict):
+            from .communications_pipeline import decode_pipeline_spec
+            control.set_specification(decode_pipeline_spec(value))
         elif isinstance(control, BandEdgesEditor) and isinstance(value, dict):
             from .session_fields import restore
 
@@ -40,6 +47,17 @@ def fill_example(owner, values, *, use_loader=True):
             kind = value['kind']
             restore(control, {'kind':kind, 'values':{**control.saved, kind:value['values']}}, None)
         elif isinstance(control, LocalInput) and isinstance(value, dict):
+            if 'clocked_samples' in value:
+                from .communications_data import SymbolClock,iq_signal
+                from .systems_panel import parse_list
+
+                if set(value) != {'clocked_samples','symbol_rate_hz','samples_per_symbol','origin'}:
+                    raise ValueError('El registro de demostración requiere valores, reloj e índice inicial.')
+                source=iq_signal(parse_list(value['clocked_samples']),
+                                 SymbolClock(value['symbol_rate_hz'],value['samples_per_symbol']),
+                                 origin=value['origin'],name='Registro I/Q de demostración')
+                control.set_source(source)
+                continue
             view=value.get('view',0)
             if type(view) is not int or view not in (0,1):
                 raise ValueError('Elegí fórmula o lista de muestras para la entrada del ejemplo.')

@@ -1074,6 +1074,8 @@ class ToolPage(QWidget):
         if kind=='fourier' and source is not None and index in (0,1,3,4,5):
             self.example_fields={'source':source}
             self.help_fields={'source_'+name:control for name,control in source.guide_controls().items()}
+            if index==4:
+                self.help_fields.update({'series_'+name:control for name,control in self.panel.expression.guide_controls().items()})
         self.context.ready=True
         if kind=='symbolic':
             if index==1:self.panel.expression.setText('1/(s+1)')

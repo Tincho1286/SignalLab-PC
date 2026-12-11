@@ -83,7 +83,8 @@
       "variable": "n",
       "procedure": "La solución particular constante es 2. La homogénea es C·(1/2)^n; y[−1]=4 da C=1. En el arranque, y[0]=1+4/2=3. Sustituir la expresión en la recurrencia da exactamente 1.",
       "conditions": "n entero, n≥0. El dato y[−1]=4 es independiente de la entrada constante aplicada desde n=0.",
-      "interpretation": "La condición anterior aporta el término transitorio. Pedir más muestras no cambia la fórmula."
+      "interpretation": "La condición anterior aporta el término transitorio. Pedir más muestras no cambia la fórmula.",
+      "guide": "recurrencia-historial"
     },
     {
       "id": "laplace-anticausal",

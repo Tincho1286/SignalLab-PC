@@ -571,6 +571,7 @@ class WorkbenchWindow(ToolboxWindow):
             self.pages[route] = ToolPage(self, route, parent=document.stack)
         page = self.pages[route]
         if not getattr(page, '_desktop_configured', False):
+            from .guide_context import install_contextual_tooltips
             from .operation_guides import bind_operation_help
             from .tool_workspace import install as install_workspace
             if install_workspace(page) is not None:
@@ -578,6 +579,7 @@ class WorkbenchWindow(ToolboxWindow):
                 view.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
             self._configure_readable_layouts(page, view)
             bind_operation_help(route[1:3], page)
+            install_contextual_tooltips(route,page)
             page._desktop_configured = True
         document.add_page(page)
         if self.stack.indexOf(view) < 0:

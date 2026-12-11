@@ -100,6 +100,9 @@ class EstimationPanel(QWidget):
             for field in signals:
                 field.bind_project(window)
                 self.form.addRow(field)
+            self.help_fields = {f'{prefix}_{name}': control
+                                for prefix, source in (('observed', self.observed), ('desired', self.desired))
+                                for name, control in source.guide_controls().items()}
         advanced = (self.truth,) if task == 'gaussian' else (self.reserve, self.offset)
         self.advanced_options = AdvancedOptions(self.form, advanced)
         self.form.addRow(self.button)

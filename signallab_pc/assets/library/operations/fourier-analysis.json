@@ -736,7 +736,13 @@
         "t0": "Opcional: en blanco se integra desde t=0. Puede elegirse cualquier intervalo de longitud T para una fórmula periódica completa; la fase se refiere a t=0.",
         "nt": "Celdas de cuadratura por período.",
         "harmonics": "K entero no negativo. Se calculan los índices −K…K.",
-        "series_operation": "Obtener coeficientes analiza una señal periódica. Reconstruir desde coeficientes aplica la síntesis de Fourier al conjunto cargado."
+        "series_operation": "Obtener coeficientes analiza una señal periódica. Reconstruir desde coeficientes aplica la síntesis de Fourier al conjunto cargado.",
+        "series_formula_mode": "Escribí una expresión periódica en t.",
+        "series_pieces_mode": "Definí el valor de x(t) por intervalos.",
+        "series_formula": "Expresión x(t) en t, en segundos. La serie se calcula sobre un período completo.",
+        "series_pieces": "Una expresión y condición en t por fila. Se evalúa la primera verdadera.",
+        "series_other": "Valor fuera de todos los tramos definidos.",
+        "series_preview": "Muestra la expresión en notación matemática."
       },
       "field_labels": {
         "expression": "x(t)",
@@ -745,7 +751,13 @@
         "series_method": "Cálculo de coeficientes",
         "nt": "Celdas por período",
         "harmonics": "Armónicos a cada lado (K)",
-        "series_operation": "Operación"
+        "series_operation": "Operación",
+        "series_formula_mode": "Fórmula",
+        "series_pieces_mode": "Por tramos",
+        "series_formula": "x(t)",
+        "series_pieces": "Valor y Cuando",
+        "series_other": "En los demás casos",
+        "series_preview": "Vista previa"
       },
       "procedure": "Ingresá x(t) y la cantidad K de armónicos a cada lado de cero. Si el programa reconoce el período, podés dejar T vacío. El comienzo del intervalo de integración es t₀ = 0 salvo que indiques otro.\n\nPara analizar como periódica una señal cuyo período no se puede deducir, ingresá T e indicá el tramo que querés repetir. Para una constante se usa T = 1 s por convención. Si elegís cuadratura numérica, ajustá también las celdas de integración.",
       "reading": "c[0] es el valor medio. Para una señal real los armónicos opuestos se conjugan. El informe algebraico permite enviar c[k] o la reconstrucción parcial al CAS.",
@@ -943,46 +955,94 @@
       ]
     },
     {
-      "route": ["course_tools", "band"],
+      "route": [
+        "course_tools",
+        "band"
+      ],
       "id": "medir-bandas-y-picos",
       "title": "Medir bandas y picos de un espectro guardado",
       "summary": "Integra el peso espectral disponible en cada banda y ubica máximos sobre el mismo eje de frecuencia.",
       "blocks": [
-        ["Relación matemática", "E = Integral(abs(X(w))**2,(w,w0,w1))/(2*pi)"],
-        ["Pesos discretos", "Cuando el dato corresponde a bins completos de una DFT o a líneas, se suman las contribuciones de las posiciones incluidas. La normalización depende de si la entrada representa energía o potencia."]
+        [
+          "Relación matemática",
+          "E = Integral(abs(X(w))**2,(w,w0,w1))/(2*pi)"
+        ],
+        [
+          "Pesos discretos",
+          "Cuando el dato corresponde a bins completos de una DFT o a líneas, se suman las contribuciones de las posiciones incluidas. La normalización depende de si la entrada representa energía o potencia."
+        ]
       ],
-      "fields": {"source":"Cargá un espectro complejo, una densidad o un conjunto de líneas. Revisá la unidad del eje.",
-                 "interpretation":"Usá Automática para respetar los metadatos, o indicá el tipo de magnitud que realmente ingresaste.",
-                 "bands":"Agregá una fila por banda con sus dos límites en la unidad del eje.",
-                 "level":"Nivel mínimo de pico respecto del máximo, en dB no positivos.",
-                 "prominence":"Separación vertical mínima de un pico respecto de su entorno, expresada como porcentaje del máximo.",
-                 "interpolate":"Estima la frecuencia de un pico entre los puntos guardados cuando la rejilla lo permite."},
-      "field_labels": {"source":"Espectro o densidad","interpretation":"Qué representan los valores","bands":"Bandas",
-                       "level":"Picos: nivel mínimo respecto del máximo (dB)","prominence":"Prominencia mínima (% del máximo)",
-                       "interpolate":"Interpolar el pico entre bins"},
+      "fields": {
+        "source": "Cargá un espectro complejo, una densidad o un conjunto de líneas. Revisá la unidad del eje.",
+        "interpretation": "Usá Automática para respetar los metadatos, o indicá el tipo de magnitud que realmente ingresaste.",
+        "bands": "Agregá una fila por banda con sus dos límites en la unidad del eje.",
+        "level": "Nivel mínimo de pico respecto del máximo, en dB no positivos.",
+        "prominence": "Separación vertical mínima de un pico respecto de su entorno, expresada como porcentaje del máximo.",
+        "interpolate": "Estima la frecuencia de un pico entre los puntos guardados cuando la rejilla lo permite.",
+        "source_frequency_units": "Elegí rad/s, rad/muestra o Hz según la unidad física de las coordenadas. Los límites de las bandas se ingresan en esta misma unidad."
+      },
+      "field_labels": {
+        "source": "Espectro o densidad",
+        "interpretation": "Qué representan los valores",
+        "bands": "Bandas",
+        "level": "Picos: nivel mínimo respecto del máximo (dB)",
+        "prominence": "Prominencia mínima (% del máximo)",
+        "interpolate": "Interpolar el pico entre bins"
+      },
       "procedure": "Cargá los datos, confirmá su interpretación y completá la tabla de bandas. Después de abrir la figura podés seleccionar una banda con el mouse y recalcular.",
       "reading": "La tabla indica la medida de cada banda y su porcentaje del total disponible. Para una PSD en unidades²/Hz se integra en Hz. Para H(ω) el área es una propiedad de la respuesta, sin interpretación de energía de entrada.",
       "limits": "Los bordes se recortan al intervalo disponible. La estimación entre bins necesita una forma de pico compatible y conserva el alcance de la rejilla original.",
       "example": "Ingresá X(w)=1 con eje rad/muestra desde −π hasta π. Seleccioná Espectro complejo y medí −π/2 a π/2. La energía representada en esa banda es 1/2 y el porcentaje es 50 %.",
-      "references": "dtft"
+      "references": "dtft",
+      "local_sources": [
+        {
+          "prefix": "source_",
+          "domain": "frequency",
+          "name": "espectro de entrada",
+          "purpose": "Elegí la magnitud que realmente representan los valores."
+        }
+      ]
     },
     {
-      "route": ["course_tools", "lines"],
+      "route": [
+        "course_tools",
+        "lines"
+      ],
       "id": "potencia-lineas",
       "title": "Medir potencia a partir de una serie continua",
       "summary": "Calcula la contribución de cada armónico a la potencia periódica y entrega las líneas en frecuencia angular.",
       "blocks": [
-        ["Relación matemática", "P = Sum(abs(c[k])**2,(k,k0,k1))"],
-        ["Ubicación", "El armónico k aparece en Ω=k·2π/T rad/s. En esa posición, el espectro de potencia angular tiene un impulso de área 2π·|c[k]|²."]
+        [
+          "Relación matemática",
+          "P = Sum(abs(c[k])**2,(k,k0,k1))"
+        ],
+        [
+          "Ubicación",
+          "El armónico k aparece en Ω=k·2π/T rad/s. En esa posición, el espectro de potencia angular tiene un impulso de área 2π·|c[k]|²."
+        ]
       ],
-      "fields": {"source":"Conjunto de coeficientes c[k]. Conservá su primer índice armónico, incluso si es negativo.",
-                 "period":"Período fundamental en segundos. Se usa el período registrado cuando está disponible."},
-      "field_labels": {"source":"Coeficientes de serie continua c[k]","period":"Período de la serie T (s)"},
+      "fields": {
+        "source": "Conjunto de coeficientes c[k]. Conservá su primer índice armónico, incluso si es negativo.",
+        "period": "Período fundamental en segundos. Se usa el período registrado cuando está disponible."
+      },
+      "field_labels": {
+        "source": "Coeficientes de serie continua c[k]",
+        "period": "Período de la serie T (s)"
+      },
       "procedure": "Calculá la serie continua o ingresá sus coeficientes. Cargalos en esta herramienta y calculá las líneas. Podés usar el resultado en una medición por bandas.",
       "reading": "La potencia por armónico es |c[k]|². La suma del informe cubre los armónicos entregados por la serie.",
       "limits": "Si omitís armónicos, la suma describe la potencia representada por la serie parcial. Una línea de potencia tiene peso y frecuencia, sin altura de una densidad ordinaria.",
       "example": "Usá c[−1]=c[1]=0,5 y c[0]=0 con T=1 s. Se obtiene potencia media 0,5 y dos líneas con contribución 0,25 cada una en Ω=±2π rad/s.",
-      "references": "cfs"
+      "references": "cfs",
+      "local_sources": [
+        {
+          "prefix": "source_",
+          "domain": "discrete",
+          "name": "coeficientes de serie",
+          "purpose": "La potencia de cada línea es el módulo al cuadrado de su coeficiente.",
+          "harmonics": true
+        }
+      ]
     }
   ]
 }

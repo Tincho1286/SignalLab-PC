@@ -14957,6 +14957,1211 @@
       "expected": "Ambas matrices mantienen S11=S22=0 y S21=S12=0,5.",
       "conditions": "Red pasiva ideal y frecuencias compatibles. En el caso de cascada se conectan dos redes iguales.",
       "interpretation": "Compará los parámetros complejos y el efecto sobre la potencia transmitida."
+    },
+    {
+      "id": "referencia-bandas-energia",
+      "guide": "medir-bandas-y-picos",
+      "tool": [
+        "course_tools",
+        "band"
+      ],
+      "category": "Series y transformadas de Fourier",
+      "title": "Medir la mitad de la energía de un espectro constante",
+      "form": {
+        "source": {
+          "view": 0,
+          "expression": "1",
+          "origin": "-pi",
+          "step": "pi/16",
+          "count": "33",
+          "frequency_units": 1
+        },
+        "interpretation": "spectrum",
+        "bands": [
+          [
+            "Central",
+            "-pi/2",
+            "pi/2"
+          ]
+        ],
+        "level": "-40",
+        "prominence": "1",
+        "interpolate": false
+      },
+      "statement": "Medir la mitad de la energía de un espectro constante.",
+      "objective": "Relacionar la medida de una banda con la integral de energía total.",
+      "data": "X=1 en −π…π rad/muestra, Δω=π/16. Banda [−π/2,π/2].",
+      "procedure": "Calculá y abrí Bandas. Compará la energía de la banda Central con el total del informe. La anchura de la banda central es π y la de la rejilla completa es 2π.",
+      "expected": "E=∫|X|² dω/(2π)=1. E central=1/2 y fracción=50 %.",
+      "conditions": "DTFT periódica, eje angular, banda central contenida en una rejilla completa.",
+      "interpretation": "La fracción mide energía, no amplitud ni cantidad de bins."
+    },
+    {
+      "id": "referencia-invertir-plano",
+      "guide": "transform-invert",
+      "tool": [
+        "transform_numeric",
+        0
+      ],
+      "category": "Transformadas de Laplace y Z",
+      "title": "Invertir desde el evaluador racional",
+      "form": {
+        "domain": "analog",
+        "operation": "inverse",
+        "formula": "1/(s+1)",
+        "region": 0,
+        "start": "0.5",
+        "stop": "1.5",
+        "count": "3"
+      },
+      "statement": "Invertir desde el evaluador racional.",
+      "objective": "Contrastar la inversa numérica con el par de Laplace de una exponencial causal.",
+      "data": "Laplace · Inversa · Numérica. X(s)=1/(s+1), Suponer inversa causal, de 0,5 a 1,5 s, 3 tiempos.",
+      "procedure": "Elegí Inversa numérica y calculá. Compará los tres tiempos del informe con exp(−t) y leé el indicador de refinamiento.",
+      "expected": "El método aproxima exp(−t). En t=[0,5;1;1,5] s los valores son [0,6065306597;0,3678794412;0,2231301601].",
+      "conditions": "La fracción es real y estrictamente propia. Los tiempos son positivos. La ROC para el par causal es Re(s)>−1.",
+      "interpretation": "El indicador compara dos refinamientos. A igualdad de precisión, la referencia analítica permite comprobar los tres puntos."
+    },
+    {
+      "id": "referencia-fir-single",
+      "guide": "fir-single",
+      "tool": [
+        "course_tools",
+        "fir"
+      ],
+      "category": "Diseño de filtros FIR e IIR",
+      "title": "Diseñar un pasabajos Kaiser",
+      "form": {
+        "band_edges": {
+          "kind": "lowpass",
+          "values": [
+            "pi/4",
+            "pi/2"
+          ]
+        },
+        "tolerance_units": "absolute",
+        "amplitude_low": "1",
+        "dp": "0.1",
+        "ds": "0.1",
+        "comparison_mode": "single",
+        "window": "kaiser",
+        "taps": "0"
+      },
+      "statement": "Diseñar un pasabajos Kaiser.",
+      "objective": "Comprobar el módulo y el orden que produce el método al satisfacer las bandas solicitadas.",
+      "data": "Paso 0…π/4 y rechazo π/2…π; A=1, δp=δs=0,1. Longitudes automáticas.",
+      "procedure": "Calculá y leé los extremos de paso y rechazo de cada diseño. Compará el número de coeficientes de los FIR o el orden de los IIR. Abrí la respuesta en frecuencia para ubicar las bandas.",
+      "expected": "Cada diseño aceptado debe satisfacer 0,9≤|H|≤1,1 en paso y |H|≤0,1 en rechazo. La respuesta al impulso es simétrica y el retardo es (L−1)/2 muestras.",
+      "conditions": "Se evalúa una malla densa de frecuencias. La transición no tiene restricción de amplitud.",
+      "interpretation": "Compará la longitud y los extremos por banda. Una misma longitud no garantiza las mismas tolerancias."
+    },
+    {
+      "id": "referencia-fir-tolerances",
+      "guide": "fir-tolerances",
+      "tool": [
+        "course_tools",
+        "fir"
+      ],
+      "category": "Diseño de filtros FIR e IIR",
+      "title": "Comparar longitudes mínimas de tres ventanas",
+      "form": {
+        "band_edges": {
+          "kind": "lowpass",
+          "values": [
+            "pi/4",
+            "pi/2"
+          ]
+        },
+        "tolerance_units": "absolute",
+        "amplitude_low": "1",
+        "dp": "0.1",
+        "ds": "0.1",
+        "comparison_mode": "tolerances",
+        "compare_kaiser": true,
+        "compare_hann": true,
+        "compare_hamming": true,
+        "compare_blackman": false,
+        "compare_bartlett": false,
+        "compare_boxcar": false
+      },
+      "statement": "Comparar longitudes mínimas de tres ventanas.",
+      "objective": "Comprobar el módulo y el orden que produce el método al satisfacer las bandas solicitadas.",
+      "data": "Paso 0…π/4 y rechazo π/2…π; A=1, δp=δs=0,1. Longitudes automáticas.",
+      "procedure": "Calculá y leé los extremos de paso y rechazo de cada diseño. Compará el número de coeficientes de los FIR o el orden de los IIR. Abrí la respuesta en frecuencia para ubicar las bandas.",
+      "expected": "Cada diseño aceptado debe satisfacer 0,9≤|H|≤1,1 en paso y |H|≤0,1 en rechazo. La respuesta al impulso es simétrica y el retardo es (L−1)/2 muestras.",
+      "conditions": "Se evalúa una malla densa de frecuencias. La transición no tiene restricción de amplitud.",
+      "interpretation": "Compará la longitud y los extremos por banda. Una misma longitud no garantiza las mismas tolerancias."
+    },
+    {
+      "id": "referencia-fir-length",
+      "guide": "fir-length",
+      "tool": [
+        "course_tools",
+        "fir"
+      ],
+      "category": "Diseño de filtros FIR e IIR",
+      "title": "Comparar ventanas con 31 coeficientes",
+      "form": {
+        "band_edges": {
+          "kind": "lowpass",
+          "values": [
+            "pi/4",
+            "pi/2"
+          ]
+        },
+        "tolerance_units": "absolute",
+        "amplitude_low": "1",
+        "dp": "0.1",
+        "ds": "0.1",
+        "comparison_mode": "length",
+        "compare_kaiser": true,
+        "compare_hann": true,
+        "compare_hamming": true,
+        "compare_blackman": false,
+        "compare_bartlett": false,
+        "compare_boxcar": false,
+        "common_length": "31"
+      },
+      "statement": "Comparar ventanas con 31 coeficientes.",
+      "objective": "Comprobar el módulo y el orden que produce el método al satisfacer las bandas solicitadas.",
+      "data": "Paso 0…π/4 y rechazo π/2…π; A=1, δp=δs=0,1. L=31.",
+      "procedure": "Calculá y leé los extremos de paso y rechazo de cada diseño. Compará el número de coeficientes de los FIR o el orden de los IIR. Abrí la respuesta en frecuencia para ubicar las bandas.",
+      "expected": "Cada diseño tiene 31 coeficientes; el informe comprueba las mismas desigualdades. La respuesta al impulso es simétrica y el retardo es (L−1)/2 muestras.",
+      "conditions": "Se evalúa una malla densa de frecuencias. La transición no tiene restricción de amplitud.",
+      "interpretation": "Compará la longitud y los extremos por banda. Una misma longitud no garantiza las mismas tolerancias."
+    },
+    {
+      "id": "referencia-fir-methods",
+      "guide": "fir-methods",
+      "tool": [
+        "course_tools",
+        "fir"
+      ],
+      "category": "Diseño de filtros FIR e IIR",
+      "title": "Comparar tres métodos FIR de igual longitud",
+      "form": {
+        "band_edges": {
+          "kind": "lowpass",
+          "values": [
+            "pi/4",
+            "pi/2"
+          ]
+        },
+        "tolerance_units": "absolute",
+        "amplitude_low": "1",
+        "dp": "0.1",
+        "ds": "0.1",
+        "comparison_mode": "methods",
+        "common_length": "31",
+        "comparison_fractional_bits": "14"
+      },
+      "statement": "Comparar tres métodos FIR de igual longitud.",
+      "objective": "Comprobar el módulo y el orden que produce el método al satisfacer las bandas solicitadas.",
+      "data": "Paso 0…π/4 y rechazo π/2…π; A=1, δp=δs=0,1. L=31.",
+      "procedure": "Calculá y leé los extremos de paso y rechazo de cada diseño. Compará el número de coeficientes de los FIR o el orden de los IIR. Abrí la respuesta en frecuencia para ubicar las bandas.",
+      "expected": "Cada diseño tiene 31 coeficientes; el informe comprueba las mismas desigualdades. La respuesta al impulso es simétrica y el retardo es (L−1)/2 muestras.",
+      "conditions": "Se evalúa una malla densa de frecuencias. La transición no tiene restricción de amplitud.",
+      "interpretation": "Compará la longitud y los extremos por banda. Una misma longitud no garantiza las mismas tolerancias."
+    },
+    {
+      "id": "referencia-iir-butter",
+      "guide": "iir-butter",
+      "tool": [
+        "course_tools",
+        "iir"
+      ],
+      "category": "Diseño de filtros FIR e IIR",
+      "title": "Pasabajos por Butterworth",
+      "form": {
+        "band_edges": {
+          "kind": "lowpass",
+          "values": [
+            "pi/4",
+            "pi/2"
+          ]
+        },
+        "tolerance_units": "absolute",
+        "amplitude_low": "1",
+        "dp": "0.1",
+        "ds": "0.1",
+        "method": "butter"
+      },
+      "statement": "Pasabajos por Butterworth.",
+      "objective": "Comprobar el módulo y el orden que produce el método al satisfacer las bandas solicitadas.",
+      "data": "A=1; ωp=π/4, ωs=π/2, δp=δs=0,1.",
+      "procedure": "Calculá y leé los extremos de paso y rechazo de cada diseño. Compará el número de coeficientes de los FIR o el orden de los IIR. Abrí la respuesta en frecuencia para ubicar las bandas.",
+      "expected": "Los polos quedan dentro de |z|<1. La respuesta respeta 0,9≤|H|≤1,1 en paso y |H|≤0,1 en rechazo.",
+      "conditions": "Se evalúa la respuesta en rad/muestra y se comprueba la estabilidad de la realización digital.",
+      "interpretation": "Compará orden, rizado y transición; las conversiones analógicas pueden desplazar los bordes."
+    },
+    {
+      "id": "referencia-iir-cheby1",
+      "guide": "iir-cheby1",
+      "tool": [
+        "course_tools",
+        "iir"
+      ],
+      "category": "Diseño de filtros FIR e IIR",
+      "title": "Pasabajos por Chebyshev I",
+      "form": {
+        "band_edges": {
+          "kind": "lowpass",
+          "values": [
+            "pi/4",
+            "pi/2"
+          ]
+        },
+        "tolerance_units": "absolute",
+        "amplitude_low": "1",
+        "dp": "0.1",
+        "ds": "0.1",
+        "method": "cheby1"
+      },
+      "statement": "Pasabajos por Chebyshev I.",
+      "objective": "Comprobar el módulo y el orden que produce el método al satisfacer las bandas solicitadas.",
+      "data": "A=1; ωp=π/4, ωs=π/2, δp=δs=0,1.",
+      "procedure": "Calculá y leé los extremos de paso y rechazo de cada diseño. Compará el número de coeficientes de los FIR o el orden de los IIR. Abrí la respuesta en frecuencia para ubicar las bandas.",
+      "expected": "Los polos quedan dentro de |z|<1. La respuesta respeta 0,9≤|H|≤1,1 en paso y |H|≤0,1 en rechazo.",
+      "conditions": "Se evalúa la respuesta en rad/muestra y se comprueba la estabilidad de la realización digital.",
+      "interpretation": "Compará orden, rizado y transición; las conversiones analógicas pueden desplazar los bordes."
+    },
+    {
+      "id": "referencia-iir-cheby2",
+      "guide": "iir-cheby2",
+      "tool": [
+        "course_tools",
+        "iir"
+      ],
+      "category": "Diseño de filtros FIR e IIR",
+      "title": "Pasabajos por Chebyshev II",
+      "form": {
+        "band_edges": {
+          "kind": "lowpass",
+          "values": [
+            "pi/4",
+            "pi/2"
+          ]
+        },
+        "tolerance_units": "absolute",
+        "amplitude_low": "1",
+        "dp": "0.1",
+        "ds": "0.1",
+        "method": "cheby2"
+      },
+      "statement": "Pasabajos por Chebyshev II.",
+      "objective": "Comprobar el módulo y el orden que produce el método al satisfacer las bandas solicitadas.",
+      "data": "A=1; ωp=π/4, ωs=π/2, δp=δs=0,1.",
+      "procedure": "Calculá y leé los extremos de paso y rechazo de cada diseño. Compará el número de coeficientes de los FIR o el orden de los IIR. Abrí la respuesta en frecuencia para ubicar las bandas.",
+      "expected": "Los polos quedan dentro de |z|<1. La respuesta respeta 0,9≤|H|≤1,1 en paso y |H|≤0,1 en rechazo.",
+      "conditions": "Se evalúa la respuesta en rad/muestra y se comprueba la estabilidad de la realización digital.",
+      "interpretation": "Compará orden, rizado y transición; las conversiones analógicas pueden desplazar los bordes."
+    },
+    {
+      "id": "referencia-iir-ellip",
+      "guide": "iir-ellip",
+      "tool": [
+        "course_tools",
+        "iir"
+      ],
+      "category": "Diseño de filtros FIR e IIR",
+      "title": "Pasabajos por Cauer",
+      "form": {
+        "band_edges": {
+          "kind": "lowpass",
+          "values": [
+            "pi/4",
+            "pi/2"
+          ]
+        },
+        "tolerance_units": "absolute",
+        "amplitude_low": "1",
+        "dp": "0.1",
+        "ds": "0.1",
+        "method": "ellip"
+      },
+      "statement": "Pasabajos por Cauer.",
+      "objective": "Comprobar el módulo y el orden que produce el método al satisfacer las bandas solicitadas.",
+      "data": "A=1; ωp=π/4, ωs=π/2, δp=δs=0,1.",
+      "procedure": "Calculá y leé los extremos de paso y rechazo de cada diseño. Compará el número de coeficientes de los FIR o el orden de los IIR. Abrí la respuesta en frecuencia para ubicar las bandas.",
+      "expected": "Los polos quedan dentro de |z|<1. La respuesta respeta 0,9≤|H|≤1,1 en paso y |H|≤0,1 en rechazo.",
+      "conditions": "Se evalúa la respuesta en rad/muestra y se comprueba la estabilidad de la realización digital.",
+      "interpretation": "Compará orden, rizado y transición; las conversiones analógicas pueden desplazar los bordes."
+    },
+    {
+      "id": "referencia-iir-compare",
+      "guide": "iir-compare",
+      "tool": [
+        "course_tools",
+        "iir"
+      ],
+      "category": "Diseño de filtros FIR e IIR",
+      "title": "Pasabajos por comparación de familias",
+      "form": {
+        "band_edges": {
+          "kind": "lowpass",
+          "values": [
+            "pi/4",
+            "pi/2"
+          ]
+        },
+        "tolerance_units": "absolute",
+        "amplitude_low": "1",
+        "dp": "0.1",
+        "ds": "0.1",
+        "method": "compare"
+      },
+      "statement": "Pasabajos por comparación de familias.",
+      "objective": "Comprobar el módulo y el orden que produce el método al satisfacer las bandas solicitadas.",
+      "data": "A=1; ωp=π/4, ωs=π/2, δp=δs=0,1.",
+      "procedure": "Calculá y leé los extremos de paso y rechazo de cada diseño. Compará el número de coeficientes de los FIR o el orden de los IIR. Abrí la respuesta en frecuencia para ubicar las bandas.",
+      "expected": "Los polos quedan dentro de |z|<1. La respuesta respeta 0,9≤|H|≤1,1 en paso y |H|≤0,1 en rechazo.",
+      "conditions": "Se evalúa la respuesta en rad/muestra y se comprueba la estabilidad de la realización digital.",
+      "interpretation": "Compará orden, rizado y transición; las conversiones analógicas pueden desplazar los bordes."
+    },
+    {
+      "id": "referencia-iir-bilinear",
+      "guide": "iir-bilinear",
+      "tool": [
+        "course_tools",
+        "iir"
+      ],
+      "category": "Diseño de filtros FIR e IIR",
+      "title": "Pasabajos por transformación bilineal",
+      "form": {
+        "band_edges": {
+          "kind": "lowpass",
+          "values": [
+            "pi/4",
+            "pi/2"
+          ]
+        },
+        "tolerance_units": "absolute",
+        "amplitude_low": "1",
+        "dp": "0.1",
+        "ds": "0.1",
+        "method": "bilinear",
+        "period": "0.1"
+      },
+      "statement": "Pasabajos por transformación bilineal.",
+      "objective": "Comprobar el módulo y el orden que produce el método al satisfacer las bandas solicitadas.",
+      "data": "A=1; ωp=π/4, ωs=π/2, δp=δs=0,1. T=0,1 s.",
+      "procedure": "Calculá y leé los extremos de paso y rechazo de cada diseño. Compará el número de coeficientes de los FIR o el orden de los IIR. Abrí la respuesta en frecuencia para ubicar las bandas.",
+      "expected": "Los polos quedan dentro de |z|<1. La respuesta respeta 0,9≤|H|≤1,1 en paso y |H|≤0,1 en rechazo.",
+      "conditions": "Se evalúa la respuesta en rad/muestra y se comprueba la estabilidad de la realización digital.",
+      "interpretation": "Compará orden, rizado y transición; las conversiones analógicas pueden desplazar los bordes."
+    },
+    {
+      "id": "referencia-iir-impulse",
+      "guide": "iir-impulse",
+      "tool": [
+        "course_tools",
+        "iir"
+      ],
+      "category": "Diseño de filtros FIR e IIR",
+      "title": "Pasabajos por invarianza al impulso",
+      "form": {
+        "band_edges": {
+          "kind": "lowpass",
+          "values": [
+            "pi/4",
+            "pi/2"
+          ]
+        },
+        "tolerance_units": "absolute",
+        "amplitude_low": "1",
+        "dp": "0.1",
+        "ds": "0.1",
+        "method": "impulse",
+        "period": "0.1"
+      },
+      "statement": "Pasabajos por invarianza al impulso.",
+      "objective": "Observar cómo la invarianza al impulso conserva las muestras del prototipo y puede alterar la respuesta en frecuencia.",
+      "data": "A=1; ωp=π/4, ωs=π/2, δp=δs=0,1. T=0,1 s.",
+      "procedure": "Calculá y compará el prototipo con el filtro digital. A los tiempos nT, las muestras digitales son T veces la respuesta continua. Leé las tolerancias alcanzadas en la respuesta digital.",
+      "expected": "La conversión produce polos dentro de |z|<1. El informe debe medir los límites 0,9≤|H|≤1,1 y |H|≤0,1; la invarianza puede incumplirlos por aliasing.",
+      "conditions": "Se evalúa la respuesta en rad/muestra y se comprueba la estabilidad de la realización digital.",
+      "interpretation": "Compará orden, rizado y transición; las conversiones analógicas pueden desplazar los bordes."
+    },
+    {
+      "id": "referencia-modelo-0",
+      "guide": "familia-0",
+      "tool": [
+        "random_model",
+        "model"
+      ],
+      "category": "Señales aleatorias",
+      "title": "Obtener la correlación teórica de un modelo AR",
+      "form": {
+        "kind": 0,
+        "b": "1",
+        "a": "1, -0.5",
+        "mean": "0",
+        "std": "1",
+        "lag": "4",
+        "points": "65",
+        "generate": false
+      },
+      "statement": "Obtener la correlación teórica de un modelo AR.",
+      "objective": "Comprobar los dos primeros retardos de la autocovarianza estacionaria.",
+      "data": "b=[1], a=[1, -0.5], ruido blanco de media cero y varianza uno.",
+      "procedure": "Calculá y abrí Autocovarianza teórica. Identificá k=0 y k=1 y compará sus valores con los obtenidos de la respuesta al impulso del modelo.",
+      "expected": "R[0]=4/3, R[1]=2/3.",
+      "conditions": "Teoría estacionaria con coeficientes reales; no se genera una realización.",
+      "interpretation": "La correlación se obtiene por la energía y productos desplazados de la respuesta al impulso."
+    },
+    {
+      "id": "referencia-modelo-1",
+      "guide": "familia-1",
+      "tool": [
+        "random_model",
+        "model"
+      ],
+      "category": "Señales aleatorias",
+      "title": "Obtener la correlación teórica de un modelo MA",
+      "form": {
+        "kind": 1,
+        "b": "1, 1",
+        "a": "1",
+        "mean": "0",
+        "std": "1",
+        "lag": "4",
+        "points": "65",
+        "generate": false
+      },
+      "statement": "Obtener la correlación teórica de un modelo MA.",
+      "objective": "Comprobar los dos primeros retardos de la autocovarianza estacionaria.",
+      "data": "b=[1, 1], a=[1], ruido blanco de media cero y varianza uno.",
+      "procedure": "Calculá y abrí Autocovarianza teórica. Identificá k=0 y k=1 y compará sus valores con los obtenidos de la respuesta al impulso del modelo.",
+      "expected": "R[0]=2, R[1]=1.",
+      "conditions": "Teoría estacionaria con coeficientes reales; no se genera una realización.",
+      "interpretation": "La correlación se obtiene por la energía y productos desplazados de la respuesta al impulso."
+    },
+    {
+      "id": "referencia-modelo-2",
+      "guide": "familia-2",
+      "tool": [
+        "random_model",
+        "model"
+      ],
+      "category": "Señales aleatorias",
+      "title": "Obtener la correlación teórica de un modelo ARMA",
+      "form": {
+        "kind": 2,
+        "b": "1, -0.5",
+        "a": "1, -0.5",
+        "mean": "0",
+        "std": "1",
+        "lag": "4",
+        "points": "65",
+        "generate": false
+      },
+      "statement": "Obtener la correlación teórica de un modelo ARMA.",
+      "objective": "Comprobar los dos primeros retardos de la autocovarianza estacionaria.",
+      "data": "b=[1, -0.5], a=[1, -0.5], ruido blanco de media cero y varianza uno.",
+      "procedure": "Calculá y abrí Autocovarianza teórica. Identificá k=0 y k=1 y compará sus valores con los obtenidos de la respuesta al impulso del modelo.",
+      "expected": "R[0]=1, R[1]=0.",
+      "conditions": "Teoría estacionaria con coeficientes reales; no se genera una realización.",
+      "interpretation": "La correlación se obtiene por la energía y productos desplazados de la respuesta al impulso."
+    },
+    {
+      "id": "referencia-ajuste-ar",
+      "guide": "ar",
+      "tool": [
+        "random_model",
+        "fit"
+      ],
+      "category": "Señales aleatorias",
+      "title": "Ajustar un modelo AR de referencia",
+      "form": {
+        "family": "ar",
+        "mode": 0,
+        "method": "yw",
+        "source": {
+          "view": 1,
+          "samples": "2, 4, 2, 4, 2, 4, 2, 4, 2, 4, 2, 4, 2, 4, 2, 4, 2, 4, 2, 4, 2, 4, 2, 4",
+          "origin": "0"
+        },
+        "order": "0",
+        "ma_order": "0",
+        "differences": "1",
+        "reserve": "0",
+        "lag": "4",
+        "horizon": "2",
+        "points": "65",
+        "generate": false
+      },
+      "statement": "Ajustar un modelo AR de referencia.",
+      "objective": "Separar el nivel medio que predice un modelo de orden cero de la varianza de sus innovaciones.",
+      "data": "Registro alternado 2,4 de 24 datos, p=q=0.",
+      "procedure": "Calculá y compará la varianza de innovaciones con la de la secuencia de residuos. Abrí el pronóstico y comprobá los dos valores siguientes al final del registro.",
+      "expected": "La media ajustada es 3 y la varianza residual (normalizada por N) es 1. El pronóstico de orden cero es 3.",
+      "conditions": "Sin reserva y con un número par de observaciones o diferencias; la comparación usa estos valores exactos.",
+      "interpretation": "El modelo de orden cero explica media y ruido, no aprende la alternancia determinista."
+    },
+    {
+      "id": "referencia-ajuste-ma",
+      "guide": "ma",
+      "tool": [
+        "random_model",
+        "fit"
+      ],
+      "category": "Señales aleatorias",
+      "title": "Ajustar un modelo MA de referencia",
+      "form": {
+        "family": "ma",
+        "mode": 0,
+        "method": "yw",
+        "source": {
+          "view": 1,
+          "samples": "2, 4, 2, 4, 2, 4, 2, 4, 2, 4, 2, 4, 2, 4, 2, 4, 2, 4, 2, 4, 2, 4, 2, 4",
+          "origin": "0"
+        },
+        "order": "0",
+        "ma_order": "0",
+        "differences": "1",
+        "reserve": "0",
+        "lag": "4",
+        "horizon": "2",
+        "points": "65",
+        "generate": false
+      },
+      "statement": "Ajustar un modelo MA de referencia.",
+      "objective": "Separar el nivel medio que predice un modelo de orden cero de la varianza de sus innovaciones.",
+      "data": "Registro alternado 2,4 de 24 datos, p=q=0.",
+      "procedure": "Calculá y compará la varianza de innovaciones con la de la secuencia de residuos. Abrí el pronóstico y comprobá los dos valores siguientes al final del registro.",
+      "expected": "La media ajustada es 3 y la varianza residual (normalizada por N) es 1. El pronóstico de orden cero es 3.",
+      "conditions": "Sin reserva y con un número par de observaciones o diferencias; la comparación usa estos valores exactos.",
+      "interpretation": "El modelo de orden cero explica media y ruido, no aprende la alternancia determinista."
+    },
+    {
+      "id": "referencia-ajuste-arma",
+      "guide": "arma",
+      "tool": [
+        "random_model",
+        "fit"
+      ],
+      "category": "Señales aleatorias",
+      "title": "Ajustar un modelo ARMA de referencia",
+      "form": {
+        "family": "arma",
+        "mode": 0,
+        "method": "yw",
+        "source": {
+          "view": 1,
+          "samples": "2, 4, 2, 4, 2, 4, 2, 4, 2, 4, 2, 4, 2, 4, 2, 4, 2, 4, 2, 4, 2, 4, 2, 4",
+          "origin": "0"
+        },
+        "order": "0",
+        "ma_order": "0",
+        "differences": "1",
+        "reserve": "0",
+        "lag": "4",
+        "horizon": "2",
+        "points": "65",
+        "generate": false
+      },
+      "statement": "Ajustar un modelo ARMA de referencia.",
+      "objective": "Separar el nivel medio que predice un modelo de orden cero de la varianza de sus innovaciones.",
+      "data": "Registro alternado 2,4 de 24 datos, p=q=0.",
+      "procedure": "Calculá y compará la varianza de innovaciones con la de la secuencia de residuos. Abrí el pronóstico y comprobá los dos valores siguientes al final del registro.",
+      "expected": "La media ajustada es 3 y la varianza residual (normalizada por N) es 1. El pronóstico de orden cero es 3.",
+      "conditions": "Sin reserva y con un número par de observaciones o diferencias; la comparación usa estos valores exactos.",
+      "interpretation": "El modelo de orden cero explica media y ruido, no aprende la alternancia determinista."
+    },
+    {
+      "id": "referencia-ajuste-arima",
+      "guide": "arima",
+      "tool": [
+        "random_model",
+        "fit"
+      ],
+      "category": "Señales aleatorias",
+      "title": "Ajustar un modelo ARIMA de referencia",
+      "form": {
+        "family": "arima",
+        "mode": 0,
+        "method": "yw",
+        "source": {
+          "view": 1,
+          "samples": "0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0",
+          "origin": "0"
+        },
+        "order": "0",
+        "ma_order": "0",
+        "differences": "1",
+        "reserve": "0",
+        "lag": "4",
+        "horizon": "2",
+        "points": "65",
+        "generate": false
+      },
+      "statement": "Ajustar un modelo ARIMA de referencia.",
+      "objective": "Separar el nivel medio que predice un modelo de orden cero de la varianza de sus innovaciones.",
+      "data": "Registro alternado 0,1…0 de 25 datos, d=1, p=q=0.",
+      "procedure": "Calculá y compará la varianza de innovaciones con la de la secuencia de residuos. Abrí el pronóstico y comprobá los dos valores siguientes al final del registro.",
+      "expected": "Las diferencias alternan +1 y −1, con drift cero y varianza de innovaciones 1. El pronóstico mantiene el último nivel 0.",
+      "conditions": "Sin reserva y con un número par de observaciones o diferencias; la comparación usa estos valores exactos.",
+      "interpretation": "El modelo de orden cero explica media y ruido, no aprende la alternancia determinista."
+    },
+    {
+      "id": "referencia-com-modulate-etiquetas",
+      "guide": "etiquetas",
+      "tool": [
+        "communications",
+        "modulate"
+      ],
+      "category": "Comunicaciones digitales",
+      "title": "Modular cuatro bits en BPSK",
+      "form": {
+        "manual_bits": "0 1 1 0",
+        "bit_count": "4",
+        "symbol_rate": "4000",
+        "family": "psk",
+        "order": "2",
+        "labeling": "natural",
+        "rotation": "0",
+        "normalization": "unit_energy",
+        "padding": false
+      },
+      "statement": "Modular cuatro bits en BPSK.",
+      "objective": "Comprobar la correspondencia entre los bits y los puntos de la constelación.",
+      "data": "BPSK, etiquetas naturales, fase de referencia 0, bits 0 1 1 0.",
+      "procedure": "Calculá y abrí los símbolos I/Q. Leé las partes real e imaginaria en el orden de los bits de entrada.",
+      "expected": "Cuatro símbolos I/Q: [1,−1,−1,1].",
+      "conditions": "Un bit por símbolo, energía unitaria.",
+      "interpretation": "La etiqueta 0 corresponde a fase 0 y la etiqueta 1 a fase π."
+    },
+    {
+      "id": "referencia-com-pulse-pulso",
+      "guide": "pulso",
+      "tool": [
+        "communications",
+        "pulse"
+      ],
+      "category": "Comunicaciones digitales",
+      "title": "Diseñar un pulso rectangular normalizado",
+      "form": {
+        "apply": false,
+        "pulse": "rectangular",
+        "sps": "4",
+        "span": "1",
+        "symbol_rate": "4000",
+        "pulse_normalization": "unit_energy",
+        "filter_kind": "interpolate"
+      },
+      "statement": "Diseñar un pulso rectangular normalizado.",
+      "objective": "Comprobar la normalización por energía del pulso transmitido.",
+      "data": "Pulso rectangular, L=4 muestras por símbolo; energía unitaria.",
+      "procedure": "Calculá sin activar Aplicar filtro. Elevá al cuadrado y sumá los cuatro coeficientes del impulso.",
+      "expected": "h=[1/2,1/2,1/2,1/2]; energía 1.",
+      "conditions": "Sin señal aplicada.",
+      "interpretation": "Con cuatro coeficientes, el retardo es 1,5 muestras."
+    },
+    {
+      "id": "referencia-com-awgn-relacion",
+      "guide": "relacion",
+      "tool": [
+        "communications",
+        "awgn"
+      ],
+      "category": "Comunicaciones digitales",
+      "title": "Agregar ruido a una portadora unitaria",
+      "form": {
+        "source": {
+          "clocked_samples": "1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1",
+          "symbol_rate_hz": 4000,
+          "samples_per_symbol": 2,
+          "origin": 0
+        },
+        "reference": "snr",
+        "db": "20",
+        "seed": "2026",
+        "domain": "complex",
+        "signal_power": "1"
+      },
+      "statement": "Agregar ruido a una portadora unitaria.",
+      "objective": "Distinguir la potencia de ruido configurada de la observada.",
+      "data": "256 muestras unitarias, SNR 20 dB, ruido complejo circular y potencia 1.",
+      "procedure": "Restá uno a cada muestra de salida y promediá el módulo al cuadrado. Compará con 10^(−20/10).",
+      "expected": "La potencia de ruido esperada es 0,01 (varianza de cada componente 0,005). Una realización finita fluctúa alrededor de esa potencia.",
+      "conditions": "Se usa un registro finito de banda base compleja con reloj declarado.",
+      "interpretation": "El valor realizado de SNR puede diferir del nominal."
+    },
+    {
+      "id": "referencia-com-fading-iid",
+      "guide": "iid",
+      "tool": [
+        "communications",
+        "fading"
+      ],
+      "category": "Comunicaciones digitales",
+      "title": "Fading Rayleigh independiente",
+      "form": {
+        "source": {
+          "clocked_samples": "1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1",
+          "symbol_rate_hz": 4000,
+          "samples_per_symbol": 2,
+          "origin": 0
+        },
+        "process": "iid",
+        "paths": "0 = 1",
+        "k_scale": "linear",
+        "seed": "2026",
+        "diagnostic_path": ""
+      },
+      "statement": "Fading Rayleigh independiente.",
+      "objective": "Relacionar el modelo temporal del canal con la variación de la trayectoria.",
+      "data": "Una trayectoria sin retardo, potencia media 1, K=0, semilla 2026; x[n]=1.",
+      "procedure": "Calculá y compará la salida con el registro de coeficientes. Como la entrada vale uno, ambos deben coincidir.",
+      "expected": "E(|a|²)=1 en el ensamble. El coeficiente varía entre muestras y su potencia observada se acerca a uno.",
+      "conditions": "Se usa un registro finito de banda base compleja con reloj declarado.",
+      "interpretation": "La potencia teórica de ensamble y la potencia de una realización no son necesariamente iguales."
+    },
+    {
+      "id": "referencia-com-fading-clarke",
+      "guide": "clarke",
+      "tool": [
+        "communications",
+        "fading"
+      ],
+      "category": "Comunicaciones digitales",
+      "title": "Fading Rayleigh sin Doppler",
+      "form": {
+        "source": {
+          "clocked_samples": "1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1",
+          "symbol_rate_hz": 4000,
+          "samples_per_symbol": 2,
+          "origin": 0
+        },
+        "process": "clarke",
+        "paths": "0 = 1",
+        "k_scale": "linear",
+        "seed": "2026",
+        "diagnostic_path": "",
+        "max_doppler_hz": "0"
+      },
+      "statement": "Fading Rayleigh sin Doppler.",
+      "objective": "Relacionar el modelo temporal del canal con la variación de la trayectoria.",
+      "data": "Una trayectoria sin retardo, potencia media 1, K=0, semilla 2026; x[n]=1. fD=0 Hz.",
+      "procedure": "Calculá y compará la salida con el registro de coeficientes. Como la entrada vale uno, ambos deben coincidir.",
+      "expected": "E(|a|²)=1 en el ensamble. Con fD=0 todas las muestras de coeficiente son iguales dentro de la realización.",
+      "conditions": "Se usa un registro finito de banda base compleja con reloj declarado.",
+      "interpretation": "La potencia teórica de ensamble y la potencia de una realización no son necesariamente iguales."
+    },
+    {
+      "id": "referencia-com-carrier-portadora",
+      "guide": "portadora",
+      "tool": [
+        "communications",
+        "carrier"
+      ],
+      "category": "Comunicaciones digitales",
+      "title": "Trasladar una señal 1 kHz",
+      "form": {
+        "source": {
+          "clocked_samples": "1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1",
+          "symbol_rate_hz": 4000,
+          "samples_per_symbol": 2,
+          "origin": 0
+        },
+        "frequency_hz": "1000",
+        "phase_rad": "0"
+      },
+      "statement": "Trasladar una señal 1 kHz.",
+      "objective": "Comprobar el signo y la unidad del desplazamiento de frecuencia.",
+      "data": "Fs=8000 Hz; x[n]=1; Δf=1000 Hz.",
+      "procedure": "Calculá y compará la primera muestra con las siguientes. El cociente entre muestras consecutivas debe ser exp(jπ/4).",
+      "expected": "y[n]=exp(jπn/4); el módulo es 1 y el incremento angular es π/4.",
+      "conditions": "Se usa un registro finito de banda base compleja con reloj declarado.",
+      "interpretation": "Contrastá magnitud, fase o etiquetas con la relación indicada."
+    },
+    {
+      "id": "referencia-com-impairments-reloj",
+      "guide": "reloj",
+      "tool": [
+        "communications",
+        "impairments"
+      ],
+      "category": "Comunicaciones digitales",
+      "title": "Introducir un retardo entero",
+      "form": {
+        "source": {
+          "clocked_samples": "1, 2, 3, 4, 5, 6, 7, 8",
+          "symbol_rate_hz": 4000,
+          "samples_per_symbol": 2,
+          "origin": 0
+        },
+        "impairment": "timing",
+        "delay_samples": "1",
+        "sfo_ppm": "0"
+      },
+      "statement": "Introducir un retardo entero.",
+      "objective": "Relacionar un retardo positivo con la posición de cada muestra.",
+      "data": "x=[1,2,3,4,5,6,7,8], retardo una muestra, error de reloj cero.",
+      "procedure": "Calculá y compará las dos listas por índice. A partir de n=1, y[n] coincide con x[n−1].",
+      "expected": "y[n]=x[n−1]; la primera muestra es 0 y las siguientes conservan la secuencia desplazada.",
+      "conditions": "Se usa un registro finito de banda base compleja con reloj declarado.",
+      "interpretation": "Contrastá magnitud, fase o etiquetas con la relación indicada."
+    },
+    {
+      "id": "referencia-com-impairments-fase",
+      "guide": "fase",
+      "tool": [
+        "communications",
+        "impairments"
+      ],
+      "category": "Comunicaciones digitales",
+      "title": "Comprobar el límite de ruido de fase nulo",
+      "form": {
+        "source": {
+          "clocked_samples": "1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1",
+          "symbol_rate_hz": 4000,
+          "samples_per_symbol": 2,
+          "origin": 0
+        },
+        "impairment": "phase_noise",
+        "linewidth_hz": "0",
+        "seed": "2026"
+      },
+      "statement": "Comprobar el límite de ruido de fase nulo.",
+      "objective": "Comprobar el límite del modelo con ancho de línea nulo.",
+      "data": "Entrada unitaria; ancho de línea 0 Hz.",
+      "procedure": "Calculá y abrí la trayectoria de fase y la salida I/Q. Sus valores deben coincidir con cero y con la entrada, respectivamente.",
+      "expected": "La varianza de incremento es cero, la trayectoria de fase es cero y la salida coincide con la entrada.",
+      "conditions": "Se usa un registro finito de banda base compleja con reloj declarado.",
+      "interpretation": "Contrastá magnitud, fase o etiquetas con la relación indicada."
+    },
+    {
+      "id": "referencia-com-impairments-iq",
+      "guide": "iq",
+      "tool": [
+        "communications",
+        "impairments"
+      ],
+      "category": "Comunicaciones digitales",
+      "title": "Aplicar una ganancia a Q y DC",
+      "form": {
+        "source": {
+          "clocked_samples": "1+1i, -1+1i, -1-1i, 1-1i",
+          "symbol_rate_hz": 4000,
+          "samples_per_symbol": 2,
+          "origin": 0
+        },
+        "impairment": "iq",
+        "q_gain_db": "20*log(2)/log(10)",
+        "q_phase_rad": "0",
+        "dc_i": "0.5",
+        "dc_q": "0"
+      },
+      "statement": "Aplicar una ganancia a Q y DC.",
+      "objective": "Identificar qué componente cambia con la ganancia y el término constante.",
+      "data": "Cuatro puntos I,Q=±1; Q se multiplica por 2, DC en I 0,5.",
+      "procedure": "Calculá y compará por separado ambas componentes. I aumenta en 0,5 y Q se multiplica por dos.",
+      "expected": "y=[1.5+2i,−0.5+2i,−0.5−2i,1.5−2i].",
+      "conditions": "Se usa un registro finito de banda base compleja con reloj declarado.",
+      "interpretation": "Contrastá magnitud, fase o etiquetas con la relación indicada."
+    },
+    {
+      "id": "referencia-com-interference-interferente",
+      "guide": "interferente",
+      "tool": [
+        "communications",
+        "interference"
+      ],
+      "category": "Comunicaciones digitales",
+      "title": "Sumar una interferencia tonal en DC",
+      "form": {
+        "source": {
+          "clocked_samples": "1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1",
+          "symbol_rate_hz": 4000,
+          "samples_per_symbol": 2,
+          "origin": 0
+        },
+        "interference_mode": "tones",
+        "tones": "0,0.5,0",
+        "calibration": "native",
+        "add_noise": false
+      },
+      "statement": "Sumar una interferencia tonal en DC.",
+      "objective": "Separar el nivel de la interferencia del de la señal deseada.",
+      "data": "Señal unitaria, tono de 0 Hz y amplitud 0,5.",
+      "procedure": "Calculá y abrí el componente interferente. Compará su potencia con la de la entrada y con la SIR del informe.",
+      "expected": "y[n]=1,5; potencia interferente 0,25 y SIR=10 log10(4)≈6,02 dB.",
+      "conditions": "Se usa un registro finito de banda base compleja con reloj declarado.",
+      "interpretation": "Contrastá magnitud, fase o etiquetas con la relación indicada."
+    },
+    {
+      "id": "referencia-com-propagation-gain",
+      "guide": "gain",
+      "tool": [
+        "communications",
+        "propagation"
+      ],
+      "category": "Comunicaciones digitales",
+      "title": "Aplicar pérdidas de propagación: gain",
+      "form": {
+        "source": {
+          "clocked_samples": "1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1",
+          "symbol_rate_hz": 4000,
+          "samples_per_symbol": 2,
+          "origin": 0
+        },
+        "propagation_model": "gain",
+        "gain_db": "-20",
+        "shadow_std_db": "0",
+        "seed": "2026"
+      },
+      "statement": "Aplicar pérdidas de propagación: gain.",
+      "objective": "Relacionar la pérdida en dB con el factor aplicado a las muestras.",
+      "data": "Entrada unitaria. Ganancia −20 dB.",
+      "procedure": "Calculá la pérdida de acuerdo con el modelo elegido y pasala a amplitud con 10^(−pérdida/20). Compará con la salida I/Q.",
+      "expected": "La amplitud es 10^(−20/20)=0,1.",
+      "conditions": "Se usa un registro finito de banda base compleja con reloj declarado.",
+      "interpretation": "Contrastá magnitud, fase o etiquetas con la relación indicada."
+    },
+    {
+      "id": "referencia-com-propagation-free-space",
+      "guide": "free-space",
+      "tool": [
+        "communications",
+        "propagation"
+      ],
+      "category": "Comunicaciones digitales",
+      "title": "Aplicar pérdidas de propagación: free-space",
+      "form": {
+        "source": {
+          "clocked_samples": "1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1",
+          "symbol_rate_hz": 4000,
+          "samples_per_symbol": 2,
+          "origin": 0
+        },
+        "propagation_model": "free_space",
+        "gain_db": "0",
+        "shadow_std_db": "0",
+        "seed": "2026",
+        "distance_m": "10",
+        "carrier_hz": "100e6"
+      },
+      "statement": "Aplicar pérdidas de propagación: free-space.",
+      "objective": "Relacionar la pérdida en dB con el factor aplicado a las muestras.",
+      "data": "Entrada unitaria. Distancia 10 m a 100 MHz.",
+      "procedure": "Calculá la pérdida de acuerdo con el modelo elegido y pasala a amplitud con 10^(−pérdida/20). Compará con la salida I/Q.",
+      "expected": "FSPL=20 log10(4π·10·10^8/c)≈32,45 dB; amplitud c/(4π·10·10^8)≈0,02386.",
+      "conditions": "Se usa un registro finito de banda base compleja con reloj declarado.",
+      "interpretation": "Contrastá magnitud, fase o etiquetas con la relación indicada."
+    },
+    {
+      "id": "referencia-com-propagation-log-distance",
+      "guide": "log-distance",
+      "tool": [
+        "communications",
+        "propagation"
+      ],
+      "category": "Comunicaciones digitales",
+      "title": "Aplicar pérdidas de propagación: log-distance",
+      "form": {
+        "source": {
+          "clocked_samples": "1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1",
+          "symbol_rate_hz": 4000,
+          "samples_per_symbol": 2,
+          "origin": 0
+        },
+        "propagation_model": "log_distance",
+        "gain_db": "0",
+        "shadow_std_db": "0",
+        "seed": "2026",
+        "distance_m": "10",
+        "reference_distance_m": "1",
+        "reference_loss_db": "20",
+        "exponent": "2",
+        "carrier_hz": "100e6"
+      },
+      "statement": "Aplicar pérdidas de propagación: log-distance.",
+      "objective": "Relacionar la pérdida en dB con el factor aplicado a las muestras.",
+      "data": "Entrada unitaria. Distancia 10 m, referencia 1 m, pérdida de referencia 20 dB, exponente 2.",
+      "procedure": "Calculá la pérdida de acuerdo con el modelo elegido y pasala a amplitud con 10^(−pérdida/20). Compará con la salida I/Q.",
+      "expected": "Pérdida 20+10·2·log10(10/1)=40 dB y amplitud 0,01.",
+      "conditions": "Se usa un registro finito de banda base compleja con reloj declarado.",
+      "interpretation": "Contrastá magnitud, fase o etiquetas con la relación indicada."
+    },
+    {
+      "id": "referencia-com-channel-pipeline-etapas",
+      "guide": "etapas",
+      "tool": [
+        "communications",
+        "channel_pipeline"
+      ],
+      "category": "Comunicaciones digitales",
+      "title": "Encadenar atenuación y giro de fase",
+      "form": {
+        "source": {
+          "clocked_samples": "1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1",
+          "symbol_rate_hz": 4000,
+          "samples_per_symbol": 2,
+          "origin": 0
+        },
+        "pipeline": {
+          "schema": 1,
+          "seed": 2026,
+          "stages": [
+            {
+              "kind": "propagation",
+              "parameters": {
+                "model": null,
+                "gain_db": -20.0,
+                "shadow_std_db": 0.0,
+                "seed": 2026
+              },
+              "external_input": null
+            },
+            {
+              "kind": "carrier",
+              "parameters": {
+                "frequency_hz": 0.0,
+                "phase_rad": 0.5
+              },
+              "external_input": null
+            }
+          ]
+        }
+      },
+      "statement": "Encadenar atenuación y giro de fase.",
+      "objective": "Seguir una señal por cada etapa de una cadena.",
+      "data": "Dos etapas: atenuación de −20 dB y rotación de 0,5 rad.",
+      "procedure": "Calculá y abrí las dos salidas de la cadena. Comprobá la atenuación en la primera y el giro adicional en la segunda.",
+      "expected": "y=0,1·exp(j0,5) para toda muestra. El informe registra ambas etapas en ese orden.",
+      "conditions": "Se usa un registro finito de banda base compleja con reloj declarado.",
+      "interpretation": "Contrastá magnitud, fase o etiquetas con la relación indicada."
+    },
+    {
+      "id": "referencia-com-receive-ideal",
+      "guide": "ideal",
+      "tool": [
+        "communications",
+        "receive"
+      ],
+      "category": "Comunicaciones digitales",
+      "title": "Recuperar símbolos con referencia conocida",
+      "form": {
+        "source": {
+          "clocked_samples": "0, 0, 1, 0, -1, 0, 1, 0, -1, 0",
+          "symbol_rate_hz": 4000,
+          "samples_per_symbol": 2,
+          "origin": 0
+        },
+        "sync": "ideal",
+        "count": "4",
+        "sps": "2",
+        "gain": "1",
+        "offset": "2",
+        "phase": "0"
+      },
+      "statement": "Recuperar símbolos con referencia conocida.",
+      "objective": "Recuperar símbolos con una alineación conocida o estimada.",
+      "data": "Registro [0,0,1,0,−1,0,1,0,−1,0], L=2; cuatro símbolos desde el desplazamiento 2.",
+      "procedure": "Calculá y revisá el desplazamiento y la fase en Sincronización. Verificá las cuatro muestras en el registro de símbolos.",
+      "expected": "Desplazamiento 2, fase cero; símbolos [1,−1,1,−1].",
+      "conditions": "Se usa un registro finito de banda base compleja con reloj declarado.",
+      "interpretation": "Contrastá magnitud, fase o etiquetas con la relación indicada."
+    },
+    {
+      "id": "referencia-com-receive-assisted",
+      "guide": "assisted",
+      "tool": [
+        "communications",
+        "receive"
+      ],
+      "category": "Comunicaciones digitales",
+      "title": "Recuperar símbolos con alineación manual",
+      "form": {
+        "source": {
+          "clocked_samples": "0, 0, 1, 0, -1, 0, 1, 0, -1, 0",
+          "symbol_rate_hz": 4000,
+          "samples_per_symbol": 2,
+          "origin": 0
+        },
+        "sync": "assisted",
+        "count": "4",
+        "sps": "2",
+        "gain": "1",
+        "offset": "2",
+        "phase": "0"
+      },
+      "statement": "Recuperar símbolos con alineación manual.",
+      "objective": "Recuperar símbolos con una alineación conocida o estimada.",
+      "data": "Registro [0,0,1,0,−1,0,1,0,−1,0], L=2; cuatro símbolos desde el desplazamiento 2.",
+      "procedure": "Calculá y revisá el desplazamiento y la fase en Sincronización. Verificá las cuatro muestras en el registro de símbolos.",
+      "expected": "Desplazamiento 2, fase cero; símbolos [1,−1,1,−1].",
+      "conditions": "Se usa un registro finito de banda base compleja con reloj declarado.",
+      "interpretation": "Contrastá magnitud, fase o etiquetas con la relación indicada."
+    },
+    {
+      "id": "referencia-com-receive-estimated",
+      "guide": "estimated",
+      "tool": [
+        "communications",
+        "receive"
+      ],
+      "category": "Comunicaciones digitales",
+      "title": "Recuperar símbolos con piloto",
+      "form": {
+        "source": {
+          "clocked_samples": "0, 0, 1, 0, -1, 0, 1, 0, -1, 0",
+          "symbol_rate_hz": 4000,
+          "samples_per_symbol": 2,
+          "origin": 0
+        },
+        "sync": "estimated",
+        "count": "4",
+        "sps": "2",
+        "gain": "1",
+        "pilot_input": {
+          "clocked_samples": "1, -1, 1",
+          "symbol_rate_hz": 4000,
+          "samples_per_symbol": 1,
+          "origin": 0
+        },
+        "search_first": "0",
+        "search_last": "2"
+      },
+      "statement": "Recuperar símbolos con piloto.",
+      "objective": "Recuperar símbolos con una alineación conocida o estimada.",
+      "data": "Registro [0,0,1,0,−1,0,1,0,−1,0], L=2; cuatro símbolos desde el desplazamiento 2. Piloto [1,−1,1], búsqueda 0…2.",
+      "procedure": "Calculá y revisá el desplazamiento y la fase en Sincronización. Verificá las cuatro muestras en el registro de símbolos.",
+      "expected": "Desplazamiento 2, fase cero; símbolos [1,−1,1,−1].",
+      "conditions": "Se usa un registro finito de banda base compleja con reloj declarado.",
+      "interpretation": "Contrastá magnitud, fase o etiquetas con la relación indicada."
+    },
+    {
+      "id": "referencia-com-decide-distancia",
+      "guide": "distancia",
+      "tool": [
+        "communications",
+        "decide"
+      ],
+      "category": "Comunicaciones digitales",
+      "title": "Decidir cuatro puntos BPSK por cercanía",
+      "form": {
+        "source": {
+          "clocked_samples": "0.8, -0.9, -1.1, 0.95",
+          "symbol_rate_hz": 4000,
+          "samples_per_symbol": 1,
+          "origin": 0
+        },
+        "family": "psk",
+        "order": "2",
+        "labeling": "natural",
+        "rotation": "0",
+        "normalization": "unit_energy",
+        "valid_bits": "4"
+      },
+      "statement": "Decidir cuatro puntos BPSK por cercanía.",
+      "objective": "Aplicar la regla de mínima distancia a una constelación de dos puntos.",
+      "data": "Observaciones [0,8;−0,9;−1,1;0,95], BPSK natural con fase cero.",
+      "procedure": "Calculá y abrí las etiquetas recibidas. Para esta BPSK, la decisión coincide con el signo de la parte real.",
+      "expected": "Etiquetas [0,1,1,0] y cuatro bits útiles.",
+      "conditions": "Constelación real ideal ±1 en representación I/Q.",
+      "interpretation": "Contrastá magnitud, fase o etiquetas con la relación indicada."
     }
   ]
 }

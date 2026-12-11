@@ -109,7 +109,16 @@
         "h": "Ingresá H en w, con ω medido en rad/muestra. Usá tramos para escribir las bandas.",
         "count": "Cantidad de puntos del impulso, un entero mayor o igual a 2. Debe cubrir el tramo que querés estudiar.",
         "start": "Primer índice entero de h[n] que se va a evaluar."
-      }
+      },
+      "local_sources": [
+        {
+          "prefix": "h_",
+          "domain": "frequency",
+          "name": "respuesta H",
+          "purpose": "Usá frecuencias angulares en rad/muestra.",
+          "symbol": "H(ω)"
+        }
+      ]
     },
     {
       "route": [
@@ -168,7 +177,22 @@
         "start": "Primer índice entero de h[n] que se va a evaluar.",
         "count": "Cantidad de puntos del impulso, un entero mayor o igual a 2. Debe cubrir el tramo que querés estudiar.",
         "periodic": "Permite sumar muestras de entrada cuyos índices difieren en la cantidad de frecuencias independientes de H. Desactivado exige una rejilla con al menos tantas frecuencias independientes como muestras de entrada. Activá esta opción para estudiar esa representación periódica."
-      }
+      },
+      "local_sources": [
+        {
+          "prefix": "h_",
+          "domain": "frequency",
+          "name": "respuesta H",
+          "purpose": "Usá frecuencias angulares en rad/muestra.",
+          "symbol": "H(ω)"
+        },
+        {
+          "prefix": "xd_",
+          "domain": "discrete",
+          "name": "entrada temporal",
+          "purpose": "La salida se obtiene multiplicando su transformada por H."
+        }
+      ]
     },
     {
       "route": [
@@ -221,7 +245,16 @@
         "count": "Cantidad de puntos del impulso, un entero mayor o igual a 2. Debe cubrir el tramo que querés estudiar.",
         "start": "Primer instante en segundos donde se evalúa h(t). Puede ser negativo.",
         "step": "Separación positiva en segundos. El último instante de h es t₀+(N−1)Δt."
-      }
+      },
+      "local_sources": [
+        {
+          "prefix": "h_",
+          "domain": "frequency",
+          "name": "respuesta H",
+          "purpose": "Usá frecuencias angulares en rad/s.",
+          "symbol": "H(Ω)"
+        }
+      ]
     },
     {
       "route": [
@@ -280,7 +313,22 @@
         "start": "Primer instante en segundos donde se evalúa h(t). Puede ser negativo.",
         "count": "Cantidad de puntos del impulso, un entero mayor o igual a 2. Debe cubrir el tramo que querés estudiar.",
         "step": "Separación positiva en segundos. El último instante de h es t₀+(N−1)Δt."
-      }
+      },
+      "local_sources": [
+        {
+          "prefix": "h_",
+          "domain": "frequency",
+          "name": "respuesta H",
+          "purpose": "Usá frecuencias angulares en rad/s.",
+          "symbol": "H(Ω)"
+        },
+        {
+          "prefix": "xc_",
+          "domain": "continuous",
+          "name": "entrada temporal",
+          "purpose": "La salida se obtiene multiplicando su transformada por H."
+        }
+      ]
     }
   ]
 }

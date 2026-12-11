@@ -37,6 +37,19 @@ class BandEditor(QWidget):
             except Exception as exc:raise ValueError('Banda '+str(index+1)+': indicá extremos reales finitos. '+str(exc)) from exc
         if not result:raise ValueError('Agregá al menos una banda.')
         return result
+    def set_rows(self, rows):
+        if not isinstance(rows,list) or not rows or any(not isinstance(row,list) or len(row)!=3 or
+                not all(isinstance(value,str) for value in row) for row in rows):
+            raise ValueError('Cada banda requiere nombre y dos límites.')
+        self.table.blockSignals(True)
+        try:
+            self.table.setRowCount(len(rows))
+            for index,row in enumerate(rows):
+                for column,value in enumerate(row):
+                    self.table.setItem(index,column,QTableWidgetItem(value))
+        finally:
+            self.table.blockSignals(False)
+        self.textChanged.emit()
     def select_range(self,low,high):
         row=self.table.currentRow()
         if row<0:self.add();row=self.table.currentRow()
@@ -62,6 +75,7 @@ class SpectralMeasurePanel(QWidget):
         root=QHBoxLayout(self);controls=QWidget();left=QVBoxLayout(controls)
         self.calculate_button=QPushButton('Medir espectro');self.calculate_button.setObjectName('primary');self.calculate_button.clicked.connect(self.calculate);left.addWidget(self.calculate_button)
         self.source=LocalInput('Espectro o densidad','frequency');self.source.accepted_kinds={'spectrum','density','frequency_values','frequency_response','dft_bins','spectral_lines','harmonics'};self.source.cross_domain_kinds={'dft_bins','harmonics'};self.source.frequency_units.addItem('Hz');self.source.bind_project(window);left.addWidget(self.source)
+        self.help_fields={'source_'+name:control for name,control in self.source.guide_controls().items()}
         form=QFormLayout();form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapAllRows);left.addLayout(form)
         self.interpretation=QComboBox()
         for title,key in [('Automática según el resultado','auto'),('Espectro complejo X','spectrum'),('Densidad de energía |X|²','energy_density'),('PSD Sx: angular /2π o en Hz directa','power_density'),('Potencia por unidad de eje: integral directa','density_per_unit'),('Área de |H|² (sin Parseval)','area')]:self.interpretation.addItem(title,key)
