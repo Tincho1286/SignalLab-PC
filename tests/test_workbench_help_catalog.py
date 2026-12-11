@@ -1055,6 +1055,57 @@ class HelpCatalogContracts(DesktopSessionFixture):
         self.assertCountEqual(measured_rates,[24000.,24000.,48000.,48000.])
         self.warning.assert_not_called()
 
+    def test_converter_examples_check_reconstruction_and_spectral_measurements(self):
+        import numpy as np
+        from signallab_pc.guide_context import configured_guide
+        from signallab_pc.library_actions import apply_example
+        from signallab_pc.library_catalog import guided_example_records
+
+        cases = [example for example in guided_example_records() if example['id'].startswith('convertidor-')]
+        self.assertEqual(len(cases),9)
+        window = self.window()
+        for example in cases:
+            with self.subTest(example=example['id']):
+                apply_example(window,example)
+                route = window.current_operation
+                page = window.pages[route]
+                panel = page.panel
+                guide = configured_guide(route,page).operation
+                self.assertEqual(guide.key,example['id'].removeprefix('convertidor-'))
+                window.calculate_active()
+                self.wait_for_calculation(window)
+                computation = panel._result
+                outputs = dict(zip(computation.names,computation.outputs,strict=True))
+                mode = example['form']['mode']
+                if mode == 'adc':
+                    explicit = guide.key == 'adc-instantes'
+                    expected = np.array([0,1,3] if explicit else [0,1,2,3])
+                    np.testing.assert_allclose(outputs['codes'].values,expected)
+                    np.testing.assert_allclose(outputs['analog_samples'].values,expected+.5)
+                    if explicit:
+                        self.assertTrue(outputs['codes'].metadata['irregular_time_grid'])
+                        np.testing.assert_allclose(computation.report['nominal_times_s'],[0,.25,.75])
+                elif mode == 'dac':
+                    levels = np.arange(4)+.5
+                    m = np.arange(7)/2
+                    expected = {'zoh':levels[np.floor(m).astype(int)], 'linear':m+.5,
+                                'sinc':np.sinc(m[:,None]-np.arange(4))@levels}
+                    np.testing.assert_allclose(outputs['levels'].values,levels)
+                    np.testing.assert_allclose(outputs['waveform'].values,expected[example['form']['reconstruction']])
+                    np.testing.assert_allclose(outputs['waveform'].axis,m/16)
+                elif mode == 'metrics':
+                    report = computation.report
+                    scale = report['power_reference_scale']**2
+                    self.assertAlmostEqual(report['signal_power_scaled']*scale,.5)
+                    self.assertAlmostEqual(report['harmonic_power_scaled']*scale,.02)
+                    self.assertAlmostEqual(report['thd']['db'],20*np.log10(.2))
+                else:
+                    dither = example['form']['oversampling'] == 'dither'
+                    expected = np.full(32,.5) if dither else np.tile([1,-1],16)
+                    np.testing.assert_allclose(outputs['oversampled'].values,expected)
+                    np.testing.assert_allclose(outputs['error'].values,0 if dither else expected)
+        self.warning.assert_not_called()
+
     def test_general_guide_preserves_nonstandard_chapters_and_display_order(self):
         window = self.window()
         route = ROUTES['time_transform',0]

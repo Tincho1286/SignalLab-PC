@@ -121,6 +121,12 @@ class ConverterPanel(QWidget):
         root.addWidget(results,2)
         for widget in (self.mode,self.adc_source,self.time_grid,self.oversampling):
             widget.currentIndexChanged.connect(self._update)
+        self.help_fields = {
+            prefix+'_'+key: control
+            for prefix, source in (('continuous', self.continuous_source), ('discrete', self.discrete_source),
+                                   ('dac', self.dac_source))
+            for key, control in source.guide_controls().items()
+        }
         from .operation_guides import bind_operation_help
         bind_operation_help(('converter',0),self)
         self._update()

@@ -440,6 +440,9 @@ def diagrams_for(section):
         if kind=='experimental_generate':
             from .generator_guide_visuals import chirp_laws, gate_width, mls_states
             diagrams.extend((chirp_laws(), gate_width(), mls_states()))
+        elif kind=='converter':
+            from .converter_guide_visuals import conversion_diagram, converter_spectral_diagram, noise_shaping_diagram
+            diagrams = [conversion_diagram(), converter_spectral_diagram(), noise_shaping_diagram()]
         elif kind=='transform_numeric':
             diagrams=[transform_diagram(task)]
         elif kind == 'sampling' and task in (0, 1, 2, 4):

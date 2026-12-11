@@ -2,6 +2,320 @@
   "version": 1,
   "examples": [
     {
+      "id": "convertidor-adquisicion-adc",
+      "title": "ADC con reloj uniforme",
+      "category": "Procesamiento digital de señales",
+      "tool": [
+        "converter",
+        0
+      ],
+      "statement": "Simulá el paso de representaciones de tensión a códigos con una escala conocida.",
+      "objective": "El reloj uniforme fija los instantes nominales. La apertura toma un promedio de la forma sobre la rejilla de entrada y el jitter puede desplazar las lecturas.",
+      "data": "Forma 4t+0,25 V, Fs=4 Hz, cuatro muestras y rango de 0 a 4 V. Dos bits y condiciones ideales.",
+      "form": {
+        "mode": "adc",
+        "adc_source": "continuous",
+        "time_grid": "uniform",
+        "rate": "4",
+        "start": "0",
+        "count": "4",
+        "continuous_source": {
+          "view": 0,
+          "expression": "4*t+0.25",
+          "count": "9",
+          "origin": "0",
+          "step": "0.125"
+        },
+        "bits": "2",
+        "low": "0",
+        "high": "4",
+        "gain": "1",
+        "offset": "0",
+        "deviations": "",
+        "noise": "0",
+        "jitter": "0",
+        "aperture": "0",
+        "seed": "0"
+      },
+      "procedure": "Cargá la entrada, elegí el reloj o los tiempos y completá resolución y extremos. Ajustá los errores de calibración sólo si querés incluirlos.",
+      "expected": "Códigos [0,1,2,3] y niveles [0.5,1.5,2.5,3.5] V.",
+      "conditions": "El modelo ideal da niveles en el centro de cada intervalo. Los valores fuera de escala se saturan. Los desvíos de transiciones deben conservar un orden no decreciente.",
+      "interpretation": "Cada intervalo de un voltio recibe su código y su valor de centro."
+    },
+    {
+      "id": "convertidor-adc-instantes",
+      "title": "ADC en instantes explícitos",
+      "category": "Procesamiento digital de señales",
+      "tool": [
+        "converter",
+        0
+      ],
+      "statement": "Simulá el paso de representaciones de tensión a códigos con una escala conocida.",
+      "objective": "Los tiempos pueden estar desigualmente espaciados. Una lista irregular guarda tiempos explícitos y carece de una única Fs válida.",
+      "data": "Forma 4t+0,25 V, tiempos [0,0.25,0.75] s y rango 0 a 4 V. Dos bits y condiciones ideales.",
+      "form": {
+        "mode": "adc",
+        "adc_source": "continuous",
+        "time_grid": "explicit",
+        "times": "0,1/4,3/4",
+        "continuous_source": {
+          "view": 0,
+          "expression": "4*t+0.25",
+          "count": "9",
+          "origin": "0",
+          "step": "0.125"
+        },
+        "bits": "2",
+        "low": "0",
+        "high": "4",
+        "gain": "1",
+        "offset": "0",
+        "deviations": "",
+        "noise": "0",
+        "jitter": "0",
+        "aperture": "0",
+        "seed": "0"
+      },
+      "procedure": "Cargá la entrada, elegí el reloj o los tiempos y completá resolución y extremos. Ajustá los errores de calibración sólo si querés incluirlos.",
+      "expected": "Códigos [0,1,3] y niveles [0.5,1.5,3.5] V.",
+      "conditions": "El modelo ideal da niveles en el centro de cada intervalo. Los valores fuera de escala se saturan. Los desvíos de transiciones deben conservar un orden no decreciente.",
+      "interpretation": "Cada intervalo de un voltio recibe su código y su valor de centro."
+    },
+    {
+      "id": "convertidor-adc-registro",
+      "title": "ADC sobre registro discreto",
+      "category": "Procesamiento digital de señales",
+      "tool": [
+        "converter",
+        0
+      ],
+      "statement": "Simulá el paso de representaciones de tensión a códigos con una escala conocida.",
+      "objective": "El ADC aplica los umbrales a muestras disponibles. La operación conserva el eje del registro y puede agregar ruido de amplitud.",
+      "data": "Registro [0.7,1.7,2.7,3.7] V a 16 Hz con rango 0 a 4 V. Dos bits y condiciones ideales.",
+      "form": {
+        "mode": "adc",
+        "adc_source": "discrete",
+        "rate": "16",
+        "discrete_source": {
+          "view": 1,
+          "samples": ".7,1.7,2.7,3.7",
+          "origin": "0"
+        },
+        "bits": "2",
+        "low": "0",
+        "high": "4",
+        "gain": "1",
+        "offset": "0",
+        "deviations": "",
+        "noise": "0",
+        "jitter": "0",
+        "aperture": "0",
+        "seed": "0"
+      },
+      "procedure": "Cargá la entrada, elegí el reloj o los tiempos y completá resolución y extremos. Ajustá los errores de calibración sólo si querés incluirlos.",
+      "expected": "Códigos [0,1,2,3] y niveles [0.5,1.5,2.5,3.5] V.",
+      "conditions": "El modelo ideal da niveles en el centro de cada intervalo. Los valores fuera de escala se saturan. Los desvíos de transiciones deben conservar un orden no decreciente.",
+      "interpretation": "Cada intervalo de un voltio recibe su código y su valor de centro."
+    },
+    {
+      "id": "convertidor-reconstruccion-dac",
+      "title": "DAC por retención ZOH",
+      "category": "Procesamiento digital de señales",
+      "tool": [
+        "converter",
+        0
+      ],
+      "statement": "Transformá códigos digitales en una forma de tensión sobre una rejilla física.",
+      "objective": "La salida conserva cada nivel desde su instante hasta el siguiente código. Los cambios ocurren en los instantes del reloj.",
+      "data": "Códigos [0,1,2,3] a 16 Hz, dos bits y escala 0 a 4 V.",
+      "form": {
+        "mode": "dac",
+        "bits": "2",
+        "low": "0",
+        "high": "4",
+        "gain": "1",
+        "offset": "0",
+        "deviations": "",
+        "rate": "16",
+        "start": "0",
+        "factor": "2",
+        "reconstruction": "zoh",
+        "dac_source": {
+          "view": 1,
+          "samples": "0,1,2,3",
+          "origin": "0"
+        }
+      },
+      "procedure": "Cargá los códigos, seleccioná la escala y definí la reconstrucción y el reloj. Consultá los niveles junto a la salida reconstruida.",
+      "expected": "Forma [0.5,0.5,1.5,1.5,2.5,2.5,3.5] V con dos puntos por intervalo.",
+      "conditions": "Todos los códigos deben ser enteros entre cero y 2ᴮ−1. La reconstrucción sinc usa una suma finita. En los extremos depende de ese truncamiento.",
+      "interpretation": "Un código c representa el nivel c+0,5 V en la escala ideal."
+    },
+    {
+      "id": "convertidor-dac-lineal",
+      "title": "DAC con interpolación lineal",
+      "category": "Procesamiento digital de señales",
+      "tool": [
+        "converter",
+        0
+      ],
+      "statement": "Transformá códigos digitales en una forma de tensión sobre una rejilla física.",
+      "objective": "Cada intervalo une dos niveles consecutivos por una recta. La reconstrucción pasa exactamente por las tensiones en los instantes de los códigos.",
+      "data": "Códigos [0,1,2,3] a 16 Hz, dos bits y escala 0 a 4 V.",
+      "form": {
+        "mode": "dac",
+        "bits": "2",
+        "low": "0",
+        "high": "4",
+        "gain": "1",
+        "offset": "0",
+        "deviations": "",
+        "rate": "16",
+        "start": "0",
+        "factor": "2",
+        "reconstruction": "linear",
+        "dac_source": {
+          "view": 1,
+          "samples": "0,1,2,3",
+          "origin": "0"
+        }
+      },
+      "procedure": "Cargá los códigos, seleccioná la escala y definí la reconstrucción y el reloj. Consultá los niveles junto a la salida reconstruida.",
+      "expected": "Forma [0.5,1,1.5,2,2.5,3,3.5] V con dos puntos por intervalo.",
+      "conditions": "Todos los códigos deben ser enteros entre cero y 2ᴮ−1. La reconstrucción sinc usa una suma finita. En los extremos depende de ese truncamiento.",
+      "interpretation": "Un código c representa el nivel c+0,5 V en la escala ideal."
+    },
+    {
+      "id": "convertidor-dac-sinc",
+      "title": "DAC con interpolación sinc",
+      "category": "Procesamiento digital de señales",
+      "tool": [
+        "converter",
+        0
+      ],
+      "statement": "Transformá códigos digitales en una forma de tensión sobre una rejilla física.",
+      "objective": "Cada código aporta una sinc desplazada y ponderada por su nivel. La suma usa los códigos disponibles en el registro.",
+      "data": "Códigos [0,1,2,3] a 16 Hz, dos bits y escala 0 a 4 V.",
+      "form": {
+        "mode": "dac",
+        "bits": "2",
+        "low": "0",
+        "high": "4",
+        "gain": "1",
+        "offset": "0",
+        "deviations": "",
+        "rate": "16",
+        "start": "0",
+        "factor": "2",
+        "reconstruction": "sinc",
+        "dac_source": {
+          "view": 1,
+          "samples": "0,1,2,3",
+          "origin": "0"
+        }
+      },
+      "procedure": "Cargá los códigos, seleccioná la escala y definí la reconstrucción y el reloj. Consultá los niveles junto a la salida reconstruida.",
+      "expected": "En los instantes de código valen [0.5,1.5,2.5,3.5] V. Entre ellos se obtiene la suma de cuatro sinc.",
+      "conditions": "Todos los códigos deben ser enteros entre cero y 2ᴮ−1. La reconstrucción sinc usa una suma finita. En los extremos depende de ese truncamiento.",
+      "interpretation": "Un código c representa el nivel c+0,5 V en la escala ideal."
+    },
+    {
+      "id": "convertidor-medidas-espectrales",
+      "title": "Medir SNR, SINAD, THD y ENOB",
+      "category": "Procesamiento digital de señales",
+      "tool": [
+        "converter",
+        0
+      ],
+      "statement": "Separá la potencia del tono, los armónicos y el residual con un espectro medido en Hz.",
+      "objective": "La ventana determina el ancho del lóbulo que se integra. El tono y los armónicos se identifican por la frecuencia fundamental indicada. Los armónicos se pliegan en Nyquist.",
+      "data": "Fs=64 Hz, 64 muestras, cos(πn/4)+0,2cos(πn/2), ventana rectangular. Tono fundamental 8 Hz.",
+      "form": {
+        "mode": "metrics",
+        "discrete_source": {
+          "view": 0,
+          "expression": "cos(pi*n/4)+1/5*cos(pi*n/2)",
+          "count": "64",
+          "origin": "0"
+        },
+        "rate": "64",
+        "fundamental": "8",
+        "window_fft": "boxcar",
+        "harmonics": "3",
+        "noise_from": "0",
+        "noise_to": "",
+        "radius": "0",
+        "full_scale": "1"
+      },
+      "procedure": "Cargá un registro real y completá la frecuencia fundamental. Elegí ventana, banda y número de armónicos. Para ENOB, cargá el pico de escala completa.",
+      "expected": "Potencia de la fundamental 0,5. Potencia armónica 0,02. THD ≈ −13,98 dB.",
+      "conditions": "ENOB se informa para tono coherente cerca de escala completa, SINAD finito y banda completa desde cero a Nyquist. Si lobos se superponen la separación puede resultar ambigua.",
+      "interpretation": "Con la ventana rectangular ambas componentes caen en bins exactos. La THD corresponde a 20 log₁₀(0,2)."
+    },
+    {
+      "id": "convertidor-dither-y-sigma-delta",
+      "title": "Cuantizador con dither",
+      "category": "Procesamiento digital de señales",
+      "tool": [
+        "converter",
+        0
+      ],
+      "statement": "Estudiá el efecto de la cuantización sobre el ruido total y el ruido en banda.",
+      "objective": "En el modo sustractivo se agrega una perturbación antes del cuantizador y se quita la misma después. En el modo directo, la perturbación queda en la salida.",
+      "data": "Registro constante 1/2 de 32 muestras, Fs=32 Hz, OSR=4 y decimación desactivada.",
+      "form": {
+        "mode": "oversampling",
+        "oversampling": "dither",
+        "rate": "32",
+        "osr": "4",
+        "decimate": false,
+        "discrete_source": {
+          "view": 0,
+          "expression": "1/2",
+          "count": "32",
+          "origin": "0"
+        },
+        "distribution": "none",
+        "subtractive": false,
+        "seed": "0",
+        "fraction": "2"
+      },
+      "procedure": "Cargá un registro real, elegí el modelo y fijá la tasa y OSR. Activá filtrado y decimación para obtener también el registro a la tasa final.",
+      "expected": "La salida conserva 0,5 y el error vale cero.",
+      "conditions": "La comparación requiere el mismo reloj, amplitud y banda. La NTF teórica corresponde al modelo linealizado. La modulación real puede presentar tonos repetitivos.",
+      "interpretation": "La amplitud 1/2 cae exactamente en un nivel de I2Q2."
+    },
+    {
+      "id": "convertidor-sigma-delta",
+      "title": "Sigma-delta de primer orden",
+      "category": "Procesamiento digital de señales",
+      "tool": [
+        "converter",
+        0
+      ],
+      "statement": "Estudiá el efecto de la cuantización sobre el ruido total y el ruido en banda.",
+      "objective": "Un acumulador suma el error de la muestra con respecto a la salida anterior. El signo del estado decide el nivel bipolar siguiente. En el modelo linealizado, la NTF atenúa el ruido cerca de continua.",
+      "data": "Registro constante 0 de 32 muestras, Fs=32 Hz, OSR=4 y decimación desactivada.",
+      "form": {
+        "mode": "oversampling",
+        "oversampling": "sigma_delta",
+        "rate": "32",
+        "osr": "4",
+        "decimate": false,
+        "discrete_source": {
+          "view": 0,
+          "expression": "0",
+          "count": "32",
+          "origin": "0"
+        },
+        "sigma_level": "1"
+      },
+      "procedure": "Cargá un registro real, elegí el modelo y fijá la tasa y OSR. Activá filtrado y decimación para obtener también el registro a la tasa final.",
+      "expected": "La salida alterna [1,−1]. Su media sobre las 32 muestras es cero.",
+      "conditions": "La comparación requiere el mismo reloj, amplitud y banda. La NTF teórica corresponde al modelo linealizado. La modulación real puede presentar tonos repetitivos.",
+      "interpretation": "La alternancia acumula su potencia fuera de la banda alrededor de continua."
+    },
+    {
       "id": "comunicaciones-qpsk-sin-ruido",
       "title": "Trama QPSK sin errores de canal",
       "category": "Comunicaciones digitales",
