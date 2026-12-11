@@ -409,14 +409,16 @@ class TheoryPanel(QWidget):
                 body.append(f'<img src="{url.toString()}" width="{width}" height="{height}">'
                             f'<p>{html.escape(caption)} <a href="library:diagram/{index}">Ampliar esquema</a></p>')
 
-        def append_fields(fields):
+        field_count = 0
+        def append_fields(fields, title='Qué cargar en cada campo'):
+            nonlocal field_count
             if not fields:
                 return
-            title = 'Qué cargar en cada campo'
-            add_heading(title, 'fields')
+            add_heading(title, 'fields' if 'fields' not in self.guide_anchors else None)
             body.append('<table width="100%" cellspacing="0" cellpadding="5">')
-            for index, (name, meaning) in enumerate(fields):
-                anchor = f'article-field-{index}'
+            for name, meaning in fields:
+                anchor = f'article-field-{field_count}'
+                field_count += 1
                 self.guide_anchors.setdefault('field:'+normalize(name), anchor)
                 body.append(f'<tr><td width="30%" valign="top"><a name="{anchor}"></a><b>{html.escape(name)}</b></td>'
                             f'<td valign="top">{html.escape(meaning).replace(chr(10), "<br>")}</td></tr>')
@@ -453,11 +455,14 @@ class TheoryPanel(QWidget):
             if purpose:
                 append_block(heading,purpose)
             notes = operation.input_notes if operation is not None else ''
-            fields = operation.field_rows() if operation is not None else []
+            groups = operation.grouped_field_rows() if operation is not None else []
             if notes:
                 append_block('Parámetros de entrada', notes)
-            if fields or not notes:
-                append_fields(fields or field_rows(self.selected_route))
+            if groups:
+                for title, rows in groups:
+                    append_fields(rows, title)
+            elif not notes:
+                append_fields(field_rows(self.selected_route))
             if usage:
                 append_block('Cómo preparar el cálculo',usage)
             details = [(title,content) for title,content in details

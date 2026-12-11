@@ -2,6 +2,14 @@
   "version": 1,
   "relations": [
     {
+      "key": ["sdr_capture", 0],
+      "targets": [["experimental_generate", 0], ["fourier", 7], ["basic", "dft"], ["rational_resampling", 0]]
+    },
+    {
+      "key": ["instrument_scope", 0],
+      "targets": [["basic", "dft"], ["fourier", 7], ["basic", "measures"]]
+    },
+    {
       "key": [
         "signal_editor",
         0

@@ -42,10 +42,23 @@ class OperationGuide:
     input_notes: str = ''
     field_details: dict = field(default_factory=dict)
     figure_sections: dict = field(default_factory=dict)
+    field_groups: dict = field(default_factory=dict)
 
     def field_rows(self):
         return [(self.field_labels[key], '\n\n'.join(filter(None, (text, self.field_details.get(key)))))
                 for key, text in self.fields.items()]
+
+    def grouped_field_rows(self):
+        rows = dict(zip(self.fields, self.field_rows()))
+        groups = [(title, [rows.pop(key) for key in keys]) for title, keys in self.field_groups.items()]
+        if rows:
+            groups.insert(0, ('Qué cargar en cada campo', list(rows.values())))
+        return groups
+
+    def describe_controls(self, controls):
+        for key, control in controls.items():
+            control.setAccessibleName(self.field_labels[key])
+            control.setToolTip(self.fields[key])
 
 
 @lru_cache(maxsize=1)
@@ -84,17 +97,26 @@ def operation_guides():
                                              for name, value in source.get(group, {}).items()}
                                             for group in ('fields', 'field_labels', 'field_details'))
             figure_sections = row.get('figure_sections', {})
+            field_groups = row.get('field_groups', {})
             if not all(isinstance(entries, dict) and all(isinstance(name, str) and isinstance(value, str) and value.strip()
                                                          for name, value in entries.items())
                        for entries in (fields, labels, field_details, figure_sections)):
                 raise ValueError(f'Parámetros de ayuda inválidos para {route} / {key}.')
             if not field_details.keys() <= fields.keys() <= labels.keys():
                 raise ValueError(f'Faltan nombres visibles de parámetros para {route} / {key}.')
+            if not isinstance(field_groups, dict) or not all(
+                    isinstance(title, str) and title.strip() and isinstance(keys, list) and keys
+                    and all(isinstance(name, str) and name in fields for name in keys)
+                    for title, keys in field_groups.items()):
+                raise ValueError(f'Grupo de parámetros inválido para {route} / {key}.')
+            grouped_keys = [name for keys in field_groups.values() for name in keys]
+            if len(grouped_keys) != len(set(grouped_keys)):
+                raise ValueError(f'Un parámetro aparece en varios grupos para {route} / {key}.')
             if not set(figure_sections.values()) <= {heading for heading, _ in details}:
                 raise ValueError(f'Una figura apunta a una sección inexistente de {route} / {key}.')
             guide_list.append(OperationGuide(key, row['title'], row['summary'], row.get('when', {}),
                                              tuple(details), references, fields, labels, row.get('diagram', ''),
-                                             field_details=field_details, figure_sections=figure_sections,
+                                             field_details=field_details, figure_sections=figure_sections, field_groups=field_groups,
                                              **content))
     return {key: tuple(values) for key, values in catalog.items()}
 

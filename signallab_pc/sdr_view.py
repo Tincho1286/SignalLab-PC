@@ -97,13 +97,11 @@ class SdrView(QWidget):
         self.frequency = QComboBox()
         self.frequency.addItem('Banda base (Hz)', 'offset')
         self.frequency.addItem('Radiofrecuencia (Hz)', 'absolute')
-        self.frequency.setToolTip('La frecuencia central y Fs se configuran en el receptor o bloque fuente.')
         self.time_axis = QComboBox()
         for label,key in (('Tiempo relativo · unidad automática','auto'),('Tiempo relativo (s)','s'),
                           ('Tiempo relativo (ms)','ms'),('Tiempo relativo (µs)','us'),
                           ('Índice de muestra n','samples')):
             self.time_axis.addItem(label,key)
-        self.time_axis.setToolTip('La separación entre muestras es 1/Fs, según el reloj del bloque conectado.')
         self.scale = QComboBox()
         for label, key in (('Lineal', 'linear'), ('dB relativos', 'relative'), ('dBFS', 'full_scale'),
                            ('Automática · dBFS si hay referencia', 'auto')):
@@ -113,14 +111,17 @@ class SdrView(QWidget):
         for label, key in (('Última ventana', 'instant'), ('Promedio reciente', 'average'),
                            ('Máximo reciente', 'peak')):
             self.trace.addItem(label, key)
-        self.trace.setToolTip(f'Usa hasta {RECENT_SPECTRUM_WINDOWS} ventanas recientes. El promedio se calcula en potencia antes de pasar a dB.')
         self.range_db = QLineEdit('90')
-        form.addRow('Vista', self.mode)
-        form.addRow('Frecuencia', self.frequency)
-        form.addRow('Eje temporal', self.time_axis)
-        form.addRow('Escala de amplitud', self.scale)
-        form.addRow('Traza del espectro', self.trace)
-        form.addRow('Rango del waterfall (dB)', self.range_db)
+        self.help_fields = {
+            'view': self.mode, 'frequency': self.frequency, 'time_axis': self.time_axis,
+            'scale': self.scale, 'trace': self.trace, 'range_db': self.range_db,
+        }
+        from .operation_guides import operation_guides
+
+        guide, = operation_guides()['sdr_capture', 0]
+        guide.describe_controls(self.help_fields)
+        for name, field in self.help_fields.items():
+            form.addRow(guide.field_labels[name], field)
         self.spectral_span = LiveCaption()
         self.spectral_span.setObjectName('muted')
         self.spectral_span.hide()

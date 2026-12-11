@@ -35,6 +35,42 @@ def _draw_flow(texts):
             p.setPen(QPen(QColor(C['green']),2));p.drawLine(QLineF(x+290,115,x+315,115));p.drawLine(QLineF(x+308,109,x+315,115));p.drawLine(QLineF(x+308,121,x+315,115))
     p.end();return image
 
+
+def _sdr_receive_chain():
+    image = QImage(960, 320, QImage.Format.Format_ARGB32)
+    image.fill(QColor(C['report']))
+    painter = QPainter(image)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    align = Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextWordWrap
+    boxes = ((24, 87, 'Entrada RF', 'Puerto, ganancia y filtro', C['amber']),
+             (260, 87, 'Receptor', 'Oscilador Fc, ADC y diezmado', C['blue']),
+             (500, 87, 'Transporte', 'Pares I/Q por USB o red', C['green']),
+             (745, 35, 'Vista', 'Ventana y FFT', C['blue']),
+             (745, 160, 'Registro', 'Muestras y reloj en SigMF', C['green']))
+    for x, y, title, body, color in boxes:
+        painter.setPen(QPen(QColor(color), 2))
+        painter.setBrush(QColor(C['panel']))
+        painter.drawRoundedRect(QRectF(x, y, 190, 96), 8, 8)
+        painter.setFont(QFont('Segoe UI', 16))
+        painter.drawText(QRectF(x+10, y+8, 170, 31), align, title)
+        painter.setFont(QFont('Segoe UI', 12))
+        painter.setPen(QColor(C['text']))
+        painter.drawText(QRectF(x+10, y+39, 170, 50), align, body)
+    painter.setPen(QPen(QColor(C['muted']), 2))
+    for x1, y, x2 in ((214, 135, 260), (450, 135, 500), (690, 135, 715),
+                      (715, 83, 745), (715, 208, 745)):
+        painter.drawLine(QLineF(x1, y, x2, y))
+        if x2 != 715:
+            painter.drawLine(QLineF(x2-8, y-5, x2, y))
+            painter.drawLine(QLineF(x2-8, y+5, x2, y))
+    painter.drawLine(QLineF(715, 83, 715, 208))
+    painter.setFont(QFont('Segoe UI', 13))
+    painter.setPen(QColor(C['text']))
+    painter.drawText(QRectF(30, 255, 900, 52), align,
+                     'Cada par I/Q representa una muestra. El reloj Fs fija la separación entre muestras: 1/Fs.')
+    painter.end()
+    return image
+
 def _diagrams_for(section):
     from .workflow_examples import HELP_ARTICLE
     if section.get('article_id') == HELP_ARTICLE:
@@ -399,6 +435,11 @@ def diagrams_for(section):
                              'Verde: las líneas de peso π en ±π/4 rad/muestra. Azul: las mismas líneas desplazadas '
                              '±2π. Las flechas representan pesos de Dirac. Un tono de duración finita usaría una curva '
                              'espectral en lugar de estas líneas.'))
+        if kind == 'sdr_capture':
+            diagrams.append(('Del puerto RF a la FFT y al archivo', _sdr_receive_chain(),
+                             'El oscilador Fc determina el centro de sintonía. La tasa Fs del par I/Q determina '
+                             'el ancho de la vista de banda base. La FFT consume ventanas de muestras para el gráfico. '
+                             'La ruta de grabación conserva las muestras originales y sus metadatos de reloj.'))
         if kind == 'fourier_symbolic':
             from .fourier_choice_help import gaussian_fourier_image
             diagrams.append(('El par gaussiano en tiempo y frecuencia', gaussian_fourier_image(),

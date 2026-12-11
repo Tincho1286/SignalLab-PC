@@ -2,6 +2,39 @@
   "version": 1,
   "examples": [
     {
+      "id": "sdr-virtual-rejilla-rf",
+      "title": "Leer la banda de un SDR virtual",
+      "category": "Ingeniería experimental",
+      "tool": ["sdr_capture", 0],
+      "statement": "Inspeccioná cómo se ubican los bins de la FFT en una captura virtual de ruido I/Q.",
+      "objective": "Comprobar que la tasa fija el ancho de la vista y que el centro desplaza su eje de RF.",
+      "data": "SDR virtual · ruido I/Q. Fc=100 MHz, Fs=48 kHz, captura de 8192 muestras al proyecto, FFT=1024, ventana Hann, solapamiento del 50 %. Reproducción acelerada con vista Espectro y waterfall.",
+      "form": {
+        "source": "virtual", "center_hz": "100000000", "sample_rate_hz": "48000", "capture_mode": "samples",
+        "samples": "8192", "destination": "memory", "playback": "accelerated", "processing": "raw",
+        "nfft": "1024", "window": "hann", "overlap_percent": "50", "remove_mean": false,
+        "view": "radio", "frequency": "absolute", "trace": "instant"
+      },
+      "procedure": "Iniciá la recepción y abrí Vista RX. Compará la banda en Radiofrecuencia con la banda base. Después elegí Densidad promedio para observar el fondo con varias ventanas.",
+      "expected": "T = 8192/48000 s. Los bins distan 46,875 Hz en ambos ejes. El primero en banda base es −24000 Hz. El primero en RF es 99,976 MHz y el último es 100,023953125 MHz. Las amplitudes fluctúan alrededor de la potencia media teórica de 1/16 en unidades de muestra al cuadrado.",
+      "conditions": "Los valores de ejes y cantidad de muestras son deterministas. Las muestras de ruido cambian entre ejecuciones. Es un experimento simulado.",
+      "interpretation": "Al pasar a Radiofrecuencia se suman 100 MHz a cada bin. Repetí con un centro de 101 MHz y compará ambos anchos. Probá Promedio reciente desde Espectro FFT para reconocer cómo cambia la variación de la traza."
+    },
+    {
+      "id": "osciloscopio-virtual-codigos-a-voltios",
+      "title": "Convertir una traza virtual a voltios y segundos",
+      "category": "Ingeniería experimental",
+      "tool": ["instrument_scope", 0],
+      "statement": "Leé una traza virtual y verificá las dos conversiones del osciloscopio.",
+      "objective": "Recuperar la amplitud a partir de los códigos binarios y ubicar cada muestra respecto del disparo.",
+      "data": "Osciloscopio virtual. Máximo de puntos automático y plazo de 3000 ms. El preámbulo tiene origen −1,25 ms, paso 0,25 ms, origen vertical 0,125 V y escala 0,0025 V por código.",
+      "form": {"source": "virtual", "max_points": "", "timeout_ms": "3000"},
+      "procedure": "Pulsá Leer traza y abrí Informe. Revisá el origen temporal, el paso y la unidad. Abrí el gráfico para verificar la segunda muestra con el cursor.",
+      "expected": "A partir de los códigos [0, 100, −100, 10, 13, 250] se obtienen [0,125; 0,375; −0,125; 0,15; 0,1575; 0,75] V. Los instantes van de −1,25 a 0 ms en pasos de 0,25 ms. El segundo punto es (−1 ms, 0,375 V).",
+      "conditions": "La fuente es simulada. En el perfil de un equipo físico, las escalas y los instantes provienen del preámbulo de la traza leída.",
+      "interpretation": "El origen vertical da 0,125 V al código cero. La tasa que conserva el resultado es 1/(0,25 ms) = 4 kHz. Enviá la traza a la DFT para verificar que la frecuencia puede mostrarse en Hz."
+    },
+    {
       "id": "dft-cuatro-muestras-dos-rejillas",
       "title": "Un tono con dos rejillas DFT",
       "category": "Series y transformadas de Fourier",

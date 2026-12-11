@@ -33,15 +33,28 @@ class SdrDesktopTests(DesktopSessionFixture):
 
     def test_sdr_guide_documents_every_acquisition_input_and_antenna(self):
         from signallab_pc.operation_guides import operation_guides
+        from signallab_pc.raw_iq_dialog import RawIqDialog
+        from signallab_pc.sdr_burst_dialog import SdrBurstDialog
 
         guide, = operation_guides()['sdr_capture',0]
-        self.assertEqual(set(self.panel.fields)-set(guide.fields), set())
+        raw, burst = RawIqDialog(self.host), SdrBurstDialog(self.host)
+        fields = {**self.panel.fields, **self.panel.sdr_view.help_fields, **raw.help_fields, **burst.help_fields}
+        self.assertEqual(guide.fields.keys(), fields.keys())
+        for name, widget in fields.items():
+            self.assertEqual(widget.toolTip(), guide.fields[name], name)
+        raw.close()
+        burst.close()
         self.assertIn('Nombre exacto del puerto RF', self.panel.antenna.toolTip())
+        self.panel.sdr_view.trace.setFocus()
         self.host.open_help()
         library = self.host.pages['menu','Biblioteca']
         text = library.text.toPlainText()
         for required in ('Antena / puerto RF', 'Promedio reciente', 'Longitud FFT', 'Modo AGC del Pluto'):
             self.assertIn(required, text)
+        visible = library.text.document().toPlainText()
+        self.assertLess(visible.index('Cadena de recepción I/Q'), visible.index('Del puerto RF a la FFT y al archivo'))
+        self.assertLess(visible.index('Importar un binario I/Q'), visible.index('Código por componente'))
+        self.assertIn('field:traza del espectro', library.guide_anchors)
 
     def test_pluto_network_reception_opens_the_entered_uri_with_rf_defaults(self):
         from signallab_pc.sdr_virtual import VirtualSdr
@@ -183,27 +196,36 @@ class SdrDesktopTests(DesktopSessionFixture):
         np.testing.assert_array_equal(open_sigmf(exported).read_signal().values,selected.values)
 
     def test_virtual_record_and_figure_from_the_standard_results_header(self):
+        from PySide6.QtCore import QUrl
+        from PySide6.QtWidgets import QMessageBox
         from signallab_pc.grid_probe import grid_trace
         from signallab_pc.plot_actions import PlotLauncher
 
         panel = self.panel
-        panel.replay_speed.setCurrentIndex(1)
-        panel.center.setText('430e6')
-        panel.samples.setText('2048')
+        self.host.show_menu('Biblioteca')
+        library = self.host.pages['menu', 'Biblioteca']
+        library.follow_reference(QUrl('library:example/sdr-virtual-rejilla-rf'))
+        with patch.object(QMessageBox, 'question', return_value=QMessageBox.StandardButton.Yes):
+            library.open_button.click()
+        self.assertEqual(self.host.current_operation, self.route)
         panel.calculate()
         self.wait_for_completion()
         self.assertEqual(panel.segments.count(), 1)
         record_id = panel.segments.currentData()
         record = self.host.project.get(record_id)
-        self.assertEqual(len(record.values), 2048)
+        self.assertEqual(len(record.values), 8192)
         self.assertLess(abs(np.mean(record.values)), .025)
         self.assertAlmostEqual(np.mean(abs(record.values)**2), .25**2, delta=.008)
-        self.assertEqual(record.metadata['center_frequency_hz'], 430e6)
+        center = 100e6
+        self.assertEqual(record.metadata['center_frequency_hz'], center)
         self.assertEqual(record.metadata['sample_rate_hz'], 48000)
         self.assertIn('Potencia digital media', panel.report.toPlainText())
         self.assertEqual(panel.record.result_ids, [record_id])
 
         view = panel.sdr_view
+        nfft = 1024
+        expected_frequencies = -24000 + 48000/nfft*np.arange(nfft)
+        np.testing.assert_array_equal(view.frame.frequencies_hz, expected_frequencies)
         canvas = view.canvas
         launcher = self.page.findChild(PlotLauncher)
         self.assertIsNotNone(launcher)
@@ -224,7 +246,7 @@ class SdrDesktopTests(DesktopSessionFixture):
         top = float(np.max(view.frame.waterfall))
         self.assertTrue(np.isfinite(top) and top > 0)
         row, column = np.unravel_index(np.argmin(view.frame.waterfall), view.frame.waterfall.shape)
-        frequency = 430e6 + view.frame.frequencies_hz[column]
+        frequency = center + view.frame.frequencies_hz[column]
         point = trace.point(frequency, trace.centers[1][row])
         self.assertEqual(point[:2], (frequency, trace.centers[1][row]))
         self.assertLess(point[2], 10*np.log10(top)-5)
