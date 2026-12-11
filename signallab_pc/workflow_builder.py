@@ -113,6 +113,7 @@ class WorkflowBuilder(QDialog):
         self.project = window.project
         self.setWindowTitle('Constructor de flujos')
         self.setObjectName('workflowEditor')
+        self.setWindowFlag(Qt.WindowType.WindowMinimizeButtonHint, True)
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         self.draft = WorkflowDraft(definition, bindings)
         self.saved_document = deepcopy(self.draft.document)
@@ -170,7 +171,8 @@ class WorkflowBuilder(QDialog):
         self.duplicate_stage = _button(stage_bar, 'Duplicar', self.duplicate_stage_at_selection)
         self.up = _button(stage_bar, 'Subir', lambda: self.move_stage(-1))
         self.down = _button(stage_bar, 'Bajar', lambda: self.move_stage(1))
-        self.remove = _button(stage_bar, 'Quitar', self.remove_stage_at_selection)
+        self.remove = _button(stage_bar, 'Quitar', self.remove_selection)
+        self.remove.setToolTip('Quita la entrada o etapa seleccionada en el diagrama.')
         self.canvas = WorkflowCanvas()
         self.canvas.selected.connect(self.select_canvas_block)
         self.canvas.operationDropped.connect(self.insert_operation)
@@ -560,8 +562,9 @@ class WorkflowBuilder(QDialog):
     def mount_stage(self, index):
         self.stage_index = index
         self.stage_reader = None
-        for button in (self.rename_stage, self.duplicate_stage, self.remove):
+        for button in (self.rename_stage, self.duplicate_stage):
             button.setEnabled(index >= 0)
+        self.remove.setEnabled(index >= 0 or self.selected_input is not None)
         self.up.setEnabled(index > 0)
         self.down.setEnabled(0 <= index < len(self.draft.steps) - 1)
         detail = QWidget()
@@ -592,7 +595,9 @@ class WorkflowBuilder(QDialog):
             if self.live_source and self.live_chain(self.live_source[0],stage['id']) is not None:
                 available = self.unsupported_live_step(self.live_chain(self.live_source[0],stage['id'])) is None
                 layout.addWidget(_note('Admite ejecución en vivo.' if available else 'Este cálculo necesita un registro completo.'))
-            _button(_bar(layout), 'Ayuda de la etapa (F1)', self.show_stage_help)
+            stage_actions = _bar(layout)
+            _button(stage_actions, 'Ayuda de la etapa (F1)', self.show_stage_help)
+            _button(stage_actions, 'Quitar bloque', self.remove_selection)
             form = QFormLayout()
             form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapLongRows)
             layout.addLayout(form)
@@ -796,7 +801,14 @@ class WorkflowBuilder(QDialog):
             return
         self.rebuild_stages(new_index)
 
-    def remove_stage_at_selection(self):
+    def remove_selection(self):
+        if self._active_job is not None:
+            return
+        if self.selected_input is not None:
+            self._edit_input(self.selected_input, remove=True)
+            return
+        if not 0 <= self.stage_index < len(self.draft.steps):
+            return
         if self.live_source and self.live_source[0]==self.draft.steps[self.stage_index]['id']:
             self.set_live_source(self.live_source[0],None,refresh=False)
         self.draft.remove_step(self.stage_index)
@@ -817,6 +829,8 @@ class WorkflowBuilder(QDialog):
         self.refresh_canvas()
 
     def _edit_input(self, name, *, remove=False):
+        if self._active_job is not None or name not in self.draft.inputs:
+            return
         if remove:
             self.draft.remove_input(name)
             if self.selected_input == name:
@@ -825,6 +839,7 @@ class WorkflowBuilder(QDialog):
                 self.set_live_source(name,None,refresh=False)
             if self.reference_network == name:
                 self.reference_network = None
+            self.status.setText(f'Entrada «{name}» quitada. Revisá los bloques que la usaban.')
         else:
             old = self.draft.inputs.index(name)
             if not self.rename(name):

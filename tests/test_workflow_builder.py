@@ -76,6 +76,52 @@ class WorkflowBuilderTests(unittest.TestCase):
         position = self.editor.execute.mapTo(scroll.viewport(), self.editor.execute.rect().center())
         self.assertTrue(scroll.viewport().rect().contains(position))
 
+    def test_minimized_constructor_is_restored_with_its_draft(self):
+        from PySide6.QtCore import Qt
+        from signallab_pc.workflow_desktop import open_workflow_builder
+
+        self.editor = open_workflow_builder(self.host)
+        self.assertTrue(self.editor.windowFlags() & Qt.WindowType.WindowMinimizeButtonHint)
+        self.editor.title.setText('Borrador de prueba')
+        self.editor.add_input()
+        self.editor.showMinimized()
+        self.app.processEvents()
+        self.assertTrue(self.editor.isMinimized())
+        self.assertIs(open_workflow_builder(self.host),self.editor)
+        self.assertFalse(self.editor.isMinimized())
+        self.assertEqual(self.editor.title.text(),'Borrador de prueba')
+        self.assertEqual(self.editor.selection_name(),'entrada_1')
+
+    def test_both_remove_controls_delete_inputs_and_steps_from_the_diagram(self):
+        self.inputs()
+        for kind in ('input','step'):
+            for location in ('toolbar','inspector'):
+                with self.subTest(kind=kind,location=location):
+                    editor = self.editor = WorkflowBuilder(self.host)
+                    editor.add_project_record(self.record,replay=True)
+                    editor.insert_operation('dft')
+                    editor.connect_blocks('entrada_1','dft_1',0)
+                    editor.insert_operation('idft')
+                    editor.connect_blocks('dft_1','idft_1',0)
+                    selected,caption,dependent = (('entrada_1','Quitar entrada','dft_1') if kind=='input'
+                                                  else ('dft_1','Quitar bloque','idft_1'))
+                    editor.canvas.scene().clearSelection()
+                    editor.canvas.nodes[selected].setSelected(True)
+                    self.assertEqual(editor.selection_name(),selected)
+                    self.assertTrue(editor.remove.isEnabled())
+                    inspector = editor.stage_detail.widget()
+                    secondary = next(button for button in inspector.findChildren(QPushButton) if button.text()==caption)
+                    (editor.remove if location=='toolbar' else secondary).click()
+                    self.assertNotIn(selected,editor.canvas.nodes)
+                    self.assertEqual(editor.draft.steps[editor.stage_index_for(dependent)]['inputs'],[''])
+                    if kind == 'input':
+                        self.assertNotIn(selected,editor.draft.bindings)
+                        self.assertIsNone(editor.live_source)
+                    else:
+                        self.assertNotIn(selected,editor.draft.outputs)
+                    editor.discard()
+                    self.editor = None
+
     def test_catalog_controls_cover_every_operation_and_preserve_existing_documents(self):
         from signallab_pc.workflow_help import settings_help
 

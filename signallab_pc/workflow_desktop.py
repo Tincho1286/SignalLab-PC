@@ -202,7 +202,10 @@ def open_workflow_builder(window, key=None):
     if previous is not None:
         if key is None and previous.project is window.project:
             previous._pristine_preload = False
-            previous.show()
+            if previous.isMinimized():
+                previous.showNormal()
+            else:
+                previous.show()
             previous.raise_()
             previous.activateWindow()
             return previous
