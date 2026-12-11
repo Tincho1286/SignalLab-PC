@@ -626,6 +626,79 @@ class HelpCatalogContracts(DesktopSessionFixture):
                 else:
                     np.testing.assert_allclose(system.response(np.array([0., 2.])), [1., .5-.5j])
 
+    def test_filter_conversion_phase_and_window_examples(self):
+        import re
+        import numpy as np
+
+        names = ('normalizar-ganancia-s', 'normalizar-ganancia-z',
+                 'mapear-bilinear-to-analog', 'mapear-bilinear-to-digital', 'mapear-bilinear-period',
+                 'mapear-impulse-to-analog', 'mapear-impulse-to-digital', 'mapear-impulse-period',
+                 'muestreo-pasabanda-56', 'muestreo-pasabanda-50', 'muestreo-pasabanda-40',
+                 'conversion-racional-impulse', 'conversion-racional-bilinear', 'conversion-racional-inverse',
+                 'conversion-racional-impulse-inverse', 'conversion-ideal-bilinear', 'conversion-ideal-impulse',
+                 'fase-factor-exterior', 'fase-lineal-fir', 'fase-compensacion-ganancia',
+                 'fase-reconstruir-magnitude', 'fase-reconstruir-db', 'fase-reconstruir-phase',
+                 'fir-ventana-impulse-estandar', 'fir-ventana-impulse-propia',
+                 'fir-ventana-frequency-estandar', 'fir-ventana-frequency-propia')
+        window = self.window()
+        for name in names:
+            with self.subTest(example=name):
+                window.show_menu('Biblioteca')
+                library = window.pages['menu', 'Biblioteca']
+                library.follow_reference(QUrl('library:example/'+name))
+                self.assertEqual(library.selected_article_id, 'example:'+name)
+                with patch.object(QMessageBox, 'question', return_value=QMessageBox.StandardButton.Yes):
+                    library.open_button.click()
+                panel = window.pages[window.current_operation].panel
+                window.calculate_active()
+                self.wait_for_calculation(window)
+                if name.startswith('normalizar-ganancia'):
+                    self.assertAlmostEqual(abs(panel.items[0].response(np.array([0.]))[0]), 2 if name.endswith('-s') else 1)
+                elif name.startswith('mapear'):
+                    expected = {'mapear-bilinear-to-analog':2,'mapear-bilinear-to-digital':np.pi/2,
+                                'mapear-bilinear-period':1,'mapear-impulse-to-analog':3*np.pi/2,
+                                'mapear-impulse-to-digital':-np.pi/2,'mapear-impulse-period':1}[name]
+                    result = float(re.search(r'Resultado:\s*([-+0-9.eE]+)',panel.report.toPlainText()).group(1))
+                    self.assertAlmostEqual(result,expected)
+                elif name.startswith('muestreo-pasabanda'):
+                    status = panel.bandpass_result['status']
+                    self.assertIn({'56':'Admisible con margen','50':'No admisible','40':'borde teórico'}[name[-2:]],status)
+                elif name.startswith('conversion-racional'):
+                    system = panel.items[0]
+                    w = np.array([0.,.4,1.])
+                    if name.endswith('-impulse'):
+                        expected = 1/(1-np.exp(-1)*np.exp(-1j*w))
+                    elif name.endswith('-bilinear'):
+                        expected = (1+np.exp(-1j*w))/(3-np.exp(-1j*w))
+                    elif name.endswith('-impulse-inverse'):
+                        expected = 1/(np.log(2)+1j*w)
+                    else:
+                        expected = 1/(1+1j*w)
+                    np.testing.assert_allclose(system.response(w), expected, atol=1e-12)
+                elif name.startswith('conversion-ideal'):
+                    expected = [0,0,1,0,0] if name.endswith('bilinear') else [0,1/np.pi,.5,1/np.pi,0]
+                    np.testing.assert_allclose(panel.items[0].b,expected,atol=.001)
+                elif name == 'fase-factor-exterior':
+                    w = np.linspace(0,np.pi,11)
+                    minimum,allpass,inverse = panel.items[:3]
+                    original = 1-2*np.exp(-1j*w)
+                    np.testing.assert_allclose(abs(minimum.response(w)),abs(original))
+                    np.testing.assert_allclose(abs(allpass.response(w)),1)
+                    np.testing.assert_allclose(original*inverse.response(w),minimum.response(w))
+                elif name == 'fase-lineal-fir':
+                    np.testing.assert_allclose(panel.items[0].b,[2,5,2])
+                elif name == 'fase-compensacion-ganancia':
+                    np.testing.assert_allclose(panel.items[0].b,[0,.5,0],atol=1e-12)
+                elif name.startswith('fase-reconstruir'):
+                    np.testing.assert_allclose(panel.reconstruction_data['response'].values,2,atol=1e-12)
+                else:
+                    expected = {'fir-ventana-impulse-estandar':[1,1,1],
+                                'fir-ventana-impulse-propia':[.5,1,.5],
+                                'fir-ventana-frequency-estandar':[0,0,1,0,0],
+                                'fir-ventana-frequency-propia':[0,1,0]}[name]
+                    np.testing.assert_allclose(panel.result.impulse.values,expected,atol=1e-12)
+                    self.assertEqual(panel.result.impulse.origin,0)
+
     def test_general_guide_preserves_nonstandard_chapters_and_display_order(self):
         window = self.window()
         route = ROUTES['time_transform',0]

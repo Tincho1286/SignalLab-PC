@@ -2,6 +2,667 @@
   "version": 1,
   "examples": [
     {
+      "id": "normalizar-ganancia-s",
+      "title": "Normalizar H(s) en continua",
+      "category": "Diseño de filtros FIR e IIR",
+      "tool": [
+        "course_tools",
+        "gain"
+      ],
+      "statement": "Normalizar H en continua.",
+      "objective": "Contrastar el modelo y el resultado del diseño con los valores de referencia.",
+      "data": "H(s)=1/(s+1), objetivo 2 en Ω=0. |H(0)|=1 y G(s)=2/(s+1).",
+      "form": {
+        "domain": 0,
+        "definition_mode": 1,
+        "transfer_formula": "1/(s+1)",
+        "omega": "0",
+        "target": "2"
+      },
+      "procedure": "Cargá el ejemplo, calculá y consultá los coeficientes y la respuesta en frecuencia.",
+      "expected": "H(s)=1/(s+1), objetivo 2 en Ω=0. |H(0)|=1 y G(s)=2/(s+1).",
+      "conditions": "Módulo no nulo en la referencia.",
+      "interpretation": "El multiplicador positivo cambia sólo la escala del módulo."
+    },
+    {
+      "id": "normalizar-ganancia-z",
+      "title": "Normalizar H(z) en continua",
+      "category": "Diseño de filtros FIR e IIR",
+      "tool": [
+        "course_tools",
+        "gain"
+      ],
+      "statement": "Normalizar H en continua.",
+      "objective": "Contrastar el modelo y el resultado del diseño con los valores de referencia.",
+      "data": "H(z)=1/(1-0.5*z^(-1)), objetivo 1 en ω=0. |H(0)|=2 y G(z)=0.5/(1-0.5*z^(-1)).",
+      "form": {
+        "domain": 1,
+        "definition_mode": 1,
+        "transfer_formula": "1/(1-0.5*z^(-1))",
+        "omega": "0",
+        "target": "1"
+      },
+      "procedure": "Cargá el ejemplo, calculá y consultá los coeficientes y la respuesta en frecuencia.",
+      "expected": "H(z)=1/(1-0.5*z^(-1)), objetivo 1 en ω=0. |H(0)|=2 y G(z)=0.5/(1-0.5*z^(-1)).",
+      "conditions": "Módulo no nulo en la referencia.",
+      "interpretation": "El multiplicador positivo cambia sólo la escala del módulo."
+    },
+    {
+      "id": "mapear-bilinear-to-analog",
+      "title": "Mapeo bilineal · frecuencia continua",
+      "category": "Muestreo y reconstrucción",
+      "tool": [
+        "course_tools",
+        "mapping"
+      ],
+      "statement": "Mapeo Ω continua.",
+      "objective": "Contrastar el modelo y el resultado del diseño con los valores de referencia.",
+      "data": "ω=π/2 y T=1 s → Ω=2 rad/s.",
+      "form": {
+        "method": "bilinear",
+        "direction": "to_analog",
+        "omega": "pi/2",
+        "period": "1"
+      },
+      "procedure": "Cargá el ejemplo, calculá y consultá los coeficientes y la respuesta en frecuencia.",
+      "expected": "ω=π/2 y T=1 s → Ω=2 rad/s.",
+      "conditions": "Unidades angulares y período positivo.",
+      "interpretation": "El sentido y la rama determinan qué magnitud se recupera."
+    },
+    {
+      "id": "mapear-bilinear-to-digital",
+      "title": "Mapeo bilineal · frecuencia discreta",
+      "category": "Muestreo y reconstrucción",
+      "tool": [
+        "course_tools",
+        "mapping"
+      ],
+      "statement": "Mapeo ω discreta.",
+      "objective": "Contrastar el modelo y el resultado del diseño con los valores de referencia.",
+      "data": "Ω=2 rad/s y T=1 s → ω=π/2.",
+      "form": {
+        "method": "bilinear",
+        "direction": "to_digital",
+        "analog": "2",
+        "period": "1"
+      },
+      "procedure": "Cargá el ejemplo, calculá y consultá los coeficientes y la respuesta en frecuencia.",
+      "expected": "Ω=2 rad/s y T=1 s → ω=π/2.",
+      "conditions": "Unidades angulares y período positivo.",
+      "interpretation": "El sentido y la rama determinan qué magnitud se recupera."
+    },
+    {
+      "id": "mapear-bilinear-period",
+      "title": "Mapeo bilineal · período de muestreo",
+      "category": "Muestreo y reconstrucción",
+      "tool": [
+        "course_tools",
+        "mapping"
+      ],
+      "statement": "Mapeo período T.",
+      "objective": "Contrastar el modelo y el resultado del diseño con los valores de referencia.",
+      "data": "ω=π/2 y Ω=2 rad/s → T=1 s.",
+      "form": {
+        "method": "bilinear",
+        "direction": "period",
+        "omega": "pi/2",
+        "analog": "2"
+      },
+      "procedure": "Cargá el ejemplo, calculá y consultá los coeficientes y la respuesta en frecuencia.",
+      "expected": "ω=π/2 y Ω=2 rad/s → T=1 s.",
+      "conditions": "Unidades angulares y período positivo.",
+      "interpretation": "El sentido y la rama determinan qué magnitud se recupera."
+    },
+    {
+      "id": "mapear-impulse-to-analog",
+      "title": "Mapeo por muestreo · frecuencia continua",
+      "category": "Muestreo y reconstrucción",
+      "tool": [
+        "course_tools",
+        "mapping"
+      ],
+      "statement": "Mapeo Ω continua.",
+      "objective": "Contrastar el modelo y el resultado del diseño con los valores de referencia.",
+      "data": "ω=−π/2, T=1 s, k=1 → Ω=3π/2 rad/s.",
+      "form": {
+        "method": "impulse",
+        "direction": "to_analog",
+        "omega": "-pi/2",
+        "period": "1",
+        "branch": "1"
+      },
+      "procedure": "Cargá el ejemplo, calculá y consultá los coeficientes y la respuesta en frecuencia.",
+      "expected": "ω=−π/2, T=1 s, k=1 → Ω=3π/2 rad/s.",
+      "conditions": "Unidades angulares y período positivo.",
+      "interpretation": "El sentido y la rama determinan qué magnitud se recupera."
+    },
+    {
+      "id": "mapear-impulse-to-digital",
+      "title": "Mapeo por muestreo · frecuencia discreta",
+      "category": "Muestreo y reconstrucción",
+      "tool": [
+        "course_tools",
+        "mapping"
+      ],
+      "statement": "Mapeo ω discreta.",
+      "objective": "Contrastar el modelo y el resultado del diseño con los valores de referencia.",
+      "data": "Ω=3π/2 rad/s y T=1 s → ω=−π/2.",
+      "form": {
+        "method": "impulse",
+        "direction": "to_digital",
+        "analog": "3*pi/2",
+        "period": "1"
+      },
+      "procedure": "Cargá el ejemplo, calculá y consultá los coeficientes y la respuesta en frecuencia.",
+      "expected": "Ω=3π/2 rad/s y T=1 s → ω=−π/2.",
+      "conditions": "Unidades angulares y período positivo.",
+      "interpretation": "El sentido y la rama determinan qué magnitud se recupera."
+    },
+    {
+      "id": "mapear-impulse-period",
+      "title": "Mapeo por muestreo · período de muestreo",
+      "category": "Muestreo y reconstrucción",
+      "tool": [
+        "course_tools",
+        "mapping"
+      ],
+      "statement": "Mapeo período T.",
+      "objective": "Contrastar el modelo y el resultado del diseño con los valores de referencia.",
+      "data": "ω=−π/2, Ω=3π/2 rad/s, k=1 → T=1 s.",
+      "form": {
+        "method": "impulse",
+        "direction": "period",
+        "omega": "-pi/2",
+        "analog": "3*pi/2",
+        "branch": "1"
+      },
+      "procedure": "Cargá el ejemplo, calculá y consultá los coeficientes y la respuesta en frecuencia.",
+      "expected": "ω=−π/2, Ω=3π/2 rad/s, k=1 → T=1 s.",
+      "conditions": "Unidades angulares y período positivo.",
+      "interpretation": "El sentido y la rama determinan qué magnitud se recupera."
+    },
+    {
+      "id": "muestreo-pasabanda-56",
+      "title": "Tasa pasabanda de 56 rad/s",
+      "category": "Muestreo y reconstrucción",
+      "tool": [
+        "course_tools",
+        "bandpass_sampling"
+      ],
+      "statement": "Comprobar una tasa de muestreo pasabanda.",
+      "objective": "Contrastar el modelo y el resultado del diseño con los valores de referencia.",
+      "data": "ΩL=60 rad/s; ΩH=80 rad/s; Ωs=56 rad/s.",
+      "form": {
+        "low": "60",
+        "high": "80",
+        "candidate": "56"
+      },
+      "procedure": "Cargá el ejemplo, calculá y consultá los coeficientes y la respuesta en frecuencia.",
+      "expected": "Admisible con margen espectral, m=3.",
+      "conditions": "Señal real de banda estrictamente limitada.",
+      "interpretation": "El ancho de banda es 20 rad/s. La pertenencia al intervalo determina el resultado."
+    },
+    {
+      "id": "muestreo-pasabanda-50",
+      "title": "Tasa pasabanda de 50 rad/s",
+      "category": "Muestreo y reconstrucción",
+      "tool": [
+        "course_tools",
+        "bandpass_sampling"
+      ],
+      "statement": "Comprobar una tasa de muestreo pasabanda.",
+      "objective": "Contrastar el modelo y el resultado del diseño con los valores de referencia.",
+      "data": "ΩL=60 rad/s; ΩH=80 rad/s; Ωs=50 rad/s.",
+      "form": {
+        "low": "60",
+        "high": "80",
+        "candidate": "50"
+      },
+      "procedure": "Cargá el ejemplo, calculá y consultá los coeficientes y la respuesta en frecuencia.",
+      "expected": "No admisible; los intervalos se solapan.",
+      "conditions": "Señal real de banda estrictamente limitada.",
+      "interpretation": "El ancho de banda es 20 rad/s. La pertenencia al intervalo determina el resultado."
+    },
+    {
+      "id": "muestreo-pasabanda-40",
+      "title": "Tasa pasabanda de 40 rad/s",
+      "category": "Muestreo y reconstrucción",
+      "tool": [
+        "course_tools",
+        "bandpass_sampling"
+      ],
+      "statement": "Comprobar una tasa de muestreo pasabanda.",
+      "objective": "Contrastar el modelo y el resultado del diseño con los valores de referencia.",
+      "data": "ΩL=60 rad/s; ΩH=80 rad/s; Ωs=40 rad/s.",
+      "form": {
+        "low": "60",
+        "high": "80",
+        "candidate": "40"
+      },
+      "procedure": "Cargá el ejemplo, calculá y consultá los coeficientes y la respuesta en frecuencia.",
+      "expected": "Borde teórico sin margen, m=4.",
+      "conditions": "Señal real de banda estrictamente limitada.",
+      "interpretation": "El ancho de banda es 20 rad/s. La pertenencia al intervalo determina el resultado."
+    },
+    {
+      "id": "conversion-racional-impulse",
+      "title": "Invarianza al impulso de primer orden",
+      "category": "Diseño de filtros FIR e IIR",
+      "tool": [
+        "course_tools",
+        "convert"
+      ],
+      "statement": "Invarianza al impulso de primer orden.",
+      "objective": "Contrastar el modelo y el resultado del diseño con los valores de referencia.",
+      "data": "H(s)=1/(s+1), T=1 s → H(z)=1/(1−exp(−1)z⁻¹).",
+      "form": {
+        "definition": "rational",
+        "method": "impulse",
+        "definition_mode": 1,
+        "transfer_formula": "1/(s+1)",
+        "period": "1"
+      },
+      "procedure": "Cargá el ejemplo, calculá y consultá los coeficientes y la respuesta en frecuencia.",
+      "expected": "H(s)=1/(s+1), T=1 s → H(z)=1/(1−exp(−1)z⁻¹).",
+      "conditions": "La entrada debe ser estrictamente propia y tener coeficientes reales. Un término de paso directo Dirac requiere otro tratamiento. Puede haber aliasing; la inversa no es única.",
+      "interpretation": "Comprobá la relación entre polos y la transferencia original."
+    },
+    {
+      "id": "conversion-racional-bilinear",
+      "title": "Transformación bilineal de primer orden",
+      "category": "Diseño de filtros FIR e IIR",
+      "tool": [
+        "course_tools",
+        "convert"
+      ],
+      "statement": "Transformación bilineal de primer orden.",
+      "objective": "Contrastar el modelo y el resultado del diseño con los valores de referencia.",
+      "data": "H(s)=1/(s+1), T=1 s → H(z)=(1+z⁻¹)/(3−z⁻¹).",
+      "form": {
+        "definition": "rational",
+        "method": "bilinear",
+        "definition_mode": 1,
+        "transfer_formula": "1/(s+1)",
+        "period": "1"
+      },
+      "procedure": "Cargá el ejemplo, calculá y consultá los coeficientes y la respuesta en frecuencia.",
+      "expected": "H(s)=1/(s+1), T=1 s → H(z)=(1+z⁻¹)/(3−z⁻¹).",
+      "conditions": "La conversión numérica requiere coeficientes reales. Las frecuencias digitales llegan a ±π sólo como límite de |Ω| creciente.",
+      "interpretation": "Comprobá la relación entre polos y la transferencia original."
+    },
+    {
+      "id": "conversion-racional-inverse",
+      "title": "Bilineal inversa de primer orden",
+      "category": "Diseño de filtros FIR e IIR",
+      "tool": [
+        "course_tools",
+        "convert"
+      ],
+      "statement": "Bilineal inversa de primer orden.",
+      "objective": "Contrastar el modelo y el resultado del diseño con los valores de referencia.",
+      "data": "H(z)=(1+z⁻¹)/(3−z⁻¹), T=1 s → H(s)=1/(s+1).",
+      "form": {
+        "definition": "rational",
+        "method": "inverse",
+        "definition_mode": 1,
+        "transfer_formula": "(1+z^(-1))/(3-z^(-1))",
+        "period": "1"
+      },
+      "procedure": "Cargá el ejemplo, calculá y consultá los coeficientes y la respuesta en frecuencia.",
+      "expected": "H(z)=(1+z⁻¹)/(3−z⁻¹), T=1 s → H(s)=1/(s+1).",
+      "conditions": "El período debe ser el de la conversión que se desea invertir. Una conversión original distinta de la bilineal puede generar otro sistema analógico compatible con la sustitución.",
+      "interpretation": "Comprobá la relación entre polos y la transferencia original."
+    },
+    {
+      "id": "conversion-racional-impulse-inverse",
+      "title": "Inversa de invarianza al impulso de primer orden",
+      "category": "Diseño de filtros FIR e IIR",
+      "tool": [
+        "course_tools",
+        "convert"
+      ],
+      "statement": "Inversa de invarianza al impulso de primer orden.",
+      "objective": "Contrastar el modelo y el resultado del diseño con los valores de referencia.",
+      "data": "H(z)=1/(1−0.5z⁻¹), T=1 s. Rama principal: H(s)=1/(s+log(2)); otra rama reproduce las mismas muestras con oscilación entre ellas.",
+      "form": {
+        "definition": "rational",
+        "method": "impulse_inverse",
+        "definition_mode": 1,
+        "transfer_formula": "1/(1-0.5*z^(-1))",
+        "period": "1"
+      },
+      "procedure": "Cargá el ejemplo, calculá y consultá los coeficientes y la respuesta en frecuencia.",
+      "expected": "H(z)=1/(1−0.5z⁻¹), T=1 s. Rama principal: H(s)=1/(s+log(2)); otra rama reproduce las mismas muestras con oscilación entre ellas.",
+      "conditions": "El método admite polos simples separados, sin avances ni parte polinómica directa y sin polos nulos. Las fracciones simples se calculan numéricamente. Los candidatos no determinan una única señal continua.",
+      "interpretation": "Comprobá la relación entre polos y la transferencia original."
+    },
+    {
+      "id": "conversion-ideal-bilinear",
+      "title": "Filtro ideal por bilineal",
+      "category": "Diseño de filtros FIR e IIR",
+      "tool": [
+        "course_tools",
+        "convert"
+      ],
+      "statement": "Conversión de una respuesta ideal.",
+      "objective": "Contrastar el modelo y el resultado del diseño con los valores de referencia.",
+      "data": "Ha=1, T=1 s, L=5 y rectangular. La inversión produce delta[n], trasladada dos muestras: h=[0,0,1,0,0].",
+      "form": {
+        "definition": "response",
+        "ideal_method": "bilinear",
+        "ideal_expression": "1",
+        "period": "1",
+        "ideal_points": "2049",
+        "ideal_length": "5",
+        "ideal_window": "boxcar"
+      },
+      "procedure": "Cargá el ejemplo, calculá y consultá los coeficientes y la respuesta en frecuencia.",
+      "expected": "Ha=1, T=1 s, L=5 y rectangular. La inversión produce delta[n], trasladada dos muestras: h=[0,0,1,0,0].",
+      "conditions": "Cuadratura de un período, FIR impar y ventana rectangular.",
+      "interpretation": "El retardo causal desplaza dos muestras y conserva la magnitud de la respuesta enventanada."
+    },
+    {
+      "id": "conversion-ideal-impulse",
+      "title": "Filtro ideal por invarianza al impulso",
+      "category": "Diseño de filtros FIR e IIR",
+      "tool": [
+        "course_tools",
+        "convert"
+      ],
+      "statement": "Conversión de una respuesta ideal.",
+      "objective": "Contrastar el modelo y el resultado del diseño con los valores de referencia.",
+      "data": "Ha=1 para |Ω|≤π/2, 0 fuera; T=1 s, L=5, rectangular. Los coeficientes se aproximan a [0,1/π,1/2,1/π,0].",
+      "form": {
+        "definition": "response",
+        "ideal_method": "impulse",
+        "ideal_expression": "where(abs(w)<=pi/2,1,0)",
+        "period": "1",
+        "ideal_points": "2049",
+        "ideal_length": "5",
+        "ideal_window": "boxcar",
+        "ideal_support": "pi/2"
+      },
+      "procedure": "Cargá el ejemplo, calculá y consultá los coeficientes y la respuesta en frecuencia.",
+      "expected": "Ha=1 para |Ω|≤π/2, 0 fuera; T=1 s, L=5, rectangular. Los coeficientes se aproximan a [0,1/π,1/2,1/π,0].",
+      "conditions": "Cuadratura de un período, FIR impar y ventana rectangular.",
+      "interpretation": "El retardo causal desplaza dos muestras y conserva la magnitud de la respuesta enventanada."
+    },
+    {
+      "id": "fase-factor-exterior",
+      "title": "Reflejar un cero exterior",
+      "category": "Diseño de filtros FIR e IIR",
+      "tool": [
+        "course_tools",
+        "phase"
+      ],
+      "statement": "Reflejar un cero exterior.",
+      "objective": "Contrastar el modelo y el resultado del diseño con los valores de referencia.",
+      "data": "H(z)=1−2z⁻¹.",
+      "form": {
+        "phase_mode": "factor",
+        "definition_mode": 1,
+        "transfer_formula": "1-2*z^(-1)"
+      },
+      "procedure": "Cargá el ejemplo, calculá y consultá los coeficientes y la respuesta en frecuencia.",
+      "expected": "Cero mínimo 1/2; |Hmin|=|H| y |A|=1.",
+      "conditions": "FIR causal con un cero exterior.",
+      "interpretation": "Se conserva la magnitud ajustando ganancia y fase por factores."
+    },
+    {
+      "id": "fase-lineal-fir",
+      "title": "Complemento lineal de un FIR",
+      "category": "Diseño de filtros FIR e IIR",
+      "tool": [
+        "course_tools",
+        "phase"
+      ],
+      "statement": "Complemento lineal de un FIR.",
+      "objective": "Contrastar el modelo y el resultado del diseño con los valores de referencia.",
+      "data": "H(z)=1+2z⁻¹.",
+      "form": {
+        "phase_mode": "linear",
+        "definition_mode": 1,
+        "transfer_formula": "1+2*z^(-1)"
+      },
+      "procedure": "Cargá el ejemplo, calculá y consultá los coeficientes y la respuesta en frecuencia.",
+      "expected": "C=2+z⁻¹; G=2+5z⁻¹+2z⁻², D=1.",
+      "conditions": "FIR de dos coeficientes sin avances.",
+      "interpretation": "La cascada tiene coeficientes simétricos y módulo cuadrático."
+    },
+    {
+      "id": "fase-compensacion-ganancia",
+      "title": "Compensar una ganancia constante",
+      "category": "Diseño de filtros FIR e IIR",
+      "tool": [
+        "course_tools",
+        "phase"
+      ],
+      "statement": "Compensar una ganancia constante.",
+      "objective": "Contrastar el modelo y el resultado del diseño con los valores de referencia.",
+      "data": "H=2, L=3, banda [0,π], D=1, K=1, λ=0.",
+      "form": {
+        "phase_mode": "compensate",
+        "definition_mode": 1,
+        "transfer_formula": "2",
+        "eq_low": "0",
+        "eq_high": "pi",
+        "eq_taps": "3",
+        "eq_delay": "1",
+        "eq_gain": "1",
+        "eq_reg": "0"
+      },
+      "procedure": "Cargá el ejemplo, calculá y consultá los coeficientes y la respuesta en frecuencia.",
+      "expected": "C≈[0,0.5,0]; G≈z⁻¹.",
+      "conditions": "Planta con módulo no nulo en toda la banda.",
+      "interpretation": "Un retardo y una ganancia conocidos permiten una solución exacta salvo redondeo."
+    },
+    {
+      "id": "fase-reconstruir-magnitude",
+      "title": "Reconstruir desde módulo lineal",
+      "category": "Diseño de filtros FIR e IIR",
+      "tool": [
+        "course_tools",
+        "phase"
+      ],
+      "statement": "Reconstruir respuesta constante.",
+      "objective": "Contrastar el modelo y el resultado del diseño con los valores de referencia.",
+      "data": "Módulo lineal 2.",
+      "form": {
+        "phase_mode": "reconstruct",
+        "reconstruction_kind": "magnitude",
+        "reconstruction_source": {
+          "view": 0,
+          "expression": "2",
+          "count": "65"
+        },
+        "reconstruction_delay": "0",
+        "reconstruction_real_half": false,
+        "reconstruction_phase": "0",
+        "reconstruction_floor": "0"
+      },
+      "procedure": "Cargá el ejemplo, calculá y consultá los coeficientes y la respuesta en frecuencia.",
+      "expected": "Módulo 2 y fase 0 en el período.",
+      "conditions": "Modelo de fase mínima y ganancia positiva constante.",
+      "interpretation": "La referencia y las hipótesis recuperan una respuesta compatible."
+    },
+    {
+      "id": "fase-reconstruir-db",
+      "title": "Reconstruir desde módulo en dB",
+      "category": "Diseño de filtros FIR e IIR",
+      "tool": [
+        "course_tools",
+        "phase"
+      ],
+      "statement": "Reconstruir respuesta constante.",
+      "objective": "Contrastar el modelo y el resultado del diseño con los valores de referencia.",
+      "data": "Módulo 20log10(2) dB.",
+      "form": {
+        "phase_mode": "reconstruct",
+        "reconstruction_kind": "db",
+        "reconstruction_source": {
+          "view": 0,
+          "expression": "20*log(2)/log(10)",
+          "count": "65"
+        },
+        "reconstruction_delay": "0",
+        "reconstruction_real_half": false,
+        "reconstruction_phase": "0",
+        "reconstruction_floor": "0"
+      },
+      "procedure": "Cargá el ejemplo, calculá y consultá los coeficientes y la respuesta en frecuencia.",
+      "expected": "Módulo 2 y fase 0 en el período.",
+      "conditions": "Modelo de fase mínima y ganancia positiva constante.",
+      "interpretation": "La referencia y las hipótesis recuperan una respuesta compatible."
+    },
+    {
+      "id": "fase-reconstruir-phase",
+      "title": "Reconstruir desde fase conocida",
+      "category": "Diseño de filtros FIR e IIR",
+      "tool": [
+        "course_tools",
+        "phase"
+      ],
+      "statement": "Reconstruir respuesta constante.",
+      "objective": "Contrastar el modelo y el resultado del diseño con los valores de referencia.",
+      "data": "Fase 0, módulo conocido en ω=0 igual a 2.",
+      "form": {
+        "phase_mode": "reconstruct",
+        "reconstruction_kind": "phase",
+        "reconstruction_source": {
+          "view": 0,
+          "expression": "0",
+          "count": "65"
+        },
+        "reconstruction_delay": "0",
+        "reconstruction_real_half": false,
+        "reconstruction_gain": "2"
+      },
+      "procedure": "Cargá el ejemplo, calculá y consultá los coeficientes y la respuesta en frecuencia.",
+      "expected": "Módulo 2 y fase 0 en el período.",
+      "conditions": "Modelo de fase mínima y ganancia positiva constante.",
+      "interpretation": "La referencia y las hipótesis recuperan una respuesta compatible."
+    },
+    {
+      "id": "fir-ventana-impulse-estandar",
+      "title": "h[n] con ventana rectangular",
+      "category": "Diseño de filtros FIR e IIR",
+      "tool": [
+        "fir_window",
+        0
+      ],
+      "statement": "Enventanar una h de fórmula.",
+      "objective": "Contrastar el modelo y el resultado del diseño con los valores de referencia.",
+      "data": "h[n]=1. Ventana rectangular centrada. Retardar activado.",
+      "form": {
+        "definition": "impulse",
+        "window_type": "boxcar",
+        "retard": true,
+        "h": {
+          "view": 0,
+          "expression": "1"
+        },
+        "length": "3",
+        "position": 0
+      },
+      "procedure": "Cargá el ejemplo, calculá y consultá los coeficientes y la respuesta en frecuencia.",
+      "expected": "Coeficientes [1,1,1] desde n=0.",
+      "conditions": "La ventana y los datos tienen coordenadas compatibles.",
+      "interpretation": "El retardo desplaza las muestras y modifica la fase."
+    },
+    {
+      "id": "fir-ventana-impulse-propia",
+      "title": "h[n] con ventana propia",
+      "category": "Diseño de filtros FIR e IIR",
+      "tool": [
+        "fir_window",
+        0
+      ],
+      "statement": "Enventanar una h de fórmula.",
+      "objective": "Contrastar el modelo y el resultado del diseño con los valores de referencia.",
+      "data": "h[n]=1. Ventana propia [0.5,1,0.5] desde −1. Retardar activado.",
+      "form": {
+        "definition": "impulse",
+        "window_type": "custom",
+        "retard": true,
+        "h": {
+          "view": 0,
+          "expression": "1"
+        },
+        "w": {
+          "view": 1,
+          "samples": "0.5,1,0.5",
+          "origin": "-1"
+        }
+      },
+      "procedure": "Cargá el ejemplo, calculá y consultá los coeficientes y la respuesta en frecuencia.",
+      "expected": "Coeficientes [0.5,1,0.5] desde n=0.",
+      "conditions": "La ventana y los datos tienen coordenadas compatibles.",
+      "interpretation": "El retardo desplaza las muestras y modifica la fase."
+    },
+    {
+      "id": "fir-ventana-frequency-estandar",
+      "title": "H(ω) con ventana rectangular",
+      "category": "Diseño de filtros FIR e IIR",
+      "tool": [
+        "fir_window",
+        0
+      ],
+      "statement": "Enventanar la inversa de H.",
+      "objective": "Contrastar el modelo y el resultado del diseño con los valores de referencia.",
+      "data": "H(ω)=1. Ventana rectangular centrada. Retardar activado.",
+      "form": {
+        "definition": "frequency",
+        "window_type": "boxcar",
+        "retard": true,
+        "frequency_source": {
+          "view": 0,
+          "expression": "1",
+          "origin": "-pi",
+          "step": "pi/32",
+          "count": "65"
+        },
+        "length": "5",
+        "position": 0
+      },
+      "procedure": "Cargá el ejemplo, calculá y consultá los coeficientes y la respuesta en frecuencia.",
+      "expected": "Coeficientes [0,0,1,0,0] desde n=0.",
+      "conditions": "La ventana y los datos tienen coordenadas compatibles.",
+      "interpretation": "El retardo desplaza las muestras y modifica la fase."
+    },
+    {
+      "id": "fir-ventana-frequency-propia",
+      "title": "H(ω) con ventana propia",
+      "category": "Diseño de filtros FIR e IIR",
+      "tool": [
+        "fir_window",
+        0
+      ],
+      "statement": "Enventanar la inversa de H.",
+      "objective": "Contrastar el modelo y el resultado del diseño con los valores de referencia.",
+      "data": "H(ω)=1. Ventana propia [0.5,1,0.5] desde −1. Retardar activado.",
+      "form": {
+        "definition": "frequency",
+        "window_type": "custom",
+        "retard": true,
+        "frequency_source": {
+          "view": 0,
+          "expression": "1",
+          "origin": "-pi",
+          "step": "pi/32",
+          "count": "65"
+        },
+        "w": {
+          "view": 1,
+          "samples": "0.5,1,0.5",
+          "origin": "-1"
+        }
+      },
+      "procedure": "Cargá el ejemplo, calculá y consultá los coeficientes y la respuesta en frecuencia.",
+      "expected": "Coeficientes [0,1,0] desde n=0.",
+      "conditions": "La ventana y los datos tienen coordenadas compatibles.",
+      "interpretation": "El retardo desplaza las muestras y modifica la fase."
+    },
+    {
       "id": "fir-rectangular-tres",
       "title": "FIR de tres coeficientes",
       "category": "Diseño de filtros FIR e IIR",
@@ -2148,7 +2809,7 @@
     },
     {
       "id": "muestreo-pasabanda-margen",
-      "title": "Muestreo de una banda desplazada",
+      "title": "Tasa pasabanda de en rad/s",
       "category": "Muestreo y reconstrucción",
       "tool": [
         "course_tools",

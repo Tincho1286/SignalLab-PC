@@ -101,3 +101,20 @@ def second_order_diagram():
     for x,label,color in ((70,'ζ = 0,5','blue'), (350,'ζ = 1','green'), (630,'ζ = 2','amber')):
         d.text(x, 268, 250, label, color, 15)
     return 'Amortiguamiento y transitorio', d.finish(), 'El sistema con ζ=0,5 presenta sobreimpulso. Con ζ=1 se obtiene el caso crítico. Con ζ=2 los dos polos reales producen una respuesta más lenta. Las tres respuestas tienden al mismo valor final.'
+
+
+def gain_diagram():
+    d = Diagram()
+    d.text(36, 12, 880, 'H(s) = 1/(s+1) · normalización a |G(j0)| = 2', size=17)
+    d.line(70, 236, 910, 236)
+    d.line(70, 46, 70, 236)
+    for factor, color in ((1, 'blue'), (2, 'green')):
+        points = [(70+840*k/400, 236-80*factor/sqrt(1+(5*k/400)**2)) for k in range(401)]
+        d.line_series(points, color)
+        d.circle(70, 236-80*factor, 5, color, True)
+        d.text(18, 224-80*factor, 44, str(factor), color, 14)
+    d.text(62, 245, 80, '0', size=13)
+    d.text(864, 245, 100, '5 rad/s', size=13)
+    d.text(190, 278, 300, 'Original', 'blue', 15)
+    d.text(530, 278, 360, 'Normalizado · G = 2H', 'green', 15)
+    return 'Escalar el módulo', d.finish(), 'El factor positivo duplica el módulo de H(s) en todas las frecuencias y conserva la fase. Se elige el factor según un punto de referencia del módulo original.'

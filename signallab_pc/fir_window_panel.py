@@ -69,6 +69,11 @@ class FirWindowPanel(QWidget):
         time=QWidget();time_layout=QVBoxLayout(time);self.selector=QComboBox();self.selector.setProperty('sessionTransient',True);time_layout.addWidget(self.selector);self.series=ResultView();time_layout.addWidget(self.series);self.tabs.addTab(time,'h[n] y ventana')
         self.report=ReportView();self.tabs.addTab(report_panel(self.report),'Informe')
         self.actions=SystemResultActions(window);out.addWidget(self.actions)
+        self.help_fields = {prefix+name: control
+                            for prefix, source in (('impulse_', self.h), ('spectrum_', self.frequency_source), ('window_', self.w))
+                            for name, control in source.guide_controls().items()}
+        self.help_fields.update({'frequency_start': self.frequency.start, 'frequency_stop': self.frequency.stop,
+                                 'frequency_count': self.frequency.count, 'frequency_magnitude': self.frequency.magnitude})
         self.selector.currentIndexChanged.connect(self.show_series);self.tabs.currentChanged.connect(self.show_series)
     def show_series(self,*_):
         if self.tabs.currentIndex()!=1:return

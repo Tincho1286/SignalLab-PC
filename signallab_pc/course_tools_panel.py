@@ -345,6 +345,18 @@ class CourseToolsPanel(QWidget):
         if hasattr(self,'b'):
             from .transfer_input import install_formula_editor
             install_formula_editor(self,form)
+            self.help_fields = {'system_coefficients': self.definition_buttons.buttons[0],
+                                'system_formula': self.definition_buttons.buttons[1],
+                                'system_formula_input': self.transfer_formula.field}
+            if action=='convert':
+                self.help_fields.update({'ideal_'+name: control for name, control in self.ideal_expression.guide_controls().items()})
+            if action=='phase':
+                controls = self.reconstruction_controls
+                self.help_fields.update({'reconstruction_kind': controls.kind, 'reconstruction_source': controls.source,
+                                         'reconstruction_delay': controls.delay, 'reconstruction_phase': controls.constant_phase,
+                                         'reconstruction_gain': controls.reference_gain, 'reconstruction_floor': controls.floor,
+                                         'reconstruction_real_half': controls.real_half})
+                self.help_fields.update({'reconstruction_'+name: control for name, control in controls.source.guide_controls().items()})
         if action=='phase':
             def phase_definition(*_):
                 reconstruct=self.fields['phase_mode'].currentData()=='reconstruct';formula=self.definition_mode.currentIndex()==1
