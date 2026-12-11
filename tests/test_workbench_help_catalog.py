@@ -12,6 +12,109 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class HelpCatalogContracts(DesktopSessionFixture):
+    def test_library_linear_algebra_and_interpolation_verify_published_results(self):
+        import numpy as np
+        from signallab_pc.guide_context import configured_guide, field_in_focus
+        from signallab_pc.library_actions import apply_example
+        from signallab_pc.library_catalog import guided_example_records
+
+        def array(record):
+            values=np.asarray(record['values'])
+            if record['dtype'].startswith('complex'):
+                values=values[:,0]+1j*values[:,1]
+            return values.reshape(record['shape'])
+
+        window=self.window()
+        cases=[case for case in guided_example_records()
+               if case['id'].startswith(('interpolacion-referencia-','matriz-referencia-'))]
+        self.assertEqual(len(cases),14)
+        for case in cases:
+            with self.subTest(case=case['id']):
+                route=ROUTES[tuple(case['tool'])]
+                apply_example(window,case)
+                page=window.pages[route]
+                panel=page.panel
+                guide=configured_guide(route,page).operation
+                self.assertEqual(guide.key,case['guide'])
+                if case['tool'][0]=='numerical_interpolation':
+                    self.assertEqual(field_in_focus(page,panel.method,guide),'Método')
+                    window.calculate_active()
+                    self.wait_for_calculation(window)
+                    result=window.project.get(panel.result_key)['result']
+                    x=array(result['coordinates'])
+                    expected=x*x if case['form']['method'] in ('barycentric','newton','polynomial') else 1+2*x
+                    np.testing.assert_allclose(x,[0,.5,1,1.5,2])
+                    np.testing.assert_allclose(array(result['values']),expected,atol=1e-12)
+                    continue
+                self.assertEqual(field_in_focus(page,panel.operation,guide),'Operación')
+                previous={row['id'] for row in window.project.headers()}
+                window.calculate_active()
+                self.wait_for_calculation(window)
+                method=case['form']['operation']
+                row,=[row for row in window.project.headers() if row['id'] not in previous and row['operation']==method]
+                study=window.project.get(row['id'])['study']
+                values={name:array(value) for name,value in study['arrays'].items()}
+                diagonal=np.diag([.5,1])
+                if method=='diagnostics':
+                    self.assertEqual(study['rank'],2)
+                    self.assertEqual(study['condition'],2)
+                    np.testing.assert_allclose(array(study['singular_values_scaled']),[1,.5])
+                elif method=='solve':
+                    np.testing.assert_allclose(values['solution'],[[1],[2]])
+                elif method=='lu':
+                    np.testing.assert_allclose(values['P']@values['L']@values['U'],diagonal,atol=1e-12)
+                elif method=='qr':
+                    np.testing.assert_allclose(values['Q']@values['R'],diagonal,atol=1e-12)
+                elif method=='cholesky':
+                    np.testing.assert_allclose(values['L']@values['L'].conj().T,diagonal,atol=1e-12)
+                elif method=='svd':
+                    np.testing.assert_allclose((values['U']*values['s'])@values['Vh'],diagonal,atol=1e-12)
+                elif method=='eigen':
+                    np.testing.assert_allclose(np.sort(values['eigenvalues']),[2,4])
+                    np.testing.assert_allclose(np.diag([2,4])@values['eigenvectors'],
+                                               values['eigenvectors']*values['eigenvalues'])
+                elif method=='pseudoinverse':
+                    np.testing.assert_allclose(values['pseudoinverse'],np.diag([.5,.25]))
+                else:
+                    basis=values['basis']
+                    self.assertEqual(study['rank'],1)
+                    self.assertEqual(basis.shape,(2,1))
+                    np.testing.assert_allclose([[1,2],[2,4]]@basis,0,atol=1e-12)
+                    np.testing.assert_allclose(basis.conj().T@basis,1)
+        self.warning.assert_not_called()
+
+    def test_library_filter_examples_verify_folding_and_continuous_quadrature(self):
+        import numpy as np
+        from signallab_pc.guide_context import configured_guide
+        from signallab_pc.library_actions import apply_example
+        from signallab_pc.library_catalog import guided_example_records
+
+        window=self.window()
+        route=ROUTES['frequency_filter',0]
+        expected={
+            'filtro-identidad-discreto':([1,0,0,0],[1,2,3]),
+            'filtro-plegado-discreto':([1,0,0,0],[6,2,3,4,6]),
+            'filtro-continuo-impulso':([1,.5,0],None),
+            'filtro-continuo-aplicar':([1,.5,0],[.5,.25,0]),
+        }
+        cases=[case for case in guided_example_records() if case['id'] in expected]
+        self.assertEqual(len(cases),4)
+        for case in cases:
+            with self.subTest(example=case['id']):
+                apply_example(window,case)
+                page=window.pages[route]
+                panel=page.panel
+                self.assertEqual(configured_guide(route,page).operation.key,case['guide'])
+                window.calculate_active()
+                self.wait_for_calculation(window)
+                impulse,output=expected[case['id']]
+                np.testing.assert_allclose(panel.results[1].values,impulse,atol=1e-12)
+                if output is not None:
+                    np.testing.assert_allclose(panel.results[-1].values,output,atol=1e-12)
+                if case['id']=='filtro-plegado-discreto':
+                    self.assertTrue(panel.results[-1].metadata['periodic_input_folded'])
+        self.warning.assert_not_called()
+
     def test_reused_source_help_and_fourier_examples_preserve_grid_and_phase(self):
         import numpy as np
         from signallab_pc.guide_context import configured_guide, field_in_focus

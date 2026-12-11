@@ -233,3 +233,11 @@ Se incorporó una descripción compartida del editor de señales, con significad
 Se añadieron 25 ejemplos cargables. Se verificaron las dos cuadraturas de Fourier, los bins de la DTFT superpuesta, la fase con origen distinto de cero y las series directas e inversas. Los dos algoritmos por bloques coinciden con la convolución de referencia. Se comprobaron la señal analítica, la cobertura de la STFT y su síntesis, la separación Haar de aproximaciones y detalles, los umbrales duro y suave, y las coordenadas y frecuencias de un escalograma. La edición de una muestra conserva los demás valores y el eje. Las ocho guías de wavelets explican el estudio CWT, las tres reconstrucciones y las cuatro combinaciones de clase y alcance de umbral.
 
 En Windows con Qt offscreen aprobaron los 25 casos dentro de dos pruebas de integración y el contrato de figuras del catálogo. Se instaló en el entorno local PyWavelets 1.10.0, la misma versión declarada en pyproject.toml.
+
+El inventario de `890099f` limpio encontró 11 820 de 11 935 observaciones con explicación contextual (99,0 %), con 115 pendientes en seis paneles. La cantidad de variantes ascendió a 585.
+
+## Parámetros restantes de filtrado, álgebra lineal, estimación y redes RF
+
+Se completaron los campos localizados por el inventario: intervalos temporales y plegado del filtro en frecuencia, selector y tolerancia de operaciones matriciales, rejilla y regularización de interpolación, datos e intercepto de Wiener, matrices de Kalman, y editor y operaciones de redes RF. El control avanzado de la tolerancia matricial usa el mecanismo compartido.
+
+Las pruebas de escritorio en Windows comprobaron 24 ejemplos adicionales. Las factorizaciones reconstruyen la matriz normalizada, los sistemas y pseudoinversa coinciden con resultados analíticos, y las bases nulas cumplen A·V=0. Se comprobaron cinco métodos de interpolación sobre rectas o cuadráticas, el filtrado discreto con y sin plegado y las cuadraturas continuas. Seis ejemplos de redes utilizan el Touchstone empaquetado del atenuador ideal. Verifican parámetros S y Z, cambio de referencia, cascada, terminación e interpolación. Aprobaron las tres pruebas seleccionadas.

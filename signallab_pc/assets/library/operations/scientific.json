@@ -106,13 +106,17 @@
         "desired": "Registro limpio o deseado d[n]",
         "length": "Cantidad de coeficientes",
         "observed": "Registro observado x[n]",
-        "reserve": "Muestras finales de validación"
+        "reserve": "Muestras finales de validación",
+        "mode": "Datos disponibles",
+        "offset": "Ajustar también un término constante"
       },
       "fields": {
         "observed": "Registro observado x[n] que entra al FIR.",
         "desired": "Registro de referencia d[n] con el que se calcula el error.",
         "length": "Cantidad de coeficientes, contando el de retardo cero.",
-        "reserve": "Cantidad de últimas muestras que se usan para comprobar el ajuste sin entrenarlo con ellas."
+        "reserve": "Cantidad de últimas muestras que se usan para comprobar el ajuste sin entrenarlo con ellas.",
+        "mode": "Ajustar desde registros usa pares observado y deseado. Diseñar desde correlaciones utiliza Rxx, Rdx y la potencia del proceso deseado.",
+        "offset": "Incluye un término de intercepto además de los coeficientes FIR. Usalo cuando la señal deseada conserva una diferencia de media que querés ajustar."
       }
     },
     {
@@ -161,12 +165,14 @@
       "field_labels": {
         "autocorrelation": "Autocorrelación Rxx[k]",
         "cross": "Correlación Rdx[k]",
-        "power": "Potencia E(|d[n]|²)"
+        "power": "Potencia E(|d[n]|²)",
+        "mode": "Datos disponibles"
       },
       "fields": {
         "autocorrelation": "Empezá por Rxx[0], la potencia de entrada, y seguí por retardos positivos.",
         "cross": "Rdx[k] = E(d[n]·conj(x[n−k])). El orden comienza en k=0.",
-        "power": "Potencia de la señal deseada E(|d[n]|²), no una amplitud."
+        "power": "Potencia de la señal deseada E(|d[n]|²), no una amplitud.",
+        "mode": "Ajustar desde registros usa pares observado y deseado. Diseñar desde correlaciones utiliza Rxx, Rdx y la potencia del proceso deseado."
       }
     },
     {
@@ -209,12 +215,32 @@
       "field_labels": {
         "initial": "Estado inicial (media por componente)",
         "origin": "Primer índice n",
-        "period": "Período de muestreo (s)"
+        "period": "Período de muestreo (s)",
+        "A": "Evolución A",
+        "B": "Entradas B",
+        "C": "Observación C",
+        "D": "Paso directo D",
+        "Q": "Proceso Q",
+        "R": "Medición R",
+        "P": "Estado inicial P₀",
+        "y": "Mediciones y",
+        "u": "Controles u",
+        "mask": "Máscara"
       },
       "fields": {
         "period": "Período de muestreo discreto en segundos.",
         "origin": "Primer índice de las mediciones.",
-        "initial": "Media inicial del estado. P₀ describe su incertidumbre inicial."
+        "initial": "Media inicial del estado. P₀ describe su incertidumbre inicial.",
+        "A": "Matriz cuadrada, una fila y columna por estado. Describe cómo avanza el vector x[n] a x[n+1] en un paso de muestreo.",
+        "B": "Matriz con una fila por estado y una columna por entrada de control.",
+        "C": "Matriz con una fila por componente medida y una columna por estado.",
+        "D": "Matriz de salidas por entradas. Representa el aporte instantáneo de u[n] a las observaciones.",
+        "Q": "Covarianza hermítica semidefinida positiva de las perturbaciones de estado, estados por estados.",
+        "R": "Covarianza hermítica semidefinida positiva del ruido de observación, salidas por salidas.",
+        "P": "Covarianza inicial hermítica semidefinida positiva, estados por estados.",
+        "y": "Una fila de datos por instante y una columna por componente medida.",
+        "u": "Una fila de controles por instante y una columna por entrada. Vacío usa controles nulos.",
+        "mask": "Misma forma que y. Uno incluye la medición; cero la marca como ausente. Vacío usa todas."
       }
     },
     {

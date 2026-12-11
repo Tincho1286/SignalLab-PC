@@ -181,6 +181,12 @@ class RFPanel(QWidget):
         from .rf_matrix_editor import RFMatrixEditor
         self.network_matrices = self._add('matrix','',RFMatrixEditor(),'define')
         self.network_matrices.setAccessibleName('Matrices por frecuencia')
+        self.help_fields={
+            'ports':self.network_matrices.ports,
+            'matrix_frequency':self.network_matrices.frequency,
+            'matrix_selector':self.network_matrices.selector,
+            'coefficients':self.network_matrices.matrix.table,
+        }
         self._text('name','Nombre de la red','Red RF','define')
         self._text('frequencies','Frecuencias en Hz, separadas por coma','','interpolate')
         for key, label, mode in [('reference','Impedancias de referencia (Ω)','define'),
@@ -196,6 +202,23 @@ class RFPanel(QWidget):
         self._text('load','Carga de los otros puertos en Ω, o matched/open/short','matched','terminate')
         option=QCheckBox('Igualar referencias internas')
         self._add('renormalize_internal','Cascada',option,'cascade')
+
+    def load_example_form(self, values):
+        if self.task!='network' or 'example_networks' not in values:
+            return False
+        from .library_actions import fill_example
+        from .library_content import data_root
+
+        count=values['example_networks']
+        if type(count) is not int or count not in (1,2):
+            raise ValueError('Elegí una o dos redes de ejemplo.')
+        fixture=data_root()/'workflows'/'rf-attenuator.s2p'
+        if not fixture.is_file():
+            raise ValueError('El archivo del ejemplo RF no está disponible.')
+        settings={key:value for key,value in values.items() if key!='example_networks'}
+        fill_example(self,settings,use_loader=False)
+        for index in range(count):
+            self._set_input(index,fixture,None)
 
     def _line_fields(self):
         for key,label,value in (

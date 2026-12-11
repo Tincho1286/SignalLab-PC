@@ -50,11 +50,23 @@
       ],
       "field_labels": {
         "reference": "Impedancias de referencia (Ω)",
-        "representation": "Tipo de parámetros"
+        "representation": "Tipo de parámetros",
+        "mode": "Operación",
+        "ports": "Cantidad de puertos",
+        "matrix_frequency": "Frecuencia de esta matriz (Hz)",
+        "coefficients": "Coeficientes de la red",
+        "matrix_selector": "Matriz seleccionada",
+        "name": "Nombre de la red"
       },
       "fields": {
         "representation": "S para ondas de potencia, Z en Ω, Y en siemens y ABCD para dos puertos.",
-        "reference": "Un valor real positivo en Ω para todos los puertos, o un valor por puerto en orden."
+        "reference": "Un valor real positivo en Ω para todos los puertos, o un valor por puerto en orden.",
+        "mode": "Elegí Definir una red. El procedimiento de esta guía describe la operación seleccionada.",
+        "ports": "Entero de 1 a 64. Fija las dimensiones cuadradas de cada matriz. ABCD requiere dos puertos.",
+        "matrix_frequency": "Frecuencia real no negativa en Hz asociada a la matriz actual. Usá una frecuencia distinta en cada matriz; por ejemplo 100e6.",
+        "coefficients": "Fila: componente de salida o medida. Columna: componente excitada. En S son ondas de potencia sin unidad; Z usa ohmios, Y siemens. En ABCD, A y D son adimensionales, B está en Ω y C en S.",
+        "matrix_selector": "Elegí la frecuencia cuya matriz querés editar. Agregar matriz conserva las anteriores.",
+        "name": "Nombre que identifica el conjunto de matrices guardado."
       }
     },
     {
@@ -104,7 +116,14 @@
           "https://ibis.org/touchstone_ver2.0/touchstone_ver2_0.pdf"
         ]
       ],
-      "fields": {}
+      "fields": {
+        "mode": "Elegí Analizar parámetros y puertos. El procedimiento de esta guía describe la operación seleccionada.",
+        "network_0": "Cargá una red RF desde un archivo Touchstone o desde los resultados del proyecto. La matriz conserva su orden de puertos, frecuencias y referencias."
+      },
+      "field_labels": {
+        "mode": "Operación",
+        "network_0": "Red 1"
+      }
     },
     {
       "route": [
@@ -150,10 +169,14 @@
         ]
       ],
       "field_labels": {
-        "conversion_representation": "Tipo de parámetros de salida"
+        "conversion_representation": "Tipo de parámetros de salida",
+        "mode": "Operación",
+        "network_0": "Red 1"
       },
       "fields": {
-        "conversion_representation": "Representación de destino de la misma red. ABCD requiere dos puertos."
+        "conversion_representation": "Representación de destino de la misma red. ABCD requiere dos puertos.",
+        "mode": "Elegí Convertir representación. El procedimiento de esta guía describe la operación seleccionada.",
+        "network_0": "Cargá una red RF desde un archivo Touchstone o desde los resultados del proyecto. La matriz conserva su orden de puertos, frecuencias y referencias."
       }
     },
     {
@@ -204,10 +227,14 @@
         ]
       ],
       "field_labels": {
-        "new_reference": "Nuevas impedancias de referencia (Ω)"
+        "new_reference": "Nuevas impedancias de referencia (Ω)",
+        "mode": "Operación",
+        "network_0": "Red 1"
       },
       "fields": {
-        "new_reference": "Impedancia real positiva en Ω. Un valor común o un valor para cada puerto, en orden."
+        "new_reference": "Impedancia real positiva en Ω. Un valor común o un valor para cada puerto, en orden.",
+        "mode": "Elegí Cambiar impedancias de referencia. El procedimiento de esta guía describe la operación seleccionada.",
+        "network_0": "Cargá una red RF desde un archivo Touchstone o desde los resultados del proyecto. La matriz conserva su orden de puertos, frecuencias y referencias."
       }
     },
     {
@@ -253,7 +280,18 @@
           "https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electronics/Fundamentals_of_Microwave_and_RF_Design_%28Steer%29/07%3A_Microwave_Network_Analysis/7.03%3A_Scattering_Parameters"
         ]
       ],
-      "fields": {}
+      "fields": {
+        "mode": "Elegí Conectar dos redes en cascada. El procedimiento de esta guía describe la operación seleccionada.",
+        "network_0": "Cargá una red RF desde un archivo Touchstone o desde los resultados del proyecto. La matriz conserva su orden de puertos, frecuencias y referencias.",
+        "network_1": "Red que sigue a la primera. Para cascada ambas deben representar dos puertos y usar frecuencias compatibles.",
+        "renormalize_internal": "Permite igualar las referencias de los puertos que se conectan internamente antes de combinar las dos redes."
+      },
+      "field_labels": {
+        "mode": "Operación",
+        "network_0": "Red 1",
+        "network_1": "Red 2",
+        "renormalize_internal": "Igualar referencias internas"
+      }
     },
     {
       "route": [
@@ -304,11 +342,15 @@
       ],
       "field_labels": {
         "keep": "Puertos a conservar, desde 1",
-        "load": "Carga de los otros puertos en Ω, o matched/open/short"
+        "load": "Carga de los otros puertos en Ω, o matched/open/short",
+        "mode": "Operación",
+        "network_0": "Red 1"
       },
       "fields": {
         "keep": "Puertos que siguen accesibles en el orden indicado. La numeración comienza en 1.",
-        "load": "Impedancia en Ω aplicada a los puertos restantes. También matched, open o short."
+        "load": "Impedancia en Ω aplicada a los puertos restantes. También matched, open o short.",
+        "mode": "Elegí Terminar puertos con cargas. El procedimiento de esta guía describe la operación seleccionada.",
+        "network_0": "Cargá una red RF desde un archivo Touchstone o desde los resultados del proyecto. La matriz conserva su orden de puertos, frecuencias y referencias."
       }
     },
     {
@@ -359,10 +401,14 @@
         ]
       ],
       "field_labels": {
-        "frequencies": "Frecuencias en Hz, separadas por coma"
+        "frequencies": "Frecuencias en Hz, separadas por coma",
+        "mode": "Operación",
+        "network_0": "Red 1"
       },
       "fields": {
-        "frequencies": "Puntos en Hz, crecientes y dentro del intervalo original. Separá los valores por comas."
+        "frequencies": "Puntos en Hz, crecientes y dentro del intervalo original. Separá los valores por comas.",
+        "mode": "Elegí Interpolar dentro de la banda. El procedimiento de esta guía describe la operación seleccionada.",
+        "network_0": "Cargá una red RF desde un archivo Touchstone o desde los resultados del proyecto. La matriz conserva su orden de puertos, frecuencias y referencias."
       }
     },
     {

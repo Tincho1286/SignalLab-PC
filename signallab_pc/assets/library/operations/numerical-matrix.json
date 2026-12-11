@@ -34,11 +34,13 @@
       ],
       "field_labels": {
         "matrix_a": "Matriz A",
-        "rcond": "Tolerancia relativa de rango"
+        "rcond": "Tolerancia relativa de rango",
+        "operation": "Operación"
       },
       "fields": {
         "matrix_a": "Una celda por coeficiente de A. Podés pegar una matriz desde una planilla.",
-        "rcond": "Tolerancia relativa al mayor valor singular. Vacío usa la automática."
+        "rcond": "Valor relativo a la mayor singularidad, al menos el épsilon de float64 (≈2,22·10⁻¹⁶) y menor que 1. Vacío usa max(filas,columnas)·épsilon. Las singularidades por debajo del umbral quedan fuera del rango numérico.",
+        "operation": "Elegí Rango y condicionamiento. Medí qué direcciones de A pueden distinguirse a la precisión elegida."
       }
     },
     {
@@ -75,12 +77,14 @@
       "field_labels": {
         "matrix_a": "Matriz A",
         "matrix_b": "Lados derechos B",
-        "rcond": "Tolerancia relativa de rango"
+        "rcond": "Tolerancia relativa de rango",
+        "operation": "Operación"
       },
       "fields": {
         "matrix_a": "Una celda por coeficiente de A. Podés pegar una matriz desde una planilla.",
         "matrix_b": "Un lado derecho por columna, con las mismas filas que A.",
-        "rcond": "Tolerancia relativa al mayor valor singular. Vacío usa la automática."
+        "rcond": "Valor relativo a la mayor singularidad, al menos el épsilon de float64 (≈2,22·10⁻¹⁶) y menor que 1. Vacío usa max(filas,columnas)·épsilon. Las singularidades por debajo del umbral quedan fuera del rango numérico.",
+        "operation": "Elegí Resolver AX = B. Buscá soluciones compatibles para uno o más lados derechos."
       }
     },
     {
@@ -117,12 +121,14 @@
       "field_labels": {
         "matrix_a": "Matriz A",
         "matrix_b": "Lados derechos B",
-        "rcond": "Tolerancia relativa de rango"
+        "rcond": "Tolerancia relativa de rango",
+        "operation": "Operación"
       },
       "fields": {
         "matrix_a": "Una celda por coeficiente de A. Podés pegar una matriz desde una planilla.",
         "matrix_b": "Un lado derecho por columna, con las mismas filas que A.",
-        "rcond": "Tolerancia relativa al mayor valor singular. Vacío usa la automática."
+        "rcond": "Valor relativo a la mayor singularidad, al menos el épsilon de float64 (≈2,22·10⁻¹⁶) y menor que 1. Vacío usa max(filas,columnas)·épsilon. Las singularidades por debajo del umbral quedan fuera del rango numérico.",
+        "operation": "Elegí Mínimos cuadrados. Obtené el ajuste que minimiza ‖AX−B‖₂ por columna."
       }
     },
     {
@@ -158,11 +164,13 @@
       ],
       "field_labels": {
         "matrix_a": "Matriz A",
-        "rcond": "Tolerancia relativa de rango"
+        "rcond": "Tolerancia relativa de rango",
+        "operation": "Operación"
       },
       "fields": {
         "matrix_a": "Una celda por coeficiente de A. Podés pegar una matriz desde una planilla.",
-        "rcond": "Tolerancia relativa al mayor valor singular. Vacío usa la automática."
+        "rcond": "Valor relativo a la mayor singularidad, al menos el épsilon de float64 (≈2,22·10⁻¹⁶) y menor que 1. Vacío usa max(filas,columnas)·épsilon. Las singularidades por debajo del umbral quedan fuera del rango numérico.",
+        "operation": "Elegí Factorización LU. Factorizá A en una permutación P y dos matrices triangulares."
       }
     },
     {
@@ -198,11 +206,13 @@
       ],
       "field_labels": {
         "matrix_a": "Matriz A",
-        "rcond": "Tolerancia relativa de rango"
+        "rcond": "Tolerancia relativa de rango",
+        "operation": "Operación"
       },
       "fields": {
         "matrix_a": "Una celda por coeficiente de A. Podés pegar una matriz desde una planilla.",
-        "rcond": "Tolerancia relativa al mayor valor singular. Vacío usa la automática."
+        "rcond": "Valor relativo a la mayor singularidad, al menos el épsilon de float64 (≈2,22·10⁻¹⁶) y menor que 1. Vacío usa max(filas,columnas)·épsilon. Las singularidades por debajo del umbral quedan fuera del rango numérico.",
+        "operation": "Elegí Factorización QR. Obtené una base ortonormal Q y un factor triangular R."
       }
     },
     {
@@ -238,11 +248,13 @@
       ],
       "field_labels": {
         "matrix_a": "Matriz A",
-        "rcond": "Tolerancia relativa de rango"
+        "rcond": "Tolerancia relativa de rango",
+        "operation": "Operación"
       },
       "fields": {
         "matrix_a": "Una celda por coeficiente de A. Podés pegar una matriz desde una planilla.",
-        "rcond": "Tolerancia relativa al mayor valor singular. Vacío usa la automática."
+        "rcond": "Valor relativo a la mayor singularidad, al menos el épsilon de float64 (≈2,22·10⁻¹⁶) y menor que 1. Vacío usa max(filas,columnas)·épsilon. Las singularidades por debajo del umbral quedan fuera del rango numérico.",
+        "operation": "Elegí Factorización de Cholesky. Descomponé una matriz hermítica definida positiva."
       }
     },
     {
@@ -278,11 +290,13 @@
       ],
       "field_labels": {
         "matrix_a": "Matriz A",
-        "rcond": "Tolerancia relativa de rango"
+        "rcond": "Tolerancia relativa de rango",
+        "operation": "Operación"
       },
       "fields": {
         "matrix_a": "Una celda por coeficiente de A. Podés pegar una matriz desde una planilla.",
-        "rcond": "Tolerancia relativa al mayor valor singular. Vacío usa la automática."
+        "rcond": "Valor relativo a la mayor singularidad, al menos el épsilon de float64 (≈2,22·10⁻¹⁶) y menor que 1. Vacío usa max(filas,columnas)·épsilon. Las singularidades por debajo del umbral quedan fuera del rango numérico.",
+        "operation": "Elegí Descomposición SVD. Obtené U, valores singulares s y Vᴴ."
       }
     },
     {
@@ -318,11 +332,13 @@
       ],
       "field_labels": {
         "matrix_a": "Matriz A",
-        "rcond": "Tolerancia relativa de rango"
+        "rcond": "Tolerancia relativa de rango",
+        "operation": "Operación"
       },
       "fields": {
         "matrix_a": "Una celda por coeficiente de A. Podés pegar una matriz desde una planilla.",
-        "rcond": "Tolerancia relativa al mayor valor singular. Vacío usa la automática."
+        "rcond": "Valor relativo a la mayor singularidad, al menos el épsilon de float64 (≈2,22·10⁻¹⁶) y menor que 1. Vacío usa max(filas,columnas)·épsilon. Las singularidades por debajo del umbral quedan fuera del rango numérico.",
+        "operation": "Elegí Autovalores y autovectores. Calculá los pares (λ,v) de una matriz cuadrada."
       }
     },
     {
@@ -358,11 +374,13 @@
       ],
       "field_labels": {
         "matrix_a": "Matriz A",
-        "rcond": "Tolerancia relativa de rango"
+        "rcond": "Tolerancia relativa de rango",
+        "operation": "Operación"
       },
       "fields": {
         "matrix_a": "Una celda por coeficiente de A. Podés pegar una matriz desde una planilla.",
-        "rcond": "Tolerancia relativa al mayor valor singular. Vacío usa la automática."
+        "rcond": "Valor relativo a la mayor singularidad, al menos el épsilon de float64 (≈2,22·10⁻¹⁶) y menor que 1. Vacío usa max(filas,columnas)·épsilon. Las singularidades por debajo del umbral quedan fuera del rango numérico.",
+        "operation": "Elegí Pseudoinversa. Calculá la pseudoinversa de Moore–Penrose numérica."
       }
     },
     {
@@ -398,11 +416,13 @@
       ],
       "field_labels": {
         "matrix_a": "Matriz A",
-        "rcond": "Tolerancia relativa de rango"
+        "rcond": "Tolerancia relativa de rango",
+        "operation": "Operación"
       },
       "fields": {
         "matrix_a": "Una celda por coeficiente de A. Podés pegar una matriz desde una planilla.",
-        "rcond": "Tolerancia relativa al mayor valor singular. Vacío usa la automática."
+        "rcond": "Valor relativo a la mayor singularidad, al menos el épsilon de float64 (≈2,22·10⁻¹⁶) y menor que 1. Vacío usa max(filas,columnas)·épsilon. Las singularidades por debajo del umbral quedan fuera del rango numérico.",
+        "operation": "Elegí Espacio nulo. Obtené una base ortonormal de las direcciones que A anula numéricamente."
       }
     }
   ]

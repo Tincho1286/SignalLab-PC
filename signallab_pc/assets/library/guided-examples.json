@@ -14343,6 +14343,620 @@
       "expected": "Al aplicar, se genera un registro [2,j], con índices −1 y 0.",
       "conditions": "Se conservan los índices y la parte imaginaria.",
       "interpretation": "El resultado puede reutilizarse de forma independiente."
+    },
+    {
+      "id": "interpolacion-referencia-barycentric",
+      "guide": "barycentric",
+      "title": "Interpolar datos de referencia",
+      "tool": [
+        "numerical_interpolation",
+        0
+      ],
+      "category": "Herramientas matemáticas complementarias",
+      "form": {
+        "method": "barycentric",
+        "data": "0,0;1,1;2,4",
+        "start": "0",
+        "stop": "2",
+        "count": "5",
+        "extrapolate": false,
+        "degree": "2",
+        "penalty": "0"
+      },
+      "statement": "Interpolar datos de referencia.",
+      "objective": "Contrastar el resultado con un cálculo independiente.",
+      "data": "Nodos 0, 1 y 2; valores 0,1,4.",
+      "procedure": "Cargá los pares, calculá y verificá la expresión y los cinco puntos entre 0 y 2.",
+      "expected": "f(x)=x² y f(1/2)=1/4.",
+      "conditions": "Consultas dentro del intervalo; sin extrapolación.",
+      "interpretation": "El resultado se puede evaluar en el CAS y contrastar con la función de referencia."
+    },
+    {
+      "id": "interpolacion-referencia-newton",
+      "guide": "newton",
+      "title": "Interpolar datos de referencia",
+      "tool": [
+        "numerical_interpolation",
+        0
+      ],
+      "category": "Herramientas matemáticas complementarias",
+      "form": {
+        "method": "newton",
+        "data": "0,0;1,1;2,4",
+        "start": "0",
+        "stop": "2",
+        "count": "5",
+        "extrapolate": false,
+        "degree": "2",
+        "penalty": "0"
+      },
+      "statement": "Interpolar datos de referencia.",
+      "objective": "Contrastar el resultado con un cálculo independiente.",
+      "data": "Nodos 0, 1 y 2; valores 0,1,4.",
+      "procedure": "Cargá los pares, calculá y verificá la expresión y los cinco puntos entre 0 y 2.",
+      "expected": "f(x)=x² y f(1/2)=1/4.",
+      "conditions": "Consultas dentro del intervalo; sin extrapolación.",
+      "interpretation": "El resultado se puede evaluar en el CAS y contrastar con la función de referencia."
+    },
+    {
+      "id": "interpolacion-referencia-cubic",
+      "guide": "cubic",
+      "title": "Interpolar datos de referencia",
+      "tool": [
+        "numerical_interpolation",
+        0
+      ],
+      "category": "Herramientas matemáticas complementarias",
+      "form": {
+        "method": "cubic",
+        "data": "0,1;1,3;2,5",
+        "start": "0",
+        "stop": "2",
+        "count": "5",
+        "extrapolate": false,
+        "degree": "2",
+        "penalty": "0"
+      },
+      "statement": "Interpolar datos de referencia.",
+      "objective": "Contrastar el resultado con un cálculo independiente.",
+      "data": "Nodos 0, 1 y 2; valores 1,3,5.",
+      "procedure": "Cargá los pares, calculá y verificá la expresión y los cinco puntos entre 0 y 2.",
+      "expected": "f(x)=1+2x y f(1/2)=2.",
+      "conditions": "Consultas dentro del intervalo; sin extrapolación.",
+      "interpretation": "El resultado se puede evaluar en el CAS y contrastar con la función de referencia."
+    },
+    {
+      "id": "interpolacion-referencia-pchip",
+      "guide": "pchip",
+      "title": "Interpolar datos de referencia",
+      "tool": [
+        "numerical_interpolation",
+        0
+      ],
+      "category": "Herramientas matemáticas complementarias",
+      "form": {
+        "method": "pchip",
+        "data": "0,1;1,3;2,5",
+        "start": "0",
+        "stop": "2",
+        "count": "5",
+        "extrapolate": false,
+        "degree": "2",
+        "penalty": "0"
+      },
+      "statement": "Interpolar datos de referencia.",
+      "objective": "Contrastar el resultado con un cálculo independiente.",
+      "data": "Nodos 0, 1 y 2; valores 1,3,5.",
+      "procedure": "Cargá los pares, calculá y verificá la expresión y los cinco puntos entre 0 y 2.",
+      "expected": "f(x)=1+2x y f(1/2)=2.",
+      "conditions": "Consultas dentro del intervalo; sin extrapolación.",
+      "interpretation": "El resultado se puede evaluar en el CAS y contrastar con la función de referencia."
+    },
+    {
+      "id": "interpolacion-referencia-polynomial",
+      "guide": "polynomial",
+      "title": "Interpolar datos de referencia",
+      "tool": [
+        "numerical_interpolation",
+        0
+      ],
+      "category": "Herramientas matemáticas complementarias",
+      "form": {
+        "method": "polynomial",
+        "data": "0,0;1,1;2,4",
+        "start": "0",
+        "stop": "2",
+        "count": "5",
+        "extrapolate": false,
+        "degree": "2",
+        "penalty": "0"
+      },
+      "statement": "Interpolar datos de referencia.",
+      "objective": "Contrastar el resultado con un cálculo independiente.",
+      "data": "Nodos 0, 1 y 2; valores 0,1,4.",
+      "procedure": "Cargá los pares, calculá y verificá la expresión y los cinco puntos entre 0 y 2.",
+      "expected": "f(x)=x² y f(1/2)=1/4.",
+      "conditions": "Consultas dentro del intervalo; sin extrapolación.",
+      "interpretation": "El resultado se puede evaluar en el CAS y contrastar con la función de referencia."
+    },
+    {
+      "id": "matriz-referencia-diagnostics",
+      "guide": "diagnostics",
+      "title": "Álgebra lineal con matriz conocida",
+      "tool": [
+        "numerical_matrix",
+        0
+      ],
+      "category": "Herramientas matemáticas complementarias",
+      "form": {
+        "operation": "diagnostics",
+        "matrix_a": "2,0;0,4",
+        "matrix_b": "",
+        "rcond": ""
+      },
+      "statement": "Álgebra lineal con matriz conocida.",
+      "objective": "Contrastar el resultado con un cálculo independiente.",
+      "data": "Matriz A=2,0;0,4",
+      "procedure": "Calculá y revisá las matrices y el residual.",
+      "expected": "Rango 2 y condición 2; singularidades de A/4 iguales a [1,1/2].",
+      "conditions": "Usá tolerancia automática. Las factorizaciones representan la matriz reescalada que indica el informe.",
+      "interpretation": "Comprobá la identidad matemática correspondiente y el diagnóstico de rango."
+    },
+    {
+      "id": "matriz-referencia-solve",
+      "guide": "solve",
+      "title": "Álgebra lineal con matriz conocida",
+      "tool": [
+        "numerical_matrix",
+        0
+      ],
+      "category": "Herramientas matemáticas complementarias",
+      "form": {
+        "operation": "solve",
+        "matrix_a": "2,0;0,4",
+        "matrix_b": "2;8",
+        "rcond": ""
+      },
+      "statement": "Álgebra lineal con matriz conocida.",
+      "objective": "Contrastar el resultado con un cálculo independiente.",
+      "data": "Matriz A=2,0;0,4. B=2;8",
+      "procedure": "Calculá y revisá las matrices y el residual.",
+      "expected": "La solución X es [1,2]ᵀ.",
+      "conditions": "Usá tolerancia automática. Las factorizaciones representan la matriz reescalada que indica el informe.",
+      "interpretation": "Comprobá la identidad matemática correspondiente y el diagnóstico de rango."
+    },
+    {
+      "id": "matriz-referencia-lu",
+      "guide": "lu",
+      "title": "Álgebra lineal con matriz conocida",
+      "tool": [
+        "numerical_matrix",
+        0
+      ],
+      "category": "Herramientas matemáticas complementarias",
+      "form": {
+        "operation": "lu",
+        "matrix_a": "2,0;0,4",
+        "matrix_b": "",
+        "rcond": ""
+      },
+      "statement": "Álgebra lineal con matriz conocida.",
+      "objective": "Contrastar el resultado con un cálculo independiente.",
+      "data": "Matriz A=2,0;0,4",
+      "procedure": "Calculá y revisá las matrices y el residual.",
+      "expected": "P·L·U = diag(1/2,1), pues se factoriza A/4.",
+      "conditions": "Usá tolerancia automática. Las factorizaciones representan la matriz reescalada que indica el informe.",
+      "interpretation": "Comprobá la identidad matemática correspondiente y el diagnóstico de rango."
+    },
+    {
+      "id": "matriz-referencia-qr",
+      "guide": "qr",
+      "title": "Álgebra lineal con matriz conocida",
+      "tool": [
+        "numerical_matrix",
+        0
+      ],
+      "category": "Herramientas matemáticas complementarias",
+      "form": {
+        "operation": "qr",
+        "matrix_a": "2,0;0,4",
+        "matrix_b": "",
+        "rcond": ""
+      },
+      "statement": "Álgebra lineal con matriz conocida.",
+      "objective": "Contrastar el resultado con un cálculo independiente.",
+      "data": "Matriz A=2,0;0,4",
+      "procedure": "Calculá y revisá las matrices y el residual.",
+      "expected": "Q·R = diag(1/2,1), con Q unitario.",
+      "conditions": "Usá tolerancia automática. Las factorizaciones representan la matriz reescalada que indica el informe.",
+      "interpretation": "Comprobá la identidad matemática correspondiente y el diagnóstico de rango."
+    },
+    {
+      "id": "matriz-referencia-cholesky",
+      "guide": "cholesky",
+      "title": "Álgebra lineal con matriz conocida",
+      "tool": [
+        "numerical_matrix",
+        0
+      ],
+      "category": "Herramientas matemáticas complementarias",
+      "form": {
+        "operation": "cholesky",
+        "matrix_a": "2,0;0,4",
+        "matrix_b": "",
+        "rcond": ""
+      },
+      "statement": "Álgebra lineal con matriz conocida.",
+      "objective": "Contrastar el resultado con un cálculo independiente.",
+      "data": "Matriz A=2,0;0,4",
+      "procedure": "Calculá y revisá las matrices y el residual.",
+      "expected": "L=diag(1/√2,1); L·Lᴴ = A/4.",
+      "conditions": "Usá tolerancia automática. Las factorizaciones representan la matriz reescalada que indica el informe.",
+      "interpretation": "Comprobá la identidad matemática correspondiente y el diagnóstico de rango."
+    },
+    {
+      "id": "matriz-referencia-svd",
+      "guide": "svd",
+      "title": "Álgebra lineal con matriz conocida",
+      "tool": [
+        "numerical_matrix",
+        0
+      ],
+      "category": "Herramientas matemáticas complementarias",
+      "form": {
+        "operation": "svd",
+        "matrix_a": "2,0;0,4",
+        "matrix_b": "",
+        "rcond": ""
+      },
+      "statement": "Álgebra lineal con matriz conocida.",
+      "objective": "Contrastar el resultado con un cálculo independiente.",
+      "data": "Matriz A=2,0;0,4",
+      "procedure": "Calculá y revisá las matrices y el residual.",
+      "expected": "Las singularidades de A/4 valen 1 y 1/2. UΣVᴴ reconstruye A/4.",
+      "conditions": "Usá tolerancia automática. Las factorizaciones representan la matriz reescalada que indica el informe.",
+      "interpretation": "Comprobá la identidad matemática correspondiente y el diagnóstico de rango."
+    },
+    {
+      "id": "matriz-referencia-eigen",
+      "guide": "eigen",
+      "title": "Álgebra lineal con matriz conocida",
+      "tool": [
+        "numerical_matrix",
+        0
+      ],
+      "category": "Herramientas matemáticas complementarias",
+      "form": {
+        "operation": "eigen",
+        "matrix_a": "2,0;0,4",
+        "matrix_b": "",
+        "rcond": ""
+      },
+      "statement": "Álgebra lineal con matriz conocida.",
+      "objective": "Contrastar el resultado con un cálculo independiente.",
+      "data": "Matriz A=2,0;0,4",
+      "procedure": "Calculá y revisá las matrices y el residual.",
+      "expected": "Autovalores 2 y 4. Los autovectores corresponden a los ejes.",
+      "conditions": "Usá tolerancia automática. Las factorizaciones representan la matriz reescalada que indica el informe.",
+      "interpretation": "Comprobá la identidad matemática correspondiente y el diagnóstico de rango."
+    },
+    {
+      "id": "matriz-referencia-pseudoinverse",
+      "guide": "pseudoinverse",
+      "title": "Álgebra lineal con matriz conocida",
+      "tool": [
+        "numerical_matrix",
+        0
+      ],
+      "category": "Herramientas matemáticas complementarias",
+      "form": {
+        "operation": "pseudoinverse",
+        "matrix_a": "2,0;0,4",
+        "matrix_b": "",
+        "rcond": ""
+      },
+      "statement": "Álgebra lineal con matriz conocida.",
+      "objective": "Contrastar el resultado con un cálculo independiente.",
+      "data": "Matriz A=2,0;0,4",
+      "procedure": "Calculá y revisá las matrices y el residual.",
+      "expected": "A⁺ = diag(1/2,1/4).",
+      "conditions": "Usá tolerancia automática. Las factorizaciones representan la matriz reescalada que indica el informe.",
+      "interpretation": "Comprobá la identidad matemática correspondiente y el diagnóstico de rango."
+    },
+    {
+      "id": "matriz-referencia-nullspace",
+      "guide": "nullspace",
+      "title": "Álgebra lineal con matriz conocida",
+      "tool": [
+        "numerical_matrix",
+        0
+      ],
+      "category": "Herramientas matemáticas complementarias",
+      "form": {
+        "operation": "nullspace",
+        "matrix_a": "1,2;2,4",
+        "matrix_b": "",
+        "rcond": ""
+      },
+      "statement": "Álgebra lineal con matriz conocida.",
+      "objective": "Contrastar el resultado con un cálculo independiente.",
+      "data": "Matriz A=1,2;2,4",
+      "procedure": "Calculá y revisá las matrices y el residual.",
+      "expected": "El rango es 1. La base del espacio nulo es proporcional a (−2,1) y tiene norma unitaria.",
+      "conditions": "Usá tolerancia automática. Las factorizaciones representan la matriz reescalada que indica el informe.",
+      "interpretation": "Comprobá la identidad matemática correspondiente y el diagnóstico de rango."
+    },
+    {
+      "id": "filtro-identidad-discreto",
+      "guide": "filtro-0-1",
+      "title": "Filtrar con una respuesta constante",
+      "tool": [
+        "frequency_filter",
+        0
+      ],
+      "category": "Diseño de filtros FIR e IIR",
+      "form": {
+        "domain": 0,
+        "operation": 1,
+        "h": {
+          "view": 0,
+          "expression": "1",
+          "origin": "-pi",
+          "count": "5",
+          "step": "pi/2"
+        },
+        "xd": {
+          "view": 1,
+          "samples": "1,2,3",
+          "origin": "0"
+        },
+        "start": "0",
+        "count": "4",
+        "periodic": false
+      },
+      "statement": "Filtrar con una respuesta constante.",
+      "objective": "Contrastar el resultado con un cálculo independiente.",
+      "data": "H=1 en cinco puntos: −π,−π/2,0,π/2,π; x=[1,2,3].",
+      "procedure": "Calculá y seleccioná H, respuesta al impulso o salida filtrada en el selector.",
+      "expected": "h=[1,0,0,0]; y=[1,2,3] desde n=0.",
+      "conditions": "La entrada cubre una rejilla uniforme. En discreto se usa un período completo; en continuo se integra la banda indicada.",
+      "interpretation": "Compará el resultado teórico con los efectos de la rejilla finita."
+    },
+    {
+      "id": "filtro-plegado-discreto",
+      "guide": "filtro-0-1",
+      "title": "Filtrar con una respuesta constante",
+      "tool": [
+        "frequency_filter",
+        0
+      ],
+      "category": "Diseño de filtros FIR e IIR",
+      "form": {
+        "domain": 0,
+        "operation": 1,
+        "h": {
+          "view": 0,
+          "expression": "1",
+          "origin": "-pi",
+          "count": "5",
+          "step": "pi/2"
+        },
+        "xd": {
+          "view": 1,
+          "samples": "1,2,3,4,5",
+          "origin": "0"
+        },
+        "start": "0",
+        "count": "4",
+        "periodic": true
+      },
+      "statement": "Filtrar con una respuesta constante.",
+      "objective": "Contrastar el resultado con un cálculo independiente.",
+      "data": "Misma H con cuatro frecuencias independientes; x=[1,2,3,4,5].",
+      "procedure": "Calculá y seleccioná H, respuesta al impulso o salida filtrada en el selector.",
+      "expected": "El plegado suma las muestras separadas por cuatro índices. y=[6,2,3,4,6].",
+      "conditions": "La entrada cubre una rejilla uniforme. En discreto se usa un período completo; en continuo se integra la banda indicada.",
+      "interpretation": "Compará el resultado teórico con los efectos de la rejilla finita."
+    },
+    {
+      "id": "filtro-continuo-impulso",
+      "guide": "filtro-1-0",
+      "title": "Filtrar con una respuesta constante",
+      "tool": [
+        "frequency_filter",
+        0
+      ],
+      "category": "Diseño de filtros FIR e IIR",
+      "form": {
+        "domain": 1,
+        "operation": 0,
+        "h": {
+          "view": 0,
+          "expression": "1",
+          "origin": "-pi",
+          "count": "3",
+          "step": "pi"
+        },
+        "start": "0",
+        "count": "3",
+        "step": "0.5"
+      },
+      "statement": "Filtrar con una respuesta constante.",
+      "objective": "Contrastar el resultado con un cálculo independiente.",
+      "data": "H=1 en −π,0,π rad/s. Intervalo temporal 0…1 s, paso 0,5 s.",
+      "procedure": "Calculá y seleccioná H, respuesta al impulso o salida filtrada en el selector.",
+      "expected": "El impulso ideal es Dirac(t). La aproximación trapezoidal es (1+cos(πt))/2, con muestras [1; 0,5; 0].",
+      "conditions": "La entrada cubre una rejilla uniforme. En discreto se usa un período completo; en continuo se integra la banda indicada.",
+      "interpretation": "Compará el resultado teórico con los efectos de la rejilla finita."
+    },
+    {
+      "id": "filtro-continuo-aplicar",
+      "guide": "filtro-1-1",
+      "title": "Filtrar con una respuesta constante",
+      "tool": [
+        "frequency_filter",
+        0
+      ],
+      "category": "Diseño de filtros FIR e IIR",
+      "form": {
+        "domain": 1,
+        "operation": 1,
+        "h": {
+          "view": 0,
+          "expression": "1",
+          "origin": "-pi",
+          "count": "3",
+          "step": "pi"
+        },
+        "xc": {
+          "view": 1,
+          "samples": "1,0,0",
+          "origin": "0",
+          "step": "0.5"
+        },
+        "start": "0",
+        "count": "3",
+        "step": "0.5"
+      },
+      "statement": "Filtrar con una respuesta constante.",
+      "objective": "Contrastar el resultado con un cálculo independiente.",
+      "data": "H=1 en −π,0,π y x=[1,0,0], paso 0,5 s.",
+      "procedure": "Calculá y seleccioná H, respuesta al impulso o salida filtrada en el selector.",
+      "expected": "La CTFT rectangular da X=1/2. Con la inversa trapezoidal, y=[0,5; 0,25; 0] en t=0,0,5,1 s.",
+      "conditions": "La entrada cubre una rejilla uniforme. En discreto se usa un período completo; en continuo se integra la banda indicada.",
+      "interpretation": "Compará el resultado teórico con los efectos de la rejilla finita."
+    },
+    {
+      "id": "red-atenuador-analyze",
+      "guide": "analizar",
+      "title": "Atenuador de referencia",
+      "tool": [
+        "rf",
+        "network"
+      ],
+      "category": "RF y microondas",
+      "form": {
+        "mode": "analyze",
+        "example_networks": 1
+      },
+      "statement": "Atenuador de referencia.",
+      "objective": "Contrastar el resultado con un cálculo independiente.",
+      "data": "Red de dos puertos adaptados, transmisión 0,5 en ambos sentidos, referencia 50 Ω, cinco frecuencias en torno a 100 MHz.",
+      "procedure": "Cargá el ejemplo con el archivo Touchstone incluido y calculá.",
+      "expected": "S11=S22=0; |S21|=0,5, pérdida de inserción 6,0206 dB.",
+      "conditions": "Red pasiva ideal y frecuencias compatibles. En el caso de cascada se conectan dos redes iguales.",
+      "interpretation": "Compará los parámetros complejos y el efecto sobre la potencia transmitida."
+    },
+    {
+      "id": "red-atenuador-convert",
+      "guide": "convertir",
+      "title": "Atenuador de referencia",
+      "tool": [
+        "rf",
+        "network"
+      ],
+      "category": "RF y microondas",
+      "form": {
+        "mode": "convert",
+        "example_networks": 1,
+        "conversion_representation": "Z"
+      },
+      "statement": "Atenuador de referencia.",
+      "objective": "Contrastar el resultado con un cálculo independiente.",
+      "data": "Red de dos puertos adaptados, transmisión 0,5 en ambos sentidos, referencia 50 Ω, cinco frecuencias en torno a 100 MHz.",
+      "procedure": "Cargá el ejemplo con el archivo Touchstone incluido y calculá.",
+      "expected": "La matriz Z tiene diagonal 250/3 Ω y términos mutuos 200/3 Ω.",
+      "conditions": "Red pasiva ideal y frecuencias compatibles. En el caso de cascada se conectan dos redes iguales.",
+      "interpretation": "Compará los parámetros complejos y el efecto sobre la potencia transmitida."
+    },
+    {
+      "id": "red-atenuador-renormalize",
+      "guide": "referencias",
+      "title": "Atenuador de referencia",
+      "tool": [
+        "rf",
+        "network"
+      ],
+      "category": "RF y microondas",
+      "form": {
+        "mode": "renormalize",
+        "example_networks": 1,
+        "new_reference": "75"
+      },
+      "statement": "Atenuador de referencia.",
+      "objective": "Contrastar el resultado con un cálculo independiente.",
+      "data": "Red de dos puertos adaptados, transmisión 0,5 en ambos sentidos, referencia 50 Ω, cinco frecuencias en torno a 100 MHz.",
+      "procedure": "Cargá el ejemplo con el archivo Touchstone incluido y calculá.",
+      "expected": "Para referencias de 75 Ω, S11=S22=−5/33 y S21=S12=16/33.",
+      "conditions": "Red pasiva ideal y frecuencias compatibles. En el caso de cascada se conectan dos redes iguales.",
+      "interpretation": "Compará los parámetros complejos y el efecto sobre la potencia transmitida."
+    },
+    {
+      "id": "red-atenuador-cascade",
+      "guide": "cascada",
+      "title": "Atenuador de referencia",
+      "tool": [
+        "rf",
+        "network"
+      ],
+      "category": "RF y microondas",
+      "form": {
+        "mode": "cascade",
+        "example_networks": 2,
+        "renormalize_internal": false
+      },
+      "statement": "Atenuador de referencia.",
+      "objective": "Contrastar el resultado con un cálculo independiente.",
+      "data": "Red de dos puertos adaptados, transmisión 0,5 en ambos sentidos, referencia 50 Ω, cinco frecuencias en torno a 100 MHz.",
+      "procedure": "Cargá el ejemplo con el archivo Touchstone incluido y calculá.",
+      "expected": "S11=S22=0 y S21=S12=0,25.",
+      "conditions": "Red pasiva ideal y frecuencias compatibles. En el caso de cascada se conectan dos redes iguales.",
+      "interpretation": "Compará los parámetros complejos y el efecto sobre la potencia transmitida."
+    },
+    {
+      "id": "red-atenuador-terminate",
+      "guide": "terminar",
+      "title": "Atenuador de referencia",
+      "tool": [
+        "rf",
+        "network"
+      ],
+      "category": "RF y microondas",
+      "form": {
+        "mode": "terminate",
+        "example_networks": 1,
+        "keep": "1",
+        "load": "matched"
+      },
+      "statement": "Atenuador de referencia.",
+      "objective": "Contrastar el resultado con un cálculo independiente.",
+      "data": "Red de dos puertos adaptados, transmisión 0,5 en ambos sentidos, referencia 50 Ω, cinco frecuencias en torno a 100 MHz.",
+      "procedure": "Cargá el ejemplo con el archivo Touchstone incluido y calculá.",
+      "expected": "El puerto 1 queda adaptado: S11=0.",
+      "conditions": "Red pasiva ideal y frecuencias compatibles. En el caso de cascada se conectan dos redes iguales.",
+      "interpretation": "Compará los parámetros complejos y el efecto sobre la potencia transmitida."
+    },
+    {
+      "id": "red-atenuador-interpolate",
+      "guide": "interpolar",
+      "title": "Atenuador de referencia",
+      "tool": [
+        "rf",
+        "network"
+      ],
+      "category": "RF y microondas",
+      "form": {
+        "mode": "interpolate",
+        "example_networks": 1,
+        "frequencies": "99998500,100000500"
+      },
+      "statement": "Atenuador de referencia.",
+      "objective": "Contrastar el resultado con un cálculo independiente.",
+      "data": "Red de dos puertos adaptados, transmisión 0,5 en ambos sentidos, referencia 50 Ω, cinco frecuencias en torno a 100 MHz.",
+      "procedure": "Cargá el ejemplo con el archivo Touchstone incluido y calculá.",
+      "expected": "Ambas matrices mantienen S11=S22=0 y S21=S12=0,5.",
+      "conditions": "Red pasiva ideal y frecuencias compatibles. En el caso de cascada se conectan dos redes iguales.",
+      "interpretation": "Compará los parámetros complejos y el efecto sobre la potencia transmitida."
     }
   ]
 }

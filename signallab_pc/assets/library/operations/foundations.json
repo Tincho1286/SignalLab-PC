@@ -102,11 +102,13 @@
       ],
       "field_labels": {
         "count": "Cantidad de muestras",
-        "h": "Respuesta en frecuencia"
+        "h": "Respuesta en frecuencia",
+        "start": "Primer índice n"
       },
       "fields": {
         "h": "Ingresá H en w, con ω medido en rad/muestra. Usá tramos para escribir las bandas.",
-        "count": "Cantidad positiva de puntos de la ventana temporal."
+        "count": "Cantidad de puntos del impulso, un entero mayor o igual a 2. Debe cubrir el tramo que querés estudiar.",
+        "start": "Primer índice entero de h[n] que se va a evaluar."
       }
     },
     {
@@ -141,6 +143,10 @@
         [
           "Validez y errores frecuentes",
           "Reducir la banda de integración o elegir una rejilla corta puede alterar la aproximación numérica. En discreto, verificá la advertencia de plegado."
+        ],
+        [
+          "Intervalo de la salida",
+          "El intervalo temporal de este formulario define el tramo de h que se informa. La salida filtrada conserva el eje y cantidad de muestras del registro de entrada."
         ]
       ],
       "references": [
@@ -151,11 +157,17 @@
       ],
       "field_labels": {
         "h": "Respuesta en frecuencia",
-        "xd": "Entrada x[n]"
+        "xd": "Entrada x[n]",
+        "start": "Primer índice n",
+        "count": "Cantidad de muestras",
+        "periodic": "Permitir plegado periódico"
       },
       "fields": {
         "h": "Ingresá H en w, con ω medido en rad/muestra. Usá tramos para escribir las bandas.",
-        "xd": "Entrada temporal que se filtra. Su eje debe corresponder al dominio seleccionado."
+        "xd": "Entrada temporal que se filtra. Su eje debe corresponder al dominio seleccionado.",
+        "start": "Primer índice entero de h[n] que se va a evaluar.",
+        "count": "Cantidad de puntos del impulso, un entero mayor o igual a 2. Debe cubrir el tramo que querés estudiar.",
+        "periodic": "Permite sumar muestras de entrada cuyos índices difieren en la cantidad de frecuencias independientes de H. Desactivado exige una rejilla con al menos tantas frecuencias independientes como muestras de entrada. Activá esta opción para estudiar esa representación periódica."
       }
     },
     {
@@ -200,11 +212,15 @@
       ],
       "field_labels": {
         "count": "Cantidad de puntos",
-        "h": "Respuesta en frecuencia"
+        "h": "Respuesta en frecuencia",
+        "start": "Tiempo inicial (s)",
+        "step": "Paso temporal (s)"
       },
       "fields": {
         "h": "Ingresá H en w, con Ω medido en rad/s. Usá tramos para escribir las bandas.",
-        "count": "Cantidad positiva de puntos de la ventana temporal."
+        "count": "Cantidad de puntos del impulso, un entero mayor o igual a 2. Debe cubrir el tramo que querés estudiar.",
+        "start": "Primer instante en segundos donde se evalúa h(t). Puede ser negativo.",
+        "step": "Separación positiva en segundos. El último instante de h es t₀+(N−1)Δt."
       }
     },
     {
@@ -239,6 +255,10 @@
         [
           "Validez y errores frecuentes",
           "Reducir la banda de integración o elegir una rejilla corta puede alterar la aproximación numérica. En discreto, verificá la advertencia de plegado."
+        ],
+        [
+          "Intervalo de la salida",
+          "El intervalo temporal de este formulario define el tramo de h que se informa. La salida filtrada conserva el eje y cantidad de muestras del registro de entrada."
         ]
       ],
       "references": [
@@ -249,11 +269,17 @@
       ],
       "field_labels": {
         "h": "Respuesta en frecuencia",
-        "xc": "Entrada x(t)"
+        "xc": "Entrada x(t)",
+        "start": "Tiempo inicial (s)",
+        "count": "Cantidad de puntos",
+        "step": "Paso temporal (s)"
       },
       "fields": {
         "h": "Ingresá H en w, con Ω medido en rad/s. Usá tramos para escribir las bandas.",
-        "xc": "Entrada temporal que se filtra. Su eje debe corresponder al dominio seleccionado."
+        "xc": "Entrada temporal que se filtra. Su eje debe corresponder al dominio seleccionado.",
+        "start": "Primer instante en segundos donde se evalúa h(t). Puede ser negativo.",
+        "count": "Cantidad de puntos del impulso, un entero mayor o igual a 2. Debe cubrir el tramo que querés estudiar.",
+        "step": "Separación positiva en segundos. El último instante de h es t₀+(N−1)Δt."
       }
     }
   ]

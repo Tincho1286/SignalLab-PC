@@ -9,6 +9,45 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class RFWorkbenchTests(DesktopSessionFixture):
+    def test_library_network_examples_use_the_packaged_touchstone_and_known_matrices(self):
+        from signallab_pc.guide_context import configured_guide
+        from signallab_pc.library_actions import apply_example
+        from signallab_pc.library_catalog import guided_example_records
+
+        window=self.window()
+        route=ROUTES['rf','network']
+        cases=[case for case in guided_example_records() if case['id'].startswith('red-atenuador-')]
+        self.assertEqual(len(cases),6)
+        for case in cases:
+            with self.subTest(example=case['id']):
+                apply_example(window,case)
+                page=window.pages[route]
+                panel=page.panel
+                self.assertEqual(configured_guide(route,page).operation.key,case['guide'])
+                previous=panel.active_result
+                window.calculate_active()
+                self.wait_for_calculation(window)
+                result=panel.active_result
+                self.assertIsNot(result,previous)
+                network=result.network
+                mode=case['form']['mode']
+                if mode=='convert':
+                    expected=np.array([[250,200],[200,250]])/3
+                    self.assertEqual(network.representation,'Z')
+                elif mode=='renormalize':
+                    expected=np.array([[-5,16],[16,-5]])/33
+                    assert_allclose(network.reference_ohm,75)
+                elif mode=='cascade':
+                    expected=np.array([[0,.25],[.25,0]])
+                elif mode=='terminate':
+                    expected=np.zeros((1,1))
+                else:
+                    expected=np.array([[0,.5],[.5,0]])
+                assert_allclose(network.values,np.broadcast_to(expected,network.values.shape),atol=1e-12)
+                if mode=='interpolate':
+                    assert_allclose(network.frequencies_hz,[99998500,100000500])
+        self.warning.assert_not_called()
+
     def panel(self,window,task):
         route=ROUTES['rf',task]
         window.open_tool(route)

@@ -29,10 +29,20 @@
         ]
       ],
       "field_labels": {
-        "data": "Pares de datos"
+        "data": "Pares de datos",
+        "method": "Método",
+        "start": "Evaluar desde x",
+        "stop": "Evaluar hasta x",
+        "count": "Puntos de consulta",
+        "extrapolate": "Permitir extrapolación"
       },
       "fields": {
-        "data": "Dos columnas, con nodos reales crecientes y una observación por fila."
+        "data": "Matriz de dos columnas: nodos reales estrictamente crecientes y un valor real o complejo por nodo. Se admiten hasta 4096 nodos en métodos por tramos; los polinomios de interpolación global admiten hasta 128.",
+        "method": "Elegí Lineal por tramos. Une puntos consecutivos por segmentos. En modo extrapolación continúa la pendiente del primer o último segmento.",
+        "start": "Primer valor de la rejilla de consulta. Vacío usa el primer nodo.",
+        "stop": "Último valor de la rejilla. Vacío usa el último nodo; debe superar al inicio.",
+        "count": "Cantidad entera de puntos de evaluación, entre 2 y 100000. Vacío usa 501.",
+        "extrapolate": "Habilita consultas fuera del intervalo de nodos. Los métodos por tramos continúan el polinomio del extremo; el polinomio global se evalúa también fuera del intervalo. Verificá por separado la validez física de esas predicciones."
       }
     },
     {
@@ -63,10 +73,20 @@
         ]
       ],
       "field_labels": {
-        "data": "Pares de datos"
+        "data": "Pares de datos",
+        "method": "Método",
+        "start": "Evaluar desde x",
+        "stop": "Evaluar hasta x",
+        "count": "Puntos de consulta",
+        "extrapolate": "Permitir extrapolación"
       },
       "fields": {
-        "data": "Dos columnas, con nodos reales crecientes y una observación por fila."
+        "data": "Matriz de dos columnas: nodos reales estrictamente crecientes y un valor real o complejo por nodo. Se admiten hasta 4096 nodos en métodos por tramos; los polinomios de interpolación global admiten hasta 128.",
+        "method": "Elegí Lagrange baricéntrico. Evalúa un polinomio global en forma baricéntrica. La estabilidad de la evaluación depende de la distribución de nodos y del grado.",
+        "start": "Primer valor de la rejilla de consulta. Vacío usa el primer nodo.",
+        "stop": "Último valor de la rejilla. Vacío usa el último nodo; debe superar al inicio.",
+        "count": "Cantidad entera de puntos de evaluación, entre 2 y 100000. Vacío usa 501.",
+        "extrapolate": "Habilita consultas fuera del intervalo de nodos. Los métodos por tramos continúan el polinomio del extremo; el polinomio global se evalúa también fuera del intervalo. Verificá por separado la validez física de esas predicciones."
       }
     },
     {
@@ -97,10 +117,20 @@
         ]
       ],
       "field_labels": {
-        "data": "Pares de datos"
+        "data": "Pares de datos",
+        "method": "Método",
+        "start": "Evaluar desde x",
+        "stop": "Evaluar hasta x",
+        "count": "Puntos de consulta",
+        "extrapolate": "Permitir extrapolación"
       },
       "fields": {
-        "data": "Dos columnas, con nodos reales crecientes y una observación por fila."
+        "data": "Matriz de dos columnas: nodos reales estrictamente crecientes y un valor real o complejo por nodo. Se admiten hasta 4096 nodos en métodos por tramos; los polinomios de interpolación global admiten hasta 128.",
+        "method": "Elegí Newton por diferencias divididas. Construye los coeficientes del polinomio global mediante diferencias divididas. Se muestran en la coordenada reescalada.",
+        "start": "Primer valor de la rejilla de consulta. Vacío usa el primer nodo.",
+        "stop": "Último valor de la rejilla. Vacío usa el último nodo; debe superar al inicio.",
+        "count": "Cantidad entera de puntos de evaluación, entre 2 y 100000. Vacío usa 501.",
+        "extrapolate": "Habilita consultas fuera del intervalo de nodos. Los métodos por tramos continúan el polinomio del extremo; el polinomio global se evalúa también fuera del intervalo. Verificá por separado la validez física de esas predicciones."
       }
     },
     {
@@ -131,10 +161,20 @@
         ]
       ],
       "field_labels": {
-        "data": "Pares de datos"
+        "data": "Pares de datos",
+        "method": "Método",
+        "start": "Evaluar desde x",
+        "stop": "Evaluar hasta x",
+        "count": "Puntos de consulta",
+        "extrapolate": "Permitir extrapolación"
       },
       "fields": {
-        "data": "Dos columnas, con nodos reales crecientes y una observación por fila."
+        "data": "Matriz de dos columnas: nodos reales estrictamente crecientes y un valor real o complejo por nodo. Se admiten hasta 4096 nodos en métodos por tramos; los polinomios de interpolación global admiten hasta 128.",
+        "method": "Elegí Spline cúbico. Usa polinomios cúbicos por tramos con continuidad de derivadas. Aplica condiciones de borde not-a-knot.",
+        "start": "Primer valor de la rejilla de consulta. Vacío usa el primer nodo.",
+        "stop": "Último valor de la rejilla. Vacío usa el último nodo; debe superar al inicio.",
+        "count": "Cantidad entera de puntos de evaluación, entre 2 y 100000. Vacío usa 501.",
+        "extrapolate": "Habilita consultas fuera del intervalo de nodos. Los métodos por tramos continúan el polinomio del extremo; el polinomio global se evalúa también fuera del intervalo. Verificá por separado la validez física de esas predicciones."
       }
     },
     {
@@ -165,10 +205,20 @@
         ]
       ],
       "field_labels": {
-        "data": "Pares de datos"
+        "data": "Pares de datos",
+        "method": "Método",
+        "start": "Evaluar desde x",
+        "stop": "Evaluar hasta x",
+        "count": "Puntos de consulta",
+        "extrapolate": "Permitir extrapolación"
       },
       "fields": {
-        "data": "Dos columnas, con nodos reales crecientes y una observación por fila."
+        "data": "Matriz de dos columnas: nodos reales estrictamente crecientes y un valor real o complejo por nodo. Se admiten hasta 4096 nodos en métodos por tramos; los polinomios de interpolación global admiten hasta 128.",
+        "method": "Elegí Interpolación cúbica monótona. Conserva la forma monótona de valores reales en cada tramo. Puede ser apropiada cuando un spline cúbico introduce oscilaciones.",
+        "start": "Primer valor de la rejilla de consulta. Vacío usa el primer nodo.",
+        "stop": "Último valor de la rejilla. Vacío usa el último nodo; debe superar al inicio.",
+        "count": "Cantidad entera de puntos de evaluación, entre 2 y 100000. Vacío usa 501.",
+        "extrapolate": "Habilita consultas fuera del intervalo de nodos. Los métodos por tramos continúan el polinomio del extremo; el polinomio global se evalúa también fuera del intervalo. Verificá por separado la validez física de esas predicciones."
       }
     },
     {
@@ -199,10 +249,24 @@
         ]
       ],
       "field_labels": {
-        "data": "Pares de datos"
+        "data": "Pares de datos",
+        "method": "Método",
+        "start": "Evaluar desde x",
+        "stop": "Evaluar hasta x",
+        "count": "Puntos de consulta",
+        "extrapolate": "Permitir extrapolación",
+        "degree": "Grado del ajuste",
+        "penalty": "Regularización"
       },
       "fields": {
-        "data": "Dos columnas, con nodos reales crecientes y una observación por fila."
+        "data": "Matriz de dos columnas: nodos reales estrictamente crecientes y un valor real o complejo por nodo. Se admiten hasta 4096 nodos en métodos por tramos; los polinomios de interpolación global admiten hasta 128.",
+        "method": "Elegí Ajuste polinómico. Minimiza el residuo cuadrático en una base de Chebyshev. Una penalización positiva reduce los coeficientes no constantes.",
+        "start": "Primer valor de la rejilla de consulta. Vacío usa el primer nodo.",
+        "stop": "Último valor de la rejilla. Vacío usa el último nodo; debe superar al inicio.",
+        "count": "Cantidad entera de puntos de evaluación, entre 2 y 100000. Vacío usa 501.",
+        "extrapolate": "Habilita consultas fuera del intervalo de nodos. Los métodos por tramos continúan el polinomio del extremo; el polinomio global se evalúa también fuera del intervalo. Verificá por separado la validez física de esas predicciones.",
+        "degree": "Entero desde 0 hasta el menor de 32 y cantidad de nodos menos uno. El valor inicial es 3. A mayor grado se obtienen más términos para adaptar la curva.",
+        "penalty": "λ no negativo, valor inicial 0. Agrega λ por la suma de los cuadrados de los coeficientes de Chebyshev no constantes en la coordenada normalizada. Reduce coeficientes altos según el compromiso entre residual y penalización."
       }
     }
   ]

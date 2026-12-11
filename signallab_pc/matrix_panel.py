@@ -1,9 +1,10 @@
 """Workbench adapter for one family of numerical matrix operations."""
 
-from PySide6.QtWidgets import QComboBox, QFormLayout, QLineEdit, QPushButton, QToolButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QComboBox, QFormLayout, QLineEdit, QPushButton, QVBoxLayout, QWidget
 
 from .matrix_application import MatrixRequest, run_matrix, store_matrix
 from .matrix_editor import MatrixEditor
+from .form_options import AdvancedOptions
 from .numeric_input import real_field
 from .numerical_linear import MATRIX_OPERATIONS, RHS_OPERATIONS
 from .operation_guides import bind_operation_help
@@ -32,13 +33,11 @@ class MatrixPanel(QWidget):
             editor.model.dataChanged.connect(lambda *_,name=attribute:setattr(self,name,None))
         self.form.addRow('Matriz A',self.matrix_a)
         self.form.addRow('Lados derechos B',self.matrix_b)
-        self.advanced = QToolButton()
-        self.advanced.setText('Opciones avanzadas')
-        self.advanced.setCheckable(True)
-        self.form.addRow(self.advanced)
         self.rcond = QLineEdit()
         self.rcond.setPlaceholderText('Automática')
         self.form.addRow('Tolerancia relativa de rango',self.rcond)
+        self.advanced_options=AdvancedOptions(self.form,(self.rcond,))
+        self.advanced=self.advanced_options.button
         example = QPushButton('Cargar ejemplo')
         example.clicked.connect(self.load_example)
         self.form.addRow(example)
@@ -55,7 +54,6 @@ class MatrixPanel(QWidget):
         self.workspace = ToolWorkspace(inputs,outputs,self,titles=('Matrices y método','Resultado'))
         QVBoxLayout(self).addWidget(self.workspace)
         self.operation.currentIndexChanged.connect(self.update_form)
-        self.advanced.toggled.connect(self.update_form)
         self.update_form()
         bind_operation_help(('numerical_matrix', 0), self)
 
@@ -63,7 +61,6 @@ class MatrixPanel(QWidget):
         needs_rhs = self.operation.currentData() in RHS_OPERATIONS
         self.matrix_b.setProperty('calculationInput',needs_rhs)
         self.form.setRowVisible(self.matrix_b,needs_rhs)
-        self.form.setRowVisible(self.rcond,self.advanced.isChecked())
         self.state.refresh()
 
     def load_example(self):
