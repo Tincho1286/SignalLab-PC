@@ -7972,6 +7972,268 @@
       "expected": "Errores de 2, 1, 0,5 y 0,25. Coeficiente final de 1,875.",
       "conditions": "Coeficiente inicial cero y sin muestras de validación.",
       "interpretation": "Cada paso incorpora la mitad del error restante y acerca la ganancia a 2."
+    },
+    {
+      "id": "espectral-welch",
+      "title": "Welch · tres segmentos solapados",
+      "category": "Series y transformadas de Fourier",
+      "tool": [
+        "fourier",
+        7
+      ],
+      "statement": "Promedia periodogramas de segmentos solapados. Permite estimar la potencia por unidad de frecuencia a partir de un registro uniforme.",
+      "objective": "Comprobar welch · tres segmentos solapados.",
+      "data": "Fs=8 Hz, ocho unos, ventana rectangular, L=4, solape=2 y media conservada. Los tres bloques dan un único bin no nulo en 0 Hz, de 0.5 amplitud²/Hz. Su potencia integrada es 1.",
+      "form": {
+        "estimator": "welch",
+        "source": {
+          "view": 1,
+          "samples": "1, 1, 1, 1, 1, 1, 1, 1",
+          "origin": "0"
+        },
+        "rate": "8",
+        "demean": false,
+        "segment": "4",
+        "overlap": "2",
+        "window": 0,
+        "confidence": 0
+      },
+      "procedure": "Cargá el ejemplo desde la Biblioteca, pulsá Calcular y abrí el gráfico o el informe.",
+      "expected": "Tres segmentos. P(0) = 0,5 amplitud²/Hz. Los otros bins se anulan y la potencia integrada es 1.",
+      "conditions": "El registro es uniforme y las frecuencias están en Hz.",
+      "interpretation": "La gráfica bilateral usa Hz y unidades de amplitud al cuadrado por Hz. Sumá los bins multiplicados por Δf para obtener la potencia estimada."
+    },
+    {
+      "id": "espectral-periodogram",
+      "title": "Periodograma calibrado de un registro constante",
+      "category": "Series y transformadas de Fourier",
+      "tool": [
+        "fourier",
+        7
+      ],
+      "statement": "Estima la densidad con una sola FFT del registro completo, ponderado por la ventana elegida.",
+      "objective": "Comprobar periodograma calibrado de un registro constante.",
+      "data": "Fs=8 Hz, cuatro unos, ventana rectangular y media conservada. El bin de 0 Hz vale 0.5 amplitud²/Hz y los restantes valen cero.",
+      "form": {
+        "estimator": "periodogram",
+        "source": {
+          "view": 1,
+          "samples": "1, 1, 1, 1",
+          "origin": "0"
+        },
+        "rate": "8",
+        "demean": false,
+        "window": 0,
+        "confidence": 0
+      },
+      "procedure": "Cargá el ejemplo desde la Biblioteca, pulsá Calcular y abrí el gráfico o el informe.",
+      "expected": "Un segmento. Sólo se obtiene P(0) = 0,5 amplitud²/Hz. Δf = 2 Hz y la potencia integrada es 1.",
+      "conditions": "El registro es uniforme y las frecuencias están en Hz.",
+      "interpretation": "La escala está en amplitud²/Hz y los bins se distribuyen cada Fs/N Hz. La amplitud de una línea depende también del ancho del bin."
+    },
+    {
+      "id": "espectral-legacy",
+      "title": "Periodograma con normalización por longitud",
+      "category": "Series y transformadas de Fourier",
+      "tool": [
+        "fourier",
+        7
+      ],
+      "statement": "Conserva la convención de potencia por bin que usan análisis y proyectos anteriores.",
+      "objective": "Comprobar periodograma con normalización por longitud.",
+      "data": "Fs=8 Hz, cuatro unos, ventana rectangular y media conservada. El bin de 0 Hz vale 4 amplitud² y los otros valen cero.",
+      "form": {
+        "estimator": "legacy",
+        "source": {
+          "view": 1,
+          "samples": "1, 1, 1, 1",
+          "origin": "0"
+        },
+        "rate": "8",
+        "demean": false,
+        "window": 0
+      },
+      "procedure": "Cargá el ejemplo desde la Biblioteca, pulsá Calcular y abrí el gráfico o el informe.",
+      "expected": "Sólo se obtiene P(0) = 4 amplitud². La división es por N=4, sin calibración por Hz.",
+      "conditions": "El registro es uniforme y las frecuencias están en Hz.",
+      "interpretation": "Los valores están en amplitud². Fs fija el eje en Hz. La escala vertical depende de N y de la ventana elegida."
+    },
+    {
+      "id": "espectral-bartlett",
+      "title": "Bartlett · dos bloques disjuntos",
+      "category": "Series y transformadas de Fourier",
+      "tool": [
+        "fourier",
+        7
+      ],
+      "statement": "Divide el registro en bloques rectangulares completos, calcula un periodograma calibrado por bloque y los promedia.",
+      "objective": "Comprobar bartlett · dos bloques disjuntos.",
+      "data": "Fs=8 Hz, ocho unos, L=4 y media conservada. Los dos bloques dan 0.5 amplitud²/Hz en 0 Hz, con potencia integrada 1.",
+      "form": {
+        "estimator": "bartlett",
+        "source": {
+          "view": 1,
+          "samples": "1, 1, 1, 1, 1, 1, 1, 1",
+          "origin": "0"
+        },
+        "rate": "8",
+        "demean": false,
+        "segment": "4",
+        "confidence": 0
+      },
+      "procedure": "Cargá el ejemplo desde la Biblioteca, pulsá Calcular y abrí el gráfico o el informe.",
+      "expected": "Dos segmentos. P(0) = 0,5 amplitud²/Hz. Los otros bins se anulan y la potencia integrada es 1.",
+      "conditions": "El registro es uniforme y las frecuencias están en Hz.",
+      "interpretation": "La salida bilateral se da en amplitud²/Hz. El número de bloques completos controla cuánto se promedia."
+    },
+    {
+      "id": "espectral-cross",
+      "title": "Fase y coherencia de dos registros",
+      "category": "Series y transformadas de Fourier",
+      "tool": [
+        "fourier",
+        7
+      ],
+      "statement": "Mide la relación por frecuencia entre dos registros de la misma adquisición o referencias sincronizadas.",
+      "objective": "Comprobar fase y coherencia de dos registros.",
+      "data": "Fs=8 Hz y dos bloques de 4 muestras sin solape, con ventana rectangular. Repetí [1,0,−1,0] dos veces en x y [0,2,0,−2] dos veces en y. En +2 Hz, Sxy=j/4 y la coherencia vale 1. En −2 Hz aparece el conjugado.",
+      "form": {
+        "estimator": "cross",
+        "source": {
+          "view": 1,
+          "samples": "1, 0, -1, 0, 1, 0, -1, 0",
+          "origin": "0"
+        },
+        "rate": "8",
+        "demean": false,
+        "second_spectrum": {
+          "view": 1,
+          "samples": "0, 2, 0, -2, 0, 2, 0, -2",
+          "origin": "0"
+        },
+        "segment": "4",
+        "overlap": "0",
+        "window": 0
+      },
+      "procedure": "Cargá el ejemplo desde la Biblioteca, pulsá Calcular y abrí el gráfico o el informe.",
+      "expected": "Coherencia 1 en ±2 Hz. Sxy(2 Hz) = j/4 y Sxy(−2 Hz) = −j/4, en amplitud²/Hz.",
+      "conditions": "El registro es uniforme y las frecuencias están en Hz.",
+      "interpretation": "Sxy conserva módulo y fase. La coherencia es adimensional, entre 0 y 1, y sólo se interpreta en frecuencias donde ambas señales tienen potencia."
+    },
+    {
+      "id": "espectral-blackman-tukey",
+      "title": "Blackman–Tukey con retardo cero",
+      "category": "Series y transformadas de Fourier",
+      "tool": [
+        "fourier",
+        7
+      ],
+      "statement": "Estima densidad espectral mediante la covarianza temporal ponderada.",
+      "objective": "Comprobar blackman–tukey con retardo cero.",
+      "data": "Fs=4 Hz, [1,-1,1,-1], retardo máximo 0 y 4 bins. El resultado es el mismo en todos los bins, 0.25 amplitud²/Hz.",
+      "form": {
+        "estimator": "blackman_tukey",
+        "source": {
+          "view": 1,
+          "samples": "1, -1, 1, -1",
+          "origin": "0"
+        },
+        "rate": "4",
+        "demean": false,
+        "lag_maximum": "0",
+        "fft_bins": "4",
+        "compare_welch": false
+      },
+      "procedure": "Cargá el ejemplo desde la Biblioteca, pulsá Calcular y abrí el gráfico o el informe.",
+      "expected": "Los cuatro bins valen 0,25 amplitud²/Hz. Con Δf = 1 Hz, la potencia integrada es 1.",
+      "conditions": "El registro es uniforme y las frecuencias están en Hz.",
+      "interpretation": "El resultado está en amplitud²/Hz. Limitar los retardos suaviza la densidad y puede ocultar picos muy cercanos."
+    },
+    {
+      "id": "espectral-multitaper",
+      "title": "Potencia integrada con ventanas DPSS",
+      "category": "Series y transformadas de Fourier",
+      "tool": [
+        "fourier",
+        7
+      ],
+      "statement": "Promedia periodogramas calibrados de un registro multiplicado por distintas ventanas ortogonales DPSS.",
+      "objective": "Comprobar potencia integrada con ventanas dpss.",
+      "data": "Fs=8 Hz, ocho unos y NW=2, tres ventanas, ocho bins y media conservada. Sumá las densidades por Δf=1 Hz. El resultado es 1 porque cada ventana queda normalizada por su energía.",
+      "form": {
+        "estimator": "multitaper",
+        "source": {
+          "view": 1,
+          "samples": "1, 1, 1, 1, 1, 1, 1, 1",
+          "origin": "0"
+        },
+        "rate": "8",
+        "demean": false,
+        "bandwidth": "2",
+        "tapers": "3",
+        "fft_bins": "8",
+        "compare_welch": false
+      },
+      "procedure": "Cargá el ejemplo desde la Biblioteca, pulsá Calcular y abrí el gráfico o el informe.",
+      "expected": "Las densidades multiplicadas por Δf = 1 Hz suman 1. Cada ventana aporta la misma potencia integrada.",
+      "conditions": "El registro es uniforme y las frecuencias están en Hz.",
+      "interpretation": "Leé la densidad en amplitud²/Hz. Un número mayor de ventanas permite promediar más estimaciones; las últimas pueden tener menor concentración."
+    },
+    {
+      "id": "espectral-ar",
+      "title": "Modelo AR de orden cero",
+      "category": "Series y transformadas de Fourier",
+      "tool": [
+        "fourier",
+        7
+      ],
+      "statement": "Ajusta un modelo AR estacionario y muestra la densidad de su salida bajo excitación blanca.",
+      "objective": "Comprobar modelo ar de orden cero.",
+      "data": "Fs=4 Hz, [1,-1,1,-1], orden 0. El modelo blanco conserva la varianza de las muestras centradas y da una densidad constante de 0.25 amplitud²/Hz.",
+      "form": {
+        "estimator": "ar",
+        "source": {
+          "view": 1,
+          "samples": "1, -1, 1, -1",
+          "origin": "0"
+        },
+        "rate": "4",
+        "ar_order": "0",
+        "fft_bins": "4",
+        "compare_welch": false
+      },
+      "procedure": "Cargá el ejemplo desde la Biblioteca, pulsá Calcular y abrí el gráfico o el informe.",
+      "expected": "Los cuatro bins valen 0,25 amplitud²/Hz. Igual que un modelo de ruido blanco con varianza 1 a Fs = 4 Hz.",
+      "conditions": "El registro es uniforme y las frecuencias están en Hz.",
+      "interpretation": "La altura y el ancho de un pico dependen del modelo estimado. Un orden mayor tiene más capacidad de resolver estructura y también más riesgo de ajustar ruido."
+    },
+    {
+      "id": "espectral-lomb",
+      "title": "Lomb–Scargle con observaciones irregulares",
+      "category": "Series y transformadas de Fourier",
+      "tool": [
+        "fourier",
+        7
+      ],
+      "statement": "Busca periodicidades en muestras reales tomadas en instantes que pueden estar desigualmente espaciados.",
+      "objective": "Comprobar lomb–scargle con observaciones irregulares.",
+      "data": "Tiempos en segundos [0,0.11,0.30,0.57,0.81,1.06]. Ingresá un valor cos(2*pi*t) por cada tiempo, sustituyendo t. Entre 0.5 y 1.5 Hz con 101 puntos, la curva alcanza 1 en 1 Hz.",
+      "form": {
+        "estimator": "lomb",
+        "source": {
+          "view": 1,
+          "samples": "cos(2*pi*0), cos(2*pi*0.11), cos(2*pi*0.30), cos(2*pi*0.57), cos(2*pi*0.81), cos(2*pi*1.06)",
+          "origin": "0"
+        },
+        "observation_times": "0, 0.11, 0.30, 0.57, 0.81, 1.06",
+        "minimum_hz": "0.5",
+        "maximum_hz": "1.5",
+        "frequency_points": "101"
+      },
+      "procedure": "Cargá el ejemplo desde la Biblioteca, pulsá Calcular y abrí el gráfico o el informe.",
+      "expected": "El máximo vale 1 a 1 Hz porque la senoide ajustada reproduce las seis observaciones.",
+      "conditions": "Las observaciones son reales y sus tiempos son crecientes. La ordenada es adimensional.",
+      "interpretation": "La altura entre 0 y 1 es la fracción de error cuadrático explicada por añadir la sinusoide a un modelo constante. El máximo indica una periodicidad candidata."
     }
   ]
 }

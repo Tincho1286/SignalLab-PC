@@ -1152,6 +1152,59 @@ class HelpCatalogContracts(DesktopSessionFixture):
                         self.assertLessEqual(max(stopband),.2+1e-10)
         self.warning.assert_not_called()
 
+    def test_spectral_estimator_examples_preserve_power_phase_and_clock(self):
+        import numpy as np
+        from signallab_pc.guide_context import configured_guide, field_in_focus
+        from signallab_pc.library_actions import apply_example
+        from signallab_pc.library_catalog import guided_example_records
+
+        window = self.window()
+        route = ROUTES['fourier',7]
+        cases = [example for example in guided_example_records() if example['id'].startswith('espectral-')]
+        self.assertEqual(len(cases),9)
+        for example in cases:
+            method = example['form']['estimator']
+            with self.subTest(estimator=method):
+                apply_example(window,example)
+                page = window.pages[route]
+                panel = page.panel
+                operation = configured_guide(route,page).operation
+                source = page.example_fields['source']
+                for widget, name in ((panel.estimator,'estimator'),(source.samples,'samples'),(source.origin,'origin')):
+                    self.assertEqual(field_in_focus(page,widget,operation),operation.field_labels[name])
+                if method == 'cross':
+                    label = field_in_focus(page,panel.second_spectrum.samples,operation)
+                    self.assertEqual(label,operation.field_labels['second_samples'])
+                window.calculate_active()
+                self.wait_for_calculation(window)
+                result = panel.result
+                self.assertEqual(result.units,'Hz')
+                if method in ('welch','bartlett','periodogram','legacy'):
+                    peak = 4 if method=='legacy' else .5
+                    np.testing.assert_allclose(result.axis,[-4,-2,0,2])
+                    np.testing.assert_allclose(result.values,[0,0,peak,0],atol=1e-12)
+                    self.assertEqual(result.metadata['segments_used'],{'welch':3,'bartlett':2}.get(method,1))
+                elif method == 'cross':
+                    np.testing.assert_allclose(result.axis,[-4,-2,0,2])
+                    np.testing.assert_allclose(result.values,[0,-.25j,0,.25j],atol=1e-12)
+                    missing,negative,dc,positive = panel.cross_report['values']
+                    self.assertIsNone(missing)
+                    self.assertIsNone(dc)
+                    np.testing.assert_allclose([negative,positive],[1.,1.])
+                    self.assertEqual(panel.cross_report['segments_used'],2)
+                elif method == 'multitaper':
+                    np.testing.assert_allclose(result.axis,np.arange(-4,4))
+                    self.assertAlmostEqual(result.values.real.sum()*result.step,1.)
+                elif method == 'lomb':
+                    index = result.values.real.argmax()
+                    self.assertAlmostEqual(result.axis[index],1.)
+                    self.assertAlmostEqual(result.values[index].real,1.)
+                    self.assertEqual(result.metadata['timestamps_s'],[0,.11,.30,.57,.81,1.06])
+                else:
+                    np.testing.assert_allclose(result.axis,[-2,-1,0,1])
+                    np.testing.assert_allclose(result.values,np.full(4,.25),atol=1e-12)
+        self.warning.assert_not_called()
+
     def test_general_guide_preserves_nonstandard_chapters_and_display_order(self):
         window = self.window()
         route = ROUTES['time_transform',0]
@@ -1244,6 +1297,7 @@ class HelpCatalogContracts(DesktopSessionFixture):
             ('transform_lab','z'): 'Cómo elegir la región de convergencia',
             ('transform_lab','laplace'): 'ROC y soporte temporal',
             ('dtft_symbolic',1): 'Un período y sus muestras',
+            ('fourier',7): 'Segmentos y potencia integrada',
         }
         visited = set()
         self.assertGreater(len(guides),60)

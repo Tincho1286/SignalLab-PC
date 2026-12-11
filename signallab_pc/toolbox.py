@@ -1232,6 +1232,11 @@ class ToolPage(QWidget):
             form.insertRow(0,bind_clock(source,self.panel.rate,self.panel.start,self.panel.clock_override))
         if kind=='fourier' and index==7:
             from .input_clock import bind_clock
+            self.example_fields = {'source': source}
+            self.help_fields = {
+                **source.guide_controls(),
+                **{f'second_{name}': editor for name, editor in self.panel.second_spectrum.guide_controls().items()},
+            }
             clock_note = bind_clock(source,self.panel.rate)
             form.insertRow(0,clock_note)
             def update_clock_note(*_):

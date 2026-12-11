@@ -66,7 +66,42 @@
       "reading": "La gráfica bilateral usa Hz y unidades de amplitud al cuadrado por Hz. Sumá los bins multiplicados por Δf para obtener la potencia estimada.",
       "limits": "Para observaciones no equiespaciadas elegí Lomb–Scargle. La separación entre bins es Fs/L. Un intervalo por bin sólo es apropiado si se cumplen los supuestos del modelo indicado.",
       "example": "Fs=8 Hz, ocho unos, ventana rectangular, L=4, solape=2 y media conservada. Los tres bloques dan un único bin no nulo en 0 Hz, de 0.5 amplitud²/Hz. Su potencia integrada es 1.",
-      "references": "signal"
+      "references": "signal",
+      "field_sets": [
+        "selector",
+        "input"
+      ],
+      "field_groups": {
+        "Registro de entrada": [
+          "source_formula",
+          "source_samples",
+          "source_file",
+          "source_results",
+          "formula_mode",
+          "pieces_mode",
+          "pieces",
+          "other",
+          "preview",
+          "samples",
+          "origin",
+          "count",
+          "recent"
+        ],
+        "Estimación": [
+          "estimator",
+          "rate",
+          "segment",
+          "overlap",
+          "window",
+          "beta",
+          "demean",
+          "confidence",
+          "confidence_level"
+        ]
+      },
+      "figure_sections": {
+        "Segmentos y potencia integrada": "Relación matemática"
+      }
     },
     {
       "route": [
@@ -109,7 +144,40 @@
       "reading": "La escala está en amplitud²/Hz y los bins se distribuyen cada Fs/N Hz. La amplitud de una línea depende también del ancho del bin.",
       "limits": "Un segmento da una estimación con mayor variabilidad. Elegí Welch o Bartlett si tu registro permite promediar más segmentos.",
       "example": "Fs=8 Hz, cuatro unos, ventana rectangular y media conservada. El bin de 0 Hz vale 0.5 amplitud²/Hz y los restantes valen cero.",
-      "references": "signal"
+      "references": "signal",
+      "field_sets": [
+        "selector",
+        "input"
+      ],
+      "field_groups": {
+        "Registro de entrada": [
+          "source_formula",
+          "source_samples",
+          "source_file",
+          "source_results",
+          "formula_mode",
+          "pieces_mode",
+          "pieces",
+          "other",
+          "preview",
+          "samples",
+          "origin",
+          "count",
+          "recent"
+        ],
+        "Estimación": [
+          "estimator",
+          "rate",
+          "window",
+          "beta",
+          "demean",
+          "confidence",
+          "confidence_level"
+        ]
+      },
+      "figure_sections": {
+        "Segmentos y potencia integrada": "Relación matemática"
+      }
     },
     {
       "route": [
@@ -148,7 +216,38 @@
       "reading": "Los valores están en amplitud². Fs fija el eje en Hz. La escala vertical depende de N y de la ventana elegida.",
       "limits": "Para comparar densidades en amplitud²/Hz o integrar potencia, usá un estimador calibrado.",
       "example": "Fs=8 Hz, cuatro unos, ventana rectangular y media conservada. El bin de 0 Hz vale 4 amplitud² y los otros valen cero.",
-      "references": "signal"
+      "references": "signal",
+      "field_sets": [
+        "selector",
+        "input"
+      ],
+      "field_groups": {
+        "Registro de entrada": [
+          "source_formula",
+          "source_samples",
+          "source_file",
+          "source_results",
+          "formula_mode",
+          "pieces_mode",
+          "pieces",
+          "other",
+          "preview",
+          "samples",
+          "origin",
+          "count",
+          "recent"
+        ],
+        "Estimación": [
+          "estimator",
+          "rate",
+          "window",
+          "beta",
+          "demean"
+        ]
+      },
+      "figure_sections": {
+        "Segmentos y potencia integrada": "Relación matemática"
+      }
     },
     {
       "route": [
@@ -189,7 +288,39 @@
       "reading": "La salida bilateral se da en amplitud²/Hz. El número de bloques completos controla cuánto se promedia.",
       "limits": "El tramo incompleto del final se omite. Si buscás usar segmentos con solape o cambiar de ventana, elegí Welch.",
       "example": "Fs=8 Hz, ocho unos, L=4 y media conservada. Los dos bloques dan 0.5 amplitud²/Hz en 0 Hz, con potencia integrada 1.",
-      "references": "signal"
+      "references": "signal",
+      "field_sets": [
+        "selector",
+        "input"
+      ],
+      "field_groups": {
+        "Registro de entrada": [
+          "source_formula",
+          "source_samples",
+          "source_file",
+          "source_results",
+          "formula_mode",
+          "pieces_mode",
+          "pieces",
+          "other",
+          "preview",
+          "samples",
+          "origin",
+          "count",
+          "recent"
+        ],
+        "Estimación": [
+          "estimator",
+          "rate",
+          "segment",
+          "demean",
+          "confidence",
+          "confidence_level"
+        ]
+      },
+      "figure_sections": {
+        "Segmentos y potencia integrada": "Relación matemática"
+      }
     },
     {
       "route": [
@@ -214,7 +345,6 @@
       ],
       "fields": {
         "rate": "Ingresá la frecuencia de muestreo si la señal todavía no tiene reloj. Si lo tiene, se usa Fs de la señal.",
-        "second_spectrum": "Usá un registro discreto con el mismo reloj. El promedio usa la intersección de los rangos de índices de x e y.",
         "segment": "Longitud L en muestras. Vacío usa la mitad de la intersección de los dos registros, con un máximo de 256 muestras.",
         "overlap": "Cantidad de muestras compartidas por bloques contiguos. Debe estar entre 0 y L−1. Vacío usa la mitad entera de L.",
         "window": "Ponderación de las muestras del segmento. Rectangular conserva las muestras, Hann reduce la fuga.",
@@ -223,7 +353,6 @@
       },
       "field_labels": {
         "rate": "Fs para señales sin reloj (Hz)",
-        "second_spectrum": "Segundo registro y[n]",
         "segment": "Muestras por segmento",
         "overlap": "Solape de Welch",
         "window": "Ventana simétrica",
@@ -233,8 +362,57 @@
       "procedure": "Cargá x[n] y el segundo registro y[n]. Comprobá el reloj y los índices iniciales. Elegí longitud, solape y ventana y calculá.",
       "reading": "Sxy conserva módulo y fase. La coherencia es adimensional, entre 0 y 1, y sólo se interpreta en frecuencias donde ambas señales tienen potencia.",
       "limits": "Un segmento por sí solo no aporta una estimación informativa de coherencia. No interpretes picos en bins con potencia despreciable.",
-      "example": "Usá Fs=8 Hz, x=[1,-1,1,-1,1,-1,1,-1], y=2·x, ventana rectangular, L=4 y solape=0. La coherencia en Nyquist es 1.",
-      "references": "cross"
+      "example": "Fs=8 Hz y dos bloques de 4 muestras sin solape, con ventana rectangular. Repetí [1,0,−1,0] dos veces en x y [0,2,0,−2] dos veces en y. En +2 Hz, Sxy=j/4 y la coherencia vale 1. En −2 Hz aparece el conjugado.",
+      "references": "cross",
+      "field_sets": [
+        "selector",
+        "input",
+        "input-cross"
+      ],
+      "field_groups": {
+        "Registro de entrada": [
+          "source_formula",
+          "source_samples",
+          "source_file",
+          "source_results",
+          "formula_mode",
+          "pieces_mode",
+          "pieces",
+          "other",
+          "preview",
+          "samples",
+          "origin",
+          "count",
+          "recent"
+        ],
+        "Segundo registro": [
+          "second_source_formula",
+          "second_source_samples",
+          "second_source_file",
+          "second_source_results",
+          "second_formula_mode",
+          "second_pieces_mode",
+          "second_pieces",
+          "second_other",
+          "second_preview",
+          "second_samples",
+          "second_origin",
+          "second_count",
+          "second_recent"
+        ],
+        "Estimación": [
+          "estimator",
+          "rate",
+          "segment",
+          "overlap",
+          "window",
+          "beta",
+          "demean"
+        ]
+      },
+      "figure_sections": {
+        "Segmentos y potencia integrada": "Relación matemática"
+      }
     },
     {
       "route": [
@@ -275,7 +453,39 @@
       "reading": "El resultado está en amplitud²/Hz. Limitar los retardos suaviza la densidad y puede ocultar picos muy cercanos.",
       "limits": "El motor usa al menos 2L+1 bins. Un retardo muy pequeño elimina estructura espectral. Aumentar sólo los bins no recupera esa estructura.",
       "example": "Fs=4 Hz, [1,-1,1,-1], retardo máximo 0 y 4 bins. El resultado es el mismo en todos los bins, 0.25 amplitud²/Hz.",
-      "references": "dft"
+      "references": "dft",
+      "field_sets": [
+        "selector",
+        "input"
+      ],
+      "field_groups": {
+        "Registro de entrada": [
+          "source_formula",
+          "source_samples",
+          "source_file",
+          "source_results",
+          "formula_mode",
+          "pieces_mode",
+          "pieces",
+          "other",
+          "preview",
+          "samples",
+          "origin",
+          "count",
+          "recent"
+        ],
+        "Estimación": [
+          "estimator",
+          "rate",
+          "lag_maximum",
+          "fft_bins",
+          "demean",
+          "compare_welch"
+        ]
+      },
+      "figure_sections": {
+        "Segmentos y potencia integrada": "Relación matemática"
+      }
     },
     {
       "route": [
@@ -318,7 +528,40 @@
       "reading": "Leé la densidad en amplitud²/Hz. Un número mayor de ventanas permite promediar más estimaciones; las últimas pueden tener menor concentración.",
       "limits": "La cantidad de bins debe ser igual o mayor que la longitud del registro. NW debe ser menor que la mitad de esa longitud. El balance entre ancho efectivo y variabilidad depende de NW.",
       "example": "Fs=8 Hz, ocho unos y NW=2, tres ventanas, ocho bins y media conservada. Sumá las densidades por Δf=1 Hz. El resultado es 1 porque cada ventana queda normalizada por su energía.",
-      "references": "dft"
+      "references": "dft",
+      "field_sets": [
+        "selector",
+        "input"
+      ],
+      "field_groups": {
+        "Registro de entrada": [
+          "source_formula",
+          "source_samples",
+          "source_file",
+          "source_results",
+          "formula_mode",
+          "pieces_mode",
+          "pieces",
+          "other",
+          "preview",
+          "samples",
+          "origin",
+          "count",
+          "recent"
+        ],
+        "Estimación": [
+          "estimator",
+          "rate",
+          "bandwidth",
+          "tapers",
+          "fft_bins",
+          "demean",
+          "compare_welch"
+        ]
+      },
+      "figure_sections": {
+        "Segmentos y potencia integrada": "Relación matemática"
+      }
     },
     {
       "route": [
@@ -357,7 +600,38 @@
       "reading": "La altura y el ancho de un pico dependen del modelo estimado. Un orden mayor tiene más capacidad de resolver estructura y también más riesgo de ajustar ruido.",
       "limits": "La aplicación rechaza modelos cuya estacionariedad o varianza positiva no se pueden sostener con el registro.",
       "example": "Fs=4 Hz, [1,-1,1,-1], orden 0. El modelo blanco conserva la varianza de las muestras centradas y da una densidad constante de 0.25 amplitud²/Hz.",
-      "references": "dft"
+      "references": "dft",
+      "field_sets": [
+        "selector",
+        "input"
+      ],
+      "field_groups": {
+        "Registro de entrada": [
+          "source_formula",
+          "source_samples",
+          "source_file",
+          "source_results",
+          "formula_mode",
+          "pieces_mode",
+          "pieces",
+          "other",
+          "preview",
+          "samples",
+          "origin",
+          "count",
+          "recent"
+        ],
+        "Estimación": [
+          "estimator",
+          "rate",
+          "ar_order",
+          "fft_bins",
+          "compare_welch"
+        ]
+      },
+      "figure_sections": {
+        "Segmentos y potencia integrada": "Relación matemática"
+      }
     },
     {
       "route": [
@@ -396,7 +670,129 @@
       "reading": "La altura entre 0 y 1 es la fracción de error cuadrático explicada por añadir la sinusoide a un modelo constante. El máximo indica una periodicidad candidata.",
       "limits": "Necesita al menos cuatro observaciones no constantes. La ordenada es adimensional y no se integra como una PSD. Una grilla fina mejora la localización de máximos sin aportar nueva información temporal.",
       "example": "Tiempos en segundos [0,0.11,0.30,0.57,0.81,1.06]. Ingresá un valor cos(2*pi*t) por cada tiempo, sustituyendo t. Entre 0.5 y 1.5 Hz con 101 puntos, la curva alcanza 1 en 1 Hz.",
-      "references": "signal"
+      "references": "signal",
+      "field_sets": [
+        "selector",
+        "input",
+        "input-lomb"
+      ],
+      "field_groups": {
+        "Registro de entrada": [
+          "source_formula",
+          "source_samples",
+          "source_file",
+          "source_results",
+          "formula_mode",
+          "pieces_mode",
+          "pieces",
+          "other",
+          "preview",
+          "samples",
+          "origin",
+          "count",
+          "recent"
+        ],
+        "Estimación": [
+          "estimator",
+          "observation_times",
+          "minimum_hz",
+          "maximum_hz",
+          "frequency_points"
+        ]
+      },
+      "figure_sections": {
+        "Observaciones con separación irregular": "Relación matemática"
+      }
     }
-  ]
+  ],
+  "field_sets": {
+    "selector": {
+      "fields": {
+        "estimator": "Elegí cómo se construye la estimación. Welch y Bartlett promedian segmentos uniformes. Las opciones cruzadas usan dos registros. Lomb–Scargle ajusta sinusoides con los tiempos ingresados."
+      },
+      "field_labels": {
+        "estimator": "Estimador"
+      }
+    },
+    "input": {
+      "fields": {
+        "source_formula": "Evaluá una fórmula discreta para construir el registro.",
+        "source_samples": "Cargá observaciones explícitas en el orden de adquisición.",
+        "source_file": "Importá un registro discreto. El estimador uniforme usa su reloj si está registrado.",
+        "source_results": "Seleccioná un registro temporal compatible guardado en el proyecto.",
+        "formula_mode": "Definí las amplitudes como función de n, un índice entero.",
+        "pieces_mode": "Ingresá un valor y una condición por fila.",
+        "pieces": "La primera condición que se cumple elige el valor de la muestra.",
+        "other": "Valor de las muestras cuyo índice no cumple ninguna condición.",
+        "preview": "Inspeccioná la fórmula o los tramos antes de estimar el espectro.",
+        "samples": "Ingresá una amplitud por muestra. Conservá la misma unidad en todo el registro.",
+        "origin": "Primer índice entero. En espectros cruzados ayuda a alinear las observaciones de los dos registros.",
+        "count": "Cantidad positiva de índices que se evalúan al ingresar una fórmula. Con una lista se toma su longitud.",
+        "recent": "Cargá un registro temporal. Si trae reloj, se conserva su Fs en las estimaciones uniformes."
+      },
+      "field_labels": {
+        "source_formula": "Expresión",
+        "source_samples": "Muestras",
+        "source_file": "Archivo",
+        "source_results": "Resultados",
+        "formula_mode": "Fórmula",
+        "pieces_mode": "Por tramos",
+        "pieces": "Valor y Cuando",
+        "other": "En los demás casos",
+        "preview": "Vista previa",
+        "samples": "Valores separados por coma",
+        "origin": "Índice inicial n₀",
+        "count": "Muestras N",
+        "recent": "Reutilizar señal"
+      }
+    },
+    "input-lomb": {
+      "fields": {
+        "source_file": "Importá las amplitudes reales en el orden en que se observaron. Completá por separado sus instantes.",
+        "origin": "Primer índice entero de la lista o fórmula. La regresión usa los tiempos explícitos que ingreses debajo.",
+        "recent": "Cargá las amplitudes de un registro. El ajuste usa los tiempos explícitos de este formulario.",
+        "formula_mode": "La fórmula genera amplitudes por índice n. El estimador asocia luego cada amplitud al tiempo que cargaste para esa posición.",
+        "samples": "Ingresá una amplitud real por cada instante, en el mismo orden en que ingresaste los tiempos."
+      },
+      "field_labels": {
+        "source_file": "Archivo",
+        "origin": "Índice inicial n₀",
+        "recent": "Reutilizar señal",
+        "formula_mode": "Fórmula",
+        "samples": "Valores separados por coma"
+      }
+    },
+    "input-cross": {
+      "fields": {
+        "second_source_formula": "Evaluá una fórmula discreta para construir el registro.",
+        "second_source_samples": "Cargá observaciones explícitas en el orden de adquisición.",
+        "second_source_file": "Importá un registro discreto. El estimador uniforme usa su reloj si está registrado.",
+        "second_source_results": "Seleccioná un registro temporal compatible guardado en el proyecto.",
+        "second_formula_mode": "Definí las amplitudes como función de n, un índice entero.",
+        "second_pieces_mode": "Ingresá un valor y una condición por fila.",
+        "second_pieces": "La primera condición que se cumple elige el valor de la muestra.",
+        "second_other": "Valor de las muestras cuyo índice no cumple ninguna condición.",
+        "second_preview": "Inspeccioná la fórmula o los tramos antes de estimar el espectro.",
+        "second_samples": "Ingresá una amplitud por muestra. Conservá la misma unidad en todo el registro.",
+        "second_origin": "Primer índice entero. En espectros cruzados ayuda a alinear las observaciones de los dos registros.",
+        "second_count": "Cantidad positiva de índices que se evalúan al ingresar una fórmula. Con una lista se toma su longitud.",
+        "second_recent": "Cargá un registro temporal. Si trae reloj, se conserva su Fs en las estimaciones uniformes."
+      },
+      "field_labels": {
+        "second_source_formula": "Expresión · Segundo registro",
+        "second_source_samples": "Muestras · Segundo registro",
+        "second_source_file": "Archivo · Segundo registro",
+        "second_source_results": "Resultados · Segundo registro",
+        "second_formula_mode": "Fórmula · Segundo registro",
+        "second_pieces_mode": "Por tramos · Segundo registro",
+        "second_pieces": "Valor y Cuando · Segundo registro",
+        "second_other": "En los demás casos · Segundo registro",
+        "second_preview": "Vista previa · Segundo registro",
+        "second_samples": "Valores separados por coma · Segundo registro",
+        "second_origin": "Índice inicial n₀ · Segundo registro",
+        "second_count": "Muestras N · Segundo registro",
+        "second_recent": "Reutilizar señal · Segundo registro"
+      }
+    }
+  }
 }

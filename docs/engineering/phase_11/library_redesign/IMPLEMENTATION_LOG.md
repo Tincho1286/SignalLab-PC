@@ -121,3 +121,11 @@ Aprobaron en Windows con Qt offscreen los nueve casos cargables. Se verificaron 
 Se completaron las cinco guías que faltaban para las familias analógicas clásicas y su comparación. Los bordes de las cuatro formas de banda comparten rótulos y explicaciones entre el editor y la Biblioteca. F1 abre el borde de la forma y del dominio activos. Las guías vinculan rad/muestra o rad/s con las tolerancias y los extremos del informe. También se documentaron las seis ventanas que se pueden incluir en las comparaciones FIR.
 
 En Windows con Qt offscreen se comprobaron los enlaces de todos los bordes de las cuatro formas en FIR, IIR y analógico. Los ocho casos analógicos se contrastaron contra el módulo admitido en paso y rechazo o con la media potencia en la frecuencia característica de Bessel normalizado en magnitud. Cada ejemplo de bandas carga los bordes que usa, incluidos sus rótulos e interpretación, y conserva los borradores de las otras formas.
+
+## Estimación espectral y coherencia
+
+Las nueve guías de estimación espectral enlazan el selector de estimador y los campos del registro. El segundo registro tiene sus propios destinos de F1. El texto de Lomb–Scargle distingue el índice de la observación de su instante explícito. Las dos figuras muestran los segmentos de Welch y los tiempos de una adquisición irregular.
+
+En Windows con Qt offscreen se ejecutaron los nueve ejemplos cargados de la Biblioteca y el contrato general de diagramas. Las comparaciones verificaron la calibración bilateral, los bloques completos, el signo de la fase cruzada, los bins con coherencia indefinida, la potencia integrada de DPSS y el máximo de Lomb–Scargle a 1 Hz. Se inspeccionó el render de los diagramas con Qt en Windows.
+
+La captura limpia de `7ed9055`, anterior a este lote, encontró 125 guías activas inicialmente y alcanzó 428 variantes por configuración. En 7 981 observaciones, F1 apuntó a una explicación específica en 6 533 y 1 172 campos carecían de tooltip. El catálogo de esa captura ya cubría los parámetros de los 48 bloques de Flujos y los argumentos de los 179 comandos y alias del CAS. Estas métricas no incluyen todas las combinaciones de opciones anidadas.
