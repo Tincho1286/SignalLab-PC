@@ -176,6 +176,11 @@ class RandomPanel(QWidget):
         self.fields = {}
         for key in dict.fromkeys(key for law in FAMILIES.values() for key, _, _ in law.parameters):
             self.fields[key] = entry(*_PARAMETERS[key])
+        self.help_fields = {
+            prefix+name: control
+            for prefix, source in (('first_', self.source), ('second_', self.second_source))
+            for name, control in source.guide_controls().items()
+        }
         self.iid = QCheckBox('Confirmo observaciones independientes bajo la hipótesis nula')
         self.iid.setToolTip('En pruebas de dos muestras, también deben ser independientes entre sí.')
         form.addRow(self.iid)

@@ -844,6 +844,62 @@ class HelpCatalogContracts(DesktopSessionFixture):
                     self.assertEqual(result['replicas'], 3)
         self.warning.assert_not_called()
 
+    def test_record_statistics_examples_cover_every_contrast(self):
+        from math import erf, erfc, exp, log, log1p, sqrt
+        from signallab_pc.library_actions import apply_example
+        from signallab_pc.library_catalog import guided_example_records
+        from signallab_pc.operation_guides import panel_guide
+        from signallab_pc.statistical_inference import METHODS
+
+        normal_cdf = [.5*(1+erf(x/sqrt(5))) for x in [-2,-1,0,1,2]]
+        ad_statistic = -5-sum((2*i+1)*(log(p)+log1p(-q)) for i,(p,q) in
+                              enumerate(zip(normal_cdf, reversed(normal_cdf))))/5
+        # The short samples allow direct arithmetic, finite combinatorics or a normal CDF.
+        contrasts = {
+            'z': (.5, erfc(.5/sqrt(2))), 't': (sqrt(3/5), None), 'variance': (5, None),
+            'proportion': (3, 5/16), 'welch': (sqrt(6/5), None), 'f': (4, None),
+            'ks': (1/8, 1.), 'ad': (ad_statistic, None), 'shapiro': (1., 1.),
+            'ljung_box': (7.5, exp(-7.5/2)), 'mann_whitney': (0., 1/20),
+        }
+        self.assertEqual(contrasts.keys(), METHODS.keys())
+        selected = {'describir', 'referencia', 'ajuste-ml', 'ajuste-momentos',
+                    *(method.replace('_','-') for method in contrasts)}
+        examples = {example['id'].removeprefix('estadistica-'): example for example in guided_example_records()
+                    if example['id'].startswith('estadistica-')}
+        window = self.window()
+        for name in sorted(selected):
+            with self.subTest(example=name):
+                before = {header['id'] for header in window.project.headers('calculation')}
+                apply_example(window, examples[name])
+                panel = window.pages[window.current_operation].panel
+                self.assertEqual(panel_guide(('random','statistics'), panel).key, name)
+                window.calculate_active()
+                self.wait_for_calculation(window)
+                key, = {header['id'] for header in window.project.headers('calculation')} - before
+                result = window.project.get(key)
+                if name == 'describir':
+                    self.assertAlmostEqual(result['mean_real'], 2.5)
+                    self.assertAlmostEqual(result['variance_N'], 1.25)
+                    self.assertAlmostEqual(result['rms'], sqrt(7.5))
+                elif name == 'referencia':
+                    diagnostics = result['descriptive']
+                    self.assertIn('qq', diagnostics)
+                    self.assertAlmostEqual(sum(x <= 0 for x in [-1,0,1])/3,
+                                           diagnostics['empirical']['cdf'][1])
+                elif name == 'ajuste-ml':
+                    parameters = result['estimated_distribution']['parameters']
+                    self.assertEqual(parameters['mean'], 2.5)
+                    self.assertAlmostEqual(parameters['std'], sqrt(1.25))
+                    self.assertIn('confidence_intervals', result)
+                elif name == 'ajuste-momentos':
+                    self.assertEqual(result['estimated_distribution']['parameters'], {'rate':2.})
+                else:
+                    expected, probability = contrasts[name.replace('-','_')]
+                    self.assertAlmostEqual(result['statistic']['value'], expected)
+                    if probability is not None:
+                        self.assertAlmostEqual(result['p_value'], probability)
+        self.warning.assert_not_called()
+
     def test_general_guide_preserves_nonstandard_chapters_and_display_order(self):
         window = self.window()
         route = ROUTES['time_transform',0]

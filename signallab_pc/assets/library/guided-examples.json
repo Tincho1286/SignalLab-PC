@@ -2,6 +2,467 @@
   "version": 1,
   "examples": [
     {
+      "id": "estadistica-describir",
+      "title": "Describir el registro",
+      "category": "Señales aleatorias",
+      "tool": [
+        "random",
+        "statistics"
+      ],
+      "statement": "Calculá el centro, la dispersión y el valor cuadrático medio de un registro.",
+      "objective": "Amplitudes y probabilidades",
+      "data": "Muestras [1,2,3,4], parte real, dos intervalos.",
+      "form": {
+        "analysis": "describe",
+        "source": {
+          "view": 1,
+          "samples": "1,2,3,4",
+          "origin": "0"
+        },
+        "component": 0,
+        "bins": "2",
+        "diagnostics": true,
+        "reference_normal": false
+      },
+      "procedure": "Cargá el registro, elegí la componente y el número de intervalos del histograma. Activá los diagnósticos si querés ver la distribución acumulada y los cuartiles.",
+      "expected": "Media 2,5, varianza con N de 1,25 y RMS de √7,5.",
+      "conditions": "La varianza con divisor N−1 requiere dos muestras. La media circular de las fases considera que −π y π coinciden en dirección.",
+      "interpretation": "El RMS supera a la dispersión porque la señal tiene nivel medio distinto de cero."
+    },
+    {
+      "id": "estadistica-referencia",
+      "title": "Comparar con una distribución conocida",
+      "category": "Señales aleatorias",
+      "tool": [
+        "random",
+        "statistics"
+      ],
+      "statement": "Compará la distribución empírica con una ley fijada por el experimento.",
+      "objective": "Cuantiles y probabilidades",
+      "data": "Muestras [−1,0,1] y referencia normal de media 0 y desviación 1.",
+      "form": {
+        "analysis": "describe",
+        "source": {
+          "view": 1,
+          "samples": "-1,0,1",
+          "origin": "0"
+        },
+        "component": 0,
+        "bins": "3",
+        "diagnostics": true,
+        "reference_normal": true,
+        "reference_family": "normal",
+        "reference_mean": "0",
+        "reference_std": "1"
+      },
+      "procedure": "Activá diagnósticos y comparación con una distribución. Elegí la ley, revisá sus parámetros y consultá CDF, CCDF o Q–Q.",
+      "expected": "La CDF de la muestra vale 2/3 en cero. La CDF normal vale 1/2.",
+      "conditions": "La función gráfica admite distribuciones discretas y continuas. Si querés un valor p de KS, usá su herramienta con una referencia continua y parámetros fijados antes del muestreo.",
+      "interpretation": "Las curvas difieren en un registro corto, incluso si el modelo resulta plausible."
+    },
+    {
+      "id": "estadistica-ajuste-ml",
+      "title": "Máxima verosimilitud",
+      "category": "Señales aleatorias",
+      "tool": [
+        "random",
+        "statistics"
+      ],
+      "statement": "Maximizá la verosimilitud bajo la familia y el soporte elegidos.",
+      "objective": "Soporte de la familia",
+      "data": "Normal sobre [1, 2, 3, 4].",
+      "form": {
+        "analysis": "fit",
+        "source": {
+          "view": 1,
+          "samples": "1,2,3,4",
+          "origin": "0"
+        },
+        "component": 0,
+        "fit_family": "normal",
+        "fit_method": "ml",
+        "fit_interval": true,
+        "iid": true,
+        "confidence_level": "0.95"
+      },
+      "procedure": "Cargá la muestra, elegí la familia y el estimador. Si la familia permite intervalos, activalos e indicá nivel y condiciones de muestreo.",
+      "expected": "Media 2,5 y desviación √1,25.",
+      "conditions": "Lognormal se ajusta por máxima verosimilitud. Una vez ajustados los parámetros con estas muestras, no se puede aplicar el KS exacto a ese mismo conjunto con esos parámetros como referencia previa.",
+      "interpretation": "La varianza del estimador normal usa el divisor N."
+    },
+    {
+      "id": "estadistica-ajuste-momentos",
+      "title": "Método de los momentos",
+      "category": "Señales aleatorias",
+      "tool": [
+        "random",
+        "statistics"
+      ],
+      "statement": "Obtené los parámetros igualando momentos teóricos y observados.",
+      "objective": "Soporte de la familia",
+      "data": "Poisson sobre [0, 1, 2, 3, 4].",
+      "form": {
+        "analysis": "fit",
+        "source": {
+          "view": 1,
+          "samples": "0,1,2,3,4",
+          "origin": "0"
+        },
+        "component": 0,
+        "fit_family": "poisson",
+        "fit_method": "moments",
+        "fit_interval": false,
+        "iid": true,
+        "confidence_level": "0.95"
+      },
+      "procedure": "Cargá la muestra, elegí la familia y el estimador. Si la familia permite intervalos, activalos e indicá nivel y condiciones de muestreo.",
+      "expected": "Media λ=2.",
+      "conditions": "Lognormal se ajusta por máxima verosimilitud. Una vez ajustados los parámetros con estas muestras, no se puede aplicar el KS exacto a ese mismo conjunto con esos parámetros como referencia previa.",
+      "interpretation": "Cada observación es un recuento. La media muestral estima el parámetro de Poisson."
+    },
+    {
+      "id": "estadistica-z",
+      "title": "Media con σ conocida",
+      "category": "Señales aleatorias",
+      "tool": [
+        "random",
+        "statistics"
+      ],
+      "statement": "Contrastá la media de una población normal con desviación conocida.",
+      "objective": "Hipótesis y estadístico",
+      "data": "[1,2,3,4], H₀: μ=2, σ=2, bilateral.",
+      "form": {
+        "analysis": "infer",
+        "source": {
+          "view": 1,
+          "samples": "1,2,3,4",
+          "origin": "0"
+        },
+        "component": 0,
+        "inference_method": "z",
+        "alternative": "two-sided",
+        "confidence_level": "0.95",
+        "iid": true,
+        "null_value": "2",
+        "known_std": "2"
+      },
+      "procedure": "Cargá el registro, elegí la componente indicada e ingresá los valores del contraste. Revisá las hipótesis, confirmá el modelo de muestreo y calculá.",
+      "expected": "Z=0,5; p≈0,6171.",
+      "conditions": "Usá una σ conocida antes del experimento. Una desviación estimada en este registro corresponde al contraste t.",
+      "interpretation": "La separación de media es de medio error estándar."
+    },
+    {
+      "id": "estadistica-t",
+      "title": "Media con σ desconocida",
+      "category": "Señales aleatorias",
+      "tool": [
+        "random",
+        "statistics"
+      ],
+      "statement": "Contrastá la media de una población normal con desviación estimada.",
+      "objective": "Hipótesis y estadístico",
+      "data": "[1,2,3,4], H₀: μ=2, bilateral.",
+      "form": {
+        "analysis": "infer",
+        "source": {
+          "view": 1,
+          "samples": "1,2,3,4",
+          "origin": "0"
+        },
+        "component": 0,
+        "inference_method": "t",
+        "alternative": "two-sided",
+        "confidence_level": "0.95",
+        "iid": true,
+        "null_value": "2"
+      },
+      "procedure": "Cargá el registro, elegí la componente indicada e ingresá los valores del contraste. Revisá las hipótesis, confirmá el modelo de muestreo y calculá.",
+      "expected": "T=√(3/5)≈0,7746 con 3 grados de libertad.",
+      "conditions": "Se requieren al menos dos observaciones y dispersión estimable. La calibración exacta supone datos normales e independientes.",
+      "interpretation": "Reemplazar σ por S hace que la calibración use Student."
+    },
+    {
+      "id": "estadistica-variance",
+      "title": "Varianza de una población normal",
+      "category": "Señales aleatorias",
+      "tool": [
+        "random",
+        "statistics"
+      ],
+      "statement": "Contrastá una varianza con una referencia positiva.",
+      "objective": "Hipótesis y estadístico",
+      "data": "[1,2,3,4], H₀: σ²=1, bilateral.",
+      "form": {
+        "analysis": "infer",
+        "source": {
+          "view": 1,
+          "samples": "1,2,3,4",
+          "origin": "0"
+        },
+        "component": 0,
+        "inference_method": "variance",
+        "alternative": "two-sided",
+        "confidence_level": "0.95",
+        "iid": true,
+        "null_value": "1"
+      },
+      "procedure": "Cargá el registro, elegí la componente indicada e ingresá los valores del contraste. Revisá las hipótesis, confirmá el modelo de muestreo y calculá.",
+      "expected": "Q=5 y grados de libertad=3.",
+      "conditions": "Ingresá una varianza. Se supone una población normal con observaciones independientes.",
+      "interpretation": "El numerador es la suma de cuadrados centrados."
+    },
+    {
+      "id": "estadistica-proportion",
+      "title": "Proporción binomial exacta",
+      "category": "Señales aleatorias",
+      "tool": [
+        "random",
+        "statistics"
+      ],
+      "statement": "Contrastá la probabilidad de éxito de observaciones 0 o 1.",
+      "objective": "Hipótesis y estadístico",
+      "data": "[1,1,1,0], H₀: p=0,5, alternativa mayor.",
+      "form": {
+        "analysis": "infer",
+        "source": {
+          "view": 1,
+          "samples": "1,1,1,0",
+          "origin": "0"
+        },
+        "component": 0,
+        "inference_method": "proportion",
+        "alternative": "greater",
+        "confidence_level": "0.95",
+        "iid": true,
+        "null_value": ".5"
+      },
+      "procedure": "Cargá el registro, elegí la componente indicada e ingresá los valores del contraste. Revisá las hipótesis, confirmá el modelo de muestreo y calculá.",
+      "expected": "Proporción 3/4, K=3 y valor p=5/16.",
+      "conditions": "Cada observación es 0 o 1. Debe mantenerse la misma probabilidad de éxito en los ensayos.",
+      "interpretation": "La cola suma P(K=3)+P(K=4)."
+    },
+    {
+      "id": "estadistica-welch",
+      "title": "Diferencia de medias de Welch",
+      "category": "Señales aleatorias",
+      "tool": [
+        "random",
+        "statistics"
+      ],
+      "statement": "Compará las medias de dos poblaciones sin imponer varianzas iguales.",
+      "objective": "Hipótesis y estadístico",
+      "data": "x=[1,2,3,4], y=[0,1,2,3], H₀: μₓ−μᵧ=0.",
+      "form": {
+        "analysis": "infer",
+        "source": {
+          "view": 1,
+          "samples": "1,2,3,4",
+          "origin": "0"
+        },
+        "second_source": {
+          "view": 1,
+          "samples": "0,1,2,3",
+          "origin": "0"
+        },
+        "component": 0,
+        "inference_method": "welch",
+        "alternative": "two-sided",
+        "confidence_level": "0.95",
+        "iid": true,
+        "null_value": "0"
+      },
+      "procedure": "Cargá las dos muestras independientes, elegí la componente indicada e ingresá los valores del contraste. Revisá las hipótesis, confirmá el modelo de muestreo y calculá.",
+      "expected": "T=√(6/5) y grados de libertad=6.",
+      "conditions": "Ambas muestras requieren dispersión evaluable, al menos dos datos cada una y unidades de amplitud compatibles.",
+      "interpretation": "El signo de T cambia si se invierte el orden."
+    },
+    {
+      "id": "estadistica-f",
+      "title": "Cociente de varianzas",
+      "category": "Señales aleatorias",
+      "tool": [
+        "random",
+        "statistics"
+      ],
+      "statement": "Contrastá la relación entre las varianzas de dos poblaciones normales.",
+      "objective": "Hipótesis y estadístico",
+      "data": "x=[0,2,4,6], y=[0,1,2,3], H₀: razón 1.",
+      "form": {
+        "analysis": "infer",
+        "source": {
+          "view": 1,
+          "samples": "0,2,4,6",
+          "origin": "0"
+        },
+        "second_source": {
+          "view": 1,
+          "samples": "0,1,2,3",
+          "origin": "0"
+        },
+        "component": 0,
+        "inference_method": "f",
+        "alternative": "two-sided",
+        "confidence_level": "0.95",
+        "iid": true,
+        "null_value": "1"
+      },
+      "procedure": "Cargá las dos muestras independientes, elegí la componente indicada e ingresá los valores del contraste. Revisá las hipótesis, confirmá el modelo de muestreo y calculá.",
+      "expected": "F=4 con 3 y 3 grados de libertad.",
+      "conditions": "Se supone normalidad e independencia. Una varianza nula impide este cociente.",
+      "interpretation": "Duplicar amplitud multiplica la varianza por cuatro."
+    },
+    {
+      "id": "estadistica-ks",
+      "title": "Kolmogorov–Smirnov con referencia conocida",
+      "category": "Señales aleatorias",
+      "tool": [
+        "random",
+        "statistics"
+      ],
+      "statement": "Medí la máxima diferencia entre una CDF empírica y una referencia continua conocida.",
+      "objective": "Hipótesis y estadístico",
+      "data": "[1/8,3/8,5/8,7/8] contra uniforme continua de 0 a 1.",
+      "form": {
+        "analysis": "infer",
+        "source": {
+          "view": 1,
+          "samples": "1/8,3/8,5/8,7/8",
+          "origin": "0"
+        },
+        "component": 0,
+        "inference_method": "ks",
+        "confidence_level": "0.95",
+        "iid": true,
+        "ks_family": "uniform",
+        "low": "0",
+        "high": "1"
+      },
+      "procedure": "Cargá el registro, elegí la componente indicada e ingresá los valores del contraste. Revisá las hipótesis, confirmá el modelo de muestreo y calculá.",
+      "expected": "D=1/8 y p=1.",
+      "conditions": "Se requiere muestra sin empates y una familia continua especificada antes de observar las muestras.",
+      "interpretation": "Cada dato cae en el punto medio de una de cuatro celdas de probabilidad iguales."
+    },
+    {
+      "id": "estadistica-ad",
+      "title": "Anderson–Darling para normalidad",
+      "category": "Señales aleatorias",
+      "tool": [
+        "random",
+        "statistics"
+      ],
+      "statement": "Contrastá normalidad con sensibilidad reforzada en las colas.",
+      "objective": "Hipótesis y estadístico",
+      "data": "[−2,−1,0,1,2], parte real.",
+      "form": {
+        "analysis": "infer",
+        "source": {
+          "view": 1,
+          "samples": "-2,-1,0,1,2",
+          "origin": "0"
+        },
+        "component": 0,
+        "inference_method": "ad",
+        "confidence_level": "0.95",
+        "iid": true
+      },
+      "procedure": "Cargá el registro, elegí la componente indicada e ingresá los valores del contraste. Revisá las hipótesis, confirmá el modelo de muestreo y calculá.",
+      "expected": "A²≈0,143594.",
+      "conditions": "Cargá al menos cinco observaciones no constantes. La calibración interpolada puede informar sólo una cota para p.",
+      "interpretation": "Este estadístico mide la discrepancia de las observaciones ordenadas respecto de la referencia normal ajustada."
+    },
+    {
+      "id": "estadistica-shapiro",
+      "title": "Shapiro–Wilk para normalidad",
+      "category": "Señales aleatorias",
+      "tool": [
+        "random",
+        "statistics"
+      ],
+      "statement": "Contrastá la forma de una muestra con la de observaciones normales ordenadas.",
+      "objective": "Hipótesis y estadístico",
+      "data": "[−1,0,1], parte real.",
+      "form": {
+        "analysis": "infer",
+        "source": {
+          "view": 1,
+          "samples": "-1,0,1",
+          "origin": "0"
+        },
+        "component": 0,
+        "inference_method": "shapiro",
+        "confidence_level": "0.95",
+        "iid": true
+      },
+      "procedure": "Cargá el registro, elegí la componente indicada e ingresá los valores del contraste. Revisá las hipótesis, confirmá el modelo de muestreo y calculá.",
+      "expected": "W=1 y p=1.",
+      "conditions": "Cargá al menos tres observaciones no constantes. Con más de 5000 puntos el valor p tiene exactitud limitada.",
+      "interpretation": "La separación uniforme hace que W alcance el extremo superior para estas tres observaciones."
+    },
+    {
+      "id": "estadistica-ljung-box",
+      "title": "Ljung–Box para autocorrelación",
+      "category": "Señales aleatorias",
+      "tool": [
+        "random",
+        "statistics"
+      ],
+      "statement": "Contrastá simultáneamente un conjunto de autocorrelaciones.",
+      "objective": "Hipótesis y estadístico",
+      "data": "[1,−1,1,−1] hasta el retardo 2, sin parámetros ajustados.",
+      "form": {
+        "analysis": "infer",
+        "source": {
+          "view": 1,
+          "samples": "1,-1,1,-1",
+          "origin": "0"
+        },
+        "component": 0,
+        "inference_method": "ljung_box",
+        "confidence_level": "0.95",
+        "iid": true,
+        "lags": "2",
+        "fitted_parameters": "0"
+      },
+      "procedure": "Cargá el registro, elegí la componente indicada e ingresá los valores del contraste. Revisá las hipótesis, confirmá el modelo de muestreo y calculá.",
+      "expected": "Q=7,5 y dos grados de libertad.",
+      "conditions": "Cargá una secuencia discreta contigua sin observaciones omitidas. La calibración χ² es asintótica y puede ser pobre con pocas muestras.",
+      "interpretation": "El ejemplo permite reproducir la suma. Una decisión estadística con cuatro observaciones exige cautela."
+    },
+    {
+      "id": "estadistica-mann-whitney",
+      "title": "Mann–Whitney por rangos",
+      "category": "Señales aleatorias",
+      "tool": [
+        "random",
+        "statistics"
+      ],
+      "statement": "Compará dos muestras independientes a partir del orden de sus observaciones.",
+      "objective": "Hipótesis y estadístico",
+      "data": "x=[1,2,3], y=[4,5,6], alternativa menor.",
+      "form": {
+        "analysis": "infer",
+        "source": {
+          "view": 1,
+          "samples": "1,2,3",
+          "origin": "0"
+        },
+        "second_source": {
+          "view": 1,
+          "samples": "4,5,6",
+          "origin": "0"
+        },
+        "component": 0,
+        "inference_method": "mann_whitney",
+        "alternative": "less",
+        "confidence_level": "0.95",
+        "iid": true
+      },
+      "procedure": "Cargá las dos muestras independientes, elegí la componente indicada e ingresá los valores del contraste. Revisá las hipótesis, confirmá el modelo de muestreo y calculá.",
+      "expected": "U=0, p=1/20.",
+      "conditions": "La prueba contrasta distribuciones. Interpretarla como contraste de medianas requiere hipótesis adicionales sobre las formas de las distribuciones.",
+      "interpretation": "Todos los valores de x preceden a los de y. Hay 20 repartos equiprobables de tres posiciones entre seis."
+    },
+    {
       "id": "covarianza-auto",
       "title": "Autocovarianza de una secuencia corta",
       "category": "Señales aleatorias",

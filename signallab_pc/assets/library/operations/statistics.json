@@ -1,0 +1,854 @@
+{
+  "version": 1,
+  "field_sets": {
+    "base": {
+      "fields": {
+        "analysis": "Elegí descripción, ajuste de parámetros o contraste de hipótesis.",
+        "component": "Elegí parte real, imaginaria, módulo o fase. La fase se mide en radianes en la rama principal y se omite cuando la muestra vale cero.",
+        "first_source_formula": "Evaluá la fórmula de Primera muestra sobre su rejilla.",
+        "first_source_samples": "Ingresá valores separados por coma.",
+        "first_source_file": "Importá un registro temporal del dominio admitido.",
+        "first_source_results": "Elegí una señal de Resultados.",
+        "first_formula_mode": "Escribí la expresión en la variable indicada por el editor.",
+        "first_pieces_mode": "Completá los valores y condiciones en filas independientes.",
+        "first_pieces": "Si varias condiciones coinciden, se usa la primera fila.",
+        "first_other": "Valor de la fórmula fuera de las condiciones.",
+        "first_formula": "Se toma una observación por cada punto evaluado.",
+        "first_preview": "Comprobá la entrada antes de calcular.",
+        "first_samples": "Usá la misma unidad de amplitud para todas las muestras.",
+        "first_count": "N de la rejilla que se usa al cargar una fórmula.",
+        "first_origin": "Primera coordenada del registro.",
+        "first_step": "Distancia entre dos puntos consecutivos de la rejilla.",
+        "first_recent": "Seleccioná un registro temporal disponible para este análisis."
+      },
+      "field_labels": {
+        "analysis": "Análisis",
+        "component": "Componente para analizar",
+        "first_source_formula": "Expresión · Primera muestra",
+        "first_source_samples": "Muestras · Primera muestra",
+        "first_source_file": "Archivo · Primera muestra",
+        "first_source_results": "Resultados · Primera muestra",
+        "first_formula_mode": "Fórmula · Primera muestra",
+        "first_pieces_mode": "Por tramos · Primera muestra",
+        "first_pieces": "Valor y Cuando · Primera muestra",
+        "first_other": "En los demás casos · Primera muestra",
+        "first_formula": "Fórmula de la señal · Primera muestra",
+        "first_preview": "Vista previa · Primera muestra",
+        "first_samples": "Valores separados por coma · Primera muestra",
+        "first_count": "Cantidad de muestras · Primera muestra",
+        "first_origin": "Origen de la señal · Primera muestra",
+        "first_step": "Paso · Primera muestra",
+        "first_recent": "Reutilizar señal · Primera muestra"
+      }
+    },
+    "second": {
+      "fields": {
+        "second_source_formula": "Evaluá la fórmula de Segunda muestra sobre su rejilla.",
+        "second_source_samples": "Ingresá valores separados por coma.",
+        "second_source_file": "Importá un registro temporal del dominio admitido.",
+        "second_source_results": "Elegí una señal de Resultados.",
+        "second_formula_mode": "Escribí la expresión en la variable indicada por el editor.",
+        "second_pieces_mode": "Completá los valores y condiciones en filas independientes.",
+        "second_pieces": "Si varias condiciones coinciden, se usa la primera fila.",
+        "second_other": "Valor de la fórmula fuera de las condiciones.",
+        "second_formula": "Se toma una observación por cada punto evaluado.",
+        "second_preview": "Comprobá la entrada antes de calcular.",
+        "second_samples": "Usá la misma unidad de amplitud para todas las muestras.",
+        "second_count": "N de la rejilla que se usa al cargar una fórmula.",
+        "second_origin": "Primera coordenada del registro.",
+        "second_step": "Distancia entre dos puntos consecutivos de la rejilla.",
+        "second_recent": "Seleccioná un registro temporal disponible para este análisis."
+      },
+      "field_labels": {
+        "second_source_formula": "Expresión · Segunda muestra",
+        "second_source_samples": "Muestras · Segunda muestra",
+        "second_source_file": "Archivo · Segunda muestra",
+        "second_source_results": "Resultados · Segunda muestra",
+        "second_formula_mode": "Fórmula · Segunda muestra",
+        "second_pieces_mode": "Por tramos · Segunda muestra",
+        "second_pieces": "Valor y Cuando · Segunda muestra",
+        "second_other": "En los demás casos · Segunda muestra",
+        "second_formula": "Fórmula de la señal · Segunda muestra",
+        "second_preview": "Vista previa · Segunda muestra",
+        "second_samples": "Valores separados por coma · Segunda muestra",
+        "second_count": "Cantidad de muestras · Segunda muestra",
+        "second_origin": "Origen de la señal · Segunda muestra",
+        "second_step": "Paso · Segunda muestra",
+        "second_recent": "Reutilizar señal · Segunda muestra"
+      }
+    },
+    "inference": {
+      "fields": {
+        "inference_method": "Elegí la pregunta y el modelo de muestreo que justifica la distribución usada bajo H₀.",
+        "confidence_level": "Número entre 0 y 1, como 0.95. La significación del contraste es 1−nivel.",
+        "iid": "Confirmá el modelo de muestreo. Para dos muestras, también deben ser independientes entre sí. En Ljung–Box la confirmación se refiere a la hipótesis nula."
+      },
+      "field_labels": {
+        "inference_method": "Contraste",
+        "confidence_level": "Nivel de confianza (1 − α)",
+        "iid": "Confirmo observaciones independientes bajo la hipótesis nula"
+      }
+    },
+    "description": {
+      "fields": {
+        "bins": "Cantidad de barras. Ajustala para observar la forma sin perder observaciones.",
+        "diagnostics": "Agrega diagnósticos empíricos que no requieren una distribución de referencia.",
+        "reference_normal": "Habilita una referencia para comparar cuantiles y probabilidades.",
+        "plot_kind": "Elegí histograma, CDF, CCDF, caja o Q–Q según las opciones activadas."
+      },
+      "field_labels": {
+        "bins": "Intervalos del histograma",
+        "diagnostics": "Incluir CDF, CCDF y diagrama de caja",
+        "reference_normal": "Comparar con una distribución de parámetros conocidos",
+        "plot_kind": "Diagnóstico estadístico"
+      }
+    },
+    "fit": {
+      "fields": {
+        "fit_family": "Elegí la familia por su soporte y significado. Por ejemplo, Poisson modela recuentos no negativos.",
+        "fit_method": "Máxima verosimilitud maximiza la probabilidad o densidad conjunta. Momentos iguala medidas observadas con expresiones teóricas.",
+        "fit_trials": "Número entero positivo común a todos los recuentos. Cada observación debe quedar entre cero y este valor.",
+        "fit_interval": "Disponible para normal, lognormal, exponencial, Rayleigh, Poisson, Bernoulli y binomial. Usa el nivel y las hipótesis indicadas.",
+        "confidence_level": "Número entre cero y uno. Se usa para los intervalos bilaterales de los parámetros.",
+        "iid": "Los intervalos se calibran con observaciones independientes e idénticamente distribuidas según el modelo elegido."
+      },
+      "field_labels": {
+        "fit_family": "Distribución para ajustar",
+        "fit_method": "Estimador",
+        "fit_trials": "Ensayos por observación binomial",
+        "fit_interval": "Incluir intervalos para los parámetros",
+        "confidence_level": "Nivel de confianza (1 − α)",
+        "iid": "Confirmo observaciones independientes bajo la hipótesis nula"
+      }
+    },
+    "family": {
+      "fields": {
+        "mean": "Ubicación de una normal; se expresa en la unidad de la variable.",
+        "std": "Escala positiva de una normal. Se carga σ, en unidades de la variable.",
+        "trials": "Número entero de ensayos de una binomial.",
+        "successes": "Número de éxitos que detiene la binomial negativa o éxitos en la población hipergeométrica.",
+        "population": "Cantidad total de elementos, un entero positivo.",
+        "draws": "Cuántos elementos se extraen. No puede superar el tamaño de la población.",
+        "p": "Probabilidad por ensayo. En geométrica y binomial negativa debe ser mayor que cero.",
+        "rate": "Media no negativa de un recuento Poisson.",
+        "low": "Menor valor de una uniforme. Debe ser entero si la uniforme es discreta.",
+        "high": "Mayor valor de una uniforme. Es un entero incluido en la uniforme discreta.",
+        "probabilities": "Lista de probabilidades no negativas con suma uno. Cada entrada corresponde a una categoría, desde 0.",
+        "shape": "Forma positiva. En Nakagami el mínimo es 1/2.",
+        "scale": "Parámetro positivo de anchura en la familia seleccionada. Para una exponencial es la media.",
+        "ratio": "Cociente no negativo entre la amplitud fija y la desviación por componente del ruido de una Rician.",
+        "alpha": "Parámetro positivo de la distribución beta.",
+        "beta": "Segundo parámetro positivo de la distribución beta.",
+        "log_mean": "Media de ln(X), que puede ser negativa.",
+        "log_std": "Desviación estrictamente positiva de ln(X).",
+        "df": "Valor positivo que determina la forma de Student t o χ².",
+        "df_num": "Grados de libertad positivos asociados al numerador de F.",
+        "df_den": "Grados de libertad positivos asociados al denominador de F.",
+        "location": "Centro de simetría de Laplace o Cauchy."
+      },
+      "field_labels": {
+        "mean": "Media de la distribución",
+        "std": "Desviación estándar",
+        "trials": "Cantidad de ensayos",
+        "successes": "Cantidad de éxitos",
+        "population": "Tamaño de la población",
+        "draws": "Extracciones sin reemplazo",
+        "p": "Probabilidad de éxito",
+        "rate": "Media de recuentos λ",
+        "low": "Límite inferior",
+        "high": "Límite superior",
+        "probabilities": "Probabilidades por categoría",
+        "shape": "Parámetro de forma",
+        "scale": "Escala",
+        "ratio": "Relación amplitud fija / desviación",
+        "alpha": "Forma α",
+        "beta": "Forma β",
+        "log_mean": "Media del logaritmo",
+        "log_std": "Desviación del logaritmo",
+        "df": "Grados de libertad",
+        "df_num": "Grados de libertad del numerador",
+        "df_den": "Grados de libertad del denominador",
+        "location": "Ubicación"
+      }
+    }
+  },
+  "reference_sets": {
+    "descriptive": [
+      [
+        "Penn State · Centro, dispersión y asociación",
+        "https://online.stat.psu.edu/stat505/Lesson01"
+      ]
+    ],
+    "inference": [
+      [
+        "NIST · Contrastes para una población",
+        "https://itl.nist.gov/div898/handbook/prc/section2/prc2.htm"
+      ],
+      [
+        "Penn State · Contrastes paramétricos",
+        "https://online.stat.psu.edu/stat415/Lesson10"
+      ]
+    ],
+    "fit": [
+      [
+        "Penn State · Estimación y método de los momentos",
+        "https://online.stat.psu.edu/stat415/Lesson03"
+      ]
+    ],
+    "normality": [
+      [
+        "NIST · Anderson–Darling y Shapiro–Wilk",
+        "https://www.itl.nist.gov/div898/handbook/prc/section2/prc213.htm"
+      ]
+    ],
+    "ks": [
+      [
+        "NIST · Ajuste a una distribución",
+        "https://www.itl.nist.gov/div898/software/dataplot/refman1/auxillar/goodfit.htm"
+      ]
+    ],
+    "serial": [
+      [
+        "NIST · Autocorrelación",
+        "https://www.itl.nist.gov/div898/handbook/eda/section3/eda331.htm"
+      ]
+    ]
+  },
+  "guides": [
+    {
+      "route": [
+        "random",
+        "statistics"
+      ],
+      "id": "describir",
+      "title": "Describir el registro",
+      "summary": "Calculá el centro, la dispersión y el valor cuadrático medio de un registro.",
+      "when": {
+        "analysis": "describe"
+      },
+      "field_sets": [
+        "base",
+        "description"
+      ],
+      "fields": {},
+      "field_labels": {},
+      "diagram": "Histograma y distribución acumulada",
+      "figure_sections": {
+        "Histograma y distribución acumulada": "Amplitudes y probabilidades"
+      },
+      "references": "descriptive",
+      "blocks": [
+        [
+          "Relación matemática",
+          "mu = Sum(x[i], (i, 1, N))/N\nRMS = sqrt(Sum(Abs(x[i])^2, (i, 1, N))/N)"
+        ],
+        [
+          "Amplitudes y probabilidades",
+          "El informe distingue las medidas del registro completo de las medidas de la componente elegida. En el histograma, cada altura es un recuento dividido por el total y por el ancho de clase. El área de una barra representa probabilidad."
+        ]
+      ],
+      "procedure": "Cargá el registro, elegí la componente y el número de intervalos del histograma. Activá los diagnósticos si querés ver la distribución acumulada y los cuartiles.",
+      "reading": "Compará la media con la mediana y revisá ambas varianzas. El RMS incluye el efecto del nivel medio. El diagrama de caja identifica cuartiles y posibles valores apartados.",
+      "limits": "La varianza con divisor N−1 requiere dos muestras. La media circular de las fases considera que −π y π coinciden en dirección.",
+      "example": "Muestras [1,2,3,4], parte real, dos intervalos. Media 2,5, varianza con N de 1,25 y RMS de √7,5."
+    },
+    {
+      "route": [
+        "random",
+        "statistics"
+      ],
+      "id": "referencia",
+      "title": "Comparar con una distribución conocida",
+      "summary": "Compará la distribución empírica con una ley fijada por el experimento.",
+      "when": {
+        "analysis": "describe",
+        "diagnostics": true,
+        "reference_normal": true
+      },
+      "field_sets": [
+        "base",
+        "description",
+        "family"
+      ],
+      "fields": {
+        "reference_family": "Elegí una ley y cargá los parámetros teóricos de la variable observada.",
+        "reference_mean": "Media μ conocida de la normal de referencia.",
+        "reference_std": "Desviación estándar σ conocida y estrictamente positiva."
+      },
+      "field_labels": {
+        "reference_family": "Distribución de referencia",
+        "reference_mean": "Media de referencia",
+        "reference_std": "Desviación de referencia"
+      },
+      "diagram": "Histograma y distribución acumulada",
+      "figure_sections": {
+        "Histograma y distribución acumulada": "Cuantiles y probabilidades"
+      },
+      "references": "descriptive",
+      "blocks": [
+        [
+          "Relación matemática",
+          "F_N(x) = Sum(Heaviside(x-x_i, 1), (i, 1, N))/N"
+        ],
+        [
+          "Cuantiles y probabilidades",
+          "La CDF empírica asigna masa 1/N a cada observación y acumula las que son menores o iguales al umbral. El gráfico Q–Q compara cuantiles empíricos con cuantiles de referencia. Una ley discreta muestra masas."
+        ]
+      ],
+      "procedure": "Activá diagnósticos y comparación con una distribución. Elegí la ley, revisá sus parámetros y consultá CDF, CCDF o Q–Q.",
+      "reading": "Las diferencias entre curvas o cuantiles describen la muestra. Los empates producen saltos agrupados. El gráfico por sí solo no establece una decisión de contraste.",
+      "limits": "La función gráfica admite distribuciones discretas y continuas. Si querés un valor p de KS, usá su herramienta con una referencia continua y parámetros fijados antes del muestreo.",
+      "example": "Muestras [−1,0,1] y referencia normal de media 0 y desviación 1. La CDF de la muestra vale 2/3 en cero. La CDF normal vale 1/2."
+    },
+    {
+      "route": [
+        "random",
+        "statistics"
+      ],
+      "id": "ajuste-ml",
+      "title": "Máxima verosimilitud",
+      "summary": "Maximizá la verosimilitud bajo la familia y el soporte elegidos.",
+      "when": {
+        "analysis": "fit",
+        "fit_method": "ml"
+      },
+      "field_sets": [
+        "base",
+        "fit"
+      ],
+      "fields": {},
+      "field_labels": {},
+      "diagram": "Histograma y distribución acumulada",
+      "figure_sections": {
+        "Histograma y distribución acumulada": "Soporte de la familia"
+      },
+      "references": "fit",
+      "blocks": [
+        [
+          "Relación matemática",
+          "log_L = Sum(log(f(x_i)), (i, 1, N))"
+        ],
+        [
+          "Soporte de la familia",
+          "Normal, Laplace y uniforme trabajan con amplitudes reales. Lognormal y Gamma requieren valores positivos. Beta requiere valores estrictamente entre cero y uno. Rayleigh y exponencial modelan datos a partir de cero, con valores positivos estrictos para la verosimilitud Rayleigh. Bernoulli, binomial y Poisson requieren recuentos enteros válidos."
+        ]
+      ],
+      "procedure": "Cargá la muestra, elegí la familia y el estimador. Si la familia permite intervalos, activalos e indicá nivel y condiciones de muestreo.",
+      "reading": "Leé primero los parámetros estimados y la log-verosimilitud. Los intervalos, cuando se calculan, describen incertidumbre de cada parámetro según la familia y las hipótesis declaradas.",
+      "limits": "Lognormal se ajusta por máxima verosimilitud. Una vez ajustados los parámetros con estas muestras, no se puede aplicar el KS exacto a ese mismo conjunto con esos parámetros como referencia previa.",
+      "example": "Normal sobre [1, 2, 3, 4]. Media 2,5 y desviación √1,25."
+    },
+    {
+      "route": [
+        "random",
+        "statistics"
+      ],
+      "id": "ajuste-momentos",
+      "title": "Método de los momentos",
+      "summary": "Obtené los parámetros igualando momentos teóricos y observados.",
+      "when": {
+        "analysis": "fit",
+        "fit_method": "moments"
+      },
+      "field_sets": [
+        "base",
+        "fit"
+      ],
+      "fields": {},
+      "field_labels": {},
+      "diagram": "Histograma y distribución acumulada",
+      "figure_sections": {
+        "Histograma y distribución acumulada": "Soporte de la familia"
+      },
+      "references": "fit",
+      "blocks": [
+        [
+          "Relación matemática",
+          "m_k = Sum(x_i^k, (i, 1, N))/N"
+        ],
+        [
+          "Soporte de la familia",
+          "Normal, Laplace y uniforme trabajan con amplitudes reales. Lognormal y Gamma requieren valores positivos. Beta requiere valores estrictamente entre cero y uno. Rayleigh y exponencial modelan datos a partir de cero, con valores positivos estrictos para la verosimilitud Rayleigh. Bernoulli, binomial y Poisson requieren recuentos enteros válidos."
+        ]
+      ],
+      "procedure": "Cargá la muestra, elegí la familia y el estimador. Si la familia permite intervalos, activalos e indicá nivel y condiciones de muestreo.",
+      "reading": "Leé primero los parámetros estimados y la log-verosimilitud. Los intervalos, cuando se calculan, describen incertidumbre de cada parámetro según la familia y las hipótesis declaradas.",
+      "limits": "Lognormal se ajusta por máxima verosimilitud. Una vez ajustados los parámetros con estas muestras, no se puede aplicar el KS exacto a ese mismo conjunto con esos parámetros como referencia previa.",
+      "example": "Poisson sobre [0, 1, 2, 3, 4]. Media λ=2."
+    },
+    {
+      "route": [
+        "random",
+        "statistics"
+      ],
+      "id": "z",
+      "title": "Media con σ conocida",
+      "summary": "Contrastá la media de una población normal con desviación conocida.",
+      "when": {
+        "analysis": "infer",
+        "inference_method": "z"
+      },
+      "field_sets": [
+        "base",
+        "inference"
+      ],
+      "fields": {
+        "null_value": "Media hipotética. Usá la misma unidad que la amplitud de la muestra.",
+        "alternative": "Elegí menor, mayor o distinta de acuerdo con la pregunta planteada antes de observar los datos.",
+        "known_std": "Valor positivo de σ en unidades de la amplitud de la variable."
+      },
+      "field_labels": {
+        "null_value": "Valor bajo la hipótesis nula",
+        "alternative": "Hipótesis alternativa",
+        "known_std": "Desviación poblacional conocida"
+      },
+      "diagram": "De la muestra al contraste",
+      "figure_sections": {
+        "De la muestra al contraste": "Hipótesis y estadístico"
+      },
+      "references": "inference",
+      "blocks": [
+        [
+          "Relación matemática",
+          "Z = (mu_obs-mu_0)/(sigma/sqrt(N))"
+        ],
+        [
+          "Hipótesis y estadístico",
+          "La media observada se expresa en unidades de error estándar σ/√N. Con normalidad bajo H₀, Z tiene una normal estándar."
+        ]
+      ],
+      "procedure": "Cargá el registro, elegí la componente indicada e ingresá los valores del contraste. Revisá las hipótesis, confirmá el modelo de muestreo y calculá.",
+      "reading": "Leé el estadístico y su calibración. Compará p con α. Un valor p menor indica que los datos son difíciles de reconciliar con H₀ bajo el modelo adoptado. La falta de rechazo deja la hipótesis abierta.",
+      "limits": "Usá una σ conocida antes del experimento. Una desviación estimada en este registro corresponde al contraste t.",
+      "example": "[1,2,3,4], H₀: μ=2, σ=2, bilateral. Z=0,5; p≈0,6171."
+    },
+    {
+      "route": [
+        "random",
+        "statistics"
+      ],
+      "id": "t",
+      "title": "Media con σ desconocida",
+      "summary": "Contrastá la media de una población normal con desviación estimada.",
+      "when": {
+        "analysis": "infer",
+        "inference_method": "t"
+      },
+      "field_sets": [
+        "base",
+        "inference"
+      ],
+      "fields": {
+        "null_value": "Media hipotética. En las unidades de la variable.",
+        "alternative": "Elegí menor, mayor o distinta de acuerdo con la pregunta planteada antes de observar los datos."
+      },
+      "field_labels": {
+        "null_value": "Valor bajo la hipótesis nula",
+        "alternative": "Hipótesis alternativa"
+      },
+      "diagram": "De la muestra al contraste",
+      "figure_sections": {
+        "De la muestra al contraste": "Hipótesis y estadístico"
+      },
+      "references": "inference",
+      "blocks": [
+        [
+          "Relación matemática",
+          "T = (mu_obs-mu_0)/(S/sqrt(N))"
+        ],
+        [
+          "Hipótesis y estadístico",
+          "S es la desviación muestral con divisor N−1. T se compara con Student con N−1 grados de libertad."
+        ]
+      ],
+      "procedure": "Cargá el registro, elegí la componente indicada e ingresá los valores del contraste. Revisá las hipótesis, confirmá el modelo de muestreo y calculá.",
+      "reading": "Leé el estadístico y su calibración. Compará p con α. Un valor p menor indica que los datos son difíciles de reconciliar con H₀ bajo el modelo adoptado. La falta de rechazo deja la hipótesis abierta.",
+      "limits": "Se requieren al menos dos observaciones y dispersión estimable. La calibración exacta supone datos normales e independientes.",
+      "example": "[1,2,3,4], H₀: μ=2, bilateral. T=√(3/5)≈0,7746 con 3 grados de libertad."
+    },
+    {
+      "route": [
+        "random",
+        "statistics"
+      ],
+      "id": "variance",
+      "title": "Varianza de una población normal",
+      "summary": "Contrastá una varianza con una referencia positiva.",
+      "when": {
+        "analysis": "infer",
+        "inference_method": "variance"
+      },
+      "field_sets": [
+        "base",
+        "inference"
+      ],
+      "fields": {
+        "null_value": "Varianza hipotética. Usá la unidad de amplitud elevada al cuadrado.",
+        "alternative": "Elegí menor, mayor o distinta de acuerdo con la pregunta planteada antes de observar los datos."
+      },
+      "field_labels": {
+        "null_value": "Valor bajo la hipótesis nula",
+        "alternative": "Hipótesis alternativa"
+      },
+      "diagram": "De la muestra al contraste",
+      "figure_sections": {
+        "De la muestra al contraste": "Hipótesis y estadístico"
+      },
+      "references": "inference",
+      "blocks": [
+        [
+          "Relación matemática",
+          "Q = (N-1)*S^2/sigma_0^2"
+        ],
+        [
+          "Hipótesis y estadístico",
+          "Bajo H₀ y normalidad, Q se calibra con χ² y N−1 grados de libertad."
+        ]
+      ],
+      "procedure": "Cargá el registro, elegí la componente indicada e ingresá los valores del contraste. Revisá las hipótesis, confirmá el modelo de muestreo y calculá.",
+      "reading": "Leé el estadístico y su calibración. Compará p con α. Un valor p menor indica que los datos son difíciles de reconciliar con H₀ bajo el modelo adoptado. La falta de rechazo deja la hipótesis abierta.",
+      "limits": "Ingresá una varianza. Se supone una población normal con observaciones independientes.",
+      "example": "[1,2,3,4], H₀: σ²=1, bilateral. Q=5 y grados de libertad=3."
+    },
+    {
+      "route": [
+        "random",
+        "statistics"
+      ],
+      "id": "proportion",
+      "title": "Proporción binomial exacta",
+      "summary": "Contrastá la probabilidad de éxito de observaciones 0 o 1.",
+      "when": {
+        "analysis": "infer",
+        "inference_method": "proportion"
+      },
+      "field_sets": [
+        "base",
+        "inference"
+      ],
+      "fields": {
+        "null_value": "Proporción hipotética. Valor entre cero y uno.",
+        "alternative": "Elegí menor, mayor o distinta de acuerdo con la pregunta planteada antes de observar los datos."
+      },
+      "field_labels": {
+        "null_value": "Valor bajo la hipótesis nula",
+        "alternative": "Hipótesis alternativa"
+      },
+      "diagram": "De la muestra al contraste",
+      "figure_sections": {
+        "De la muestra al contraste": "Hipótesis y estadístico"
+      },
+      "references": "inference",
+      "blocks": [
+        [
+          "Relación matemática",
+          "p_obs = K/N"
+        ],
+        [
+          "Hipótesis y estadístico",
+          "K cuenta los unos. El cálculo compara ese recuento con la ley binomial bajo H₀. Los intervalos bilaterales usan Clopper–Pearson."
+        ]
+      ],
+      "procedure": "Cargá el registro, elegí la componente indicada e ingresá los valores del contraste. Revisá las hipótesis, confirmá el modelo de muestreo y calculá.",
+      "reading": "Leé el estadístico y su calibración. Compará p con α. Un valor p menor indica que los datos son difíciles de reconciliar con H₀ bajo el modelo adoptado. La falta de rechazo deja la hipótesis abierta.",
+      "limits": "Cada observación es 0 o 1. Debe mantenerse la misma probabilidad de éxito en los ensayos.",
+      "example": "[1,1,1,0], H₀: p=0,5, alternativa mayor. Proporción 3/4, K=3 y valor p=5/16."
+    },
+    {
+      "route": [
+        "random",
+        "statistics"
+      ],
+      "id": "welch",
+      "title": "Diferencia de medias de Welch",
+      "summary": "Compará las medias de dos poblaciones sin imponer varianzas iguales.",
+      "when": {
+        "analysis": "infer",
+        "inference_method": "welch"
+      },
+      "field_sets": [
+        "base",
+        "inference",
+        "second"
+      ],
+      "fields": {
+        "null_value": "Diferencia hipotética. Primera media menos segunda media.",
+        "alternative": "Elegí menor, mayor o distinta de acuerdo con la pregunta planteada antes de observar los datos."
+      },
+      "field_labels": {
+        "null_value": "Valor bajo la hipótesis nula",
+        "alternative": "Hipótesis alternativa"
+      },
+      "diagram": "De la muestra al contraste",
+      "figure_sections": {
+        "De la muestra al contraste": "Hipótesis y estadístico"
+      },
+      "references": "inference",
+      "blocks": [
+        [
+          "Relación matemática",
+          "T = (mu_x-mu_y-delta_0)/sqrt(S_x^2/N_x+S_y^2/N_y)"
+        ],
+        [
+          "Hipótesis y estadístico",
+          "Se combinan los errores de ambas medias. Los grados de libertad se aproximan a partir de ambas varianzas y cantidades de datos."
+        ]
+      ],
+      "procedure": "Cargá las dos muestras independientes, elegí la componente indicada e ingresá los valores del contraste. Revisá las hipótesis, confirmá el modelo de muestreo y calculá.",
+      "reading": "Leé el estadístico y su calibración. Compará p con α. Un valor p menor indica que los datos son difíciles de reconciliar con H₀ bajo el modelo adoptado. La falta de rechazo deja la hipótesis abierta.",
+      "limits": "Ambas muestras requieren dispersión evaluable, al menos dos datos cada una y unidades de amplitud compatibles.",
+      "example": "x=[1,2,3,4], y=[0,1,2,3], H₀: μₓ−μᵧ=0. T=√(6/5) y grados de libertad=6."
+    },
+    {
+      "route": [
+        "random",
+        "statistics"
+      ],
+      "id": "f",
+      "title": "Cociente de varianzas",
+      "summary": "Contrastá la relación entre las varianzas de dos poblaciones normales.",
+      "when": {
+        "analysis": "infer",
+        "inference_method": "f"
+      },
+      "field_sets": [
+        "base",
+        "inference",
+        "second"
+      ],
+      "fields": {
+        "null_value": "Cociente hipotético. Varianza de la primera muestra sobre varianza de la segunda. Debe ser positivo.",
+        "alternative": "Elegí menor, mayor o distinta de acuerdo con la pregunta planteada antes de observar los datos."
+      },
+      "field_labels": {
+        "null_value": "Valor bajo la hipótesis nula",
+        "alternative": "Hipótesis alternativa"
+      },
+      "diagram": "De la muestra al contraste",
+      "figure_sections": {
+        "De la muestra al contraste": "Hipótesis y estadístico"
+      },
+      "references": "inference",
+      "blocks": [
+        [
+          "Relación matemática",
+          "F = (S_x^2/S_y^2)/q_0"
+        ],
+        [
+          "Hipótesis y estadístico",
+          "El cociente muestral se divide por el cociente hipotético. Los grados de libertad se asocian con las dos varianzas en el orden de entrada."
+        ]
+      ],
+      "procedure": "Cargá las dos muestras independientes, elegí la componente indicada e ingresá los valores del contraste. Revisá las hipótesis, confirmá el modelo de muestreo y calculá.",
+      "reading": "Leé el estadístico y su calibración. Compará p con α. Un valor p menor indica que los datos son difíciles de reconciliar con H₀ bajo el modelo adoptado. La falta de rechazo deja la hipótesis abierta.",
+      "limits": "Se supone normalidad e independencia. Una varianza nula impide este cociente.",
+      "example": "x=[0,2,4,6], y=[0,1,2,3], H₀: razón 1. F=4 con 3 y 3 grados de libertad."
+    },
+    {
+      "route": [
+        "random",
+        "statistics"
+      ],
+      "id": "ks",
+      "title": "Kolmogorov–Smirnov con referencia conocida",
+      "summary": "Medí la máxima diferencia entre una CDF empírica y una referencia continua conocida.",
+      "when": {
+        "analysis": "infer",
+        "inference_method": "ks"
+      },
+      "field_sets": [
+        "base",
+        "inference",
+        "family"
+      ],
+      "fields": {
+        "ks_family": "Elegí la familia de referencia y cargá los parámetros medidos o establecidos con independencia de esta muestra."
+      },
+      "field_labels": {
+        "ks_family": "Distribución continua conocida"
+      },
+      "diagram": "De la muestra al contraste",
+      "figure_sections": {
+        "De la muestra al contraste": "Hipótesis y estadístico"
+      },
+      "references": "ks",
+      "blocks": [
+        [
+          "Relación matemática",
+          "D = max(Abs(F_N(x)-F_0(x)))"
+        ],
+        [
+          "Hipótesis y estadístico",
+          "El máximo se evalúa a ambos lados de los saltos de la CDF empírica. El contraste usa una referencia continua con parámetros previos a la observación."
+        ]
+      ],
+      "procedure": "Cargá el registro, elegí la componente indicada e ingresá los valores del contraste. Revisá las hipótesis, confirmá el modelo de muestreo y calculá.",
+      "reading": "Leé el estadístico y su calibración. Compará p con α. Un valor p menor indica que los datos son difíciles de reconciliar con H₀ bajo el modelo adoptado. La falta de rechazo deja la hipótesis abierta.",
+      "limits": "Se requiere muestra sin empates y una familia continua especificada antes de observar las muestras.",
+      "example": "[1/8,3/8,5/8,7/8] contra uniforme continua de 0 a 1. D=1/8 y p=1."
+    },
+    {
+      "route": [
+        "random",
+        "statistics"
+      ],
+      "id": "ad",
+      "title": "Anderson–Darling para normalidad",
+      "summary": "Contrastá normalidad con sensibilidad reforzada en las colas.",
+      "when": {
+        "analysis": "infer",
+        "inference_method": "ad"
+      },
+      "field_sets": [
+        "base",
+        "inference"
+      ],
+      "fields": {},
+      "field_labels": {},
+      "diagram": "De la muestra al contraste",
+      "figure_sections": {
+        "De la muestra al contraste": "Hipótesis y estadístico"
+      },
+      "references": "normality",
+      "blocks": [
+        [
+          "Relación matemática",
+          "A^2 = -N-Sum((2*i-1)*(log(F_i)+log(1-F_j)), (i, 1, N))/N"
+        ],
+        [
+          "Hipótesis y estadístico",
+          "Las observaciones se ordenan y se evalúa la CDF normal con parámetros estimados. Los términos logarítmicos pesan la discrepancia en las colas. En la suma, j = N+1−i."
+        ]
+      ],
+      "procedure": "Cargá el registro, elegí la componente indicada e ingresá los valores del contraste. Revisá las hipótesis, confirmá el modelo de muestreo y calculá.",
+      "reading": "Leé el estadístico y su calibración. Compará p con α. Un valor p menor indica que los datos son difíciles de reconciliar con H₀ bajo el modelo adoptado. La falta de rechazo deja la hipótesis abierta.",
+      "limits": "Cargá al menos cinco observaciones no constantes. La calibración interpolada puede informar sólo una cota para p.",
+      "example": "[−2,−1,0,1,2], parte real. A²≈0,143594."
+    },
+    {
+      "route": [
+        "random",
+        "statistics"
+      ],
+      "id": "shapiro",
+      "title": "Shapiro–Wilk para normalidad",
+      "summary": "Contrastá la forma de una muestra con la de observaciones normales ordenadas.",
+      "when": {
+        "analysis": "infer",
+        "inference_method": "shapiro"
+      },
+      "field_sets": [
+        "base",
+        "inference"
+      ],
+      "fields": {},
+      "field_labels": {},
+      "diagram": "De la muestra al contraste",
+      "figure_sections": {
+        "De la muestra al contraste": "Hipótesis y estadístico"
+      },
+      "references": "normality",
+      "blocks": [
+        [
+          "Relación matemática",
+          "W = Sum(a_i*x_i, (i, 1, N))^2/Sum((x_i-mu_obs)^2, (i, 1, N))"
+        ],
+        [
+          "Hipótesis y estadístico",
+          "El numerador usa valores ordenados y pesos derivados de una muestra normal. W compara esa combinación con la dispersión observada."
+        ]
+      ],
+      "procedure": "Cargá el registro, elegí la componente indicada e ingresá los valores del contraste. Revisá las hipótesis, confirmá el modelo de muestreo y calculá.",
+      "reading": "Leé el estadístico y su calibración. Compará p con α. Un valor p menor indica que los datos son difíciles de reconciliar con H₀ bajo el modelo adoptado. La falta de rechazo deja la hipótesis abierta.",
+      "limits": "Cargá al menos tres observaciones no constantes. Con más de 5000 puntos el valor p tiene exactitud limitada.",
+      "example": "[−1,0,1], parte real. W=1 y p=1."
+    },
+    {
+      "route": [
+        "random",
+        "statistics"
+      ],
+      "id": "ljung-box",
+      "title": "Ljung–Box para autocorrelación",
+      "summary": "Contrastá simultáneamente un conjunto de autocorrelaciones.",
+      "when": {
+        "analysis": "infer",
+        "inference_method": "ljung_box"
+      },
+      "field_sets": [
+        "base",
+        "inference"
+      ],
+      "fields": {
+        "lags": "Entero m menor que el número de observaciones. Se examinan los retardos 1 a m.",
+        "fitted_parameters": "Corrección entera no negativa menor que m. Usá cero al analizar un registro sin ajuste previo."
+      },
+      "field_labels": {
+        "lags": "Cantidad de retardos",
+        "fitted_parameters": "Parámetros estimados del modelo"
+      },
+      "diagram": "De la muestra al contraste",
+      "figure_sections": {
+        "De la muestra al contraste": "Hipótesis y estadístico"
+      },
+      "references": "serial",
+      "blocks": [
+        [
+          "Relación matemática",
+          "Q = N*(N+2)*Sum(rho_k^2/(N-k), (k, 1, m))"
+        ],
+        [
+          "Hipótesis y estadístico",
+          "El estadístico suma la contribución de los retardos 1 a m. Los grados de libertad se reducen por los parámetros ajustados del modelo que produjo los residuos."
+        ]
+      ],
+      "procedure": "Cargá el registro, elegí la componente indicada e ingresá los valores del contraste. Revisá las hipótesis, confirmá el modelo de muestreo y calculá.",
+      "reading": "Leé el estadístico y su calibración. Compará p con α. Un valor p menor indica que los datos son difíciles de reconciliar con H₀ bajo el modelo adoptado. La falta de rechazo deja la hipótesis abierta.",
+      "limits": "Cargá una secuencia discreta contigua sin observaciones omitidas. La calibración χ² es asintótica y puede ser pobre con pocas muestras.",
+      "example": "[1,−1,1,−1] hasta el retardo 2, sin parámetros ajustados. Q=7,5 y dos grados de libertad."
+    },
+    {
+      "route": [
+        "random",
+        "statistics"
+      ],
+      "id": "mann-whitney",
+      "title": "Mann–Whitney por rangos",
+      "summary": "Compará dos muestras independientes a partir del orden de sus observaciones.",
+      "when": {
+        "analysis": "infer",
+        "inference_method": "mann_whitney"
+      },
+      "field_sets": [
+        "base",
+        "inference",
+        "second"
+      ],
+      "fields": {
+        "alternative": "Menor o mayor indica la dirección de la diferencia de rangos para la primera muestra frente a la segunda."
+      },
+      "field_labels": {
+        "alternative": "Hipótesis alternativa"
+      },
+      "diagram": "De la muestra al contraste",
+      "figure_sections": {
+        "De la muestra al contraste": "Hipótesis y estadístico"
+      },
+      "references": "inference",
+      "blocks": [
+        [
+          "Relación matemática",
+          "U = R_x-N_x*(N_x+1)/2"
+        ],
+        [
+          "Hipótesis y estadístico",
+          "Rₓ es la suma de los rangos de la primera muestra al ordenar conjuntamente todos los datos. Con pocos datos sin empates se calcula la calibración exacta."
+        ]
+      ],
+      "procedure": "Cargá las dos muestras independientes, elegí la componente indicada e ingresá los valores del contraste. Revisá las hipótesis, confirmá el modelo de muestreo y calculá.",
+      "reading": "Leé el estadístico y su calibración. Compará p con α. Un valor p menor indica que los datos son difíciles de reconciliar con H₀ bajo el modelo adoptado. La falta de rechazo deja la hipótesis abierta.",
+      "limits": "La prueba contrasta distribuciones. Interpretarla como contraste de medianas requiere hipótesis adicionales sobre las formas de las distribuciones.",
+      "example": "x=[1,2,3], y=[4,5,6], alternativa menor. U=0, p=1/20."
+    }
+  ]
+}

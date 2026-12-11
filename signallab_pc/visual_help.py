@@ -136,6 +136,9 @@ def _diagrams_for(section):
     if route and route[1]=='difference_equation':
         from .difference_help import difference_image
         return [('Coeficientes, historial y solución',difference_image(),'Azul: ecuación y comienzo n₀. Ámbar: valores anteriores conocidos. Verde: valores calculados. La primera condición es y[n₀−1], no y[n₀]. La longitud del gráfico no limita la solución algebraica.')]
+    if route and route[1:3]==('random','statistics'):
+        from .random_guide_visuals import distribution_diagram, inference_diagram
+        return [distribution_diagram(), inference_diagram()]
     if route and route[1] in ('random_model','random_correlation'):
         if route[1:3]==('random_model','fit'):
             from .ar_estimation_help import image

@@ -102,7 +102,7 @@ def _observed_fields(tool, guide_fields, article_fields):
     for row in tool['guides']:
         if row['active']:
             yield from observe(row['fields'], {'configuration': 'guide', 'id': row['id']},
-                               guide_fields[row['id']])
+                               guide_fields.get(row['id'], article_fields))
     for row in tool['choices']:
         yield from observe(row['fields'], {'configuration': 'selector', 'label': row['selector'],
                                           'option': row['option'], 'index': row['index']}, article_fields)
@@ -111,6 +111,7 @@ def _observed_fields(tool, guide_fields, article_fields):
 def build(baseline, *, render_figures=False):
     from audit_workbench_ux import source_identity
     from signallab_pc.library_catalog import sections
+    from signallab_pc.library_fields import field_rows
     from signallab_pc.tool_catalog import DETAILS_BY_KEY
 
     content_source = source_identity()
@@ -149,10 +150,10 @@ def build(baseline, *, render_figures=False):
     for tool in baseline['tools']:
         key = tuple(tool['route'])
         article = by_route[key]
-        article_fields = sorted({name for name, _ in tool['field_help']})
+        article_fields = sorted({name for name, _ in field_rows(article['route'])})
         observations = {row['id']: row for row in tool['guides']}
         variants = [{'id': guide.key, 'title': guide.title, 'when': guide.when,
-                     'reached': observations[guide.key]['active'], 'field_ids': guide.field_labels,
+                     'reached': observations.get(guide.key, {}).get('active'), 'field_ids': guide.field_labels,
                      'authored_tooltip_ids': sorted(guide.fields), 'declares_example': bool(guide.example),
                      'declares_procedure': bool(guide.procedure), 'declares_reading': bool(guide.reading),
                      'declares_validity': bool(guide.limits), 'diagram_key': guide.diagram,
