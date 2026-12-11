@@ -71,6 +71,11 @@ class TemporalPanel(QWidget):
         self.last_snapshot=None;self.last_ids=None
         self.result_tabs.currentChanged.connect(self.open_response_tab)
         self.domain.currentIndexChanged.connect(self.change_domain);self.change_domain()
+        self.help_fields = {'system_coefficients': self.definition_buttons.buttons[0],
+                            'system_formula': self.definition_buttons.buttons[1],
+                            'system_formula_input': self.transfer_formula.field}
+        for prefix, source in (('discrete_', self.discrete_input), ('continuous_', self.continuous_input)):
+            self.help_fields.update({prefix+name: control for name, control in source.guide_controls().items()})
         from .result_state import ResultState
         editors=[self.domain,self.definition_mode,self.transfer_formula,self.b,self.a,self.stimulus,self.duration,self.count,self.sample_period,self.interpolation,self.extra_count,self.settling_percent,self.initial_conditions,self.previous_inputs,self.previous_outputs]
         self.result_state=ResultState(editors,self.calculate_button,[self.continuous_input,self.discrete_input])

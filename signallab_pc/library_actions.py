@@ -5,6 +5,7 @@ def fill_example(owner, values):
     from PySide6.QtWidgets import QComboBox, QCheckBox, QLineEdit, QPlainTextEdit
     from .coefficient_editor import CoefficientEditor
     from .expression_editor import ExpressionEditor
+    from .history_editor import HistoryEditor
     from .matrix_editor import MatrixEditor
     from .operation_guides import panel_fields
     from .rf_matrix_editor import RFMatrixEditor
@@ -37,6 +38,14 @@ def fill_example(owner, values):
                 raise ValueError('Elegí fórmula o lista de muestras para la entrada del ejemplo.')
             control.entry_modes.select(view)
             fill_example(control,{key:item for key,item in value.items() if key!='view'})
+        elif isinstance(control, HistoryEditor) and isinstance(value, str):
+            from .coefficient_editor import split_coefficients
+            from PySide6.QtCore import Qt
+            entries = split_coefficients(value) if value.strip() else []
+            if len(entries) != control.model.count:
+                raise ValueError(f'El historial del ejemplo debe tener {control.model.count} valores.')
+            for row, entry in enumerate(entries):
+                control.model.setData(control.model.index(row, 1), entry, Qt.ItemDataRole.EditRole)
         elif isinstance(control, (QLineEdit, MatrixEditor, ExpressionEditor, CoefficientEditor)) and isinstance(value, str):
             control.setText(value)
         elif isinstance(control, QPlainTextEdit) and isinstance(value, str):

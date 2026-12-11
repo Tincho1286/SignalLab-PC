@@ -41,6 +41,10 @@ class StageModelDialog(QDialog):
                 if values.size:editor.setText(matrix_text(values))
                 else:editor.replace_cells(*values.shape,{})
             self.matrices[key]=editor;tabs.addTab(editor,label)
+        from .operation_guides import operation_guides
+        guide, = operation_guides()['multirate_cascade', 0]
+        guide.describe_controls({'model_name': self.name, 'model_period': self.period,
+                                 **{'model_'+key: editor for key, editor in self.matrices.items()}})
         form.addRow(tabs);scroll=QScrollArea();scroll.setWidgetResizable(True);scroll.setWidget(body);root.addWidget(scroll,1)
         buttons=QDialogButtonBox(QDialogButtonBox.StandardButton.Ok|QDialogButtonBox.StandardButton.Cancel)
         buttons.button(QDialogButtonBox.StandardButton.Ok).setText('Usar modelo');buttons.accepted.connect(self.confirm);buttons.rejected.connect(self.reject);root.addWidget(buttons)
@@ -74,6 +78,10 @@ class CascadeSourceDialog(QDialog):
         self.source.entry_modes.select(1)
         self.source.samples.setText('1, 0, 0, 0')
         scroll=QScrollArea();scroll.setWidgetResizable(True);scroll.setWidget(self.source);root.addWidget(scroll,1)
+        from .operation_guides import operation_guides
+        guide, = operation_guides()['multirate_cascade', 0]
+        guide.describe_controls({'source_'+name: field for name, field in self.source.guide_controls().items()
+                                 if 'source_'+name in guide.fields})
         buttons=QDialogButtonBox(QDialogButtonBox.StandardButton.Ok|QDialogButtonBox.StandardButton.Cancel)
         buttons.button(QDialogButtonBox.StandardButton.Ok).setText('Usar entrada');buttons.accepted.connect(self.confirm);buttons.rejected.connect(self.reject);root.addWidget(buttons)
         self.resize(590,490);fit_window(self,QSize(360,290))
@@ -123,6 +131,14 @@ class StageEditor(QWidget):
             self.up.textChanged.connect(lambda *_:self.changed.emit())
             self.down.textChanged.connect(lambda *_:self.changed.emit())
             self.method.currentIndexChanged.connect(lambda *_:self.changed.emit())
+        from .operation_guides import operation_guides
+        guide, = operation_guides()['multirate_cascade', 0]
+        for name, field in self.guide_controls().items():
+            field.setToolTip(guide.fields[name])
+
+    def guide_controls(self):
+        return {'stage_'+name: getattr(self, name) for name in ('model_button','define_button','input_units',
+                                                                'output_units','initial','up','down','method')}
 
     def choose(self):
         key=self.window.choose_record('state_space',domains=['discrete'])
@@ -260,6 +276,12 @@ class CascadePanel(QWidget):
         page.hide()
         self.workspace=ToolWorkspace(inputs,outputs,self,titles=('Etapas y relojes','Trayectorias'))
         QVBoxLayout(self).addWidget(self.workspace)
+        self.editors.currentChanged.connect(self.refresh_stage_help)
+        self.refresh_stage_help()
+
+    def refresh_stage_help(self, *_):
+        index = self.editors.currentIndex()
+        self.help_fields = self.rows[index].guide_controls() if 0 <= index < len(self.rows) else {}
 
     def append_stage(self,*_):
         if len(self.rows)>=MAX_STAGES:return

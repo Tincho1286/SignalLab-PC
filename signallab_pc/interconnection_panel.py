@@ -44,6 +44,14 @@ class InterconnectionPanel(QWidget):
         from .system_result_actions import SystemResultActions
         self.system_actions=SystemResultActions(window);self.system_actions.reuse_excluded.add(('interconnection',0));self.system_actions.reuse.setText('Usar sistema en…');self.system_actions.export_button.setText('Exportar sistema…');out.addWidget(self.system_actions)
         self.actions=[self.system_actions.analysis,self.system_actions.reuse,self.system_actions.export_button]
+        self.help_fields = {}
+        for prefix, editor in zip(('first_', 'second_'), self.definitions, strict=True):
+            self.help_fields.update({prefix+'b': editor.b, prefix+'a': editor.a,
+                                     prefix+'definition_mode': editor.definition_mode,
+                                     prefix+'coefficients': editor.definition_buttons.buttons[0],
+                                     prefix+'formula_button': editor.definition_buttons.buttons[1],
+                                     prefix+'formula': editor.transfer_formula,
+                                     prefix+'formula_input': editor.transfer_formula.field})
         root.addWidget(right,2)
         self.domain.currentIndexChanged.connect(self.change_domain);self.connection.currentIndexChanged.connect(self.change_connection);self.change_domain();self.change_connection();self.edited=False
         from .result_state import ResultState

@@ -2,6 +2,750 @@
   "version": 1,
   "examples": [
     {
+      "id": "temporal-escalon-continuo",
+      "title": "Respuesta al escalón en tiempo continuo",
+      "category": "Análisis de sistemas",
+      "tool": [
+        "systems",
+        9
+      ],
+      "statement": "Respuesta al escalón en tiempo continuo.",
+      "objective": "Comprobar la relación de entrada, modelo y salida.",
+      "data": "H=1/(s+1). Excitación escalon y tres puntos.",
+      "form": {
+        "domain": 0,
+        "definition_mode": 1,
+        "transfer_formula": "1/(s+1)",
+        "stimulus": 0,
+        "count": "3",
+        "duration": "1",
+        "settling_percent": "2"
+      },
+      "procedure": "Cargá el ejemplo, calculá y consultá el informe o la vista solicitada.",
+      "expected": "En t=1 s, y=1−e⁻¹.",
+      "conditions": "Reposo inicial y sistema causal.",
+      "interpretation": "Compará la trayectoria con la evolución de primer orden."
+    },
+    {
+      "id": "temporal-impulso-continuo",
+      "title": "Respuesta al impulso en tiempo continuo",
+      "category": "Análisis de sistemas",
+      "tool": [
+        "systems",
+        9
+      ],
+      "statement": "Respuesta al impulso en tiempo continuo.",
+      "objective": "Comprobar la relación de entrada, modelo y salida.",
+      "data": "H=1/(s+1). Excitación impulso y tres puntos.",
+      "form": {
+        "domain": 0,
+        "definition_mode": 1,
+        "transfer_formula": "1/(s+1)",
+        "stimulus": 1,
+        "count": "3",
+        "duration": "1"
+      },
+      "procedure": "Cargá el ejemplo, calculá y consultá el informe o la vista solicitada.",
+      "expected": "En t=1 s, h=e⁻¹.",
+      "conditions": "Reposo inicial y sistema causal.",
+      "interpretation": "Compará la trayectoria con la evolución de primer orden."
+    },
+    {
+      "id": "temporal-entrada-continuo",
+      "title": "Respuesta a una entrada definida en tiempo continuo",
+      "category": "Análisis de sistemas",
+      "tool": [
+        "systems",
+        9
+      ],
+      "statement": "Respuesta a una entrada definida en tiempo continuo.",
+      "objective": "Comprobar la relación de entrada, modelo y salida.",
+      "data": "H=1/(s+1). Excitación entrada y tres puntos.",
+      "form": {
+        "domain": 0,
+        "definition_mode": 1,
+        "transfer_formula": "1/(s+1)",
+        "stimulus": 2,
+        "continuous_input": {
+          "view": 0,
+          "expression": "2",
+          "origin": "0",
+          "step": "0.5",
+          "count": "3"
+        },
+        "extra_count": "0",
+        "interpolation": 1
+      },
+      "procedure": "Cargá el ejemplo, calculá y consultá el informe o la vista solicitada.",
+      "expected": "Para x=2 constante desde t=0, en t=1 s la salida vale 2(1−e⁻¹).",
+      "conditions": "Reposo inicial y sistema causal.",
+      "interpretation": "Compará la trayectoria con la evolución de primer orden."
+    },
+    {
+      "id": "temporal-escalon-discreto",
+      "title": "Respuesta al escalón en tiempo discreto",
+      "category": "Análisis de sistemas",
+      "tool": [
+        "systems",
+        9
+      ],
+      "statement": "Respuesta al escalón en tiempo discreto.",
+      "objective": "Comprobar la relación de entrada, modelo y salida.",
+      "data": "H=1/(1-0.5*z^(-1)). Excitación escalon y tres puntos.",
+      "form": {
+        "domain": 1,
+        "definition_mode": 1,
+        "transfer_formula": "1/(1-0.5*z^(-1))",
+        "stimulus": 0,
+        "initial_conditions": false,
+        "sample_period": "",
+        "count": "3",
+        "settling_percent": "2"
+      },
+      "procedure": "Cargá el ejemplo, calculá y consultá el informe o la vista solicitada.",
+      "expected": "y[0]=1, y[1]=1,5, y[2]=1,75.",
+      "conditions": "Reposo inicial y sistema causal.",
+      "interpretation": "Compará la trayectoria con la evolución de primer orden."
+    },
+    {
+      "id": "temporal-impulso-discreto",
+      "title": "Respuesta al impulso en tiempo discreto",
+      "category": "Análisis de sistemas",
+      "tool": [
+        "systems",
+        9
+      ],
+      "statement": "Respuesta al impulso en tiempo discreto.",
+      "objective": "Comprobar la relación de entrada, modelo y salida.",
+      "data": "H=1/(1-0.5*z^(-1)). Excitación impulso y tres puntos.",
+      "form": {
+        "domain": 1,
+        "definition_mode": 1,
+        "transfer_formula": "1/(1-0.5*z^(-1))",
+        "stimulus": 1,
+        "initial_conditions": false,
+        "sample_period": "",
+        "count": "3"
+      },
+      "procedure": "Cargá el ejemplo, calculá y consultá el informe o la vista solicitada.",
+      "expected": "y[0]=1, y[1]=0,5, y[2]=0,25.",
+      "conditions": "Reposo inicial y sistema causal.",
+      "interpretation": "Compará la trayectoria con la evolución de primer orden."
+    },
+    {
+      "id": "temporal-entrada-discreto",
+      "title": "Respuesta a una entrada definida en tiempo discreto",
+      "category": "Análisis de sistemas",
+      "tool": [
+        "systems",
+        9
+      ],
+      "statement": "Respuesta a una entrada definida en tiempo discreto.",
+      "objective": "Comprobar la relación de entrada, modelo y salida.",
+      "data": "H=1/(1-0.5*z^(-1)). Excitación entrada y tres puntos.",
+      "form": {
+        "domain": 1,
+        "definition_mode": 1,
+        "transfer_formula": "1/(1-0.5*z^(-1))",
+        "stimulus": 2,
+        "initial_conditions": false,
+        "sample_period": "",
+        "discrete_input": {
+          "view": 1,
+          "samples": "1,2,0",
+          "origin": "0"
+        },
+        "extra_count": "0"
+      },
+      "procedure": "Cargá el ejemplo, calculá y consultá el informe o la vista solicitada.",
+      "expected": "Para x=[1,2,0], y[0]=1, y[1]=2,5 e y[2]=1,25.",
+      "conditions": "Reposo inicial y sistema causal.",
+      "interpretation": "Compará la trayectoria con la evolución de primer orden."
+    },
+    {
+      "id": "temporal-historial-discreto",
+      "title": "Respuesta con historial distinto de cero",
+      "category": "Análisis de sistemas",
+      "tool": [
+        "systems",
+        9
+      ],
+      "statement": "Calculá la salida de una recurrencia excitada a partir de n=0.",
+      "objective": "Separar la respuesta de estado cero y la de entrada cero.",
+      "data": "Entrada [1, 2, 0], b=[1], a=[1, −1/2] y y[−1]=4.",
+      "form": {
+        "domain": 1,
+        "definition_mode": 0,
+        "stimulus": 2,
+        "b": "1",
+        "a": "1,-1/2",
+        "initial_conditions": true,
+        "previous_outputs": "4",
+        "sample_period": "",
+        "discrete_input": {
+          "view": 1,
+          "samples": "1,2,0",
+          "origin": "0"
+        },
+        "extra_count": "0"
+      },
+      "procedure": "Cargá el ejemplo, calculá y consultá el informe o la vista solicitada.",
+      "expected": "Total [3, 3.5, 1.75]. Estado cero [1, 2.5, 1.25]. Entrada cero [2, 1, 0.5].",
+      "conditions": "El primer índice observado es n=0. La recurrencia es causal.",
+      "interpretation": "Cada muestra total es la suma de las contribuciones de la excitación y del historial."
+    },
+    {
+      "id": "conectar-cascada-continuo",
+      "title": "Cascada de sistemas en s",
+      "category": "Análisis de sistemas",
+      "tool": [
+        "interconnection",
+        0
+      ],
+      "statement": "Cascada de sistemas en s.",
+      "objective": "Comprobar la relación de entrada, modelo y salida.",
+      "data": "H₁=2/(s+1), H₂=1/2.",
+      "form": {
+        "domain": 0,
+        "connection": 0,
+        "first_definition_mode": 1,
+        "first_formula": "2/(s+1)",
+        "second_definition_mode": 1,
+        "second_formula": "1/2"
+      },
+      "procedure": "Cargá el ejemplo, calculá y consultá el informe o la vista solicitada.",
+      "expected": "La ganancia en continua es 1.",
+      "conditions": "Dos sistemas del mismo dominio y reposo inicial.",
+      "interpretation": "Evaluá el equivalente en s=0."
+    },
+    {
+      "id": "conectar-paralelo-continuo",
+      "title": "Paralelo de sistemas en s",
+      "category": "Análisis de sistemas",
+      "tool": [
+        "interconnection",
+        0
+      ],
+      "statement": "Paralelo de sistemas en s.",
+      "objective": "Comprobar la relación de entrada, modelo y salida.",
+      "data": "H₁=2/(s+1), H₂=1/2.",
+      "form": {
+        "domain": 0,
+        "connection": 1,
+        "first_definition_mode": 1,
+        "first_formula": "2/(s+1)",
+        "second_definition_mode": 1,
+        "second_formula": "1/2"
+      },
+      "procedure": "Cargá el ejemplo, calculá y consultá el informe o la vista solicitada.",
+      "expected": "La ganancia en continua es 2.5.",
+      "conditions": "Dos sistemas del mismo dominio y reposo inicial.",
+      "interpretation": "Evaluá el equivalente en s=0."
+    },
+    {
+      "id": "conectar-retorno-negativo-continuo",
+      "title": "Realimentación negativa de sistemas en s",
+      "category": "Análisis de sistemas",
+      "tool": [
+        "interconnection",
+        0
+      ],
+      "statement": "Realimentación negativa de sistemas en s.",
+      "objective": "Comprobar la relación de entrada, modelo y salida.",
+      "data": "H₁=2/(s+1), H₂=1/2.",
+      "form": {
+        "domain": 0,
+        "connection": 2,
+        "first_definition_mode": 1,
+        "first_formula": "2/(s+1)",
+        "second_definition_mode": 1,
+        "second_formula": "1/2"
+      },
+      "procedure": "Cargá el ejemplo, calculá y consultá el informe o la vista solicitada.",
+      "expected": "La ganancia en continua es 1.",
+      "conditions": "Dos sistemas del mismo dominio y reposo inicial.",
+      "interpretation": "Evaluá el equivalente en s=0."
+    },
+    {
+      "id": "conectar-retorno-positivo-continuo",
+      "title": "Realimentación positiva de sistemas en s",
+      "category": "Análisis de sistemas",
+      "tool": [
+        "interconnection",
+        0
+      ],
+      "statement": "Realimentación positiva de sistemas en s.",
+      "objective": "Comprobar la relación de entrada, modelo y salida.",
+      "data": "H₁=2/(s+1), H₂=1/4.",
+      "form": {
+        "domain": 0,
+        "connection": 3,
+        "first_definition_mode": 1,
+        "first_formula": "2/(s+1)",
+        "second_definition_mode": 1,
+        "second_formula": "1/4"
+      },
+      "procedure": "Cargá el ejemplo, calculá y consultá el informe o la vista solicitada.",
+      "expected": "La ganancia en continua es 4.",
+      "conditions": "Dos sistemas del mismo dominio y reposo inicial.",
+      "interpretation": "Evaluá el equivalente en s=0."
+    },
+    {
+      "id": "conectar-cascada-discreto",
+      "title": "Cascada de sistemas en z",
+      "category": "Análisis de sistemas",
+      "tool": [
+        "interconnection",
+        0
+      ],
+      "statement": "Cascada de sistemas en z.",
+      "objective": "Comprobar la relación de entrada, modelo y salida.",
+      "data": "H₁=1/(1-0.5*z^(-1)), H₂=1/2.",
+      "form": {
+        "domain": 1,
+        "connection": 0,
+        "first_definition_mode": 1,
+        "first_formula": "1/(1-0.5*z^(-1))",
+        "second_definition_mode": 1,
+        "second_formula": "1/2"
+      },
+      "procedure": "Cargá el ejemplo, calculá y consultá el informe o la vista solicitada.",
+      "expected": "La ganancia en continua es 1.",
+      "conditions": "Dos sistemas del mismo dominio y reposo inicial.",
+      "interpretation": "Evaluá el equivalente en z=1."
+    },
+    {
+      "id": "conectar-paralelo-discreto",
+      "title": "Paralelo de sistemas en z",
+      "category": "Análisis de sistemas",
+      "tool": [
+        "interconnection",
+        0
+      ],
+      "statement": "Paralelo de sistemas en z.",
+      "objective": "Comprobar la relación de entrada, modelo y salida.",
+      "data": "H₁=1/(1-0.5*z^(-1)), H₂=1/2.",
+      "form": {
+        "domain": 1,
+        "connection": 1,
+        "first_definition_mode": 1,
+        "first_formula": "1/(1-0.5*z^(-1))",
+        "second_definition_mode": 1,
+        "second_formula": "1/2"
+      },
+      "procedure": "Cargá el ejemplo, calculá y consultá el informe o la vista solicitada.",
+      "expected": "La ganancia en continua es 2.5.",
+      "conditions": "Dos sistemas del mismo dominio y reposo inicial.",
+      "interpretation": "Evaluá el equivalente en z=1."
+    },
+    {
+      "id": "conectar-retorno-negativo-discreto",
+      "title": "Realimentación negativa de sistemas en z",
+      "category": "Análisis de sistemas",
+      "tool": [
+        "interconnection",
+        0
+      ],
+      "statement": "Realimentación negativa de sistemas en z.",
+      "objective": "Comprobar la relación de entrada, modelo y salida.",
+      "data": "H₁=1/(1-0.5*z^(-1)), H₂=1/2.",
+      "form": {
+        "domain": 1,
+        "connection": 2,
+        "first_definition_mode": 1,
+        "first_formula": "1/(1-0.5*z^(-1))",
+        "second_definition_mode": 1,
+        "second_formula": "1/2"
+      },
+      "procedure": "Cargá el ejemplo, calculá y consultá el informe o la vista solicitada.",
+      "expected": "La ganancia en continua es 1.",
+      "conditions": "Dos sistemas del mismo dominio y reposo inicial.",
+      "interpretation": "Evaluá el equivalente en z=1."
+    },
+    {
+      "id": "conectar-retorno-positivo-discreto",
+      "title": "Realimentación positiva de sistemas en z",
+      "category": "Análisis de sistemas",
+      "tool": [
+        "interconnection",
+        0
+      ],
+      "statement": "Realimentación positiva de sistemas en z.",
+      "objective": "Comprobar la relación de entrada, modelo y salida.",
+      "data": "H₁=1/(1-0.5*z^(-1)), H₂=1/4.",
+      "form": {
+        "domain": 1,
+        "connection": 3,
+        "first_definition_mode": 1,
+        "first_formula": "1/(1-0.5*z^(-1))",
+        "second_definition_mode": 1,
+        "second_formula": "1/4"
+      },
+      "procedure": "Cargá el ejemplo, calculá y consultá el informe o la vista solicitada.",
+      "expected": "La ganancia en continua es 4.",
+      "conditions": "Dos sistemas del mismo dominio y reposo inicial.",
+      "interpretation": "Evaluá el equivalente en z=1."
+    },
+    {
+      "id": "recurrencia-reposo",
+      "title": "Recurrencia de primer orden desde reposo",
+      "category": "Ecuaciones diferenciales y en diferencias",
+      "tool": [
+        "difference_equation",
+        0
+      ],
+      "statement": "Recurrencia de primer orden desde reposo.",
+      "objective": "Comprobar la relación de entrada, modelo y salida.",
+      "data": "y[n]−0,5 y[n−1]=1 para n≥0.",
+      "form": {
+        "coefficients": "1,-1/2",
+        "expression": "1",
+        "start": "0",
+        "rest": true,
+        "count": "4"
+      },
+      "procedure": "Cargá el ejemplo, calculá y consultá el informe o la vista solicitada.",
+      "expected": "y[0]=1, y[1]=1,5, y[2]=1,75 e y[3]=1,875.",
+      "conditions": "y[−1]=0.",
+      "interpretation": "La trayectoria converge a 2."
+    },
+    {
+      "id": "estados-analizar-continuo",
+      "title": "Modo interno no observable en tiempo continuo",
+      "category": "Análisis de sistemas",
+      "tool": [
+        "state_space",
+        "analysis"
+      ],
+      "statement": "Modo interno no observable en tiempo continuo.",
+      "objective": "Comprobar la relación de entrada, modelo y salida.",
+      "data": "Modelo de dos estados con una entrada y una salida. A diagonal con −1 y −2.",
+      "form": {
+        "domain": 0,
+        "A": "-1,0;0,-2",
+        "B": "1;0",
+        "C": "1,0",
+        "D": "0"
+      },
+      "procedure": "Cargá el ejemplo, calculá y consultá el informe o la vista solicitada.",
+      "expected": "Autovalores −1 y −2. Rangos de controlabilidad y observabilidad iguales a 1.",
+      "conditions": "El segundo estado está desacoplado de la entrada y la salida.",
+      "interpretation": "El segundo modo sigue siendo parte del modelo interno."
+    },
+    {
+      "id": "estados-simular-continuo",
+      "title": "Entrada constante desde reposo en tiempo continuo",
+      "category": "Análisis de sistemas",
+      "tool": [
+        "state_space",
+        "simulation"
+      ],
+      "statement": "Entrada constante desde reposo en tiempo continuo.",
+      "objective": "Comprobar la relación de entrada, modelo y salida.",
+      "data": "A=−1, B=C=1, D=0. Tres puntos desde el origen. En continuo, Δt=0,5 s.",
+      "form": {
+        "domain": 0,
+        "A": "-1",
+        "B": "1",
+        "C": "1",
+        "D": "0",
+        "input_source": {
+          "view": 0,
+          "expression": "1",
+          "origin": "0",
+          "step": "0.5",
+          "count": "3"
+        },
+        "initial": "0",
+        "decompose": true,
+        "input_hold": "hold"
+      },
+      "procedure": "Cargá el ejemplo, calculá y consultá el informe o la vista solicitada.",
+      "expected": "y(0)=0, y(0,5)=1−e⁻⁰·⁵, y(1)=1−e⁻¹.",
+      "conditions": "Estado inicial cero y una entrada constante.",
+      "interpretation": "La respuesta libre de entrada cero se anula."
+    },
+    {
+      "id": "estados-frecuencia-continuo",
+      "title": "Barrido de un canal de estados continuo",
+      "category": "Análisis de sistemas",
+      "tool": [
+        "state_space",
+        "frequency"
+      ],
+      "statement": "Barrido de un canal de estados continuo.",
+      "objective": "Comprobar la relación de entrada, modelo y salida.",
+      "data": "A=−1, B=C=1, D=0. Nueve puntos desde cero.",
+      "form": {
+        "domain": 0,
+        "A": "-1",
+        "B": "1",
+        "C": "1",
+        "D": "0",
+        "w0": "0",
+        "w1": "1",
+        "count": "9"
+      },
+      "procedure": "Cargá el ejemplo, calculá y consultá el informe o la vista solicitada.",
+      "expected": "H(s)=1/(s+1). La ganancia en s=0 es 1.",
+      "conditions": "Un canal y una malla sin polos.",
+      "interpretation": "La ganancia singular coincide con el módulo del canal escalar."
+    },
+    {
+      "id": "estados-transferencia-continuo",
+      "title": "Transferencia de un canal continuo",
+      "category": "Análisis de sistemas",
+      "tool": [
+        "state_space",
+        "transfer"
+      ],
+      "statement": "Transferencia de un canal continuo.",
+      "objective": "Comprobar la relación de entrada, modelo y salida.",
+      "data": "A=−1, B=C=1, D=0.",
+      "form": {
+        "domain": 0,
+        "A": "-1",
+        "B": "1",
+        "C": "1",
+        "D": "0",
+        "input_channel": "1",
+        "output_channel": "1"
+      },
+      "procedure": "Cargá el ejemplo, calculá y consultá el informe o la vista solicitada.",
+      "expected": "H(s)=1/(s+1). La ganancia en s=0 es 1.",
+      "conditions": "Canales numerados desde 1 y estado inicial nulo.",
+      "interpretation": "La respuesta del único canal es la transferencia escalar del modelo."
+    },
+    {
+      "id": "estados-analizar-discreto",
+      "title": "Modo interno no observable en tiempo discreto",
+      "category": "Análisis de sistemas",
+      "tool": [
+        "state_space",
+        "analysis"
+      ],
+      "statement": "Modo interno no observable en tiempo discreto.",
+      "objective": "Comprobar la relación de entrada, modelo y salida.",
+      "data": "Modelo de dos estados con una entrada y una salida. A diagonal con 0,5 y 0,25.",
+      "form": {
+        "domain": 1,
+        "A": "0.5,0;0,0.25",
+        "B": "1;0",
+        "C": "1,0",
+        "D": "0",
+        "step": "0.5"
+      },
+      "procedure": "Cargá el ejemplo, calculá y consultá el informe o la vista solicitada.",
+      "expected": "Autovalores 0,5 y 0,25. Rangos de controlabilidad y observabilidad iguales a 1.",
+      "conditions": "El segundo estado está desacoplado de la entrada y la salida.",
+      "interpretation": "El segundo modo sigue siendo parte del modelo interno."
+    },
+    {
+      "id": "estados-simular-discreto",
+      "title": "Entrada constante desde reposo en tiempo discreto",
+      "category": "Análisis de sistemas",
+      "tool": [
+        "state_space",
+        "simulation"
+      ],
+      "statement": "Entrada constante desde reposo en tiempo discreto.",
+      "objective": "Comprobar la relación de entrada, modelo y salida.",
+      "data": "A=0,5, B=C=1, D=0, T=0,5 s. Tres puntos desde el origen. En continuo, Δt=0,5 s.",
+      "form": {
+        "domain": 1,
+        "A": "0.5",
+        "B": "1",
+        "C": "1",
+        "D": "0",
+        "step": "0.5",
+        "input_source": {
+          "view": 0,
+          "expression": "1",
+          "origin": "0",
+          "count": "3"
+        },
+        "initial": "0",
+        "decompose": true
+      },
+      "procedure": "Cargá el ejemplo, calculá y consultá el informe o la vista solicitada.",
+      "expected": "y[0]=0, y[1]=1, y[2]=1,5.",
+      "conditions": "Estado inicial cero y una entrada constante.",
+      "interpretation": "La respuesta libre de entrada cero se anula."
+    },
+    {
+      "id": "estados-frecuencia-discreto",
+      "title": "Barrido de un canal de estados discreto",
+      "category": "Análisis de sistemas",
+      "tool": [
+        "state_space",
+        "frequency"
+      ],
+      "statement": "Barrido de un canal de estados discreto.",
+      "objective": "Comprobar la relación de entrada, modelo y salida.",
+      "data": "A=0,5, B=C=1, D=0, T=0,5 s. Nueve puntos desde cero.",
+      "form": {
+        "domain": 1,
+        "A": "0.5",
+        "B": "1",
+        "C": "1",
+        "D": "0",
+        "step": "0.5",
+        "w0": "0",
+        "w1": "pi",
+        "count": "9"
+      },
+      "procedure": "Cargá el ejemplo, calculá y consultá el informe o la vista solicitada.",
+      "expected": "H(z)=1/(z−0,5). La ganancia en z=1 es 2.",
+      "conditions": "Un canal y una malla sin polos.",
+      "interpretation": "La ganancia singular coincide con el módulo del canal escalar."
+    },
+    {
+      "id": "estados-transferencia-discreto",
+      "title": "Transferencia de un canal discreto",
+      "category": "Análisis de sistemas",
+      "tool": [
+        "state_space",
+        "transfer"
+      ],
+      "statement": "Transferencia de un canal discreto.",
+      "objective": "Comprobar la relación de entrada, modelo y salida.",
+      "data": "A=0,5, B=C=1, D=0, T=0,5 s.",
+      "form": {
+        "domain": 1,
+        "A": "0.5",
+        "B": "1",
+        "C": "1",
+        "D": "0",
+        "step": "0.5",
+        "input_channel": "1",
+        "output_channel": "1"
+      },
+      "procedure": "Cargá el ejemplo, calculá y consultá el informe o la vista solicitada.",
+      "expected": "H(z)=1/(z−0,5). La ganancia en z=1 es 2.",
+      "conditions": "Canales numerados desde 1 y estado inicial nulo.",
+      "interpretation": "La respuesta del único canal es la transferencia escalar del modelo."
+    },
+    {
+      "id": "estados-discretizar-zoh",
+      "title": "Discretización escalar · Retención de orden cero (ZOH)",
+      "category": "Análisis de sistemas",
+      "tool": [
+        "state_space",
+        "discretize"
+      ],
+      "statement": "Discretización escalar · Retención de orden cero (ZOH).",
+      "objective": "Comprobar la relación de entrada, modelo y salida.",
+      "data": "A=−1, B=C=1, D=0 y T=0,5 s.",
+      "form": {
+        "A": "-1",
+        "B": "1",
+        "C": "1",
+        "D": "0",
+        "step": "0.5",
+        "method": "zoh"
+      },
+      "procedure": "Cargá el ejemplo, calculá y consultá el informe o la vista solicitada.",
+      "expected": "A_d=e⁻⁰·⁵ y B_d=1−e⁻⁰·⁵.",
+      "conditions": "Modelo continuo escalar y período positivo.",
+      "interpretation": "Compará la matriz discreta con la fórmula del método."
+    },
+    {
+      "id": "estados-discretizar-bilinear",
+      "title": "Discretización escalar · Bilineal (Tustin)",
+      "category": "Análisis de sistemas",
+      "tool": [
+        "state_space",
+        "discretize"
+      ],
+      "statement": "Discretización escalar · Bilineal (Tustin).",
+      "objective": "Comprobar la relación de entrada, modelo y salida.",
+      "data": "A=−1, B=C=1, D=0 y T=0,5 s.",
+      "form": {
+        "A": "-1",
+        "B": "1",
+        "C": "1",
+        "D": "0",
+        "step": "0.5",
+        "method": "bilinear"
+      },
+      "procedure": "Cargá el ejemplo, calculá y consultá el informe o la vista solicitada.",
+      "expected": "A_d=0,6, B_d=0,4, C_d=0,8 y D_d=0,2.",
+      "conditions": "Modelo continuo escalar y período positivo.",
+      "interpretation": "Compará la matriz discreta con la fórmula del método."
+    },
+    {
+      "id": "estados-discretizar-euler",
+      "title": "Discretización escalar · Euler hacia adelante",
+      "category": "Análisis de sistemas",
+      "tool": [
+        "state_space",
+        "discretize"
+      ],
+      "statement": "Discretización escalar · Euler hacia adelante.",
+      "objective": "Comprobar la relación de entrada, modelo y salida.",
+      "data": "A=−1, B=C=1, D=0 y T=0,5 s.",
+      "form": {
+        "A": "-1",
+        "B": "1",
+        "C": "1",
+        "D": "0",
+        "step": "0.5",
+        "method": "euler"
+      },
+      "procedure": "Cargá el ejemplo, calculá y consultá el informe o la vista solicitada.",
+      "expected": "A_d=0,5, B_d=0,5, C_d=1 y D_d=0.",
+      "conditions": "Modelo continuo escalar y período positivo.",
+      "interpretation": "Compará la matriz discreta con la fórmula del método."
+    },
+    {
+      "id": "estados-discretizar-backward-diff",
+      "title": "Discretización escalar · Euler hacia atrás",
+      "category": "Análisis de sistemas",
+      "tool": [
+        "state_space",
+        "discretize"
+      ],
+      "statement": "Discretización escalar · Euler hacia atrás.",
+      "objective": "Comprobar la relación de entrada, modelo y salida.",
+      "data": "A=−1, B=C=1, D=0 y T=0,5 s.",
+      "form": {
+        "A": "-1",
+        "B": "1",
+        "C": "1",
+        "D": "0",
+        "step": "0.5",
+        "method": "backward_diff"
+      },
+      "procedure": "Cargá el ejemplo, calculá y consultá el informe o la vista solicitada.",
+      "expected": "A_d=2/3, B_d=1/3, C_d=2/3 y D_d=1/3.",
+      "conditions": "Modelo continuo escalar y período positivo.",
+      "interpretation": "Compará la matriz discreta con la fórmula del método."
+    },
+    {
+      "id": "estados-discretizar-foh",
+      "title": "Discretización escalar · Retención de primer orden (FOH)",
+      "category": "Análisis de sistemas",
+      "tool": [
+        "state_space",
+        "discretize"
+      ],
+      "statement": "Discretización escalar · Retención de primer orden (FOH).",
+      "objective": "Comprobar la relación de entrada, modelo y salida.",
+      "data": "A=−1, B=C=1, D=0 y T=0,5 s.",
+      "form": {
+        "A": "-1",
+        "B": "1",
+        "C": "1",
+        "D": "0",
+        "step": "0.5",
+        "method": "foh"
+      },
+      "procedure": "Cargá el ejemplo, calculá y consultá el informe o la vista solicitada.",
+      "expected": "A_d=e⁻⁰·⁵. Para reproducir una condición física inicial, ajustá q₀ con u[0].",
+      "conditions": "Modelo continuo escalar y período positivo.",
+      "interpretation": "Compará la matriz discreta con la fórmula del método."
+    },
+    {
       "id": "normalizar-ganancia-s",
       "title": "Normalizar H(s) en continua",
       "category": "Diseño de filtros FIR e IIR",

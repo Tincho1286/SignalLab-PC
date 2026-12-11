@@ -20,6 +20,7 @@ class SymbolicPanel(QWidget):
         self.operation=QComboBox(); self.operation.addItems(["Laplace directa unilateral", "Laplace inversa causal", "Z del registro finito cargado", "Z inversa racional (rama derecha)", "EDO lineal de coeficientes constantes"])
         form.addRow("Operación",self.operation)
         self.expression=ExpressionEditor("exp(-t)"); self.expression.symbolic=True; form.addRow("Expresión",self.expression)
+        self.help_fields = self.expression.guide_controls()
         from .expression_import import install_expression_import
         install_expression_import(self.expression,owner.window if hasattr(owner,'window') and not callable(owner.window) else owner,lambda:[['t','s','n','z','t'][self.operation.currentIndex()]])
         self.count=QLineEdit("64"); form.addRow("Términos de la Z inversa",self.count)

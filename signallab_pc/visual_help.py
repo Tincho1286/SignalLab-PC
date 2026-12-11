@@ -93,6 +93,18 @@ def _diagrams_for(section):
     if route and route[1:3]==('course_tools','gain'):
         from .filter_guide_visuals import gain_diagram
         return [gain_diagram()]
+    if route and route[1]=='state_space' and route[2] in ('frequency','discretize','transfer'):
+        from .system_guide_visuals import state_diagram
+        return [state_diagram()]
+    if route and route[1:3]==('interconnection',0):
+        from .system_guide_visuals import interconnection_diagram
+        return [interconnection_diagram()]
+    if route and route[1:3]==('multirate_cascade',0):
+        from .system_guide_visuals import cascade_diagram
+        return [cascade_diagram()]
+    if route and route[1:3]==('symbolic',4):
+        from .system_guide_visuals import ode_diagram
+        return [ode_diagram()]
     if route and route[1:3]==('basic','generate'):
         from .signal_analysis_help import definition_diagram
         return [definition_diagram()]

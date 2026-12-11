@@ -699,6 +699,114 @@ class HelpCatalogContracts(DesktopSessionFixture):
                     np.testing.assert_allclose(panel.result.impulse.values,expected,atol=1e-12)
                     self.assertEqual(panel.result.impulse.origin,0)
 
+    def test_system_and_equation_examples_produce_the_documented_results(self):
+        import numpy as np
+        import sympy as sp
+        from signallab_pc.library_actions import apply_example
+        from signallab_pc.library_catalog import example_records, guided_example_records
+        from signallab_pc.symbolic import parse
+
+        time = np.array([0., .5, 1.])
+        # Scalar reference models, independent of the simulation and design routines.
+        step = 1 - np.exp(-time)
+        temporal = {
+            'escalon-continuo': [step], 'impulso-continuo': [np.exp(-time)],
+            'entrada-continuo': [2*step], 'escalon-discreto': [[1, 1.5, 1.75]],
+            'impulso-discreto': [[1, .5, .25]], 'entrada-discreto': [[1, 2.5, 1.25]],
+            'historial-discreto': [[3, 3.5, 1.75], [1, 2.5, 1.25], [2, 1, .5]],
+        }
+        retained = np.exp(-.5)
+        foh_end = 1 - (1-retained)/.5
+        discrete_models = {
+            'zoh': [retained, 1-retained, 1, 0],
+            'bilinear': [.6, .4, .8, .2],
+            'euler': [.5, .5, 1, 0],
+            'backward_diff': [2/3, 1/3, 2/3, 1/3],
+            'foh': [retained, 1-retained-foh_end+retained*foh_end, 1, foh_end],
+        }
+        connections = ('cascada', 'paralelo', 'retorno-negativo', 'retorno-positivo')
+        domains = ('continuo', 'discreto')
+        actions = ('analizar', 'simular', 'frecuencia', 'transferencia')
+        names = (
+            *(f'temporal-{case}' for case in temporal),
+            *(f'conectar-{connection}-{domain}' for domain in domains for connection in connections),
+            *(f'estados-{action}-{domain}' for domain in domains for action in actions),
+            *(f'estados-discretizar-{method.replace("_", "-")}' for method in discrete_models),
+            'cascada-retardo-retencion', 'recurrencia-reposo', 'recurrencia-prehistoria',
+            'edo-primer-orden', 'edo-impulso-origen',
+        )
+        examples = {example['id']: example for example in (*example_records(), *guided_example_records())}
+        window = self.window()
+        for name in names:
+            with self.subTest(example=name):
+                apply_example(window, examples[name])
+                panel = window.pages[window.current_operation].panel
+                window.calculate_active()
+                self.wait_for_calculation(window)
+                digital = name.endswith('-discreto')
+                if name.startswith('temporal-'):
+                    result = panel.last_snapshot['outputs']
+                    expected = temporal[name.removeprefix('temporal-')]
+                    np.testing.assert_allclose([item.values for item in result], expected, atol=1e-12)
+                    np.testing.assert_allclose(result[0].axis, np.arange(3) if digital else time)
+                elif name.startswith('conectar-'):
+                    w = np.array([0., .2, 1.])
+                    h = 1/(1-.5*np.exp(-1j*w)) if digital else 2/(1+1j*w)
+                    connection = name.removeprefix('conectar-').rsplit('-', 1)[0]
+                    expected = {'cascada': h/2, 'paralelo': h+.5,
+                                'retorno-negativo': h/(1+h/2), 'retorno-positivo': h/(1-h/4)}
+                    np.testing.assert_allclose(panel.system_actions.system.response(w), expected[connection])
+                elif name.startswith('estados-analizar-'):
+                    diagnostics = panel.diagnostics.data
+                    self.assertEqual(diagnostics['controllability_rank'], 1)
+                    self.assertEqual(diagnostics['observability_rank'], 1)
+                    np.testing.assert_allclose(panel.model_actions.model.A,
+                                               np.diag([.5, .25] if digital else [-1, -2]))
+                elif name.startswith('estados-simular-'):
+                    grid, outputs, states = panel.last_simulation
+                    expected = [0, 1, 1.5] if digital else step
+                    np.testing.assert_allclose(grid.axis, np.arange(3) if digital else time)
+                    np.testing.assert_allclose(outputs[:, 0], expected)
+                    np.testing.assert_allclose(states[:, 0], expected)
+                elif name.startswith(('estados-frecuencia-', 'estados-transferencia-')):
+                    if name.startswith('estados-frecuencia-'):
+                        w, (result,), *_ = panel.plot_data
+                        np.testing.assert_allclose(w, np.linspace(0, np.pi if digital else 1, 9))
+                    else:
+                        w = np.array([0., .4, np.pi])
+                        result = panel.system_actions.system.response(w)
+                    expected = 1/(np.exp(1j*w)-.5) if digital else 1/(1+1j*w)
+                    np.testing.assert_allclose(result, expected, atol=1e-12)
+                elif name.startswith('estados-discretizar-'):
+                    model = panel.model_actions.model
+                    method = name.removeprefix('estados-discretizar-').replace('-', '_')
+                    np.testing.assert_allclose([getattr(model, key).item() for key in 'ABCD'],
+                                               discrete_models[method], atol=1e-12)
+                    self.assertEqual(model.dt, .5)
+                elif name == 'cascada-retardo-retencion':
+                    index = panel.plot_choices.findText('y1 · etapa 2')
+                    self.assertGreaterEqual(index, 0)
+                    signal, key = panel.plot_choices.itemData(index)
+                    np.testing.assert_allclose(signal.values, [0, 0, 2, 2, 4])
+                    self.assertEqual(signal.metadata['sample_rate_hz'], 20.)
+                    np.testing.assert_array_equal(window.project.get(key).values, signal.values)
+                elif name.startswith('recurrencia-'):
+                    result = panel.result['result']
+                    n = np.arange(len(result['numeric_samples']))
+                    expected = 2 + (1 if name.endswith('prehistoria') else -1)*.5**n
+                    np.testing.assert_allclose(result['numeric_samples'], np.column_stack((expected, 0*n)))
+                    self.assertEqual(result['origin'], 0)
+                else:
+                    result = panel.result['result']
+                    self.assertTrue(result['evaluated'])
+                    solution = parse(result['result'])
+                    t, = solution.free_symbols
+                    expected = (sp.Rational(1, 2)+sp.Rational(5, 2)*sp.exp(-2*t)
+                                if name.endswith('primer-orden') else 5*sp.exp(-t))
+                    for instant in [sp.Rational(1, 2), 1, 2]:
+                        self.assertEqual(sp.simplify((solution-expected).subs(t, instant)), 0)
+        self.warning.assert_not_called()
+
     def test_general_guide_preserves_nonstandard_chapters_and_display_order(self):
         window = self.window()
         route = ROUTES['time_transform',0]

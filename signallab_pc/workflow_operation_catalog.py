@@ -32,7 +32,7 @@ CATALOG = {
     'stream_generate': Operation('Fuentes y visores', 'Generar señal en vivo', (), 'Muestras con reloj',
                                  'Elegí la forma de onda y Fs. Una fórmula usa t en segundos. El bloque genera muestras hasta detener el flujo.'),
     'scope_time': Operation('Fuentes y visores', 'Visor temporal', ('Secuencia temporal',), 'Gráfico temporal en vivo',
-                            'Muestra las muestras recientes y sus componentes I y Q. Usa la tasa del bloque conectado.'),
+                            'Grafica una curva para una señal real o dos curvas, I y Q, para una señal compleja. Usa la tasa del bloque conectado.'),
     'scope_frequency': Operation('Fuentes y visores', 'Visor de espectro', ('Secuencia temporal',), 'Espectro en vivo',
                                  'Calcula una FFT de las muestras recientes. Al aumentar la longitud, se reduce la separación entre bins.'),
     'scope_iq': Operation('Fuentes y visores', 'Visor de constelación I/Q', ('Secuencia temporal',), 'Constelación en vivo',

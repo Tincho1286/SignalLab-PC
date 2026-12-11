@@ -140,6 +140,15 @@ class StateSpacePanel(QWidget):
             self.equilibrium_study=StateStudy(window,'equilibrium');self.result_tabs.addTab(self.equilibrium_study,'Equilibrio')
             self.control_design=StateControlPanel(window);self.result_tabs.addTab(self.control_design,'Control y observación')
             self.reduction=StateReductionPanel(window);self.result_tabs.addTab(self.reduction,'Reducción')
+        self.help_fields = {}
+        if action == 'analysis':
+            self.help_fields.update(diagnostic_matrix=self.diagnostics.choice,
+                                    coordinate_matrix=self.coordinate_study.field,
+                                    coordinate_initial=self.coordinate_study.initial,
+                                    equilibrium_inputs=self.equilibrium_study.field,
+                                    control_method=self.control_design.method, control_q=self.control_design.q,
+                                    control_r=self.control_design.r, control_poles=self.control_design.poles,
+                                    reduced_order=self.reduction.order)
         self.report.setPlainText('Completá el modelo y presioná '+labels[action]+'. Los resultados se guardan en la biblioteca.')
         empty=self.figure.add_subplot(111);empty.set_axis_off();empty.text(.5,.5,'El resultado aparecerá aquí',ha='center',va='center',color='#91a0b5',transform=empty.transAxes)
         tracked=[self.domain,self.step,*self.fields.values()]
@@ -152,11 +161,25 @@ class StateSpacePanel(QWidget):
         if self.inputs is not None:
             for field in self.fields.values():field.model.modelReset.connect(self.configure_inputs)
             self.input_hold.currentIndexChanged.connect(self.configure_simulation_hold)
+            self.inputs.channel.currentIndexChanged.connect(self.refresh_input_help)
         self.configure_domain()
     def configure_inputs(self,*_):
         if self.inputs is not None:
             count=(self.fields['B'] if self.fields['A'].rows.value() else self.fields['D']).columns.value()
             self.inputs.configure(count,self.domain.currentIndex()==1)
+            self.refresh_input_help()
+    def refresh_input_help(self, *_):
+        index = self.inputs.channel.currentIndex()
+        for key in tuple(self.help_fields):
+            if key.startswith('input_'):
+                del self.help_fields[key]
+        self.help_fields['input_channel'] = self.inputs.channel
+        if index >= 0:
+            source = self.inputs.field(index)
+            self.help_fields['input_source'] = source
+            self.help_fields.update({'input_'+name: control for name, control in source.guide_controls().items()})
+        from .operation_guides import update_field_help
+        update_field_help(('state_space', self.action), self)
     def configure_domain(self,*_):
         discrete=self.domain.currentIndex()==1
         self.form.setRowVisible(self.step,discrete or self.action=='discretize')

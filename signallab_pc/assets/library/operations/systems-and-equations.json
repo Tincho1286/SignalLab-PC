@@ -1,0 +1,874 @@
+{
+  "version": 1,
+  "field_sets": {
+    "state-model": {
+      "fields": {
+        "domain": "Continuo usa una ecuación diferencial. Discreto usa una recurrencia y un período T.",
+        "A": "Matriz cuadrada N×N. Multiplica el estado y fija los autovalores del modelo.",
+        "B": "Matriz N×P. Las columnas corresponden a los P canales de entrada.",
+        "C": "Matriz Q×N. Sus Q filas indican cómo se combinan los estados en cada salida.",
+        "D": "Matriz Q×P. Agrega el término instantáneo Du a la salida."
+      },
+      "field_labels": {
+        "domain": "Dominio",
+        "A": "A · Estados",
+        "B": "B · Entradas",
+        "C": "C · Salidas",
+        "D": "D · Paso directo"
+      }
+    },
+    "period": {
+      "fields": {
+        "step": "Separación positiva entre índices discretos, en segundos."
+      },
+      "field_labels": {
+        "step": "Período T (s)"
+      }
+    },
+    "state-plot": {
+      "fields": {
+        "plot_mode": "Elegí las componentes que se grafican para datos complejos.",
+        "plot_channel": "Elegí la trayectoria o el canal de entrada a salida que querés inspeccionar."
+      },
+      "field_labels": {
+        "plot_mode": "Módulo y fase / Parte real e imaginaria",
+        "plot_channel": "Canal que se muestra"
+      }
+    },
+    "input-continuous": {
+      "fields": {
+        "input_source_formula": "Cargá u(t) como fórmula e indicá el eje de evaluación.",
+        "input_source_samples": "Ingresá una lista de valores en el orden temporal.",
+        "input_source_file": "Abrí un registro con el dominio y el reloj que requiere la operación.",
+        "input_source_results": "Elegí un registro temporal del proyecto compatible con el modelo.",
+        "input_formula_mode": "Escribí una expresión que cubra los tiempos o índices que se van a evaluar.",
+        "input_pieces_mode": "Definí los valores e intervalos por separado.",
+        "input_pieces": "Ingresá una expresión y una condición por fila. Se aplica la primera condición verdadera.",
+        "input_other": "Valor donde no se cumple ninguna condición. Indicá 0 si corresponde a la definición.",
+        "input_preview": "Revisá la fórmula y sus tramos antes de calcular.",
+        "input_formula": "Evaluá u(t) en tiempo t en segundos.",
+        "input_samples": "Una muestra real o compleja por posición en la lista.",
+        "input_origin": "Primer instante del registro. El estado inicial corresponde a este punto.",
+        "input_count": "Cantidad de puntos que se evalúan cuando la entrada es una fórmula.",
+        "input_recent": "Elegí un resultado anterior con el mismo dominio.",
+        "input_step": "Separación positiva de los puntos de la rejilla temporal en segundos."
+      },
+      "field_labels": {
+        "input_source_formula": "Expresión",
+        "input_source_samples": "Muestras",
+        "input_source_file": "Archivo",
+        "input_source_results": "Resultados",
+        "input_formula_mode": "Fórmula",
+        "input_pieces_mode": "Por tramos",
+        "input_pieces": "Valor y Cuando",
+        "input_other": "En los demás casos",
+        "input_preview": "Vista previa",
+        "input_formula": "Fórmula de u(t)",
+        "input_samples": "Valores separados por coma",
+        "input_origin": "Tiempo inicial t₀ (s)",
+        "input_count": "Puntos N",
+        "input_recent": "Reutilizar señal",
+        "input_step": "Paso Δt (s)"
+      }
+    },
+    "input-discrete": {
+      "fields": {
+        "input_source_formula": "Cargá u[n] como fórmula e indicá el eje de evaluación.",
+        "input_source_samples": "Ingresá una lista de valores en el orden temporal.",
+        "input_source_file": "Abrí un registro con el dominio y el reloj que requiere la operación.",
+        "input_source_results": "Elegí un registro temporal del proyecto compatible con el modelo.",
+        "input_formula_mode": "Escribí una expresión que cubra los tiempos o índices que se van a evaluar.",
+        "input_pieces_mode": "Definí los valores e intervalos por separado.",
+        "input_pieces": "Ingresá una expresión y una condición por fila. Se aplica la primera condición verdadera.",
+        "input_other": "Valor donde no se cumple ninguna condición. Indicá 0 si corresponde a la definición.",
+        "input_preview": "Revisá la fórmula y sus tramos antes de calcular.",
+        "input_formula": "Evaluá u[n] en el índice entero n.",
+        "input_samples": "Una muestra real o compleja por posición en la lista.",
+        "input_origin": "Primer índice del registro. El estado inicial corresponde a este punto.",
+        "input_count": "Cantidad de puntos que se evalúan cuando la entrada es una fórmula.",
+        "input_recent": "Elegí un resultado anterior con el mismo dominio."
+      },
+      "field_labels": {
+        "input_source_formula": "Expresión",
+        "input_source_samples": "Muestras",
+        "input_source_file": "Archivo",
+        "input_source_results": "Resultados",
+        "input_formula_mode": "Fórmula",
+        "input_pieces_mode": "Por tramos",
+        "input_pieces": "Valor y Cuando",
+        "input_other": "En los demás casos",
+        "input_preview": "Vista previa",
+        "input_formula": "Fórmula de u[n]",
+        "input_samples": "Valores separados por coma",
+        "input_origin": "Índice inicial n₀",
+        "input_count": "Muestras N",
+        "input_recent": "Reutilizar señal"
+      }
+    }
+  },
+  "reference_sets": {
+    "systems": [
+      [
+        "A. V. Oppenheim · Señales y sistemas",
+        "https://ocw.mit.edu/courses/res-6-007-signals-and-systems-spring-2011/"
+      ]
+    ],
+    "states": [
+      [
+        "SciPy · Métodos de discretización",
+        "https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.cont2discrete.html"
+      ],
+      [
+        "SciPy · Transferencia a partir del modelo de estados",
+        "https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.ss2tf.html"
+      ]
+    ]
+  },
+  "guides": [
+    {
+      "route": [
+        "state_space",
+        "analysis"
+      ],
+      "id": "analizar-continuo",
+      "title": "Analizar un modelo continuo",
+      "summary": "Relacioná los autovalores, la dinámica interna y los rangos de control y observación.",
+      "when": {
+        "domain": 0
+      },
+      "field_sets": [
+        "state-model"
+      ],
+      "fields": {
+        "diagnostic_matrix": "Elegí la matriz de controlabilidad [B, AB, …] o la de observabilidad [C; CA; …].",
+        "coordinate_matrix": "Matriz invertible que transforma el modelo mediante P⁻¹AP, P⁻¹B y CP.",
+        "coordinate_initial": "Vector original que se transforma a q₀=P⁻¹x₀.",
+        "equilibrium_inputs": "Valores de entrada para resolver −Axₑ=Buₑ.",
+        "control_method": "LQR pondera estado y actuación. La asignación de polos modifica A−BK y el observador diseña A−LC.",
+        "control_q": "Matriz hermítica semidefinida positiva N×N.",
+        "control_r": "Matriz hermítica definida positiva P×P.",
+        "control_poles": "Un polo por estado. En un problema real cargá los complejos en pares conjugados.",
+        "reduced_order": "Número de estados a conservar. La reducción balanceada requiere una realización mínima y estable."
+      },
+      "field_labels": {
+        "diagnostic_matrix": "Controlabilidad / observabilidad",
+        "coordinate_matrix": "Cambio de coordenadas x = P q",
+        "coordinate_initial": "Estado original x₀ (vacío = ceros)",
+        "equilibrium_inputs": "Entradas constantes uₑ, una por canal",
+        "control_method": "Diseño sobre el modelo de estados",
+        "control_q": "Coste del estado Q",
+        "control_r": "Coste de la entrada R",
+        "control_poles": "Polos objetivo",
+        "reduced_order": "Orden reducido"
+      },
+      "diagram": "Coordenadas, equilibrio y memoria",
+      "figure_sections": {
+        "Coordenadas, equilibrio y memoria": "Estado y memoria"
+      },
+      "references": "states",
+      "blocks": [
+        [
+          "Relación matemática",
+          "x'(t) = A*x(t) + B*u(t)\ny(t) = C*x(t) + D*u(t)"
+        ],
+        [
+          "Estado y memoria",
+          "La salida combina el estado y la contribución directa de la entrada. La estabilidad interna asintótica requiere autovalores con parte real negativa."
+        ],
+        [
+          "Rango y diseño",
+          "Las matrices de controlabilidad y observabilidad tienen rango completo si todos los estados son alcanzables y observables, respectivamente. La herramienta indica el umbral numérico del cálculo. El equilibrio satisface −Axₑ=Buₑ."
+        ]
+      ],
+      "procedure": "Cargá A, B, C, D y el período si el modelo es discreto. Calculá antes de abrir los estudios que usan el último modelo analizado.",
+      "reading": "Compará orden, autovalores, rangos y escala. Los estudios de coordenadas, equilibrio, diseño y reducción tienen sus propios resultados.",
+      "limits": "Equilibrio y estabilidad son propiedades distintas. Un canal puede ocultar un modo interno y un rango numérico depende del umbral indicado.",
+      "example": "A diagonal con −1 y −2, B=[1;0], C=[1,0], D=0. Los dos rangos son 1 y el segundo modo queda oculto."
+    },
+    {
+      "route": [
+        "state_space",
+        "simulation"
+      ],
+      "id": "simular-continuo",
+      "title": "Simular estados y salidas en tiempo continuo",
+      "summary": "Calculá todas las trayectorias desde las entradas y el estado inicial.",
+      "when": {
+        "domain": 0
+      },
+      "field_sets": [
+        "state-model",
+        "state-plot",
+        "input-continuous"
+      ],
+      "fields": {
+        "input_channel": "Cargá una señal por columna de B. Las señales de todos los canales deben compartir la misma rejilla.",
+        "initial": "Un valor por estado. Vacío equivale a reposo.",
+        "decompose": "Calcula por separado la evolución debida a la excitación y la debida al estado inicial.",
+        "input_hold": "ZOH mantiene cada valor hasta el punto siguiente y FOH interpola linealmente."
+      },
+      "field_labels": {
+        "input_channel": "Canal de entrada del modelo",
+        "initial": "Estado inicial en el primer instante / índice",
+        "decompose": "Separar estado cero y entrada cero",
+        "input_hold": "Entre muestras"
+      },
+      "diagram": "Coordenadas, equilibrio y memoria",
+      "figure_sections": {
+        "Coordenadas, equilibrio y memoria": "Avance del estado"
+      },
+      "references": "states",
+      "blocks": [
+        [
+          "Relación matemática",
+          "x'(t) = A*x(t) + B*u(t)\ny(t) = C*x(t) + D*u(t)"
+        ],
+        [
+          "Avance del estado",
+          "La propagación usa la exponencial de A y los aportes de B bajo el modelo entre muestras seleccionado."
+        ],
+        [
+          "Dos aportes a la respuesta",
+          "La trayectoria de estado cero responde a u con x₀=0. La de entrada cero responde a x₀ con u=0. Su suma reproduce la trayectoria total."
+        ]
+      ],
+      "procedure": "Cargá las matrices y recorré los canales de entrada. Completá el estado inicial y la interpolación cuando corresponda. Calculá.",
+      "reading": "Elegí qué salida o estado querés graficar. La separación permite leer el origen de cada transitorio.",
+      "limits": "El estado inicial se refiere al comienzo del registro. Las rejillas y relojes de entrada deben ser compatibles.",
+      "example": "A=−1, B=C=1, D=0. Entrada constante 1, x₀=0 y tres puntos. y(0)=0, y(0,5)=1−e⁻⁰·⁵, y(1)=1−e⁻¹."
+    },
+    {
+      "route": [
+        "state_space",
+        "frequency"
+      ],
+      "id": "frecuencia-continuo",
+      "title": "Respuesta en frecuencia del modelo continuo",
+      "summary": "Evaluá cada canal y los valores singulares de la matriz de transferencias.",
+      "when": {
+        "domain": 0
+      },
+      "field_sets": [
+        "state-model",
+        "state-plot"
+      ],
+      "fields": {
+        "w0": "Primer punto angular de la malla.",
+        "w1": "Último punto angular, mayor que el inicial.",
+        "count": "Cantidad de frecuencias evaluadas entre los extremos."
+      },
+      "field_labels": {
+        "w0": "Ω inicial (rad/s)",
+        "w1": "Ω final (rad/s)",
+        "count": "Puntos"
+      },
+      "diagram": "Matrices y canales de un modelo",
+      "figure_sections": {
+        "Matrices y canales de un modelo": "Evaluación por canal"
+      },
+      "references": "states",
+      "blocks": [
+        [
+          "Relación matemática",
+          "H(s) = C*Inverse(s*I - A)*B + D"
+        ],
+        [
+          "Evaluación por canal",
+          "Cada elemento vincula una entrada con una salida desde reposo. Evaluá sobre s=jΩ."
+        ],
+        [
+          "Ganancia multicanal",
+          "El mayor valor singular de H en cada frecuencia mide la máxima amplificación entre normas euclidianas de entradas y salidas."
+        ]
+      ],
+      "procedure": "Definí el modelo y la malla angular. Calculá. Seleccioná un canal o la vista Valores singulares.",
+      "reading": "Revisá la frecuencia, las unidades y la representación. Los valores singulares describen la matriz completa.",
+      "limits": "Una malla finita puede omitir resonancias angostas. Los puntos singulares requieren revisar el modelo y el rango.",
+      "example": "A=−1, B=C=1, D=0. H(s)=1/(s+1). La ganancia en s=0 es 1."
+    },
+    {
+      "route": [
+        "state_space",
+        "transfer"
+      ],
+      "id": "transferencia-continuo",
+      "title": "Modelo continuo a transferencia",
+      "summary": "Extraé la función de transferencia entre dos canales del modelo de estados.",
+      "when": {
+        "domain": 0
+      },
+      "field_sets": [
+        "state-model"
+      ],
+      "fields": {
+        "input_channel": "Columna de B y D correspondiente a la entrada excitada.",
+        "output_channel": "Fila de C y D correspondiente a la salida observada."
+      },
+      "field_labels": {
+        "input_channel": "Canal de entrada (desde 1)",
+        "output_channel": "Canal de salida (desde 1)"
+      },
+      "diagram": "Matrices y canales de un modelo",
+      "figure_sections": {
+        "Matrices y canales de un modelo": "Estado inicial nulo"
+      },
+      "references": "states",
+      "blocks": [
+        [
+          "Relación matemática",
+          "H(s) = C*Inverse(s*I - A)*B + D"
+        ],
+        [
+          "Estado inicial nulo",
+          "La relación matricial vincula u con y en Laplace o Z. Seleccioná la fila de salida y la columna de entrada para obtener una transferencia escalar."
+        ],
+        [
+          "Modos ocultos",
+          "Un modo no excitado desde la entrada o no visible en la salida puede quedar fuera de esa transferencia."
+        ]
+      ],
+      "procedure": "Definí el modelo, elegí entrada y salida desde 1 y calculá. Reutilizá la transferencia en Análisis LTI.",
+      "reading": "El informe indica el canal, la fórmula, los coeficientes y el período si corresponde.",
+      "limits": "La función de transferencia describe estado inicial nulo. La dinámica libre requiere simular el estado inicial.",
+      "example": "A=−1, B=C=1, D=0. H(s)=1/(s+1). La ganancia en s=0 es 1."
+    },
+    {
+      "route": [
+        "state_space",
+        "analysis"
+      ],
+      "id": "analizar-discreto",
+      "title": "Analizar un modelo discreto",
+      "summary": "Relacioná los autovalores, la dinámica interna y los rangos de control y observación.",
+      "when": {
+        "domain": 1
+      },
+      "field_sets": [
+        "state-model",
+        "period"
+      ],
+      "fields": {
+        "diagnostic_matrix": "Elegí la matriz de controlabilidad [B, AB, …] o la de observabilidad [C; CA; …].",
+        "coordinate_matrix": "Matriz invertible que transforma el modelo mediante P⁻¹AP, P⁻¹B y CP.",
+        "coordinate_initial": "Vector original que se transforma a q₀=P⁻¹x₀.",
+        "equilibrium_inputs": "Valores de entrada para resolver (I−A)xₑ=Buₑ.",
+        "control_method": "LQR pondera estado y actuación. La asignación de polos modifica A−BK y el observador diseña A−LC.",
+        "control_q": "Matriz hermítica semidefinida positiva N×N.",
+        "control_r": "Matriz hermítica definida positiva P×P.",
+        "control_poles": "Un polo por estado. En un problema real cargá los complejos en pares conjugados.",
+        "reduced_order": "Número de estados a conservar. La reducción balanceada requiere una realización mínima y estable."
+      },
+      "field_labels": {
+        "diagnostic_matrix": "Controlabilidad / observabilidad",
+        "coordinate_matrix": "Cambio de coordenadas x = P q",
+        "coordinate_initial": "Estado original x₀ (vacío = ceros)",
+        "equilibrium_inputs": "Entradas constantes uₑ, una por canal",
+        "control_method": "Diseño sobre el modelo de estados",
+        "control_q": "Coste del estado Q",
+        "control_r": "Coste de la entrada R",
+        "control_poles": "Polos objetivo",
+        "reduced_order": "Orden reducido"
+      },
+      "diagram": "Coordenadas, equilibrio y memoria",
+      "figure_sections": {
+        "Coordenadas, equilibrio y memoria": "Estado y memoria"
+      },
+      "references": "states",
+      "blocks": [
+        [
+          "Relación matemática",
+          "x[n+1] = A*x[n] + B*u[n]\ny[n] = C*x[n] + D*u[n]"
+        ],
+        [
+          "Estado y memoria",
+          "La salida combina el estado y la contribución directa de la entrada. La estabilidad interna asintótica requiere autovalores con módulo menor que uno."
+        ],
+        [
+          "Rango y diseño",
+          "Las matrices de controlabilidad y observabilidad tienen rango completo si todos los estados son alcanzables y observables, respectivamente. La herramienta indica el umbral numérico del cálculo. El equilibrio satisface (I−A)xₑ=Buₑ."
+        ]
+      ],
+      "procedure": "Cargá A, B, C, D y el período si el modelo es discreto. Calculá antes de abrir los estudios que usan el último modelo analizado.",
+      "reading": "Compará orden, autovalores, rangos y escala. Los estudios de coordenadas, equilibrio, diseño y reducción tienen sus propios resultados.",
+      "limits": "Equilibrio y estabilidad son propiedades distintas. Un canal puede ocultar un modo interno y un rango numérico depende del umbral indicado.",
+      "example": "A diagonal con 0,5 y 0,25, B=[1;0], C=[1,0], D=0. Los dos rangos son 1 y el segundo modo queda oculto."
+    },
+    {
+      "route": [
+        "state_space",
+        "simulation"
+      ],
+      "id": "simular-discreto",
+      "title": "Simular estados y salidas en tiempo discreto",
+      "summary": "Calculá todas las trayectorias desde las entradas y el estado inicial.",
+      "when": {
+        "domain": 1
+      },
+      "field_sets": [
+        "state-model",
+        "period",
+        "state-plot",
+        "input-discrete"
+      ],
+      "fields": {
+        "input_channel": "Cargá una señal por columna de B. Las señales de todos los canales deben compartir la misma rejilla.",
+        "initial": "Un valor por estado. Vacío equivale a reposo.",
+        "decompose": "Calcula por separado la evolución debida a la excitación y la debida al estado inicial."
+      },
+      "field_labels": {
+        "input_channel": "Canal de entrada del modelo",
+        "initial": "Estado inicial en el primer instante / índice",
+        "decompose": "Separar estado cero y entrada cero"
+      },
+      "diagram": "Coordenadas, equilibrio y memoria",
+      "figure_sections": {
+        "Coordenadas, equilibrio y memoria": "Avance del estado"
+      },
+      "references": "states",
+      "blocks": [
+        [
+          "Relación matemática",
+          "x[n+1] = A*x[n] + B*u[n]\ny[n] = C*x[n] + D*u[n]"
+        ],
+        [
+          "Avance del estado",
+          "Primero se calcula y[n] con el estado del índice actual. Luego se actualiza x[n+1]."
+        ],
+        [
+          "Dos aportes a la respuesta",
+          "La trayectoria de estado cero responde a u con x₀=0. La de entrada cero responde a x₀ con u=0. Su suma reproduce la trayectoria total."
+        ]
+      ],
+      "procedure": "Cargá las matrices y recorré los canales de entrada. Completá el estado inicial y la interpolación cuando corresponda. Calculá.",
+      "reading": "Elegí qué salida o estado querés graficar. La separación permite leer el origen de cada transitorio.",
+      "limits": "El estado inicial se refiere al comienzo del registro. Las rejillas y relojes de entrada deben ser compatibles.",
+      "example": "A=0,5, B=C=1, D=0, T=0,5 s. Entrada constante 1, x₀=0 y tres puntos. y[0]=0, y[1]=1, y[2]=1,5."
+    },
+    {
+      "route": [
+        "state_space",
+        "frequency"
+      ],
+      "id": "frecuencia-discreto",
+      "title": "Respuesta en frecuencia del modelo discreto",
+      "summary": "Evaluá cada canal y los valores singulares de la matriz de transferencias.",
+      "when": {
+        "domain": 1
+      },
+      "field_sets": [
+        "state-model",
+        "period",
+        "state-plot"
+      ],
+      "fields": {
+        "w0": "Primer punto angular de la malla.",
+        "w1": "Último punto angular, mayor que el inicial.",
+        "count": "Cantidad de frecuencias evaluadas entre los extremos."
+      },
+      "field_labels": {
+        "w0": "ω inicial (rad/muestra)",
+        "w1": "ω final (rad/muestra)",
+        "count": "Puntos"
+      },
+      "diagram": "Matrices y canales de un modelo",
+      "figure_sections": {
+        "Matrices y canales de un modelo": "Evaluación por canal"
+      },
+      "references": "states",
+      "blocks": [
+        [
+          "Relación matemática",
+          "H(z) = C*Inverse(z*I - A)*B + D"
+        ],
+        [
+          "Evaluación por canal",
+          "Cada elemento vincula una entrada con una salida desde reposo. Evaluá z=eⁱω en el círculo unitario."
+        ],
+        [
+          "Ganancia multicanal",
+          "El mayor valor singular de H en cada frecuencia mide la máxima amplificación entre normas euclidianas de entradas y salidas."
+        ]
+      ],
+      "procedure": "Definí el modelo y la malla angular. Calculá. Seleccioná un canal o la vista Valores singulares.",
+      "reading": "Revisá la frecuencia, las unidades y la representación. Los valores singulares describen la matriz completa.",
+      "limits": "Una malla finita puede omitir resonancias angostas. Los puntos singulares requieren revisar el modelo y el rango.",
+      "example": "A=0,5, B=C=1, D=0, T=0,5 s. H(z)=1/(z−0,5). La ganancia en z=1 es 2."
+    },
+    {
+      "route": [
+        "state_space",
+        "transfer"
+      ],
+      "id": "transferencia-discreto",
+      "title": "Modelo discreto a transferencia",
+      "summary": "Extraé la función de transferencia entre dos canales del modelo de estados.",
+      "when": {
+        "domain": 1
+      },
+      "field_sets": [
+        "state-model",
+        "period"
+      ],
+      "fields": {
+        "input_channel": "Columna de B y D correspondiente a la entrada excitada.",
+        "output_channel": "Fila de C y D correspondiente a la salida observada."
+      },
+      "field_labels": {
+        "input_channel": "Canal de entrada (desde 1)",
+        "output_channel": "Canal de salida (desde 1)"
+      },
+      "diagram": "Matrices y canales de un modelo",
+      "figure_sections": {
+        "Matrices y canales de un modelo": "Estado inicial nulo"
+      },
+      "references": "states",
+      "blocks": [
+        [
+          "Relación matemática",
+          "H(z) = C*Inverse(z*I - A)*B + D"
+        ],
+        [
+          "Estado inicial nulo",
+          "La relación matricial vincula u con y en Laplace o Z. Seleccioná la fila de salida y la columna de entrada para obtener una transferencia escalar."
+        ],
+        [
+          "Modos ocultos",
+          "Un modo no excitado desde la entrada o no visible en la salida puede quedar fuera de esa transferencia."
+        ]
+      ],
+      "procedure": "Definí el modelo, elegí entrada y salida desde 1 y calculá. Reutilizá la transferencia en Análisis LTI.",
+      "reading": "El informe indica el canal, la fórmula, los coeficientes y el período si corresponde.",
+      "limits": "La función de transferencia describe estado inicial nulo. La dinámica libre requiere simular el estado inicial.",
+      "example": "A=0,5, B=C=1, D=0, T=0,5 s. H(z)=1/(z−0,5). La ganancia en z=1 es 2."
+    },
+    {
+      "route": [
+        "state_space",
+        "discretize"
+      ],
+      "id": "estado-zoh",
+      "title": "Discretizar · Retención de orden cero (ZOH)",
+      "summary": "Obtené las matrices discretas de un modelo continuo para un período fijado.",
+      "when": {
+        "method": "zoh"
+      },
+      "field_sets": [
+        "state-model",
+        "period"
+      ],
+      "fields": {
+        "method": "ZOH integra con entrada constante. FOH interpola linealmente. Tustin aplica la bilineal. Los dos Euler aproximan por diferencias."
+      },
+      "field_labels": {
+        "method": "Método"
+      },
+      "diagram": "Matrices y canales de un modelo",
+      "figure_sections": {
+        "Matrices y canales de un modelo": "Hipótesis entre muestras"
+      },
+      "references": "states",
+      "blocks": [
+        [
+          "Relación matemática",
+          "A_d = exp(A*T)"
+        ],
+        [
+          "Hipótesis entre muestras",
+          "u se mantiene constante durante T y B_d integra exp(Aτ)B sobre ese intervalo. C y D se conservan."
+        ],
+        [
+          "Comparación",
+          "El período y el método definen la aproximación. La interpretación de las coordenadas del estado puede cambiar aunque la transferencia discreta sea la esperada."
+        ]
+      ],
+      "procedure": "Definí el modelo continuo, cargá T, seleccioná el método y calculá.",
+      "reading": "Consultá las cuatro matrices y el período. En FOH atendé a la conversión del estado inicial.",
+      "limits": "Para métodos aproximados, verificá precisión y estabilidad al variar T. El estado físico entre muestras depende de cómo se reconstruye la entrada.",
+      "example": "A=−1, B=C=1, D=0 y T=0,5 s. A_d=e⁻⁰·⁵ y B_d=1−e⁻⁰·⁵."
+    },
+    {
+      "route": [
+        "state_space",
+        "discretize"
+      ],
+      "id": "estado-bilinear",
+      "title": "Discretizar · Bilineal (Tustin)",
+      "summary": "Obtené las matrices discretas de un modelo continuo para un período fijado.",
+      "when": {
+        "method": "bilinear"
+      },
+      "field_sets": [
+        "state-model",
+        "period"
+      ],
+      "fields": {
+        "method": "ZOH integra con entrada constante. FOH interpola linealmente. Tustin aplica la bilineal. Los dos Euler aproximan por diferencias."
+      },
+      "field_labels": {
+        "method": "Método"
+      },
+      "diagram": "Matrices y canales de un modelo",
+      "figure_sections": {
+        "Matrices y canales de un modelo": "Hipótesis entre muestras"
+      },
+      "references": "states",
+      "blocks": [
+        [
+          "Relación matemática",
+          "A_d = Inverse(I-A*T/2)*(I+A*T/2)"
+        ],
+        [
+          "Hipótesis entre muestras",
+          "La transformación trapezoidal convierte el modelo. C y D pueden cambiar porque la realización conserva la transferencia transformada."
+        ],
+        [
+          "Comparación",
+          "El período y el método definen la aproximación. La interpretación de las coordenadas del estado puede cambiar aunque la transferencia discreta sea la esperada."
+        ]
+      ],
+      "procedure": "Definí el modelo continuo, cargá T, seleccioná el método y calculá.",
+      "reading": "Consultá las cuatro matrices y el período. En FOH atendé a la conversión del estado inicial.",
+      "limits": "Para métodos aproximados, verificá precisión y estabilidad al variar T. El estado físico entre muestras depende de cómo se reconstruye la entrada.",
+      "example": "A=−1, B=C=1, D=0 y T=0,5 s. A_d=0,6, B_d=0,4, C_d=0,8 y D_d=0,2."
+    },
+    {
+      "route": [
+        "state_space",
+        "discretize"
+      ],
+      "id": "estado-euler",
+      "title": "Discretizar · Euler hacia adelante",
+      "summary": "Obtené las matrices discretas de un modelo continuo para un período fijado.",
+      "when": {
+        "method": "euler"
+      },
+      "field_sets": [
+        "state-model",
+        "period"
+      ],
+      "fields": {
+        "method": "ZOH integra con entrada constante. FOH interpola linealmente. Tustin aplica la bilineal. Los dos Euler aproximan por diferencias."
+      },
+      "field_labels": {
+        "method": "Método"
+      },
+      "diagram": "Matrices y canales de un modelo",
+      "figure_sections": {
+        "Matrices y canales de un modelo": "Hipótesis entre muestras"
+      },
+      "references": "states",
+      "blocks": [
+        [
+          "Relación matemática",
+          "A_d = I + A*T\nB_d = B*T"
+        ],
+        [
+          "Hipótesis entre muestras",
+          "La diferencia hacia adelante evalúa la derivada sobre el estado y la entrada actuales."
+        ],
+        [
+          "Comparación",
+          "El período y el método definen la aproximación. La interpretación de las coordenadas del estado puede cambiar aunque la transferencia discreta sea la esperada."
+        ]
+      ],
+      "procedure": "Definí el modelo continuo, cargá T, seleccioná el método y calculá.",
+      "reading": "Consultá las cuatro matrices y el período. En FOH atendé a la conversión del estado inicial.",
+      "limits": "Para métodos aproximados, verificá precisión y estabilidad al variar T. El estado físico entre muestras depende de cómo se reconstruye la entrada.",
+      "example": "A=−1, B=C=1, D=0 y T=0,5 s. A_d=0,5, B_d=0,5, C_d=1 y D_d=0."
+    },
+    {
+      "route": [
+        "state_space",
+        "discretize"
+      ],
+      "id": "estado-backward-diff",
+      "title": "Discretizar · Euler hacia atrás",
+      "summary": "Obtené las matrices discretas de un modelo continuo para un período fijado.",
+      "when": {
+        "method": "backward_diff"
+      },
+      "field_sets": [
+        "state-model",
+        "period"
+      ],
+      "fields": {
+        "method": "ZOH integra con entrada constante. FOH interpola linealmente. Tustin aplica la bilineal. Los dos Euler aproximan por diferencias."
+      },
+      "field_labels": {
+        "method": "Método"
+      },
+      "diagram": "Matrices y canales de un modelo",
+      "figure_sections": {
+        "Matrices y canales de un modelo": "Hipótesis entre muestras"
+      },
+      "references": "states",
+      "blocks": [
+        [
+          "Relación matemática",
+          "A_d = Inverse(I-A*T)"
+        ],
+        [
+          "Hipótesis entre muestras",
+          "La diferencia hacia atrás resuelve el paso implícito. La realización puede modificar C y D."
+        ],
+        [
+          "Comparación",
+          "El período y el método definen la aproximación. La interpretación de las coordenadas del estado puede cambiar aunque la transferencia discreta sea la esperada."
+        ]
+      ],
+      "procedure": "Definí el modelo continuo, cargá T, seleccioná el método y calculá.",
+      "reading": "Consultá las cuatro matrices y el período. En FOH atendé a la conversión del estado inicial.",
+      "limits": "Para métodos aproximados, verificá precisión y estabilidad al variar T. El estado físico entre muestras depende de cómo se reconstruye la entrada.",
+      "example": "A=−1, B=C=1, D=0 y T=0,5 s. A_d=2/3, B_d=1/3, C_d=2/3 y D_d=1/3."
+    },
+    {
+      "route": [
+        "state_space",
+        "discretize"
+      ],
+      "id": "estado-foh",
+      "title": "Discretizar · Retención de primer orden (FOH)",
+      "summary": "Obtené las matrices discretas de un modelo continuo para un período fijado.",
+      "when": {
+        "method": "foh"
+      },
+      "field_sets": [
+        "state-model",
+        "period"
+      ],
+      "fields": {
+        "method": "ZOH integra con entrada constante. FOH interpola linealmente. Tustin aplica la bilineal. Los dos Euler aproximan por diferencias."
+      },
+      "field_labels": {
+        "method": "Método"
+      },
+      "diagram": "Matrices y canales de un modelo",
+      "figure_sections": {
+        "Matrices y canales de un modelo": "Hipótesis entre muestras"
+      },
+      "references": "states",
+      "blocks": [
+        [
+          "Relación matemática",
+          "A_d = exp(A*T)"
+        ],
+        [
+          "Hipótesis entre muestras",
+          "La entrada se interpola entre u[n] y u[n+1]. Con contribuciones B₀ y B₁ se obtiene B_d=B₀+A_dB₁ y D_d=D+CB₁. El estado de la realización es q[n]=x(nT)−B₁u[n]."
+        ],
+        [
+          "Comparación",
+          "El período y el método definen la aproximación. La interpretación de las coordenadas del estado puede cambiar aunque la transferencia discreta sea la esperada."
+        ]
+      ],
+      "procedure": "Definí el modelo continuo, cargá T, seleccioná el método y calculá.",
+      "reading": "Consultá las cuatro matrices y el período. En FOH atendé a la conversión del estado inicial.",
+      "limits": "Para métodos aproximados, verificá precisión y estabilidad al variar T. El estado físico entre muestras depende de cómo se reconstruye la entrada.",
+      "example": "A=−1, B=C=1, D=0 y T=0,5 s. A_d=e⁻⁰·⁵. Para reproducir una condición física inicial, ajustá q₀ con u[0]."
+    },
+    {
+      "route": [
+        "multirate_cascade",
+        0
+      ],
+      "id": "cascada",
+      "title": "Simular una cascada multitasa",
+      "summary": "Conectá modelos discretos con relojes distintos y verificá sus trayectorias.",
+      "fields": {
+        "stage_model_button": "Seleccioná un modelo discreto con sus matrices y período.",
+        "stage_define_button": "Abrí el editor de nombre, período y matrices de esta etapa.",
+        "stage_input_units": "Una unidad por canal, separadas por comas. Usá 1 para una magnitud adimensional.",
+        "stage_output_units": "Una unidad por canal. Debe coincidir con la entrada de la próxima etapa.",
+        "stage_initial": "Un valor por estado en el primer instante. Vacío equivale a reposo.",
+        "stage_up": "Numerador de Fs nueva / Fs anterior. Dejalo junto con M vacío para deducir la razón a partir de los períodos.",
+        "stage_down": "Denominador de la razón de tasas. Los factores reducidos no pueden superar 128.",
+        "stage_method": "Retención usa la última muestra disponible. Lineal interpola entre vecinas. FIR polifásico aplica un antialias offline.",
+        "model_name": "Identificador legible de la etapa.",
+        "model_period": "Separación temporal positiva de las muestras de esta etapa.",
+        "model_A": "Matriz cuadrada N×N. Multiplica el estado y fija los autovalores del modelo.",
+        "model_B": "Matriz N×P. Las columnas corresponden a los P canales de entrada.",
+        "model_C": "Matriz Q×N. Sus Q filas indican cómo se combinan los estados en cada salida.",
+        "model_D": "Matriz Q×P. Agrega el término instantáneo Du a la salida.",
+        "channel": "Elegí qué entrada externa vas a cargar.",
+        "source_picker": "Seleccioná una señal discreta para el canal actual. Debe usar el reloj y la unidad requeridos.",
+        "define_source_button": "Escribí una fórmula o una lista sobre el reloj de la primera etapa.",
+        "add_stage": "Agrega un modelo discreto después del último. Hasta ocho etapas.",
+        "remove_stage": "Elimina la última etapa. La cascada conserva al menos dos.",
+        "plot_choices": "Elegí una salida del cálculo para ver sus muestras y unidad.",
+        "source_source_formula": "Cargá u[n] como fórmula e indicá el eje de evaluación.",
+        "source_source_samples": "Ingresá una lista de valores en el orden temporal.",
+        "source_source_file": "Abrí un registro con el dominio y el reloj que requiere la operación.",
+        "source_source_results": "Elegí un registro temporal del proyecto compatible con el modelo.",
+        "source_formula_mode": "Escribí una expresión que cubra los tiempos o índices que se van a evaluar.",
+        "source_pieces_mode": "Definí los valores e intervalos por separado.",
+        "source_pieces": "Ingresá una expresión y una condición por fila. Se aplica la primera condición verdadera.",
+        "source_other": "Valor donde no se cumple ninguna condición. Indicá 0 si corresponde a la definición.",
+        "source_preview": "Revisá la fórmula y sus tramos antes de calcular.",
+        "source_formula": "Evaluá u[n] en el índice entero n.",
+        "source_samples": "Una muestra real o compleja por posición en la lista.",
+        "source_origin": "Primer índice del registro. El estado inicial corresponde a este punto.",
+        "source_count": "Cantidad de puntos que se evalúan cuando la entrada es una fórmula.",
+        "source_recent": "Elegí un resultado anterior con el mismo dominio."
+      },
+      "field_labels": {
+        "stage_model_button": "Cargar modelo de Resultados…",
+        "stage_define_button": "Definir o editar modelo aquí…",
+        "stage_input_units": "Unidades de las entradas",
+        "stage_output_units": "Unidades de las salidas",
+        "stage_initial": "Estado inicial",
+        "stage_up": "Tasa respecto de la etapa anterior · L",
+        "stage_down": "Tasa respecto de la etapa anterior · M",
+        "stage_method": "Puente de reloj",
+        "model_name": "Nombre",
+        "model_period": "Período T (s)",
+        "model_A": "A · Estados",
+        "model_B": "B · Entradas",
+        "model_C": "C · Salidas",
+        "model_D": "D · Paso directo",
+        "channel": "Canal de entrada de la primera etapa",
+        "source_picker": "Cargar señal de entrada…",
+        "define_source_button": "Definir entrada aquí…",
+        "add_stage": "Agregar etapa",
+        "remove_stage": "Quitar última",
+        "plot_choices": "Trayectoria por etapa y canal",
+        "source_source_formula": "Expresión",
+        "source_source_samples": "Muestras",
+        "source_source_file": "Archivo",
+        "source_source_results": "Resultados",
+        "source_formula_mode": "Fórmula",
+        "source_pieces_mode": "Por tramos",
+        "source_pieces": "Valor y Cuando",
+        "source_other": "En los demás casos",
+        "source_preview": "Vista previa",
+        "source_formula": "Fórmula de u[n]",
+        "source_samples": "Valores separados por coma",
+        "source_origin": "Índice inicial n₀",
+        "source_count": "Muestras N",
+        "source_recent": "Reutilizar señal"
+      },
+      "diagram": "Rejillas de dos etapas",
+      "figure_sections": {
+        "Rejillas de dos etapas": "Modelos con relojes distintos"
+      },
+      "references": "systems",
+      "blocks": [
+        [
+          "Relación matemática",
+          "f_nueva/f_anterior = L/M"
+        ],
+        [
+          "Modelos con relojes distintos",
+          "El puente cambia el eje temporal de la salida anterior al reloj de la entrada siguiente. El primer instante se conserva. La rejilla nueva llega hasta el último instante disponible."
+        ],
+        [
+          "Elegir un puente",
+          "La retención puede representar un dispositivo que mantiene su salida. La interpolación lineal requiere puntos vecinos y el puente polifásico filtra para reducir alias. Las dos interpolaciones son offline."
+        ]
+      ],
+      "procedure": "Definí dos a ocho etapas, sus dimensiones, unidades y estado inicial. Para cada conexión elegí un puente. Cargá las señales de la primera etapa y calculá.",
+      "reading": "Elegí una trayectoria por etapa y canal. Contrastá su frecuencia de muestreo, sus muestras y el instante final con el informe.",
+      "limits": "Los canales adyacentes deben coincidir en número y unidad. Si indicás L y M deben explicar la relación exacta de períodos. Usá modelos discretos de hasta 32 estados y ocho entradas o salidas por etapa.",
+      "example": "Ejemplo Retardo y ganancia con dos relojes. u=[1,2,3] V a 10 Hz. y₁=[0,1,2] V. Con L/M=2 y retención, la etapa de ganancia dos produce y₂=[0,0,2,2,4] V a 20 Hz."
+    }
+  ]
+}

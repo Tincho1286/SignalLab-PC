@@ -1,0 +1,1028 @@
+{
+  "version": 1,
+  "field_sets": {
+    "transfer": {
+      "fields": {
+        "system_coefficients": "Activá la carga de numerador y denominador. Conservá los ceros entre coeficientes.",
+        "system_formula": "Activá la expresión racional en la variable del sistema.",
+        "system_formula_input": "Usá s para continuo o z para discreto, con parámetros constantes evaluables.",
+        "b": "Coeficientes en potencias descendentes de s o ascendentes de z⁻¹.",
+        "a": "Usá el mismo orden de potencias que en el numerador. Se requiere un denominador válido."
+      },
+      "field_labels": {
+        "system_coefficients": "Coeficientes",
+        "system_formula": "Fórmula H",
+        "system_formula_input": "H(s) o H(z)",
+        "b": "Numerador",
+        "a": "Denominador"
+      }
+    },
+    "temporal-input-continuous": {
+      "fields": {
+        "continuous_source_formula": "Cargá x(t) como fórmula e indicá el eje de evaluación.",
+        "continuous_source_samples": "Ingresá una lista de valores en el orden temporal.",
+        "continuous_source_file": "Abrí un registro con el dominio y el reloj que requiere la operación.",
+        "continuous_source_results": "Elegí un registro temporal del proyecto compatible con el modelo.",
+        "continuous_formula_mode": "Escribí una expresión que cubra los tiempos o índices que se van a evaluar.",
+        "continuous_pieces_mode": "Definí los valores e intervalos por separado.",
+        "continuous_pieces": "Ingresá una expresión y una condición por fila. Se aplica la primera condición verdadera.",
+        "continuous_other": "Valor donde no se cumple ninguna condición. Indicá 0 si corresponde a la definición.",
+        "continuous_preview": "Revisá la fórmula y sus tramos antes de calcular.",
+        "continuous_formula": "Evaluá x(t) en tiempo t en segundos.",
+        "continuous_samples": "Una muestra real o compleja por posición en la lista.",
+        "continuous_origin": "Primer instante del registro. El estado inicial corresponde a este punto.",
+        "continuous_count": "Cantidad de puntos que se evalúan cuando la entrada es una fórmula.",
+        "continuous_recent": "Elegí un resultado anterior con el mismo dominio.",
+        "continuous_step": "Separación positiva de los puntos de la rejilla temporal en segundos."
+      },
+      "field_labels": {
+        "continuous_source_formula": "Expresión",
+        "continuous_source_samples": "Muestras",
+        "continuous_source_file": "Archivo",
+        "continuous_source_results": "Resultados",
+        "continuous_formula_mode": "Fórmula",
+        "continuous_pieces_mode": "Por tramos",
+        "continuous_pieces": "Valor y Cuando",
+        "continuous_other": "En los demás casos",
+        "continuous_preview": "Vista previa",
+        "continuous_formula": "Fórmula de x(t)",
+        "continuous_samples": "Valores separados por coma",
+        "continuous_origin": "Tiempo inicial t₀ (s)",
+        "continuous_count": "Puntos N",
+        "continuous_recent": "Reutilizar señal",
+        "continuous_step": "Paso Δt (s)"
+      }
+    },
+    "temporal-input-discrete": {
+      "fields": {
+        "discrete_source_formula": "Cargá x[n] como fórmula e indicá el eje de evaluación.",
+        "discrete_source_samples": "Ingresá una lista de valores en el orden temporal.",
+        "discrete_source_file": "Abrí un registro con el dominio y el reloj que requiere la operación.",
+        "discrete_source_results": "Elegí un registro temporal del proyecto compatible con el modelo.",
+        "discrete_formula_mode": "Escribí una expresión que cubra los tiempos o índices que se van a evaluar.",
+        "discrete_pieces_mode": "Definí los valores e intervalos por separado.",
+        "discrete_pieces": "Ingresá una expresión y una condición por fila. Se aplica la primera condición verdadera.",
+        "discrete_other": "Valor donde no se cumple ninguna condición. Indicá 0 si corresponde a la definición.",
+        "discrete_preview": "Revisá la fórmula y sus tramos antes de calcular.",
+        "discrete_formula": "Evaluá x[n] en el índice entero n.",
+        "discrete_samples": "Una muestra real o compleja por posición en la lista.",
+        "discrete_origin": "Primer índice del registro. El estado inicial corresponde a este punto.",
+        "discrete_count": "Cantidad de puntos que se evalúan cuando la entrada es una fórmula.",
+        "discrete_recent": "Elegí un resultado anterior con el mismo dominio."
+      },
+      "field_labels": {
+        "discrete_source_formula": "Expresión",
+        "discrete_source_samples": "Muestras",
+        "discrete_source_file": "Archivo",
+        "discrete_source_results": "Resultados",
+        "discrete_formula_mode": "Fórmula",
+        "discrete_pieces_mode": "Por tramos",
+        "discrete_pieces": "Valor y Cuando",
+        "discrete_other": "En los demás casos",
+        "discrete_preview": "Vista previa",
+        "discrete_formula": "Fórmula de x[n]",
+        "discrete_samples": "Valores separados por coma",
+        "discrete_origin": "Índice inicial n₀",
+        "discrete_count": "Muestras N",
+        "discrete_recent": "Reutilizar señal"
+      }
+    },
+    "interconnection": {
+      "fields": {
+        "domain": "Ambos sistemas y el equivalente usan s o z. El reloj discreto debe ser compatible.",
+        "connection": "Elegí cascada, paralelo o realimentación con uno de los dos signos del retorno.",
+        "first_b": "Lista de coeficientes en el orden del dominio activo.",
+        "first_a": "Lista con denominador no nulo en el mismo orden.",
+        "first_coefficients": "Activá la entrada por numerador y denominador.",
+        "first_formula_button": "Activá la expresión racional.",
+        "first_formula_input": "Escribí H en s o z, según el dominio común.",
+        "second_b": "Lista de coeficientes en el orden del dominio activo.",
+        "second_a": "Lista con denominador no nulo en el mismo orden.",
+        "second_coefficients": "Activá la entrada por numerador y denominador.",
+        "second_formula_button": "Activá la expresión racional.",
+        "second_formula_input": "Escribí H en s o z, según el dominio común."
+      },
+      "field_labels": {
+        "domain": "Dominio común",
+        "connection": "Conexión",
+        "first_b": "Numerador de H₁",
+        "first_a": "Denominador de H₁",
+        "first_coefficients": "Coeficientes de H₁",
+        "first_formula_button": "Fórmula H para H₁",
+        "first_formula_input": "Fórmula de H₁",
+        "second_b": "Numerador de H₂",
+        "second_a": "Denominador de H₂",
+        "second_coefficients": "Coeficientes de H₂",
+        "second_formula_button": "Fórmula H para H₂",
+        "second_formula_input": "Fórmula de H₂"
+      }
+    }
+  },
+  "reference_sets": {
+    "systems": [
+      [
+        "A. V. Oppenheim · Señales y sistemas",
+        "https://ocw.mit.edu/courses/res-6-007-signals-and-systems-spring-2011/"
+      ]
+    ]
+  },
+  "guides": [
+    {
+      "route": [
+        "systems",
+        9
+      ],
+      "id": "escalon-continuo",
+      "title": "Respuesta al escalón · continuo",
+      "summary": "Estudiá el transitorio y la respuesta del modelo con la excitación seleccionada.",
+      "when": {
+        "domain": 0,
+        "stimulus": 0
+      },
+      "field_sets": [
+        "transfer"
+      ],
+      "fields": {
+        "domain": "Elegí continuo H(s) o discreto H(z). El dominio determina la variable, la excitación y el eje.",
+        "stimulus": "Usá un escalón unitario, un impulso unitario o una entrada arbitraria.",
+        "count": "Cantidad de instantes evaluados desde el origen.",
+        "duration": "Extremo final positivo del intervalo que comienza en cero.",
+        "suggest_button": "Estimá un intervalo de observación a partir de los modos del sistema. Revisá si incluye el transitorio que te interesa.",
+        "settling_percent": "Tolerancia porcentual alrededor del valor final teórico cuando el modelo permite calcularlo."
+      },
+      "field_labels": {
+        "domain": "1. Tipo de sistema",
+        "stimulus": "2. Entrada aplicada",
+        "count": "Puntos de cálculo",
+        "duration": "Duración (s)",
+        "suggest_button": "Sugerir intervalo desde los polos",
+        "settling_percent": "Banda del escalón (%)"
+      },
+      "diagram": "Entrada, transitorio e historial",
+      "figure_sections": {
+        "Entrada, transitorio e historial": "Excitación y modelo"
+      },
+      "references": "systems",
+      "blocks": [
+        [
+          "Relación matemática",
+          "Y(s) = H(s)*X(s)"
+        ],
+        [
+          "Excitación y modelo",
+          "El escalón permite estudiar valor final, sobreimpulso, subida y banda de establecimiento cuando están definidos. El valor final teórico no se toma de la última muestra."
+        ],
+        [
+          "Memoria y reloj",
+          "El cálculo comienza desde reposo. Para una entrada propia, cada tramo se propaga bajo la interpolación elegida."
+        ]
+      ],
+      "procedure": "Cargá el modelo y la excitación. Definí su rejilla o cantidad, completá el historial si corresponde y calculá.",
+      "reading": "Compará la entrada con la salida en el mismo eje. En el escalón consultá el intervalo examinado y las medidas que resultaron aplicables.",
+      "limits": "Se usa un sistema causal. La banda observada sólo abarca el horizonte calculado. Los impulsos de Dirac se interpretan por su peso.",
+      "example": "H=1/(s+1) desde reposo. En t=1 s, y=1−e⁻¹."
+    },
+    {
+      "route": [
+        "systems",
+        9
+      ],
+      "id": "impulso-continuo",
+      "title": "Respuesta al impulso · continuo",
+      "summary": "Estudiá el transitorio y la respuesta del modelo con la excitación seleccionada.",
+      "when": {
+        "domain": 0,
+        "stimulus": 1
+      },
+      "field_sets": [
+        "transfer"
+      ],
+      "fields": {
+        "domain": "Elegí continuo H(s) o discreto H(z). El dominio determina la variable, la excitación y el eje.",
+        "stimulus": "Usá un escalón unitario, un impulso unitario o una entrada arbitraria.",
+        "count": "Cantidad de instantes evaluados desde el origen.",
+        "duration": "Extremo final positivo del intervalo que comienza en cero.",
+        "suggest_button": "Estimá un intervalo de observación a partir de los modos del sistema. Revisá si incluye el transitorio que te interesa."
+      },
+      "field_labels": {
+        "domain": "1. Tipo de sistema",
+        "stimulus": "2. Entrada aplicada",
+        "count": "Puntos de cálculo",
+        "duration": "Duración (s)",
+        "suggest_button": "Sugerir intervalo desde los polos"
+      },
+      "diagram": "Entrada, transitorio e historial",
+      "figure_sections": {
+        "Entrada, transitorio e historial": "Excitación y modelo"
+      },
+      "references": "systems",
+      "blocks": [
+        [
+          "Relación matemática",
+          "Y(s) = H(s)*X(s)"
+        ],
+        [
+          "Excitación y modelo",
+          "El impulso continuo es la distribución δ(t). Un paso directo de la transferencia produce una delta cuyo peso se presenta aparte."
+        ],
+        [
+          "Memoria y reloj",
+          "El cálculo comienza desde reposo. Para una entrada propia, cada tramo se propaga bajo la interpolación elegida."
+        ]
+      ],
+      "procedure": "Cargá el modelo y la excitación. Definí su rejilla o cantidad, completá el historial si corresponde y calculá.",
+      "reading": "Compará la entrada con la salida en el mismo eje. En el escalón consultá el intervalo examinado y las medidas que resultaron aplicables.",
+      "limits": "Se usa un sistema causal. La banda observada sólo abarca el horizonte calculado. Los impulsos de Dirac se interpretan por su peso.",
+      "example": "H=1/(s+1) desde reposo. En t=1 s, h=e⁻¹."
+    },
+    {
+      "route": [
+        "systems",
+        9
+      ],
+      "id": "entrada-continuo",
+      "title": "Respuesta a una entrada definida · continuo",
+      "summary": "Estudiá el transitorio y la respuesta del modelo con la excitación seleccionada.",
+      "when": {
+        "domain": 0,
+        "stimulus": 2
+      },
+      "field_sets": [
+        "transfer",
+        "temporal-input-continuous"
+      ],
+      "fields": {
+        "domain": "Elegí continuo H(s) o discreto H(z). El dominio determina la variable, la excitación y el eje.",
+        "stimulus": "Usá un escalón unitario, un impulso unitario o una entrada arbitraria.",
+        "extra_count": "Agregá esta cantidad de muestras o puntos posteriores. No se vuelve a evaluar la fórmula fuera de la rejilla.",
+        "interpolation": "La opción lineal une los puntos. La retención mantiene el último valor hasta el siguiente punto."
+      },
+      "field_labels": {
+        "domain": "1. Tipo de sistema",
+        "stimulus": "2. Entrada aplicada",
+        "extra_count": "Extender entrada con ceros (puntos)",
+        "interpolation": "Interpretación de la entrada"
+      },
+      "diagram": "Entrada, transitorio e historial",
+      "figure_sections": {
+        "Entrada, transitorio e historial": "Excitación y modelo"
+      },
+      "references": "systems",
+      "blocks": [
+        [
+          "Relación matemática",
+          "Y(s) = H(s)*X(s)"
+        ],
+        [
+          "Excitación y modelo",
+          "La excitación conserva su rejilla y amplitudes. Al extender con ceros se agrega un intervalo para observar la cola. El modelo entre muestras sólo interviene en la simulación continua."
+        ],
+        [
+          "Memoria y reloj",
+          "El cálculo comienza desde reposo. Para una entrada propia, cada tramo se propaga bajo la interpolación elegida."
+        ]
+      ],
+      "procedure": "Cargá el modelo y la excitación. Definí su rejilla o cantidad, completá el historial si corresponde y calculá.",
+      "reading": "Compará la entrada con la salida en el mismo eje. En el escalón consultá el intervalo examinado y las medidas que resultaron aplicables.",
+      "limits": "Se usa un sistema causal. La banda observada sólo abarca el horizonte calculado. Los impulsos de Dirac se interpretan por su peso.",
+      "example": "H=1/(s+1) desde reposo. Para x=2 constante desde t=0, en t=1 s la salida vale 2(1−e⁻¹)."
+    },
+    {
+      "route": [
+        "systems",
+        9
+      ],
+      "id": "escalon-discreto",
+      "title": "Respuesta al escalón · discreto",
+      "summary": "Estudiá el transitorio y la respuesta del modelo con la excitación seleccionada.",
+      "when": {
+        "domain": 1,
+        "stimulus": 0
+      },
+      "field_sets": [
+        "transfer"
+      ],
+      "fields": {
+        "domain": "Elegí continuo H(s) o discreto H(z). El dominio determina la variable, la excitación y el eje.",
+        "stimulus": "Usá un escalón unitario, un impulso unitario o una entrada arbitraria.",
+        "sample_period": "Reloj asociado al eje de índices. Si se indica, debe coincidir con el período de un registro de entrada que ya tiene reloj.",
+        "initial_conditions": "Habilita las condiciones anteriores a n₀ y calcula las respuestas de estado cero y entrada cero.",
+        "previous_inputs": "Ingresá x[n₀−1], x[n₀−2], … según el orden del numerador.",
+        "previous_outputs": "Ingresá y[n₀−1], y[n₀−2], … según el orden del denominador.",
+        "count": "Cantidad de instantes evaluados desde el origen.",
+        "suggest_button": "Estimá un intervalo de observación a partir de los modos del sistema. Revisá si incluye el transitorio que te interesa.",
+        "settling_percent": "Tolerancia porcentual alrededor del valor final teórico cuando el modelo permite calcularlo."
+      },
+      "field_labels": {
+        "domain": "1. Tipo de sistema",
+        "stimulus": "2. Entrada aplicada",
+        "sample_period": "Período T (s, opcional)",
+        "initial_conditions": "Definir valores anteriores y separar respuestas",
+        "previous_inputs": "Entradas anteriores",
+        "previous_outputs": "Salidas anteriores",
+        "count": "Cantidad de muestras",
+        "suggest_button": "Sugerir intervalo desde los polos",
+        "settling_percent": "Banda del escalón (%)"
+      },
+      "diagram": "Entrada, transitorio e historial",
+      "figure_sections": {
+        "Entrada, transitorio e historial": "Excitación y modelo"
+      },
+      "references": "systems",
+      "blocks": [
+        [
+          "Relación matemática",
+          "Y(z) = H(z)*X(z)"
+        ],
+        [
+          "Excitación y modelo",
+          "El escalón permite estudiar valor final, sobreimpulso, subida y banda de establecimiento cuando están definidos. El valor final teórico no se toma de la última muestra."
+        ],
+        [
+          "Memoria y reloj",
+          "Tomá el primer índice como referencia para el historial. La salida total es la suma de estado cero y entrada cero. El período, cuando existe, asocia los índices con segundos."
+        ]
+      ],
+      "procedure": "Cargá el modelo y la excitación. Definí su rejilla o cantidad, completá el historial si corresponde y calculá.",
+      "reading": "Compará la entrada con la salida en el mismo eje. En el escalón consultá el intervalo examinado y las medidas que resultaron aplicables.",
+      "limits": "Se usa un sistema causal. La banda observada sólo abarca el horizonte calculado. Los impulsos de Dirac se interpretan por su peso.",
+      "example": "H=1/(1-0.5*z^(-1)) desde reposo. y[0]=1, y[1]=1,5, y[2]=1,75."
+    },
+    {
+      "route": [
+        "systems",
+        9
+      ],
+      "id": "impulso-discreto",
+      "title": "Respuesta al impulso · discreto",
+      "summary": "Estudiá el transitorio y la respuesta del modelo con la excitación seleccionada.",
+      "when": {
+        "domain": 1,
+        "stimulus": 1
+      },
+      "field_sets": [
+        "transfer"
+      ],
+      "fields": {
+        "domain": "Elegí continuo H(s) o discreto H(z). El dominio determina la variable, la excitación y el eje.",
+        "stimulus": "Usá un escalón unitario, un impulso unitario o una entrada arbitraria.",
+        "sample_period": "Reloj asociado al eje de índices. Si se indica, debe coincidir con el período de un registro de entrada que ya tiene reloj.",
+        "initial_conditions": "Habilita las condiciones anteriores a n₀ y calcula las respuestas de estado cero y entrada cero.",
+        "previous_inputs": "Ingresá x[n₀−1], x[n₀−2], … según el orden del numerador.",
+        "previous_outputs": "Ingresá y[n₀−1], y[n₀−2], … según el orden del denominador.",
+        "count": "Cantidad de instantes evaluados desde el origen.",
+        "suggest_button": "Estimá un intervalo de observación a partir de los modos del sistema. Revisá si incluye el transitorio que te interesa."
+      },
+      "field_labels": {
+        "domain": "1. Tipo de sistema",
+        "stimulus": "2. Entrada aplicada",
+        "sample_period": "Período T (s, opcional)",
+        "initial_conditions": "Definir valores anteriores y separar respuestas",
+        "previous_inputs": "Entradas anteriores",
+        "previous_outputs": "Salidas anteriores",
+        "count": "Cantidad de muestras",
+        "suggest_button": "Sugerir intervalo desde los polos"
+      },
+      "diagram": "Entrada, transitorio e historial",
+      "figure_sections": {
+        "Entrada, transitorio e historial": "Excitación y modelo"
+      },
+      "references": "systems",
+      "blocks": [
+        [
+          "Relación matemática",
+          "Y(z) = H(z)*X(z)"
+        ],
+        [
+          "Excitación y modelo",
+          "El impulso digital vale 1 en n=0 y cero en los demás índices. La salida desde reposo coincide con h[n]."
+        ],
+        [
+          "Memoria y reloj",
+          "Tomá el primer índice como referencia para el historial. La salida total es la suma de estado cero y entrada cero. El período, cuando existe, asocia los índices con segundos."
+        ]
+      ],
+      "procedure": "Cargá el modelo y la excitación. Definí su rejilla o cantidad, completá el historial si corresponde y calculá.",
+      "reading": "Compará la entrada con la salida en el mismo eje. En el escalón consultá el intervalo examinado y las medidas que resultaron aplicables.",
+      "limits": "Se usa un sistema causal. La banda observada sólo abarca el horizonte calculado. Los impulsos de Dirac se interpretan por su peso.",
+      "example": "H=1/(1-0.5*z^(-1)) desde reposo. y[0]=1, y[1]=0,5, y[2]=0,25."
+    },
+    {
+      "route": [
+        "systems",
+        9
+      ],
+      "id": "entrada-discreto",
+      "title": "Respuesta a una entrada definida · discreto",
+      "summary": "Estudiá el transitorio y la respuesta del modelo con la excitación seleccionada.",
+      "when": {
+        "domain": 1,
+        "stimulus": 2
+      },
+      "field_sets": [
+        "transfer",
+        "temporal-input-discrete"
+      ],
+      "fields": {
+        "domain": "Elegí continuo H(s) o discreto H(z). El dominio determina la variable, la excitación y el eje.",
+        "stimulus": "Usá un escalón unitario, un impulso unitario o una entrada arbitraria.",
+        "sample_period": "Reloj asociado al eje de índices. Si se indica, debe coincidir con el período de un registro de entrada que ya tiene reloj.",
+        "initial_conditions": "Habilita las condiciones anteriores a n₀ y calcula las respuestas de estado cero y entrada cero.",
+        "previous_inputs": "Ingresá x[n₀−1], x[n₀−2], … según el orden del numerador.",
+        "previous_outputs": "Ingresá y[n₀−1], y[n₀−2], … según el orden del denominador.",
+        "extra_count": "Agregá esta cantidad de muestras o puntos posteriores. No se vuelve a evaluar la fórmula fuera de la rejilla."
+      },
+      "field_labels": {
+        "domain": "1. Tipo de sistema",
+        "stimulus": "2. Entrada aplicada",
+        "sample_period": "Período T (s, opcional)",
+        "initial_conditions": "Definir valores anteriores y separar respuestas",
+        "previous_inputs": "Entradas anteriores",
+        "previous_outputs": "Salidas anteriores",
+        "extra_count": "Extender entrada con ceros (puntos)"
+      },
+      "diagram": "Entrada, transitorio e historial",
+      "figure_sections": {
+        "Entrada, transitorio e historial": "Excitación y modelo"
+      },
+      "references": "systems",
+      "blocks": [
+        [
+          "Relación matemática",
+          "Y(z) = H(z)*X(z)"
+        ],
+        [
+          "Excitación y modelo",
+          "La entrada conserva su rejilla y amplitudes. Al extender con ceros, agregás puntos para observar la cola. El producto de transformadas corresponde al estado inicial de reposo."
+        ],
+        [
+          "Memoria y reloj",
+          "Tomá el primer índice como referencia para el historial. La salida total es la suma de estado cero y entrada cero. El período, cuando existe, asocia los índices con segundos."
+        ]
+      ],
+      "procedure": "Cargá el modelo y la excitación. Definí su rejilla o cantidad, completá el historial si corresponde y calculá.",
+      "reading": "Compará la entrada con la salida en el mismo eje. En el escalón consultá el intervalo examinado y las medidas que resultaron aplicables.",
+      "limits": "Cargá un modelo causal. La salida se evalúa sólo desde el primer índice hasta el final del intervalo seleccionado.",
+      "example": "H=1/(1-0.5*z^(-1)) desde reposo. Para x=[1,2,0], y[0]=1, y[1]=2,5 e y[2]=1,25."
+    },
+    {
+      "route": [
+        "systems",
+        9
+      ],
+      "id": "entrada-discreta-historial",
+      "title": "Respuesta con valores anteriores",
+      "summary": "Separá el efecto del historial de la respuesta a la entrada nueva.",
+      "when": {
+        "domain": 1,
+        "stimulus": 2,
+        "initial_conditions": true
+      },
+      "field_sets": [
+        "transfer",
+        "temporal-input-discrete"
+      ],
+      "fields": {
+        "domain": "Elegí continuo H(s) o discreto H(z). El dominio determina la variable, la excitación y el eje.",
+        "stimulus": "Usá un escalón unitario, un impulso unitario o una entrada arbitraria.",
+        "sample_period": "Reloj asociado al eje de índices. Si se indica, debe coincidir con el período de un registro de entrada que ya tiene reloj.",
+        "initial_conditions": "Habilita las condiciones anteriores a n₀ y calcula las respuestas de estado cero y entrada cero.",
+        "previous_inputs": "Ingresá x[n₀−1], x[n₀−2], … según el orden del numerador.",
+        "previous_outputs": "Ingresá y[n₀−1], y[n₀−2], … según el orden del denominador.",
+        "extra_count": "Agregá esta cantidad de muestras o puntos posteriores. No se vuelve a evaluar la fórmula fuera de la rejilla."
+      },
+      "field_labels": {
+        "domain": "1. Tipo de sistema",
+        "stimulus": "2. Entrada aplicada",
+        "sample_period": "Período T (s, opcional)",
+        "initial_conditions": "Definir valores anteriores y separar respuestas",
+        "previous_inputs": "Entradas anteriores",
+        "previous_outputs": "Salidas anteriores",
+        "extra_count": "Extender entrada con ceros (puntos)"
+      },
+      "diagram": "Entrada, transitorio e historial",
+      "figure_sections": {
+        "Entrada, transitorio e historial": "Excitación y modelo"
+      },
+      "references": "systems",
+      "blocks": [
+        [
+          "Relación matemática",
+          "y[n] = y_{estado_cero}[n] + y_{entrada_cero}[n]"
+        ],
+        [
+          "Excitación y modelo",
+          "El historial le da memoria al modelo antes del primer índice. La respuesta de entrada cero conserva ese historial y anula la entrada a partir del inicio."
+        ],
+        [
+          "Memoria y reloj",
+          "Conservá los índices relativos de cada tabla. El período, cuando existe, asocia los índices con segundos."
+        ]
+      ],
+      "procedure": "Cargá los coeficientes y la excitación. Activá los valores anteriores y completá la tabla en el orden indicado.",
+      "reading": "Compará en el informe y en la vista temporal la salida total con sus dos componentes. En cada índice, la suma de las componentes reproduce la salida total.",
+      "limits": "Cargá un modelo causal. La salida se evalúa sólo desde el primer índice hasta el final del intervalo seleccionado.",
+      "example": "Con x=[1,2,0], y[n]=x[n]+0.5*y[n-1] e historial y[-1]=4, la salida total es [3,3.5,1.75]."
+    },
+    {
+      "route": [
+        "interconnection",
+        0
+      ],
+      "id": "cascada-continuo",
+      "title": "Cascada · continuo",
+      "summary": "Reducí dos transferencias del mismo dominio a un sistema equivalente.",
+      "when": {
+        "domain": 0,
+        "connection": 0
+      },
+      "field_sets": [
+        "interconnection"
+      ],
+      "fields": {},
+      "field_labels": {},
+      "diagram": "Cuatro conexiones de sistemas",
+      "figure_sections": {
+        "Cuatro conexiones de sistemas": "Ruta de la señal"
+      },
+      "references": "systems",
+      "blocks": [
+        [
+          "Relación matemática",
+          "G = H1*H2"
+        ],
+        [
+          "Ruta de la señal",
+          "La salida de H₁ excita H₂. Con reposo inicial, se multiplican las transferencias."
+        ],
+        [
+          "Interpretar el equivalente",
+          "La expresión describe el sistema desde la entrada externa hasta la salida. Las raíces dependen tanto de los bloques como de la conexión."
+        ]
+      ],
+      "procedure": "Elegí dominio y conexión. Completá H₁ y H₂ en sus pestañas o recuperá cada uno desde Resultados. Calculá.",
+      "reading": "Revisá la expresión y los coeficientes del equivalente. Abrilo en Análisis LTI para inspeccionar sus polos.",
+      "limits": "Se supone reposo inicial. Una cancelación en un canal puede ocultar modos internos. Si el denominador del equivalente se anula de forma idéntica, revisá la configuración.",
+      "example": "H₁=2/(s+1). H₂=1/2. La ganancia en continua es 1."
+    },
+    {
+      "route": [
+        "interconnection",
+        0
+      ],
+      "id": "paralelo-continuo",
+      "title": "Paralelo · continuo",
+      "summary": "Reducí dos transferencias del mismo dominio a un sistema equivalente.",
+      "when": {
+        "domain": 0,
+        "connection": 1
+      },
+      "field_sets": [
+        "interconnection"
+      ],
+      "fields": {},
+      "field_labels": {},
+      "diagram": "Cuatro conexiones de sistemas",
+      "figure_sections": {
+        "Cuatro conexiones de sistemas": "Ruta de la señal"
+      },
+      "references": "systems",
+      "blocks": [
+        [
+          "Relación matemática",
+          "G = H1+H2"
+        ],
+        [
+          "Ruta de la señal",
+          "La misma entrada excita ambas ramas y sus salidas se suman."
+        ],
+        [
+          "Interpretar el equivalente",
+          "La expresión describe el sistema desde la entrada externa hasta la salida. Las raíces dependen tanto de los bloques como de la conexión."
+        ]
+      ],
+      "procedure": "Elegí dominio y conexión. Completá H₁ y H₂ en sus pestañas o recuperá cada uno desde Resultados. Calculá.",
+      "reading": "Revisá la expresión y los coeficientes del equivalente. Abrilo en Análisis LTI para inspeccionar sus polos.",
+      "limits": "Se supone reposo inicial. Una cancelación en un canal puede ocultar modos internos. Si el denominador del equivalente se anula de forma idéntica, revisá la configuración.",
+      "example": "H₁=2/(s+1). H₂=1/2. La ganancia en continua es 2.5."
+    },
+    {
+      "route": [
+        "interconnection",
+        0
+      ],
+      "id": "retorno-negativo-continuo",
+      "title": "Realimentación negativa · continuo",
+      "summary": "Reducí dos transferencias del mismo dominio a un sistema equivalente.",
+      "when": {
+        "domain": 0,
+        "connection": 2
+      },
+      "field_sets": [
+        "interconnection"
+      ],
+      "fields": {},
+      "field_labels": {},
+      "diagram": "Cuatro conexiones de sistemas",
+      "figure_sections": {
+        "Cuatro conexiones de sistemas": "Ruta de la señal"
+      },
+      "references": "systems",
+      "blocks": [
+        [
+          "Relación matemática",
+          "G = H1/(1+H1*H2)"
+        ],
+        [
+          "Ruta de la señal",
+          "El retorno H₂·y se resta de la entrada al camino directo H₁."
+        ],
+        [
+          "Interpretar el equivalente",
+          "La expresión describe el sistema desde la entrada externa hasta la salida. Las raíces dependen tanto de los bloques como de la conexión."
+        ]
+      ],
+      "procedure": "Elegí dominio y conexión. Completá H₁ y H₂ en sus pestañas o recuperá cada uno desde Resultados. Calculá.",
+      "reading": "Revisá la expresión y los coeficientes del equivalente. Abrilo en Análisis LTI para inspeccionar sus polos.",
+      "limits": "Se supone reposo inicial. Una cancelación en un canal puede ocultar modos internos. Si el denominador del equivalente se anula de forma idéntica, revisá la configuración.",
+      "example": "H₁=2/(s+1). H₂=1/2. La ganancia en continua es 1."
+    },
+    {
+      "route": [
+        "interconnection",
+        0
+      ],
+      "id": "retorno-positivo-continuo",
+      "title": "Realimentación positiva · continuo",
+      "summary": "Reducí dos transferencias del mismo dominio a un sistema equivalente.",
+      "when": {
+        "domain": 0,
+        "connection": 3
+      },
+      "field_sets": [
+        "interconnection"
+      ],
+      "fields": {},
+      "field_labels": {},
+      "diagram": "Cuatro conexiones de sistemas",
+      "figure_sections": {
+        "Cuatro conexiones de sistemas": "Ruta de la señal"
+      },
+      "references": "systems",
+      "blocks": [
+        [
+          "Relación matemática",
+          "G = H1/(1-H1*H2)"
+        ],
+        [
+          "Ruta de la señal",
+          "El retorno H₂·y se suma a la entrada al camino directo H₁."
+        ],
+        [
+          "Interpretar el equivalente",
+          "La expresión describe el sistema desde la entrada externa hasta la salida. Las raíces dependen tanto de los bloques como de la conexión."
+        ]
+      ],
+      "procedure": "Elegí dominio y conexión. Completá H₁ y H₂ en sus pestañas o recuperá cada uno desde Resultados. Calculá.",
+      "reading": "Revisá la expresión y los coeficientes del equivalente. Abrilo en Análisis LTI para inspeccionar sus polos.",
+      "limits": "Se supone reposo inicial. Una cancelación en un canal puede ocultar modos internos. Si el denominador del equivalente se anula de forma idéntica, revisá la configuración.",
+      "example": "H₁=2/(s+1). H₂=1/4. Para obtener 4, usá H₂=1/4 y evaluá en continua."
+    },
+    {
+      "route": [
+        "interconnection",
+        0
+      ],
+      "id": "cascada-discreto",
+      "title": "Cascada · discreto",
+      "summary": "Reducí dos transferencias del mismo dominio a un sistema equivalente.",
+      "when": {
+        "domain": 1,
+        "connection": 0
+      },
+      "field_sets": [
+        "interconnection"
+      ],
+      "fields": {},
+      "field_labels": {},
+      "diagram": "Cuatro conexiones de sistemas",
+      "figure_sections": {
+        "Cuatro conexiones de sistemas": "Ruta de la señal"
+      },
+      "references": "systems",
+      "blocks": [
+        [
+          "Relación matemática",
+          "G = H1*H2"
+        ],
+        [
+          "Ruta de la señal",
+          "La salida de H₁ excita H₂. Con reposo inicial, se multiplican las transferencias."
+        ],
+        [
+          "Interpretar el equivalente",
+          "La expresión describe el sistema desde la entrada externa hasta la salida. Las raíces dependen tanto de los bloques como de la conexión."
+        ]
+      ],
+      "procedure": "Elegí dominio y conexión. Completá H₁ y H₂ en sus pestañas o recuperá cada uno desde Resultados. Calculá.",
+      "reading": "Revisá la expresión y los coeficientes del equivalente. Abrilo en Análisis LTI para inspeccionar sus polos.",
+      "limits": "Se supone reposo inicial. Una cancelación en un canal puede ocultar modos internos. Si el denominador del equivalente se anula de forma idéntica, revisá la configuración.",
+      "example": "H₁=1/(1-0.5*z^(-1)). H₂=1/2. La ganancia en continua es 1."
+    },
+    {
+      "route": [
+        "interconnection",
+        0
+      ],
+      "id": "paralelo-discreto",
+      "title": "Paralelo · discreto",
+      "summary": "Reducí dos transferencias del mismo dominio a un sistema equivalente.",
+      "when": {
+        "domain": 1,
+        "connection": 1
+      },
+      "field_sets": [
+        "interconnection"
+      ],
+      "fields": {},
+      "field_labels": {},
+      "diagram": "Cuatro conexiones de sistemas",
+      "figure_sections": {
+        "Cuatro conexiones de sistemas": "Ruta de la señal"
+      },
+      "references": "systems",
+      "blocks": [
+        [
+          "Relación matemática",
+          "G = H1+H2"
+        ],
+        [
+          "Ruta de la señal",
+          "La misma entrada excita ambas ramas y sus salidas se suman."
+        ],
+        [
+          "Interpretar el equivalente",
+          "La expresión describe el sistema desde la entrada externa hasta la salida. Las raíces dependen tanto de los bloques como de la conexión."
+        ]
+      ],
+      "procedure": "Elegí dominio y conexión. Completá H₁ y H₂ en sus pestañas o recuperá cada uno desde Resultados. Calculá.",
+      "reading": "Revisá la expresión y los coeficientes del equivalente. Abrilo en Análisis LTI para inspeccionar sus polos.",
+      "limits": "Se supone reposo inicial. Una cancelación en un canal puede ocultar modos internos. Si el denominador del equivalente se anula de forma idéntica, revisá la configuración.",
+      "example": "H₁=1/(1-0.5*z^(-1)). H₂=1/2. La ganancia en continua es 2.5."
+    },
+    {
+      "route": [
+        "interconnection",
+        0
+      ],
+      "id": "retorno-negativo-discreto",
+      "title": "Realimentación negativa · discreto",
+      "summary": "Reducí dos transferencias del mismo dominio a un sistema equivalente.",
+      "when": {
+        "domain": 1,
+        "connection": 2
+      },
+      "field_sets": [
+        "interconnection"
+      ],
+      "fields": {},
+      "field_labels": {},
+      "diagram": "Cuatro conexiones de sistemas",
+      "figure_sections": {
+        "Cuatro conexiones de sistemas": "Ruta de la señal"
+      },
+      "references": "systems",
+      "blocks": [
+        [
+          "Relación matemática",
+          "G = H1/(1+H1*H2)"
+        ],
+        [
+          "Ruta de la señal",
+          "El retorno H₂·y se resta de la entrada al camino directo H₁."
+        ],
+        [
+          "Interpretar el equivalente",
+          "La expresión describe el sistema desde la entrada externa hasta la salida. Las raíces dependen tanto de los bloques como de la conexión."
+        ]
+      ],
+      "procedure": "Elegí dominio y conexión. Completá H₁ y H₂ en sus pestañas o recuperá cada uno desde Resultados. Calculá.",
+      "reading": "Revisá la expresión y los coeficientes del equivalente. Abrilo en Análisis LTI para inspeccionar sus polos.",
+      "limits": "Se supone reposo inicial. Una cancelación en un canal puede ocultar modos internos. Si el denominador del equivalente se anula de forma idéntica, revisá la configuración.",
+      "example": "H₁=1/(1-0.5*z^(-1)). H₂=1/2. La ganancia en continua es 1."
+    },
+    {
+      "route": [
+        "interconnection",
+        0
+      ],
+      "id": "retorno-positivo-discreto",
+      "title": "Realimentación positiva · discreto",
+      "summary": "Reducí dos transferencias del mismo dominio a un sistema equivalente.",
+      "when": {
+        "domain": 1,
+        "connection": 3
+      },
+      "field_sets": [
+        "interconnection"
+      ],
+      "fields": {},
+      "field_labels": {},
+      "diagram": "Cuatro conexiones de sistemas",
+      "figure_sections": {
+        "Cuatro conexiones de sistemas": "Ruta de la señal"
+      },
+      "references": "systems",
+      "blocks": [
+        [
+          "Relación matemática",
+          "G = H1/(1-H1*H2)"
+        ],
+        [
+          "Ruta de la señal",
+          "El retorno H₂·y se suma a la entrada al camino directo H₁."
+        ],
+        [
+          "Interpretar el equivalente",
+          "La expresión describe el sistema desde la entrada externa hasta la salida. Las raíces dependen tanto de los bloques como de la conexión."
+        ]
+      ],
+      "procedure": "Elegí dominio y conexión. Completá H₁ y H₂ en sus pestañas o recuperá cada uno desde Resultados. Calculá.",
+      "reading": "Revisá la expresión y los coeficientes del equivalente. Abrilo en Análisis LTI para inspeccionar sus polos.",
+      "limits": "Se supone reposo inicial. Una cancelación en un canal puede ocultar modos internos. Si el denominador del equivalente se anula de forma idéntica, revisá la configuración.",
+      "example": "H₁=1/(1-0.5*z^(-1)). H₂=1/4. Para obtener 4, usá H₂=1/4 y evaluá en continua."
+    },
+    {
+      "route": [
+        "symbolic",
+        4
+      ],
+      "id": "edo-coeficientes",
+      "title": "EDO lineal con coeficientes constantes",
+      "summary": "Obtené una solución simbólica causal para una ecuación lineal y sus condiciones previas a cero.",
+      "fields": {
+        "formula": "Ingresá el segundo miembro en t.",
+        "formula_mode": "Cargá el segundo miembro como expresión algebraica.",
+        "pieces_mode": "Separá la excitación en regiones con condiciones explícitas.",
+        "pieces": "Escribí un valor y una condición por tramo.",
+        "other": "Indicá el valor del segundo miembro fuera de los tramos dados.",
+        "preview": "Revisá la expresión antes de resolver.",
+        "coefficients": "El coeficiente aₖ multiplica la derivada de orden k. Empezá por el término que multiplica y.",
+        "initial": "Cargá el valor previo a cero de y y de sus derivadas hasta una menos que el orden de la ecuación."
+      },
+      "field_labels": {
+        "formula": "Fórmula de f(t)",
+        "formula_mode": "Fórmula",
+        "pieces_mode": "Por tramos",
+        "pieces": "Valor y Cuando",
+        "other": "En los demás casos",
+        "preview": "Vista previa",
+        "coefficients": "EDO: a0, a1, …, am",
+        "initial": "EDO: y(0−), y′(0−), …"
+      },
+      "diagram": "Condición inicial y solución",
+      "figure_sections": {
+        "Condición inicial y solución": "Condiciones previas al impulso"
+      },
+      "references": "systems",
+      "blocks": [
+        [
+          "Relación matemática",
+          "a0*y(t) + a1*Derivative(y(t),t) = f(t)"
+        ],
+        [
+          "Condiciones previas al impulso",
+          "La transformada unilateral conserva los valores de 0⁻. Si la excitación incluye δ(t), su peso completo puede provocar un salto entre 0⁻ y 0⁺."
+        ],
+        [
+          "Transferencia y respuesta libre",
+          "Con condiciones iniciales nulas, la transferencia desde f hasta y es el inverso del polinomio en s. Las condiciones iniciales agregan una solución libre distinta."
+        ]
+      ],
+      "procedure": "Cargá la excitación, los coeficientes en orden ascendente y las condiciones iniciales. Resolvé y consultá el desarrollo.",
+      "reading": "El informe muestra la ecuación, la función transformada y la solución que se pudo obtener. Consultá por separado las componentes singulares si aparecen.",
+      "limits": "El polinomio de coeficientes debe ser no nulo. Una solución causal evalúa t≥0. La respuesta a un impulso ideal puede incluir distribuciones.",
+      "example": "y′+y=e⁻ᵗ y y(0⁻)=0. La solución regular para t≥0 es y=t·e⁻ᵗ. Con δ(t) como excitación se obtiene e⁻ᵗ para t≥0."
+    },
+    {
+      "route": [
+        "difference_equation",
+        0
+      ],
+      "id": "recurrencia-reposo",
+      "title": "Recurrencia desde reposo",
+      "summary": "Resolvé una ecuación lineal en índices enteros a partir de su excitación y condiciones iniciales.",
+      "when": {
+        "rest": true
+      },
+      "fields": {
+        "formula": "Ingresá el segundo miembro en n.",
+        "formula_mode": "Cargá el segundo miembro como expresión algebraica.",
+        "pieces_mode": "Separá la excitación en regiones con condiciones explícitas.",
+        "pieces": "Escribí un valor y una condición por tramo.",
+        "other": "Indicá el valor del segundo miembro fuera de los tramos dados.",
+        "preview": "Revisá la expresión antes de resolver.",
+        "coefficients": "El aₖ multiplica y[n−k]. a₀ debe ser distinto de cero.",
+        "start": "Primer índice entero en el que se aplica la recurrencia.",
+        "rest": "Marcá esta opción para fijar la prehistoria a cero.",
+        "count": "Cantidad de índices consecutivos desde n₀ que se presentan en la vista."
+      },
+      "field_labels": {
+        "formula": "Fórmula de f[n]",
+        "formula_mode": "Fórmula",
+        "pieces_mode": "Por tramos",
+        "pieces": "Valor y Cuando",
+        "other": "En los demás casos",
+        "preview": "Vista previa",
+        "coefficients": "Coeficientes a₀, a₁, …, aₚ",
+        "start": "Resolver desde n₀",
+        "rest": "Reposo antes de n₀",
+        "count": "Muestras para gráfico y tabla"
+      },
+      "diagram": "Coeficientes, historial y solución",
+      "figure_sections": {
+        "Coeficientes, historial y solución": "Orden y valores anteriores"
+      },
+      "references": "systems",
+      "blocks": [
+        [
+          "Relación matemática",
+          "a0*y[n] + a1*y[n-1] = f[n]"
+        ],
+        [
+          "Orden y valores anteriores",
+          "El término a₀ despeja la muestra actual. Los coeficientes de los retardos determinan la memoria. Los ceros al final de la lista no agregan orden."
+        ],
+        [
+          "Separar historial y transferencia",
+          "La solución incorpora el historial indicado. H(z) corresponde a la transferencia desde f con prehistoria nula."
+        ]
+      ],
+      "procedure": "Ingresá coeficientes, excitación, n₀ y cantidad de muestras. Activá reposo inicial. Resolvé.",
+      "reading": "Leé la solución, el desarrollo y las muestras. Guardá la transferencia si querés estudiar el sistema con condiciones iniciales nulas.",
+      "limits": "Si hay singularidades de la excitación, revisá los valores en los índices exactos. La ventana de observación no trunca la solución simbólica.",
+      "example": "y[n]−y[n−1]/2=1 para n≥0. Con reposo, las primeras muestras son 1, 1,5 y 1,75."
+    },
+    {
+      "route": [
+        "difference_equation",
+        0
+      ],
+      "id": "recurrencia-historial",
+      "title": "Recurrencia con historial",
+      "summary": "Resolvé una ecuación lineal en índices enteros a partir de su excitación y condiciones iniciales.",
+      "when": {
+        "rest": false
+      },
+      "fields": {
+        "formula": "Ingresá el segundo miembro en n.",
+        "formula_mode": "Cargá el segundo miembro como expresión algebraica.",
+        "pieces_mode": "Separá la excitación en regiones con condiciones explícitas.",
+        "pieces": "Escribí un valor y una condición por tramo.",
+        "other": "Indicá el valor del segundo miembro fuera de los tramos dados.",
+        "preview": "Revisá la expresión antes de resolver.",
+        "coefficients": "El aₖ multiplica y[n−k]. a₀ debe ser distinto de cero.",
+        "start": "Primer índice entero en el que se aplica la recurrencia.",
+        "rest": "Marcá esta opción para fijar la prehistoria a cero.",
+        "initial": "Cargá un valor por retardo efectivo en orden y[n₀−1], y[n₀−2], ….",
+        "count": "Cantidad de índices consecutivos desde n₀ que se presentan en la vista."
+      },
+      "field_labels": {
+        "formula": "Fórmula de f[n]",
+        "formula_mode": "Fórmula",
+        "pieces_mode": "Por tramos",
+        "pieces": "Valor y Cuando",
+        "other": "En los demás casos",
+        "preview": "Vista previa",
+        "coefficients": "Coeficientes a₀, a₁, …, aₚ",
+        "start": "Resolver desde n₀",
+        "rest": "Reposo antes de n₀",
+        "initial": "Valores anteriores de y",
+        "count": "Muestras para gráfico y tabla"
+      },
+      "diagram": "Coeficientes, historial y solución",
+      "figure_sections": {
+        "Coeficientes, historial y solución": "Orden y valores anteriores"
+      },
+      "references": "systems",
+      "blocks": [
+        [
+          "Relación matemática",
+          "a0*y[n] + a1*y[n-1] = f[n]"
+        ],
+        [
+          "Orden y valores anteriores",
+          "El término a₀ despeja la muestra actual. Los coeficientes de los retardos determinan la memoria. Los ceros al final de la lista no agregan orden."
+        ],
+        [
+          "Separar historial y transferencia",
+          "La solución incorpora el historial indicado. H(z) corresponde a la transferencia desde f con prehistoria nula."
+        ]
+      ],
+      "procedure": "Ingresá coeficientes, excitación, n₀ y cantidad de muestras. Desmarcá reposo y completá los valores anteriores. Resolvé.",
+      "reading": "Leé la solución, el desarrollo y las muestras. Guardá la transferencia si querés estudiar el sistema con condiciones iniciales nulas.",
+      "limits": "Si hay singularidades de la excitación, revisá los valores en los índices exactos. La ventana de observación no trunca la solución simbólica.",
+      "example": "y[n]−y[n−1]/2=1 para n≥0. Con y[−1]=4, las primeras muestras son 3, 2,5 y 2,25."
+    }
+  ]
+}
