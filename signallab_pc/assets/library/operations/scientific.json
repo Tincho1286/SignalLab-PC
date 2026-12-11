@@ -2590,7 +2590,7 @@
       ],
       "id": "boxcar",
       "title": "Rectangular",
-      "summary": "Generá una secuencia finita de ventana y estudiá su espectro.",
+      "summary": "Conserva todas las muestras por igual.",
       "when": {
         "kind": "boxcar"
       },
@@ -2598,6 +2598,10 @@
         [
           "Fundamento",
           "La ventana es 1 para sus L muestras. Su transformada tiene módulo |sin(Lω/2)/sin(ω/2)|, con valor L en cero."
+        ],
+        [
+          "Cómo interpretar la forma",
+          "Con L=8, la ganancia coherente es 1 y el ancho equivalente de ruido es 1 bin. La primera anulación positiva está en π/4 rad/muestra."
         ],
         [
           "Procedimiento",
@@ -2614,6 +2618,10 @@
         [
           "Validez y errores frecuentes",
           "El lóbulo principal es angosto frente a ventanas suavizadas de igual largo. Sus lóbulos secundarios son más altos."
+        ],
+        [
+          "Qué mide el espectro",
+          "El módulo en cero corresponde a |Σw[n]|. El informe normaliza la ganancia coherente por L. El ancho equivalente de ruido en bins es L·Σ|w[n]|²/|Σw[n]|², cuando la suma es distinta de cero. Cambiar el índice inicial conserva ambos indicadores."
         ]
       ],
       "references": [
@@ -2626,15 +2634,20 @@
           "https://docs.scipy.org/doc/scipy/reference/signal.windows.html"
         ]
       ],
-      "field_labels": {
-        "grid_mode": "Malla de la ventana",
-        "length": "Longitud L (muestras)",
-        "origin": "Índice inicial n₀"
-      },
-      "fields": {
-        "length": "L es la cantidad total de muestras. El último índice es n₀+L−1.",
-        "grid_mode": "Simétrica para conservar simetría al diseñar FIR. Periódica para ponderar un registro de DFT.",
-        "origin": "Índice inicial entero del registro."
+      "field_labels": {},
+      "fields": {},
+      "field_sets": [
+        "window_grid"
+      ],
+      "diagram": "Dos mallas para la misma longitud",
+      "field_groups": {
+        "Soporte y malla": [
+          "kind",
+          "length",
+          "grid_mode",
+          "center",
+          "origin"
+        ]
       }
     },
     {
@@ -2644,7 +2657,7 @@
       ],
       "id": "hann",
       "title": "Hann",
-      "summary": "Generá una secuencia finita de ventana y estudiá su espectro.",
+      "summary": "Reduce la fuga espectral al suavizar ambos extremos.",
       "when": {
         "kind": "hann"
       },
@@ -2652,6 +2665,10 @@
         [
           "Fundamento",
           "Para L>1 y malla simétrica, w[m]=0,5−0,5 cos(2πm/(L−1)). En periódica se usa L en el denominador."
+        ],
+        [
+          "Cómo interpretar la forma",
+          "En malla periódica y con L>2 la ganancia coherente vale 0,5 y el ancho equivalente es 1,5 bins. Si usás la ventana para medir una línea, verificá cómo la herramienta de análisis compensa esa ganancia."
         ],
         [
           "Procedimiento",
@@ -2668,6 +2685,10 @@
         [
           "Validez y errores frecuentes",
           "Una Hann muy corta puede ser degenerada. Elegí la malla según el objetivo."
+        ],
+        [
+          "Qué mide el espectro",
+          "El módulo en cero corresponde a |Σw[n]|. El informe normaliza la ganancia coherente por L. El ancho equivalente de ruido en bins es L·Σ|w[n]|²/|Σw[n]|², cuando la suma es distinta de cero. Cambiar el índice inicial conserva ambos indicadores."
         ]
       ],
       "references": [
@@ -2680,15 +2701,20 @@
           "https://docs.scipy.org/doc/scipy/reference/signal.windows.html"
         ]
       ],
-      "field_labels": {
-        "grid_mode": "Malla de la ventana",
-        "length": "Longitud L (muestras)",
-        "origin": "Índice inicial n₀"
-      },
-      "fields": {
-        "length": "L es la cantidad total de muestras. El último índice es n₀+L−1.",
-        "grid_mode": "Simétrica para conservar simetría al diseñar FIR. Periódica para ponderar un registro de DFT.",
-        "origin": "Índice inicial entero del registro."
+      "field_labels": {},
+      "fields": {},
+      "field_sets": [
+        "window_grid"
+      ],
+      "diagram": "Dos mallas para la misma longitud",
+      "field_groups": {
+        "Soporte y malla": [
+          "kind",
+          "length",
+          "grid_mode",
+          "center",
+          "origin"
+        ]
       }
     },
     {
@@ -2698,7 +2724,7 @@
       ],
       "id": "hamming",
       "title": "Hamming",
-      "summary": "Generá una secuencia finita de ventana y estudiá su espectro.",
+      "summary": "Suaviza el registro con peso distinto de cero en los extremos.",
       "when": {
         "kind": "hamming"
       },
@@ -2706,6 +2732,10 @@
         [
           "Fundamento",
           "Para L>1, la Hamming simétrica usa w[m]=0,54−0,46 cos(2πm/(L−1))."
+        ],
+        [
+          "Cómo interpretar la forma",
+          "Compará su espectro con Hann a igual largo y malla. Hamming modifica el nivel de los primeros lóbulos aunque su primer coeficiente sea mayor que el de Hann."
         ],
         [
           "Procedimiento",
@@ -2722,6 +2752,10 @@
         [
           "Validez y errores frecuentes",
           "Sus extremos son distintos de cero. No confundas ganancia coherente con energía media."
+        ],
+        [
+          "Qué mide el espectro",
+          "El módulo en cero corresponde a |Σw[n]|. El informe normaliza la ganancia coherente por L. El ancho equivalente de ruido en bins es L·Σ|w[n]|²/|Σw[n]|², cuando la suma es distinta de cero. Cambiar el índice inicial conserva ambos indicadores."
         ]
       ],
       "references": [
@@ -2734,15 +2768,20 @@
           "https://docs.scipy.org/doc/scipy/reference/signal.windows.html"
         ]
       ],
-      "field_labels": {
-        "grid_mode": "Malla de la ventana",
-        "length": "Longitud L (muestras)",
-        "origin": "Índice inicial n₀"
-      },
-      "fields": {
-        "length": "L es la cantidad total de muestras. El último índice es n₀+L−1.",
-        "grid_mode": "Simétrica para conservar simetría al diseñar FIR. Periódica para ponderar un registro de DFT.",
-        "origin": "Índice inicial entero del registro."
+      "field_labels": {},
+      "fields": {},
+      "field_sets": [
+        "window_grid"
+      ],
+      "diagram": "Dos mallas para la misma longitud",
+      "field_groups": {
+        "Soporte y malla": [
+          "kind",
+          "length",
+          "grid_mode",
+          "center",
+          "origin"
+        ]
       }
     },
     {
@@ -2752,7 +2791,7 @@
       ],
       "id": "blackman",
       "title": "Blackman",
-      "summary": "Generá una secuencia finita de ventana y estudiá su espectro.",
+      "summary": "Combina tres términos para reducir los lóbulos secundarios.",
       "when": {
         "kind": "blackman"
       },
@@ -2760,6 +2799,10 @@
         [
           "Fundamento",
           "La ventana combina términos con coseno fundamental y segundo armónico. La simétrica estándar usa 0,42−0,5 cos(θ)+0,08 cos(2θ)."
+        ],
+        [
+          "Cómo interpretar la forma",
+          "En la fórmula, θ=2πm/(L−1) en simétrica y θ=2πm/L en periódica. El índice local m es n−n₀."
         ],
         [
           "Procedimiento",
@@ -2776,6 +2819,10 @@
         [
           "Validez y errores frecuentes",
           "A igual largo, bajar los lóbulos secundarios suele ensanchar el lóbulo principal."
+        ],
+        [
+          "Qué mide el espectro",
+          "El módulo en cero corresponde a |Σw[n]|. El informe normaliza la ganancia coherente por L. El ancho equivalente de ruido en bins es L·Σ|w[n]|²/|Σw[n]|², cuando la suma es distinta de cero. Cambiar el índice inicial conserva ambos indicadores."
         ]
       ],
       "references": [
@@ -2788,15 +2835,20 @@
           "https://docs.scipy.org/doc/scipy/reference/signal.windows.html"
         ]
       ],
-      "field_labels": {
-        "grid_mode": "Malla de la ventana",
-        "length": "Longitud L (muestras)",
-        "origin": "Índice inicial n₀"
-      },
-      "fields": {
-        "length": "L es la cantidad total de muestras. El último índice es n₀+L−1.",
-        "grid_mode": "Simétrica para conservar simetría al diseñar FIR. Periódica para ponderar un registro de DFT.",
-        "origin": "Índice inicial entero del registro."
+      "field_labels": {},
+      "fields": {},
+      "field_sets": [
+        "window_grid"
+      ],
+      "diagram": "Dos mallas para la misma longitud",
+      "field_groups": {
+        "Soporte y malla": [
+          "kind",
+          "length",
+          "grid_mode",
+          "center",
+          "origin"
+        ]
       }
     },
     {
@@ -2806,7 +2858,7 @@
       ],
       "id": "bartlett",
       "title": "Bartlett",
-      "summary": "Generá una secuencia finita de ventana y estudiá su espectro.",
+      "summary": "Pondera con una envolvente triangular de extremos nulos.",
       "when": {
         "kind": "bartlett"
       },
@@ -2814,6 +2866,10 @@
         [
           "Fundamento",
           "La Bartlett simétrica recorre linealmente desde cero al centro y vuelve a cero."
+        ],
+        [
+          "Cómo interpretar la forma",
+          "Con malla simétrica y L=9, el peso sube 0,25 por muestra hasta el centro y desciende 0,25 hasta el último índice."
         ],
         [
           "Procedimiento",
@@ -2830,6 +2886,10 @@
         [
           "Validez y errores frecuentes",
           "Para L par el centro geométrico cae entre dos muestras y el pico puede quedar por debajo de 1."
+        ],
+        [
+          "Qué mide el espectro",
+          "El módulo en cero corresponde a |Σw[n]|. El informe normaliza la ganancia coherente por L. El ancho equivalente de ruido en bins es L·Σ|w[n]|²/|Σw[n]|², cuando la suma es distinta de cero. Cambiar el índice inicial conserva ambos indicadores."
         ]
       ],
       "references": [
@@ -2842,15 +2902,20 @@
           "https://docs.scipy.org/doc/scipy/reference/signal.windows.html"
         ]
       ],
-      "field_labels": {
-        "grid_mode": "Malla de la ventana",
-        "length": "Longitud L (muestras)",
-        "origin": "Índice inicial n₀"
-      },
-      "fields": {
-        "length": "L es la cantidad total de muestras. El último índice es n₀+L−1.",
-        "grid_mode": "Simétrica para conservar simetría al diseñar FIR. Periódica para ponderar un registro de DFT.",
-        "origin": "Índice inicial entero del registro."
+      "field_labels": {},
+      "fields": {},
+      "field_sets": [
+        "window_grid"
+      ],
+      "diagram": "Dos mallas para la misma longitud",
+      "field_groups": {
+        "Soporte y malla": [
+          "kind",
+          "length",
+          "grid_mode",
+          "center",
+          "origin"
+        ]
       }
     },
     {
@@ -2860,7 +2925,7 @@
       ],
       "id": "kaiser",
       "title": "Kaiser",
-      "summary": "Generá una secuencia finita de ventana y estudiá su espectro.",
+      "summary": "Permite ajustar el suavizado y el ancho del lóbulo con β.",
       "when": {
         "kind": "kaiser"
       },
@@ -2868,6 +2933,10 @@
         [
           "Fundamento",
           "Ajusta la forma de la ventana con el cociente de funciones de Bessel modificadas I₀. Al aumentar β crece el suavizado de los extremos."
+        ],
+        [
+          "Cómo interpretar la forma",
+          "Para L>1 en malla simétrica, el argumento de I₀ en el numerador es β·√(1−r²), con r=2m/(L−1)−1. La división por I₀(β) fija la altura de la curva en el centro geométrico."
         ],
         [
           "Procedimiento",
@@ -2884,6 +2953,10 @@
         [
           "Validez y errores frecuentes",
           "Elegí β ≥ 0. La atenuación y la anchura dependen de β y de L."
+        ],
+        [
+          "Qué mide el espectro",
+          "El módulo en cero corresponde a |Σw[n]|. El informe normaliza la ganancia coherente por L. El ancho equivalente de ruido en bins es L·Σ|w[n]|²/|Σw[n]|², cuando la suma es distinta de cero. Cambiar el índice inicial conserva ambos indicadores."
         ]
       ],
       "references": [
@@ -2897,16 +2970,26 @@
         ]
       ],
       "field_labels": {
-        "beta": "β de Kaiser",
-        "grid_mode": "Malla de la ventana",
-        "length": "Longitud L (muestras)",
-        "origin": "Índice inicial n₀"
+        "beta": "β de Kaiser"
       },
       "fields": {
-        "length": "L es la cantidad total de muestras. El último índice es n₀+L−1.",
-        "grid_mode": "Simétrica para conservar simetría al diseñar FIR. Periódica para ponderar un registro de DFT.",
-        "origin": "Índice inicial entero del registro.",
-        "beta": "β no negativo. Controla el compromiso entre ancho principal y lóbulos."
+        "beta": "Escribí β ≥ 0. Con cero se obtiene la rectangular. A igual longitud, un β mayor suaviza los extremos y ensancha el lóbulo principal."
+      },
+      "field_sets": [
+        "window_grid"
+      ],
+      "diagram": "Dos mallas para la misma longitud",
+      "field_groups": {
+        "Soporte y malla": [
+          "kind",
+          "length",
+          "grid_mode",
+          "center",
+          "origin"
+        ],
+        "Forma": [
+          "beta"
+        ]
       }
     },
     {
@@ -2916,7 +2999,7 @@
       ],
       "id": "tukey",
       "title": "Tukey",
-      "summary": "Generá una secuencia finita de ventana y estudiá su espectro.",
+      "summary": "Combina una parte plana con dos extremos suavizados.",
       "when": {
         "kind": "tukey"
       },
@@ -2924,6 +3007,10 @@
         [
           "Fundamento",
           "La fracción α indica qué parte del registro tiene bordes con forma de coseno."
+        ],
+        [
+          "Cómo interpretar la forma",
+          "Con el mismo largo, α=0 reproduce la rectangular y α=1 reproduce Hann. Entre ambos valores hay una parte constante cerca del centro y un tramo cosenoidal a cada lado."
         ],
         [
           "Procedimiento",
@@ -2940,6 +3027,10 @@
         [
           "Validez y errores frecuentes",
           "α debe estar entre 0 y 1."
+        ],
+        [
+          "Qué mide el espectro",
+          "El módulo en cero corresponde a |Σw[n]|. El informe normaliza la ganancia coherente por L. El ancho equivalente de ruido en bins es L·Σ|w[n]|²/|Σw[n]|², cuando la suma es distinta de cero. Cambiar el índice inicial conserva ambos indicadores."
         ]
       ],
       "references": [
@@ -2953,14 +3044,26 @@
         ]
       ],
       "field_labels": {
-        "grid_mode": "Malla de la ventana",
-        "length": "Longitud L (muestras)",
-        "origin": "Índice inicial n₀"
+        "alpha": "Fracción de coseno α"
       },
       "fields": {
-        "length": "L es la cantidad total de muestras. El último índice es n₀+L−1.",
-        "grid_mode": "Simétrica para conservar simetría al diseñar FIR. Periódica para ponderar un registro de DFT.",
-        "origin": "Índice inicial entero del registro."
+        "alpha": "Fracción del largo que suavizan los extremos. Usá de 0 a 1. Cero produce la rectangular y uno produce Hann."
+      },
+      "field_sets": [
+        "window_grid"
+      ],
+      "diagram": "Dos mallas para la misma longitud",
+      "field_groups": {
+        "Soporte y malla": [
+          "kind",
+          "length",
+          "grid_mode",
+          "center",
+          "origin"
+        ],
+        "Forma": [
+          "alpha"
+        ]
       }
     },
     {
@@ -2970,7 +3073,7 @@
       ],
       "id": "flattop",
       "title": "Flat Top",
-      "summary": "Generá una secuencia finita de ventana y estudiá su espectro.",
+      "summary": "Reduce el error de amplitud cuando un tono cae entre bins.",
       "when": {
         "kind": "flattop"
       },
@@ -2978,6 +3081,10 @@
         [
           "Fundamento",
           "Una combinación de cosenos aplana la cima espectral para reducir la variación al estimar la amplitud de una línea entre bins."
+        ],
+        [
+          "Cómo interpretar la forma",
+          "Contrastá la pérdida a medio bin con la de Hann. La menor variación de altura ayuda a medir amplitud y se acompaña de un lóbulo principal más ancho."
         ],
         [
           "Procedimiento",
@@ -2994,6 +3101,10 @@
         [
           "Validez y errores frecuentes",
           "El lóbulo principal ancho dificulta separar tonos cercanos. La compensación de ganancia debe aplicarla la herramienta posterior."
+        ],
+        [
+          "Qué mide el espectro",
+          "El módulo en cero corresponde a |Σw[n]|. El informe normaliza la ganancia coherente por L. El ancho equivalente de ruido en bins es L·Σ|w[n]|²/|Σw[n]|², cuando la suma es distinta de cero. Cambiar el índice inicial conserva ambos indicadores."
         ]
       ],
       "references": [
@@ -3006,15 +3117,20 @@
           "https://docs.scipy.org/doc/scipy/reference/signal.windows.html"
         ]
       ],
-      "field_labels": {
-        "grid_mode": "Malla de la ventana",
-        "length": "Longitud L (muestras)",
-        "origin": "Índice inicial n₀"
-      },
-      "fields": {
-        "length": "L es la cantidad total de muestras. El último índice es n₀+L−1.",
-        "grid_mode": "Simétrica para conservar simetría al diseñar FIR. Periódica para ponderar un registro de DFT.",
-        "origin": "Índice inicial entero del registro."
+      "field_labels": {},
+      "fields": {},
+      "field_sets": [
+        "window_grid"
+      ],
+      "diagram": "Dos mallas para la misma longitud",
+      "field_groups": {
+        "Soporte y malla": [
+          "kind",
+          "length",
+          "grid_mode",
+          "center",
+          "origin"
+        ]
       }
     },
     {
@@ -3024,7 +3140,7 @@
       ],
       "id": "nuttall",
       "title": "Nuttall",
-      "summary": "Generá una secuencia finita de ventana y estudiá su espectro.",
+      "summary": "Combina cuatro cosenos para reducir los lóbulos secundarios.",
       "when": {
         "kind": "nuttall"
       },
@@ -3032,6 +3148,10 @@
         [
           "Fundamento",
           "Usa una suma de cuatro términos de coseno para reducir lóbulos secundarios."
+        ],
+        [
+          "Cómo interpretar la forma",
+          "El generador usa los coeficientes 0,3635819, −0,4891775, 0,1365995 y −0,0106411 en los términos constante, fundamental, segundo y tercer armónicos."
         ],
         [
           "Procedimiento",
@@ -3048,6 +3168,10 @@
         [
           "Validez y errores frecuentes",
           "El lóbulo principal crece frente al de la rectangular de la misma longitud."
+        ],
+        [
+          "Qué mide el espectro",
+          "El módulo en cero corresponde a |Σw[n]|. El informe normaliza la ganancia coherente por L. El ancho equivalente de ruido en bins es L·Σ|w[n]|²/|Σw[n]|², cuando la suma es distinta de cero. Cambiar el índice inicial conserva ambos indicadores."
         ]
       ],
       "references": [
@@ -3060,15 +3184,20 @@
           "https://docs.scipy.org/doc/scipy/reference/signal.windows.html"
         ]
       ],
-      "field_labels": {
-        "grid_mode": "Malla de la ventana",
-        "length": "Longitud L (muestras)",
-        "origin": "Índice inicial n₀"
-      },
-      "fields": {
-        "length": "L es la cantidad total de muestras. El último índice es n₀+L−1.",
-        "grid_mode": "Simétrica para conservar simetría al diseñar FIR. Periódica para ponderar un registro de DFT.",
-        "origin": "Índice inicial entero del registro."
+      "field_labels": {},
+      "fields": {},
+      "field_sets": [
+        "window_grid"
+      ],
+      "diagram": "Dos mallas para la misma longitud",
+      "field_groups": {
+        "Soporte y malla": [
+          "kind",
+          "length",
+          "grid_mode",
+          "center",
+          "origin"
+        ]
       }
     },
     {
@@ -3078,7 +3207,7 @@
       ],
       "id": "dpss",
       "title": "DPSS · Primer taper",
-      "summary": "Generá una secuencia finita de ventana y estudiá su espectro.",
+      "summary": "Genera el primer taper concentrado alrededor de frecuencia cero.",
       "when": {
         "kind": "dpss"
       },
@@ -3086,6 +3215,10 @@
         [
           "Fundamento",
           "El primer taper maximiza la energía concentrada dentro de la banda discreta especificada, sobre L muestras."
+        ],
+        [
+          "Cómo interpretar la forma",
+          "El objetivo es maximizar la fracción de energía dentro de la banda. En simétrica, el semiancho es NW/L ciclos por muestra. En periódica, la construcción de L+1 muestras usa NW/(L+1) antes de quitar el último punto."
         ],
         [
           "Procedimiento",
@@ -3102,6 +3235,10 @@
         [
           "Validez y errores frecuentes",
           "Para L>1 se requiere 0 < NW < L/2. El generador entrega el primer taper."
+        ],
+        [
+          "Qué mide el espectro",
+          "El módulo en cero corresponde a |Σw[n]|. El informe normaliza la ganancia coherente por L. El ancho equivalente de ruido en bins es L·Σ|w[n]|²/|Σw[n]|², cuando la suma es distinta de cero. Cambiar el índice inicial conserva ambos indicadores."
         ]
       ],
       "references": [
@@ -3115,14 +3252,26 @@
         ]
       ],
       "field_labels": {
-        "grid_mode": "Malla de la ventana",
-        "length": "Longitud L (muestras)",
-        "origin": "Índice inicial n₀"
+        "nw": "Semiancho de banda × longitud (NW)"
       },
       "fields": {
-        "length": "L es la cantidad total de muestras. El último índice es n₀+L−1.",
-        "grid_mode": "Simétrica para conservar simetría al diseñar FIR. Periódica para ponderar un registro de DFT.",
-        "origin": "Índice inicial entero del registro."
+        "nw": "Ingresá NW positivo. Cuando L>1 debe ser menor que L/2. En simétrica W=NW/L. En periódica se calcula primero la versión simétrica de L+1."
+      },
+      "field_sets": [
+        "window_grid"
+      ],
+      "diagram": "Dos mallas para la misma longitud",
+      "field_groups": {
+        "Soporte y malla": [
+          "kind",
+          "length",
+          "grid_mode",
+          "center",
+          "origin"
+        ],
+        "Forma": [
+          "nw"
+        ]
       }
     },
     {
@@ -3132,7 +3281,7 @@
       ],
       "id": "chebwin",
       "title": "Dolph–Chebyshev",
-      "summary": "Generá una secuencia finita de ventana y estudiá su espectro.",
+      "summary": "Fija el nivel de los lóbulos laterales de la construcción simétrica.",
       "when": {
         "kind": "chebwin"
       },
@@ -3140,6 +3289,10 @@
         [
           "Fundamento",
           "Se fija la atenuación de los lóbulos y la respuesta presenta ondulación de igual nivel en rechazo."
+        ],
+        [
+          "Cómo interpretar la forma",
+          "La atenuación se mide respecto del máximo en continua. La especificación de lóbulos iguales pertenece a la construcción simétrica completa. La malla periódica elimina su última muestra, por lo que conviene medir el espectro de la secuencia que efectivamente vas a aplicar."
         ],
         [
           "Procedimiento",
@@ -3156,6 +3309,10 @@
         [
           "Validez y errores frecuentes",
           "Se admiten de 45 a 600 dB. La precisión finita limita el nivel que se puede leer en un gráfico."
+        ],
+        [
+          "Qué mide el espectro",
+          "El módulo en cero corresponde a |Σw[n]|. El informe normaliza la ganancia coherente por L. El ancho equivalente de ruido en bins es L·Σ|w[n]|²/|Σw[n]|², cuando la suma es distinta de cero. Cambiar el índice inicial conserva ambos indicadores."
         ]
       ],
       "references": [
@@ -3169,14 +3326,26 @@
         ]
       ],
       "field_labels": {
-        "grid_mode": "Malla de la ventana",
-        "length": "Longitud L (muestras)",
-        "origin": "Índice inicial n₀"
+        "attenuation_db": "Atenuación de lóbulos (dB)"
       },
       "fields": {
-        "length": "L es la cantidad total de muestras. El último índice es n₀+L−1.",
-        "grid_mode": "Simétrica para conservar simetría al diseñar FIR. Periódica para ponderar un registro de DFT.",
-        "origin": "Índice inicial entero del registro."
+        "attenuation_db": "Nivel positivo por debajo del pico principal, de 45 a 600 dB. A igual longitud, pedir más atenuación ensancha el lóbulo principal."
+      },
+      "field_sets": [
+        "window_grid"
+      ],
+      "diagram": "Dos mallas para la misma longitud",
+      "field_groups": {
+        "Soporte y malla": [
+          "kind",
+          "length",
+          "grid_mode",
+          "center",
+          "origin"
+        ],
+        "Forma": [
+          "attenuation_db"
+        ]
       }
     }
   ],
@@ -3527,6 +3696,22 @@
         "drive_count": "Cantidad entera positiva de muestras para la expresión. Si usás una lista, N es el número de valores.",
         "drive_recent": "Seleccioná un registro disponible conservando sus valores e índices.",
         "drive_formula": "Escribí la amplitud de «Registro observado» en función de n. La ventana de evaluación se fija con el índice inicial y N."
+      }
+    },
+    "window_grid": {
+      "field_labels": {
+        "kind": "Ventana",
+        "length": "Longitud L (muestras)",
+        "grid_mode": "Malla de la ventana",
+        "center": "Centrar alrededor de n=0",
+        "origin": "Índice inicial n₀"
+      },
+      "fields": {
+        "kind": "Elegí la familia. Compará forma, ancho del lóbulo principal y nivel de lóbulos laterales a igual longitud.",
+        "length": "Cantidad total de coeficientes. Ingresá un entero positivo; con L=1 la única muestra vale 1.",
+        "grid_mode": "Simétrica usa L muestras con extremos en espejo y sirve para FIR. Periódica toma las primeras L de la versión simétrica de L+1 y sirve para una DFT de L puntos.",
+        "center": "Usa n₀=−⌊L/2⌋. Con L par el centro geométrico se ubica en −1/2. Con L impar coincide con n=0.",
+        "origin": "Con el centrado desactivado, escribí el primer índice entero. El último es n₀+L−1. El origen mueve la fase de la transformada y conserva su módulo."
       }
     }
   }

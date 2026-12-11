@@ -2,9 +2,10 @@
 
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg,NavigationToolbar2QT
 from matplotlib.figure import Figure
-from PySide6.QtWidgets import QComboBox,QFormLayout,QLineEdit,QPlainTextEdit,QPushButton,QToolButton,QVBoxLayout,QWidget
+from PySide6.QtWidgets import QComboBox,QFormLayout,QLineEdit,QPlainTextEdit,QPushButton,QVBoxLayout,QWidget
 
 from .active_stack import ActiveTabs
+from .form_options import AdvancedOptions
 from .matrix_editor import MatrixEditor
 from .numeric_input import integer_field,real_field,real_list
 from .numerical_application import NumericalRequest
@@ -45,10 +46,6 @@ class OptimizationPanel(QWidget):
         self.form.addRow('Límites',self.bounds)
         self.equal=self.edit_form('Igualdades f(x) = 0')
         self.inequal=self.edit_form('Desigualdades g(x) ≥ 0')
-        self.advanced=QToolButton()
-        self.advanced.setText('Opciones avanzadas')
-        self.advanced.setCheckable(True)
-        self.form.addRow(self.advanced)
         self.gradient=self.edit_form('Gradiente',placeholder='Una expresión por variable')
         self.hessian=MatrixEditor(hint='Una fórmula por celda del Hessiano.')
         self.form.addRow('Hessiano',self.hessian)
@@ -59,6 +56,8 @@ class OptimizationPanel(QWidget):
                                 ('max_evaluations','Evaluaciones máximas','20000')):
             self.fields[key]=QLineEdit(value)
             self.form.addRow(label,self.fields[key])
+        self.advanced_options=AdvancedOptions(self.form,self.fields.values())
+        self.advanced=self.advanced_options.button
         example=QPushButton('Cargar ejemplo')
         example.clicked.connect(self.load_example)
         self.form.addRow(example)
@@ -87,7 +86,7 @@ class OptimizationPanel(QWidget):
         self.update_form()
         bind_operation_help(('numerical_optimization',0),self)
 
-    def edit_form(self,label,placeholder='Usá x, y o x1, x2, …'):
+    def edit_form(self,label,placeholder='Usá x1, x2, … o los alias x, y.'):
         editor=QPlainTextEdit()
         editor.setProperty('sessionFormulaDraft',True)
         editor.setPlaceholderText(placeholder)
@@ -105,7 +104,6 @@ class OptimizationPanel(QWidget):
         for control,active,shown in variables:
             control.setProperty('calculationInput',active)
             self.form.setRowVisible(control,active and shown)
-        for field in self.fields.values():self.form.setRowVisible(field,advanced)
         self.form.labelForField(self.objective).setText('Residuos, uno por línea' if method=='least_squares' else 'Función objetivo')
         self.state.refresh()
 

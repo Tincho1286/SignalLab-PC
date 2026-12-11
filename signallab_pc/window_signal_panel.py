@@ -21,6 +21,7 @@ class WindowSignalPanel(QWidget):
         for key,(_,label,default) in WINDOW_PARAMETERS.items():
             if key not in self.parameters:
                 entry=QLineEdit(str(default));self.parameters[key]=entry;form.addRow(label,entry)
+        self.help_fields={WINDOW_PARAMETERS[key][0]: editor for key,editor in self.parameters.items()}
         self.grid_mode=QComboBox()
         self.grid_mode.addItem('Simétrica · diseño FIR', True)
         self.grid_mode.addItem('Periódica · análisis DFT', False)

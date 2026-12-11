@@ -12,6 +12,118 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class HelpCatalogContracts(DesktopSessionFixture):
+    def test_library_optimization_cases_distinguish_minima_and_diagnostics(self):
+        import numpy as np
+        from signallab_pc.guide_context import configured_guide, field_in_focus
+        from signallab_pc.library_actions import apply_example
+        from signallab_pc.library_catalog import guided_example_records
+
+        route = ROUTES['numerical_optimization',0]
+        window = self.window()
+        cases = [case for case in guided_example_records() if tuple(case['tool']) == route[1:3]]
+        expected = {
+            'minimo-cuadratico-acotado': ([1/3], 0., 0., True),
+            'optimizacion-gradient': ([0.], 1., 0., True),
+            'optimizacion-newton': ([1.,-2.], 0., 0., True),
+            'optimizacion-bfgs': ([1.], 0., 0., True),
+            'optimizacion-lbfgsb': ([1.,-1.], 1., 0., True),
+            'optimizacion-slsqp': ([1.5,.5], 2.5, 0., True),
+            'optimizacion-least-squares': ([2.], 1., 0., True),
+            'optimizacion-presupuesto': ([-2.], 4., 0., False),
+            'optimizacion-infactible': ([1.], 1., 1., False),
+        }
+        self.assertEqual({case['id'] for case in cases},set(expected))
+        for case in cases:
+            with self.subTest(case=case['id']):
+                apply_example(window,case)
+                page = window.pages[route]
+                panel = getattr(page,'panel',page)
+                guide = configured_guide(route,page).operation
+                self.assertEqual(guide.key,case['guide'])
+                self.assertEqual(field_in_focus(page,panel.fields['tolerance'],guide),guide.field_labels['tolerance'])
+                existing = {item['id'] for item in window.project.headers()}
+                window.calculate_active()
+                self.wait_for_calculation(window)
+                entries = [item for item in window.project.headers() if item['id'] not in existing and item['operation'] == 'optimize']
+                entry, = entries
+                result = window.project.get(entry['id'])['result']
+                point, score, violation, converged = expected[case['id']]
+                np.testing.assert_allclose(result['point']['values'],point,atol=1e-6)
+                self.assertAlmostEqual(result['objective'],score,places=7)
+                self.assertAlmostEqual(result['violation'],violation,places=7)
+                self.assertEqual(result['feasible'],violation == 0.)
+                self.assertEqual(result['converged'],converged)
+                method = case['form']['method']
+                if method == 'least_squares':
+                    np.testing.assert_allclose(result['residual']['values'],[1.,-1.],atol=1e-6)
+                elif method == 'newton':
+                    self.assertAlmostEqual(result['minimum_curvature'],2.)
+                elif case['id'] == 'optimizacion-presupuesto':
+                    self.assertEqual(result['evaluations'],2)
+                    self.assertIn('presupuesto',result['reason'])
+        self.warning.assert_not_called()
+
+    def test_library_windows_preserve_both_grids_independent_spectra_and_support(self):
+        import numpy as np
+        from signallab_pc.guide_context import configured_guide, field_in_focus
+        from signallab_pc.library_actions import apply_example
+        from signallab_pc.library_catalog import guided_example_records
+
+        route = ROUTES['window_signal',0]
+        window = self.window()
+        cases = [case for case in guided_example_records() if tuple(case['tool']) == route[1:3]]
+        self.assertEqual(len(cases),22)
+        position = np.arange(9)
+        theta = np.pi*position/4
+        hann = .5-.5*np.cos(theta)
+        band = 2/9
+        concentration = 2*band*np.sinc(2*band*(position[:,None]-position))
+        dpss = np.linalg.eigh(concentration)[1][:,-1]
+        argument = np.cosh(np.arccosh(1000)/8)*np.cos(np.pi*position/9)
+        antitransform = np.polynomial.chebyshev.chebval(argument,[0]*8+[1])
+        chebyshev = np.array([np.dot(antitransform,np.cos(2*np.pi*position*k/9)) for k in range(5)])
+        weights = {
+            'boxcar': np.ones(9), 'hann': hann, 'hamming': .54-.46*np.cos(theta),
+            'blackman': .42-.5*np.cos(theta)+.08*np.cos(2*theta),
+            'bartlett': 1-np.abs(position-4)/4,
+            'kaiser': np.i0(4*np.sqrt(1-((position-4)/4)**2))/np.i0(4),
+            'tukey': hann, 'dpss': dpss/dpss[4],
+            'chebwin': np.r_[chebyshev[1:][::-1],chebyshev]/chebyshev[0],
+            'flattop': sum(coefficient*np.cos(k*theta) for k,coefficient in enumerate(
+                (.21557895,-.41663158,.277263158,-.083578947,.006947368))),
+            'nuttall': sum(coefficient*np.cos(k*theta) for k,coefficient in enumerate(
+                (.3635819,-.4891775,.1365995,-.0106411))),
+        }
+        for case in cases:
+            with self.subTest(case=case['id']):
+                apply_example(window,case)
+                page = window.pages[route]
+                panel = getattr(page,'panel',page)
+                guide = configured_guide(route,page).operation
+                self.assertEqual(guide.key,case['guide'])
+                form = case['form']
+                kind, symmetric = form['kind'], form['grid_mode']
+                control = panel.parameters.get(kind,panel.center)
+                self.assertIn(field_in_focus(page,control,guide),guide.field_labels.values())
+                prior = panel.result
+                window.calculate_active()
+                self.wait_for_calculation(window)
+                result = panel.result
+                self.assertIsNot(prior,result)
+                size, origin = (9,3) if symmetric else (8,-4)
+                expected = weights[kind][:size]
+                self.assertEqual(result.metadata['symmetric'],symmetric)
+                np.testing.assert_array_equal(result.axis,np.arange(origin,origin+size))
+                np.testing.assert_allclose(result.values,expected,atol=1e-12)
+                data = panel.spectrum_view.data
+                dc = expected.sum()
+                w = data['frequency'][::32]
+                direct = abs(np.exp(-1j*np.outer(w,result.axis))@expected)/abs(dc)
+                np.testing.assert_allclose(data['magnitude'][::32],direct,atol=1e-12)
+                self.assertAlmostEqual(data['metrics']['coherent_gain'],dc/size)
+                self.assertAlmostEqual(data['metrics']['enbw_bins'],size*np.dot(expected,expected)/dc**2)
+        self.warning.assert_not_called()
+
     def test_compact_variant_switch_keeps_inputs_and_context_accessible(self):
         from signallab_pc.guide_context import configured_guide
         from signallab_pc.operation_guides import operation_guides, panel_fields

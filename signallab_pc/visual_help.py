@@ -140,8 +140,8 @@ def _diagrams_for(section):
         from .temporal_response_help import image
         return [('Entrada, transitorio e historial',image(),'Azul: datos cargados y cruces de nivel. Ámbar: ceros agregados y memoria anterior. Verde: respuesta calculada. La extensión no reevalúa una fórmula fuera del registro; en continuo respeta la interpolación elegida. La banda observada no demuestra que todos los instantes futuros permanezcan dentro de ella.')]
     if route and route[1]=='window_signal':
-        from .window_signal_help import window_signal_image
-        return [('Longitud e índices de una ventana',window_signal_image(),'Azul: rectangular. Verde: Hann. Ámbar: Hamming. Las tres tienen L=17 muestras sobre n=−8…8. Las muestras no se conectan. La ventana generada es simétrica y finita; no se repite automáticamente fuera de ese intervalo.')]
+        from .window_signal_help import window_grid_diagram, window_signal_image
+        return [window_grid_diagram(), ('Longitud e índices de una ventana',window_signal_image(),'Azul: rectangular. Verde: Hann. Ámbar: Hamming. Las tres tienen L=17 muestras sobre n=−8…8. Las muestras no se conectan. La ventana generada es simétrica y finita; no se repite automáticamente fuera de ese intervalo.')]
     if route and route[1:3]==('systems',6):
         from .root_entry_help import root_entry_image
         return [('Cargar una raíz exacta',root_entry_image(),'Azul: parte real e imaginaria. Ámbar: el mismo punto por módulo y ángulo en radianes. Verde: conjugado opcional. Agregar incorpora filas; Calcular actualiza el sistema. El selector de ejes del gráfico no cambia el formato del formulario.')]
@@ -480,6 +480,9 @@ def diagrams_for(section):
         elif kind=='numerical_methods':
             from .calculus_guide_visuals import derivative_diagram, quadrature_diagram, residual_diagram
             diagrams=[residual_diagram()] if task=='roots' else [derivative_diagram(),quadrature_diagram()]
+        elif kind=='numerical_optimization':
+            from .calculation_help_images import optimization_diagram
+            diagrams=[optimization_diagram()]
         elif kind.startswith('numerical_'):
             diagrams=[methods_diagram(kind,task)]
         from .tool_catalog import locate

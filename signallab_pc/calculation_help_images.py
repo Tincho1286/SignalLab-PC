@@ -195,6 +195,35 @@ def loop_diagram():
     return 'Realimentación y lugar de raíces', d.finish(), 'P es la transferencia que analizaste. La cruz azul marca el polo con K inicial, el círculo ámbar la posición con K final. En este ejemplo s = −1−K y la flecha indica cómo se mueve al aumentar la ganancia.'
 
 
+def optimization_diagram():
+    d = Diagram()
+    d.text(29, 20, 420, 'Mínimo acotado', size=16)
+    d.fill(153, 72, 189, 156, 'green', 42)
+    d.line(43, 229, 452, 229)
+    d.line(153, 72, 153, 229, 'green')
+    d.line(342, 72, 342, 229, 'green')
+    d.line_series([(x, 211 - (x - 101)**2 / 800) for x in range(42, 432)])
+    d.circle(101, 211, 5, 'blue', True)
+    d.circle(153, 211 - (153 - 101)**2 / 800, 6, 'amber', True)
+    d.text(42, 248, 394, 'La solución factible queda en el borde.', size=13)
+
+    d.text(500, 20, 420, 'Igualdad y desigualdad', size=16)
+    d.line(515, 229, 910, 229)
+    d.line(535, 60, 535, 229)
+    d.line(535, 75, 865, 228, 'blue', 3)
+    d.fill(782.5, 66, 114, 162, 'green', 42)
+    d.line(782.5, 66, 782.5, 229, 'green', 2)
+    d.line(782.5, 189.75, 865, 228, 'green', 4)
+    d.circle(782.5, 189.75, 6, 'amber', True)
+    d.text(545, 130, 147, 'x + y = 2', 'blue', 13)
+    d.text(793, 82, 121, 'x ≥ 1,5', 'green', 13)
+    d.text(500, 248, 410, 'Comprobá primero qué candidatos son factibles.', size=13)
+    caption = ('A la izquierda, la parábola aumenta en todo el intervalo verde. El mínimo permitido '
+               'está en el extremo izquierdo. A la derecha, verde marca el tramo que satisface '
+               'las dos condiciones. Para minimizar x² + y², el punto ámbar es (1,5; 0,5).')
+    return 'Factibilidad y mínimos en el borde', d.finish(), caption
+
+
 def methods_diagram(kind, task):
     d = Diagram()
     if kind=='numerical_matrix':

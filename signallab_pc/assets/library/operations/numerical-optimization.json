@@ -3,23 +3,31 @@
   "guides": [
     {
       "procedure": "Ingresá una función de una variable y los dos límites finitos.",
-      "reading": "Compará el costo del candidato interior con ambos extremos.",
+      "reading": "Compará el costo del candidato interior con ambos extremos. El gráfico muestra las evaluaciones del objetivo.",
       "limits": "Para una función con varios valles, repetí en intervalos distintos y compará sus valores.",
-      "example": "Ingresá (x-2)^2+1 y una fila de límites [0,4]. El mínimo de la función está en x=2, con valor 1.",
+      "example": "Escribí (x−1/3)² en [−2,3]. El mínimo está en x=1/3 y vale cero.",
       "route": [
         "numerical_optimization",
         0
       ],
       "id": "bounded",
-      "title": "Mínimo escalar acotado",
-      "summary": "Busca un mínimo dentro de un intervalo finito y compara ambos extremos. Una función con varios mínimos requiere comparar intervalos o puntos iniciales.",
+      "title": "Escalar con intervalo",
+      "summary": "Busca dentro de un intervalo finito y compara el mejor candidato interior con los dos extremos.",
       "when": {
         "method": "bounded"
       },
       "blocks": [
         [
-          "Hipótesis y resultado",
-          "Busca un mínimo dentro de un intervalo finito y compara ambos extremos. Una función con varios mínimos requiere comparar intervalos o puntos iniciales."
+          "Fundamento",
+          "Busca dentro de un intervalo finito y compara el mejor candidato interior con los dos extremos."
+        ],
+        [
+          "Convención de las variables",
+          "En una variable usá x o x1. Para las demás, usá sus posiciones x2, x3, etc. El alias y corresponde a x2. Mantené el mismo orden en el punto inicial, los límites y las derivadas."
+        ],
+        [
+          "Cómo leer el diagnóstico",
+          "La factibilidad compara la máxima violación con su propia tolerancia. El residuo de estacionariedad proyectado mide si queda un paso de descenso compatible con los límites. Una parada por presupuesto devuelve el mejor candidato registrado con un diagnóstico."
         ]
       ],
       "references": [
@@ -29,31 +37,58 @@
         ]
       ],
       "field_labels": {
-        "objective": "Función objetivo"
+        "objective": "Función objetivo",
+        "bounds": "Límites"
       },
       "fields": {
-        "objective": "Una expresión escalar del objetivo."
+        "objective": "Una sola expresión real. Numerá las variables x1, x2, … en el orden de la estimación inicial. También podés usar x e y para las dos primeras.",
+        "bounds": "Una fila por variable con las columnas inferior y superior. En el método escalar ambos extremos deben ser finitos. Los métodos vectoriales admiten -inf e inf."
+      },
+      "diagram": "Factibilidad y mínimos en el borde",
+      "field_sets": [
+        "optimization_limits"
+      ],
+      "field_groups": {
+        "Entrada y método": [
+          "method",
+          "objective",
+          "bounds"
+        ],
+        "Presupuesto y precisión": [
+          "tolerance",
+          "feasibility_tolerance",
+          "max_iterations",
+          "max_evaluations"
+        ]
       }
     },
     {
       "procedure": "Cargá la función objetivo con las variables en el orden del punto inicial. Ajustá el criterio de parada y los límites si la solución debe respetarlos.",
       "reading": "Revisá el valor final, el cambio entre pasos y el gradiente proyectado cerca de un límite.",
       "limits": "Una curva estrecha puede exigir pasos cortos. El resultado describe el valle que alcanza el punto inicial.",
-      "example": "Ingresá (x1-1)^2+(x2+2)^2 y estimación inicial [0,0]. Sin límites, el mínimo está en [1,−2], con objetivo cero.",
+      "example": "Minimizá (x+1)² en [0,4]. El mínimo en x=0 tiene valor 1. El gradiente ordinario es 2 y el proyectado queda en cero.",
       "route": [
         "numerical_optimization",
         0
       ],
       "id": "gradient",
       "title": "Descenso por gradiente",
-      "summary": "Reduce el objetivo mediante una búsqueda lineal y proyecta los pasos sobre los límites cuando existen.",
+      "summary": "El método reduce el objetivo con una búsqueda lineal y proyecta los pasos sobre los límites.",
       "when": {
         "method": "gradient"
       },
       "blocks": [
         [
-          "Hipótesis y resultado",
-          "Reduce el objetivo mediante una búsqueda lineal y proyecta los pasos sobre los límites cuando existen."
+          "Fundamento",
+          "El método reduce el objetivo con una búsqueda lineal y proyecta los pasos sobre los límites."
+        ],
+        [
+          "Convención de las variables",
+          "En una variable usá x o x1. Para las demás, usá sus posiciones x2, x3, etc. El alias y corresponde a x2. Mantené el mismo orden en el punto inicial, los límites y las derivadas."
+        ],
+        [
+          "Cómo leer el diagnóstico",
+          "La factibilidad compara la máxima violación con su propia tolerancia. El residuo de estacionariedad proyectado mide si queda un paso de descenso compatible con los límites. Una parada por presupuesto devuelve el mejor candidato registrado con un diagnóstico."
         ]
       ],
       "references": [
@@ -63,31 +98,68 @@
         ]
       ],
       "field_labels": {
-        "objective": "Función objetivo"
+        "objective": "Función objetivo",
+        "initial": "Estimación inicial",
+        "bounds": "Límites",
+        "gradient": "Gradiente"
       },
       "fields": {
-        "objective": "Una expresión escalar del objetivo."
+        "objective": "Una sola expresión real. Numerá las variables x1, x2, … en el orden de la estimación inicial. También podés usar x e y para las dos primeras.",
+        "initial": "Un número por variable, separado por comas. Se admiten hasta 32 variables. Si hay límites, el punto inicial debe quedar dentro.",
+        "bounds": "Una fila por variable con las columnas inferior y superior. En el método escalar ambos extremos deben ser finitos. Los métodos vectoriales admiten -inf e inf.",
+        "gradient": "Una derivada parcial por línea, en el orden de las variables. Newton lo requiere. En los demás métodos que muestran este campo, vacío usa pendientes por diferencias finitas."
+      },
+      "diagram": "Factibilidad y mínimos en el borde",
+      "field_sets": [
+        "optimization_limits"
+      ],
+      "field_groups": {
+        "Entrada y método": [
+          "method",
+          "objective",
+          "initial",
+          "bounds",
+          "gradient"
+        ],
+        "Presupuesto y precisión": [
+          "tolerance",
+          "feasibility_tolerance",
+          "max_iterations",
+          "max_evaluations"
+        ]
       }
     },
     {
       "procedure": "Cargá la función objetivo con las variables en el orden del punto inicial. Elegí una región inicial acorde a las escalas de las variables.",
       "reading": "Leé el gradiente y el valor de la función en el candidato. Un punto estacionario también puede ser una silla.",
       "limits": "Si la aproximación cuadrática cambia mucho entre iteraciones, la región de confianza puede reducirse.",
-      "example": "Ingresá (x1-1)^2+(x2+2)^2, inicio [0,0] y Hessiano [[2,0],[0,2]] si se pide. La dirección de Newton llega al mínimo [1,−2] para esta cuadrática.",
+      "example": "Minimizá (x−1)²+2(y+2)² desde (3,4) con Hessiano diagonal (2,4). El mínimo queda en (1,−2) y tiene valor cero.",
       "route": [
         "numerical_optimization",
         0
       ],
       "id": "newton",
-      "title": "Newton",
-      "summary": "Usa un modelo cuadrático local con gradiente, Hessiano y una región de confianza. Los candidatos satisfacen un criterio local.",
+      "title": "Newton con región de confianza",
+      "summary": "El gradiente y el Hessiano definen un modelo cuadrático en torno a cada iteración.",
       "when": {
         "method": "newton"
       },
       "blocks": [
         [
-          "Hipótesis y resultado",
-          "Usa un modelo cuadrático local con gradiente, Hessiano y una región de confianza. Los candidatos satisfacen un criterio local."
+          "Fundamento",
+          "El gradiente y el Hessiano definen un modelo cuadrático en torno a cada iteración."
+        ],
+        [
+          "Convención de las variables",
+          "En una variable usá x o x1. Para las demás, usá sus posiciones x2, x3, etc. El alias y corresponde a x2. Mantené el mismo orden en el punto inicial, los límites y las derivadas."
+        ],
+        [
+          "Cómo leer el diagnóstico",
+          "La factibilidad compara la máxima violación con su propia tolerancia. El residuo de estacionariedad proyectado mide si queda un paso de descenso compatible con los límites. Una parada por presupuesto devuelve el mejor candidato registrado con un diagnóstico."
+        ],
+        [
+          "Curvatura",
+          "Un autovalor negativo del Hessiano señala una dirección de descenso alrededor de un punto estacionario. El informe separa este diagnóstico de la convergencia del iterador."
         ]
       ],
       "references": [
@@ -97,31 +169,64 @@
         ]
       ],
       "field_labels": {
-        "objective": "Función objetivo"
+        "objective": "Función objetivo",
+        "initial": "Estimación inicial",
+        "gradient": "Gradiente",
+        "hessian": "Hessiano"
       },
       "fields": {
-        "objective": "Una expresión escalar del objetivo."
+        "objective": "Una sola expresión real. Numerá las variables x1, x2, … en el orden de la estimación inicial. También podés usar x e y para las dos primeras.",
+        "initial": "Un número por variable, separado por comas. Se admiten hasta 32 variables. Si hay límites, el punto inicial debe quedar dentro.",
+        "gradient": "Una derivada parcial por línea, en el orden de las variables. Newton lo requiere. En los demás métodos que muestran este campo, vacío usa pendientes por diferencias finitas.",
+        "hessian": "Matriz cuadrada simétrica de segundas derivadas del objetivo. La celda i,j contiene ∂²f/(∂xᵢ·∂xⱼ). Newton lo requiere."
+      },
+      "diagram": "Factibilidad y mínimos en el borde",
+      "field_sets": [
+        "optimization_limits"
+      ],
+      "field_groups": {
+        "Entrada y método": [
+          "method",
+          "objective",
+          "initial",
+          "gradient",
+          "hessian"
+        ],
+        "Presupuesto y precisión": [
+          "tolerance",
+          "feasibility_tolerance",
+          "max_iterations",
+          "max_evaluations"
+        ]
       }
     },
     {
       "procedure": "Cargá la función objetivo con las variables en el orden del punto inicial. Usá BFGS para un mínimo sin restricciones.",
       "reading": "Compará el costo con el valor inicial y revisá la norma del gradiente.",
       "limits": "El método usa información local. Una función con varios mínimos puede dar resultados distintos desde otros puntos.",
-      "example": "Ingresá (x1-1)^2+(x2+2)^2 con inicio [0,0], tolerancia 1e-7 y gradiente automático. El candidato esperado es [1,−2] con objetivo cercano a cero.",
+      "example": "Minimizá (x−1)⁴+(x−1)² desde x=3. La derivada es cero sólo en x=1, donde el objetivo vale cero.",
       "route": [
         "numerical_optimization",
         0
       ],
       "id": "bfgs",
       "title": "BFGS",
-      "summary": "Actualiza una aproximación de curvatura y busca un mínimo sin restricciones. El gradiente se puede cargar o estimar.",
+      "summary": "Actualiza una aproximación de curvatura usando los cambios de posición y del gradiente. Trabaja sin límites.",
       "when": {
         "method": "bfgs"
       },
       "blocks": [
         [
-          "Hipótesis y resultado",
-          "Actualiza una aproximación de curvatura y busca un mínimo sin restricciones. El gradiente se puede cargar o estimar."
+          "Fundamento",
+          "Actualiza una aproximación de curvatura usando los cambios de posición y del gradiente. Trabaja sin límites."
+        ],
+        [
+          "Convención de las variables",
+          "En una variable usá x o x1. Para las demás, usá sus posiciones x2, x3, etc. El alias y corresponde a x2. Mantené el mismo orden en el punto inicial, los límites y las derivadas."
+        ],
+        [
+          "Cómo leer el diagnóstico",
+          "La factibilidad compara la máxima violación con su propia tolerancia. El residuo de estacionariedad proyectado mide si queda un paso de descenso compatible con los límites. Una parada por presupuesto devuelve el mejor candidato registrado con un diagnóstico."
         ]
       ],
       "references": [
@@ -131,31 +236,61 @@
         ]
       ],
       "field_labels": {
-        "objective": "Función objetivo"
+        "objective": "Función objetivo",
+        "initial": "Estimación inicial",
+        "gradient": "Gradiente"
       },
       "fields": {
-        "objective": "Una expresión escalar del objetivo."
+        "objective": "Una sola expresión real. Numerá las variables x1, x2, … en el orden de la estimación inicial. También podés usar x e y para las dos primeras.",
+        "initial": "Un número por variable, separado por comas. Se admiten hasta 32 variables. Si hay límites, el punto inicial debe quedar dentro.",
+        "gradient": "Una derivada parcial por línea, en el orden de las variables. Newton lo requiere. En los demás métodos que muestran este campo, vacío usa pendientes por diferencias finitas."
+      },
+      "diagram": "Factibilidad y mínimos en el borde",
+      "field_sets": [
+        "optimization_limits"
+      ],
+      "field_groups": {
+        "Entrada y método": [
+          "method",
+          "objective",
+          "initial",
+          "gradient"
+        ],
+        "Presupuesto y precisión": [
+          "tolerance",
+          "feasibility_tolerance",
+          "max_iterations",
+          "max_evaluations"
+        ]
       }
     },
     {
       "procedure": "Cargá la función objetivo con las variables en el orden del punto inicial. Indicá los límites inferiores y superiores que correspondan.",
       "reading": "Un punto sobre el borde puede ser óptimo aunque el gradiente ordinario no sea cero. Revisá las componentes libres.",
       "limits": "Los límites son por variable. Para restricciones que combinan variables, usá un método que acepte expresiones de restricción.",
-      "example": "Ingresá (x1-1)^2+(x2+2)^2, inicio [0,0]. En Límites ingresá una fila [0,2] y otra [−1,1]. El candidato mínimo permitido es [1,−1], con objetivo 1.",
+      "example": "Minimizá (x−1)²+(y+2)², con 0≤x≤2 y −1≤y≤1. El mínimo es (1,−1) y el objetivo vale 1.",
       "route": [
         "numerical_optimization",
         0
       ],
       "id": "lbfgsb",
-      "title": "L-BFGS-B",
-      "summary": "Usa memoria limitada para aproximar curvatura y respeta los límites por variable.",
+      "title": "L-BFGS-B con límites",
+      "summary": "Mantiene una aproximación de curvatura con pocas iteraciones previas y respeta los límites por variable.",
       "when": {
         "method": "lbfgsb"
       },
       "blocks": [
         [
-          "Hipótesis y resultado",
-          "Usa memoria limitada para aproximar curvatura y respeta los límites por variable."
+          "Fundamento",
+          "Mantiene una aproximación de curvatura con pocas iteraciones previas y respeta los límites por variable."
+        ],
+        [
+          "Convención de las variables",
+          "En una variable usá x o x1. Para las demás, usá sus posiciones x2, x3, etc. El alias y corresponde a x2. Mantené el mismo orden en el punto inicial, los límites y las derivadas."
+        ],
+        [
+          "Cómo leer el diagnóstico",
+          "La factibilidad compara la máxima violación con su propia tolerancia. El residuo de estacionariedad proyectado mide si queda un paso de descenso compatible con los límites. Una parada por presupuesto devuelve el mejor candidato registrado con un diagnóstico."
         ]
       ],
       "references": [
@@ -165,31 +300,68 @@
         ]
       ],
       "field_labels": {
-        "objective": "Función objetivo"
+        "objective": "Función objetivo",
+        "initial": "Estimación inicial",
+        "bounds": "Límites",
+        "gradient": "Gradiente"
       },
       "fields": {
-        "objective": "Una expresión escalar del objetivo."
+        "objective": "Una sola expresión real. Numerá las variables x1, x2, … en el orden de la estimación inicial. También podés usar x e y para las dos primeras.",
+        "initial": "Un número por variable, separado por comas. Se admiten hasta 32 variables. Si hay límites, el punto inicial debe quedar dentro.",
+        "bounds": "Una fila por variable con las columnas inferior y superior. En el método escalar ambos extremos deben ser finitos. Los métodos vectoriales admiten -inf e inf.",
+        "gradient": "Una derivada parcial por línea, en el orden de las variables. Newton lo requiere. En los demás métodos que muestran este campo, vacío usa pendientes por diferencias finitas."
+      },
+      "diagram": "Factibilidad y mínimos en el borde",
+      "field_sets": [
+        "optimization_limits"
+      ],
+      "field_groups": {
+        "Entrada y método": [
+          "method",
+          "objective",
+          "initial",
+          "bounds",
+          "gradient"
+        ],
+        "Presupuesto y precisión": [
+          "tolerance",
+          "feasibility_tolerance",
+          "max_iterations",
+          "max_evaluations"
+        ]
       }
     },
     {
       "procedure": "Cargá la función objetivo con las variables en el orden del punto inicial. Cargá por separado los límites, las igualdades y las desigualdades.",
       "reading": "Antes de leer el costo, revisá la violación máxima de restricciones. Compará candidatos que sean factibles.",
       "limits": "Escalas grandes entre restricciones pueden dificultar la convergencia. Un candidato local no certifica un mínimo global.",
-      "example": "Ingresá x1^2+x2^2, inicio [0,2] y en Igualdades f(x)=0 escribí x1+x2-2. El mínimo restringido es [1,1] y la función objetivo vale 2.",
+      "example": "Minimizá x²+y² con x+y=2 y x≥1,5. El mínimo factible es (1,5; 0,5) y el objetivo vale 2,5.",
       "route": [
         "numerical_optimization",
         0
       ],
       "id": "slsqp",
-      "title": "SLSQP",
-      "summary": "Admite igualdades y desigualdades junto con límites. Se verifica la máxima violación de restricciones y se informa estacionariedad si hay multiplicadores.",
+      "title": "SLSQP con restricciones",
+      "summary": "Aproxima localmente las restricciones y el objetivo. Admite límites, igualdades y desigualdades simultáneos.",
       "when": {
         "method": "slsqp"
       },
       "blocks": [
         [
-          "Hipótesis y resultado",
-          "Admite igualdades y desigualdades junto con límites. Se verifica la máxima violación de restricciones y se informa estacionariedad si hay multiplicadores."
+          "Fundamento",
+          "Aproxima localmente las restricciones y el objetivo. Admite límites, igualdades y desigualdades simultáneos."
+        ],
+        [
+          "Convención de las variables",
+          "En una variable usá x o x1. Para las demás, usá sus posiciones x2, x3, etc. El alias y corresponde a x2. Mantené el mismo orden en el punto inicial, los límites y las derivadas."
+        ],
+        [
+          "Cómo leer el diagnóstico",
+          "La factibilidad compara la máxima violación con su propia tolerancia. El residuo de estacionariedad proyectado mide si queda un paso de descenso compatible con los límites. Una parada por presupuesto devuelve el mejor candidato registrado con un diagnóstico."
+        ],
+        [
+          "Restricciones",
+          "Se admiten hasta 32 condiciones sumando igualdades y desigualdades. El diagnóstico de multiplicadores aparece cuando está disponible."
         ]
       ],
       "references": [
@@ -199,31 +371,70 @@
         ]
       ],
       "field_labels": {
-        "objective": "Función objetivo"
+        "objective": "Función objetivo",
+        "initial": "Estimación inicial",
+        "bounds": "Límites",
+        "equal": "Igualdades f(x) = 0",
+        "inequal": "Desigualdades g(x) ≥ 0",
+        "gradient": "Gradiente"
       },
       "fields": {
-        "objective": "Una expresión escalar del objetivo."
+        "objective": "Una sola expresión real. Numerá las variables x1, x2, … en el orden de la estimación inicial. También podés usar x e y para las dos primeras.",
+        "initial": "Un número por variable, separado por comas. Se admiten hasta 32 variables. Si hay límites, el punto inicial debe quedar dentro.",
+        "bounds": "Una fila por variable con las columnas inferior y superior. En el método escalar ambos extremos deben ser finitos. Los métodos vectoriales admiten -inf e inf.",
+        "equal": "Una expresión por línea que debe valer cero. Para x+y=2 escribí x+y-2.",
+        "inequal": "Una expresión por línea que debe ser no negativa. Para x≥1,5 escribí x-1.5. Para x≤1,5 escribí 1.5-x.",
+        "gradient": "Una derivada parcial por línea, en el orden de las variables. Newton lo requiere. En los demás métodos que muestran este campo, vacío usa pendientes por diferencias finitas."
+      },
+      "diagram": "Factibilidad y mínimos en el borde",
+      "field_sets": [
+        "optimization_limits"
+      ],
+      "field_groups": {
+        "Entrada y método": [
+          "method",
+          "objective",
+          "initial",
+          "bounds",
+          "equal",
+          "inequal",
+          "gradient"
+        ],
+        "Presupuesto y precisión": [
+          "tolerance",
+          "feasibility_tolerance",
+          "max_iterations",
+          "max_evaluations"
+        ]
       }
     },
     {
       "procedure": "Cargá un residuo por línea, un valor inicial por parámetro y los límites opcionales.",
       "reading": "Mirá los residuos individuales además del costo. Un costo bajo puede ocultar un error concentrado en una observación.",
       "limits": "El ajuste depende de la escala de los residuos. Si cada observación tiene una incertidumbre distinta, usá residuos normalizados de manera coherente.",
-      "example": "Ingresá dos residuos, uno por línea: x1-1 y x2+2. Con estimación inicial [0,0], la norma de residuos alcanza cero en [1,−2].",
+      "example": "Cargá los residuos x−1 y x−3, uno por línea. El punto es x=2, con residuos 1 y −1 y objetivo 1.",
       "route": [
         "numerical_optimization",
         0
       ],
       "id": "least-squares",
       "title": "Mínimos cuadrados no lineales",
-      "summary": "Minimiza la mitad de la suma de cuadrados de las expresiones cargadas, con límites opcionales por variable.",
+      "summary": "Minimiza la mitad de la suma cuadrática de los residuos. El método estima su Jacobiano.",
       "when": {
         "method": "least_squares"
       },
       "blocks": [
         [
-          "Hipótesis y resultado",
-          "Minimiza la mitad de la suma de cuadrados de las expresiones cargadas, con límites opcionales por variable."
+          "Fundamento",
+          "Minimiza la mitad de la suma cuadrática de los residuos. El método estima su Jacobiano."
+        ],
+        [
+          "Convención de las variables",
+          "En una variable usá x o x1. Para las demás, usá sus posiciones x2, x3, etc. El alias y corresponde a x2. Mantené el mismo orden en el punto inicial, los límites y las derivadas."
+        ],
+        [
+          "Cómo leer el diagnóstico",
+          "La factibilidad compara la máxima violación con su propia tolerancia. El residuo de estacionariedad proyectado mide si queda un paso de descenso compatible con los límites. Una parada por presupuesto devuelve el mejor candidato registrado con un diagnóstico."
         ]
       ],
       "references": [
@@ -233,11 +444,51 @@
         ]
       ],
       "field_labels": {
-        "objective": "Residuos, uno por línea"
+        "objective": "Residuos, uno por línea",
+        "initial": "Estimación inicial",
+        "bounds": "Límites"
       },
       "fields": {
-        "objective": "Una expresión de residuo por línea."
+        "objective": "Una expresión real por línea. Se admiten hasta 32 residuos con las variables del ajuste.",
+        "initial": "Un número por variable, separado por comas. Se admiten hasta 32 variables. Si hay límites, el punto inicial debe quedar dentro.",
+        "bounds": "Una fila por variable con las columnas inferior y superior. En el método escalar ambos extremos deben ser finitos. Los métodos vectoriales admiten -inf e inf."
+      },
+      "diagram": "Factibilidad y mínimos en el borde",
+      "field_sets": [
+        "optimization_limits"
+      ],
+      "field_groups": {
+        "Entrada y método": [
+          "method",
+          "objective",
+          "initial",
+          "bounds"
+        ],
+        "Presupuesto y precisión": [
+          "tolerance",
+          "feasibility_tolerance",
+          "max_iterations",
+          "max_evaluations"
+        ]
       }
     }
-  ]
+  ],
+  "field_sets": {
+    "optimization_limits": {
+      "fields": {
+        "method": "Elegí según la cantidad de variables, la disponibilidad de derivadas y el tipo de restricciones. Los métodos acotados pueden alcanzar el borde.",
+        "tolerance": "Valor positivo. Controla separación, cambio o estacionariedad según el método. Para comparar escalas, empezá con 1e-7.",
+        "feasibility_tolerance": "Valor positivo aplicado a la violación máxima de los límites, igualdades y desigualdades.",
+        "max_iterations": "Entero de 1 a 5000. Limita las iteraciones del método. En mínimos cuadrados este ajuste limita las evaluaciones que informa el optimizador.",
+        "max_evaluations": "Entero entre 2 y 100000. Limita las llamadas al objetivo o al vector de residuos, incluidas las diferencias finitas del objetivo."
+      },
+      "field_labels": {
+        "method": "Método",
+        "tolerance": "Tolerancia del método",
+        "feasibility_tolerance": "Tolerancia de factibilidad",
+        "max_iterations": "Iteraciones máximas",
+        "max_evaluations": "Evaluaciones máximas"
+      }
+    }
+  }
 }

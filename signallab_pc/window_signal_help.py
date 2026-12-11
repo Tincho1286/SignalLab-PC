@@ -28,3 +28,30 @@ def window_signal_image():
     text(210,376,680,40,'17 muestras: n = −8, −7, …, 7, 8',green,17)
     text(35,435,930,66,'Índice inicial n₀=−8; último índice n₀+L−1=8. Fuera de ese intervalo la ventana vale cero.\nCambiar n₀ desplaza la ventana; no cambia su forma ni el módulo de su DTFT.',ink,13)
     p.end();return image
+
+
+def window_grid_diagram():
+    from math import cos, pi
+    from .calculation_help_images import Diagram
+
+    drawing = Diagram()
+    for left, denominator, color, title, note in (
+            (36, 7, 'blue', 'Simétrica · L = 8', 'Los extremos n = 0 y n = 7 son cero.'),
+            (493, 8, 'green', 'Periódica · L = 8', 'La muestra n = 8 completa el ciclo y se omite.')):
+        drawing.text(left, 23, 419, title, color, 16)
+        drawing.line(left, 224, left+408, 224)
+        for index in range(8):
+            x = left+26+45*index
+            amplitude = .5-.5*cos(2*pi*index/denominator)
+            y = 224-140*amplitude
+            drawing.line(x,224,x,y,color)
+            drawing.circle(x,y,4,color,True)
+            drawing.text(x-5,230,24,str(index),size=11)
+        if denominator == 8:
+            drawing.circle(left+386,224,5,'amber')
+            drawing.text(left+381,230,25,'8','amber',11)
+        drawing.text(left,265,423,note,size=12)
+    caption = ('Las dos ventanas Hann publican ocho muestras. La simétrica usa el denominador L−1 '
+               'y conserva la simetría de un FIR. La periódica usa L y toma un solo período sin '
+               'repetir el extremo. El resultado exportable conserva un soporte finito en ambos casos.')
+    return 'Dos mallas para la misma longitud', drawing.finish(), caption

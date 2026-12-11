@@ -7288,17 +7288,24 @@
       "objective": "Contrastar el minimizador numérico con el vértice exacto de la parábola.",
       "data": "Método acotado, una fila de límites inferior y superior.",
       "form": {
-        "method": "bounded",
-        "objective": "(x-1/3)^2",
+        "initial": "0",
         "bounds": "-2,3",
+        "equal": "",
+        "inequal": "",
+        "gradient": "",
+        "hessian": "",
         "tolerance": "1e-7",
+        "feasibility_tolerance": "1e-8",
         "max_iterations": "500",
-        "max_evaluations": "20000"
+        "max_evaluations": "20000",
+        "method": "bounded",
+        "objective": "(x-1/3)^2"
       },
       "procedure": "Calculá y compará x y el valor de la función objetivo. Abrí la evolución del objetivo.",
       "expected": "x≈1/3 y f(x)≈0.",
       "conditions": "La función es continua y estrictamente convexa en el intervalo elegido.",
-      "interpretation": "En este caso la solución es también el mínimo global; el algoritmo en general busca un candidato dentro de los límites."
+      "interpretation": "En este caso la solución es también el mínimo global; el algoritmo en general busca un candidato dentro de los límites.",
+      "guide": "bounded"
     },
     {
       "id": "wiener-correlaciones-escalar",
@@ -12024,6 +12031,790 @@
       "expected": "Con P(s) = 1/(s+1) y K=1, variá a[1] entre 0,5 y 1,5. El polo de lazo cerrado cambia desde −1,5 hasta −2,5.",
       "conditions": "El barrido cubre los valores evaluados. Un cambio abrupto entre dos escenarios puede requerir un barrido más fino.",
       "interpretation": "Buscá qué escenario produce la mayor sensibilidad o acerca más un polo al borde de estabilidad."
+    },
+    {
+      "id": "optimizacion-gradient",
+      "guide": "gradient",
+      "title": "Descenso por gradiente",
+      "category": "Herramientas matemáticas complementarias",
+      "tool": [
+        "numerical_optimization",
+        0
+      ],
+      "statement": "Descenso por gradiente.",
+      "objective": "Comparar el resultado numérico con el mínimo de un problema de referencia.",
+      "data": "Minimizá (x+1)² en [0,4]. El mínimo en x=0 tiene valor 1. El gradiente ordinario es 2 y el proyectado queda en cero.",
+      "form": {
+        "initial": "2",
+        "bounds": "0,4",
+        "equal": "",
+        "inequal": "",
+        "gradient": "2*(x+1)",
+        "hessian": "",
+        "tolerance": "1e-7",
+        "feasibility_tolerance": "1e-8",
+        "max_iterations": "500",
+        "max_evaluations": "20000",
+        "method": "gradient",
+        "objective": "(x+1)^2"
+      },
+      "procedure": "Cargá el ejemplo y presioná Minimizar. Leé el candidato y comprobá su objetivo y factibilidad.",
+      "expected": "Minimizá (x+1)² en [0,4]. El mínimo en x=0 tiene valor 1. El gradiente ordinario es 2 y el proyectado queda en cero.",
+      "conditions": "Una curva estrecha puede exigir pasos cortos. El resultado describe el valle que alcanza el punto inicial.",
+      "interpretation": "Revisá el valor final, el cambio entre pasos y el gradiente proyectado cerca de un límite."
+    },
+    {
+      "id": "optimizacion-newton",
+      "guide": "newton",
+      "title": "Newton con región de confianza",
+      "category": "Herramientas matemáticas complementarias",
+      "tool": [
+        "numerical_optimization",
+        0
+      ],
+      "statement": "Newton con región de confianza.",
+      "objective": "Comparar el resultado numérico con el mínimo de un problema de referencia.",
+      "data": "Minimizá (x−1)²+2(y+2)² desde (3,4) con Hessiano diagonal (2,4). El mínimo queda en (1,−2) y tiene valor cero.",
+      "form": {
+        "initial": "3,4",
+        "bounds": "",
+        "equal": "",
+        "inequal": "",
+        "gradient": "2*(x-1)\n4*(y+2)",
+        "hessian": "2,0;0,4",
+        "tolerance": "1e-7",
+        "feasibility_tolerance": "1e-8",
+        "max_iterations": "500",
+        "max_evaluations": "20000",
+        "method": "newton",
+        "objective": "(x-1)^2+2*(y+2)^2"
+      },
+      "procedure": "Cargá el ejemplo y presioná Minimizar. Leé el candidato y comprobá su objetivo y factibilidad.",
+      "expected": "Minimizá (x−1)²+2(y+2)² desde (3,4) con Hessiano diagonal (2,4). El mínimo queda en (1,−2) y tiene valor cero.",
+      "conditions": "Si la aproximación cuadrática cambia mucho entre iteraciones, la región de confianza puede reducirse.",
+      "interpretation": "Leé el gradiente y el valor de la función en el candidato. Un punto estacionario también puede ser una silla."
+    },
+    {
+      "id": "optimizacion-bfgs",
+      "guide": "bfgs",
+      "title": "BFGS",
+      "category": "Herramientas matemáticas complementarias",
+      "tool": [
+        "numerical_optimization",
+        0
+      ],
+      "statement": "BFGS.",
+      "objective": "Comparar el resultado numérico con el mínimo de un problema de referencia.",
+      "data": "Minimizá (x−1)⁴+(x−1)² desde x=3. La derivada es cero sólo en x=1, donde el objetivo vale cero.",
+      "form": {
+        "initial": "3",
+        "bounds": "",
+        "equal": "",
+        "inequal": "",
+        "gradient": "",
+        "hessian": "",
+        "tolerance": "1e-7",
+        "feasibility_tolerance": "1e-8",
+        "max_iterations": "500",
+        "max_evaluations": "20000",
+        "method": "bfgs",
+        "objective": "(x-1)^4+(x-1)^2"
+      },
+      "procedure": "Cargá el ejemplo y presioná Minimizar. Leé el candidato y comprobá su objetivo y factibilidad.",
+      "expected": "Minimizá (x−1)⁴+(x−1)² desde x=3. La derivada es cero sólo en x=1, donde el objetivo vale cero.",
+      "conditions": "El método usa información local. Una función con varios mínimos puede dar resultados distintos desde otros puntos.",
+      "interpretation": "Compará el costo con el valor inicial y revisá la norma del gradiente."
+    },
+    {
+      "id": "optimizacion-lbfgsb",
+      "guide": "lbfgsb",
+      "title": "L-BFGS-B con límites",
+      "category": "Herramientas matemáticas complementarias",
+      "tool": [
+        "numerical_optimization",
+        0
+      ],
+      "statement": "L-BFGS-B con límites.",
+      "objective": "Comparar el resultado numérico con el mínimo de un problema de referencia.",
+      "data": "Minimizá (x−1)²+(y+2)², con 0≤x≤2 y −1≤y≤1. El mínimo es (1,−1) y el objetivo vale 1.",
+      "form": {
+        "initial": "0,0",
+        "bounds": "0,2;-1,1",
+        "equal": "",
+        "inequal": "",
+        "gradient": "",
+        "hessian": "",
+        "tolerance": "1e-7",
+        "feasibility_tolerance": "1e-8",
+        "max_iterations": "500",
+        "max_evaluations": "20000",
+        "method": "lbfgsb",
+        "objective": "(x-1)^2+(y+2)^2"
+      },
+      "procedure": "Cargá el ejemplo y presioná Minimizar. Leé el candidato y comprobá su objetivo y factibilidad.",
+      "expected": "Minimizá (x−1)²+(y+2)², con 0≤x≤2 y −1≤y≤1. El mínimo es (1,−1) y el objetivo vale 1.",
+      "conditions": "Los límites son por variable. Para restricciones que combinan variables, usá un método que acepte expresiones de restricción.",
+      "interpretation": "Un punto sobre el borde puede ser óptimo aunque el gradiente ordinario no sea cero. Revisá las componentes libres."
+    },
+    {
+      "id": "optimizacion-slsqp",
+      "guide": "slsqp",
+      "title": "SLSQP con restricciones",
+      "category": "Herramientas matemáticas complementarias",
+      "tool": [
+        "numerical_optimization",
+        0
+      ],
+      "statement": "SLSQP con restricciones.",
+      "objective": "Comparar el resultado numérico con el mínimo de un problema de referencia.",
+      "data": "Minimizá x²+y² con x+y=2 y x≥1,5. El mínimo factible es (1,5; 0,5) y el objetivo vale 2,5.",
+      "form": {
+        "initial": "1,1",
+        "bounds": "",
+        "equal": "x+y-2",
+        "inequal": "x-1.5",
+        "gradient": "",
+        "hessian": "",
+        "tolerance": "1e-7",
+        "feasibility_tolerance": "1e-8",
+        "max_iterations": "500",
+        "max_evaluations": "20000",
+        "method": "slsqp",
+        "objective": "x^2+y^2"
+      },
+      "procedure": "Cargá el ejemplo y presioná Minimizar. Leé el candidato y comprobá su objetivo y factibilidad.",
+      "expected": "Minimizá x²+y² con x+y=2 y x≥1,5. El mínimo factible es (1,5; 0,5) y el objetivo vale 2,5.",
+      "conditions": "Escalas grandes entre restricciones pueden dificultar la convergencia. Un candidato local no certifica un mínimo global.",
+      "interpretation": "Antes de leer el costo, revisá la violación máxima de restricciones. Compará candidatos que sean factibles."
+    },
+    {
+      "id": "optimizacion-least-squares",
+      "guide": "least-squares",
+      "title": "Mínimos cuadrados no lineales",
+      "category": "Herramientas matemáticas complementarias",
+      "tool": [
+        "numerical_optimization",
+        0
+      ],
+      "statement": "Mínimos cuadrados no lineales.",
+      "objective": "Comparar el resultado numérico con el mínimo de un problema de referencia.",
+      "data": "Cargá los residuos x−1 y x−3, uno por línea. El punto es x=2, con residuos 1 y −1 y objetivo 1.",
+      "form": {
+        "initial": "0",
+        "bounds": "",
+        "equal": "",
+        "inequal": "",
+        "gradient": "",
+        "hessian": "",
+        "tolerance": "1e-7",
+        "feasibility_tolerance": "1e-8",
+        "max_iterations": "500",
+        "max_evaluations": "20000",
+        "method": "least_squares",
+        "objective": "x-1\nx-3"
+      },
+      "procedure": "Cargá el ejemplo y presioná Minimizar. Leé el candidato y comprobá su objetivo y factibilidad.",
+      "expected": "Cargá los residuos x−1 y x−3, uno por línea. El punto es x=2, con residuos 1 y −1 y objetivo 1.",
+      "conditions": "El ajuste depende de la escala de los residuos. Si cada observación tiene una incertidumbre distinta, usá residuos normalizados de manera coherente.",
+      "interpretation": "Mirá los residuos individuales además del costo. Un costo bajo puede ocultar un error concentrado en una observación."
+    },
+    {
+      "id": "optimizacion-presupuesto",
+      "guide": "bounded",
+      "title": "Presupuesto de dos evaluaciones",
+      "category": "Herramientas matemáticas complementarias",
+      "tool": [
+        "numerical_optimization",
+        0
+      ],
+      "statement": "Presupuesto de dos evaluaciones.",
+      "objective": "Identificar una parada temprana sin confundirla con un mínimo acreditado.",
+      "data": "Minimizá x² en [−2,3]. Fijá el máximo de evaluaciones en 2.",
+      "form": {
+        "initial": "0",
+        "bounds": "-2,3",
+        "equal": "",
+        "inequal": "",
+        "gradient": "",
+        "hessian": "",
+        "tolerance": "1e-7",
+        "feasibility_tolerance": "1e-8",
+        "max_iterations": "500",
+        "max_evaluations": "2",
+        "method": "bounded",
+        "objective": "x^2"
+      },
+      "procedure": "Minimizá y buscá el motivo de parada en el informe.",
+      "expected": "El mejor candidato registrado es x=−2, con objetivo 4. La ejecución termina por presupuesto antes de evaluar el interior.",
+      "conditions": "El mínimo analítico es x=0. El presupuesto del ejemplo permite dos comparaciones, en los extremos.",
+      "interpretation": "Un candidato factible aún puede requerir más evaluaciones."
+    },
+    {
+      "id": "optimizacion-infactible",
+      "guide": "slsqp",
+      "title": "Igualdades incompatibles",
+      "category": "Herramientas matemáticas complementarias",
+      "tool": [
+        "numerical_optimization",
+        0
+      ],
+      "statement": "Igualdades incompatibles.",
+      "objective": "Interpretar la violación máxima cuando no existe un punto factible.",
+      "data": "Minimizá x² desde x=1, con las dos igualdades x−1=0 y x−2=0.",
+      "form": {
+        "initial": "1",
+        "bounds": "",
+        "equal": "x-1\nx-2",
+        "inequal": "",
+        "gradient": "",
+        "hessian": "",
+        "tolerance": "1e-7",
+        "feasibility_tolerance": "1e-8",
+        "max_iterations": "500",
+        "max_evaluations": "20000",
+        "method": "slsqp",
+        "objective": "x^2"
+      },
+      "procedure": "Minimizá y revisá la máxima violación de restricciones.",
+      "expected": "Ningún x satisface ambas igualdades. El candidato x=1 conserva una violación de 1 y no acredita una solución.",
+      "conditions": "El requisito x=1 contradice x=2.",
+      "interpretation": "Modificá el modelo antes de usar el candidato como solución."
+    },
+    {
+      "id": "ventana-boxcar-simetrica",
+      "guide": "boxcar",
+      "title": "Rectangular · malla simétrica",
+      "category": "Señales continuas y discretas",
+      "tool": [
+        "window_signal",
+        0
+      ],
+      "statement": "Rectangular · malla simétrica.",
+      "objective": "Comprobar la forma de la ventana, su soporte entero y su espectro.",
+      "data": "L=9, índices 3…11. ",
+      "form": {
+        "kind": "boxcar",
+        "length": "9",
+        "grid_mode": true,
+        "center": false,
+        "origin": "3"
+      },
+      "procedure": "Cargá el ejemplo, generá la ventana y abrí Espectro de la ventana.",
+      "expected": "Se publican 9 muestras en n=3…11. Cada muestra vale 1.",
+      "conditions": "La secuencia generada vale cero fuera de su soporte, incluso con la malla periódica.",
+      "interpretation": "Exportá la señal para reutilizar los coeficientes. Usá el informe para comparar la ganancia coherente y el ancho equivalente de ruido."
+    },
+    {
+      "id": "ventana-boxcar-periodica",
+      "guide": "boxcar",
+      "title": "Rectangular · malla periódica",
+      "category": "Señales continuas y discretas",
+      "tool": [
+        "window_signal",
+        0
+      ],
+      "statement": "Rectangular · malla periódica.",
+      "objective": "Comprobar la forma de la ventana, su soporte entero y su espectro.",
+      "data": "L=8, índices −4…3. ",
+      "form": {
+        "kind": "boxcar",
+        "length": "8",
+        "grid_mode": false,
+        "center": true,
+        "origin": "3"
+      },
+      "procedure": "Cargá el ejemplo, generá la ventana y abrí Espectro de la ventana.",
+      "expected": "Se publican 8 muestras en n=−4…3. La secuencia conserva las primeras ocho muestras de la construcción simétrica de nueve. Cada muestra vale 1.",
+      "conditions": "La secuencia generada vale cero fuera de su soporte, incluso con la malla periódica.",
+      "interpretation": "Exportá la señal para reutilizar los coeficientes. Usá el informe para comparar la ganancia coherente y el ancho equivalente de ruido."
+    },
+    {
+      "id": "ventana-hann-simetrica",
+      "guide": "hann",
+      "title": "Hann · malla simétrica",
+      "category": "Señales continuas y discretas",
+      "tool": [
+        "window_signal",
+        0
+      ],
+      "statement": "Hann · malla simétrica.",
+      "objective": "Comprobar la forma de la ventana, su soporte entero y su espectro.",
+      "data": "L=9, índices 3…11. ",
+      "form": {
+        "kind": "hann",
+        "length": "9",
+        "grid_mode": true,
+        "center": false,
+        "origin": "3"
+      },
+      "procedure": "Cargá el ejemplo, generá la ventana y abrí Espectro de la ventana.",
+      "expected": "Se publican 9 muestras en n=3…11. El punto central vale 1. En la malla simétrica ambos extremos valen 0.",
+      "conditions": "La secuencia generada vale cero fuera de su soporte, incluso con la malla periódica.",
+      "interpretation": "Exportá la señal para reutilizar los coeficientes. Usá el informe para comparar la ganancia coherente y el ancho equivalente de ruido."
+    },
+    {
+      "id": "ventana-hann-periodica",
+      "guide": "hann",
+      "title": "Hann · malla periódica",
+      "category": "Señales continuas y discretas",
+      "tool": [
+        "window_signal",
+        0
+      ],
+      "statement": "Hann · malla periódica.",
+      "objective": "Comprobar la forma de la ventana, su soporte entero y su espectro.",
+      "data": "L=8, índices −4…3. ",
+      "form": {
+        "kind": "hann",
+        "length": "8",
+        "grid_mode": false,
+        "center": true,
+        "origin": "3"
+      },
+      "procedure": "Cargá el ejemplo, generá la ventana y abrí Espectro de la ventana.",
+      "expected": "Se publican 8 muestras en n=−4…3. La secuencia conserva las primeras ocho muestras de la construcción simétrica de nueve. El último coeficiente queda por encima de cero. El punto central vale 1. ",
+      "conditions": "La secuencia generada vale cero fuera de su soporte, incluso con la malla periódica.",
+      "interpretation": "Exportá la señal para reutilizar los coeficientes. Usá el informe para comparar la ganancia coherente y el ancho equivalente de ruido."
+    },
+    {
+      "id": "ventana-hamming-simetrica",
+      "guide": "hamming",
+      "title": "Hamming · malla simétrica",
+      "category": "Señales continuas y discretas",
+      "tool": [
+        "window_signal",
+        0
+      ],
+      "statement": "Hamming · malla simétrica.",
+      "objective": "Comprobar la forma de la ventana, su soporte entero y su espectro.",
+      "data": "L=9, índices 3…11. ",
+      "form": {
+        "kind": "hamming",
+        "length": "9",
+        "grid_mode": true,
+        "center": false,
+        "origin": "3"
+      },
+      "procedure": "Cargá el ejemplo, generá la ventana y abrí Espectro de la ventana.",
+      "expected": "Se publican 9 muestras en n=3…11. El punto central vale 1. El primer coeficiente vale 0,08.",
+      "conditions": "La secuencia generada vale cero fuera de su soporte, incluso con la malla periódica.",
+      "interpretation": "Exportá la señal para reutilizar los coeficientes. Usá el informe para comparar la ganancia coherente y el ancho equivalente de ruido."
+    },
+    {
+      "id": "ventana-hamming-periodica",
+      "guide": "hamming",
+      "title": "Hamming · malla periódica",
+      "category": "Señales continuas y discretas",
+      "tool": [
+        "window_signal",
+        0
+      ],
+      "statement": "Hamming · malla periódica.",
+      "objective": "Comprobar la forma de la ventana, su soporte entero y su espectro.",
+      "data": "L=8, índices −4…3. ",
+      "form": {
+        "kind": "hamming",
+        "length": "8",
+        "grid_mode": false,
+        "center": true,
+        "origin": "3"
+      },
+      "procedure": "Cargá el ejemplo, generá la ventana y abrí Espectro de la ventana.",
+      "expected": "Se publican 8 muestras en n=−4…3. La secuencia conserva las primeras ocho muestras de la construcción simétrica de nueve. El punto central vale 1. El primer coeficiente vale 0,08.",
+      "conditions": "La secuencia generada vale cero fuera de su soporte, incluso con la malla periódica.",
+      "interpretation": "Exportá la señal para reutilizar los coeficientes. Usá el informe para comparar la ganancia coherente y el ancho equivalente de ruido."
+    },
+    {
+      "id": "ventana-blackman-simetrica",
+      "guide": "blackman",
+      "title": "Blackman · malla simétrica",
+      "category": "Señales continuas y discretas",
+      "tool": [
+        "window_signal",
+        0
+      ],
+      "statement": "Blackman · malla simétrica.",
+      "objective": "Comprobar la forma de la ventana, su soporte entero y su espectro.",
+      "data": "L=9, índices 3…11. ",
+      "form": {
+        "kind": "blackman",
+        "length": "9",
+        "grid_mode": true,
+        "center": false,
+        "origin": "3"
+      },
+      "procedure": "Cargá el ejemplo, generá la ventana y abrí Espectro de la ventana.",
+      "expected": "Se publican 9 muestras en n=3…11. El punto central vale 1. En la malla simétrica ambos extremos valen 0.",
+      "conditions": "La secuencia generada vale cero fuera de su soporte, incluso con la malla periódica.",
+      "interpretation": "Exportá la señal para reutilizar los coeficientes. Usá el informe para comparar la ganancia coherente y el ancho equivalente de ruido."
+    },
+    {
+      "id": "ventana-blackman-periodica",
+      "guide": "blackman",
+      "title": "Blackman · malla periódica",
+      "category": "Señales continuas y discretas",
+      "tool": [
+        "window_signal",
+        0
+      ],
+      "statement": "Blackman · malla periódica.",
+      "objective": "Comprobar la forma de la ventana, su soporte entero y su espectro.",
+      "data": "L=8, índices −4…3. ",
+      "form": {
+        "kind": "blackman",
+        "length": "8",
+        "grid_mode": false,
+        "center": true,
+        "origin": "3"
+      },
+      "procedure": "Cargá el ejemplo, generá la ventana y abrí Espectro de la ventana.",
+      "expected": "Se publican 8 muestras en n=−4…3. La secuencia conserva las primeras ocho muestras de la construcción simétrica de nueve. El último coeficiente queda por encima de cero. El punto central vale 1. ",
+      "conditions": "La secuencia generada vale cero fuera de su soporte, incluso con la malla periódica.",
+      "interpretation": "Exportá la señal para reutilizar los coeficientes. Usá el informe para comparar la ganancia coherente y el ancho equivalente de ruido."
+    },
+    {
+      "id": "ventana-bartlett-simetrica",
+      "guide": "bartlett",
+      "title": "Bartlett · malla simétrica",
+      "category": "Señales continuas y discretas",
+      "tool": [
+        "window_signal",
+        0
+      ],
+      "statement": "Bartlett · malla simétrica.",
+      "objective": "Comprobar la forma de la ventana, su soporte entero y su espectro.",
+      "data": "L=9, índices 3…11. ",
+      "form": {
+        "kind": "bartlett",
+        "length": "9",
+        "grid_mode": true,
+        "center": false,
+        "origin": "3"
+      },
+      "procedure": "Cargá el ejemplo, generá la ventana y abrí Espectro de la ventana.",
+      "expected": "Se publican 9 muestras en n=3…11. La forma es triangular, con pendiente de módulo 1/4 por muestra en este ejemplo.",
+      "conditions": "La secuencia generada vale cero fuera de su soporte, incluso con la malla periódica.",
+      "interpretation": "Exportá la señal para reutilizar los coeficientes. Usá el informe para comparar la ganancia coherente y el ancho equivalente de ruido."
+    },
+    {
+      "id": "ventana-bartlett-periodica",
+      "guide": "bartlett",
+      "title": "Bartlett · malla periódica",
+      "category": "Señales continuas y discretas",
+      "tool": [
+        "window_signal",
+        0
+      ],
+      "statement": "Bartlett · malla periódica.",
+      "objective": "Comprobar la forma de la ventana, su soporte entero y su espectro.",
+      "data": "L=8, índices −4…3. ",
+      "form": {
+        "kind": "bartlett",
+        "length": "8",
+        "grid_mode": false,
+        "center": true,
+        "origin": "3"
+      },
+      "procedure": "Cargá el ejemplo, generá la ventana y abrí Espectro de la ventana.",
+      "expected": "Se publican 8 muestras en n=−4…3. La secuencia conserva las primeras ocho muestras de la construcción simétrica de nueve. El último coeficiente queda por encima de cero. La forma es triangular, con pendiente de módulo 1/4 por muestra en este ejemplo.",
+      "conditions": "La secuencia generada vale cero fuera de su soporte, incluso con la malla periódica.",
+      "interpretation": "Exportá la señal para reutilizar los coeficientes. Usá el informe para comparar la ganancia coherente y el ancho equivalente de ruido."
+    },
+    {
+      "id": "ventana-kaiser-simetrica",
+      "guide": "kaiser",
+      "title": "Kaiser · malla simétrica",
+      "category": "Señales continuas y discretas",
+      "tool": [
+        "window_signal",
+        0
+      ],
+      "statement": "Kaiser · malla simétrica.",
+      "objective": "Comprobar la forma de la ventana, su soporte entero y su espectro.",
+      "data": "L=9, índices 3…11. β de Kaiser = 4. ",
+      "form": {
+        "kind": "kaiser",
+        "length": "9",
+        "grid_mode": true,
+        "center": false,
+        "origin": "3",
+        "beta": "4"
+      },
+      "procedure": "Cargá el ejemplo, generá la ventana y abrí Espectro de la ventana.",
+      "expected": "Se publican 9 muestras en n=3…11. Con β=4, el centro vale 1 y el extremo inicial 1/I₀(4), aproximadamente 0,0885.",
+      "conditions": "La secuencia generada vale cero fuera de su soporte, incluso con la malla periódica.",
+      "interpretation": "Exportá la señal para reutilizar los coeficientes. Usá el informe para comparar la ganancia coherente y el ancho equivalente de ruido."
+    },
+    {
+      "id": "ventana-kaiser-periodica",
+      "guide": "kaiser",
+      "title": "Kaiser · malla periódica",
+      "category": "Señales continuas y discretas",
+      "tool": [
+        "window_signal",
+        0
+      ],
+      "statement": "Kaiser · malla periódica.",
+      "objective": "Comprobar la forma de la ventana, su soporte entero y su espectro.",
+      "data": "L=8, índices −4…3. β de Kaiser = 4. ",
+      "form": {
+        "kind": "kaiser",
+        "length": "8",
+        "grid_mode": false,
+        "center": true,
+        "origin": "3",
+        "beta": "4"
+      },
+      "procedure": "Cargá el ejemplo, generá la ventana y abrí Espectro de la ventana.",
+      "expected": "Se publican 8 muestras en n=−4…3. La secuencia conserva las primeras ocho muestras de la construcción simétrica de nueve. Con β=4, el centro vale 1 y el extremo inicial 1/I₀(4), aproximadamente 0,0885.",
+      "conditions": "La secuencia generada vale cero fuera de su soporte, incluso con la malla periódica.",
+      "interpretation": "Exportá la señal para reutilizar los coeficientes. Usá el informe para comparar la ganancia coherente y el ancho equivalente de ruido."
+    },
+    {
+      "id": "ventana-tukey-simetrica",
+      "guide": "tukey",
+      "title": "Tukey · malla simétrica",
+      "category": "Señales continuas y discretas",
+      "tool": [
+        "window_signal",
+        0
+      ],
+      "statement": "Tukey · malla simétrica.",
+      "objective": "Comprobar la forma de la ventana, su soporte entero y su espectro.",
+      "data": "L=9, índices 3…11. Fracción de coseno α = 1. ",
+      "form": {
+        "kind": "tukey",
+        "length": "9",
+        "grid_mode": true,
+        "center": false,
+        "origin": "3",
+        "alpha": "1"
+      },
+      "procedure": "Cargá el ejemplo, generá la ventana y abrí Espectro de la ventana.",
+      "expected": "Se publican 9 muestras en n=3…11. Con α=1 se obtiene Hann en la misma malla.",
+      "conditions": "La secuencia generada vale cero fuera de su soporte, incluso con la malla periódica.",
+      "interpretation": "Exportá la señal para reutilizar los coeficientes. Usá el informe para comparar la ganancia coherente y el ancho equivalente de ruido."
+    },
+    {
+      "id": "ventana-tukey-periodica",
+      "guide": "tukey",
+      "title": "Tukey · malla periódica",
+      "category": "Señales continuas y discretas",
+      "tool": [
+        "window_signal",
+        0
+      ],
+      "statement": "Tukey · malla periódica.",
+      "objective": "Comprobar la forma de la ventana, su soporte entero y su espectro.",
+      "data": "L=8, índices −4…3. Fracción de coseno α = 1. ",
+      "form": {
+        "kind": "tukey",
+        "length": "8",
+        "grid_mode": false,
+        "center": true,
+        "origin": "3",
+        "alpha": "1"
+      },
+      "procedure": "Cargá el ejemplo, generá la ventana y abrí Espectro de la ventana.",
+      "expected": "Se publican 8 muestras en n=−4…3. La secuencia conserva las primeras ocho muestras de la construcción simétrica de nueve. El último coeficiente queda por encima de cero. Con α=1 se obtiene Hann en la misma malla.",
+      "conditions": "La secuencia generada vale cero fuera de su soporte, incluso con la malla periódica.",
+      "interpretation": "Exportá la señal para reutilizar los coeficientes. Usá el informe para comparar la ganancia coherente y el ancho equivalente de ruido."
+    },
+    {
+      "id": "ventana-flattop-simetrica",
+      "guide": "flattop",
+      "title": "Flat Top · malla simétrica",
+      "category": "Señales continuas y discretas",
+      "tool": [
+        "window_signal",
+        0
+      ],
+      "statement": "Flat Top · malla simétrica.",
+      "objective": "Comprobar la forma de la ventana, su soporte entero y su espectro.",
+      "data": "L=9, índices 3…11. ",
+      "form": {
+        "kind": "flattop",
+        "length": "9",
+        "grid_mode": true,
+        "center": false,
+        "origin": "3"
+      },
+      "procedure": "Cargá el ejemplo, generá la ventana y abrí Espectro de la ventana.",
+      "expected": "Se publican 9 muestras en n=3…11. El centro vale aproximadamente 1. Hay coeficientes negativos cerca de los bordes.",
+      "conditions": "La secuencia generada vale cero fuera de su soporte, incluso con la malla periódica.",
+      "interpretation": "Exportá la señal para reutilizar los coeficientes. Usá el informe para comparar la ganancia coherente y el ancho equivalente de ruido."
+    },
+    {
+      "id": "ventana-flattop-periodica",
+      "guide": "flattop",
+      "title": "Flat Top · malla periódica",
+      "category": "Señales continuas y discretas",
+      "tool": [
+        "window_signal",
+        0
+      ],
+      "statement": "Flat Top · malla periódica.",
+      "objective": "Comprobar la forma de la ventana, su soporte entero y su espectro.",
+      "data": "L=8, índices −4…3. ",
+      "form": {
+        "kind": "flattop",
+        "length": "8",
+        "grid_mode": false,
+        "center": true,
+        "origin": "3"
+      },
+      "procedure": "Cargá el ejemplo, generá la ventana y abrí Espectro de la ventana.",
+      "expected": "Se publican 8 muestras en n=−4…3. La secuencia conserva las primeras ocho muestras de la construcción simétrica de nueve. El centro vale aproximadamente 1. Hay coeficientes negativos cerca de los bordes.",
+      "conditions": "La secuencia generada vale cero fuera de su soporte, incluso con la malla periódica.",
+      "interpretation": "Exportá la señal para reutilizar los coeficientes. Usá el informe para comparar la ganancia coherente y el ancho equivalente de ruido."
+    },
+    {
+      "id": "ventana-nuttall-simetrica",
+      "guide": "nuttall",
+      "title": "Nuttall · malla simétrica",
+      "category": "Señales continuas y discretas",
+      "tool": [
+        "window_signal",
+        0
+      ],
+      "statement": "Nuttall · malla simétrica.",
+      "objective": "Comprobar la forma de la ventana, su soporte entero y su espectro.",
+      "data": "L=9, índices 3…11. ",
+      "form": {
+        "kind": "nuttall",
+        "length": "9",
+        "grid_mode": true,
+        "center": false,
+        "origin": "3"
+      },
+      "procedure": "Cargá el ejemplo, generá la ventana y abrí Espectro de la ventana.",
+      "expected": "Se publican 9 muestras en n=3…11. El centro vale 1 y el primer coeficiente es aproximadamente 0,000363.",
+      "conditions": "La secuencia generada vale cero fuera de su soporte, incluso con la malla periódica.",
+      "interpretation": "Exportá la señal para reutilizar los coeficientes. Usá el informe para comparar la ganancia coherente y el ancho equivalente de ruido."
+    },
+    {
+      "id": "ventana-nuttall-periodica",
+      "guide": "nuttall",
+      "title": "Nuttall · malla periódica",
+      "category": "Señales continuas y discretas",
+      "tool": [
+        "window_signal",
+        0
+      ],
+      "statement": "Nuttall · malla periódica.",
+      "objective": "Comprobar la forma de la ventana, su soporte entero y su espectro.",
+      "data": "L=8, índices −4…3. ",
+      "form": {
+        "kind": "nuttall",
+        "length": "8",
+        "grid_mode": false,
+        "center": true,
+        "origin": "3"
+      },
+      "procedure": "Cargá el ejemplo, generá la ventana y abrí Espectro de la ventana.",
+      "expected": "Se publican 8 muestras en n=−4…3. La secuencia conserva las primeras ocho muestras de la construcción simétrica de nueve. El centro vale 1 y el primer coeficiente es aproximadamente 0,000363.",
+      "conditions": "La secuencia generada vale cero fuera de su soporte, incluso con la malla periódica.",
+      "interpretation": "Exportá la señal para reutilizar los coeficientes. Usá el informe para comparar la ganancia coherente y el ancho equivalente de ruido."
+    },
+    {
+      "id": "ventana-dpss-simetrica",
+      "guide": "dpss",
+      "title": "DPSS · Primer taper · malla simétrica",
+      "category": "Señales continuas y discretas",
+      "tool": [
+        "window_signal",
+        0
+      ],
+      "statement": "DPSS · Primer taper · malla simétrica.",
+      "objective": "Comprobar la forma de la ventana, su soporte entero y su espectro.",
+      "data": "L=9, índices 3…11. Semiancho de banda × longitud (NW) = 2. ",
+      "form": {
+        "kind": "dpss",
+        "length": "9",
+        "grid_mode": true,
+        "center": false,
+        "origin": "3",
+        "nw": "2"
+      },
+      "procedure": "Cargá el ejemplo, generá la ventana y abrí Espectro de la ventana.",
+      "expected": "Se publican 9 muestras en n=3…11. Con NW=2 y nueve puntos en la construcción simétrica, el vector maximiza la concentración en |f|≤2/9 ciclos por muestra.",
+      "conditions": "La secuencia generada vale cero fuera de su soporte, incluso con la malla periódica.",
+      "interpretation": "Exportá la señal para reutilizar los coeficientes. Usá el informe para comparar la ganancia coherente y el ancho equivalente de ruido."
+    },
+    {
+      "id": "ventana-dpss-periodica",
+      "guide": "dpss",
+      "title": "DPSS · Primer taper · malla periódica",
+      "category": "Señales continuas y discretas",
+      "tool": [
+        "window_signal",
+        0
+      ],
+      "statement": "DPSS · Primer taper · malla periódica.",
+      "objective": "Comprobar la forma de la ventana, su soporte entero y su espectro.",
+      "data": "L=8, índices −4…3. Semiancho de banda × longitud (NW) = 2. ",
+      "form": {
+        "kind": "dpss",
+        "length": "8",
+        "grid_mode": false,
+        "center": true,
+        "origin": "3",
+        "nw": "2"
+      },
+      "procedure": "Cargá el ejemplo, generá la ventana y abrí Espectro de la ventana.",
+      "expected": "Se publican 8 muestras en n=−4…3. La secuencia conserva las primeras ocho muestras de la construcción simétrica de nueve. La forma y normalización se interpretan sobre la rejilla periódica elegida.",
+      "conditions": "La secuencia generada vale cero fuera de su soporte, incluso con la malla periódica.",
+      "interpretation": "Exportá la señal para reutilizar los coeficientes. Usá el informe para comparar la ganancia coherente y el ancho equivalente de ruido."
+    },
+    {
+      "id": "ventana-chebwin-simetrica",
+      "guide": "chebwin",
+      "title": "Dolph–Chebyshev · malla simétrica",
+      "category": "Señales continuas y discretas",
+      "tool": [
+        "window_signal",
+        0
+      ],
+      "statement": "Dolph–Chebyshev · malla simétrica.",
+      "objective": "Comprobar la forma de la ventana, su soporte entero y su espectro.",
+      "data": "L=9, índices 3…11. Atenuación de lóbulos (dB) = 60. ",
+      "form": {
+        "kind": "chebwin",
+        "length": "9",
+        "grid_mode": true,
+        "center": false,
+        "origin": "3",
+        "attenuation_db": "60"
+      },
+      "procedure": "Cargá el ejemplo, generá la ventana y abrí Espectro de la ventana.",
+      "expected": "Se publican 9 muestras en n=3…11. Con una especificación de 60 dB, el espectro de la construcción simétrica tiene lóbulos laterales de igual nivel.",
+      "conditions": "La secuencia generada vale cero fuera de su soporte, incluso con la malla periódica.",
+      "interpretation": "Exportá la señal para reutilizar los coeficientes. Usá el informe para comparar la ganancia coherente y el ancho equivalente de ruido."
+    },
+    {
+      "id": "ventana-chebwin-periodica",
+      "guide": "chebwin",
+      "title": "Dolph–Chebyshev · malla periódica",
+      "category": "Señales continuas y discretas",
+      "tool": [
+        "window_signal",
+        0
+      ],
+      "statement": "Dolph–Chebyshev · malla periódica.",
+      "objective": "Comprobar la forma de la ventana, su soporte entero y su espectro.",
+      "data": "L=8, índices −4…3. Atenuación de lóbulos (dB) = 60. ",
+      "form": {
+        "kind": "chebwin",
+        "length": "8",
+        "grid_mode": false,
+        "center": true,
+        "origin": "3",
+        "attenuation_db": "60"
+      },
+      "procedure": "Cargá el ejemplo, generá la ventana y abrí Espectro de la ventana.",
+      "expected": "Se publican 8 muestras en n=−4…3. La secuencia conserva las primeras ocho muestras de la construcción simétrica de nueve. La forma y normalización se interpretan sobre la rejilla periódica elegida.",
+      "conditions": "La secuencia generada vale cero fuera de su soporte, incluso con la malla periódica.",
+      "interpretation": "Exportá la señal para reutilizar los coeficientes. Usá el informe para comparar la ganancia coherente y el ancho equivalente de ruido."
     }
   ]
 }
