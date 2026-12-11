@@ -11,6 +11,10 @@ _DEFAULTS = dict(device=None, sigmf_path='', network_device='pluto', pluto_host=
                  center='0', rate='48000', channel='0', agc=False, agc_mode=None, gain='',
                  bandwidth='', antenna='', buffer='')
 
+_RECEIVER_HELP = {'rf_center': 'rf_center_hz', 'rf_rate': 'rf_sample_rate_hz', 'center': 'center_hz',
+                  'rate': 'sample_rate_hz', 'gain': 'gain_db', 'bandwidth': 'bandwidth_hz',
+                  'buffer': 'buffer_samples', 'sigmf_path': 'replay_button'}
+
 
 def default_settings():
     return dict(_DEFAULTS)
@@ -34,6 +38,8 @@ class RxBlockEditor(QWidget):
                 path,_=QFileDialog.getOpenFileName(self,'Elegir grabación SigMF','','SigMF (*.sigmf *.sigmf-meta)')
                 if path:settings['sigmf_path']=path;label.setText(Path(path).name)
             button.clicked.connect(choose_sigmf);form.addRow(button)
+            self.widgets['sigmf_path'] = button
+            self.describe_fields()
             form.addRow(QLabel('Se reproduce al ritmo de Fs del archivo.'))
             return
         if kind=='hardware':
@@ -56,6 +62,7 @@ class RxBlockEditor(QWidget):
             self.field('channel','Canal RX (0 = RX1, 1 = RX2)')
             self.choice('pluto_transport','Formato IQ',[('Automático',None),*[(name,name) for name in ('CS8','CS12','CS16','CS32','CF32')]])
             self.agc=QCheckBox('Ganancia automática (AGC)');self.agc.setChecked(settings['agc'])
+            self.widgets['agc'] = self.agc
             self.agc.toggled.connect(lambda checked:settings.__setitem__('agc',checked));form.addRow(self.agc)
             gain=self.field('gain','Ganancia manual (dB)','Automática si está vacío')
             mode=self.choice('agc_mode','Modo AGC · Pluto',[('Predeterminado',None),('Lento','slow_attack'),('Rápido','fast_attack'),('Híbrido','hybrid')])
@@ -66,6 +73,16 @@ class RxBlockEditor(QWidget):
             self.field('antenna','Antena (opcional)')
             self.field('buffer','Muestras por bloque','Automático')
         form.addRow(self.notice)
+        self.describe_fields()
+
+    def describe_fields(self):
+        from .operation_guides import operation_guides
+
+        guide, = operation_guides()['sdr_capture', 0]
+        for name, widget in self.widgets.items():
+            key = _RECEIVER_HELP.get(name, name)
+            widget.setToolTip(guide.fields[key])
+            widget.setProperty('sdrHelpField', guide.field_labels[key])
 
     def field(self,key,label,placeholder=''):
         field=QLineEdit(str(self.settings[key]));field.setPlaceholderText(placeholder);field.setAccessibleName(label)

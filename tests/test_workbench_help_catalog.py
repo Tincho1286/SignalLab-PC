@@ -94,14 +94,22 @@ class HelpCatalogContracts(DesktopSessionFixture):
                 self.assertTrue(all(key in articles for key, _ in article['related']))
 
     def test_workflow_help_opens_the_selected_block_guide_and_returns_to_the_same_diagram(self):
+        from PySide6.QtWidgets import QLineEdit
+        from signallab_pc.theory_panel import TheoryPanel
         from signallab_pc.workflow_desktop import open_workflow_builder
 
         window = self.window()
         builder = open_workflow_builder(window)
         builder.insert_operation('exp_filter')
-        builder.show_stage_help()
+        field = next(control for control in builder.findChildren(QLineEdit)
+                     if control.property('workflowHelpKey') == 'block_size')
+        with (patch.object(builder, 'focusWidget', return_value=field),
+              patch.object(TheoryPanel, 'open_chapter', autospec=True) as chapter):
+            builder.show_stage_help()
         library = window.pages['menu','Biblioteca']
         self.assertEqual(library.selected_article_id,'workflow-block:exp_filter')
+        chapter.assert_called_with(library, 'workflow-field:block_size')
+        self.assertIn('workflow-field:block_size', library.guide_anchors)
         body = library.text.toPlainText()
         self.assertIn('Parámetros de entrada',body)
         self.assertIn('Condiciones de validez',body)
@@ -112,6 +120,26 @@ class HelpCatalogContracts(DesktopSessionFixture):
         self.assertIs(window._workflow_builder,builder)
         self.assertEqual(builder.selection_name(),'exp_filter_1')
         builder.discard()
+
+    def test_live_receiver_field_opens_the_sdr_guide_and_returns_to_the_diagram(self):
+        from signallab_pc.workflow_desktop import open_workflow_builder
+        from signallab_pc.workflow_live_source import RxBlockEditor
+
+        window = self.window()
+        builder = open_workflow_builder(window)
+        self.addCleanup(builder.discard)
+        builder.add_live_input('virtual')
+        builder.focus_block(builder.live_source[0])
+        editor = builder.findChild(RxBlockEditor)
+        field = editor.widgets['rate']
+        self.assertIn('ancho de la banda', field.toolTip())
+        with patch.object(builder, 'focusWidget', return_value=field):
+            builder.show_stage_help()
+        library = window.pages['menu', 'Biblioteca']
+        self.assertEqual(library.selected_article_id, 'tool:sdr_capture:0')
+        self.assertIn('field:tasa solicitada (muestras/s)', library.guide_anchors)
+        library.return_button.click()
+        self.assertIs(window._workflow_builder, builder)
 
     def test_catalog_refreshes_drawn_diagrams_in_every_theme_and_keeps_context(self):
         from signallab_pc import theme_presets

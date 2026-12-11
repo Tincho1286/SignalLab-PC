@@ -1,5 +1,82 @@
 {
   "version": 1,
+  "settings_sets": {
+    "communications_experiment": {
+      "specification.bit_count": "Cantidad de bits útiles del experimento. Si conectás un registro de bits, su longitud debe coincidir. En caso contrario, la semilla permite generar la secuencia.",
+      "specification.seed": "Semilla general que permite reproducir los bits y las realizaciones derivadas de esta configuración.",
+      "specification.symbol_rate_hz": "Símbolos por segundo. Con M puntos, la tasa nominal de bits es Rs·log₂(M) y la tasa de muestras es Rs por muestras/símbolo.",
+      "specification.constellation.family": "PSK separa puntos por fase sobre un círculo. QAM distribuye los puntos en una cuadrícula de amplitudes I/Q.",
+      "specification.constellation.order": "Cantidad M de puntos. Debe ser una potencia de dos admitida por la familia. En QAM se requiere además una cuadrícula cuadrada. Por ejemplo, M=16 representa cuatro bits por símbolo.",
+      "specification.constellation.labeling": "Gray asigna etiquetas para que vecinos geométricos difieran en un bit. Natural usa el recorrido binario de etiquetas que define la constelación.",
+      "specification.constellation.normalization": "Energía media unitaria escala la constelación para que la media de |s|² sea 1. Escala geométrica conserva los niveles de la construcción.",
+      "specification.constellation.rotation_rad": "Rotación común de todos los símbolos, en radianes. No cambia sus distancias mutuas.",
+      "specification.pulse.family": "Rectangular mantiene un nivel durante su duración. RC es coseno alzado. RRC es raíz de coseno alzado, cuya cascada ideal con otro RRC da RC.",
+      "specification.pulse.normalization": "Energía unitaria normaliza la suma de cuadrados de los coeficientes discretos. Pico unitario usa la amplitud teórica del centro como referencia.",
+      "specification.pulse.rolloff": "Exceso de ancho de banda α entre 0 y 1 para RC y RRC. Dejalo sin indicar con un pulso rectangular. Para RRC el ancho ideal total es Rs·(1+α).",
+      "specification.pulse.samples_per_symbol": "Cantidad entera de muestras por símbolo. Con Rs de 12 kHz y 8 muestras por símbolo, Fs es 96 kHz.",
+      "specification.pulse.span_symbols": "Duración del FIR medida en períodos de símbolo. Aumentarla reduce el truncamiento de RC/RRC e incrementa la cantidad de coeficientes.",
+      "specification.eb_n0_db": "Relación energía por bit a densidad de ruido, en dB. Dejalo vacío si no querés ruido aditivo por este ajuste o vas a definir ese ruido en una etapa de canal.",
+      "specification.pilot_symbols": "Cantidad de símbolos conocidos de piloto. La estimación de sincronismo los compara con la entrada para determinar el inicio y la fase.",
+      "specification.allow_padding": "Completa el último símbolo con bits de relleno si la longitud no es múltiplo de los bits por símbolo. Si está desactivado, la longitud debe completar cada símbolo.",
+      "specification.synchronization.mode": "Ideal usa el retardo conocido del transmisor y receptor. Asistida usa desplazamiento y fase cargados. Estimada busca el piloto y estima su fase.",
+      "specification.synchronization.sample_offset": "Índice entero desde la primera muestra para la recepción asistida. En modo Ideal usá cero o vacío. En Estimada dejalo vacío para buscarlo con el piloto.",
+      "specification.synchronization.phase_rad": "Fase de referencia en radianes. En Asistida corrige la fase conocida. Con Ideal es cero. En Estimada se deja vacía y se calcula a partir del piloto.",
+      "specification.synchronization.search_first": "Primera posición candidata de inicio del piloto, desde 0. Dejá cero si no vas a estimar el inicio con un piloto.",
+      "specification.synchronization.search_last": "Última posición candidata de inicio del piloto. Debe ser mayor o igual que la inicial. Vacío en otros modos.",
+      "specification.synchronization.minimum_score": "Correlación normalizada mínima para aceptar un candidato de sincronismo, mayor que 0 y hasta 1.",
+      "specification.synchronization.minimum_margin": "Diferencia mínima entre la mejor correlación y la alternativa, entre 0 y 1. Aumentarla exige un pico más distinguible.",
+      "specification.channel_pipeline": "Activa una cadena de perturbaciones de banda base. Ordená las etapas según el sistema que querés representar.",
+      "specification.channel_pipeline.seed": "Semilla opcional común de la cadena. Permite repetir las realizaciones de sus etapas con las mismas entradas.",
+      "specification.channel_pipeline.stages": "Lista ordenada de perturbaciones. La salida de una etapa alimenta a la siguiente. Cambiar el orden altera, entre otros efectos, cómo se propaga el ruido.",
+      "specification.channel_pipeline.stages.[].kind": "Portadora cambia frecuencia o fase. Desfase de muestreo altera instantes. Ruido de fase altera la rotación. Desequilibrio afecta I/Q. Ruido aditivo suma una fuente gaussiana. Multitrayecto agrega copias retardadas. Desvanecimiento varía sus ganancias. Propagación e Interferencia modelan pérdida del trayecto y una segunda señal.",
+      "specification.channel_pipeline.stages.[].parameters.bits_per_symbol": "Cantidad de bits por símbolo, requerida para Eb/N₀. Se usa Eb=Es/bits_por_símbolo.",
+      "specification.channel_pipeline.stages.[].parameters.dc_i": "Componente continua agregada a la rama en fase I, en unidades de la muestra.",
+      "specification.channel_pipeline.stages.[].parameters.dc_q": "Componente continua agregada a la rama en cuadratura Q, en unidades de la muestra.",
+      "specification.channel_pipeline.stages.[].parameters.delay_samples": "Retardo en muestras de entrada para Desfase de muestreo. Se admite una fracción. Un valor positivo desplaza el contenido hacia más tarde.",
+      "specification.channel_pipeline.stages.[].parameters.domain": "Real agrega ruido a una componente. Complejo agrega ruido circular I/Q con igual varianza en ambas componentes.",
+      "specification.channel_pipeline.stages.[].parameters.frequency_hz": "Error de portadora en Hz. Desplaza todo el espectro de banda base por ese valor.",
+      "specification.channel_pipeline.stages.[].parameters.gain_db": "Ganancia adicional de propagación en dB. Se aplica junto con la pérdida por distancia si se activa un modelo.",
+      "specification.channel_pipeline.stages.[].parameters.level_db": "Valor en dB de la referencia de ruido seleccionada. Un nivel mayor de SNR, Es/N₀ o Eb/N₀ requiere menos ruido para los mismos datos.",
+      "specification.channel_pipeline.stages.[].parameters.linewidth_hz": "Ancho de línea del modelo de ruido de fase en Hz. Aumentarlo incrementa la variación de fase acumulada.",
+      "specification.channel_pipeline.stages.[].parameters.max_doppler_hz": "Doppler máximo no negativo en Hz. Controla cuán rápido se correlaciona la envolvente con el modelo Clarke. Dejalo vacío para el modo sin Doppler especificado.",
+      "specification.channel_pipeline.stages.[].parameters.model": "En Propagación activa la pérdida por distancia. Desactivado se conserva la ganancia fija. En Interferencia el modelo selecciona la clase de señal adicional.",
+      "specification.channel_pipeline.stages.[].parameters.model.bandwidth_hz": "Ancho total de la banda interferente en Hz. Los bordes deben caber en la banda de Nyquist del registro.",
+      "specification.channel_pipeline.stages.[].parameters.model.carrier_hz": "Frecuencia RF en Hz usada para calcular la longitud de onda. Si queda vacía, el modelo intenta usar la portadora del registro.",
+      "specification.channel_pipeline.stages.[].parameters.model.center_hz": "Centro en Hz de la interferencia de banda limitada, respecto de la banda base de entrada.",
+      "specification.channel_pipeline.stages.[].parameters.model.distance_m": "Distancia positiva en metros. En log-distancia debe ser al menos la distancia de referencia.",
+      "specification.channel_pipeline.stages.[].parameters.model.exponent": "Exponente de pérdida del modelo log-distancia. Con exponente 2, duplicar la distancia agrega aproximadamente 6 dB de pérdida.",
+      "specification.channel_pipeline.stages.[].parameters.model.kind": "Para propagación, elegí Espacio libre o Log-distancia. Para interferencia, elegí Tonal o Banda limitada.",
+      "specification.channel_pipeline.stages.[].parameters.model.reference_distance_m": "Distancia de referencia positiva en metros del modelo log-distancia.",
+      "specification.channel_pipeline.stages.[].parameters.model.reference_loss_db": "Pérdida de referencia en dB a esa distancia. Vacío calcula la de espacio libre si hay una portadora utilizable.",
+      "specification.channel_pipeline.stages.[].parameters.model.seed": "Semilla local de la interferencia de banda limitada. Repite sus muestras dentro de la misma configuración.",
+      "specification.channel_pipeline.stages.[].parameters.model.tones": "Lista de tonos interferentes. Por ejemplo, dos frecuencias separadas permiten estudiar dos picos de interferencia.",
+      "specification.channel_pipeline.stages.[].parameters.model.tones.[].amplitude": "Amplitud relativa de este tono antes del escalado global de la interferencia.",
+      "specification.channel_pipeline.stages.[].parameters.model.tones.[].frequency_hz": "Frecuencia de este tono en Hz de banda base.",
+      "specification.channel_pipeline.stages.[].parameters.model.tones.[].phase_rad": "Fase inicial de este tono en radianes.",
+      "specification.channel_pipeline.stages.[].parameters.noise_seed": "Semilla para repetir el ruido blanco añadido en la etapa Interferencia.",
+      "specification.channel_pipeline.stages.[].parameters.noise_snr_db": "SNR nominal de señal deseada frente a ruido aditivo de esta etapa, en dB. Vacío no añade ese ruido.",
+      "specification.channel_pipeline.stages.[].parameters.normalize_power": "Escala la respuesta de multitrayecto a energía unitaria tras combinar coherentemente las trayectorias con igual retardo.",
+      "specification.channel_pipeline.stages.[].parameters.paths": "Lista de trayectorias. En Multitrayecto cada una tiene ganancia compleja fija. En Desvanecimiento tiene potencia media y parámetros aleatorios.",
+      "specification.channel_pipeline.stages.[].parameters.paths.[].average_power": "Potencia media no negativa de la trayectoria aleatoria, E[|a|²].",
+      "specification.channel_pipeline.stages.[].parameters.paths.[].delay_samples": "Retardo entero no negativo en muestras de esta trayectoria. Con Fs=10 kHz, 2 muestras representan 0,2 ms.",
+      "specification.channel_pipeline.stages.[].parameters.paths.[].gain_imag": "Parte imaginaria de la ganancia compleja fija de la trayectoria. Introducí el valor sin i.",
+      "specification.channel_pipeline.stages.[].parameters.paths.[].gain_real": "Parte real de la ganancia compleja fija de la trayectoria.",
+      "specification.channel_pipeline.stages.[].parameters.paths.[].k_linear": "Relación de potencia directa a difusa, no negativa y en escala lineal. Con K=0 la envolvente es Rayleigh. Por ejemplo, K=10 equivale a 10 dB.",
+      "specification.channel_pipeline.stages.[].parameters.paths.[].los_phase_rad": "Fase de la componente de línea directa de esta trayectoria en radianes. Tiene efecto cuando K es positivo.",
+      "specification.channel_pipeline.stages.[].parameters.phase_rad": "Rotación inicial en radianes del error de portadora. Se suma a la fase que acumula el desplazamiento de frecuencia.",
+      "specification.channel_pipeline.stages.[].parameters.power": "Potencia media objetivo de la interferencia, en unidades de muestra al cuadrado. Elegí este objetivo, SIR o SINR, como única referencia de escalado.",
+      "specification.channel_pipeline.stages.[].parameters.q_gain_db": "Cambio de ganancia de Q respecto de I, en dB. Con 0 dB se conserva la escala relativa.",
+      "specification.channel_pipeline.stages.[].parameters.q_phase_rad": "Error de fase en radianes respecto de la cuadratura ideal. Con 0 se conservan los ejes I y Q ideales.",
+      "specification.channel_pipeline.stages.[].parameters.reference": "SNR refiere la potencia de señal a la de ruido. Es/N₀ usa energía por símbolo. Eb/N₀ usa energía por bit y requiere indicar bits por símbolo.",
+      "specification.channel_pipeline.stages.[].parameters.seed": "Semilla local de la etapa aleatoria, como ruido aditivo, fase, desvanecimiento o sombra. Conservá también la semilla de cadena para repetir el experimento completo.",
+      "specification.channel_pipeline.stages.[].parameters.sfo_ppm": "Error del reloj de muestreo en partes por millón. La tasa de salida es Fs·(1+ppm·10⁻⁶) y debe ser positiva.",
+      "specification.channel_pipeline.stages.[].parameters.shadow_std_db": "Desvío no negativo de la pérdida por sombra en dB. Cero elimina esa variación.",
+      "specification.channel_pipeline.stages.[].parameters.signal_power": "Potencia de referencia opcional para SNR. Vacío obtiene la potencia de la señal de entrada.",
+      "specification.channel_pipeline.stages.[].parameters.sinr_db": "Relación objetivo entre señal deseada y la suma de interferencia más ruido, en dB. Dejá sin indicar SIR y potencia interferente al usarla.",
+      "specification.channel_pipeline.stages.[].parameters.sir_db": "Relación objetivo entre señal deseada e interferencia sola, en dB. Dejá sin indicar SINR y potencia interferente al usarla.",
+      "specification.channel_pipeline.stages.[].parameters.symbol_energy": "Energía discreta Es de referencia por símbolo. Es positiva y se exige en Es/N₀ y Eb/N₀."
+    }
+  },
   "references": {
     "dsp": [
       ["A. V. Oppenheim · Procesamiento digital de señales, notas de MIT 6.341", "https://ocw.mit.edu/courses/6-341-discrete-time-signal-processing-fall-2005/pages/lecture-notes/"]
@@ -26,6 +103,20 @@
     {
       "block": "stream_generate",
       "title": "Generar una señal en vivo",
+      "settings": {
+        "kind": "Senoide genera un tono, Cuadrada alterna +A y −A, Ruido gaussiano genera una realización aleatoria y Fórmula en t evalúa una expresión propia. Todos producen bloques con un reloj continuo.",
+        "sample_rate_hz": "Tasa Fs en muestras/s, positiva. El valor inicial es 48000. Las muestras avanzan 1/Fs segundos y las frecuencias de senoide y cuadrada deben quedar en [−Fs/2, Fs/2).",
+        "representation": "Real entrega una sola componente. I/Q entrega una muestra compleja por instante. Elegí I/Q para un tono con signo de frecuencia o si la fórmula produce valores complejos. La Cuadrada siempre es real.",
+        "kind=tone.amplitude": "Pico de la senoide real o módulo del tono complejo. Es un número no negativo y el valor inicial es 1.",
+        "kind=square.amplitude": "Valor no negativo de cada nivel de la cuadrada. Con el valor inicial de 1, los niveles son +1 y −1.",
+        "kind=noise.amplitude": "Valor eficaz del ruido, no negativo. En I/Q la potencia se reparte por igual y la desviación de cada componente es A/√2.",
+        "kind=expression.amplitude": "Multiplicador no negativo aplicado después de evaluar la fórmula. Con el valor inicial de 1 se conserva la amplitud escrita.",
+        "frequency_hz": "Frecuencia del tono o la cuadrada en Hz de banda base. El valor inicial es 1000 Hz. En una senoide I/Q, cambiar el signo invierte el sentido de giro.",
+        "phase_rad": "Fase inicial en radianes. Cero parte del máximo del coseno. Por ejemplo, pi/2 parte en cuadratura.",
+        "duty": "Fracción estrictamente entre 0 y 1 durante la cual la cuadrada está en +A. Con 0,25 y 48 muestras por ciclo, 12 están en +A.",
+        "seed": "Semilla opcional, un entero entre 0 y 2^64−1. Una misma semilla repite la realización. Vacío elige una nueva cada vez.",
+        "expression": "Escribí una función de t en segundos. Por ejemplo cos(2*pi*1000*t) genera 1 kHz. Para un valor complejo, elegí I/Q."
+      },
       "diagram": ["Forma de onda\nFs en muestras/s", "Generador\nEvalúa cada instante", "Muestras\nConectá un visor"],
       "blocks": [
         ["Qué calcula", "Produce muestras hasta que detengas el flujo. La fase y los tiempos de cambio se mantienen al pasar de un bloque de muestras al siguiente."],
@@ -54,6 +145,9 @@
     {
       "block": "scope_frequency",
       "title": "Ver el espectro en vivo",
+      "settings": {
+        "length": "Cantidad entera de muestras por FFT del visor cuando recibe muestras temporales. Admite de 2 a 65536 y empieza en 1024. La separación entre bins es Fs/N. Conectá la salida de un análisis DFT, PSD o STFT para usar su propia rejilla."
+      },
       "diagram": ["Muestras temporales\nReloj de entrada", "FFT por ventanas\nLongitud N", "Espectro\nFrecuencia en Hz"],
       "blocks": [
         ["Qué calcula", "Divide la señal temporal en ventanas y actualiza el espectro con una FFT. La separación entre bins es Fs/N. Si la señal viene de un SDR, podés leer el eje en banda base o sumar la frecuencia central para verlo en RF."],
@@ -82,6 +176,9 @@
     {
       "block": "exp_filter",
       "title": "Filtrar muestras en Flujos",
+      "settings": {
+        "block_size": "Muestras por bloque para dividir un registro completo. El valor inicial es 8192. En cálculo finito, cambiarlo no altera la respuesta con estado compartido. En vivo el bloque usa las entregas de la entrada."
+      },
       "study": "rc-filter-spectrum",
       "diagram": ["Fuente\nSDR o registro con Fs", "Filtrar por bloques\nx[n] + H(z) causal", "Salida temporal\nVisor, DFT o siguiente etapa"],
       "blocks": [
@@ -97,6 +194,15 @@
     {
       "block": "design_fir",
       "title": "Diseñar un FIR en Flujos",
+      "settings": {
+        "kind": "Pasabajos y Pasaaltos usan un corte. Pasabanda y Rechazabanda usan dos. En estas últimas opciones, los cortes enmarcan respectivamente la zona que se deja pasar o se atenúa.",
+        "taps": "Número entero positivo L de coeficientes. M=L−1 es el orden cuando el último coeficiente no se anula. Para un diseño simétrico con paso en Nyquist, usá longitud impar.",
+        "f1_rad": "Primer corte en rad/muestra, estrictamente entre 0 y π. Escribí pi/4 para un corte en Fs/8.",
+        "f2_rad": "Segundo corte de Pasabanda o Rechazabanda. Escribilo en rad/muestra. Debe estar por encima del primero y por debajo de π.",
+        "window": "Ventana simétrica que pondera la sinc ideal. Hamming es inicial. Compará los lóbulos y la transición con Rectangular, Hann, Blackman o Kaiser según el compromiso que busques.",
+        "beta": "Parámetro no negativo de Kaiser. Un β mayor reduce lóbulos secundarios y ensancha la transición con L fijo. El valor inicial es 8,6.",
+        "sample_period_s": "T opcional en segundos, igual a 1/Fs. Si lo declarás, al conectar el filtro se exige que coincida con el reloj de la señal."
+      },
       "diagram": ["Cortes\nω en rad/muestra", "Ventana simétrica\nL coeficientes", "H(z) causal\nPuerto del filtro"],
       "blocks": [
         ["Qué calcula", "Construye un FIR de fase lineal por ventana para usar sus coeficientes en otra etapa. El diseño se prepara antes de procesar muestras en vivo."],
@@ -110,6 +216,9 @@
     },
     {
       "block": "apply_fir",
+      "settings": {
+        "mode": "Longitud de entrada conserva el intervalo original. Convolución completa incluye la cola del filtro en un registro finito. Solo solapamiento completo conserva las posiciones donde todos los coeficientes alcanzan muestras observadas y exige N≥L."
+      },
       "title": "Aplicar un FIR a un registro",
       "blocks": [
         ["Qué calcula", "Convoluciona una secuencia finita con los coeficientes de un FIR causal. Podés elegir qué tramo de la salida guardar."],
@@ -123,6 +232,11 @@
     },
     {
       "block": "dft",
+      "settings": {
+        "length": "Número entero positivo N. Vacío usa todas las muestras del registro en cálculo finito. Con N mayor se agregan ceros y con N menor se toma el inicio del registro. En vivo, indicá el tamaño de cada ventana.",
+        "centered": "Ordena la frecuencia desde la parte negativa a la positiva. Activo por defecto. Conserva los coeficientes y cambia su orden de presentación.",
+        "phase_reference": "Índices de la señal conserva la fase del primer índice real n₀. Primera muestra del registro toma esa muestra como m=0. El módulo es el mismo y la fase cambia con n₀."
+      },
       "title": "DFT en el diagrama",
       "study": "rc-filter-spectrum",
       "blocks": [
@@ -137,6 +251,9 @@
     },
     {
       "block": "idft",
+      "settings": {
+        "restore_origin": "Activo conserva el índice inicial registrado junto con los bins. Desactivalo si necesitás etiquetar la salida desde n=0. La IDFT requiere un espectro DFT completo."
+      },
       "title": "Reconstruir con DFT inversa",
       "study": "link-fourier",
       "blocks": [
@@ -151,6 +268,19 @@
     },
     {
       "block": "compare",
+      "settings": {
+        "alignment": "Por índice alinea las muestras según su numeración. Por reloj físico usa instantes registrados. Modelo–experimento permite además corregir el reloj, el centro, la fase y la amplitud del segundo registro.",
+        "start": "Primera frecuencia de evaluación cuando se comparan sistemas. Usá rad/s para H(s) y rad/muestra para H(z).",
+        "stop": "Última frecuencia de evaluación de sistemas. Debe superar a la inicial y usar la misma unidad angular.",
+        "count": "Cantidad de frecuencias en la rejilla de comparación de H. Aumentarla permite inspeccionar variaciones más estrechas. La rejilla no interviene en la comparación de registros temporales.",
+        "experiment.time_shift_s": "Desplazamiento en segundos que se suma al origen del registro B. Por ejemplo, 0,002 corre su primer instante 2 ms hacia adelante.",
+        "experiment.clock_ppm": "Corrección de la tasa de B en partes por millón. Fs corregida es Fs·(1+ppm·10⁻⁶). El resultado debe ser positivo.",
+        "experiment.frequency_reference": "Banda base conserva el centro de cada registro. Trasladar B al centro de A necesita los dos centros y ajusta el desplazamiento en frecuencia.",
+        "experiment.frequency_shift_hz": "Traslación adicional de B en Hz. Se suma a la que resulte del ajuste de referencia de frecuencia.",
+        "experiment.phase_rad": "Rotación de fase que se aplica a B, en radianes. Cero conserva la fase registrada.",
+        "experiment.gain": "Multiplicador positivo de amplitud para B. Por ejemplo, 2 duplica su amplitud.",
+        "experiment.amplitude_reference": "Amplitud registrada usa unidades compatibles de amplitud. Potencia calibrada requiere el factor de calibración de ambos registros."
+      },
       "title": "Comparar dos ramas o registros",
       "study": "link-fourier",
       "blocks": [
@@ -165,6 +295,16 @@
     },
     {
       "block": "exp_convert",
+      "settings": {
+        "mode": "DDC mezcla antes del cambio de tasa para llevar una componente a banda base. DUC cambia primero la tasa y mezcla después para trasladar una señal desde banda base.",
+        "offset_hz": "En DDC, frecuencia de entrada que se lleva a 0 Hz. En DUC, frecuencia hacia la que se traslada una componente original en 0 Hz.",
+        "up": "Factor entero L de expansión. Combinado con M da Fs de salida = Fs de entrada·L/M.",
+        "down": "Factor entero M de diezmado. Por ejemplo, L=1 y M=2 reducen Fs a la mitad tras el filtro antialias.",
+        "phase": "Índice entero de fase del diezmado en la rejilla intermedia, desde 0 hasta M−1. Cambia el instante que se elige primero.",
+        "phase_rad": "Fase inicial del oscilador en radianes. Cambia la fase de la señal trasladada sin cambiar su frecuencia.",
+        "output_origin": "Índice entero de la primera muestra de salida. La tasa física queda determinada por L/M.",
+        "flush": "Agrega la cola del filtro al finalizar un registro finito. Desactivado conserva la duración que produce el intervalo de entrada sin vaciado."
+      },
       "title": "Trasladar frecuencia y cambiar Fs",
       "diagram": ["Entrada x[n]\nFs y centro", "DDC: mezclar y remuestrear\nDUC: remuestrear y mezclar", "Salida\nFs · L/M"],
       "blocks": [
@@ -192,6 +332,35 @@
     },
     {
       "block": "exp_generate",
+      "settings": {
+        "kind": "Elegí una forma determinista, un barrido, una envolvente o una secuencia binaria. El editor habilita los parámetros específicos de la opción seleccionada.",
+        "sample_rate_hz": "Tasa Fs positiva en muestras/s. El valor inicial es 8000. Una frecuencia en banda base se valida frente al Nyquist de esa tasa.",
+        "samples": "Cantidad entera positiva de muestras del registro. La duración nominal es N/Fs.",
+        "first_index": "Primer índice entero n₀. Con N muestras, el último es n₀+N−1. El origen del eje en segundos se fija por separado.",
+        "start_s": "Tiempo en segundos de la primera muestra n₀. Por ejemplo, −0,1 coloca el primer punto 100 ms antes de la referencia.",
+        "representation": "Real toma una componente. I/Q genera muestras complejas y permite distinguir frecuencias positivas de negativas.",
+        "amplitude": "Escala general de amplitud A. En un tono real fija el pico y en I/Q el módulo. En una suma de tonos multiplica a la suma completa.",
+        "units": "Unidad de amplitud que se guarda con el registro. Si las muestras representan voltios, escribí V. La unidad por sí sola no calibra un receptor.",
+        "center_hz": "Centro de RF en Hz, opcional. Sirve para ubicar el espectro de banda base al abrir una vista de RF.",
+        "frequency_hz": "Frecuencia en Hz de la portadora en banda base. Para un chirp fija el inicio del barrido.",
+        "phase_rad": "Fase inicial en radianes. Se aplica a la portadora de la forma elegida.",
+        "exponential_rate_per_s": "Tasa real a en 1/s de la envolvente exp(a·t). Un valor negativo produce decaimiento.",
+        "tones": "Lista de componentes del multítono. Agregá una fila para cada tono y definí frecuencia, amplitud y fase.",
+        "tones.[].amplitude": "Peso de amplitud del tono individual antes de aplicar la escala general A.",
+        "tones.[].frequency_hz": "Frecuencia de este tono, en Hz respecto del centro de banda base.",
+        "tones.[].phase_rad": "Fase inicial en radianes de este tono. Puede diferir de la de los demás componentes.",
+        "end_frequency_hz": "Frecuencia final en Hz del barrido. Para una ley exponencial, el inicio y el fin deben ser no nulos y tener igual signo.",
+        "gaussian_center_s": "Instante en segundos donde la envolvente gaussiana alcanza su máximo.",
+        "gaussian_sigma_s": "Desvío positivo de la envolvente en segundos. A una distancia σ del centro, su amplitud cae a exp(−1/2) del pico.",
+        "pulse_start": "Desplazamiento entero de inicio de la ráfaga o del primer pulso, contado desde la primera muestra.",
+        "pulse_width": "Largo entero de cada pulso en muestras. En un tren debe caber dentro de su período.",
+        "pulse_period": "Cantidad entera de muestras entre inicios consecutivos del tren de pulsos.",
+        "phase_continuous": "Activo mantiene el avance de fase en los intervalos sin pulso. Desactivo reinicia la fase al empezar cada pulso.",
+        "order": "Cantidad de etapas del registro de desplazamiento en PRBS o MLS. En MLS el período es 2ᵐ−1 para un orden m.",
+        "seed": "Estado entero no nulo que inicializa el registro binario. Para repetir la secuencia conservá el orden y la semilla.",
+        "taps": "Lista de posiciones de realimentación para PRBS. Cargá la configuración que corresponda al orden elegido.",
+        "taps.[]": "Posición entera de una conexión de realimentación. Cada elemento de la lista corresponde a una posición del registro."
+      },
       "title": "Generar una señal con reloj",
       "study": "rc-filter-spectrum",
       "blocks": [
@@ -206,6 +375,10 @@
     },
     {
       "block": "exp_interval",
+      "settings": {
+        "first_sample": "Desplazamiento entero desde la primera muestra del registro, empezando en 0. La muestra en ese desplazamiento queda incluida.",
+        "stop_sample": "Desplazamiento final entero excluido. Vacío llega al final. Para obtener las cinco primeras muestras usá 0 como inicio y 5 como final."
+      },
       "title": "Recortar muestras sin cambiar su reloj",
       "blocks": [
         ["Qué calcula", "Extrae una porción contigua para excluir un transitorio, estudiar un evento o limitar la duración de una medición."],
@@ -219,6 +392,10 @@
     },
     {
       "block": "exp_measure",
+      "settings": {
+        "maximum_peaks": "Cantidad máxima de picos que aparecen en el informe. El valor inicial es 20. Reducirla deja visibles los de mayor magnitud.",
+        "zero_component": "En un registro complejo elegí Real o Imaginaria para buscar cruces por cero de esa componente. Vacío deja sin cálculo los cruces que requieren elegir una proyección."
+      },
       "title": "Medir picos y potencia de un registro I/Q",
       "blocks": [
         ["Qué calcula", "Calcula energía, potencia media, RMS, factor de cresta, PAPR y picos locales. Permite leer cruces por cero de una componente y usar calibración si está registrada."],
@@ -232,6 +409,10 @@
     },
     {
       "block": "exp_normalize",
+      "settings": {
+        "mode": "Pico ajusta max|x|. Energía ajusta la energía discreta del registro. Potencia media ajusta la media de |x|². La operación mantiene el reloj.",
+        "target": "Valor positivo que debe alcanzar la medida elegida. Para un pico unitario ingresá 1. En potencia el multiplicador de amplitud es la raíz del cociente entre la potencia objetivo y la medida."
+      },
       "title": "Normalizar por pico, energía o potencia",
       "blocks": [
         ["Qué calcula", "Multiplica las muestras por una ganancia real positiva. Sirve para fijar una escala común antes de comparar o procesar datos."],
@@ -245,6 +426,16 @@
     },
     {
       "block": "exp_wavelet",
+      "settings": {
+        "mode": "Reconstruir selecciona bandas de una descomposición discreta. Reducir ruido aplica un umbral a coeficientes de detalle antes de sintetizar las muestras.",
+        "wavelet": "Familia de análisis y síntesis. Haar trabaja con pares y diferencias. Daubechies, Symlet y Coiflet usan filtros de mayor longitud y responden de otro modo a transitorios y bordes.",
+        "extension": "Cómo se completan extremos. Simétrica refleja incluyendo el borde, Reflexión refleja sin repetirlo, Periódica une el registro de forma periódica y Ceros agrega valores nulos.",
+        "level": "Cantidad entera de descomposiciones. Vacío usa el máximo compatible con la longitud y la familia. Los niveles mayores reúnen cambios más lentos.",
+        "selection": "En Reconstruir, elegí todas las bandas, solo aproximación o un detalle. En Reducir ruido, elegí umbralizar todos los detalles o solamente uno.",
+        "detail": "Nivel del detalle elegido, numerado desde 1. El primero representa las variaciones más rápidas de la descomposición.",
+        "threshold_mode": "Duro anula coeficientes pequeños. Suave también reduce en el valor del umbral la magnitud de los que conserva.",
+        "threshold": "Umbral numérico en unidades de coeficiente. Vacío usa la estimación automática de ruido basada en el detalle más fino."
+      },
       "title": "Reconstruir o reducir ruido con wavelets",
       "reference_group": "wavelets",
       "blocks": [
@@ -259,6 +450,18 @@
     },
     {
       "block": "exp_stft",
+      "settings": {
+        "mode": "Reconstruir usa todos los coeficientes complejos. Espectro de una ventana guarda su espectro complejo. Densidad de una ventana guarda potencia por unidad de frecuencia.",
+        "window_length": "Muestras observadas por ventana de análisis. Vacío elige el largo compatible con el registro. Un largo mayor distingue frecuencias más cercanas y localiza peor los cambios en tiempo.",
+        "overlap": "Cantidad entera de muestras que comparten dos ventanas vecinas. Es menor que el largo. Vacío usa el solape automático y el salto es largo menos solape.",
+        "nfft": "Número de puntos de FFT por ventana. Vacío usa el largo observado. Si N es mayor, se agregan ceros y la rejilla se vuelve más densa.",
+        "window": "Ponderación por ventana de STFT. Hann es inicial. Compará fuga de tonos y si sus ventanas cubren los extremos antes de reconstruir.",
+        "beta": "β de la ventana Kaiser, entre 0 y 30. Para las demás ventanas el parámetro no cambia la forma.",
+        "boundary": "Completar ambos extremos agrega muestras de borde para centrar las ventanas. Completar el final rellena sólo lo necesario para cubrir el último intervalo.",
+        "frame": "Número de ventana extraída, empezando en 1. La elección no interviene en Reconstruir, que usa todas las ventanas.",
+        "frequency_unit": "Frecuencia angular presenta rad/muestra en secuencias discretas o rad/s en continuo. Hz requiere el reloj del registro.",
+        "spectral_phase": "Origen del registro expresa la fase respecto del eje original. Inicio de ventana toma el primer punto de la ventana como origen. La magnitud se mantiene."
+      },
       "title": "Analizar o reconstruir con STFT",
       "blocks": [
         ["Qué calcula", "Estudia cómo cambia el espectro entre ventanas. Puede reconstruir el registro o entregar el espectro complejo o la densidad de una ventana."],
@@ -272,6 +475,17 @@
     },
     {
       "block": "rf_match",
+      "settings": {
+        "design.method": "Cuarto de onda transforma una carga resistiva. Red L adapta con dos reactancias. Stub deriva una línea auxiliar y permite elegir si termina abierta o en corto.",
+        "design.frequency_hz": "Frecuencia de diseño positiva en Hz. La adaptación se calcula en ese punto y se evalúa sobre la rejilla de frecuencias.",
+        "design.source_ohm": "Resistencia de referencia de la fuente, real y positiva. Por ejemplo, 50 Ω para una línea de laboratorio de 50 Ω.",
+        "design.load_ohm_pairs": "Impedancia de carga en ohmios. Escribí un complejo como 75-25*i. Cuarto de onda requiere parte imaginaria cero.",
+        "design.frequencies_hz": "Lista de frecuencias positivas y estrictamente crecientes donde se calcula la red. Incluí frecuencias a ambos lados del centro para ver su banda útil.",
+        "design.frequencies_hz.[]": "Frecuencia de evaluación en Hz. Por ejemplo, 100e6 representa 100 MHz.",
+        "design.velocity_factor": "Relación entre la velocidad de propagación y la velocidad de la luz. Afecta la longitud física de la línea calculada, en metros.",
+        "design.stub": "Abierto deja el extremo del stub sin terminar. En corto lo termina con impedancia cero. La opción afecta la longitud eléctrica de la solución con stub.",
+        "solution": "Índice de la solución desde 0. Si existen varias adaptaciones válidas, elegí otra para comparar el tipo de componentes o sus longitudes."
+      },
       "title": "Adaptar una carga RF",
       "study": "rf-digital-link",
       "reference_group": "rf",
@@ -288,6 +502,9 @@
     },
     {
       "block": "rf_cascade",
+      "settings": {
+        "renormalize_internal": "Permite convertir las referencias de los puertos que se conectan a un valor común antes de la cascada. Usalo si las impedancias de referencia internas difieren. Las redes deben estar en una rejilla compatible."
+      },
       "title": "Conectar dos redes RF en cascada",
       "study": "rf-digital-link",
       "reference_group": "rf",
@@ -303,6 +520,43 @@
     },
     {
       "block": "rf_flat_link",
+      "settings": {
+        "source_ohm": "Resistencia real y positiva de la fuente en ohmios. Interviene en la ganancia de potencia transducida de la red.",
+        "load_ohm": "Impedancia de carga en ohmios con parte real positiva. Se puede escribir como complejo, por ejemplo 75+10*i.",
+        "flat_bandwidth_hz": "Ancho total en Hz alrededor de la portadora que se prueba como banda plana. Debe quedar dentro de la rejilla de la red.",
+        "max_relative_variation": "Máxima variación compleja relativa aceptada dentro de la banda, como fracción adimensional. Por ejemplo, 0,01 admite un 1 %. La respuesta de la red debe cumplir el límite para usar este modelo plano.",
+        "link.transmitted_dbm": "Potencia de transmisión en dBm, referida a 1 mW. Se combina con las ganancias y pérdidas del enlace.",
+        "link.carrier_hz": "Frecuencia central de la portadora, positiva y en Hz. Determina dónde se mide la red y dónde se centra la banda plana.",
+        "link.bandwidth_hz": "Ancho de ruido en Hz empleado al calcular potencia de ruido térmico. Revisá que represente el ancho del receptor que comparás.",
+        "link.propagation.model": "Activá un modelo de pérdida por distancia si querés derivar la atenuación desde la geometría. Desactivado permite cargar una ganancia de propagación fija.",
+        "link.propagation.model.kind": "Espacio libre usa pérdidas dependientes de distancia y longitud de onda. Log-distancia ajusta la pendiente según el exponente y la pérdida de referencia.",
+        "link.propagation.model.distance_m": "Distancia positiva de propagación en metros. En log-distancia se mide frente a la distancia de referencia.",
+        "link.propagation.model.carrier_hz": "Portadora opcional para la pérdida de propagación, en Hz. Revisá su consistencia con la portadora del presupuesto.",
+        "link.propagation.model.exponent": "Exponente positivo de pérdida para el modelo log-distancia. Con valor 2, multiplicar la distancia por 10 añade 20 dB de pérdida.",
+        "link.propagation.model.reference_distance_m": "Distancia positiva en metros donde se conoce o estima la pérdida de referencia.",
+        "link.propagation.model.reference_loss_db": "Pérdida opcional en dB a la distancia de referencia. Si se omite, se obtiene de espacio libre con la portadora y distancia de referencia.",
+        "link.propagation.gain_db": "Ganancia adicional de propagación en dB. Una atenuación adicional de 20 dB se representa con −20. Si hay un modelo de distancia, su pérdida se aplica también.",
+        "link.propagation.shadow_std_db": "Desviación estándar no negativa, en dB, del sombreado aleatorio. Cero prescinde de esa variación.",
+        "link.propagation.seed": "Semilla para repetir la realización de sombreado bajo la misma configuración.",
+        "link.transmit_stages": "Ordená las etapas de TX desde la fuente hacia la antena. Completá ganancia y ruido de cada etapa activa o pérdida y temperatura de cada etapa pasiva.",
+        "link.receive_stages": "Ordená las etapas de RX desde la antena hacia la salida. Cambiar el orden modifica el ruido acumulado aunque la ganancia total coincida.",
+        "link.transmit_stages.[].$variant": "Ganancia y ruido permite modelar una etapa activa. Pérdida pasiva modela un atenuador o cable a temperatura física dada.",
+        "link.receive_stages.[].$variant": "Ganancia y ruido permite modelar una etapa activa. Pérdida pasiva incorpora el ruido generado por la atenuación a su temperatura.",
+        "link.transmit_stages.[].name": "Nombre para distinguir esta etapa TX en el informe, por ejemplo Amplificador de salida.",
+        "link.receive_stages.[].name": "Nombre para identificar esta etapa RX en el informe, por ejemplo LNA.",
+        "link.transmit_stages.[].gain_db": "Ganancia de potencia en dB de esta etapa activa de TX.",
+        "link.receive_stages.[].gain_db": "Ganancia de potencia en dB de esta etapa activa de RX. Una primera etapa con ganancia reduce el peso relativo del ruido de las posteriores.",
+        "link.transmit_stages.[].noise_figure_db": "Figura de ruido en dB que describe a la etapa activa de TX. El cálculo del piso de ruido referido a la entrada se hace con la cascada de RX.",
+        "link.receive_stages.[].noise_figure_db": "Figura de ruido en dB de la etapa activa de RX. Suele dominar la primera etapa en una cascada con ganancia.",
+        "link.transmit_stages.[].loss_db": "Atenuación positiva o nula, en dB, de la etapa pasiva de TX.",
+        "link.receive_stages.[].loss_db": "Atenuación positiva o nula, en dB, de la etapa pasiva de RX. Una pérdida antes del LNA suele degradar el ruido del conjunto.",
+        "link.transmit_stages.[].temperature_k": "Temperatura física del componente pasivo TX en kelvin. La etapa aporta su pérdida al presupuesto de potencia y la cascada de RX fija el piso de ruido.",
+        "link.receive_stages.[].temperature_k": "Temperatura física del componente pasivo RX en kelvin. El ambiente de laboratorio suele aproximarse a 290 K.",
+        "link.source_temperature_k": "Temperatura de ruido de la fuente en kelvin, positiva. Es independiente de la temperatura de cada etapa pasiva.",
+        "link.required_snr_db": "SNR mínima requerida por el receptor en dB. Sirve para informar margen frente a ese objetivo.",
+        "link.tx_antenna_dbi": "Ganancia de la antena de transmisión en dBi, respecto de una antena isotrópica.",
+        "link.rx_antenna_dbi": "Ganancia de la antena de recepción en dBi para la dirección y polarización consideradas."
+      },
       "title": "Usar una red RF en el presupuesto de enlace",
       "study": "rf-digital-link",
       "reference_group": "rf",
@@ -318,6 +572,7 @@
     },
     {
       "block": "communications_link",
+      "settings_sets": ["communications_experiment"],
       "title": "Simular un enlace digital",
       "study": "communications-comparison",
       "reference_group": "communications",
@@ -333,6 +588,13 @@
     },
     {
       "block": "communications_from_rf",
+      "settings_sets": ["communications_experiment"],
+      "settings": {
+        "specification.eb_n0_db": "Dejá este campo sin activar. El presupuesto RF calcula Eb/N₀ a partir de la potencia recibida, densidad de ruido y tasa de bits.",
+        "specification.channel_pipeline": "Dejá desactivado el canal adicional. En este bloque el presupuesto RF suministra el único canal de ruido aditivo.",
+        "specification.pulse.family": "Elegí RRC. El enlace equivalente valida que su banda ocupada Rs·(1+α) quepa en la banda plana del presupuesto RF.",
+        "specification.synchronization.mode": "Elegí Ideal. El modelo equivalente requiere recepción coherente con sincronismo ideal."
+      },
       "title": "Calibrar la simulación digital con RF",
       "study": "rf-digital-link",
       "reference_group": "communications",
@@ -363,6 +625,9 @@
     },
     {
       "block": "communications_signal",
+      "settings": {
+        "role": "Elegí una señal conservada en el experimento. Símbolos y Piloto muestran sus registros separados. Sobremuestreada y Transmitida separan la rejilla de símbolos de la salida conformada. Salida del canal, Observada y Tras el filtro adaptado corresponden a distintos puntos del receptor. Ruido aditivo requiere que el experimento lo haya guardado."
+      },
       "title": "Recuperar una etapa del enlace I/Q",
       "study": "link-fourier",
       "reference_group": "communications",
@@ -378,6 +643,12 @@
     },
     {
       "block": "design_rc",
+      "settings": {
+        "kind": "Pasabajos usa la salida del capacitor. Pasaaltos usa la salida de la resistencia. Cada etapa tiene un polo en −1/(R·C) rad/s.",
+        "resistance_ohm": "Resistencia positiva en ohmios. Aumentarla con C fijo reduce el corte angular 1/(R·C).",
+        "capacitance_f": "Capacidad positiva en faradios. Por ejemplo, 1e-6 corresponde a 1 µF.",
+        "stages": "Cantidad entera de etapas idénticas. El modelo multiplica sus transferencias. Para modelar componentes reales en cascada, verificá si hay carga entre etapas."
+      },
       "title": "Diseñar un pasabajos o pasaaltos RC",
       "study": "rc-filter-spectrum",
       "blocks": [
@@ -392,6 +663,9 @@
     },
     {
       "block": "discretize_bilinear",
+      "settings": {
+        "period_s": "Período de muestreo T positivo en segundos. La sustitución es s=(2/T)(1−z⁻¹)/(1+z⁻¹). Por ejemplo, T=0,001 s corresponde a Fs=1 kHz."
+      },
       "title": "Convertir H(s) mediante la bilineal",
       "study": "rc-filter-spectrum",
       "blocks": [
@@ -406,6 +680,41 @@
     },
     {
       "block": "fixed_realize",
+      "settings": {
+        "formats.input.integer_bits": "Bits de la parte entera al cuantizar la entrada, incluido el signo si está activo. Elegilos para cubrir el pico esperado de x[n].",
+        "formats.input.fractional_bits": "Bits debajo del punto binario de la entrada. Con Q bits, el paso de entrada vale 2⁻Q.",
+        "formats.input.signed": "Complemento a dos para entradas con signo. Desactivado usa códigos no negativos.",
+        "formats.input.rounding": "Redondeo al convertir x[n] en un código IQ. Al par más cercano elige el código par en empates y Truncar recorta hacia cero.",
+        "formats.coefficient.integer_bits": "Bits enteros para b[k] y a[k], incluido el signo si corresponde. Usá rango suficiente para el mayor coeficiente en magnitud.",
+        "formats.coefficient.fractional_bits": "Resolución de los coeficientes, 2⁻Q. Aumentarla reduce la perturbación de ceros y polos debida al redondeo.",
+        "formats.coefficient.signed": "Permite representar coeficientes negativos en complemento a dos. Revisá ambos polinomios antes de desactivarlo.",
+        "formats.coefficient.rounding": "Redondeo usado al convertir cada coeficiente en código. Elegilo según el comportamiento de la implementación objetivo.",
+        "formats.state.integer_bits": "Rango de los estados internos del filtro. El pico de estado puede superar a la entrada o salida, según la realización.",
+        "formats.state.fractional_bits": "Bits fraccionarios retenidos al guardar la memoria. Su cuantización afecta el error que se realimenta en el siguiente paso.",
+        "formats.state.signed": "Complemento a dos en la memoria del filtro. Aun con entrada positiva, los estados pueden tomar ambos signos.",
+        "formats.state.rounding": "Redondeo de la memoria almacenada para la actualización siguiente.",
+        "formats.output.integer_bits": "Rango entero de la salida final al convertir sus muestras al formato IQ. Incluye un bit de signo cuando corresponde.",
+        "formats.output.fractional_bits": "Resolución final del registro exportable, en pasos de 2⁻Q.",
+        "formats.output.signed": "Formato de salida con signo en complemento a dos o sin signo para códigos no negativos.",
+        "formats.output.rounding": "Forma de redondear cada valor antes de guardarlo como muestra de salida.",
+        "formats.product": "Activá este formato para cuantizar explícitamente cada producto. Dejalo sin indicar cuando quieras conservar el producto exacto antes de la suma.",
+        "formats.product.integer_bits": "Rango de magnitud del resultado de multiplicar datos por coeficientes, incluido el signo cuando corresponda.",
+        "formats.product.fractional_bits": "Bits fraccionarios que quedan después de cuantizar el producto. Un largo menor descarta parte de la precisión de la multiplicación.",
+        "formats.product.signed": "Complemento a dos para productos que pueden ser negativos.",
+        "formats.product.rounding": "Redondeo al reducir cada producto al formato configurado, antes de acumular.",
+        "formats.accumulator": "Activá este formato si querés imponer un ancho y redondeo a la suma intermedia del filtro.",
+        "formats.accumulator.integer_bits": "Rango de las sumas intermedias. Un acumulador puede requerir más bits enteros que un producto para sumar varios términos del mismo signo.",
+        "formats.accumulator.fractional_bits": "Resolución de las sumas intermedias. El paso se fija en 2⁻Q y puede ser menor que el de salida.",
+        "formats.accumulator.signed": "Complemento a dos para el acumulador cuando las sumas intermedias pueden ser negativas.",
+        "formats.accumulator.rounding": "Redondeo que se aplica en la etapa de acumulación cuando el formato está activo.",
+        "structure": "Elegí la estructura de cálculo. Las formas directas y la transpuesta son equivalentes con aritmética exacta y pueden tener distintos estados y errores con palabra finita.",
+        "overflow": "Saturar limita al extremo representable. Envolver conserva los bits que caben en la palabra. Detener informa el primer desbordamiento y suspende la operación.",
+        "initial": "Lista de los valores de memoria inicial en el orden de la realización. Vacío inicia en reposo.",
+        "initial.[]": "Valor para una celda de memoria. Admite un número o una fracción como 1/8.",
+        "tail": "Cantidad entera de ceros añadidos al final de la entrada. Permite observar parte de la respuesta libre después del registro.",
+        "keep_sections": "Conserva las secciones de segundo orden ya presentes en el sistema, si la estructura seleccionada las admite.",
+        "trace_states": "Guarda la evolución de la memoria interna para estudiar picos, redondeos y saturación. Aumenta el espacio necesario para el resultado."
+      },
       "title": "Realizar un filtro en punto fijo",
       "blocks": [
         ["Qué calcula", "Simula cómo se implementa un filtro con palabras de ancho fijo. Conserva la salida cuantizada y referencias para medir el error."],
@@ -419,6 +728,9 @@
     },
     {
       "block": "fixed_signal",
+      "settings": {
+        "role": "Salida cuantizada incluye los efectos de la aritmética IQ. Referencia de coma flotante usa el modelo original. Referencia con coeficientes cuantizados usa esos coeficientes con cálculo de referencia y ayuda a aislar el efecto de su cuantización."
+      },
       "title": "Recuperar la salida o la referencia en punto fijo",
       "blocks": [
         ["Qué calcula", "Extrae un registro de una realización IQ para graficarlo, analizar su DFT o compararlo con otra señal."],
@@ -432,6 +744,9 @@
     },
     {
       "block": "state_from_transfer",
+      "settings": {
+        "period_s": "T positivo en segundos para H(z). Vacío conserva el período del registro. Si falta allí, el bloque requiere que lo indiques. Para H(s) dejalo vacío."
+      },
       "title": "Obtener un modelo de estados desde H",
       "reference_group": "control",
       "blocks": [
@@ -446,6 +761,12 @@
     },
     {
       "block": "state_feedback",
+      "settings": {
+        "operation": "Asignar polos busca una ganancia que sitúe los modos en posiciones elegidas. Diseñar regulador LQR calcula una ganancia que minimiza un costo cuadrático en estado y actuación.",
+        "poles": "Cargá un polo objetivo por estado. Usá ubicación en s para un modelo continuo y en z para uno discreto. Para una ganancia real, los polos no reales se cargan en pares conjugados.",
+        "q": "Matriz de costo de estados. Debe tener tantas filas y columnas como estados y ser simétrica o hermítica semidefinida positiva. Aumentar el peso de un estado penaliza desviaciones en esa coordenada.",
+        "r": "Matriz de costo de actuación. Debe ser cuadrada del tamaño de la entrada y definida positiva. Aumentar su peso penaliza esfuerzos de control."
+      },
       "title": "Diseñar realimentación de estados",
       "reference_group": "control",
       "blocks": [
@@ -474,6 +795,11 @@
     },
     {
       "block": "state_simulate",
+      "settings": {
+        "initial": "Vector con un valor por estado y en el orden del modelo. Con el vector vacío se parte del origen. Estos valores representan la memoria al primer instante.",
+        "interpolation": "En continuo, Retención constante conserva cada entrada entre muestras y Lineal une muestras consecutivas. En discreto las entradas ya se aplican en instantes de muestreo.",
+        "separate": "Genera trayectorias adicionalmente por entrada con estado inicial cero y por memoria inicial con entrada cero. La suma de ambas coincide con la respuesta total del modelo lineal."
+      },
       "title": "Simular con entradas y estado inicial",
       "reference_group": "control",
       "blocks": [
@@ -488,6 +814,11 @@
     },
     {
       "block": "state_trajectory",
+      "settings": {
+        "component": "Índice de la parte de simulación almacenada, empezando en 0 para respuesta total. Los componentes adicionales requieren haber separado la respuesta al simular.",
+        "family": "Salidas recupera canales y. Entradas recupera señales aplicadas u. Estados recupera las coordenadas internas x.",
+        "channel": "Índice del canal dentro de la familia, empezando en 1. Debe existir en el modelo y componente elegidos."
+      },
       "title": "Recuperar un canal de una simulación",
       "reference_group": "control",
       "blocks": [
@@ -502,6 +833,10 @@
     },
     {
       "block": "state_actuator_sensitivity",
+      "settings": {
+        "omega_rad": "Lista creciente de frecuencias distintas donde se evalúa la sensibilidad. Usá rad/s en continuo y rad/muestra en discreto.",
+        "omega_rad.[]": "Frecuencia angular de evaluación. Por ejemplo, en digital pi/2 corresponde a Fs/4."
+      },
       "title": "Medir sensibilidad en el actuador",
       "reference_group": "control",
       "blocks": [
@@ -516,6 +851,37 @@
     },
     {
       "block": "random_iid",
+      "settings": {
+        "family": "Elegí el modelo de cada muestra independiente. Las familias discretas producen conteos o categorías. Las continuas generan valores reales según su densidad.",
+        "count": "Cantidad entera positiva de observaciones en una realización.",
+        "seed": "Entero no negativo para repetir la misma realización con la misma familia y sus parámetros.",
+        "origin": "Primer índice entero de la secuencia. Cambia sus coordenadas sin modificar la realización.",
+        "rate_hz": "Tasa física opcional en Hz. Dejala vacía si las muestras sólo tienen índice discreto.",
+        "amplitude_units": "Unidad que se guarda con el registro. Usá por ejemplo V si tu modelo expresa muestras de tensión.",
+        "parameters.mean": "Media μ de la distribución normal, en unidades de la muestra. Desplaza el centro de la densidad.",
+        "parameters.std": "Desviación σ de la normal, positiva. σ² es su varianza, en unidades de la muestra al cuadrado.",
+        "parameters.p": "Probabilidad de éxito. Bernoulli y binomial admiten de 0 a 1. Geométrica y binomial negativa requieren un valor mayor que 0.",
+        "parameters.trials": "Cantidad de ensayos por muestra binomial. La salida cuenta éxitos entre 0 y ese valor.",
+        "parameters.successes": "En hipergeométrica es la cantidad de éxitos de la población. En binomial negativa es la cantidad positiva de éxitos que da por terminado el experimento.",
+        "parameters.population": "Cantidad entera positiva de elementos de la población hipergeométrica.",
+        "parameters.draws": "Cantidad de extracciones sin reemplazo en la hipergeométrica. Puede ser cero y no debe superar a la población.",
+        "parameters.rate": "Media λ no negativa del conteo de Poisson. Por ejemplo, λ=3 da en promedio tres eventos por observación.",
+        "parameters.low": "Extremo inferior de una uniforme. En la discreta debe ser entero y se incluye.",
+        "parameters.high": "Extremo superior. En la uniforme discreta es entero e inclusivo. En la continua debe superar al inferior.",
+        "parameters.probabilities": "Lista de masas de la categórica. Deben sumar 1. La primera corresponde a la categoría 0 y las demás siguen ese orden.",
+        "parameters.probabilities.[]": "Probabilidad entre 0 y 1 de la categoría en esa posición.",
+        "parameters.scale": "Escala positiva de la familia. En Exponencial equivale a la media. En Gamma multiplica a la forma para obtener la media. En Laplace y Cauchy controla la dispersión alrededor de la ubicación.",
+        "parameters.shape": "Parámetro de forma. Gamma y Weibull requieren un valor positivo. Nakagami requiere al menos 0,5.",
+        "parameters.alpha": "Primer parámetro positivo de forma de la distribución beta. En el intervalo [0,1], su media es α/(α+β).",
+        "parameters.beta": "Segundo parámetro positivo de forma de la beta. α=β=1 produce una uniforme en [0,1].",
+        "parameters.ratio": "Relación no negativa entre la componente directa y la escala difusa de la Rician. Cero da la Rayleigh con la misma escala.",
+        "parameters.log_mean": "Media de ln(X) en la lognormal. exp(μ) es su mediana en escala original.",
+        "parameters.log_std": "Desviación positiva de ln(X) en la lognormal. Un valor mayor aumenta la dispersión multiplicativa.",
+        "parameters.df": "Grados de libertad positivos para χ² o Student t. Algunos momentos de Student t requieren un mínimo de grados de libertad.",
+        "parameters.df_num": "Grados de libertad positivos del numerador de la distribución F.",
+        "parameters.df_den": "Grados de libertad positivos del denominador de la distribución F. Su varianza existe cuando este valor supera 4.",
+        "parameters.location": "Centro de la distribución Laplace o Cauchy, en unidades de la muestra. En Cauchy es la mediana."
+      },
       "title": "Generar una realización aleatoria independiente",
       "study": "statistical-filter-study",
       "reference_group": "statistics",
@@ -531,6 +897,14 @@
     },
     {
       "block": "stat_fit",
+      "settings": {
+        "family": "Modelo probabilístico que se ajusta al registro. Elegí una familia cuyo soporte incluya las observaciones. Por ejemplo, Poisson requiere conteos enteros no negativos.",
+        "estimator": "Máxima verosimilitud busca los parámetros que mejor explican los datos según el modelo elegido. Método de momentos iguala medidas calculadas con sus correspondientes valores teóricos. Las opciones admitidas dependen de la familia.",
+        "component": "Para una entrada compleja, elegí parte real, imaginaria, módulo o fase. Se ajusta una distribución univariada de esa proyección.",
+        "iid": "Declara que las observaciones pueden tratarse como independientes con la misma distribución. Debe activarse para pedir un intervalo de confianza de este ajuste.",
+        "confidence": "Nivel opcional, estrictamente entre 0 y 1. Por ejemplo, 0,95 solicita un intervalo del 95 % cuando se declara independencia.",
+        "trials": "Cantidad de ensayos por observación para la familia binomial. Los conteos deben estar entre 0 y esa cantidad. Dejalo sin indicar para las demás familias."
+      },
       "title": "Ajustar parámetros de una distribución",
       "study": "statistical-filter-study",
       "reference_group": "statistics",
@@ -546,6 +920,16 @@
     },
     {
       "block": "psd",
+      "settings": {
+        "method": "Welch promedia segmentos ponderados y permite solape. Bartlett promedia segmentos rectangulares sin solape. Periodograma usa un solo segmento.",
+        "rate": "Tasa física opcional en Hz. Dejala vacía para usar la que registra la señal. Si la indicás, revisá que coincida con su reloj.",
+        "segment": "Largo del segmento en muestras. Con Fs conocida, cada bin se separa Fs/L. Un tramo mayor mejora la rejilla y deja menos segmentos para promediar.",
+        "overlap": "Muestras compartidas entre segmentos de Welch. Es entero y menor que L. El salto efectivo es L menos este valor.",
+        "window": "Ventana aplicada a cada segmento. Rectangular, Hann, Hamming y Blackman dan distintos niveles de fuga. Kaiser permite ajustar β.",
+        "beta": "β no negativo para Kaiser. En las demás ventanas debe quedar en cero.",
+        "remove_mean": "Resta la media de cada segmento para disminuir su componente DC. Activá esta opción para estudiar fluctuaciones alrededor de la media.",
+        "sidedness": "Bilateral conserva frecuencias negativas y positivas. Unilateral se aplica a señales reales y concentra las contribuciones de frecuencias opuestas."
+      },
       "title": "Estimar densidad espectral de potencia",
       "study": "statistical-filter-study",
       "blocks": [
@@ -560,6 +944,14 @@
     },
     {
       "block": "monte_carlo_fir",
+      "settings": {
+        "seed": "Semilla entera que permite repetir la campaña con las mismas entradas y parámetros.",
+        "samples": "Muestras analizadas por réplica. Para la varianza se requieren al menos dos.",
+        "replicas": "Cantidad de realizaciones simuladas, al menos dos. Aumentarla reduce la variación de las estimaciones Monte Carlo a costa de más cálculo.",
+        "batch": "Réplicas que se procesan por bloque. Su tamaño afecta memoria y granularidad del trabajo.",
+        "confidence": "Nivel del intervalo, entre 0 y 1 sin incluir los extremos. El ajuste inicial es 0,95.",
+        "metric": "Elegí media o varianza de las salidas simuladas. Compará la distribución entre réplicas con la media o varianza teórica del proceso filtrado."
+      },
       "title": "Simular la distribución a régimen de un FIR",
       "study": "statistical-filter-study",
       "reference_group": "statistics",
@@ -575,6 +967,16 @@
     },
     {
       "block": "bootstrap_uncertainty",
+      "settings": {
+        "seed": "Semilla entera para repetir la selección de los bloques del registro.",
+        "block_length": "Cantidad de muestras consecutivas por bloque. Para observaciones independientes ingresá 1 y activá independencia. Para dependencia elegí un bloque mayor que preserve parte de la relación temporal.",
+        "replicas": "Cantidad de registros remuestreados con reemplazo. Deben ser al menos dos. Más réplicas permiten estimar con menor variabilidad los percentiles del intervalo.",
+        "confidence": "Nivel entre 0 y 1 sin incluir los extremos. 0,95 pide una estimación de intervalo al 95 %.",
+        "iid": "Activá esta declaración sólo si las observaciones pueden tratarse como independientes. El bloque de una muestra requiere activarla.",
+        "metric": "Media, varianza o probabilidad de que una muestra pertenezca al intervalo declarado. El informe muestra cómo varía esa medida al remuestrear.",
+        "low": "Extremo inferior del evento para Probabilidad. Igualdad con el extremo superior representa el valor puntual. Para media y varianza dejalo vacío.",
+        "high": "Extremo superior del evento. Debe ser mayor o igual que el inferior. Para media y varianza dejalo vacío."
+      },
       "title": "Estimar incertidumbre por bootstrap",
       "study": "statistical-filter-study",
       "reference_group": "statistics",
@@ -590,6 +992,10 @@
     },
     {
       "block": "signal_gain",
+      "settings": {
+        "factor": "Multiplicador g, real o complejo. Se aplica antes del desplazamiento. g=−1 invierte el signo y g=i gira las muestras complejas π/2.",
+        "offset": "Desplazamiento c que se suma después de multiplicar. y[n]=g·x[n]+c. El valor inicial de 0 conserva el nivel medio salvo por la multiplicación."
+      },
       "title": "Escalar y desplazar la amplitud",
       "study": "tone-branch-mixing",
       "blocks": [
@@ -632,6 +1038,16 @@
     },
     {
       "block": "signal_window",
+      "settings": {
+        "window": "Rectangular conserva todas las muestras. Hann, Hamming, Blackman, Bartlett y Nuttall atenúan los bordes. Flat Top privilegia la estimación de amplitud. Kaiser, Tukey y Dolph–Chebyshev permiten ajustar la forma. DPSS concentra energía dentro de una banda elegida.",
+        "window_length": "Cantidad entera positiva L de coeficientes. El valor inicial es 51. Con L=1 la ventana es [1].",
+        "origin": "Primer índice entero de la ventana. Si L=17 y origen −8, el soporte abarca de −8 a 8.",
+        "symmetric": "Activo genera una ventana simétrica de largo L para diseño FIR. Desactivo genera una ventana periódica de largo L, útil para análisis de Fourier por bloques.",
+        "beta": "β no negativo para Kaiser. Al aumentarlo, baja el nivel de los lóbulos secundarios y aumenta el ancho del principal.",
+        "alpha": "Fracción de la ventana Tukey que usa las transiciones de coseno, entre 0 y 1. Cero es rectangular y uno equivale a Hann.",
+        "nw": "Producto del semiancho de banda normalizado por la longitud, sin unidades. Para DPSS elegí NW positivo y menor que L/2.",
+        "attenuation_db": "Atenuación positiva de los lóbulos de Dolph–Chebyshev en dB. Con mayor atenuación aumenta el ancho del lóbulo principal."
+      },
       "title": "Generar una ventana para un flujo",
       "study": "repeated-window-spectrum",
       "diagram": ["Forma, L e índice inicial", "Generar coeficientes", "Ventana en el eje n"],
@@ -647,6 +1063,9 @@
     },
     {
       "block": "signal_taper",
+      "settings": {
+        "repeat": "Activo repite el registro de coeficientes cada L índices. Desactivo lo aplica una vez en su intervalo y usa cero fuera de él. El eje de salida es el de la señal principal."
+      },
       "title": "Aplicar una ventana a muestras finitas o en vivo",
       "study": "repeated-window-spectrum",
       "diagram": ["Señal y coeficientes", "Alinear por índice y multiplicar", "Muestras enventanadas"],
@@ -662,6 +1081,9 @@
     },
     {
       "block": "spectral_filter",
+      "settings": {
+        "window_length": "Largo N de cada FFT independiente. Empieza en 1024 muestras y admite enteros desde 2. Una ventana mayor mejora la rejilla Fs/N y tarda más en reunir sus muestras. La multiplicación espectral produce convolución circular en cada ventana."
+      },
       "title": "Filtrar en frecuencia por ventanas",
       "diagram": ["Muestras y respuesta H", "FFT · producto por H · IFFT", "Muestras filtradas"],
       "blocks": [
@@ -676,6 +1098,9 @@
     },
     {
       "block": "signal_convolution",
+      "settings": {
+        "mode": "Lineal usa las muestras finitas extendidas por cero y devuelve Nₓ+Nₕ−1 muestras. Circular rellena ambas entradas a la mayor longitud y calcula un período completo."
+      },
       "title": "Convolucionar secuencias discretas",
       "blocks": [
         ["Qué calcula", "Combina dos secuencias finitas mediante convolución. Usá el modo lineal para calcular la salida completa ante una respuesta al impulso finita."],
@@ -689,6 +1114,10 @@
     },
     {
       "block": "signal_correlation",
+      "settings": {
+        "mode": "Lineal recorre los retardos que hacen coincidir ambos soportes finitos. Circular considera las secuencias periódicas con relleno hasta la mayor longitud y evalúa un período.",
+        "normalization": "Suma conserva la suma de productos. Coeficiente energético divide por la raíz del producto de energías. Promedio por período divide por N y aparece en el modo Circular."
+      },
       "title": "Medir correlación por retardo",
       "blocks": [
         ["Qué calcula", "Busca similitud entre una secuencia y una referencia desplazada. Entrega un registro indexado por retardos."],

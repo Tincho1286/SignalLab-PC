@@ -659,12 +659,22 @@ class WorkbenchWindow(ToolboxWindow):
     def show_interface_help(self):
         from .desktop_help import ARTICLE_ID
         self.show_menu('Biblioteca', browse=False);self.pages['menu','Biblioteca'].select_article(ARTICLE_ID)
-    def show_workflow_help(self, block=None, *, from_builder=False):
+    def show_workflow_help(self, block=None, *, from_builder=False, field=None, receiver=False):
         from .workflow_examples import HELP_ARTICLE
         from .workflow_help import article_id, guides
         self.show_menu('Biblioteca', browse=False)
         library = self.pages['menu','Biblioteca']
-        library.select_article(article_id(block) if block in guides() else HELP_ARTICLE)
+        if receiver:
+            from .guide_context import GuideContext
+            from .operation_guides import operation_guides
+
+            guide, = operation_guides()['sdr_capture', 0]
+            context = GuideContext(guide.title, guide.summary, guide.diagram, guide)
+            library.select_tool(ROUTES['sdr_capture', 0], context=context, focused_field=field or '')
+        else:
+            library.select_article(article_id(block) if block in guides() else HELP_ARTICLE)
+            if field:
+                library.open_chapter('workflow-field:'+field)
         if from_builder:
             from .workflow_desktop import open_workflow_builder
             library.set_return_workflow(lambda:open_workflow_builder(self))

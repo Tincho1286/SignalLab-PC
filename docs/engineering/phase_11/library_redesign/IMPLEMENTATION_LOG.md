@@ -18,4 +18,10 @@ El contrato cruza los 179 nombres registrados, incluidos los operadores lógicos
 
 El manual incorpora construcciones de la hoja, constantes, dominios, restricciones de ecuaciones racionales y lectura de raíces con un ejemplo de cuarto grado. En ejecución local se comprobaron la suma geométrica, el conjunto vacío debido a un polo de la fórmula original y la aproximación de las cuatro raíces del ejemplo. Las pruebas de referencia y navegación del CAS aprobaron en Windows.
 
-Quedan en curso la revisión individual de las demás guías y de Flujos, y la calificación acumulativa.
+## Campos y ayuda contextual de Flujos
+
+La Biblioteca muestra los parámetros de las 48 operaciones de Flujos a partir del esquema real del editor. Los controles simples, los campos opcionales y los elementos de listas resuelven la misma descripción que aparece en la guía. La traza distingue los campos que dependen de una opción. Por ejemplo, Amplitud es el pico de una senoide y el valor eficaz del ruido gaussiano. F1 abre la fila del campo activo y permite regresar al mismo diagrama.
+
+La comprobación identifica 746 apariciones de campos configurables en las ramas del editor, cubiertas por 412 entradas documentadas entre operaciones. El inventario inicial de 892 incluía contenedores, campos internos del documento y otras apariciones que no son editores configurables. El constructor de SDR usa las ayudas de la guía de recepción y abre esa guía desde la fuente conectada. Se validaron las configuraciones guardadas y la ida y vuelta entre el diagrama y la ayuda mediante 25 pruebas de escritorio offscreen en Windows.
+
+Quedan en curso la revisión individual de las demás guías, los ejemplos de variantes y la calificación acumulativa.

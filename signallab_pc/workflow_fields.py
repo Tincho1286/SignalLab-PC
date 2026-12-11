@@ -16,6 +16,104 @@ from .statistical_inference import FIT_FAMILIES
 from .window_signals import WINDOW_PARAMETERS, WINDOWS
 
 
+_LABELS = {
+    'length': 'Longitud de la DFT N (puntos)', 'centered': 'Centrar el eje de frecuencia',
+    'phase_reference': 'Referencia de fase', 'restore_origin': 'Restaurar índice inicial',
+    'alignment': 'Alinear registros', 'start': 'Frecuencia angular inicial', 'stop': 'Frecuencia angular final',
+    'count': 'Cantidad de puntos o muestras', 'kind': 'Tipo', 'taps': 'Longitud FIR (coeficientes)',
+    'factor': 'Factor de amplitud', 'offset': 'Desplazamiento de amplitud',
+    'symmetric': 'Malla simétrica', 'repeat': 'Repetir la ventana cada L muestras',
+    'alpha': 'Fracción de coseno α', 'nw': 'Semiancho de banda × longitud NW',
+    'attenuation_db': 'Atenuación de lóbulos (dB)',
+    'f1_rad': 'Primer corte (rad/muestra)', 'f2_rad': 'Segundo corte (rad/muestra)', 'window': 'Ventana',
+    'beta': 'β de Kaiser', 'sample_period_s': 'Período de muestreo (s)', 'mode': 'Modo',
+    'design': 'Diseño de adaptación', 'method': 'Método', 'frequency_hz': 'Frecuencia (Hz)',
+    'source_ohm': 'Resistencia de fuente (Ω)', 'load_ohm_pairs': 'Impedancia de carga (Ω)',
+    'load_ohm': 'Impedancia de carga (Ω)', 'frequencies_hz': 'Rejilla de frecuencias (Hz)',
+    'velocity_factor': 'Factor de velocidad', 'solution': 'Índice de solución (desde 0)',
+    'renormalize_internal': 'Renormalizar las referencias internas', 'link': 'Presupuesto RF',
+    'transmitted_dbm': 'Potencia transmitida (dBm)', 'carrier_hz': 'Portadora (Hz)',
+    'bandwidth_hz': 'Ancho de banda (Hz)', 'flat_bandwidth_hz': 'Ancho de banda plana (Hz)',
+    'max_relative_variation': 'Variación compleja relativa máxima', 'propagation': 'Propagación',
+    'gain_db': 'Ganancia (dB)', 'loss_db': 'Pérdida (dB)', 'noise_figure_db': 'Figura de ruido (dB)',
+    'shadow_std_db': 'Desviación de sombra (dB)', 'source_temperature_k': 'Temperatura de fuente (K)',
+    'temperature_k': 'Temperatura física (K)', 'required_snr_db': 'SNR requerida (dB)',
+    'tx_antenna_dbi': 'Ganancia de antena TX (dBi)', 'rx_antenna_dbi': 'Ganancia de antena RX (dBi)',
+    'transmit_stages': 'Etapas de transmisión', 'receive_stages': 'Etapas de recepción',
+    'distance_m': 'Distancia (m)', 'reference_distance_m': 'Distancia de referencia (m)',
+    'reference_loss_db': 'Pérdida de referencia (dB)', 'exponent': 'Exponente de pérdida',
+    'specification': 'Configuración del enlace', 'bit_count': 'Cantidad de bits', 'order': 'Orden',
+    'symbol_rate_hz': 'Tasa de símbolos (símbolos/s)', 'constellation': 'Constelación', 'pulse': 'Pulso',
+    'normalization': 'Normalización', 'labeling': 'Mapeo de bits', 'rotation_rad': 'Rotación (rad)',
+    'samples_per_symbol': 'Muestras por símbolo', 'span_symbols': 'Duración del pulso (símbolos)',
+    'rolloff': 'Factor de roll-off', 'eb_n0_db': 'Eb/N₀ (dB)', 'synchronization': 'Sincronización',
+    'sample_offset': 'Desplazamiento (muestras)', 'phase_rad': 'Fase (rad)', 'pilot_symbols': 'Símbolos de piloto',
+    'duty': 'Fracción del período en alto (0 a 1)', 'expression': 'Fórmula en t (segundos)',
+    'search_first': 'Primera muestra de búsqueda', 'search_last': 'Última muestra de búsqueda',
+    'minimum_score': 'Puntuación mínima', 'minimum_margin': 'Margen mínimo', 'allow_padding': 'Permitir relleno de bits',
+    'channel_pipeline': 'Cadena de canal', 'stages': 'Etapas', 'reference': 'Referencia de ruido',
+    'level_db': 'Nivel (dB)', 'domain': 'Dominio', 'symbol_energy': 'Energía de símbolo',
+    'bits_per_symbol': 'Bits por símbolo', 'signal_power': 'Potencia de la señal', 'paths': 'Trayectorias',
+    'delay_samples': 'Retardo (muestras)', 'gain_real': 'Parte real de la ganancia',
+    'gain_imag': 'Parte imaginaria de la ganancia', 'normalize_power': 'Normalizar potencia',
+    'average_power': 'Potencia media', 'k_linear': 'Factor K lineal', 'los_phase_rad': 'Fase de línea directa (rad)',
+    'max_doppler_hz': 'Doppler máximo (Hz)', 'sfo_ppm': 'Error de reloj (ppm)', 'linewidth_hz': 'Ancho de línea (Hz)',
+    'q_gain_db': 'Ganancia Q relativa a I (dB)', 'q_phase_rad': 'Error angular de Q (rad)', 'dc_i': 'DC en I',
+    'dc_q': 'DC en Q', 'tones': 'Tonos', 'amplitude': 'Amplitud', 'center_hz': 'Frecuencia central (Hz)',
+    'power': 'Potencia de interferencia', 'sir_db': 'SIR (dB)', 'sinr_db': 'SINR (dB)',
+    'noise_snr_db': 'SNR del ruido (dB)', 'noise_seed': 'Semilla del ruido',
+    'role': 'Registro para recuperar', 'resistance_ohm': 'Resistencia (Ω)', 'capacitance_f': 'Capacidad (F)',
+    'period_s': 'Período de muestreo (s)', 'formats': 'Formatos IQ', 'input': 'Entrada', 'output': 'Salida',
+    'coefficient': 'Coeficiente', 'state': 'Estado', 'product': 'Producto', 'accumulator': 'Acumulador',
+    'integer_bits': 'Bits enteros', 'fractional_bits': 'Bits fraccionarios', 'signed': 'Con signo',
+    'rounding': 'Redondeo', 'structure': 'Realización', 'overflow': 'Desborde', 'initial': 'Estado inicial',
+    'tail': 'Ceros al final', 'keep_sections': 'Conservar secciones de segundo orden',
+    'trace_states': 'Registrar traza de estados', 'operation': 'Método', 'poles': 'Polos objetivo',
+    'q': 'Matriz Q', 'r': 'Matriz R', 'interpolation': 'Interpolación', 'separate': 'Separar componentes',
+    'omega_rad': 'Frecuencias angulares', 'family': 'Familia', 'channel': 'Canal (desde 1)',
+    'component': 'Componente', 'parameters': 'Parámetros', 'mean': 'Media', 'std': 'Desviación estándar',
+    'seed': 'Semilla', 'origin': 'Índice inicial', 'rate_hz': 'Frecuencia de muestreo (Hz)',
+    'amplitude_units': 'Unidad de amplitud', 'estimator': 'Estimador', 'trials': 'Ensayos por observación',
+    'confidence': 'Nivel de confianza (entre 0 y 1)', 'iid': 'Observaciones independientes',
+    'rate': 'Frecuencia de muestreo (Hz)', 'segment': 'Longitud del segmento (muestras)', 'overlap': 'Solape (muestras)',
+    'remove_mean': 'Quitar la media', 'sidedness': 'Lateralidad', 'samples': 'Cantidad de muestras',
+    'replicas': 'Réplicas', 'batch': 'Réplicas por bloque', 'metric': 'Estadístico', 'block_length': 'Longitud del bloque',
+    'low': 'Extremo inferior', 'high': 'Extremo superior', 'probabilities': 'Probabilidades',
+    'successes': 'Éxitos', 'population': 'Tamaño poblacional', 'draws': 'Extracciones', 'shape': 'Forma',
+    'scale': 'Escala', 'ratio': 'Relación de amplitudes', 'log_mean': 'Media en escala logarítmica',
+    'log_std': 'Desviación en escala logarítmica', 'df': 'Grados de libertad',
+    'df_num': 'Grados de libertad del numerador', 'df_den': 'Grados de libertad del denominador', 'location': 'Ubicación',
+}
+
+
+def parameter_label(name):
+    if name in _EXPERIMENTAL_LABELS:
+        return _EXPERIMENTAL_LABELS[name]
+    return _LABELS.get(name, name.replace('_', ' ').capitalize())
+
+
+_EXPERIMENTAL_LABELS = {
+    'experiment': 'Ajustes de B', 'frequency_reference': 'Referencia de frecuencia',
+    'amplitude_reference': 'Referencia de amplitud', 'time_shift_s': 'Sumar al tiempo de B (s)',
+    'clock_ppm': 'Corrección de la tasa de B (ppm)', 'frequency_shift_hz': 'Traslado adicional de B (Hz)',
+    'sample_rate_hz': 'Tasa de muestreo (Hz)', 'first_index': 'Primer índice n₀', 'start_s': 'Tiempo de n₀ (s)',
+    'representation': 'Representación', 'units': 'Unidad de amplitud',
+    'first_sample': 'Desplazamiento inicial (muestras)', 'stop_sample': 'Desplazamiento final excluido',
+    'end_frequency_hz': 'Frecuencia final (Hz)', 'exponential_rate_per_s': 'Tasa exponencial (1/s)',
+    'gaussian_center_s': 'Centro de la envolvente (s)', 'gaussian_sigma_s': 'Desvío de la envolvente (s)',
+    'pulse_start': 'Inicio del pulso (muestras)', 'pulse_width': 'Ancho de pulso (muestras)',
+    'pulse_period': 'Período de pulsos (muestras)', 'phase_continuous': 'Conservar fase entre pulsos',
+    'offset_hz': 'Frecuencia a trasladar (Hz)', 'up': 'Factor de expansión L', 'down': 'Factor de diezmado M',
+    'phase': 'Fase del cambio de tasa (índice)', 'output_origin': 'Primer índice de salida',
+    'flush': 'Incluir cola FIR', 'maximum_peaks': 'Máximo de picos', 'zero_component': 'Componente para cruces por cero',
+    'target': 'Objetivo de normalización',
+    'window_length': 'Longitud de ventana (muestras)', 'nfft': 'Puntos de FFT por ventana',
+    'frame': 'Número de ventana (desde 1)', 'boundary': 'Tratamiento de extremos',
+    'frequency_unit': 'Unidad de frecuencia', 'spectral_phase': 'Referencia de fase del espectro',
+    'block_size': 'Muestras por bloque',
+}
+
+
 @dataclass(frozen=True)
 class Choice:
     labels: dict
@@ -69,6 +167,41 @@ def initial(spec):
     if isinstance(spec, dict):
         return {name: initial(field) for name, field in spec.items() if not isinstance(field, Optional) or not field.omit}
     return spec
+
+
+def visible_parameter(name, spec):
+    return name not in ('schema', 'external_input') and (name != 'operation' or spec != 'simulate')
+
+
+def variant_selector(spec):
+    return spec.selector or '$variant'
+
+
+def parameter_help_keys(path):
+    canonical = tuple(part for part in path if '=' not in part)
+    return ('.'.join(path), '.'.join(canonical)) if canonical != path else ('.'.join(path),)
+
+
+def parameter_names(spec, path=(), label='Parámetros de la etapa'):
+    """Yield each configurable label and its location, including hidden variants."""
+    if isinstance(spec, Variant):
+        name = variant_selector(spec)
+        yield (*path, name), parameter_label(name) if spec.selector else label
+        for value, branch in spec.branches.items():
+            yield from parameter_names(branch, (*path, f'{name}={value}'), label)
+    elif isinstance(spec, dict):
+        for name, field in spec.items():
+            if visible_parameter(name, field):
+                yield from parameter_names(field, (*path, name), parameter_label(name))
+    elif isinstance(spec, Optional):
+        if isinstance(spec.field, (dict, Variant)):
+            yield path, label
+        yield from parameter_names(spec.field, path, label)
+    elif isinstance(spec, Sequence):
+        yield path, label
+        yield from parameter_names(spec.field, (*path, '[]'), 'Elemento de '+label)
+    else:
+        yield path, label
 
 
 _PASS = choice('lowpass', lowpass='Pasabajos', highpass='Pasaaltos')

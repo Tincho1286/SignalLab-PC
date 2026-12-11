@@ -101,6 +101,7 @@
         "gain_db": "Ganancia en dB dentro del rango indicado por el receptor. Se aplica con el AGC desactivado. Vacío deja el valor manual vigente.",
         "bandwidth_hz": "Ancho en Hz del filtro analógico RF que admite el receptor. Vacío conserva su ajuste. La banda visible de I/Q se determina por Fs; configurar un filtro de 56 MHz con Fs de 10 MS/s sigue mostrando aproximadamente 10 MHz.",
         "replay_rate": "Fs en Hz para una grabación sin tasa declarada. Si el archivo ya incluye su reloj, se usa esa metadata. En un binario sin cabecera, indicá Fs al importarlo.",
+        "replay_button": "Abrí una grabación con sus muestras y metadatos SigMF. En Flujos se reproduce a la tasa declarada por el archivo.",
         "playback": "Reloj nominal reproduce las muestras a la cadencia de Fs. Acelerada lee tan rápido como permiten el equipo y el procesamiento; la escala temporal de la señal sigue dada por Fs.",
         "capture_mode": "Elegí una cantidad de muestras, una duración, grabación hasta detener o monitoreo sin guardar. Solo el monitoreo prescinde del plazo máximo de adquisición.",
         "center_hz": "Centro del eje RF en Hz. El ruido virtual cubre la banda centrada en esa frecuencia.",
@@ -175,6 +176,7 @@
         "gain_db": "Ganancia manual (dB)",
         "bandwidth_hz": "Ancho de banda del filtro RF (Hz)",
         "replay_rate": "Fs si falta en el archivo (Hz)",
+        "replay_button": "Abrir grabación SigMF…",
         "playback": "Reproducción",
         "capture_mode": "Modo de recepción",
         "center_hz": "Frecuencia central (Hz)",
@@ -234,7 +236,7 @@
         "tx_channel_choice": "Canal TX disponible"
       },
       "field_groups": {
-        "Fuente y ajustes de recepción": ["source", "device", "network_device", "pluto_host", "remote_host", "remote_port", "remote_driver", "pluto_transport", "channel", "antenna", "agc", "agc_mode", "gain_db", "bandwidth_hz", "center_hz", "sample_rate_hz", "rf_center_hz", "rf_sample_rate_hz", "replay_rate", "playback"],
+        "Fuente y ajustes de recepción": ["source", "device", "network_device", "pluto_host", "remote_host", "remote_port", "remote_driver", "pluto_transport", "channel", "antenna", "agc", "agc_mode", "gain_db", "bandwidth_hz", "center_hz", "sample_rate_hz", "rf_center_hz", "rf_sample_rate_hz", "replay_button", "replay_rate", "playback"],
         "Adquisición, archivo e historial": ["capture_mode", "samples", "duration_s", "destination", "datatype", "wall_s", "buffer_samples", "nfft", "window", "overlap_percent", "waterfall_rows", "average_windows", "fps", "live_spectrum", "remove_mean"],
         "Visualización y procesamiento": ["view", "frequency", "time_axis", "trace", "scale", "range_db", "processing", "offset_hz", "decimation", "numerator", "denominator"],
         "Importar un binario I/Q": ["raw_input", "raw_output", "raw_representation", "raw_code", "raw_endian", "raw_rate", "raw_center", "raw_scale", "raw_offset", "raw_units", "raw_first", "raw_time"],

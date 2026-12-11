@@ -38,7 +38,7 @@ class SdrDesktopTests(DesktopSessionFixture):
 
         guide, = operation_guides()['sdr_capture',0]
         raw, burst = RawIqDialog(self.host), SdrBurstDialog(self.host)
-        fields = {**self.panel.fields, **self.panel.sdr_view.help_fields, **raw.help_fields, **burst.help_fields}
+        fields = {**self.panel.fields, **self.panel.help_fields, **raw.help_fields, **burst.help_fields}
         self.assertEqual(guide.fields.keys(), fields.keys())
         for name, widget in fields.items():
             self.assertEqual(widget.toolTip(), guide.fields[name], name)

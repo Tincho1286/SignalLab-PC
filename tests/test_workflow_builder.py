@@ -26,7 +26,7 @@ from signallab_pc.workflow_application import MAX_DOCUMENT_BYTES, WorkflowDefini
 from signallab_pc.workflow_builder import WorkflowBuilder, _OperationPicker
 from signallab_pc.workflow_examples import RF_STUDY, definition as example_definition, sections
 from signallab_pc.workflow_draft import definition_text
-from signallab_pc.workflow_fields import FIELDS, initial
+from signallab_pc.workflow_fields import FIELDS, initial, parameter_help_keys, parameter_names
 from signallab_pc.workflow_operation_catalog import CATALOG, GUIDE_ROUTES
 from signallab_pc.workflow_parameter_editor import parameter_editor
 from signallab_pc.library_catalog import sections as library_sections
@@ -77,6 +77,8 @@ class WorkflowBuilderTests(unittest.TestCase):
         self.assertTrue(scroll.viewport().rect().contains(position))
 
     def test_catalog_controls_cover_every_operation_and_preserve_existing_documents(self):
+        from signallab_pc.workflow_help import settings_help
+
         self.assertEqual(CATALOG.keys(), _ARITY.keys())
         self.assertEqual(FIELDS.keys(), _ARITY.keys())
         self.assertEqual(GUIDE_ROUTES.keys(), _ARITY.keys())
@@ -85,8 +87,11 @@ class WorkflowBuilderTests(unittest.TestCase):
         for operation, spec in FIELDS.items():
             sources = tuple(f'in_{index}' for index in range(min(_ARITY[operation])))
             with self.subTest(operation=operation):
+                guidance = settings_help()[operation]
+                for path, _ in parameter_names(spec):
+                    self.assertTrue(any(key in guidance for key in parameter_help_keys(path)), (operation, path))
                 expected = _parameters(operation, sources, initial(spec))
-                widget, read = parameter_editor(spec, expected)
+                widget, read = parameter_editor(spec, expected, guidance=guidance)
                 self.assertEqual(_parameters(operation, sources, read()), expected)
                 widget.deleteLater()
         left = Path(__file__).resolve().parents[1] / 'docs' / 'engineering' / 'phase_09' / 'examples'
@@ -96,9 +101,27 @@ class WorkflowBuilderTests(unittest.TestCase):
         for study in studies:
             for step in study.steps:
                 with self.subTest(study=study.title, stage=step.label):
-                    widget, read = parameter_editor(FIELDS[step.operation], step.options)
+                    widget, read = parameter_editor(FIELDS[step.operation], step.options,
+                                                    guidance=settings_help()[step.operation])
                     self.assertEqual(read(), step.options)
                     widget.deleteLater()
+
+    def test_live_generator_help_follows_the_waveform_without_changing_settings(self):
+        from signallab_pc.workflow_help import settings_help
+
+        spec = FIELDS['stream_generate']
+        widget, read = parameter_editor(spec, initial(spec), guidance=settings_help()['stream_generate'])
+        self.addCleanup(widget.deleteLater)
+        mode = next(combo for combo in widget.findChildren(QComboBox) if combo.property('workflowHelpKey') == 'kind')
+        tone = next(control for control in widget.findChildren(QLineEdit)
+                    if control.property('workflowHelpKey') == 'kind=tone.amplitude')
+        self.assertIn('Pico', tone.toolTip())
+        mode.setCurrentIndex(mode.findData('noise'))
+        noise = next(control for control in widget.findChildren(QLineEdit)
+                     if control.property('workflowHelpKey') == 'kind=noise.amplitude')
+        self.assertIn('Valor eficaz', noise.toolTip())
+        self.assertEqual(read()['kind'], 'noise')
+        self.assertEqual(read()['amplitude'], 1.)
 
     def test_live_sdr_example_opens_a_stream_plan_without_a_project_record(self):
         self.editor = WorkflowBuilder(self.host)

@@ -138,6 +138,7 @@ class TheoryPanel(QWidget):
         keywords = normalize(' '.join((section.get('original_title', ''), section['topic'], section['category'], *aliases)))
         body = [name + ' ' + value for name, value in section['blocks']]
         body.extend(form['syntax'] for form in section.get('forms', []))
+        body.extend(name + ' ' + meaning for name, meaning in section.get('workflow_settings', {}).values())
         for guide in section.get('operations', ()):
             body.append(guide.title + ' ' + guide.summary)
             body.extend(name + ' ' + value for name, value in guide.field_rows())
@@ -410,16 +411,18 @@ class TheoryPanel(QWidget):
                             f'<p>{html.escape(caption)} <a href="library:diagram/{index}">Ampliar esquema</a></p>')
 
         field_count = 0
-        def append_fields(fields, title='Qué cargar en cada campo'):
+        def append_fields(fields, title='Qué cargar en cada campo', *, keys=()):
             nonlocal field_count
             if not fields:
                 return
             add_heading(title, 'fields' if 'fields' not in self.guide_anchors else None)
             body.append('<table width="100%" cellspacing="0" cellpadding="5">')
-            for name, meaning in fields:
+            for index, (name, meaning) in enumerate(fields):
                 anchor = f'article-field-{field_count}'
                 field_count += 1
                 self.guide_anchors.setdefault('field:'+normalize(name), anchor)
+                if keys:
+                    self.guide_anchors['workflow-field:'+keys[index]] = anchor
                 body.append(f'<tr><td width="30%" valign="top"><a name="{anchor}"></a><b>{html.escape(name)}</b></td>'
                             f'<td valign="top">{html.escape(meaning).replace(chr(10), "<br>")}</td></tr>')
             body.append('</table>')
@@ -491,6 +494,8 @@ class TheoryPanel(QWidget):
         else:
             for index,(title,content) in enumerate(blocks):
                 append_block(title,content)
+                if title == 'Parámetros de entrada' and (settings := section.get('workflow_settings')):
+                    append_fields(list(settings.values()), keys=tuple(settings))
                 if index==0:
                     append_forms()
                     append_illustrations(range(len(illustrations)))

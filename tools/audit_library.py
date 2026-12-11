@@ -4,7 +4,6 @@ import argparse
 from collections import Counter, defaultdict
 import json
 from pathlib import Path
-import re
 import sys
 
 
@@ -15,13 +14,13 @@ sys.path.insert(0, str(ROOT))
 def _commands(library):
     from signallab_pc.cas_commands import COMMAND_ALIASES, GROUPS
     from signallab_pc.cas_engine import CONSTANTS, FUNCTIONS, SPECIAL
+    from signallab_pc.cas_reference import command_names
 
-    forms = next(article['forms'] for article in library if article['article_id'] == 'reference:cas-arguments')
     by_name = defaultdict(list)
-    for form in forms:
-        match = re.match(r'([A-Za-z_]\w*)\s*\(', form['syntax'])
-        if match is not None:
-            by_name[match[1]].append(form['syntax'])
+    for article in library:
+        for form in article.get('forms', ()):
+            for name in command_names(form['syntax']):
+                by_name[name].append({'article': article['article_id'], 'syntax': form['syntax']})
     templates = defaultdict(list)
     for group, entries in GROUPS:
         for label, template in entries:
@@ -65,15 +64,20 @@ def _flow_parameters(spec, path=(), when=()):
 
 def _workflows(library):
     from signallab_pc.workflow_application import _ARITY
-    from signallab_pc.workflow_fields import FIELDS
+    from signallab_pc.workflow_fields import FIELDS, parameter_help_keys, parameter_names
     from signallab_pc.workflow_help import article_id
     from signallab_pc.workflow_operation_catalog import CATALOG, operation_mode
 
     for key, operation in CATALOG.items():
         article = library[article_id(key)]
+        documented = article.get('workflow_settings', {})
+        settings = [{'path': path, 'label': label,
+                     'help_key': next((name for name in parameter_help_keys(path) if name in documented), None)}
+                    for path, label in parameter_names(FIELDS[key])]
         yield {'id': key, 'title': operation.name, 'article': article['article_id'], 'mode': operation_mode(key),
                'input_counts': _ARITY[key], 'ports': operation.sources, 'result': operation.result,
                'parameters': list(_flow_parameters(FIELDS[key])),
+               'configurable_parameters': settings,
                'chapters': [name for name, _ in article['blocks']],
                'diagram': article.get('workflow_diagram'), 'related': article['related'],
                'editorial_review': 'pending'}
@@ -176,6 +180,9 @@ def build(baseline, *, render_figures=False):
     cas = _commands(library)
     workflows = list(_workflows(by_article))
     counts.update(workflow_blocks=len(workflows), cas_commands_and_aliases=len(cas['commands']),
+                  workflow_configurable_occurrences=sum(len(row['configurable_parameters']) for row in workflows),
+                  workflow_occurrences_without_help=sum(not field['help_key'] for row in workflows
+                                                        for field in row['configurable_parameters']),
                   cas_without_own_argument_form=sum(not row['arguments_documented_by_form'] for row in cas['commands']))
     return {'form_snapshot': baseline['source'], 'content_source': content_source, 'figure_backend': figure_backend,
             'counts': dict(counts), 'articles': articles,

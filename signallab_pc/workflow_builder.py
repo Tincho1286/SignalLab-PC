@@ -336,10 +336,22 @@ class WorkflowBuilder(QDialog):
 
     def show_stage_help(self):
         from .workflow_help import guides
+        focus = self.focusWidget()
+        if self.live_source and self.selected_input == self.live_source[0] and self.live_source[1] in ('hardware','network','sigmf','virtual'):
+            self.window.show_workflow_help(from_builder=True, receiver=True,
+                                           field=focus.property('sdrHelpField') if focus else None)
+            self.reveal_library()
+            return
         operation = (self.draft.steps[self.stage_index]['operation']
                      if self.tabs.currentWidget() in (self.stage_page,self.run_page) and self.stage_index >= 0 else None)
         if operation in guides():
-            self.window.show_workflow_help(operation,from_builder=True)
+            field = None
+            while focus is not None and focus is not self:
+                field = focus.property('workflowHelpKey')
+                if field:
+                    break
+                focus = focus.parentWidget()
+            self.window.show_workflow_help(operation, from_builder=True, field=field)
             self.reveal_library()
             return
         key = GUIDE_ROUTES.get(operation)
@@ -608,7 +620,11 @@ class WorkflowBuilder(QDialog):
                                                     self.set_source(stage, pos, control))
                 form.addRow(item.input_name(position), chooser)
             try:
-                params, self.stage_reader = parameter_editor(FIELDS[stage['operation']],stage['parameters'],compact=True)
+                from .workflow_help import settings_help
+
+                operation = stage['operation']
+                params, self.stage_reader = parameter_editor(FIELDS[operation], stage['parameters'], compact=True,
+                                                             guidance=settings_help().get(operation))
             except (KeyError, TypeError, ValueError, IndexError) as exc:
                 layout.addWidget(_note(f'No se pueden cargar los campos de {stage["id"]}. '
                                        'Podés restablecer los parámetros para editar esta etapa.'))
