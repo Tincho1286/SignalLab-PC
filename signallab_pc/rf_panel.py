@@ -273,6 +273,9 @@ class RFPanel(QWidget):
         from .window_signals import WINDOWS,WINDOW_PARAMETERS
         self.source=LocalInput('Señal discreta', 'discrete')
         self.source.bind_project(self.window)
+        self.help_fields=self.source.guide_controls()
+        self.help_fields['count_in']=self.help_fields.pop('count')
+        self.help_fields['source_expression']=self.source.expression
         self.form.addRow(self.source)
         self._text('count','Puntos de la transformación','1025')
         self._choice('units','Unidad del eje',[('rad/muestra','rad/muestra'),('Hz','Hz')],'zoom')

@@ -214,6 +214,73 @@ class RFWorkbenchTests(DesktopSessionFixture):
         self.wait_for_calculation(window)
         self.assertIn('Bessel',designer.report.toPlainText())
 
+    def test_library_spectral_cases_preserve_origin_window_and_contour(self):
+        from signallab_pc.guide_context import configured_guide, field_in_focus
+        from signallab_pc.library_actions import apply_example
+        from signallab_pc.library_catalog import guided_example_records
+
+        route=ROUTES['rf','spectral']
+        window=self.window()
+        cases=[item for item in guided_example_records() if item['id'].startswith('espectro-rf-')]
+        self.assertEqual(len(cases),13)
+        time=np.arange(9)
+        phase=np.pi*time/4
+        hann=.5-.5*np.cos(phase)
+        tapers={
+            'hann':hann, 'hamming':.54-.46*np.cos(phase),
+            'blackman':.42-.5*np.cos(phase)+.08*np.cos(2*phase),
+            'bartlett':1-np.abs(time-4)/4,
+            'kaiser':np.i0(4*np.sqrt(1-((time-4)/4)**2))/np.i0(4),
+            'tukey':hann,
+            'flattop':sum(coefficient*np.cos(order*phase) for order,coefficient in enumerate(
+                (.21557895,-.41663158,.277263158,-.083578947,.006947368))),
+            'nuttall':sum(coefficient*np.cos(order*phase) for order,coefficient in enumerate(
+                (.3635819,-.4891775,.1365995,-.0106411))),
+        }
+        half_band=2/9
+        concentration=2*half_band*np.sinc(2*half_band*(time[:,None]-time))
+        taper=np.linalg.eigh(concentration)[1][:,-1]
+        tapers['dpss']=taper/taper[4]
+        argument=np.cosh(np.arccosh(1000)/8)*np.cos(np.pi*time/9)
+        response=np.polynomial.chebyshev.chebval(argument,[0]*8+[1])
+        coeffs=np.array([sum(response*np.cos(2*np.pi*time*k/9)) for k in range(5)])
+        tapers['chebwin']=np.r_[coeffs[1:][::-1],coeffs]/coeffs[0]
+        for example in cases:
+            with self.subTest(example=example['id']):
+                apply_example(window,example)
+                page=window.pages[route]
+                panel=getattr(page,'panel',page)
+                guide=configured_guide(route,page).operation
+                self.assertEqual(guide.key,example['guide'])
+                self.assertEqual(field_in_focus(page,panel.source.origin,guide),guide.field_labels['origin'])
+                self.assertEqual(field_in_focus(page,panel.editors['count'],guide),guide.field_labels['count'])
+                previous=panel.active_result
+                window.calculate_active()
+                self.wait_for_calculation(window)
+                result=panel.active_result
+                self.assertIsNot(previous,result)
+                form=example['form']
+                if form['mode']=='czt':
+                    k=np.arange(5)
+                    radii=2*1.25**k if form['angle_step_rad'] else np.ones(5)
+                    angle=k*np.pi/4 if form['angle_step_rad'] else k*2*np.pi/5
+                    points=radii*np.exp(1j*angle)
+                    assert_allclose(result.data.z,points,atol=1e-12)
+                    assert_allclose(result.signal.values,points+2,atol=1e-12)
+                elif form['window']=='boxcar':
+                    delta=2*np.pi*result.signal.axis/9600-.33*np.pi
+                    expected=np.exp(-1j*np.outer(delta,time-4)).sum(axis=1)
+                    assert_allclose(result.signal.values,expected,atol=1e-12)
+                    self.assertAlmostEqual(result.data.nominal_dft_spacing,9600/9)
+                    peak,=result.data.peaks
+                    self.assertAlmostEqual(peak.refined_frequency,1584.)
+                    self.assertAlmostEqual(peak.amplitude,1.)
+                    assert_allclose(result.data.dft_bins,[0,9600/9,2*9600/9])
+                else:
+                    first,second=tapers[form['window']][4:6]
+                    assert_allclose(result.signal.values,first+second*np.exp(-1j*result.signal.axis),atol=1e-12)
+        self.warning.assert_not_called()
+
     def test_library_has_context_for_every_rf_tool(self):
         from PySide6.QtCore import QUrl
         from signallab_pc.guide_context import configured_guide

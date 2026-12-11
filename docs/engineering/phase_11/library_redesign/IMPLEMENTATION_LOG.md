@@ -175,3 +175,9 @@ En ecuaciones de campos se añadieron las guías de calor y onda con Neumann, y 
 Once guías cubren el FIR centrado y por bloques, el uso de un FIR del proyecto, CIC con y sin compensador, y FIR multietapa. Se explica cómo se interpreta el índice inicial, qué reloj se hereda o reinterpreta, y cómo cambia el primer instante por la fase de decimación. La guía de CIC documenta la ganancia, el retardo diferencial y la cuantización con dos bits enteros incluido el signo. Los ejemplos de FIR del proyecto incluyen los coeficientes y la ruta para crearlo antes de seleccionarlo.
 
 En Windows con Qt offscreen se verificaron las once conversiones contra convoluciones directas, resultados exactos de CIC, relojes y posiciones esperadas. Aprobaron el contrato de ayuda compacta y el de diagramas. Se revisó con Qt en Windows el esquema de las tres rejillas. El inventario ahora abre también las secciones plegables adjuntas a cada variante, entre ellas Filtro antialias y Parámetros del CIC.
+
+## Zoom FFT y Chirp-Z
+
+Zoom FFT abre una guía según su ventana. Se documentan las once disponibles, sus parámetros adicionales, la malla simétrica o periódica y la diferencia entre separación de la DFT y paso de evaluación. La ayuda contextual distingue la longitud de la señal de la cantidad de puntos de la transformada. Chirp-Z explica el alcance angular, el radio y la razón radial, con ejemplos sobre un círculo y una trayectoria de radio creciente.
+
+Aprobaron en Windows con Qt offscreen trece casos cargables. Se contrastaron las evaluaciones contra sumas directas sobre índices globales, desigualdades de fase y módulo según el contorno, tapers de referencia independientes y un tono complejo entre bins. Se verificaron las rutas de ayuda de RF y el contrato de las ilustraciones. La figura de Chirp-Z se revisó con Qt en Windows.

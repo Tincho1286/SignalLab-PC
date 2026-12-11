@@ -232,6 +232,9 @@ def illustrated_diagrams(section):
         if task=='link':
             from .rf_link_guide_visuals import device_products_diagram, receiver_noise_diagram
             diagrams.extend((receiver_noise_diagram(),device_products_diagram()))
+        if task=='spectral':
+            from .z_contour_guide_visuals import contour_diagram
+            diagrams.append(contour_diagram())
         return diagrams
     if route[1:3]==('course_tools','band'):
         from .spectral_measurements_help import image

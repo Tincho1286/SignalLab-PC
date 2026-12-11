@@ -1137,10 +1137,11 @@
         "spectral"
       ],
       "id": "zoom",
-      "title": "Zoom FFT dentro de una banda",
+      "title": "Zoom FFT · Rectangular",
       "summary": "Evaluá la transformada de una secuencia en una banda elegida.",
       "when": {
-        "mode": "zoom"
+        "mode": "zoom",
+        "window": "boxcar"
       },
       "blocks": [
         [
@@ -1148,16 +1149,8 @@
           "La transformada evalúa Σ x[n]·w[n]·exp(−jωn) en una rejilla densa. El índice inicial forma parte de la fase. La separación nominal de una DFT de L muestras es 2π/L, o Fs/L en Hz."
         ],
         [
-          "Parámetros de entrada",
-          "Cargá una secuencia, elegí unidades y extremos. Hz requiere Fs conocida. Elegí la ventana y, en Opciones avanzadas, densidad de la rejilla, malla de ventana, picos y comparación con bins."
-        ],
-        [
           "Procedimiento",
           "Calculá y leé la banda. Usá los bins del mismo registro para comparar con la DFT. Para una frecuencia conocida off-bin, activá la medida de picos compatibles con tonos complejos aislados."
-        ],
-        [
-          "Ejemplo reproducible",
-          "Con cuatro muestras y Fs = 48 kHz, la separación nominal es 12 kHz. Si elegís de −500 a 2500 Hz con 401 puntos, el paso mostrado es 7,5 Hz."
         ],
         [
           "Resultados",
@@ -1166,6 +1159,10 @@
         [
           "Validez y errores frecuentes",
           "Elegí una banda de hasta un período de la DTFT. Más puntos detallan la curva y la adquisición y la ventana determinan la separación de tonos."
+        ],
+        [
+          "Ponderación del registro",
+          "Pesa igual cada muestra. Presenta un lóbulo principal estrecho y lóbulos secundarios más altos que ventanas suavizadas."
         ]
       ],
       "references": [
@@ -1175,14 +1172,14 @@
         ]
       ],
       "fields": {
-        "count": "Cantidad de evaluaciones equiespaciadas entre los extremos, con ambos incluidos.",
+        "count": "Cantidad entera de evaluaciones, de 2 a 262145. La cantidad de muestras del registro se selecciona en su propio control.",
         "units": "Rad/muestra usa la escala angular discreta. Hz requiere una frecuencia de muestreo física.",
         "start": "Límite inferior en la unidad elegida.",
-        "stop": "Límite superior en la unidad elegida. Debe quedar a lo sumo a un período de DTFT del inicio.",
+        "stop": "Mayor que el inicio. La banda puede medir hasta un período de DTFT. Los extremos normalizados deben quedar dentro de ±2π.",
         "rate_hz": "Fs en Hz. Completar solo si el reloj no está guardado en la señal.",
         "window": "Pondera las muestras del registro antes de evaluar la transformada.",
-        "symmetric": "Periódica es la convención habitual para análisis espectral. Simétrica permite comparar el peso con el de una ventana de diseño FIR.",
-        "complex_tone_peaks": "Cantidad de máximos de tonos complejos aislados que se intentará estimar. Cero desactiva la estimación.",
+        "symmetric": "Periódica usa los primeros N valores de una simétrica de N+1 puntos. Simétrica refleja los pesos alrededor del centro de las N muestras.",
+        "complex_tone_peaks": "Entero de 0 a 50, con cero para desactivar. El estimador refina picos interiores. Interpreta amplitud y fase bajo el supuesto de un tono complejo aislado.",
         "compare_dft": "Agrega los bins de la DFT para el mismo registro enventanado."
       },
       "field_labels": {
@@ -1195,7 +1192,1067 @@
         "symmetric": "Malla de la ventana",
         "complex_tone_peaks": "Picos de tonos complejos aislados (0 = desactivado)",
         "compare_dft": "Superponer bins de la DFT"
-      }
+      },
+      "field_sets": [
+        "rf-transform-record"
+      ],
+      "field_groups": {
+        "Registro de entrada": [
+          "mode",
+          "source_formula",
+          "source_samples",
+          "source_file",
+          "source_results",
+          "formula_mode",
+          "formula",
+          "pieces_mode",
+          "pieces",
+          "other",
+          "preview",
+          "source_expression",
+          "origin",
+          "count_in",
+          "samples",
+          "recent"
+        ],
+        "Transformación": [
+          "count",
+          "units",
+          "start",
+          "stop",
+          "rate_hz",
+          "window",
+          "symmetric",
+          "complex_tone_peaks",
+          "compare_dft"
+        ]
+      },
+      "figure_sections": {
+        "Rejillas para un mismo registro": "Fundamento"
+      },
+      "example": "Nueve muestras de exp(i*0.33*pi*n) desde n=−4. Fs=9600 Hz y banda de 0 a 2500 Hz en 251 puntos. Activá Superponer bins de la DFT y pedí un pico. El tono está en 1584 Hz, entre bins. La rejilla se muestra cada 10 Hz, con separación nominal de DFT de 1066,67 Hz. La medida refinada se acerca a 1584 Hz y a amplitud 1."
+    },
+    {
+      "route": [
+        "rf",
+        "spectral"
+      ],
+      "id": "zoom-hann",
+      "title": "Zoom FFT · Hann",
+      "summary": "Evaluá la transformada de una secuencia en una banda elegida.",
+      "when": {
+        "mode": "zoom",
+        "window": "hann"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "La transformada evalúa Σ x[n]·w[n]·exp(−jωn) en una rejilla densa. El índice inicial forma parte de la fase. La separación nominal de una DFT de L muestras es 2π/L, o Fs/L en Hz."
+        ],
+        [
+          "Procedimiento",
+          "Calculá y leé la banda. Usá los bins del mismo registro para comparar con la DFT. Para una frecuencia conocida off-bin, activá la medida de picos compatibles con tonos complejos aislados."
+        ],
+        [
+          "Resultados",
+          "Se conservan la fase del origen, la frecuencia de muestreo y las unidades del eje si corresponde."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "Elegí una banda de hasta un período de la DTFT. Más puntos detallan la curva y la adquisición y la ventana determinan la separación de tonos."
+        ],
+        [
+          "Ponderación del registro",
+          "Modula con un coseno desplazado para reducir fuga. La malla simétrica hace cero ambos extremos."
+        ]
+      ],
+      "references": [
+        [
+          "SciPy · Zoom FFT y resolución",
+          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.ZoomFFT.html"
+        ]
+      ],
+      "fields": {
+        "count": "Cantidad entera de evaluaciones, de 2 a 262145. La cantidad de muestras del registro se selecciona en su propio control.",
+        "units": "Rad/muestra usa la escala angular discreta. Hz requiere una frecuencia de muestreo física.",
+        "start": "Límite inferior en la unidad elegida.",
+        "stop": "Mayor que el inicio. La banda puede medir hasta un período de DTFT. Los extremos normalizados deben quedar dentro de ±2π.",
+        "rate_hz": "Fs en Hz. Completar solo si el reloj no está guardado en la señal.",
+        "window": "Pondera las muestras del registro antes de evaluar la transformada.",
+        "symmetric": "Periódica usa los primeros N valores de una simétrica de N+1 puntos. Simétrica refleja los pesos alrededor del centro de las N muestras.",
+        "complex_tone_peaks": "Entero de 0 a 50, con cero para desactivar. El estimador refina picos interiores. Interpreta amplitud y fase bajo el supuesto de un tono complejo aislado.",
+        "compare_dft": "Agrega los bins de la DFT para el mismo registro enventanado."
+      },
+      "field_labels": {
+        "count": "Puntos de la transformación",
+        "units": "Unidad del eje",
+        "start": "Inicio del intervalo",
+        "stop": "Fin del intervalo",
+        "rate_hz": "Frecuencia de muestreo en Hz, si falta en la señal",
+        "window": "Ventana",
+        "symmetric": "Malla de la ventana",
+        "complex_tone_peaks": "Picos de tonos complejos aislados (0 = desactivado)",
+        "compare_dft": "Superponer bins de la DFT"
+      },
+      "field_sets": [
+        "rf-transform-record"
+      ],
+      "field_groups": {
+        "Registro de entrada": [
+          "mode",
+          "source_formula",
+          "source_samples",
+          "source_file",
+          "source_results",
+          "formula_mode",
+          "formula",
+          "pieces_mode",
+          "pieces",
+          "other",
+          "preview",
+          "source_expression",
+          "origin",
+          "count_in",
+          "samples",
+          "recent"
+        ],
+        "Transformación": [
+          "count",
+          "units",
+          "start",
+          "stop",
+          "rate_hz",
+          "window",
+          "symmetric",
+          "complex_tone_peaks",
+          "compare_dft"
+        ]
+      },
+      "figure_sections": {
+        "Rejillas para un mismo registro": "Fundamento"
+      },
+      "example": "Usá N=9 muestras desde n=−4. Sólo valen uno x[0] y x[1]. Elegí Hann simétrica y evaluá de −π a π en 17 puntos. La señal enventanada tiene sólo dos aportes. Debe obtenerse X(ω)=w[4]+w[5]·exp(−iω), con ω en rad/muestra. El valor central es la suma de ambos pesos y en ±π se restan."
+    },
+    {
+      "route": [
+        "rf",
+        "spectral"
+      ],
+      "id": "zoom-hamming",
+      "title": "Zoom FFT · Hamming",
+      "summary": "Evaluá la transformada de una secuencia en una banda elegida.",
+      "when": {
+        "mode": "zoom",
+        "window": "hamming"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "La transformada evalúa Σ x[n]·w[n]·exp(−jωn) en una rejilla densa. El índice inicial forma parte de la fase. La separación nominal de una DFT de L muestras es 2π/L, o Fs/L en Hz."
+        ],
+        [
+          "Procedimiento",
+          "Calculá y leé la banda. Usá los bins del mismo registro para comparar con la DFT. Para una frecuencia conocida off-bin, activá la medida de picos compatibles con tonos complejos aislados."
+        ],
+        [
+          "Resultados",
+          "Se conservan la fase del origen, la frecuencia de muestreo y las unidades del eje si corresponde."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "Elegí una banda de hasta un período de la DTFT. Más puntos detallan la curva y la adquisición y la ventana determinan la separación de tonos."
+        ],
+        [
+          "Ponderación del registro",
+          "Usa un coseno ponderado con extremos distintos de cero. Atenúa lóbulos próximos al central."
+        ]
+      ],
+      "references": [
+        [
+          "SciPy · Zoom FFT y resolución",
+          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.ZoomFFT.html"
+        ]
+      ],
+      "fields": {
+        "count": "Cantidad entera de evaluaciones, de 2 a 262145. La cantidad de muestras del registro se selecciona en su propio control.",
+        "units": "Rad/muestra usa la escala angular discreta. Hz requiere una frecuencia de muestreo física.",
+        "start": "Límite inferior en la unidad elegida.",
+        "stop": "Mayor que el inicio. La banda puede medir hasta un período de DTFT. Los extremos normalizados deben quedar dentro de ±2π.",
+        "rate_hz": "Fs en Hz. Completar solo si el reloj no está guardado en la señal.",
+        "window": "Pondera las muestras del registro antes de evaluar la transformada.",
+        "symmetric": "Periódica usa los primeros N valores de una simétrica de N+1 puntos. Simétrica refleja los pesos alrededor del centro de las N muestras.",
+        "complex_tone_peaks": "Entero de 0 a 50, con cero para desactivar. El estimador refina picos interiores. Interpreta amplitud y fase bajo el supuesto de un tono complejo aislado.",
+        "compare_dft": "Agrega los bins de la DFT para el mismo registro enventanado."
+      },
+      "field_labels": {
+        "count": "Puntos de la transformación",
+        "units": "Unidad del eje",
+        "start": "Inicio del intervalo",
+        "stop": "Fin del intervalo",
+        "rate_hz": "Frecuencia de muestreo en Hz, si falta en la señal",
+        "window": "Ventana",
+        "symmetric": "Malla de la ventana",
+        "complex_tone_peaks": "Picos de tonos complejos aislados (0 = desactivado)",
+        "compare_dft": "Superponer bins de la DFT"
+      },
+      "field_sets": [
+        "rf-transform-record"
+      ],
+      "field_groups": {
+        "Registro de entrada": [
+          "mode",
+          "source_formula",
+          "source_samples",
+          "source_file",
+          "source_results",
+          "formula_mode",
+          "formula",
+          "pieces_mode",
+          "pieces",
+          "other",
+          "preview",
+          "source_expression",
+          "origin",
+          "count_in",
+          "samples",
+          "recent"
+        ],
+        "Transformación": [
+          "count",
+          "units",
+          "start",
+          "stop",
+          "rate_hz",
+          "window",
+          "symmetric",
+          "complex_tone_peaks",
+          "compare_dft"
+        ]
+      },
+      "figure_sections": {
+        "Rejillas para un mismo registro": "Fundamento"
+      },
+      "example": "Usá N=9 muestras desde n=−4. Sólo valen uno x[0] y x[1]. Elegí Hamming simétrica y evaluá de −π a π en 17 puntos. La señal enventanada tiene sólo dos aportes. Debe obtenerse X(ω)=w[4]+w[5]·exp(−iω), con ω en rad/muestra. El valor central es la suma de ambos pesos y en ±π se restan."
+    },
+    {
+      "route": [
+        "rf",
+        "spectral"
+      ],
+      "id": "zoom-blackman",
+      "title": "Zoom FFT · Blackman",
+      "summary": "Evaluá la transformada de una secuencia en una banda elegida.",
+      "when": {
+        "mode": "zoom",
+        "window": "blackman"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "La transformada evalúa Σ x[n]·w[n]·exp(−jωn) en una rejilla densa. El índice inicial forma parte de la fase. La separación nominal de una DFT de L muestras es 2π/L, o Fs/L en Hz."
+        ],
+        [
+          "Procedimiento",
+          "Calculá y leé la banda. Usá los bins del mismo registro para comparar con la DFT. Para una frecuencia conocida off-bin, activá la medida de picos compatibles con tonos complejos aislados."
+        ],
+        [
+          "Resultados",
+          "Se conservan la fase del origen, la frecuencia de muestreo y las unidades del eje si corresponde."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "Elegí una banda de hasta un período de la DTFT. Más puntos detallan la curva y la adquisición y la ventana determinan la separación de tonos."
+        ],
+        [
+          "Ponderación del registro",
+          "Usa términos de coseno de orden uno y dos. Reduce fuga secundaria a costa de un lóbulo principal más ancho."
+        ]
+      ],
+      "references": [
+        [
+          "SciPy · Zoom FFT y resolución",
+          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.ZoomFFT.html"
+        ]
+      ],
+      "fields": {
+        "count": "Cantidad entera de evaluaciones, de 2 a 262145. La cantidad de muestras del registro se selecciona en su propio control.",
+        "units": "Rad/muestra usa la escala angular discreta. Hz requiere una frecuencia de muestreo física.",
+        "start": "Límite inferior en la unidad elegida.",
+        "stop": "Mayor que el inicio. La banda puede medir hasta un período de DTFT. Los extremos normalizados deben quedar dentro de ±2π.",
+        "rate_hz": "Fs en Hz. Completar solo si el reloj no está guardado en la señal.",
+        "window": "Pondera las muestras del registro antes de evaluar la transformada.",
+        "symmetric": "Periódica usa los primeros N valores de una simétrica de N+1 puntos. Simétrica refleja los pesos alrededor del centro de las N muestras.",
+        "complex_tone_peaks": "Entero de 0 a 50, con cero para desactivar. El estimador refina picos interiores. Interpreta amplitud y fase bajo el supuesto de un tono complejo aislado.",
+        "compare_dft": "Agrega los bins de la DFT para el mismo registro enventanado."
+      },
+      "field_labels": {
+        "count": "Puntos de la transformación",
+        "units": "Unidad del eje",
+        "start": "Inicio del intervalo",
+        "stop": "Fin del intervalo",
+        "rate_hz": "Frecuencia de muestreo en Hz, si falta en la señal",
+        "window": "Ventana",
+        "symmetric": "Malla de la ventana",
+        "complex_tone_peaks": "Picos de tonos complejos aislados (0 = desactivado)",
+        "compare_dft": "Superponer bins de la DFT"
+      },
+      "field_sets": [
+        "rf-transform-record"
+      ],
+      "field_groups": {
+        "Registro de entrada": [
+          "mode",
+          "source_formula",
+          "source_samples",
+          "source_file",
+          "source_results",
+          "formula_mode",
+          "formula",
+          "pieces_mode",
+          "pieces",
+          "other",
+          "preview",
+          "source_expression",
+          "origin",
+          "count_in",
+          "samples",
+          "recent"
+        ],
+        "Transformación": [
+          "count",
+          "units",
+          "start",
+          "stop",
+          "rate_hz",
+          "window",
+          "symmetric",
+          "complex_tone_peaks",
+          "compare_dft"
+        ]
+      },
+      "figure_sections": {
+        "Rejillas para un mismo registro": "Fundamento"
+      },
+      "example": "Usá N=9 muestras desde n=−4. Sólo valen uno x[0] y x[1]. Elegí Blackman simétrica y evaluá de −π a π en 17 puntos. La señal enventanada tiene sólo dos aportes. Debe obtenerse X(ω)=w[4]+w[5]·exp(−iω), con ω en rad/muestra. El valor central es la suma de ambos pesos y en ±π se restan."
+    },
+    {
+      "route": [
+        "rf",
+        "spectral"
+      ],
+      "id": "zoom-bartlett",
+      "title": "Zoom FFT · Bartlett",
+      "summary": "Evaluá la transformada de una secuencia en una banda elegida.",
+      "when": {
+        "mode": "zoom",
+        "window": "bartlett"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "La transformada evalúa Σ x[n]·w[n]·exp(−jωn) en una rejilla densa. El índice inicial forma parte de la fase. La separación nominal de una DFT de L muestras es 2π/L, o Fs/L en Hz."
+        ],
+        [
+          "Procedimiento",
+          "Calculá y leé la banda. Usá los bins del mismo registro para comparar con la DFT. Para una frecuencia conocida off-bin, activá la medida de picos compatibles con tonos complejos aislados."
+        ],
+        [
+          "Resultados",
+          "Se conservan la fase del origen, la frecuencia de muestreo y las unidades del eje si corresponde."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "Elegí una banda de hasta un período de la DTFT. Más puntos detallan la curva y la adquisición y la ventana determinan la separación de tonos."
+        ],
+        [
+          "Ponderación del registro",
+          "Aplica una ponderación triangular. La malla simétrica tiene extremos cero."
+        ]
+      ],
+      "references": [
+        [
+          "SciPy · Zoom FFT y resolución",
+          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.ZoomFFT.html"
+        ]
+      ],
+      "fields": {
+        "count": "Cantidad entera de evaluaciones, de 2 a 262145. La cantidad de muestras del registro se selecciona en su propio control.",
+        "units": "Rad/muestra usa la escala angular discreta. Hz requiere una frecuencia de muestreo física.",
+        "start": "Límite inferior en la unidad elegida.",
+        "stop": "Mayor que el inicio. La banda puede medir hasta un período de DTFT. Los extremos normalizados deben quedar dentro de ±2π.",
+        "rate_hz": "Fs en Hz. Completar solo si el reloj no está guardado en la señal.",
+        "window": "Pondera las muestras del registro antes de evaluar la transformada.",
+        "symmetric": "Periódica usa los primeros N valores de una simétrica de N+1 puntos. Simétrica refleja los pesos alrededor del centro de las N muestras.",
+        "complex_tone_peaks": "Entero de 0 a 50, con cero para desactivar. El estimador refina picos interiores. Interpreta amplitud y fase bajo el supuesto de un tono complejo aislado.",
+        "compare_dft": "Agrega los bins de la DFT para el mismo registro enventanado."
+      },
+      "field_labels": {
+        "count": "Puntos de la transformación",
+        "units": "Unidad del eje",
+        "start": "Inicio del intervalo",
+        "stop": "Fin del intervalo",
+        "rate_hz": "Frecuencia de muestreo en Hz, si falta en la señal",
+        "window": "Ventana",
+        "symmetric": "Malla de la ventana",
+        "complex_tone_peaks": "Picos de tonos complejos aislados (0 = desactivado)",
+        "compare_dft": "Superponer bins de la DFT"
+      },
+      "field_sets": [
+        "rf-transform-record"
+      ],
+      "field_groups": {
+        "Registro de entrada": [
+          "mode",
+          "source_formula",
+          "source_samples",
+          "source_file",
+          "source_results",
+          "formula_mode",
+          "formula",
+          "pieces_mode",
+          "pieces",
+          "other",
+          "preview",
+          "source_expression",
+          "origin",
+          "count_in",
+          "samples",
+          "recent"
+        ],
+        "Transformación": [
+          "count",
+          "units",
+          "start",
+          "stop",
+          "rate_hz",
+          "window",
+          "symmetric",
+          "complex_tone_peaks",
+          "compare_dft"
+        ]
+      },
+      "figure_sections": {
+        "Rejillas para un mismo registro": "Fundamento"
+      },
+      "example": "Usá N=9 muestras desde n=−4. Sólo valen uno x[0] y x[1]. Elegí Bartlett simétrica y evaluá de −π a π en 17 puntos. La señal enventanada tiene sólo dos aportes. Debe obtenerse X(ω)=w[4]+w[5]·exp(−iω), con ω en rad/muestra. El valor central es la suma de ambos pesos y en ±π se restan."
+    },
+    {
+      "route": [
+        "rf",
+        "spectral"
+      ],
+      "id": "zoom-kaiser",
+      "title": "Zoom FFT · Kaiser",
+      "summary": "Evaluá la transformada de una secuencia en una banda elegida.",
+      "when": {
+        "mode": "zoom",
+        "window": "kaiser"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "La transformada evalúa Σ x[n]·w[n]·exp(−jωn) en una rejilla densa. El índice inicial forma parte de la fase. La separación nominal de una DFT de L muestras es 2π/L, o Fs/L en Hz."
+        ],
+        [
+          "Procedimiento",
+          "Calculá y leé la banda. Usá los bins del mismo registro para comparar con la DFT. Para una frecuencia conocida off-bin, activá la medida de picos compatibles con tonos complejos aislados."
+        ],
+        [
+          "Resultados",
+          "Se conservan la fase del origen, la frecuencia de muestreo y las unidades del eje si corresponde."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "Elegí una banda de hasta un período de la DTFT. Más puntos detallan la curva y la adquisición y la ventana determinan la separación de tonos."
+        ],
+        [
+          "Ponderación del registro",
+          "β ajusta la forma del lóbulo y la atenuación secundaria. En β=0 recupera la rectangular."
+        ]
+      ],
+      "references": [
+        [
+          "SciPy · Zoom FFT y resolución",
+          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.ZoomFFT.html"
+        ]
+      ],
+      "fields": {
+        "count": "Cantidad entera de evaluaciones, de 2 a 262145. La cantidad de muestras del registro se selecciona en su propio control.",
+        "units": "Rad/muestra usa la escala angular discreta. Hz requiere una frecuencia de muestreo física.",
+        "start": "Límite inferior en la unidad elegida.",
+        "stop": "Mayor que el inicio. La banda puede medir hasta un período de DTFT. Los extremos normalizados deben quedar dentro de ±2π.",
+        "rate_hz": "Fs en Hz. Completar solo si el reloj no está guardado en la señal.",
+        "window": "Pondera las muestras del registro antes de evaluar la transformada.",
+        "symmetric": "Periódica usa los primeros N valores de una simétrica de N+1 puntos. Simétrica refleja los pesos alrededor del centro de las N muestras.",
+        "complex_tone_peaks": "Entero de 0 a 50, con cero para desactivar. El estimador refina picos interiores. Interpreta amplitud y fase bajo el supuesto de un tono complejo aislado.",
+        "compare_dft": "Agrega los bins de la DFT para el mismo registro enventanado.",
+        "beta": "Real no negativo. Controla la forma del lóbulo principal y los secundarios."
+      },
+      "field_labels": {
+        "count": "Puntos de la transformación",
+        "units": "Unidad del eje",
+        "start": "Inicio del intervalo",
+        "stop": "Fin del intervalo",
+        "rate_hz": "Frecuencia de muestreo en Hz, si falta en la señal",
+        "window": "Ventana",
+        "symmetric": "Malla de la ventana",
+        "complex_tone_peaks": "Picos de tonos complejos aislados (0 = desactivado)",
+        "compare_dft": "Superponer bins de la DFT",
+        "beta": "β de Kaiser"
+      },
+      "field_sets": [
+        "rf-transform-record"
+      ],
+      "field_groups": {
+        "Registro de entrada": [
+          "mode",
+          "source_formula",
+          "source_samples",
+          "source_file",
+          "source_results",
+          "formula_mode",
+          "formula",
+          "pieces_mode",
+          "pieces",
+          "other",
+          "preview",
+          "source_expression",
+          "origin",
+          "count_in",
+          "samples",
+          "recent"
+        ],
+        "Transformación": [
+          "count",
+          "units",
+          "start",
+          "stop",
+          "rate_hz",
+          "window",
+          "symmetric",
+          "complex_tone_peaks",
+          "compare_dft",
+          "beta"
+        ]
+      },
+      "figure_sections": {
+        "Rejillas para un mismo registro": "Fundamento"
+      },
+      "example": "Usá N=9 muestras desde n=−4. Sólo valen uno x[0] y x[1]. Elegí Kaiser simétrica y evaluá de −π a π en 17 puntos. Parámetro β de Kaiser = 4. La señal enventanada tiene sólo dos aportes. Debe obtenerse X(ω)=w[4]+w[5]·exp(−iω), con ω en rad/muestra. El valor central es la suma de ambos pesos y en ±π se restan."
+    },
+    {
+      "route": [
+        "rf",
+        "spectral"
+      ],
+      "id": "zoom-tukey",
+      "title": "Zoom FFT · Tukey",
+      "summary": "Evaluá la transformada de una secuencia en una banda elegida.",
+      "when": {
+        "mode": "zoom",
+        "window": "tukey"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "La transformada evalúa Σ x[n]·w[n]·exp(−jωn) en una rejilla densa. El índice inicial forma parte de la fase. La separación nominal de una DFT de L muestras es 2π/L, o Fs/L en Hz."
+        ],
+        [
+          "Procedimiento",
+          "Calculá y leé la banda. Usá los bins del mismo registro para comparar con la DFT. Para una frecuencia conocida off-bin, activá la medida de picos compatibles con tonos complejos aislados."
+        ],
+        [
+          "Resultados",
+          "Se conservan la fase del origen, la frecuencia de muestreo y las unidades del eje si corresponde."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "Elegí una banda de hasta un período de la DTFT. Más puntos detallan la curva y la adquisición y la ventana determinan la separación de tonos."
+        ],
+        [
+          "Ponderación del registro",
+          "Combina un tramo central plano con bordes de coseno. α fija cuánto ocupa el enventanado de los extremos."
+        ]
+      ],
+      "references": [
+        [
+          "SciPy · Zoom FFT y resolución",
+          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.ZoomFFT.html"
+        ]
+      ],
+      "fields": {
+        "count": "Cantidad entera de evaluaciones, de 2 a 262145. La cantidad de muestras del registro se selecciona en su propio control.",
+        "units": "Rad/muestra usa la escala angular discreta. Hz requiere una frecuencia de muestreo física.",
+        "start": "Límite inferior en la unidad elegida.",
+        "stop": "Mayor que el inicio. La banda puede medir hasta un período de DTFT. Los extremos normalizados deben quedar dentro de ±2π.",
+        "rate_hz": "Fs en Hz. Completar solo si el reloj no está guardado en la señal.",
+        "window": "Pondera las muestras del registro antes de evaluar la transformada.",
+        "symmetric": "Periódica usa los primeros N valores de una simétrica de N+1 puntos. Simétrica refleja los pesos alrededor del centro de las N muestras.",
+        "complex_tone_peaks": "Entero de 0 a 50, con cero para desactivar. El estimador refina picos interiores. Interpreta amplitud y fase bajo el supuesto de un tono complejo aislado.",
+        "compare_dft": "Agrega los bins de la DFT para el mismo registro enventanado.",
+        "alpha": "Real entre cero y uno. Cero equivale a rectangular y uno a Hann."
+      },
+      "field_labels": {
+        "count": "Puntos de la transformación",
+        "units": "Unidad del eje",
+        "start": "Inicio del intervalo",
+        "stop": "Fin del intervalo",
+        "rate_hz": "Frecuencia de muestreo en Hz, si falta en la señal",
+        "window": "Ventana",
+        "symmetric": "Malla de la ventana",
+        "complex_tone_peaks": "Picos de tonos complejos aislados (0 = desactivado)",
+        "compare_dft": "Superponer bins de la DFT",
+        "alpha": "Fracción de coseno α"
+      },
+      "field_sets": [
+        "rf-transform-record"
+      ],
+      "field_groups": {
+        "Registro de entrada": [
+          "mode",
+          "source_formula",
+          "source_samples",
+          "source_file",
+          "source_results",
+          "formula_mode",
+          "formula",
+          "pieces_mode",
+          "pieces",
+          "other",
+          "preview",
+          "source_expression",
+          "origin",
+          "count_in",
+          "samples",
+          "recent"
+        ],
+        "Transformación": [
+          "count",
+          "units",
+          "start",
+          "stop",
+          "rate_hz",
+          "window",
+          "symmetric",
+          "complex_tone_peaks",
+          "compare_dft",
+          "alpha"
+        ]
+      },
+      "figure_sections": {
+        "Rejillas para un mismo registro": "Fundamento"
+      },
+      "example": "Usá N=9 muestras desde n=−4. Sólo valen uno x[0] y x[1]. Elegí Tukey simétrica y evaluá de −π a π en 17 puntos. Parámetro Fracción de coseno α = 1. La señal enventanada tiene sólo dos aportes. Debe obtenerse X(ω)=w[4]+w[5]·exp(−iω), con ω en rad/muestra. El valor central es la suma de ambos pesos y en ±π se restan."
+    },
+    {
+      "route": [
+        "rf",
+        "spectral"
+      ],
+      "id": "zoom-flattop",
+      "title": "Zoom FFT · Flat Top",
+      "summary": "Evaluá la transformada de una secuencia en una banda elegida.",
+      "when": {
+        "mode": "zoom",
+        "window": "flattop"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "La transformada evalúa Σ x[n]·w[n]·exp(−jωn) en una rejilla densa. El índice inicial forma parte de la fase. La separación nominal de una DFT de L muestras es 2π/L, o Fs/L en Hz."
+        ],
+        [
+          "Procedimiento",
+          "Calculá y leé la banda. Usá los bins del mismo registro para comparar con la DFT. Para una frecuencia conocida off-bin, activá la medida de picos compatibles con tonos complejos aislados."
+        ],
+        [
+          "Resultados",
+          "Se conservan la fase del origen, la frecuencia de muestreo y las unidades del eje si corresponde."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "Elegí una banda de hasta un período de la DTFT. Más puntos detallan la curva y la adquisición y la ventana determinan la separación de tonos."
+        ],
+        [
+          "Ponderación del registro",
+          "Aplana el pico cerca de una frecuencia de bin. Es apropiada si importa la medida de amplitud de un tono aislado y no la separación de tonos cercanos."
+        ]
+      ],
+      "references": [
+        [
+          "SciPy · Zoom FFT y resolución",
+          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.ZoomFFT.html"
+        ]
+      ],
+      "fields": {
+        "count": "Cantidad entera de evaluaciones, de 2 a 262145. La cantidad de muestras del registro se selecciona en su propio control.",
+        "units": "Rad/muestra usa la escala angular discreta. Hz requiere una frecuencia de muestreo física.",
+        "start": "Límite inferior en la unidad elegida.",
+        "stop": "Mayor que el inicio. La banda puede medir hasta un período de DTFT. Los extremos normalizados deben quedar dentro de ±2π.",
+        "rate_hz": "Fs en Hz. Completar solo si el reloj no está guardado en la señal.",
+        "window": "Pondera las muestras del registro antes de evaluar la transformada.",
+        "symmetric": "Periódica usa los primeros N valores de una simétrica de N+1 puntos. Simétrica refleja los pesos alrededor del centro de las N muestras.",
+        "complex_tone_peaks": "Entero de 0 a 50, con cero para desactivar. El estimador refina picos interiores. Interpreta amplitud y fase bajo el supuesto de un tono complejo aislado.",
+        "compare_dft": "Agrega los bins de la DFT para el mismo registro enventanado."
+      },
+      "field_labels": {
+        "count": "Puntos de la transformación",
+        "units": "Unidad del eje",
+        "start": "Inicio del intervalo",
+        "stop": "Fin del intervalo",
+        "rate_hz": "Frecuencia de muestreo en Hz, si falta en la señal",
+        "window": "Ventana",
+        "symmetric": "Malla de la ventana",
+        "complex_tone_peaks": "Picos de tonos complejos aislados (0 = desactivado)",
+        "compare_dft": "Superponer bins de la DFT"
+      },
+      "field_sets": [
+        "rf-transform-record"
+      ],
+      "field_groups": {
+        "Registro de entrada": [
+          "mode",
+          "source_formula",
+          "source_samples",
+          "source_file",
+          "source_results",
+          "formula_mode",
+          "formula",
+          "pieces_mode",
+          "pieces",
+          "other",
+          "preview",
+          "source_expression",
+          "origin",
+          "count_in",
+          "samples",
+          "recent"
+        ],
+        "Transformación": [
+          "count",
+          "units",
+          "start",
+          "stop",
+          "rate_hz",
+          "window",
+          "symmetric",
+          "complex_tone_peaks",
+          "compare_dft"
+        ]
+      },
+      "figure_sections": {
+        "Rejillas para un mismo registro": "Fundamento"
+      },
+      "example": "Usá N=9 muestras desde n=−4. Sólo valen uno x[0] y x[1]. Elegí Flat Top simétrica y evaluá de −π a π en 17 puntos. La señal enventanada tiene sólo dos aportes. Debe obtenerse X(ω)=w[4]+w[5]·exp(−iω), con ω en rad/muestra. El valor central es la suma de ambos pesos y en ±π se restan."
+    },
+    {
+      "route": [
+        "rf",
+        "spectral"
+      ],
+      "id": "zoom-nuttall",
+      "title": "Zoom FFT · Nuttall",
+      "summary": "Evaluá la transformada de una secuencia en una banda elegida.",
+      "when": {
+        "mode": "zoom",
+        "window": "nuttall"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "La transformada evalúa Σ x[n]·w[n]·exp(−jωn) en una rejilla densa. El índice inicial forma parte de la fase. La separación nominal de una DFT de L muestras es 2π/L, o Fs/L en Hz."
+        ],
+        [
+          "Procedimiento",
+          "Calculá y leé la banda. Usá los bins del mismo registro para comparar con la DFT. Para una frecuencia conocida off-bin, activá la medida de picos compatibles con tonos complejos aislados."
+        ],
+        [
+          "Resultados",
+          "Se conservan la fase del origen, la frecuencia de muestreo y las unidades del eje si corresponde."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "Elegí una banda de hasta un período de la DTFT. Más puntos detallan la curva y la adquisición y la ventana determinan la separación de tonos."
+        ],
+        [
+          "Ponderación del registro",
+          "La combinación de cuatro cosenos logra baja fuga secundaria. El lóbulo principal es más ancho que el rectangular."
+        ]
+      ],
+      "references": [
+        [
+          "SciPy · Zoom FFT y resolución",
+          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.ZoomFFT.html"
+        ]
+      ],
+      "fields": {
+        "count": "Cantidad entera de evaluaciones, de 2 a 262145. La cantidad de muestras del registro se selecciona en su propio control.",
+        "units": "Rad/muestra usa la escala angular discreta. Hz requiere una frecuencia de muestreo física.",
+        "start": "Límite inferior en la unidad elegida.",
+        "stop": "Mayor que el inicio. La banda puede medir hasta un período de DTFT. Los extremos normalizados deben quedar dentro de ±2π.",
+        "rate_hz": "Fs en Hz. Completar solo si el reloj no está guardado en la señal.",
+        "window": "Pondera las muestras del registro antes de evaluar la transformada.",
+        "symmetric": "Periódica usa los primeros N valores de una simétrica de N+1 puntos. Simétrica refleja los pesos alrededor del centro de las N muestras.",
+        "complex_tone_peaks": "Entero de 0 a 50, con cero para desactivar. El estimador refina picos interiores. Interpreta amplitud y fase bajo el supuesto de un tono complejo aislado.",
+        "compare_dft": "Agrega los bins de la DFT para el mismo registro enventanado."
+      },
+      "field_labels": {
+        "count": "Puntos de la transformación",
+        "units": "Unidad del eje",
+        "start": "Inicio del intervalo",
+        "stop": "Fin del intervalo",
+        "rate_hz": "Frecuencia de muestreo en Hz, si falta en la señal",
+        "window": "Ventana",
+        "symmetric": "Malla de la ventana",
+        "complex_tone_peaks": "Picos de tonos complejos aislados (0 = desactivado)",
+        "compare_dft": "Superponer bins de la DFT"
+      },
+      "field_sets": [
+        "rf-transform-record"
+      ],
+      "field_groups": {
+        "Registro de entrada": [
+          "mode",
+          "source_formula",
+          "source_samples",
+          "source_file",
+          "source_results",
+          "formula_mode",
+          "formula",
+          "pieces_mode",
+          "pieces",
+          "other",
+          "preview",
+          "source_expression",
+          "origin",
+          "count_in",
+          "samples",
+          "recent"
+        ],
+        "Transformación": [
+          "count",
+          "units",
+          "start",
+          "stop",
+          "rate_hz",
+          "window",
+          "symmetric",
+          "complex_tone_peaks",
+          "compare_dft"
+        ]
+      },
+      "figure_sections": {
+        "Rejillas para un mismo registro": "Fundamento"
+      },
+      "example": "Usá N=9 muestras desde n=−4. Sólo valen uno x[0] y x[1]. Elegí Nuttall simétrica y evaluá de −π a π en 17 puntos. La señal enventanada tiene sólo dos aportes. Debe obtenerse X(ω)=w[4]+w[5]·exp(−iω), con ω en rad/muestra. El valor central es la suma de ambos pesos y en ±π se restan."
+    },
+    {
+      "route": [
+        "rf",
+        "spectral"
+      ],
+      "id": "zoom-dpss",
+      "title": "Zoom FFT · DPSS",
+      "summary": "Evaluá la transformada de una secuencia en una banda elegida.",
+      "when": {
+        "mode": "zoom",
+        "window": "dpss"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "La transformada evalúa Σ x[n]·w[n]·exp(−jωn) en una rejilla densa. El índice inicial forma parte de la fase. La separación nominal de una DFT de L muestras es 2π/L, o Fs/L en Hz."
+        ],
+        [
+          "Procedimiento",
+          "Calculá y leé la banda. Usá los bins del mismo registro para comparar con la DFT. Para una frecuencia conocida off-bin, activá la medida de picos compatibles con tonos complejos aislados."
+        ],
+        [
+          "Resultados",
+          "Se conservan la fase del origen, la frecuencia de muestreo y las unidades del eje si corresponde."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "Elegí una banda de hasta un período de la DTFT. Más puntos detallan la curva y la adquisición y la ventana determinan la separación de tonos."
+        ],
+        [
+          "Ponderación del registro",
+          "Usa el primer vector de máxima concentración de energía en la banda fijada por NW."
+        ]
+      ],
+      "references": [
+        [
+          "SciPy · Zoom FFT y resolución",
+          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.ZoomFFT.html"
+        ]
+      ],
+      "fields": {
+        "count": "Cantidad entera de evaluaciones, de 2 a 262145. La cantidad de muestras del registro se selecciona en su propio control.",
+        "units": "Rad/muestra usa la escala angular discreta. Hz requiere una frecuencia de muestreo física.",
+        "start": "Límite inferior en la unidad elegida.",
+        "stop": "Mayor que el inicio. La banda puede medir hasta un período de DTFT. Los extremos normalizados deben quedar dentro de ±2π.",
+        "rate_hz": "Fs en Hz. Completar solo si el reloj no está guardado en la señal.",
+        "window": "Pondera las muestras del registro antes de evaluar la transformada.",
+        "symmetric": "Periódica usa los primeros N valores de una simétrica de N+1 puntos. Simétrica refleja los pesos alrededor del centro de las N muestras.",
+        "complex_tone_peaks": "Entero de 0 a 50, con cero para desactivar. El estimador refina picos interiores. Interpreta amplitud y fase bajo el supuesto de un tono complejo aislado.",
+        "compare_dft": "Agrega los bins de la DFT para el mismo registro enventanado.",
+        "nw": "Producto del semiancho normalizado por la longitud. Con N>1, requiere 0<NW<N/2. El motor usa el primer taper DPSS."
+      },
+      "field_labels": {
+        "count": "Puntos de la transformación",
+        "units": "Unidad del eje",
+        "start": "Inicio del intervalo",
+        "stop": "Fin del intervalo",
+        "rate_hz": "Frecuencia de muestreo en Hz, si falta en la señal",
+        "window": "Ventana",
+        "symmetric": "Malla de la ventana",
+        "complex_tone_peaks": "Picos de tonos complejos aislados (0 = desactivado)",
+        "compare_dft": "Superponer bins de la DFT",
+        "nw": "Semiancho de banda × longitud (NW)"
+      },
+      "field_sets": [
+        "rf-transform-record"
+      ],
+      "field_groups": {
+        "Registro de entrada": [
+          "mode",
+          "source_formula",
+          "source_samples",
+          "source_file",
+          "source_results",
+          "formula_mode",
+          "formula",
+          "pieces_mode",
+          "pieces",
+          "other",
+          "preview",
+          "source_expression",
+          "origin",
+          "count_in",
+          "samples",
+          "recent"
+        ],
+        "Transformación": [
+          "count",
+          "units",
+          "start",
+          "stop",
+          "rate_hz",
+          "window",
+          "symmetric",
+          "complex_tone_peaks",
+          "compare_dft",
+          "nw"
+        ]
+      },
+      "figure_sections": {
+        "Rejillas para un mismo registro": "Fundamento"
+      },
+      "example": "Usá N=9 muestras desde n=−4. Sólo valen uno x[0] y x[1]. Elegí DPSS simétrica y evaluá de −π a π en 17 puntos. Parámetro Semiancho de banda × longitud (NW) = 2. La señal enventanada tiene sólo dos aportes. Debe obtenerse X(ω)=w[4]+w[5]·exp(−iω), con ω en rad/muestra. El valor central es la suma de ambos pesos y en ±π se restan."
+    },
+    {
+      "route": [
+        "rf",
+        "spectral"
+      ],
+      "id": "zoom-chebwin",
+      "title": "Zoom FFT · Dolph–Chebyshev",
+      "summary": "Evaluá la transformada de una secuencia en una banda elegida.",
+      "when": {
+        "mode": "zoom",
+        "window": "chebwin"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "La transformada evalúa Σ x[n]·w[n]·exp(−jωn) en una rejilla densa. El índice inicial forma parte de la fase. La separación nominal de una DFT de L muestras es 2π/L, o Fs/L en Hz."
+        ],
+        [
+          "Procedimiento",
+          "Calculá y leé la banda. Usá los bins del mismo registro para comparar con la DFT. Para una frecuencia conocida off-bin, activá la medida de picos compatibles con tonos complejos aislados."
+        ],
+        [
+          "Resultados",
+          "Se conservan la fase del origen, la frecuencia de muestreo y las unidades del eje si corresponde."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "Elegí una banda de hasta un período de la DTFT. Más puntos detallan la curva y la adquisición y la ventana determinan la separación de tonos."
+        ],
+        [
+          "Ponderación del registro",
+          "Diseña lóbulos secundarios equioscilantes con el nivel indicado."
+        ]
+      ],
+      "references": [
+        [
+          "SciPy · Zoom FFT y resolución",
+          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.ZoomFFT.html"
+        ]
+      ],
+      "fields": {
+        "count": "Cantidad entera de evaluaciones, de 2 a 262145. La cantidad de muestras del registro se selecciona en su propio control.",
+        "units": "Rad/muestra usa la escala angular discreta. Hz requiere una frecuencia de muestreo física.",
+        "start": "Límite inferior en la unidad elegida.",
+        "stop": "Mayor que el inicio. La banda puede medir hasta un período de DTFT. Los extremos normalizados deben quedar dentro de ±2π.",
+        "rate_hz": "Fs en Hz. Completar solo si el reloj no está guardado en la señal.",
+        "window": "Pondera las muestras del registro antes de evaluar la transformada.",
+        "symmetric": "Periódica usa los primeros N valores de una simétrica de N+1 puntos. Simétrica refleja los pesos alrededor del centro de las N muestras.",
+        "complex_tone_peaks": "Entero de 0 a 50, con cero para desactivar. El estimador refina picos interiores. Interpreta amplitud y fase bajo el supuesto de un tono complejo aislado.",
+        "compare_dft": "Agrega los bins de la DFT para el mismo registro enventanado.",
+        "attenuation_db": "Atenuación positiva especificada para los lóbulos secundarios. Se admiten valores de 45 a 600 dB."
+      },
+      "field_labels": {
+        "count": "Puntos de la transformación",
+        "units": "Unidad del eje",
+        "start": "Inicio del intervalo",
+        "stop": "Fin del intervalo",
+        "rate_hz": "Frecuencia de muestreo en Hz, si falta en la señal",
+        "window": "Ventana",
+        "symmetric": "Malla de la ventana",
+        "complex_tone_peaks": "Picos de tonos complejos aislados (0 = desactivado)",
+        "compare_dft": "Superponer bins de la DFT",
+        "attenuation_db": "Atenuación de lóbulos (dB)"
+      },
+      "field_sets": [
+        "rf-transform-record"
+      ],
+      "field_groups": {
+        "Registro de entrada": [
+          "mode",
+          "source_formula",
+          "source_samples",
+          "source_file",
+          "source_results",
+          "formula_mode",
+          "formula",
+          "pieces_mode",
+          "pieces",
+          "other",
+          "preview",
+          "source_expression",
+          "origin",
+          "count_in",
+          "samples",
+          "recent"
+        ],
+        "Transformación": [
+          "count",
+          "units",
+          "start",
+          "stop",
+          "rate_hz",
+          "window",
+          "symmetric",
+          "complex_tone_peaks",
+          "compare_dft",
+          "attenuation_db"
+        ]
+      },
+      "figure_sections": {
+        "Rejillas para un mismo registro": "Fundamento"
+      },
+      "example": "Usá N=9 muestras desde n=−4. Sólo valen uno x[0] y x[1]. Elegí Dolph–Chebyshev simétrica y evaluá de −π a π en 17 puntos. Parámetro Atenuación de lóbulos (dB) = 60. La señal enventanada tiene sólo dos aportes. Debe obtenerse X(ω)=w[4]+w[5]·exp(−iω), con ω en rad/muestra. El valor central es la suma de ambos pesos y en ±π se restan."
     },
     {
       "route": [
@@ -1248,8 +2305,8 @@
         "initial_radius": "Radio r₀ del primer punto. Es una magnitud real positiva.",
         "radius_ratio": "Factor q que multiplica el radio entre evaluaciones. q = 1 mantiene un radio fijo.",
         "initial_angle_rad": "Fase del primer punto en radianes.",
-        "angle_step_rad": "Incremento angular. Vacío usa 2π dividido por los puntos, en radianes.",
-        "count": "Cantidad de posiciones del contorno en las que se calcula X(z)."
+        "angle_step_rad": "Paso angular en radianes. Vacío usa 2π/puntos sin duplicar el extremo. Puede ser negativo para recorrer en sentido horario o cero si el radio cambia.",
+        "count": "Cantidad entera de evaluaciones, de 2 a 262145. La cantidad de muestras del registro se selecciona en su propio control."
       },
       "field_labels": {
         "initial_radius": "Radio inicial",
@@ -1257,7 +2314,41 @@
         "initial_angle_rad": "Ángulo inicial (rad)",
         "angle_step_rad": "Paso angular (rad). Vacío: 2π / puntos",
         "count": "Puntos de la transformación"
-      }
+      },
+      "field_sets": [
+        "rf-transform-record"
+      ],
+      "field_groups": {
+        "Registro de entrada": [
+          "mode",
+          "source_formula",
+          "source_samples",
+          "source_file",
+          "source_results",
+          "formula_mode",
+          "formula",
+          "pieces_mode",
+          "pieces",
+          "other",
+          "preview",
+          "source_expression",
+          "origin",
+          "count_in",
+          "samples",
+          "recent"
+        ],
+        "Transformación": [
+          "initial_radius",
+          "radius_ratio",
+          "initial_angle_rad",
+          "angle_step_rad",
+          "count"
+        ]
+      },
+      "figure_sections": {
+        "Radio, fase y dirección del contorno": "Fundamento"
+      },
+      "example": "Cargá [1,2] desde n=−1. Radio inicial 2, multiplicador de radios 1,25 y paso angular π/4. Como X(z)=z+2, la primera evaluación vale 4."
     }
   ],
   "field_sets": {
@@ -1355,6 +2446,44 @@
         "metric": "Estimar",
         "directory": "Carpeta de campaña",
         "select_directory": "Guardado y reanudación"
+      }
+    },
+    "rf-transform-record": {
+      "fields": {
+        "mode": "Zoom FFT evalúa el espectro dentro de una banda sobre el círculo unidad. Chirp-Z permite cambiar el radio y el ángulo de los puntos.",
+        "source_formula": "Construí el registro temporal discreto evaluando la fórmula en los índices elegidos.",
+        "source_samples": "Cargá una lista de muestras reales o complejas en orden temporal.",
+        "source_file": "Importá el registro discreto. Si trae frecuencia de muestreo, se usa para convertir a Hz.",
+        "source_results": "Seleccioná un registro temporal del proyecto. El origen discreto se conserva.",
+        "formula_mode": "Ingresá la señal como una única expresión del índice entero n.",
+        "formula": "Ingresá x[n] como función de n. El cálculo usa las N muestras del intervalo elegido.",
+        "pieces_mode": "Ingresá un valor y una condición por cada tramo de n.",
+        "pieces": "Para cada índice se aplica el primer tramo cuya condición se cumple.",
+        "other": "Valor cuando no se cumple ninguna condición de los tramos.",
+        "preview": "Consultá la representación matemática antes de generar el registro.",
+        "source_expression": "El editor muestra qué amplitudes se evaluarán en los índices cargados.",
+        "origin": "Primer índice entero del registro. Cambiarlo altera la fase de la transformada aunque las muestras sean las mismas. En Chirp-Z fuera del círculo unidad también altera el módulo.",
+        "count_in": "Número entero de muestras de la fórmula. Determina la longitud del registro. Es independiente de Puntos de la transformación.",
+        "samples": "Cantidad y orden de las amplitudes del registro. Cada valor puede tener parte real e imaginaria.",
+        "recent": "Seleccioná una secuencia temporal discreta. Conserva las coordenadas y el reloj si está disponible."
+      },
+      "field_labels": {
+        "mode": "Operación",
+        "source_formula": "Expresión",
+        "source_samples": "Muestras",
+        "source_file": "Archivo",
+        "source_results": "Resultados",
+        "formula_mode": "Fórmula directa",
+        "formula": "Expresión en n",
+        "pieces_mode": "Por tramos",
+        "pieces": "Valor y Cuando",
+        "other": "En los demás casos",
+        "preview": "Vista previa",
+        "source_expression": "Definición de x[n]",
+        "origin": "Índice inicial n₀",
+        "count_in": "Muestras N",
+        "samples": "Valores separados por coma",
+        "recent": "Señales recientes compatibles"
       }
     }
   }

@@ -10088,6 +10088,435 @@
       "expected": "Cada etapa usa fase 0. Las tasas pasan de 48 a 32 y luego 24 Hz. La cadena entrega cinco muestras desde 0,5 s.",
       "conditions": "La salida incorpora el transitorio de arranque. El primer índice de salida es local y su reloj se informa por separado.",
       "interpretation": "Consultá por etapa la tasa, la cantidad de muestras, la fase y el retardo. La fase de decimación puede mover el primer instante y el retardo describe la respuesta del filtro."
+    },
+    {
+      "id": "espectro-rf-zoom",
+      "guide": "zoom",
+      "title": "Zoom FFT · Rectangular",
+      "category": "RF y microondas",
+      "tool": [
+        "rf",
+        "spectral"
+      ],
+      "statement": "Evaluá la transformada de una secuencia en una banda elegida.",
+      "objective": "Verificar el eje, los pesos de ventana y la fase espectral.",
+      "data": "Nueve muestras de exp(i*0.33*pi*n) desde n=−4. Fs=9600 Hz y banda de 0 a 2500 Hz en 251 puntos. Activá Superponer bins de la DFT y pedí un pico.",
+      "form": {
+        "mode": "zoom",
+        "window": "boxcar",
+        "units": "Hz",
+        "start": "0",
+        "stop": "2500",
+        "count": "251",
+        "rate_hz": "9600",
+        "symmetric": true,
+        "complex_tone_peaks": "1",
+        "compare_dft": true,
+        "source": {
+          "view": 0,
+          "expression": "exp(i*0.33*pi*n)",
+          "origin": "-4",
+          "count": "9"
+        }
+      },
+      "procedure": "Cargá el ejemplo, pulsá Calcular y consultá el espectro y el informe.",
+      "expected": "El tono está en 1584 Hz, entre bins. La rejilla se muestra cada 10 Hz, con separación nominal de DFT de 1066,67 Hz. La medida refinada se acerca a 1584 Hz y a amplitud 1.",
+      "conditions": "Elegí una banda de hasta un período de la DTFT. Más puntos detallan la curva y la adquisición y la ventana determinan la separación de tonos.",
+      "interpretation": "La densidad de evaluación de la curva y la separación nominal de la DFT se informan por separado."
+    },
+    {
+      "id": "espectro-rf-zoom-hann",
+      "guide": "zoom-hann",
+      "title": "Zoom FFT · Hann",
+      "category": "RF y microondas",
+      "tool": [
+        "rf",
+        "spectral"
+      ],
+      "statement": "Evaluá la transformada de una secuencia en una banda elegida.",
+      "objective": "Verificar el eje, los pesos de ventana y la fase espectral.",
+      "data": "Usá N=9 muestras desde n=−4. Sólo valen uno x[0] y x[1]. Elegí Hann simétrica y evaluá de −π a π en 17 puntos.",
+      "form": {
+        "mode": "zoom",
+        "window": "hann",
+        "units": "rad/muestra",
+        "start": "-pi",
+        "stop": "pi",
+        "count": "17",
+        "symmetric": true,
+        "complex_tone_peaks": "0",
+        "compare_dft": false,
+        "source": {
+          "view": 1,
+          "samples": "0,0,0,0,1,1,0,0,0",
+          "origin": "-4"
+        }
+      },
+      "procedure": "Cargá el ejemplo, pulsá Calcular y consultá el espectro y el informe.",
+      "expected": "La señal enventanada tiene sólo dos aportes. Debe obtenerse X(ω)=w[4]+w[5]·exp(−iω), con ω en rad/muestra. El valor central es la suma de ambos pesos y en ±π se restan.",
+      "conditions": "Elegí una banda de hasta un período de la DTFT. Más puntos detallan la curva y la adquisición y la ventana determinan la separación de tonos.",
+      "interpretation": "La densidad de evaluación de la curva y la separación nominal de la DFT se informan por separado."
+    },
+    {
+      "id": "espectro-rf-zoom-hamming",
+      "guide": "zoom-hamming",
+      "title": "Zoom FFT · Hamming",
+      "category": "RF y microondas",
+      "tool": [
+        "rf",
+        "spectral"
+      ],
+      "statement": "Evaluá la transformada de una secuencia en una banda elegida.",
+      "objective": "Verificar el eje, los pesos de ventana y la fase espectral.",
+      "data": "Usá N=9 muestras desde n=−4. Sólo valen uno x[0] y x[1]. Elegí Hamming simétrica y evaluá de −π a π en 17 puntos.",
+      "form": {
+        "mode": "zoom",
+        "window": "hamming",
+        "units": "rad/muestra",
+        "start": "-pi",
+        "stop": "pi",
+        "count": "17",
+        "symmetric": true,
+        "complex_tone_peaks": "0",
+        "compare_dft": false,
+        "source": {
+          "view": 1,
+          "samples": "0,0,0,0,1,1,0,0,0",
+          "origin": "-4"
+        }
+      },
+      "procedure": "Cargá el ejemplo, pulsá Calcular y consultá el espectro y el informe.",
+      "expected": "La señal enventanada tiene sólo dos aportes. Debe obtenerse X(ω)=w[4]+w[5]·exp(−iω), con ω en rad/muestra. El valor central es la suma de ambos pesos y en ±π se restan.",
+      "conditions": "Elegí una banda de hasta un período de la DTFT. Más puntos detallan la curva y la adquisición y la ventana determinan la separación de tonos.",
+      "interpretation": "La densidad de evaluación de la curva y la separación nominal de la DFT se informan por separado."
+    },
+    {
+      "id": "espectro-rf-zoom-blackman",
+      "guide": "zoom-blackman",
+      "title": "Zoom FFT · Blackman",
+      "category": "RF y microondas",
+      "tool": [
+        "rf",
+        "spectral"
+      ],
+      "statement": "Evaluá la transformada de una secuencia en una banda elegida.",
+      "objective": "Verificar el eje, los pesos de ventana y la fase espectral.",
+      "data": "Usá N=9 muestras desde n=−4. Sólo valen uno x[0] y x[1]. Elegí Blackman simétrica y evaluá de −π a π en 17 puntos.",
+      "form": {
+        "mode": "zoom",
+        "window": "blackman",
+        "units": "rad/muestra",
+        "start": "-pi",
+        "stop": "pi",
+        "count": "17",
+        "symmetric": true,
+        "complex_tone_peaks": "0",
+        "compare_dft": false,
+        "source": {
+          "view": 1,
+          "samples": "0,0,0,0,1,1,0,0,0",
+          "origin": "-4"
+        }
+      },
+      "procedure": "Cargá el ejemplo, pulsá Calcular y consultá el espectro y el informe.",
+      "expected": "La señal enventanada tiene sólo dos aportes. Debe obtenerse X(ω)=w[4]+w[5]·exp(−iω), con ω en rad/muestra. El valor central es la suma de ambos pesos y en ±π se restan.",
+      "conditions": "Elegí una banda de hasta un período de la DTFT. Más puntos detallan la curva y la adquisición y la ventana determinan la separación de tonos.",
+      "interpretation": "La densidad de evaluación de la curva y la separación nominal de la DFT se informan por separado."
+    },
+    {
+      "id": "espectro-rf-zoom-bartlett",
+      "guide": "zoom-bartlett",
+      "title": "Zoom FFT · Bartlett",
+      "category": "RF y microondas",
+      "tool": [
+        "rf",
+        "spectral"
+      ],
+      "statement": "Evaluá la transformada de una secuencia en una banda elegida.",
+      "objective": "Verificar el eje, los pesos de ventana y la fase espectral.",
+      "data": "Usá N=9 muestras desde n=−4. Sólo valen uno x[0] y x[1]. Elegí Bartlett simétrica y evaluá de −π a π en 17 puntos.",
+      "form": {
+        "mode": "zoom",
+        "window": "bartlett",
+        "units": "rad/muestra",
+        "start": "-pi",
+        "stop": "pi",
+        "count": "17",
+        "symmetric": true,
+        "complex_tone_peaks": "0",
+        "compare_dft": false,
+        "source": {
+          "view": 1,
+          "samples": "0,0,0,0,1,1,0,0,0",
+          "origin": "-4"
+        }
+      },
+      "procedure": "Cargá el ejemplo, pulsá Calcular y consultá el espectro y el informe.",
+      "expected": "La señal enventanada tiene sólo dos aportes. Debe obtenerse X(ω)=w[4]+w[5]·exp(−iω), con ω en rad/muestra. El valor central es la suma de ambos pesos y en ±π se restan.",
+      "conditions": "Elegí una banda de hasta un período de la DTFT. Más puntos detallan la curva y la adquisición y la ventana determinan la separación de tonos.",
+      "interpretation": "La densidad de evaluación de la curva y la separación nominal de la DFT se informan por separado."
+    },
+    {
+      "id": "espectro-rf-zoom-kaiser",
+      "guide": "zoom-kaiser",
+      "title": "Zoom FFT · Kaiser",
+      "category": "RF y microondas",
+      "tool": [
+        "rf",
+        "spectral"
+      ],
+      "statement": "Evaluá la transformada de una secuencia en una banda elegida.",
+      "objective": "Verificar el eje, los pesos de ventana y la fase espectral.",
+      "data": "Usá N=9 muestras desde n=−4. Sólo valen uno x[0] y x[1]. Elegí Kaiser simétrica y evaluá de −π a π en 17 puntos. Parámetro β de Kaiser = 4.",
+      "form": {
+        "mode": "zoom",
+        "window": "kaiser",
+        "units": "rad/muestra",
+        "start": "-pi",
+        "stop": "pi",
+        "count": "17",
+        "symmetric": true,
+        "complex_tone_peaks": "0",
+        "compare_dft": false,
+        "source": {
+          "view": 1,
+          "samples": "0,0,0,0,1,1,0,0,0",
+          "origin": "-4"
+        },
+        "beta": "4"
+      },
+      "procedure": "Cargá el ejemplo, pulsá Calcular y consultá el espectro y el informe.",
+      "expected": "La señal enventanada tiene sólo dos aportes. Debe obtenerse X(ω)=w[4]+w[5]·exp(−iω), con ω en rad/muestra. El valor central es la suma de ambos pesos y en ±π se restan.",
+      "conditions": "Elegí una banda de hasta un período de la DTFT. Más puntos detallan la curva y la adquisición y la ventana determinan la separación de tonos.",
+      "interpretation": "La densidad de evaluación de la curva y la separación nominal de la DFT se informan por separado."
+    },
+    {
+      "id": "espectro-rf-zoom-tukey",
+      "guide": "zoom-tukey",
+      "title": "Zoom FFT · Tukey",
+      "category": "RF y microondas",
+      "tool": [
+        "rf",
+        "spectral"
+      ],
+      "statement": "Evaluá la transformada de una secuencia en una banda elegida.",
+      "objective": "Verificar el eje, los pesos de ventana y la fase espectral.",
+      "data": "Usá N=9 muestras desde n=−4. Sólo valen uno x[0] y x[1]. Elegí Tukey simétrica y evaluá de −π a π en 17 puntos. Parámetro Fracción de coseno α = 1.",
+      "form": {
+        "mode": "zoom",
+        "window": "tukey",
+        "units": "rad/muestra",
+        "start": "-pi",
+        "stop": "pi",
+        "count": "17",
+        "symmetric": true,
+        "complex_tone_peaks": "0",
+        "compare_dft": false,
+        "source": {
+          "view": 1,
+          "samples": "0,0,0,0,1,1,0,0,0",
+          "origin": "-4"
+        },
+        "alpha": "1"
+      },
+      "procedure": "Cargá el ejemplo, pulsá Calcular y consultá el espectro y el informe.",
+      "expected": "La señal enventanada tiene sólo dos aportes. Debe obtenerse X(ω)=w[4]+w[5]·exp(−iω), con ω en rad/muestra. El valor central es la suma de ambos pesos y en ±π se restan.",
+      "conditions": "Elegí una banda de hasta un período de la DTFT. Más puntos detallan la curva y la adquisición y la ventana determinan la separación de tonos.",
+      "interpretation": "La densidad de evaluación de la curva y la separación nominal de la DFT se informan por separado."
+    },
+    {
+      "id": "espectro-rf-zoom-flattop",
+      "guide": "zoom-flattop",
+      "title": "Zoom FFT · Flat Top",
+      "category": "RF y microondas",
+      "tool": [
+        "rf",
+        "spectral"
+      ],
+      "statement": "Evaluá la transformada de una secuencia en una banda elegida.",
+      "objective": "Verificar el eje, los pesos de ventana y la fase espectral.",
+      "data": "Usá N=9 muestras desde n=−4. Sólo valen uno x[0] y x[1]. Elegí Flat Top simétrica y evaluá de −π a π en 17 puntos.",
+      "form": {
+        "mode": "zoom",
+        "window": "flattop",
+        "units": "rad/muestra",
+        "start": "-pi",
+        "stop": "pi",
+        "count": "17",
+        "symmetric": true,
+        "complex_tone_peaks": "0",
+        "compare_dft": false,
+        "source": {
+          "view": 1,
+          "samples": "0,0,0,0,1,1,0,0,0",
+          "origin": "-4"
+        }
+      },
+      "procedure": "Cargá el ejemplo, pulsá Calcular y consultá el espectro y el informe.",
+      "expected": "La señal enventanada tiene sólo dos aportes. Debe obtenerse X(ω)=w[4]+w[5]·exp(−iω), con ω en rad/muestra. El valor central es la suma de ambos pesos y en ±π se restan.",
+      "conditions": "Elegí una banda de hasta un período de la DTFT. Más puntos detallan la curva y la adquisición y la ventana determinan la separación de tonos.",
+      "interpretation": "La densidad de evaluación de la curva y la separación nominal de la DFT se informan por separado."
+    },
+    {
+      "id": "espectro-rf-zoom-nuttall",
+      "guide": "zoom-nuttall",
+      "title": "Zoom FFT · Nuttall",
+      "category": "RF y microondas",
+      "tool": [
+        "rf",
+        "spectral"
+      ],
+      "statement": "Evaluá la transformada de una secuencia en una banda elegida.",
+      "objective": "Verificar el eje, los pesos de ventana y la fase espectral.",
+      "data": "Usá N=9 muestras desde n=−4. Sólo valen uno x[0] y x[1]. Elegí Nuttall simétrica y evaluá de −π a π en 17 puntos.",
+      "form": {
+        "mode": "zoom",
+        "window": "nuttall",
+        "units": "rad/muestra",
+        "start": "-pi",
+        "stop": "pi",
+        "count": "17",
+        "symmetric": true,
+        "complex_tone_peaks": "0",
+        "compare_dft": false,
+        "source": {
+          "view": 1,
+          "samples": "0,0,0,0,1,1,0,0,0",
+          "origin": "-4"
+        }
+      },
+      "procedure": "Cargá el ejemplo, pulsá Calcular y consultá el espectro y el informe.",
+      "expected": "La señal enventanada tiene sólo dos aportes. Debe obtenerse X(ω)=w[4]+w[5]·exp(−iω), con ω en rad/muestra. El valor central es la suma de ambos pesos y en ±π se restan.",
+      "conditions": "Elegí una banda de hasta un período de la DTFT. Más puntos detallan la curva y la adquisición y la ventana determinan la separación de tonos.",
+      "interpretation": "La densidad de evaluación de la curva y la separación nominal de la DFT se informan por separado."
+    },
+    {
+      "id": "espectro-rf-zoom-dpss",
+      "guide": "zoom-dpss",
+      "title": "Zoom FFT · DPSS",
+      "category": "RF y microondas",
+      "tool": [
+        "rf",
+        "spectral"
+      ],
+      "statement": "Evaluá la transformada de una secuencia en una banda elegida.",
+      "objective": "Verificar el eje, los pesos de ventana y la fase espectral.",
+      "data": "Usá N=9 muestras desde n=−4. Sólo valen uno x[0] y x[1]. Elegí DPSS simétrica y evaluá de −π a π en 17 puntos. Parámetro Semiancho de banda × longitud (NW) = 2.",
+      "form": {
+        "mode": "zoom",
+        "window": "dpss",
+        "units": "rad/muestra",
+        "start": "-pi",
+        "stop": "pi",
+        "count": "17",
+        "symmetric": true,
+        "complex_tone_peaks": "0",
+        "compare_dft": false,
+        "source": {
+          "view": 1,
+          "samples": "0,0,0,0,1,1,0,0,0",
+          "origin": "-4"
+        },
+        "nw": "2"
+      },
+      "procedure": "Cargá el ejemplo, pulsá Calcular y consultá el espectro y el informe.",
+      "expected": "La señal enventanada tiene sólo dos aportes. Debe obtenerse X(ω)=w[4]+w[5]·exp(−iω), con ω en rad/muestra. El valor central es la suma de ambos pesos y en ±π se restan.",
+      "conditions": "Elegí una banda de hasta un período de la DTFT. Más puntos detallan la curva y la adquisición y la ventana determinan la separación de tonos.",
+      "interpretation": "La densidad de evaluación de la curva y la separación nominal de la DFT se informan por separado."
+    },
+    {
+      "id": "espectro-rf-zoom-chebwin",
+      "guide": "zoom-chebwin",
+      "title": "Zoom FFT · Dolph–Chebyshev",
+      "category": "RF y microondas",
+      "tool": [
+        "rf",
+        "spectral"
+      ],
+      "statement": "Evaluá la transformada de una secuencia en una banda elegida.",
+      "objective": "Verificar el eje, los pesos de ventana y la fase espectral.",
+      "data": "Usá N=9 muestras desde n=−4. Sólo valen uno x[0] y x[1]. Elegí Dolph–Chebyshev simétrica y evaluá de −π a π en 17 puntos. Parámetro Atenuación de lóbulos (dB) = 60.",
+      "form": {
+        "mode": "zoom",
+        "window": "chebwin",
+        "units": "rad/muestra",
+        "start": "-pi",
+        "stop": "pi",
+        "count": "17",
+        "symmetric": true,
+        "complex_tone_peaks": "0",
+        "compare_dft": false,
+        "source": {
+          "view": 1,
+          "samples": "0,0,0,0,1,1,0,0,0",
+          "origin": "-4"
+        },
+        "attenuation_db": "60"
+      },
+      "procedure": "Cargá el ejemplo, pulsá Calcular y consultá el espectro y el informe.",
+      "expected": "La señal enventanada tiene sólo dos aportes. Debe obtenerse X(ω)=w[4]+w[5]·exp(−iω), con ω en rad/muestra. El valor central es la suma de ambos pesos y en ±π se restan.",
+      "conditions": "Elegí una banda de hasta un período de la DTFT. Más puntos detallan la curva y la adquisición y la ventana determinan la separación de tonos.",
+      "interpretation": "La densidad de evaluación de la curva y la separación nominal de la DFT se informan por separado."
+    },
+    {
+      "id": "espectro-rf-czt-espiral",
+      "guide": "czt",
+      "title": "Chirp-Z · espiral",
+      "category": "RF y microondas",
+      "tool": [
+        "rf",
+        "spectral"
+      ],
+      "statement": "Evaluá la transformada Z de una secuencia finita en puntos de una trayectoria.",
+      "objective": "Comprobar los puntos del contorno y la transformada.",
+      "data": "Registro [1,2] con primer índice −1. Usá cinco puntos, radio inicial 2 y razón radial 1.25. Paso angular π/4 desde ángulo cero.",
+      "form": {
+        "mode": "czt",
+        "count": "5",
+        "initial_radius": "2",
+        "radius_ratio": "1.25",
+        "initial_angle_rad": "0",
+        "angle_step_rad": "pi/4",
+        "source": {
+          "view": 1,
+          "samples": "1,2",
+          "origin": "-1"
+        }
+      },
+      "procedure": "Cargá el ejemplo y alterná entre Contorno y el gráfico de la evaluación.",
+      "expected": "X(z)=z+2. Su primera evaluación es 4. Los cinco radios crecen por el factor 1,25.",
+      "conditions": "El registro es finito y vale cero fuera de sus dos muestras.",
+      "interpretation": "La curva del contorno usa el plano complejo de z. El espectro se muestra contra el índice k de cada punto."
+    },
+    {
+      "id": "espectro-rf-czt-circulo",
+      "guide": "czt",
+      "title": "Chirp-Z · circulo",
+      "category": "RF y microondas",
+      "tool": [
+        "rf",
+        "spectral"
+      ],
+      "statement": "Evaluá la transformada Z de una secuencia finita en puntos de una trayectoria.",
+      "objective": "Comprobar los puntos del contorno y la transformada.",
+      "data": "Registro [1,2] con primer índice −1. Usá cinco puntos, radio inicial 1 y razón radial 1. Dejá vacío el paso angular para repartir los cinco puntos en una vuelta.",
+      "form": {
+        "mode": "czt",
+        "count": "5",
+        "initial_radius": "1",
+        "radius_ratio": "1",
+        "initial_angle_rad": "0",
+        "angle_step_rad": "",
+        "source": {
+          "view": 1,
+          "samples": "1,2",
+          "origin": "-1"
+        }
+      },
+      "procedure": "Cargá el ejemplo y alterná entre Contorno y el gráfico de la evaluación.",
+      "expected": "X(z)=z+2. Su primera evaluación es 3. Todos los puntos tienen radio 1 y el vector X se evalúa sobre un período de DTFT.",
+      "conditions": "El registro es finito y vale cero fuera de sus dos muestras.",
+      "interpretation": "La curva del contorno usa el plano complejo de z. El espectro se muestra contra el índice k de cada punto."
     }
   ]
 }
