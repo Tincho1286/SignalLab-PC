@@ -2,6 +2,351 @@
   "version": 1,
   "examples": [
     {
+      "id": "generador-experimental-tone",
+      "title": "Tono coherente con la rejilla",
+      "category": "Ingeniería experimental",
+      "tool": [
+        "experimental_generate",
+        0
+      ],
+      "statement": "Tono coherente con la rejilla.",
+      "objective": "La fase cuenta m desde la primera muestra.",
+      "data": "Fs=8 Hz, 8 muestras desde n₀=−3 con tiempo inicial de 0,125 s y amplitud 2 V. Frecuencia 1 Hz y fase 0.",
+      "form": {
+        "sample_rate_hz": 8,
+        "samples": 8,
+        "first_index": -3,
+        "start_s": 0.125,
+        "representation": "real",
+        "amplitude": 2,
+        "units": "V",
+        "center_hz": 100000000,
+        "kind": "tone",
+        "frequency_hz": 1,
+        "phase_rad": 0
+      },
+      "procedure": "Elegí la forma, completá la rejilla y cargá los parámetros de su envolvente o portadora. Pulsá Generar señal.",
+      "expected": "Primer punto de 2 V. Después de dos muestras vale 0 y a m=4 vale −2 V.",
+      "conditions": "La portadora y los bordes de un barrido se cargan dentro de [−Fs/2, Fs/2). El intervalo finito puede conservar una fracción del período.",
+      "interpretation": "El tono de 1 Hz se ve a +1 Hz en banda base. Representado como señal real, también tiene su componente conjugada a −1 Hz."
+    },
+    {
+      "id": "generador-experimental-exponential",
+      "title": "Tono con envolvente exponencial",
+      "category": "Ingeniería experimental",
+      "tool": [
+        "experimental_generate",
+        0
+      ],
+      "statement": "Tono con envolvente exponencial.",
+      "objective": "El parámetro a controla la rapidez del cambio de amplitud, en 1/s.",
+      "data": "Fs=8 Hz, 8 muestras desde n₀=−3 con tiempo inicial de 0,125 s y amplitud 2 V. Portadora 0 Hz y tasa −2/s.",
+      "form": {
+        "sample_rate_hz": 8,
+        "samples": 8,
+        "first_index": -3,
+        "start_s": 0.125,
+        "representation": "real",
+        "amplitude": 2,
+        "units": "V",
+        "center_hz": 100000000,
+        "kind": "exponential",
+        "frequency_hz": 0,
+        "phase_rad": 0,
+        "exponential_rate_per_s": -2
+      },
+      "procedure": "Elegí la forma, completá la rejilla y cargá los parámetros de su envolvente o portadora. Pulsá Generar señal.",
+      "expected": "La primera muestra es 2 V y la de m=4 es 2/e V.",
+      "conditions": "La portadora y los bordes de un barrido se cargan dentro de [−Fs/2, Fs/2). El intervalo finito puede conservar una fracción del período.",
+      "interpretation": "La tasa de −2/s da una constante de tiempo de 0,5 s."
+    },
+    {
+      "id": "generador-experimental-multitone",
+      "title": "Suma de tonos con el mismo reloj",
+      "category": "Ingeniería experimental",
+      "tool": [
+        "experimental_generate",
+        0
+      ],
+      "statement": "Suma de tonos con el mismo reloj.",
+      "objective": "Cada tono tiene su peso, frecuencia y fase.",
+      "data": "Fs=8 Hz, 8 muestras desde n₀=−3 con tiempo inicial de 0,125 s y amplitud 2 V. Dos tonos con pesos 1 y 1/2 en 1 y 2 Hz, fase 0.",
+      "form": {
+        "sample_rate_hz": 8,
+        "samples": 8,
+        "first_index": -3,
+        "start_s": 0.125,
+        "representation": "real",
+        "amplitude": 2,
+        "units": "V",
+        "center_hz": 100000000,
+        "kind": "multitone",
+        "tones": [
+          {
+            "frequency_hz": 1,
+            "amplitude": 1,
+            "phase_rad": 0
+          },
+          {
+            "frequency_hz": 2,
+            "amplitude": 0.5,
+            "phase_rad": 0
+          }
+        ]
+      },
+      "procedure": "Elegí la forma, completá la rejilla y cargá los parámetros de su envolvente o portadora. Pulsá Generar señal.",
+      "expected": "La primera muestra vale 3 V y la de m=2 vale −1 V.",
+      "conditions": "La portadora y los bordes de un barrido se cargan dentro de [−Fs/2, Fs/2). El intervalo finito puede conservar una fracción del período.",
+      "interpretation": "En m=0 ambas componentes se suman en fase."
+    },
+    {
+      "id": "generador-experimental-chirp-linear",
+      "title": "Barrido lineal de frecuencia",
+      "category": "Ingeniería experimental",
+      "tool": [
+        "experimental_generate",
+        0
+      ],
+      "statement": "Barrido lineal de frecuencia.",
+      "objective": "La frecuencia varía linealmente, con pendiente (f₁−f₀)/T.",
+      "data": "Fs=8 Hz, 8 muestras desde n₀=−3 con tiempo inicial de 0,125 s y amplitud 2 V. I/Q. Inicio 1 Hz y final 2 Hz en T=1 s.",
+      "form": {
+        "sample_rate_hz": 8,
+        "samples": 8,
+        "first_index": -3,
+        "start_s": 0.125,
+        "representation": "iq",
+        "amplitude": 2,
+        "units": "V",
+        "center_hz": 100000000,
+        "kind": "chirp_linear",
+        "frequency_hz": 1,
+        "end_frequency_hz": 2,
+        "phase_rad": 0
+      },
+      "procedure": "Elegí la forma, completá la rejilla y cargá los parámetros de su envolvente o portadora. Pulsá Generar señal.",
+      "expected": "A mitad del barrido se acumulan 5/8 de ciclo.",
+      "conditions": "La portadora y los bordes de un barrido se cargan dentro de [−Fs/2, Fs/2). El intervalo finito puede conservar una fracción del período.",
+      "interpretation": "La fase angular evaluada en 0,5 s se obtiene integrando el barrido desde cero."
+    },
+    {
+      "id": "generador-experimental-chirp-exponential",
+      "title": "Barrido exponencial de frecuencia",
+      "category": "Ingeniería experimental",
+      "tool": [
+        "experimental_generate",
+        0
+      ],
+      "statement": "Barrido exponencial de frecuencia.",
+      "objective": "La relación entre frecuencias a tiempos equiespaciados es constante.",
+      "data": "Fs=8 Hz, 8 muestras desde n₀=−3 con tiempo inicial de 0,125 s y amplitud 2 V. I/Q. Inicio 1 Hz y final 2 Hz en T=1 s.",
+      "form": {
+        "sample_rate_hz": 8,
+        "samples": 8,
+        "first_index": -3,
+        "start_s": 0.125,
+        "representation": "iq",
+        "amplitude": 2,
+        "units": "V",
+        "center_hz": 100000000,
+        "kind": "chirp_exponential",
+        "frequency_hz": 1,
+        "end_frequency_hz": 2,
+        "phase_rad": 0
+      },
+      "procedure": "Elegí la forma, completá la rejilla y cargá los parámetros de su envolvente o portadora. Pulsá Generar señal.",
+      "expected": "A mitad del barrido se acumulan (√2−1)/ln(2) ciclos.",
+      "conditions": "La portadora y los bordes de un barrido se cargan dentro de [−Fs/2, Fs/2). El intervalo finito puede conservar una fracción del período. Los dos extremos deben ser del mismo signo y distintos de cero.",
+      "interpretation": "La derivada de la fase respecto del tiempo da la frecuencia instantánea."
+    },
+    {
+      "id": "generador-experimental-chirp-quadratic",
+      "title": "Barrido cuadrático de frecuencia",
+      "category": "Ingeniería experimental",
+      "tool": [
+        "experimental_generate",
+        0
+      ],
+      "statement": "Barrido cuadrático de frecuencia.",
+      "objective": "La pendiente empieza en cero y crece en magnitud de forma lineal.",
+      "data": "Fs=8 Hz, 8 muestras desde n₀=−3 con tiempo inicial de 0,125 s y amplitud 2 V. I/Q. Inicio 1 Hz y final 2 Hz en T=1 s.",
+      "form": {
+        "sample_rate_hz": 8,
+        "samples": 8,
+        "first_index": -3,
+        "start_s": 0.125,
+        "representation": "iq",
+        "amplitude": 2,
+        "units": "V",
+        "center_hz": 100000000,
+        "kind": "chirp_quadratic",
+        "frequency_hz": 1,
+        "end_frequency_hz": 2,
+        "phase_rad": 0
+      },
+      "procedure": "Elegí la forma, completá la rejilla y cargá los parámetros de su envolvente o portadora. Pulsá Generar señal.",
+      "expected": "A mitad del barrido se acumulan 13/24 de ciclo.",
+      "conditions": "La portadora y los bordes de un barrido se cargan dentro de [−Fs/2, Fs/2). El intervalo finito puede conservar una fracción del período.",
+      "interpretation": "La frecuencia al principio crece más lentamente que en el chirp lineal."
+    },
+    {
+      "id": "generador-experimental-gaussian",
+      "title": "Pulso con envolvente gaussiana",
+      "category": "Ingeniería experimental",
+      "tool": [
+        "experimental_generate",
+        0
+      ],
+      "statement": "Pulso con envolvente gaussiana.",
+      "objective": "El centro y el desvío se miden respecto del comienzo del registro.",
+      "data": "Fs=8 Hz, 8 muestras desde n₀=−3 con tiempo inicial de 0,125 s y amplitud 2 V. Portadora 0 Hz. Centro 0,5 s y desvío 0,25 s.",
+      "form": {
+        "sample_rate_hz": 8,
+        "samples": 8,
+        "first_index": -3,
+        "start_s": 0.125,
+        "representation": "real",
+        "amplitude": 2,
+        "units": "V",
+        "center_hz": 100000000,
+        "kind": "gaussian",
+        "frequency_hz": 0,
+        "phase_rad": 0,
+        "gaussian_center_s": 0.5,
+        "gaussian_sigma_s": 0.25
+      },
+      "procedure": "Elegí la forma, completá la rejilla y cargá los parámetros de su envolvente o portadora. Pulsá Generar señal.",
+      "expected": "La envolvente llega a 2 V en m=4. En m=2 y m=6 vale 2 exp(−1/2) V.",
+      "conditions": "La portadora y los bordes de un barrido se cargan dentro de [−Fs/2, Fs/2). El intervalo finito puede conservar una fracción del período.",
+      "interpretation": "El desvío fija la separación a la que se alcanza 60,65 % del pico."
+    },
+    {
+      "id": "generador-experimental-pulse-train",
+      "title": "Tren de pulsos con portadora",
+      "category": "Ingeniería experimental",
+      "tool": [
+        "experimental_generate",
+        0
+      ],
+      "statement": "Tren de pulsos con portadora.",
+      "objective": "Tras el comienzo, cada intervalo de P muestras abre un pulso durante W muestras.",
+      "data": "Fs=8 Hz, 8 muestras desde n₀=−3 con tiempo inicial de 0,125 s y amplitud 2 V. Portadora 1 Hz, inicio en 1, ancho 2, período 4 y fase reiniciada.",
+      "form": {
+        "sample_rate_hz": 8,
+        "samples": 8,
+        "first_index": -3,
+        "start_s": 0.125,
+        "representation": "real",
+        "amplitude": 2,
+        "units": "V",
+        "center_hz": 100000000,
+        "kind": "pulse_train",
+        "frequency_hz": 1,
+        "phase_rad": 0,
+        "pulse_start": 1,
+        "pulse_width": 2,
+        "pulse_period": 4,
+        "phase_continuous": false
+      },
+      "procedure": "Elegí la forma, completá la rejilla y cargá los parámetros de su envolvente o portadora. Pulsá Generar señal.",
+      "expected": "Muestras [0,2,√2,0,0,2,√2,0].",
+      "conditions": "La portadora y los bordes de un barrido se cargan dentro de [−Fs/2, Fs/2). El intervalo finito puede conservar una fracción del período. El primer pulso completo debe caber en el registro.",
+      "interpretation": "El instante de fase cero se repite al abrir cada pulso."
+    },
+    {
+      "id": "generador-experimental-burst",
+      "title": "Ráfaga con portadora",
+      "category": "Ingeniería experimental",
+      "tool": [
+        "experimental_generate",
+        0
+      ],
+      "statement": "Ráfaga con portadora.",
+      "objective": "La compuerta g conserva sólo las muestras desde el inicio indicado hasta antes del inicio más el ancho.",
+      "data": "Fs=8 Hz, 8 muestras desde n₀=−3 con tiempo inicial de 0,125 s y amplitud 2 V. Portadora 1 Hz, inicio en 1, ancho 2 y fase continua.",
+      "form": {
+        "sample_rate_hz": 8,
+        "samples": 8,
+        "first_index": -3,
+        "start_s": 0.125,
+        "representation": "real",
+        "amplitude": 2,
+        "units": "V",
+        "center_hz": 100000000,
+        "kind": "burst",
+        "frequency_hz": 1,
+        "phase_rad": 0,
+        "pulse_start": 1,
+        "pulse_width": 2,
+        "phase_continuous": true
+      },
+      "procedure": "Elegí la forma, completá la rejilla y cargá los parámetros de su envolvente o portadora. Pulsá Generar señal.",
+      "expected": "En m=1 vale √2 V y en m=2 vale 0, con el resto del registro en cero.",
+      "conditions": "La portadora y los bordes de un barrido se cargan dentro de [−Fs/2, Fs/2). El intervalo finito puede conservar una fracción del período. El primer pulso completo debe caber en el registro.",
+      "interpretation": "Con fase continua, el comienzo de la ráfaga usa la fase acumulada en la muestra anterior."
+    },
+    {
+      "id": "generador-experimental-prbs",
+      "title": "Secuencia binaria PRBS",
+      "category": "Ingeniería experimental",
+      "tool": [
+        "experimental_generate",
+        0
+      ],
+      "statement": "Secuencia binaria PRBS.",
+      "objective": "El registro de desplazamiento toma un estado inicial no nulo y aplica realimentación binaria.",
+      "data": "Fs=8 Hz, 14 muestras desde n₀=−3 con tiempo inicial de 0,125 s y amplitud 2 V. Orden 3, semilla 1 y tap 1. Se preparan 14 muestras.",
+      "form": {
+        "sample_rate_hz": 8,
+        "samples": 14,
+        "first_index": -3,
+        "start_s": 0.125,
+        "representation": "real",
+        "amplitude": 2,
+        "units": "V",
+        "center_hz": 100000000,
+        "kind": "prbs",
+        "order": 3,
+        "seed": 1,
+        "taps": [
+          1
+        ]
+      },
+      "procedure": "Elegí la forma, completá la rejilla y cargá los parámetros de su envolvente o portadora. Pulsá Generar señal.",
+      "expected": "Los niveles son −2 V y +2 V. En este ejemplo los siete primeros valores se repiten en los siete siguientes.",
+      "conditions": "El orden debe ser entero de 2 a 31. La semilla debe caber en ese registro y ser distinta de cero.",
+      "interpretation": "La secuencia es determinista. Las repeticiones son útiles para comparar filtros o correladores con la misma entrada."
+    },
+    {
+      "id": "generador-experimental-mls",
+      "title": "Secuencia binaria de longitud máxima",
+      "category": "Ingeniería experimental",
+      "tool": [
+        "experimental_generate",
+        0
+      ],
+      "statement": "Secuencia binaria de longitud máxima.",
+      "objective": "MLS elige un polinomio primitivo predefinido.",
+      "data": "Fs=8 Hz, 14 muestras desde n₀=−3 con tiempo inicial de 0,125 s y amplitud 2 V. Orden 3 y semilla 1. Se preparan 14 muestras.",
+      "form": {
+        "sample_rate_hz": 8,
+        "samples": 14,
+        "first_index": -3,
+        "start_s": 0.125,
+        "representation": "real",
+        "amplitude": 2,
+        "units": "V",
+        "center_hz": 100000000,
+        "kind": "mls",
+        "order": 3,
+        "seed": 1
+      },
+      "procedure": "Elegí la forma, completá la rejilla y cargá los parámetros de su envolvente o portadora. Pulsá Generar señal.",
+      "expected": "Se obtienen dos períodos de siete muestras. Cada período contiene cuatro valores +2 V y tres valores −2 V.",
+      "conditions": "El orden debe ser entero de 2 a 31. La semilla debe caber en ese registro y ser distinta de cero.",
+      "interpretation": "El balance se explica por el conjunto de estados posibles. El período completo excluye el estado de todos ceros."
+    },
+    {
       "id": "precision-valor-fixed",
       "title": "Representar un número · Punto fijo IQ",
       "category": "Procesamiento digital de señales",

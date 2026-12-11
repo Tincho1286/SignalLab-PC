@@ -1,6 +1,7 @@
 """Generate clocked test signals with the same settings as the workflow builder."""
 
-from PySide6.QtWidgets import QPushButton, QVBoxLayout, QWidget
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QComboBox, QPushButton, QVBoxLayout, QWidget
 
 from .experimental_generation import generate_signal
 from .experimental_workflow import generation_plan
@@ -18,14 +19,13 @@ class ExperimentalGeneratorPanel(QWidget):
         super().__init__()
         self.window = window
         inputs = QWidget()
-        form = QVBoxLayout(inputs)
-        specification = FIELDS['exp_generate']
-        self.parameters, self.read_parameters = parameter_editor(specification, initial(specification))
-        form.addWidget(self.parameters)
+        self.form = QVBoxLayout(inputs)
+        self.parameters = None
+        self.set_parameters(initial(FIELDS['exp_generate']))
         self.calculate_button = QPushButton('Generar señal')
         self.calculate_button.setObjectName('primary')
         self.calculate_button.clicked.connect(self.calculate)
-        form.addWidget(self.calculate_button)
+        self.form.addWidget(self.calculate_button)
 
         from .toolbox import ResultView
         self.view = ResultView(physical_samples=True)
@@ -35,6 +35,25 @@ class ExperimentalGeneratorPanel(QWidget):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.addWidget(self.workspace)
+
+    def set_parameters(self, values):
+        from .workflow_help import settings_help
+
+        guidance = settings_help()['exp_generate']
+        editor, reader = parameter_editor(FIELDS['exp_generate'], values, guidance=guidance)
+        if self.parameters is None:
+            self.form.addWidget(editor)
+        else:
+            previous = self.parameters
+            self.form.replaceWidget(previous, editor)
+            previous.hide()
+            previous.deleteLater()
+        self.parameters, self.read_parameters = editor, reader
+        self.kind = editor.findChild(QComboBox, options=Qt.FindChildOption.FindDirectChildrenOnly)
+
+    def load_example_form(self, values):
+        generation_plan(values)
+        self.set_parameters(values)
 
     def calculate(self):
         if self.window._workers:

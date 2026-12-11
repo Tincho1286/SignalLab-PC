@@ -110,6 +110,9 @@ def field_in_focus(page, focus, operation=None):
         while widget is not None and widget is not page:
             if widget in labels:
                 return labels[widget]
+            reference = widget.property('workflowHelpKey')
+            if reference in operation.field_labels:
+                return operation.field_labels[reference]
             widget = widget.parentWidget()
     workspace = getattr(page, 'workspace', None)
     if workspace is not None and not workspace.inputs.isAncestorOf(focus):

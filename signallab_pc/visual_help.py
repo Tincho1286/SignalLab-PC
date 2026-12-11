@@ -437,7 +437,10 @@ def diagrams_for(section):
     if route:
         from .calculation_help_images import transform_diagram,loop_diagram,methods_diagram,sampling_diagram
         kind,task=route[1:3]
-        if kind=='transform_numeric':
+        if kind=='experimental_generate':
+            from .generator_guide_visuals import chirp_laws, gate_width, mls_states
+            diagrams.extend((chirp_laws(), gate_width(), mls_states()))
+        elif kind=='transform_numeric':
             diagrams=[transform_diagram(task)]
         elif kind == 'sampling' and task in (0, 1, 2, 4):
             diagrams.append(sampling_diagram(task))

@@ -95,3 +95,11 @@ El inventario de escritorio de `be5c574e713d7f947cc37bccd0afacd8023f82c3` abrió
 La configuración sin guía inicial correspondía a Representar un número. Se añadieron las guías de conversión IQ y binary16/32/64, coeficientes, ejecución básica y las siete operaciones de palabras. Se completaron los parámetros de cuantización de registros y de formatos por etapa. Las guías AR, MA, ARMA y ARIMA ahora describen el origen de los registros, los parámetros de comparación, las innovaciones, los diagnósticos, el pronóstico y la simulación. Al pulsar F1 en un control compuesto, se consulta el editor más cercano al foco.
 
 En Windows con Qt offscreen, 16 ejemplos de precisión aprobaron sus comparaciones de códigos exactos, redondeo en cuatro formatos, valores de FIR y error de cuantización. También aprobaron las pruebas de ayuda sobre matrices, DFT y los controles de los dos paneles de modelos temporales. Queda medir la cobertura de los nuevos vínculos de F1 en toda la interfaz.
+
+## Generación experimental y vínculo con Flujos
+
+Se documentaron los once modos del generador con reloj, incluidos los tres barridos chirp, las envolventes, el multítono y lazos de realimentación de PRBS y MLS. La Biblioteca y el editor de Flujos comparten las definiciones de los parámetros. El formulario del generador conserva ese vínculo al reconstruir sus campos específicos y la ayuda puede abrir el parámetro que tiene el foco. Las tres figuras nuevas ilustran las leyes de frecuencia, los límites discretos de una compuerta y el ciclo de estados de una MLS de orden tres.
+
+Aprobó en Windows con Qt offscreen la prueba de los once ejemplos del generador. Compara las muestras y los metadatos contra las fases integradas, las envolventes, la recurrencia binaria y el reloj calculados por separado. Se revisaron las figuras nativas y se verificó que cada modalidad enlaza su diagrama.
+
+La captura de `c6beafa` confirmó guía activa inicial en las 125 rutas y permitió alcanzar las 408 variantes de esa revisión. De 7 760 ocurrencias observadas, 5 305 llevaron a un parámetro documentado con F1 y 1 872 quedaron sin tooltip. Las cifras corresponden a la geometría y configuraciones observadas en la captura. Siguen pendientes los parámetros de las variantes restantes y la revisión de ejemplos y capítulos teóricos anteriores.

@@ -960,6 +960,57 @@ class HelpCatalogContracts(DesktopSessionFixture):
                 self.assertEqual(widget.toolTip(),guide.fields[key])
                 self.assertEqual(field_in_focus(page,widget,guide),guide.field_labels[key])
 
+    def test_clocked_generator_guides_reproduce_every_waveform(self):
+        import numpy as np
+        from PySide6.QtWidgets import QLineEdit
+        from signallab_pc.experimental_generation import GENERATOR_KINDS
+        from signallab_pc.guide_context import configured_guide, field_in_focus
+        from signallab_pc.library_actions import apply_example
+        from signallab_pc.library_catalog import guided_example_records
+
+        t = np.arange(8)/8
+        carrier = 2*np.cos(2*np.pi*t)
+        expected = {
+            'tone':carrier, 'exponential':2*np.exp(-2*t),
+            'multitone':carrier+np.cos(4*np.pi*t),
+            'chirp_linear':2*np.exp(2j*np.pi*(t+t*t/2)),
+            'chirp_exponential':2*np.exp(2j*np.pi*(2**t-1)/np.log(2)),
+            'chirp_quadratic':2*np.exp(2j*np.pi*(t+t**3/3)),
+            'gaussian':2*np.exp(-.5*((t-.5)/.25)**2),
+            'pulse_train':[0,2,np.sqrt(2),0,0,2,np.sqrt(2),0],
+            'burst':[0,np.sqrt(2),0,0,0,0,0,0],
+            # For order 3 and seed 1 the initial bits are 1,0,0. These periods
+            # follow b[n+3] = b[n] XOR b[n+tap] for tap 1 and tap 2.
+            'prbs':np.tile([2,-2,-2,2,-2,2,2],2),
+            'mls':np.tile([2,-2,-2,2,2,2,-2],2),
+        }
+        self.assertEqual(set(expected), set(GENERATOR_KINDS))
+        examples = {row['form']['kind']:row for row in guided_example_records()
+                    if row['id'].startswith('generador-experimental-')}
+        self.assertEqual(examples.keys(), expected.keys())
+        window = self.window()
+        for kind, values in expected.items():
+            with self.subTest(waveform=kind):
+                apply_example(window, examples[kind])
+                route = window.current_operation
+                page = window.pages[route]
+                panel = page.panel
+                guide = configured_guide(route, page).operation
+                self.assertEqual(guide.key,'generar-registro' if kind=='tone' else kind.replace('_','-'))
+                field, = (edit for edit in panel.parameters.findChildren(QLineEdit)
+                          if edit.property('workflowHelpKey') == 'sample_rate_hz')
+                self.assertEqual(field.toolTip(), guide.fields['sample_rate_hz'])
+                self.assertEqual(field_in_focus(page,field,guide),guide.field_labels['sample_rate_hz'])
+                window.calculate_active()
+                self.wait_for_calculation(window)
+                result = panel.view.result
+                np.testing.assert_allclose(result.values, values, atol=1e-12)
+                np.testing.assert_array_equal(result.axis, np.arange(-3,-3+len(values)))
+                self.assertEqual(result.metadata['sample_rate_hz'],8.)
+                self.assertEqual(result.metadata['time_start_s'],.125)
+                self.assertEqual(result.metadata['amplitude_units'],'V')
+        self.warning.assert_not_called()
+
     def test_general_guide_preserves_nonstandard_chapters_and_display_order(self):
         window = self.window()
         route = ROUTES['time_transform',0]

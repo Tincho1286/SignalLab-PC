@@ -33,26 +33,6 @@
       }
     },
     {
-      "reading": "El informe conserva el índice inicial, el instante correspondiente y Fs. Usá esos tres datos para comparar fases con otro registro o reproducirlo en Flujos.",
-      "limits": "La frecuencia en banda base debe quedar dentro del intervalo de Nyquist. Un registro de N muestras describe un intervalo finito incluso si la fórmula del tono es periódica.",
-      "route": ["experimental_generate", 0],
-      "id": "generar-registro",
-      "title": "Generar una señal con reloj físico",
-      "summary": "Definí la forma, Fs y la referencia temporal de una señal de prueba.",
-      "diagram": "Ocho muestras por período",
-      "blocks": [
-        ["Tono y reloj", "Con n₀ como primer índice, el incremento por muestra es 2π·f/Fs. La amplitud A y la fase inicial definen la parte real y la componente en cuadratura."],
-        ["Ejemplo", "Usá un tono real de 1 kHz con Fs de 8 kHz y fase cero. El primer período ocupa n₀ a n₀+7. Al pasar a I/Q, la parte imaginaria aporta el seno en cuadratura."],
-        ["Procedimiento", "Elegí la forma, completá los parámetros que aparecen y pulsá Generar señal. Podés pasar el registro a Fourier, a un análisis temporal o al constructor de flujos."],
-        ["Límite del modelo", "La cantidad de muestras limita el registro disponible. Una secuencia repetitiva puede contener una fracción del período o varios períodos, según el intervalo elegido."]
-      ],
-      "references": [],
-      "fields": {
-        "parameters": "Elegí la forma en el selector superior. Los campos inferiores se adaptan a la forma elegida."
-      },
-      "field_labels": {"parameters": "Forma y reloj"}
-    },
-    {
       "procedure": "1. Elegí la fuente. Para practicar sin hardware, seleccioná SDR virtual · ruido I/Q. Para observar una señal real, buscá un equipo USB o completá la conexión de Red. Para repetir una medida con los mismos datos, abrí una grabación SigMF.\n\n2. Revisá el reloj de muestreo Fs y la frecuencia central. Si el origen es físico, elegí el canal y el puerto conectado. Si hay dudas sobre ganancia, ancho de banda o formato, empezá por conservar los ajustes del receptor y leé los valores efectivos del informe.\n\n3. Seleccioná el modo de recepción. Para inspeccionar una señal indefinidamente, usá Ver en vivo sin guardar. Para volver a medir o compartir los datos, indicá una cantidad de muestras o una duración y elegí un destino.\n\n4. Iniciá la recepción. Elegí la vista que corresponda a tu pregunta. Al terminar, revisá en el informe los ajustes efectivos y si hubo discontinuidades.",
       "route": ["sdr_capture", 0],
       "id": "recepcion-sdr",

@@ -93,6 +93,15 @@ def operation_guides():
             if not all(urlsplit(url).scheme == 'https' and urlsplit(url).hostname for _, url in references):
                 raise ValueError(f'Una referencia no tiene una dirección HTTPS válida en {path.name}.')
             shared_fields = [document.get('field_sets', {})[name] for name in row.get('field_sets', ())]
+            if block := row.get('workflow_block'):
+                from .workflow_help import settings_help
+
+                parameters = settings_help()[block]
+                names = row['workflow_fields']
+                shared_fields.append({
+                    'fields': {name: parameters[name][1] for name in names},
+                    'field_labels': {name: parameters[name][0] for name in names},
+                })
             fields, labels, field_details = ({name: value for source in (*shared_fields, row)
                                              for name, value in source.get(group, {}).items()}
                                             for group in ('fields', 'field_labels', 'field_details'))
