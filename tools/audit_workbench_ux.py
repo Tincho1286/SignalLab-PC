@@ -74,23 +74,24 @@ def selectors(page):
 
 def expanded_options(form, page, context, application):
     """Observe advanced editors wherever the current operation enables them."""
+    from signallab_pc.field_section import FieldSection
     from signallab_pc.form_options import AdvancedOptions
 
     panel = getattr(page, 'panel', page)
-    sections = [option for option in vars(panel).values()
-                if isinstance(option, AdvancedOptions) and option.button.isVisibleTo(form)
-                and not option.button.isChecked()]
-    if not sections:
+    buttons = [option.button for option in vars(panel).values() if isinstance(option, AdvancedOptions)]
+    buttons.extend(section.toggle for section in form.findChildren(FieldSection))
+    collapsed = list(dict.fromkeys(button for button in buttons if button.isVisibleTo(form) and not button.isChecked()))
+    if not collapsed:
         return []
     before = labels(form, page, context)
     try:
-        for option in sections:
-            option.button.setChecked(True)
+        for button in collapsed:
+            button.setChecked(True)
         application.processEvents()
         return [field for field in labels(form, page, context) if field not in before]
     finally:
-        for option in reversed(sections):
-            option.button.setChecked(False)
+        for button in reversed(collapsed):
+            button.setChecked(False)
 
 
 def input_alternatives(form, page, route, application):

@@ -6,132 +6,37 @@
       "reading": "Contrastá los índices inicial y final con los del registro anterior. En una concatenación, comprobá el punto donde se unen los tramos.",
       "limits": "Conservá la misma separación entre muestras si querés comparar o concatenar sin remuestrear. Si la señal tiene un reloj en segundos, cambiar el eje puede alterar su interpretación física.",
       "example": "Cargá [1,2,3] desde n=0, abrí la tabla y cambiá la parte real de n=1 a 5. Aplicar edición publica [1,5,3]; Deshacer permite recuperar [1,2,3] antes de volver a aplicar.",
-      "route": ["signal_editor", 0],
+      "route": [
+        "signal_editor",
+        0
+      ],
       "id": "editar-registros",
       "title": "Editar muestras y combinar registros",
       "summary": "Editá el eje o calculá una salida a partir de la tabla de muestras.",
       "diagram": "Índices y reloj al concatenar",
       "blocks": [
-        ["Tabla", "Abrí una señal discreta o continua. Cada fila representa una muestra y sus partes real e imaginaria. Aplicar edición guarda la tabla y el eje como resultado reutilizable."],
-        ["Concatenar", "Con Fs = 4 Hz, si el último índice del primer tramo es −1 y corresponde a 1,25 s, el segundo tramo empieza en n = 0 a 1,50 s. Elegí Anexar si querés ubicar las muestras del segundo tramo en índices nuevos."],
-        ["Retardo y envolvente", "En Operar registro, el retardo está en muestras y admite decimales. La envolvente requiere una ganancia sin unidad por cada índice de la señal. Ambas operaciones producen un registro nuevo."]
+        [
+          "Tabla",
+          "Abrí una señal discreta o continua. Cada fila representa una muestra y sus partes real e imaginaria. Aplicar edición guarda la tabla y el eje como resultado reutilizable."
+        ],
+        [
+          "Concatenar",
+          "Con Fs = 4 Hz, si el último índice del primer tramo es −1 y corresponde a 1,25 s, el segundo tramo empieza en n = 0 a 1,50 s. Elegí Anexar si querés ubicar las muestras del segundo tramo en índices nuevos."
+        ],
+        [
+          "Retardo y envolvente",
+          "En Operar registro, el retardo está en muestras y admite decimales. La envolvente requiere una ganancia sin unidad por cada índice de la señal. Ambas operaciones producen un registro nuevo."
+        ]
       ],
       "fields": {
         "domain": "Elegí entre una secuencia con índices enteros y un registro continuo con paso temporal.",
         "source": "Cargá la señal y abrila en la tabla. El menú Operar registro se habilita para secuencias con Fs registrada."
       },
-      "field_labels": {"domain": "Dominio", "source": "Señal para editar"},
+      "field_labels": {
+        "domain": "Dominio",
+        "source": "Señal para editar"
+      },
       "references": []
-    },
-    {
-      "route": [
-        "rational_resampling",
-        0
-      ],
-      "id": "tasa-0",
-      "title": "Conversión por relación L/M",
-      "summary": "Cambiá la frecuencia de muestreo mediante un filtro polifásico.",
-      "when": {
-        "mode": 0
-      },
-      "blocks": [
-        [
-          "Fundamento",
-          "Fs,salida = Fs,entrada·L/M. Un FIR pasabajos atenúa imágenes y alias antes de seleccionar las muestras de salida. La malla del filtro es la de la etapa interpolada."
-        ],
-        [
-          "Procedimiento",
-          "Cargá una señal discreta con su reloj. Elegí cómo definir la nueva tasa y consultá la pestaña Filtro antialias."
-        ],
-        [
-          "Resultados",
-          "Se entregan las muestras al reloj calculado y el FIR empleado. Los valores cerca de los bordes dependen de la extensión elegida."
-        ],
-        [
-          "Ejemplo reproducible",
-          "De 48 000 Hz a 44 100 Hz se usa L=147, M=160."
-        ],
-        [
-          "Validez y errores frecuentes",
-          "La conversión no recupera contenido que ya sufrió alias. Usá la extensión que corresponda al registro."
-        ]
-      ],
-      "references": [
-        [
-          "SciPy · Conversión polifásica de tasa",
-          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.resample_poly.html"
-        ],
-        [
-          "Oppenheim y Schafer · Procesamiento digital de señales",
-          "https://ocw.mit.edu/courses/res-6-dtsp-discrete-time-signal-processing/download/"
-        ]
-      ],
-      "field_labels": {
-        "down": "Divisor M",
-        "rate": "Fs de entrada (muestras/s)",
-        "up": "Multiplicador L",
-        "width": "Semilongitud FIR por fase"
-      },
-      "fields": {
-        "up": "L es el factor entero positivo de interpolación.",
-        "down": "M es el factor entero positivo de decimación.",
-        "rate": "Frecuencia de entrada en Hz. Se usa el reloj del registro si existe, salvo una reinterpretación explícita.",
-        "width": "Semilongitud por fase usada al diseñar el FIR. Aumentarla incrementa el costo de la operación."
-      }
-    },
-    {
-      "route": [
-        "rational_resampling",
-        0
-      ],
-      "id": "tasa-1",
-      "title": "Conversión por frecuencia objetivo",
-      "summary": "Cambiá la frecuencia de muestreo mediante un filtro polifásico.",
-      "when": {
-        "mode": 1
-      },
-      "blocks": [
-        [
-          "Fundamento",
-          "Fs,salida = Fs,entrada·L/M. Un FIR pasabajos atenúa imágenes y alias antes de seleccionar las muestras de salida. La malla del filtro es la de la etapa interpolada."
-        ],
-        [
-          "Procedimiento",
-          "Cargá una señal discreta con su reloj. Elegí cómo definir la nueva tasa y consultá la pestaña Filtro antialias."
-        ],
-        [
-          "Resultados",
-          "Se entregan las muestras al reloj calculado y el FIR empleado. Los valores cerca de los bordes dependen de la extensión elegida."
-        ],
-        [
-          "Ejemplo reproducible",
-          "De 48 000 Hz a 24 000 Hz se obtiene la relación 1/2."
-        ],
-        [
-          "Validez y errores frecuentes",
-          "La conversión no recupera contenido que ya sufrió alias. Usá la extensión que corresponda al registro."
-        ]
-      ],
-      "references": [
-        [
-          "SciPy · Conversión polifásica de tasa",
-          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.resample_poly.html"
-        ],
-        [
-          "Oppenheim y Schafer · Procesamiento digital de señales",
-          "https://ocw.mit.edu/courses/res-6-dtsp-discrete-time-signal-processing/download/"
-        ]
-      ],
-      "field_labels": {
-        "rate": "Fs de entrada (muestras/s)",
-        "target": "Fs de salida deseada (muestras/s)",
-        "width": "Semilongitud FIR por fase"
-      },
-      "fields": {
-        "target": "Frecuencia de salida deseada en muestras/s. El informe indica los factores y la tasa efectiva.",
-        "rate": "Frecuencia de entrada en Hz. Se usa el reloj del registro si existe, salvo una reinterpretación explícita.",
-        "width": "Semilongitud por fase usada al diseñar el FIR. Aumentarla incrementa el costo de la operación."
-      }
     },
     {
       "route": [

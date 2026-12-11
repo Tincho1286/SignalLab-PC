@@ -77,6 +77,85 @@ class FilterStudyWorkbenchContracts(DesktopSessionFixture):
         self.assertEqual(result.origin,.2)
         self.assertTrue(panel.view.views.isTabVisible(panel._plot_index))
 
+    def test_library_rate_examples_preserve_samples_clocks_and_filter_order(self):
+        from unittest.mock import patch
+        from signallab_pc.guide_context import configured_guide, field_in_focus
+        from signallab_pc.library_actions import apply_example
+        from signallab_pc.library_catalog import guided_example_records
+
+        def taps(up,down):
+            width=max(up,down)
+            centered=np.sinc(np.arange(-width,width+1)/width)
+            return up*centered/centered.sum()
+
+        def dense(values,up,down,phase,tail):
+            expanded=np.zeros((len(values)-1)*up+1)
+            expanded[::up]=values
+            kernel=taps(up,down)
+            filtered=np.convolve(expanded,kernel)
+            end=len(filtered) if tail else len(values)*up
+            return filtered[phase:end:down]
+
+        cases=[item for item in guided_example_records() if item['id'].startswith('cambio-tasa-')]
+        self.assertEqual(len(cases),11)
+        window=self.window()
+        route=ROUTES['rational_resampling',0]
+        for example in cases:
+            identifier=example['guide']
+            with self.subTest(example=identifier):
+                apply_example(window,example)
+                page=window.pages[route]
+                panel=page.panel
+                guide=configured_guide(route,page).operation
+                self.assertEqual(guide.key,identifier)
+                for name,control in (('start',panel.start),('implementation',panel.implementation),
+                                     ('samples',panel.source.samples)):
+                    self.assertEqual(field_in_focus(page,control,guide),guide.field_labels[name])
+                form=example['form']
+                if form.get('stream_filter_mode')=='project':
+                    model=Transfer([.5,.5] if form['mode']==0 else [1,1],[1],name='FIR del ejemplo')
+                    key=window.publish(model,operation='Definir FIR para la conversión')
+                    with patch.object(window,'choose_record',return_value=key):
+                        panel.choose_stream_filter()
+                previous=panel.result.result
+                window.calculate_active()
+                self.wait_for_calculation(window)
+                result=panel.result.result
+                self.assertIsNot(result,previous)
+                rate,time,value = None,float(form['start']),None
+                if identifier=='tasa-0':
+                    impulse=np.zeros(10)
+                    impulse[4]=1
+                    rate,value=16,np.convolve(impulse,taps(2,1),mode='same')
+                elif identifier=='tasa-1':
+                    rate,value=4,np.ones(4)
+                elif identifier.startswith('fir-bloques'):
+                    phase=int(form['phase'])
+                    time+=phase/24
+                    rate,value=8,dense([1,2,1,0],2,3,phase,form['flush'])
+                elif identifier=='fir-proyecto-razon':
+                    rate,time,value=4,.625,[2,3]
+                elif identifier=='fir-proyecto-frecuencia':
+                    rate,value=16,np.repeat([1,2,3],2)
+                elif identifier in ('cic-bloques','cic-frecuencia'):
+                    rate,time,value=4,.625,[1,1] if form['cic_normalize'] else [2,2]
+                elif identifier.startswith('cic-compensado'):
+                    FIRs=window.project.headers('system')
+                    kernel=window.project.get(FIRs[-1]['id']).b
+                    self.assertEqual(len(kernel),15)
+                    if form['mode']==0:
+                        rate,time,value=4,.625,np.convolve([1,1],kernel)
+                    else:
+                        rate,value=16,np.repeat(np.rint(kernel[:4]*2**14)/2**14,2)
+                else:
+                    first=dense([1,0,-1,0,1,0,-1,0],2,3,0,False)
+                    rate,value=24,dense(first,3,4,0,False)
+                self.assertEqual(result.metadata['sample_rate_hz'],rate)
+                self.assertAlmostEqual(result.metadata['time_start_s'],time)
+                self.assertEqual(result.origin,0)
+                np.testing.assert_allclose(result.values,value,atol=1e-12)
+        self.warning.assert_not_called()
+
     def test_rate_selector_keeps_clock_and_report_for_causal_conversion(self):
         window = self.window()
         route = ROUTES['rational_resampling',0]

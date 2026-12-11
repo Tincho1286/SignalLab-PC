@@ -14,6 +14,7 @@ class RationalResamplingPanel(QWidget):
         from .toolbox import LocalInput,ResultView
         self.window=window;root=QHBoxLayout(self);controls=QWidget();layout=QVBoxLayout(controls)
         self.source=LocalInput('Señal de entrada');self.source.bind_project(window);layout.addWidget(self.source)
+        self.help_fields={**self.source.guide_controls(),'source_expression':self.source.expression}
         form=QFormLayout();form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapAllRows);layout.addLayout(form)
         self.implementation=QComboBox()
         for label,key in [('FIR centrado · registro completo','offline'),('FIR polifásico · por bloques','polyphase'),
@@ -45,7 +46,8 @@ class RationalResamplingPanel(QWidget):
         self.mode.currentIndexChanged.connect(mode_changed);mode_changed()
         self.boundary=QComboBox();self.boundary.addItems(['Cero fuera del registro','Continuación lineal de los extremos'])
         self.override=QCheckBox('Usar el reloj indicado');self.override.setToolTip('Reinterpretar los mismos valores de entrada con Fs y el tiempo inicial de este formulario.');form.addRow(self.override)
-        clock=QPushButton('Restaurar reloj registrado');clock.clicked.connect(self.read_clock);form.addRow(clock)
+        self.read_clock_button=QPushButton('Restaurar reloj registrado')
+        self.read_clock_button.clicked.connect(self.read_clock);form.addRow(self.read_clock_button)
         note=QLabel('Fs de salida = Fs de entrada × L/M.');note.setWordWrap(True);form.addRow(note)
         self.filter_settings=FieldSection('Filtro antialias y extremos')
         settings=self.filter_settings.form
@@ -85,13 +87,13 @@ class RationalResamplingPanel(QWidget):
                             ('Inicio de rechazo a la tasa baja (rad/muestra)',self.cic_stop),
                             ('Coeficientes del compensador',self.cic_taps)]:cic.addRow(title,field)
         form.addRow(self.cic_settings)
-        block_options=AdvancedOptions(form,(self.blocks,))
+        self.advanced_options=AdvancedOptions(form,(self.blocks,))
 
         def update_implementation(*_):
             method=self.implementation.currentData()
             stream=method!='offline';is_cic=method=='cic'
             compensation=is_cic and self.cic_compensate.isChecked()
-            block_options.set_relevant(self.blocks,stream)
+            self.advanced_options.set_relevant(self.blocks,stream)
             for widget,shown in ((self.phase,method=='polyphase'),(self.cic_phase,is_cic),
                                  (self.ratios,method=='multistage'),(self.filter_settings,not is_cic),
                                  (self.flush,stream and (not is_cic or compensation)),(self.cic_settings,is_cic)):
