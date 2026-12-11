@@ -189,3 +189,9 @@ La captura limpia de `fb2db9a256771e3205080304da3cf5fb0e689f45` alcanzó las 125
 Las guías de derivación distinguen la función escalar del Jacobiano y el efecto de la dirección y el paso. Las de cuadratura explican los dos tamaños de malla, los intervalos impropios y la distinción entre un intervalo y un rectángulo. Las seis guías de raíces documentan la diferencia entre paso pequeño y residuo aceptable, los datos iniciales y el uso opcional de derivada o Jacobiano. Las opciones avanzadas del panel usan el control común que puede abrir el inventario de formularios.
 
 En Windows con Qt offscreen se verificaron los 23 ejemplos cargables contra derivadas de polinomios, integrales exactas y discretas, ceros escalares y un sistema de dos ecuaciones. El ejemplo de Brent sobre una discontinuidad verifica que el método conserva el residuo y no acredita convergencia. Las tres figuras se inspeccionaron con Qt en Windows y aprobó el contrato general de diagramas.
+
+## Líneas de transmisión y adaptación RF
+
+Las guías identifican la referencia de entrada, la impedancia característica y la carga. El esquema de puertos muestra por qué la distancia de la onda estacionaria empieza en la carga. Se completaron los campos de parámetros distribuidos y se separaron la red L, el cuarto de onda y los stubs abierto y cortocircuitado. Cada estudio de sensibilidad explica cuál de las realizaciones permanece fija y cómo leer el máximo de la rejilla.
+
+En Windows con Qt offscreen se cargaron diez casos desde la Biblioteca. Se compararon VSWR, impedancia característica y velocidad con expresiones cerradas. Para la red L, el cuarto de onda y ambos stubs se contrastaron la adaptación, la potencia entregada y las curvas de sensibilidad con ecuaciones de circuito y de línea. Se verificó la ayuda de los cuatro paneles de RF y se inspeccionó el esquema de puertos con Qt en Windows.

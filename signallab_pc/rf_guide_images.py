@@ -52,6 +52,23 @@ def diagram(task):
             text(min(u,x)+7,y-38,236,32,label,color)
         text(70,283,310,45,'Puerto 1 · referencia R₁',C['amber'])
         text(628,283,305,45,'Puerto 2 · referencia R₂',C['amber'])
+    elif task=='line-planes':
+        title='Planos de medida y longitud de línea'
+        note=('El puerto 1 está en la entrada y el puerto 2 en la carga. En Onda estacionaria, '
+              'd crece desde la carga hacia la fuente. La reflexión de entrada se mide respecto '
+              'de la referencia del puerto 1. La impedancia característica describe la propagación.')
+        text(64,21,820,42,title,C['text'],19)
+        box(64,105,152,74,'Referencia\nde entrada',C['blue'])
+        box(342,105,276,74,'Línea · Zc y longitud ℓ',C['green'])
+        box(746,105,150,74,'Carga · ZL',C['amber'])
+        arrow(217,142,339,142,C['blue'])
+        arrow(619,142,743,142,C['amber'])
+        text(226,194,130,32,'Puerto 1',C['blue'],13)
+        text(639,194,131,32,'Puerto 2',C['amber'],13)
+        arrow(683,257,276,257,C['green'])
+        text(261,273,123,36,'d = ℓ',C['green'])
+        text(658,273,133,36,'d = 0',C['green'])
+        text(387,273,226,58,'Distancia desde la carga',C['text'],13)
     elif task=='line':
         title='Ubicar una impedancia en Smith'
         note='Los puntos usan la referencia de entrada. Al cambiar la frecuencia se forma una trayectoria de Γ.'

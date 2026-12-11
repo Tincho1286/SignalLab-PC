@@ -191,6 +191,82 @@ class RFWorkbenchTests(DesktopSessionFixture):
         curve,=panel.figure.axes[0].lines
         self.assertEqual(len(curve.get_xdata()),5)
 
+    def test_library_line_examples_match_transmission_and_circuit_equations(self):
+        from signallab_pc.guide_context import configured_guide, field_in_focus
+        from signallab_pc.library_actions import apply_example
+        from signallab_pc.library_catalog import guided_example_records
+
+        def transform_line(load, impedance, phase):
+            cosine, sine = np.cos(phase), np.sin(phase)
+            return (load*cosine + 1j*impedance*sine)/(cosine + 1j*load*sine/impedance)
+
+        window = self.window()
+        route = ROUTES['rf','line']
+        cases = [item for item in guided_example_records() if item['id'].startswith('rf-line-')]
+        self.assertEqual(len(cases),10)
+        for example in cases:
+            with self.subTest(case=example['id']):
+                apply_example(window,example)
+                page = window.pages[route]
+                panel = page.panel
+                guide = configured_guide(route,page).operation
+                self.assertEqual(guide.key,example['guide'])
+                self.assertEqual(field_in_focus(page,panel.editors['load'],guide),guide.field_labels['load'])
+                previous = panel.active_result
+                window.calculate_active()
+                self.wait_for_calculation(window)
+                self.assertIsNot(panel.active_result,previous)
+                self.assertTrue(panel.canvas._signallab_has_plot_result)
+                request = panel.active_result.request
+                data = panel.active_result.data
+                mode = example['form']['mode']
+                self.assertEqual(request.operation,mode)
+                if mode == 'line':
+                    assert_allclose(abs(data.input_reference_reflection),32/132)
+                    assert_allclose(data.input_reference_vswr,82/50)
+                    assert_allclose(data.intrinsic_loss_db,0)
+                elif mode == 'rlgc':
+                    assert_allclose(data.phase_velocity_m_s,2e8)
+                    assert_allclose(data.characteristic_ohm,50)
+                    assert_allclose(data.input_reference_vswr,1)
+                elif mode == 'match':
+                    for design,response in zip(data['designs'],data['responses'],strict=True):
+                        center = response.network.frequencies_hz.tolist().index(1e9)
+                        assert_allclose(response.input_impedance_ohm[center],50,atol=1e-12)
+                        assert_allclose(response.delivered_power_fraction[center],1,atol=1e-12)
+                        parts = dict(design.elements)
+                        if design.method == 'quarter_wave':
+                            self.assertAlmostEqual(parts['line_ohm'],np.sqrt(5000))
+                            self.assertAlmostEqual(parts['line_m'],.8*299792458/4e9)
+                        if design.method == 'l' and design is data['designs'][0]:
+                            self.assertAlmostEqual(parts['series_L_H']*2*np.pi*1e9,50)
+                            self.assertAlmostEqual(parts['shunt_C_F']*2*np.pi*1e9,.01)
+                else:
+                    f, values = data.frequencies_hz, data.values[:,None]
+                    method = example['form']['method']
+                    if method == 'quarter_wave':
+                        zin = transform_line(values,np.sqrt(5000),np.pi*f/2e9)
+                    elif method == 'l':
+                        omega = 2*np.pi*f
+                        zin = 1/(.01 + 1j*.01*f/1e9) + 1j*omega*values
+                    else:
+                        beta = 2*np.pi*f/(.8*299792458)
+                        # At the first solution the line rotates Γ by arg(-1/9+j√8/9).
+                        theta = np.angle(complex(-1,np.sqrt(8)))
+                        length = (2*np.pi-theta)*.8*299792458/(4*np.pi*1e9)
+                        if example['form']['stub'] == 'open':
+                            line_input = transform_line(100,50,beta*length)
+                            stub_admittance = 1j*np.tan(beta*values)/50
+                        else:
+                            line_input = transform_line(100,50,beta*values)
+                            normalized_y = (1-complex(-1,np.sqrt(8))/9)/(1+complex(-1,np.sqrt(8))/9)
+                            beta_length = np.arctan2(1,normalized_y.imag) % np.pi
+                            stub_admittance = -1j/np.tan(beta_length*f/1e9)/50
+                        zin = 1/(1/line_input+stub_admittance)
+                    assert_allclose(data.reflection,(zin-50)/(zin+50),atol=2e-14)
+                    assert_allclose(data.delivered_power_fraction,1-abs(data.reflection)**2,atol=2e-14)
+        self.warning.assert_not_called()
+
     def test_zoom_preserves_origin_and_bessel_control_is_contextual(self):
         window=self.window()
         panel=self.panel(window,'spectral')

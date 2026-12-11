@@ -9249,6 +9249,305 @@
       "guide": "bootstrap-evento"
     },
     {
+      "id": "rf-line-uniforme",
+      "guide": "uniforme",
+      "title": "Línea de 50 Ω con carga de 82 Ω",
+      "category": "RF y microondas",
+      "tool": [
+        "rf",
+        "line"
+      ],
+      "statement": "Línea de 50 Ω con carga de 82 Ω.",
+      "objective": "Contrastar la respuesta con el modelo de una línea o un circuito ideal.",
+      "data": "Línea de 0,1 m, factor 0,8, carga de 82 Ω y banda de 900 MHz a 1,1 GHz.",
+      "form": {
+        "minimum": "9e8",
+        "maximum": "1.1e9",
+        "points": "21",
+        "source_ohm": "50",
+        "mode": "line",
+        "length_m": "0.1",
+        "characteristic_ohm": "50",
+        "velocity_factor": "0.8",
+        "attenuation_db_per_m": "0",
+        "load": "82"
+      },
+      "procedure": "Cargá el ejemplo. Calculá y abrí Reflexión de entrada y VSWR. Cambiá a Onda estacionaria para identificar la posición de la carga.",
+      "expected": "|Γ| = 32/132 en toda la banda, reflexión −12,31 dB y VSWR = 1,64.",
+      "conditions": "Sin pérdidas y con referencia de entrada igual a la impedancia de la línea.",
+      "interpretation": "La fase gira con la frecuencia. El módulo permanece fijo porque no hay atenuación."
+    },
+    {
+      "id": "rf-line-rlgc",
+      "guide": "rlgc",
+      "title": "Línea RLGC sin pérdidas y adaptada",
+      "category": "RF y microondas",
+      "tool": [
+        "rf",
+        "line"
+      ],
+      "statement": "Línea RLGC sin pérdidas y adaptada.",
+      "objective": "Contrastar la respuesta con el modelo de una línea o un circuito ideal.",
+      "data": "R = G = 0. L = 250 nH/m, C = 100 pF/m, longitud 0,1 m y banda de 900 MHz a 1,1 GHz.",
+      "form": {
+        "minimum": "9e8",
+        "maximum": "1.1e9",
+        "points": "21",
+        "source_ohm": "50",
+        "mode": "rlgc",
+        "length_m": "0.1",
+        "load": "matched",
+        "resistance_ohm_per_m": "0",
+        "inductance_h_per_m": "250e-9",
+        "conductance_s_per_m": "0",
+        "capacitance_f_per_m": "100e-12"
+      },
+      "procedure": "Cargá el ejemplo. Calculá. Revisá la impedancia y velocidad de propagación. Abrí VSWR para verificar la adaptación.",
+      "expected": "Zc = √(L/C) = 50 Ω. La velocidad de fase es 1/√(LC) = 2·10⁸ m/s y VSWR vale uno.",
+      "conditions": "Usá frecuencias positivas y parámetros distribuidos por metro.",
+      "interpretation": "Con la carga adaptada y la referencia igual a Zc no se forma una onda reflejada."
+    },
+    {
+      "id": "rf-line-adaptar-l",
+      "guide": "adaptar-l",
+      "title": "Adaptar con una red L",
+      "category": "RF y microondas",
+      "tool": [
+        "rf",
+        "line"
+      ],
+      "statement": "Adaptar con una red L.",
+      "objective": "Contrastar la respuesta con el modelo de una línea o un circuito ideal.",
+      "data": "Referencia 50 Ω, carga nominal 100 Ω, diseño a 1 GHz y banda de 900 MHz a 1,1 GHz. Factor de velocidad 0,8.",
+      "form": {
+        "minimum": "9e8",
+        "maximum": "1.1e9",
+        "points": "21",
+        "source_ohm": "50",
+        "load": "100",
+        "frequency_hz": "1e9",
+        "velocity_factor": "0.8",
+        "mode": "match",
+        "method": "l"
+      },
+      "procedure": "Cargá el ejemplo. Calculá y abrí Reflexión de entrada o Smith. Ubicá la frecuencia de adaptación sobre la curva.",
+      "expected": "Para 50 Ω de referencia, carga de 100 Ω y 1 GHz, una solución usa L serie de 7,9577 nH y C en paralelo de 1,5915 pF.",
+      "conditions": "Las realizaciones ideales pueden coincidir en la frecuencia de diseño y tener distinta respuesta alrededor de ella.",
+      "interpretation": "El informe enumera las realizaciones y sus componentes. Cambiá de solución en el selector de resultados para leer sus curvas."
+    },
+    {
+      "id": "rf-line-sensibilidad-l",
+      "guide": "sensibilidad-l",
+      "title": "Sensibilidad de una red L",
+      "category": "RF y microondas",
+      "tool": [
+        "rf",
+        "line"
+      ],
+      "statement": "Sensibilidad de una red L.",
+      "objective": "Contrastar la respuesta con el modelo de una línea o un circuito ideal.",
+      "data": "Referencia 50 Ω, carga nominal 100 Ω, diseño a 1 GHz y banda de 900 MHz a 1,1 GHz. Factor de velocidad 0,8. Variación del parámetro mostrado en el formulario.",
+      "form": {
+        "minimum": "9e8",
+        "maximum": "1.1e9",
+        "points": "21",
+        "source_ohm": "50",
+        "load": "100",
+        "frequency_hz": "1e9",
+        "velocity_factor": "0.8",
+        "mode": "matching_sweep",
+        "method": "l",
+        "parameter": "series_L_H",
+        "sweep_values": "6e-9,50/(2*pi*1e9),10e-9",
+        "solution": "1"
+      },
+      "procedure": "Cargá el ejemplo. Calculá y abrí Mayor reflexión en banda. Compará cómo cambia el peor valor de la banda.",
+      "expected": "Variá la inductancia serie de la solución 1 entre 6 nH y 10 nH. En 1 GHz el mínimo de reflexión se obtiene con L = 50/(2π·10⁹) H.",
+      "conditions": "El máximo se obtiene en la rejilla. Aumentá su densidad si el circuito tiene picos estrechos.",
+      "interpretation": "La curva muestra el máximo de |Γ| sobre las frecuencias evaluadas, para cada valor del parámetro. Si necesitás comprobar una frecuencia puntual, incluíla en la rejilla y contrastá con el diseño nominal."
+    },
+    {
+      "id": "rf-line-adaptar",
+      "guide": "adaptar",
+      "title": "Adaptar con un cuarto de onda",
+      "category": "RF y microondas",
+      "tool": [
+        "rf",
+        "line"
+      ],
+      "statement": "Adaptar con un cuarto de onda.",
+      "objective": "Contrastar la respuesta con el modelo de una línea o un circuito ideal.",
+      "data": "Referencia 50 Ω, carga nominal 100 Ω, diseño a 1 GHz y banda de 900 MHz a 1,1 GHz. Factor de velocidad 0,8.",
+      "form": {
+        "minimum": "9e8",
+        "maximum": "1.1e9",
+        "points": "21",
+        "source_ohm": "50",
+        "load": "100",
+        "frequency_hz": "1e9",
+        "velocity_factor": "0.8",
+        "mode": "match",
+        "method": "quarter_wave"
+      },
+      "procedure": "Cargá el ejemplo. Calculá y abrí Reflexión de entrada o Smith. Ubicá la frecuencia de adaptación sobre la curva.",
+      "expected": "Para 50 Ω de referencia y carga de 100 Ω a 1 GHz, Zc = 70,7107 Ω. Con factor 0,8, la longitud física es 0,05996 m.",
+      "conditions": "Usá una carga resistiva. El tramo mantiene su longitud física en todo el barrido y sólo mide un cuarto de longitud de onda en la frecuencia de diseño.",
+      "interpretation": "Leé la impedancia característica y la longitud. En la frecuencia de diseño la carta de Smith pasa por el centro y la fracción de potencia entregada vale uno."
+    },
+    {
+      "id": "rf-line-sensibilidad",
+      "guide": "sensibilidad",
+      "title": "Sensibilidad de un cuarto de onda",
+      "category": "RF y microondas",
+      "tool": [
+        "rf",
+        "line"
+      ],
+      "statement": "Sensibilidad de un cuarto de onda.",
+      "objective": "Contrastar la respuesta con el modelo de una línea o un circuito ideal.",
+      "data": "Referencia 50 Ω, carga nominal 100 Ω, diseño a 1 GHz y banda de 900 MHz a 1,1 GHz. Factor de velocidad 0,8. Variación del parámetro mostrado en el formulario.",
+      "form": {
+        "minimum": "9e8",
+        "maximum": "1.1e9",
+        "points": "21",
+        "source_ohm": "50",
+        "load": "100",
+        "frequency_hz": "1e9",
+        "velocity_factor": "0.8",
+        "mode": "matching_sweep",
+        "method": "quarter_wave",
+        "parameter": "resistance_ohm",
+        "sweep_values": "90,100,110",
+        "solution": "1"
+      },
+      "procedure": "Cargá el ejemplo. Calculá y abrí Mayor reflexión en banda. Compará cómo cambia el peor valor de la banda.",
+      "expected": "Barré cargas de 90, 100 y 110 Ω. En 1 GHz la reflexión vale (100−R)/(100+R). Compará el valor puntual con el máximo del intervalo.",
+      "conditions": "El máximo se obtiene en la rejilla. Aumentá su densidad si el circuito tiene picos estrechos.",
+      "interpretation": "La curva muestra el máximo de |Γ| sobre las frecuencias evaluadas, para cada valor del parámetro. Si necesitás comprobar una frecuencia puntual, incluíla en la rejilla y contrastá con el diseño nominal."
+    },
+    {
+      "id": "rf-line-adaptar-stub-abierto",
+      "guide": "adaptar-stub-abierto",
+      "title": "Adaptar con un stub abierto",
+      "category": "RF y microondas",
+      "tool": [
+        "rf",
+        "line"
+      ],
+      "statement": "Adaptar con un stub abierto.",
+      "objective": "Contrastar la respuesta con el modelo de una línea o un circuito ideal.",
+      "data": "Referencia 50 Ω, carga nominal 100 Ω, diseño a 1 GHz y banda de 900 MHz a 1,1 GHz. Factor de velocidad 0,8.",
+      "form": {
+        "minimum": "9e8",
+        "maximum": "1.1e9",
+        "points": "21",
+        "source_ohm": "50",
+        "load": "100",
+        "frequency_hz": "1e9",
+        "velocity_factor": "0.8",
+        "mode": "match",
+        "method": "stub",
+        "stub": "open"
+      },
+      "procedure": "Cargá el ejemplo. Calculá y abrí Reflexión de entrada o Smith. Ubicá la frecuencia de adaptación sobre la curva.",
+      "expected": "Para 50 Ω de referencia, 100 Ω de carga, factor 0,8 y 1 GHz, el informe da dos pares de longitudes. Ambos llevan Γ a cero en la frecuencia de diseño.",
+      "conditions": "La terminación abierta corresponde al stub. El campo Carga sigue siendo la terminación del tramo principal.",
+      "interpretation": "Leé por separado la distancia desde la carga hasta la derivación y la longitud del stub. Compará la respuesta de las dos soluciones."
+    },
+    {
+      "id": "rf-line-sensibilidad-stub-abierto",
+      "guide": "sensibilidad-stub-abierto",
+      "title": "Sensibilidad de un stub abierto",
+      "category": "RF y microondas",
+      "tool": [
+        "rf",
+        "line"
+      ],
+      "statement": "Sensibilidad de un stub abierto.",
+      "objective": "Contrastar la respuesta con el modelo de una línea o un circuito ideal.",
+      "data": "Referencia 50 Ω, carga nominal 100 Ω, diseño a 1 GHz y banda de 900 MHz a 1,1 GHz. Factor de velocidad 0,8. Variación del parámetro mostrado en el formulario.",
+      "form": {
+        "minimum": "9e8",
+        "maximum": "1.1e9",
+        "points": "21",
+        "source_ohm": "50",
+        "load": "100",
+        "frequency_hz": "1e9",
+        "velocity_factor": "0.8",
+        "mode": "matching_sweep",
+        "method": "stub",
+        "parameter": "stub_m",
+        "sweep_values": "0.02,0.04,0.06",
+        "solution": "1",
+        "stub": "open"
+      },
+      "procedure": "Cargá el ejemplo. Calculá y abrí Mayor reflexión en banda. Compará cómo cambia el peor valor de la banda.",
+      "expected": "Mantené fijo el tramo de la solución 1 y probá longitudes del stub de 2, 4 y 6 cm. El desfase βℓ cambia su susceptancia y también la reflexión de entrada.",
+      "conditions": "El máximo se obtiene en la rejilla. Aumentá su densidad si el circuito tiene picos estrechos.",
+      "interpretation": "La curva muestra el máximo de |Γ| sobre las frecuencias evaluadas, para cada valor del parámetro. Si necesitás comprobar una frecuencia puntual, incluíla en la rejilla y contrastá con el diseño nominal."
+    },
+    {
+      "id": "rf-line-adaptar-stub-corto",
+      "guide": "adaptar-stub-corto",
+      "title": "Adaptar con un stub en corto",
+      "category": "RF y microondas",
+      "tool": [
+        "rf",
+        "line"
+      ],
+      "statement": "Adaptar con un stub en corto.",
+      "objective": "Contrastar la respuesta con el modelo de una línea o un circuito ideal.",
+      "data": "Referencia 50 Ω, carga nominal 100 Ω, diseño a 1 GHz y banda de 900 MHz a 1,1 GHz. Factor de velocidad 0,8.",
+      "form": {
+        "minimum": "9e8",
+        "maximum": "1.1e9",
+        "points": "21",
+        "source_ohm": "50",
+        "load": "100",
+        "frequency_hz": "1e9",
+        "velocity_factor": "0.8",
+        "mode": "match",
+        "method": "stub",
+        "stub": "short"
+      },
+      "procedure": "Cargá el ejemplo. Calculá y abrí Reflexión de entrada o Smith. Ubicá la frecuencia de adaptación sobre la curva.",
+      "expected": "Usá 50 Ω de referencia, 100 Ω de carga, factor 0,8 y 1 GHz. Las dos soluciones anulan Γ en 1 GHz con longitudes de stub distintas a las de un abierto.",
+      "conditions": "La terminación en corto pertenece al stub. La carga principal debe conservar parte real positiva para que el modelo pueda entregar potencia.",
+      "interpretation": "Consultá las longitudes y cambiá de realización para comparar la reflexión en la banda. El centro de Smith representa Zentrada = 50 Ω."
+    },
+    {
+      "id": "rf-line-sensibilidad-stub-corto",
+      "guide": "sensibilidad-stub-corto",
+      "title": "Sensibilidad de un stub en corto",
+      "category": "RF y microondas",
+      "tool": [
+        "rf",
+        "line"
+      ],
+      "statement": "Sensibilidad de un stub en corto.",
+      "objective": "Contrastar la respuesta con el modelo de una línea o un circuito ideal.",
+      "data": "Referencia 50 Ω, carga nominal 100 Ω, diseño a 1 GHz y banda de 900 MHz a 1,1 GHz. Factor de velocidad 0,8. Variación del parámetro mostrado en el formulario.",
+      "form": {
+        "minimum": "9e8",
+        "maximum": "1.1e9",
+        "points": "21",
+        "source_ohm": "50",
+        "load": "100",
+        "frequency_hz": "1e9",
+        "velocity_factor": "0.8",
+        "mode": "matching_sweep",
+        "method": "stub",
+        "parameter": "line_m",
+        "sweep_values": "0.02,0.04,0.06",
+        "solution": "1",
+        "stub": "short"
+      },
+      "procedure": "Cargá el ejemplo. Calculá y abrí Mayor reflexión en banda. Compará cómo cambia el peor valor de la banda.",
+      "expected": "Probá distancias desde la carga de 2, 4 y 6 cm y conservá la longitud del stub de la solución 1. La posición de derivación cambia la admitancia que ve el stub.",
+      "conditions": "El máximo se obtiene en la rejilla. Aumentá su densidad si el circuito tiene picos estrechos.",
+      "interpretation": "La curva muestra el máximo de |Γ| sobre las frecuencias evaluadas, para cada valor del parámetro. Si necesitás comprobar una frecuencia puntual, incluíla en la rejilla y contrastá con el diseño nominal."
+    },
+    {
       "id": "rf-link-presupuesto",
       "guide": "presupuesto",
       "title": "Presupuesto de enlace",

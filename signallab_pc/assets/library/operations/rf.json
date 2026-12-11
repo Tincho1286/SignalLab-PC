@@ -413,15 +413,36 @@
         ]
       ],
       "field_labels": {
-        "attenuation_db_per_m": "Atenuación (dB/m)",
-        "length_m": "Longitud (m)",
-        "source_ohm": "Referencia de entrada (Ω)"
+        "characteristic_ohm": "Impedancia característica (Ω)",
+        "velocity_factor": "Factor de velocidad",
+        "attenuation_db_per_m": "Atenuación (dB/m)"
       },
       "fields": {
-        "length_m": "Longitud física de la línea, en metros. El cero del eje de onda estacionaria queda en la carga.",
-        "source_ohm": "Referencia en Ω del puerto de entrada para Γ y VSWR.",
-        "attenuation_db_per_m": "Atenuación intrínseca de propagación en dB por metro. Cero usa una línea sin pérdidas."
-      }
+        "characteristic_ohm": "Zc real y positiva de la línea. Determina la proporción de tensión y corriente de una onda que se propaga. Puede diferir de la referencia de entrada.",
+        "velocity_factor": "Velocidad de propagación dividida por la velocidad de la luz en vacío. Valor mayor que cero y hasta uno.",
+        "attenuation_db_per_m": "Pérdida intrínseca por metro, real y no negativa. Si la ficha técnica da dB por 100 m, dividí por 100."
+      },
+      "field_groups": {
+        "Barrido de frecuencias": [
+          "minimum",
+          "maximum",
+          "points"
+        ],
+        "Entrada y terminación": [
+          "source_ohm",
+          "load",
+          "length_m"
+        ],
+        "Propagación": [
+          "characteristic_ohm",
+          "velocity_factor",
+          "attenuation_db_per_m"
+        ]
+      },
+      "field_sets": [
+        "line_grid",
+        "line_termination"
+      ]
     },
     {
       "route": [
@@ -467,13 +488,179 @@
         ]
       ],
       "field_labels": {
+        "resistance_ohm_per_m": "Resistencia serie (Ω/m)",
+        "inductance_h_per_m": "Inductancia serie (H/m)",
         "conductance_s_per_m": "Conductancia transversal (S/m)",
-        "resistance_ohm_per_m": "Resistencia serie (Ω/m)"
+        "capacitance_f_per_m": "Capacitancia transversal (F/m)"
       },
       "fields": {
-        "resistance_ohm_per_m": "Resistencia serie de los conductores por metro. Valor real no negativo en Ω/m.",
-        "conductance_s_per_m": "Conductancia transversal en S/m. Puede valer cero."
-      }
+        "resistance_ohm_per_m": "Resistencia de los conductores por metro. R ≥ 0.",
+        "inductance_h_per_m": "Inductancia serie por metro. L > 0. Para 250 nH/m escribí 250e-9.",
+        "conductance_s_per_m": "Conductancia del dieléctrico por metro. G ≥ 0.",
+        "capacitance_f_per_m": "Capacitancia entre conductores por metro. C > 0. Para 100 pF/m escribí 100e-12."
+      },
+      "field_groups": {
+        "Barrido de frecuencias": [
+          "minimum",
+          "maximum",
+          "points"
+        ],
+        "Entrada y terminación": [
+          "source_ohm",
+          "load",
+          "length_m"
+        ],
+        "Propagación": [
+          "resistance_ohm_per_m",
+          "inductance_h_per_m",
+          "conductance_s_per_m",
+          "capacitance_f_per_m"
+        ]
+      },
+      "field_sets": [
+        "line_grid",
+        "line_termination"
+      ]
+    },
+    {
+      "route": [
+        "rf",
+        "line"
+      ],
+      "id": "adaptar-l",
+      "title": "Adaptar con una red L",
+      "summary": "Sintetizá y verificá un circuito de adaptación en una frecuencia.",
+      "when": {
+        "mode": "match",
+        "method": "l"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "Una reactancia serie cambia la parte imaginaria de la impedancia. Una susceptancia en paralelo cambia la parte imaginaria de la admitancia. Su orden depende de la carga."
+        ],
+        [
+          "Parámetros de entrada",
+          "Cargá la referencia real positiva, la carga en Ω y la frecuencia de diseño en Hz. Usá Avanzado para elegir la banda y sus puntos."
+        ],
+        [
+          "Procedimiento",
+          "Calculá y abrí Reflexión de entrada o Smith. Ubicá la frecuencia de adaptación sobre la curva."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Para 50 Ω de referencia, carga de 100 Ω y 1 GHz, una solución usa L serie de 7,9577 nH y C en paralelo de 1,5915 pF."
+        ],
+        [
+          "Resultados",
+          "El informe enumera las realizaciones y sus componentes. Cambiá de solución en el selector de resultados para leer sus curvas."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "Las realizaciones ideales pueden coincidir en la frecuencia de diseño y tener distinta respuesta alrededor de ella."
+        ]
+      ],
+      "references": [
+        [
+          "Steer · Líneas de transmisión",
+          "https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electronics/Microwave_and_RF_Design_II_-_Transmission_Lines_%28Steer%29/02%3A_Transmission_Lines"
+        ],
+        [
+          "Steer · Línea terminada y transformador de cuarto de onda",
+          "https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electronics/Fundamentals_of_Microwave_and_RF_Design_%28Steer%29/03%3A_Transmission_Lines/3.04%3A_Special_Cases_of_Lossless_Terminated_Lines"
+        ]
+      ],
+      "field_groups": {
+        "Barrido de frecuencias": [
+          "minimum",
+          "maximum",
+          "points"
+        ],
+        "Diseño nominal": [
+          "source_ohm",
+          "load",
+          "frequency_hz",
+          "method",
+          "velocity_factor"
+        ]
+      },
+      "field_sets": [
+        "line_grid",
+        "matching_design"
+      ]
+    },
+    {
+      "route": [
+        "rf",
+        "line"
+      ],
+      "id": "sensibilidad-l",
+      "title": "Sensibilidad de una red L",
+      "summary": "Medí qué cambia al perturbar un único valor del circuito.",
+      "when": {
+        "mode": "matching_sweep",
+        "method": "l"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "El circuito se sintetiza una sola vez. Para cada valor se vuelve a calcular la reflexión en el puerto 1 con el mismo circuito nominal, salvo la perturbación elegida."
+        ],
+        [
+          "Parámetros de entrada",
+          "Cargá la referencia real positiva, la carga en Ω y la frecuencia de diseño en Hz. Usá Avanzado para elegir la banda y sus puntos. Elegí una solución, un parámetro presente en ella y los valores que querés comparar."
+        ],
+        [
+          "Procedimiento",
+          "Calculá y abrí Mayor reflexión en banda. Compará cómo cambia el peor valor de la banda."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Variá la inductancia serie de la solución 1 entre 6 nH y 10 nH. En 1 GHz el mínimo de reflexión se obtiene con L = 50/(2π·10⁹) H."
+        ],
+        [
+          "Resultados",
+          "La curva muestra el máximo de |Γ| sobre las frecuencias evaluadas, para cada valor del parámetro. Si necesitás comprobar una frecuencia puntual, incluíla en la rejilla y contrastá con el diseño nominal."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "El máximo se obtiene en la rejilla. Aumentá su densidad si el circuito tiene picos estrechos."
+        ]
+      ],
+      "references": [
+        [
+          "Steer · Líneas de transmisión",
+          "https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electronics/Microwave_and_RF_Design_II_-_Transmission_Lines_%28Steer%29/02%3A_Transmission_Lines"
+        ],
+        [
+          "Steer · Línea terminada y transformador de cuarto de onda",
+          "https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electronics/Fundamentals_of_Microwave_and_RF_Design_%28Steer%29/03%3A_Transmission_Lines/3.04%3A_Special_Cases_of_Lossless_Terminated_Lines"
+        ]
+      ],
+      "field_groups": {
+        "Barrido de frecuencias": [
+          "minimum",
+          "maximum",
+          "points"
+        ],
+        "Diseño nominal": [
+          "source_ohm",
+          "load",
+          "frequency_hz",
+          "method",
+          "velocity_factor"
+        ],
+        "Perturbación": [
+          "parameter",
+          "sweep_values",
+          "solution"
+        ]
+      },
+      "field_sets": [
+        "line_grid",
+        "matching_design",
+        "matching_perturbation"
+      ]
     },
     {
       "route": [
@@ -481,55 +668,66 @@
         "line"
       ],
       "id": "adaptar",
-      "title": "Adaptar impedancias",
-      "summary": "Elegí un circuito para que la fuente vea su impedancia de referencia en una frecuencia.",
+      "title": "Adaptar con un cuarto de onda",
+      "summary": "Sintetizá y verificá un circuito de adaptación en una frecuencia.",
       "when": {
-        "mode": "match"
+        "mode": "match",
+        "method": "quarter_wave"
       },
       "blocks": [
         [
           "Fundamento",
-          "La condición de adaptación es Zentrada = Rfuente, equivalente a Γentrada = 0. Una red L usa dos reactancias. Un cuarto de onda transforma una resistencia mediante Zentrada = Zc²/Rcarga. Un stub en derivación aporta la susceptancia necesaria después de un tramo de línea."
+          "Un tramo sin pérdidas de longitud eléctrica π/2 transforma una carga resistiva R en Zc²/R. Elegí Zc = √(Rfuente·Rcarga) para lograr adaptación."
         ],
         [
           "Parámetros de entrada",
-          "Ingresá la referencia real de entrada, una carga con parte real positiva y la frecuencia de diseño en Hz. Cuarto de onda requiere carga real. Para líneas elegí el factor de velocidad. Para stub elegí abierto o cortocircuitado."
+          "Cargá la referencia real positiva, la carga en Ω y la frecuencia de diseño en Hz. Usá Avanzado para elegir la banda y sus puntos. Ingresá también el factor de velocidad."
         ],
         [
           "Procedimiento",
-          "Seleccioná el método, calculá y elegí una solución si hay varias. Abrí Smith y compará la frecuencia de diseño con las frecuencias que la rodean."
+          "Calculá y abrí Reflexión de entrada o Smith. Ubicá la frecuencia de adaptación sobre la curva."
         ],
         [
           "Ejemplo reproducible",
-          "Para 50 Ω de referencia y carga de 100 Ω, el cuarto de onda requiere Zc = √(50·100) = 70,71 Ω. Con factor 0,8 y 1 GHz mide aproximadamente 0,05996 m."
+          "Para 50 Ω de referencia y carga de 100 Ω a 1 GHz, Zc = 70,7107 Ω. Con factor 0,8, la longitud física es 0,05996 m."
         ],
         [
           "Resultados",
-          "El centro de Smith corresponde a adaptación. Potencia entregada muestra la fracción que alcanza la carga en el modelo ideal."
+          "Leé la impedancia característica y la longitud. En la frecuencia de diseño la carta de Smith pasa por el centro y la fracción de potencia entregada vale uno."
         ],
         [
           "Validez y errores frecuentes",
-          "El adaptador se sintetiza en una frecuencia. El barrido evalúa los mismos componentes fijos. El modelo usa elementos ideales, con el alcance físico que corresponda a cada método."
+          "Usá una carga resistiva. El tramo mantiene su longitud física en todo el barrido y sólo mide un cuarto de longitud de onda en la frecuencia de diseño."
         ]
       ],
       "references": [
         [
-          "Steer · Línea terminada y transformador de cuarto de onda",
-          "https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electronics/Fundamentals_of_Microwave_and_RF_Design_%28Steer%29/03%3A_Transmission_Lines/3.04%3A_Special_Cases_of_Lossless_Terminated_Lines"
-        ],
-        [
           "Steer · Líneas de transmisión",
           "https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electronics/Microwave_and_RF_Design_II_-_Transmission_Lines_%28Steer%29/02%3A_Transmission_Lines"
+        ],
+        [
+          "Steer · Línea terminada y transformador de cuarto de onda",
+          "https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electronics/Fundamentals_of_Microwave_and_RF_Design_%28Steer%29/03%3A_Transmission_Lines/3.04%3A_Special_Cases_of_Lossless_Terminated_Lines"
         ]
       ],
-      "field_labels": {
-        "frequency_hz": "Frecuencia de adaptación (Hz)",
-        "method": "Red de adaptación"
+      "field_groups": {
+        "Barrido de frecuencias": [
+          "minimum",
+          "maximum",
+          "points"
+        ],
+        "Diseño nominal": [
+          "source_ohm",
+          "load",
+          "frequency_hz",
+          "method",
+          "velocity_factor"
+        ]
       },
-      "fields": {
-        "frequency_hz": "Frecuencia de diseño puntual en Hz. En esta frecuencia se busca minimizar Γ.",
-        "method": "Elegí una red L, un cuarto de onda para carga real o un stub en derivación."
-      }
+      "field_sets": [
+        "line_grid",
+        "matching_design"
+      ]
     },
     {
       "route": [
@@ -537,55 +735,364 @@
         "line"
       ],
       "id": "sensibilidad",
-      "title": "Sensibilidad de un adaptador",
-      "summary": "Evaluá la adaptación cuando cambia una carga o un componente.",
+      "title": "Sensibilidad de un cuarto de onda",
+      "summary": "Medí qué cambia al perturbar un único valor del circuito.",
       "when": {
-        "mode": "matching_sweep"
+        "mode": "matching_sweep",
+        "method": "quarter_wave"
       },
       "blocks": [
         [
           "Fundamento",
-          "El diseño fija los elementos originales. Para cada perturbación se calcula Γ(f) y se toma su módulo máximo en la banda. Esto describe el peor caso de la rejilla evaluada."
+          "El circuito se sintetiza una sola vez. Para cada valor se vuelve a calcular la reflexión en el puerto 1 con el mismo circuito nominal, salvo la perturbación elegida."
         ],
         [
           "Parámetros de entrada",
-          "Especificá primero el diseño y después el parámetro a variar. Cargá valores crecientes en las unidades indicadas. Número de solución señala qué realización se mantiene fija."
+          "Cargá la referencia real positiva, la carga en Ω y la frecuencia de diseño en Hz. Usá Avanzado para elegir la banda y sus puntos. Ingresá también el factor de velocidad. Elegí una solución, un parámetro presente en ella y los valores que querés comparar."
         ],
         [
           "Procedimiento",
-          "Calculá y abrí Mayor reflexión en banda. Compará la curva de sensibilidad con el punto nominal."
+          "Calculá y abrí Mayor reflexión en banda. Compará cómo cambia el peor valor de la banda."
         ],
         [
           "Ejemplo reproducible",
-          "Para un cuarto de onda de 50 a 100 Ω a 1 GHz, evaluá cargas de 90, 100 y 110 Ω. En 1 GHz la reflexión exacta vale (100−R)/(100+R). Para 100 Ω queda cero."
+          "Barré cargas de 90, 100 y 110 Ω. En 1 GHz la reflexión vale (100−R)/(100+R). Compará el valor puntual con el máximo del intervalo."
         ],
         [
           "Resultados",
-          "Usá la sensibilidad para decidir si conviene una banda más estrecha o tolerancias menores de componente."
+          "La curva muestra el máximo de |Γ| sobre las frecuencias evaluadas, para cada valor del parámetro. Si necesitás comprobar una frecuencia puntual, incluíla en la rejilla y contrastá con el diseño nominal."
         ],
         [
           "Validez y errores frecuentes",
-          "Un parámetro de un elemento que no pertenece a la solución no se puede variar. Si aparecen soluciones alternativas, el índice se muestra desde 1. Un máximo de rejilla depende de los puntos elegidos."
+          "El máximo se obtiene en la rejilla. Aumentá su densidad si el circuito tiene picos estrechos."
         ]
       ],
       "references": [
         [
+          "Steer · Líneas de transmisión",
+          "https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electronics/Microwave_and_RF_Design_II_-_Transmission_Lines_%28Steer%29/02%3A_Transmission_Lines"
+        ],
+        [
           "Steer · Línea terminada y transformador de cuarto de onda",
           "https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electronics/Fundamentals_of_Microwave_and_RF_Design_%28Steer%29/03%3A_Transmission_Lines/3.04%3A_Special_Cases_of_Lossless_Terminated_Lines"
+        ]
+      ],
+      "field_groups": {
+        "Barrido de frecuencias": [
+          "minimum",
+          "maximum",
+          "points"
         ],
+        "Diseño nominal": [
+          "source_ohm",
+          "load",
+          "frequency_hz",
+          "method",
+          "velocity_factor"
+        ],
+        "Perturbación": [
+          "parameter",
+          "sweep_values",
+          "solution"
+        ]
+      },
+      "field_sets": [
+        "line_grid",
+        "matching_design",
+        "matching_perturbation"
+      ]
+    },
+    {
+      "route": [
+        "rf",
+        "line"
+      ],
+      "id": "adaptar-stub-abierto",
+      "title": "Adaptar con un stub abierto",
+      "summary": "Sintetizá y verificá un circuito de adaptación en una frecuencia.",
+      "when": {
+        "mode": "match",
+        "method": "stub",
+        "stub": "open"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "Un tramo lleva la admitancia normalizada de carga hasta una conductancia igual a uno. El stub abierto en paralelo aporta j·tan(βℓstub) en admitancia normalizada para cancelar la susceptancia restante."
+        ],
+        [
+          "Parámetros de entrada",
+          "Cargá la referencia real positiva, la carga en Ω y la frecuencia de diseño en Hz. Usá Avanzado para elegir la banda y sus puntos. Ingresá también el factor de velocidad. Elegí la terminación del stub en su selector."
+        ],
+        [
+          "Procedimiento",
+          "Calculá y abrí Reflexión de entrada o Smith. Ubicá la frecuencia de adaptación sobre la curva."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Para 50 Ω de referencia, 100 Ω de carga, factor 0,8 y 1 GHz, el informe da dos pares de longitudes. Ambos llevan Γ a cero en la frecuencia de diseño."
+        ],
+        [
+          "Resultados",
+          "Leé por separado la distancia desde la carga hasta la derivación y la longitud del stub. Compará la respuesta de las dos soluciones."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "La terminación abierta corresponde al stub. El campo Carga sigue siendo la terminación del tramo principal."
+        ]
+      ],
+      "references": [
         [
           "Steer · Líneas de transmisión",
           "https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electronics/Microwave_and_RF_Design_II_-_Transmission_Lines_%28Steer%29/02%3A_Transmission_Lines"
+        ],
+        [
+          "Steer · Línea terminada y transformador de cuarto de onda",
+          "https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electronics/Fundamentals_of_Microwave_and_RF_Design_%28Steer%29/03%3A_Transmission_Lines/3.04%3A_Special_Cases_of_Lossless_Terminated_Lines"
         ]
       ],
-      "field_labels": {
-        "parameter": "Parámetro a variar",
-        "sweep_values": "Lista de valores crecientes"
+      "field_groups": {
+        "Barrido de frecuencias": [
+          "minimum",
+          "maximum",
+          "points"
+        ],
+        "Diseño nominal": [
+          "source_ohm",
+          "load",
+          "frequency_hz",
+          "method",
+          "velocity_factor",
+          "stub"
+        ]
       },
-      "fields": {
-        "parameter": "Parámetro físico de la carga o de un elemento disponible en la solución elegida.",
-        "sweep_values": "Valores crecientes en las unidades del parámetro seleccionado."
-      }
+      "field_sets": [
+        "line_grid",
+        "matching_design",
+        "matching_stub"
+      ]
+    },
+    {
+      "route": [
+        "rf",
+        "line"
+      ],
+      "id": "sensibilidad-stub-abierto",
+      "title": "Sensibilidad de un stub abierto",
+      "summary": "Medí qué cambia al perturbar un único valor del circuito.",
+      "when": {
+        "mode": "matching_sweep",
+        "method": "stub",
+        "stub": "open"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "El circuito se sintetiza una sola vez. Para cada valor se vuelve a calcular la reflexión en el puerto 1 con el mismo circuito nominal, salvo la perturbación elegida."
+        ],
+        [
+          "Parámetros de entrada",
+          "Cargá la referencia real positiva, la carga en Ω y la frecuencia de diseño en Hz. Usá Avanzado para elegir la banda y sus puntos. Ingresá también el factor de velocidad. Elegí la terminación del stub en su selector. Elegí una solución, un parámetro presente en ella y los valores que querés comparar."
+        ],
+        [
+          "Procedimiento",
+          "Calculá y abrí Mayor reflexión en banda. Compará cómo cambia el peor valor de la banda."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Mantené fijo el tramo de la solución 1 y probá longitudes del stub de 2, 4 y 6 cm. El desfase βℓ cambia su susceptancia y también la reflexión de entrada."
+        ],
+        [
+          "Resultados",
+          "La curva muestra el máximo de |Γ| sobre las frecuencias evaluadas, para cada valor del parámetro. Si necesitás comprobar una frecuencia puntual, incluíla en la rejilla y contrastá con el diseño nominal."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "El máximo se obtiene en la rejilla. Aumentá su densidad si el circuito tiene picos estrechos."
+        ]
+      ],
+      "references": [
+        [
+          "Steer · Líneas de transmisión",
+          "https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electronics/Microwave_and_RF_Design_II_-_Transmission_Lines_%28Steer%29/02%3A_Transmission_Lines"
+        ],
+        [
+          "Steer · Línea terminada y transformador de cuarto de onda",
+          "https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electronics/Fundamentals_of_Microwave_and_RF_Design_%28Steer%29/03%3A_Transmission_Lines/3.04%3A_Special_Cases_of_Lossless_Terminated_Lines"
+        ]
+      ],
+      "field_groups": {
+        "Barrido de frecuencias": [
+          "minimum",
+          "maximum",
+          "points"
+        ],
+        "Diseño nominal": [
+          "source_ohm",
+          "load",
+          "frequency_hz",
+          "method",
+          "velocity_factor",
+          "stub"
+        ],
+        "Perturbación": [
+          "parameter",
+          "sweep_values",
+          "solution"
+        ]
+      },
+      "field_sets": [
+        "line_grid",
+        "matching_design",
+        "matching_stub",
+        "matching_perturbation"
+      ]
+    },
+    {
+      "route": [
+        "rf",
+        "line"
+      ],
+      "id": "adaptar-stub-corto",
+      "title": "Adaptar con un stub en corto",
+      "summary": "Sintetizá y verificá un circuito de adaptación en una frecuencia.",
+      "when": {
+        "mode": "match",
+        "method": "stub",
+        "stub": "short"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "El tramo transforma la admitancia hasta que su conductancia normalizada vale uno. Un stub cortocircuitado en paralelo agrega una susceptancia normalizada −cot(βℓstub) para cancelar la parte imaginaria."
+        ],
+        [
+          "Parámetros de entrada",
+          "Cargá la referencia real positiva, la carga en Ω y la frecuencia de diseño en Hz. Usá Avanzado para elegir la banda y sus puntos. Ingresá también el factor de velocidad. Elegí la terminación del stub en su selector."
+        ],
+        [
+          "Procedimiento",
+          "Calculá y abrí Reflexión de entrada o Smith. Ubicá la frecuencia de adaptación sobre la curva."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Usá 50 Ω de referencia, 100 Ω de carga, factor 0,8 y 1 GHz. Las dos soluciones anulan Γ en 1 GHz con longitudes de stub distintas a las de un abierto."
+        ],
+        [
+          "Resultados",
+          "Consultá las longitudes y cambiá de realización para comparar la reflexión en la banda. El centro de Smith representa Zentrada = 50 Ω."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "La terminación en corto pertenece al stub. La carga principal debe conservar parte real positiva para que el modelo pueda entregar potencia."
+        ]
+      ],
+      "references": [
+        [
+          "Steer · Líneas de transmisión",
+          "https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electronics/Microwave_and_RF_Design_II_-_Transmission_Lines_%28Steer%29/02%3A_Transmission_Lines"
+        ],
+        [
+          "Steer · Línea terminada y transformador de cuarto de onda",
+          "https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electronics/Fundamentals_of_Microwave_and_RF_Design_%28Steer%29/03%3A_Transmission_Lines/3.04%3A_Special_Cases_of_Lossless_Terminated_Lines"
+        ]
+      ],
+      "field_groups": {
+        "Barrido de frecuencias": [
+          "minimum",
+          "maximum",
+          "points"
+        ],
+        "Diseño nominal": [
+          "source_ohm",
+          "load",
+          "frequency_hz",
+          "method",
+          "velocity_factor",
+          "stub"
+        ]
+      },
+      "field_sets": [
+        "line_grid",
+        "matching_design",
+        "matching_stub"
+      ]
+    },
+    {
+      "route": [
+        "rf",
+        "line"
+      ],
+      "id": "sensibilidad-stub-corto",
+      "title": "Sensibilidad de un stub en corto",
+      "summary": "Medí qué cambia al perturbar un único valor del circuito.",
+      "when": {
+        "mode": "matching_sweep",
+        "method": "stub",
+        "stub": "short"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "El circuito se sintetiza una sola vez. Para cada valor se vuelve a calcular la reflexión en el puerto 1 con el mismo circuito nominal, salvo la perturbación elegida."
+        ],
+        [
+          "Parámetros de entrada",
+          "Cargá la referencia real positiva, la carga en Ω y la frecuencia de diseño en Hz. Usá Avanzado para elegir la banda y sus puntos. Ingresá también el factor de velocidad. Elegí la terminación del stub en su selector. Elegí una solución, un parámetro presente en ella y los valores que querés comparar."
+        ],
+        [
+          "Procedimiento",
+          "Calculá y abrí Mayor reflexión en banda. Compará cómo cambia el peor valor de la banda."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Probá distancias desde la carga de 2, 4 y 6 cm y conservá la longitud del stub de la solución 1. La posición de derivación cambia la admitancia que ve el stub."
+        ],
+        [
+          "Resultados",
+          "La curva muestra el máximo de |Γ| sobre las frecuencias evaluadas, para cada valor del parámetro. Si necesitás comprobar una frecuencia puntual, incluíla en la rejilla y contrastá con el diseño nominal."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "El máximo se obtiene en la rejilla. Aumentá su densidad si el circuito tiene picos estrechos."
+        ]
+      ],
+      "references": [
+        [
+          "Steer · Líneas de transmisión",
+          "https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electronics/Microwave_and_RF_Design_II_-_Transmission_Lines_%28Steer%29/02%3A_Transmission_Lines"
+        ],
+        [
+          "Steer · Línea terminada y transformador de cuarto de onda",
+          "https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electronics/Fundamentals_of_Microwave_and_RF_Design_%28Steer%29/03%3A_Transmission_Lines/3.04%3A_Special_Cases_of_Lossless_Terminated_Lines"
+        ]
+      ],
+      "field_groups": {
+        "Barrido de frecuencias": [
+          "minimum",
+          "maximum",
+          "points"
+        ],
+        "Diseño nominal": [
+          "source_ohm",
+          "load",
+          "frequency_hz",
+          "method",
+          "velocity_factor",
+          "stub"
+        ],
+        "Perturbación": [
+          "parameter",
+          "sweep_values",
+          "solution"
+        ]
+      },
+      "field_sets": [
+        "line_grid",
+        "matching_design",
+        "matching_stub",
+        "matching_perturbation"
+      ]
     },
     {
       "route": [
@@ -2484,6 +2991,66 @@
         "count_in": "Muestras N",
         "samples": "Valores separados por coma",
         "recent": "Señales recientes compatibles"
+      }
+    },
+    "line_grid": {
+      "field_labels": {
+        "mode": "Operación",
+        "minimum": "Frecuencia inicial (Hz)",
+        "maximum": "Frecuencia final (Hz)",
+        "points": "Puntos de la rejilla",
+        "source_ohm": "Referencia de entrada (Ω)"
+      },
+      "fields": {
+        "mode": "Elegí si vas a caracterizar una línea, sintetizar un adaptador o medir su sensibilidad.",
+        "minimum": "Primer punto del barrido en Hz. En una línea uniforme se admite 0 Hz. Para RLGC y adaptación escribí un valor positivo.",
+        "maximum": "Último punto del barrido en Hz. Escribí un valor mayor que la frecuencia inicial.",
+        "points": "Cantidad de puntos equiespaciados, desde 2 hasta 10001. En adaptación se incluye también la frecuencia de diseño cuando cae dentro de la banda.",
+        "source_ohm": "Impedancia real positiva del puerto 1. Γ y VSWR de entrada se calculan respecto de ella. En adaptación es la resistencia que debe ver la fuente."
+      }
+    },
+    "line_termination": {
+      "field_labels": {
+        "load": "Carga en Ω, o matched/open/short",
+        "length_m": "Longitud (m)"
+      },
+      "fields": {
+        "load": "Impedancia en el puerto 2. Podés escribir un valor real o complejo, como 82+10j, o matched, open o short. Vacío equivale a matched.",
+        "length_m": "Distancia física entre la entrada y la carga en m. Se admite cero. En onda estacionaria se mide d desde la carga hacia la fuente."
+      }
+    },
+    "matching_design": {
+      "field_labels": {
+        "load": "Carga en Ω, o matched/open/short",
+        "frequency_hz": "Frecuencia de adaptación (Hz)",
+        "method": "Red de adaptación",
+        "velocity_factor": "Factor de velocidad"
+      },
+      "fields": {
+        "load": "Carga de diseño en Ω, con parte real positiva. En cuarto de onda debe ser una resistencia pura. Vacío usa 100 Ω.",
+        "frequency_hz": "Frecuencia positiva en la que se calcula el circuito. Incluila en la banda de lectura para comprobar la adaptación.",
+        "method": "La red L coloca reactancias serie y paralelo. Cuarto de onda usa un tramo para cargas resistivas. Stub combina un tramo y una derivación.",
+        "velocity_factor": "Relación 0 < v/c ≤ 1. Determina la longitud física de cuarto de onda y stub. En la red L, las reactancias se obtienen de la frecuencia y las impedancias."
+      }
+    },
+    "matching_stub": {
+      "field_labels": {
+        "stub": "Terminación del stub"
+      },
+      "fields": {
+        "stub": "Extremo de la derivación. Abierto o cortocircuitado modifica su susceptancia y la longitud necesaria. La carga principal se ingresa en su propio campo."
+      }
+    },
+    "matching_perturbation": {
+      "field_labels": {
+        "parameter": "Parámetro a variar",
+        "sweep_values": "Lista de valores crecientes",
+        "solution": "Número de solución, desde 1"
+      },
+      "fields": {
+        "parameter": "Elegí una componente de la carga o un elemento que figure en la solución. El factor de velocidad cambia la longitud eléctrica de tramos con el largo físico fijo.",
+        "sweep_values": "Separá valores por coma y usá la unidad del parámetro. Hasta 512 valores y 1 000 000 combinaciones de valor y frecuencia.",
+        "solution": "Número de la realización nominal que querés mantener fija. Consultá en el informe de Adaptar impedancias qué elementos tiene cada solución."
       }
     }
   }
