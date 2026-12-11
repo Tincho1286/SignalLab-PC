@@ -1305,6 +1305,60 @@ class HelpCatalogContracts(DesktopSessionFixture):
                     self.assertIn('refinamiento',panel.formula_diagnostic)
         self.warning.assert_not_called()
 
+    def test_field_examples_match_independent_mesh_solutions_and_kept_frames(self):
+        import numpy as np
+        from signallab_pc.guide_context import configured_guide, field_in_focus
+        from signallab_pc.library_actions import apply_example
+        from signallab_pc.library_catalog import guided_example_records
+
+        route=ROUTES['numerical_field',0]
+        cases=[item for item in guided_example_records() if item['id'].startswith('campo-')]
+        self.assertEqual(len(cases),6)
+        window=self.window()
+        for example in cases:
+            with self.subTest(example=example['id']):
+                apply_example(window,example)
+                page=window.pages[route]
+                panel=getattr(page,'panel',page)
+                guide=configured_guide(route,page).operation
+                self.assertEqual(guide.key,example['guide'])
+                self.assertEqual(field_in_focus(page,panel.fields['width'],guide),guide.field_labels['width'])
+                previous=getattr(panel,'field',None)
+                window.calculate_active()
+                self.wait_for_calculation(window)
+                field=panel.field
+                self.assertIsNot(field,previous)
+                form=example['form']
+                name=form['equation']
+                if name in ('heat','wave'):
+                    steps, dt=int(form['steps']),float(form['dt'])
+                    frames=np.r_[np.arange(0,steps,3),steps]
+                    np.testing.assert_allclose(field.time,frames*dt)
+                    x=field.space
+                    eigen=4*np.sin(np.pi/40)**2
+                    is_neumann=form['boundary']=='neumann'
+                    if name=='heat':
+                        scale=(1-.1*dt*eigen/.05**2)**frames
+                        if is_neumann:
+                            reference=2+scale[:,None]*np.cos(np.pi*x)
+                            np.testing.assert_allclose(field.mass,2.)
+                        else:
+                            reference=scale[:,None]*np.sin(np.pi*x)
+                    elif is_neumann:
+                        reference=np.broadcast_to((2+frames*dt)[:,None],field.values.shape)
+                    else:
+                        angle=np.arccos(1-.5*(dt/.05)**2*eigen)
+                        reference=np.cos(frames*angle)[:,None]*np.sin(np.pi*x)
+                    np.testing.assert_allclose(field.values,reference,atol=1e-12)
+                else:
+                    x,y=np.meshgrid(field.x,field.y)
+                    reference=x+2*y
+                    if name=='poisson':
+                        ratio=2*np.pi**2/(8*np.sin(np.pi/40)**2/.05**2)
+                        reference+=ratio*np.sin(np.pi*x)*np.sin(np.pi*y)
+                    np.testing.assert_allclose(field.values,reference,atol=1e-12)
+        self.warning.assert_not_called()
+
     def test_general_guide_preserves_nonstandard_chapters_and_display_order(self):
         window = self.window()
         route = ROUTES['time_transform',0]

@@ -9513,6 +9513,175 @@
       "expected": "La simetría del margen normal alrededor de cero da una probabilidad teórica de 0,5.",
       "conditions": "Se supone independencia. Las réplicas cuantifican el error muestral del modelo, que depende de las distribuciones ingresadas. Cambiar la semilla o la configuración requiere otra campaña.",
       "interpretation": "La curva acumula la estimación hasta la última réplica. El informe incluye además el valor teórico calculado con las perturbaciones gaussianas especificadas."
+    },
+    {
+      "id": "campo-heat",
+      "guide": "heat",
+      "title": "Calor 1D · extremos fijos",
+      "category": "Ecuaciones diferenciales y en diferencias",
+      "tool": [
+        "numerical_field",
+        0
+      ],
+      "statement": "El método explícito usa αΔt/Δx² ≤ 1/2. Para el ejemplo seno y contorno cero, la amplitud decae como exp(−απ²t) en longitud unitaria.",
+      "objective": "Comprobar el campo calculado contra una solución o una magnitud independiente.",
+      "data": "En un segmento de 1 m con 21 nodos, fijá 0 en ambos extremos y usá sin(πx) como campo inicial. α=0,1 m²/s, Δt=0,001 s y veinte pasos. Guardá un cuadro cada tres pasos.",
+      "form": {
+        "equation": "heat",
+        "width": "1",
+        "nodes": "21",
+        "boundary": "dirichlet",
+        "coefficient": "0.1",
+        "dt": "0.001",
+        "steps": "20",
+        "record_every": "3",
+        "initial": "sin(pi*x)",
+        "left": "0",
+        "right": "0"
+      },
+      "procedure": "Cargá el ejemplo y pulsá Calcular. Consultá el informe y el mapa del campo.",
+      "expected": "A 0,02 s, el centro se aproxima a exp(−0,1π²·0,02) ≈ 0,9805.",
+      "conditions": "La marcha explícita exige αΔt/Δx²≤1/2. Los valores iniciales de borde deben coincidir con los extremos fijos.",
+      "interpretation": "El eje temporal del resultado usa los instantes guardados. El perfil sigue el campo a lo largo de x para el cuadro seleccionado. El último cuadro se guarda aunque el número de pasos no sea múltiplo de tres."
+    },
+    {
+      "id": "campo-heat-neumann",
+      "guide": "heat-neumann",
+      "title": "Calor 1D · derivada nula",
+      "category": "Ecuaciones diferenciales y en diferencias",
+      "tool": [
+        "numerical_field",
+        0
+      ],
+      "statement": "El método explícito usa αΔt/Δx² ≤ 1/2. Para el ejemplo seno y contorno cero, la amplitud decae como exp(−απ²t) en longitud unitaria.",
+      "objective": "Comprobar el campo calculado contra una solución o una magnitud independiente.",
+      "data": "En un segmento aislado de 1 m con 21 nodos, usá 2+cos(πx) como campo inicial. α=0,1 m²/s, Δt=0,001 s y veinte pasos. Guardá un cuadro cada tres pasos.",
+      "form": {
+        "equation": "heat",
+        "width": "1",
+        "nodes": "21",
+        "boundary": "neumann",
+        "coefficient": "0.1",
+        "dt": "0.001",
+        "steps": "20",
+        "record_every": "3",
+        "initial": "2+cos(pi*x)"
+      },
+      "procedure": "Cargá el ejemplo y pulsá Calcular. Consultá el informe y el mapa del campo.",
+      "expected": "El contraste espacial disminuye. La integral espacial discretizada conserva el valor 2 en todos los cuadros.",
+      "conditions": "La marcha explícita exige αΔt/Δx²≤1/2. Esta modalidad usa derivada homogénea cero en ambos extremos.",
+      "interpretation": "El eje temporal del resultado usa los instantes guardados. El perfil sigue el campo a lo largo de x para el cuadro seleccionado. El último cuadro se guarda aunque el número de pasos no sea múltiplo de tres."
+    },
+    {
+      "id": "campo-wave",
+      "guide": "wave",
+      "title": "Onda 1D · extremos fijos",
+      "category": "Ecuaciones diferenciales y en diferencias",
+      "tool": [
+        "numerical_field",
+        0
+      ],
+      "statement": "La condición CFL es cΔt/Δx ≤ 1. Cargá desplazamiento y velocidad iniciales. Con velocidad inicial nula, el modo sin(πx) de longitud unitaria oscila como cos(cπt).",
+      "objective": "Comprobar el campo calculado contra una solución o una magnitud independiente.",
+      "data": "En un segmento de 1 m con 21 nodos, fijá 0 en ambos extremos y usá sin(πx) como campo inicial. Velocidad inicial 0, c=1 m/s, Δt=0,01 s, diez pasos. Guardá un cuadro cada tres pasos.",
+      "form": {
+        "equation": "wave",
+        "width": "1",
+        "nodes": "21",
+        "boundary": "dirichlet",
+        "coefficient": "1",
+        "dt": "0.01",
+        "steps": "10",
+        "record_every": "3",
+        "initial": "sin(pi*x)",
+        "left": "0",
+        "right": "0",
+        "velocity": "0"
+      },
+      "procedure": "Cargá el ejemplo y pulsá Calcular. Consultá el informe y el mapa del campo.",
+      "expected": "A 0,1 s, el centro se aproxima a cos(π/10) ≈ 0,9511.",
+      "conditions": "La condición de Courant exige cΔt/Δx≤1. Los valores iniciales de borde deben coincidir con los extremos fijos.",
+      "interpretation": "El eje temporal del resultado usa los instantes guardados. El perfil sigue el campo a lo largo de x para el cuadro seleccionado. El último cuadro se guarda aunque el número de pasos no sea múltiplo de tres."
+    },
+    {
+      "id": "campo-wave-neumann",
+      "guide": "wave-neumann",
+      "title": "Onda 1D · derivada nula",
+      "category": "Ecuaciones diferenciales y en diferencias",
+      "tool": [
+        "numerical_field",
+        0
+      ],
+      "statement": "La condición CFL es cΔt/Δx ≤ 1. Cargá desplazamiento y velocidad iniciales. Con velocidad inicial nula, el modo sin(πx) de longitud unitaria oscila como cos(cπt).",
+      "objective": "Comprobar el campo calculado contra una solución o una magnitud independiente.",
+      "data": "En un segmento de 1 m con 21 nodos, usá el desplazamiento inicial uniforme 2 y la velocidad inicial 1. c=1 m/s, Δt=0,01 s y diez pasos. Guardá un cuadro cada tres pasos.",
+      "form": {
+        "equation": "wave",
+        "width": "1",
+        "nodes": "21",
+        "boundary": "neumann",
+        "coefficient": "1",
+        "dt": "0.01",
+        "steps": "10",
+        "record_every": "3",
+        "initial": "2",
+        "velocity": "1"
+      },
+      "procedure": "Cargá el ejemplo y pulsá Calcular. Consultá el informe y el mapa del campo.",
+      "expected": "La curvatura espacial es cero. Cada nodo sigue 2+t y llega a 2,1 en el último instante.",
+      "conditions": "La condición de Courant exige cΔt/Δx≤1. Esta modalidad usa derivada homogénea cero en ambos extremos.",
+      "interpretation": "El eje temporal del resultado usa los instantes guardados. El perfil sigue el campo a lo largo de x para el cuadro seleccionado. El último cuadro se guarda aunque el número de pasos no sea múltiplo de tres."
+    },
+    {
+      "id": "campo-poisson",
+      "guide": "poisson",
+      "title": "Poisson 2D",
+      "category": "Ecuaciones diferenciales y en diferencias",
+      "tool": [
+        "numerical_field",
+        0
+      ],
+      "statement": "La fuente se interpreta como Δu=f. El ejemplo con f=−2π² sen(πx) sen(πy) y g=x+2y da u=x+2y+sen(πx) sen(πy).",
+      "objective": "Comprobar el campo calculado contra una solución o una magnitud independiente.",
+      "data": "Dominio cuadrado de lado 1 con 21 nodos por eje, fuente −2π² sin(πx)sin(πy) y borde x+2y.",
+      "form": {
+        "equation": "poisson",
+        "width": "1",
+        "nodes": "21",
+        "height": "1",
+        "nodes_y": "21",
+        "boundary_formula": "x+2*y",
+        "initial": "-2*pi^2*sin(pi*x)*sin(pi*y)"
+      },
+      "procedure": "Cargá el ejemplo y pulsá Calcular. Consultá el informe y el mapa del campo.",
+      "expected": "La solución continua tiene un máximo aporte sinusoidal de 1 en el centro. El valor central continuo es 2,5 y el de la malla es cercano.",
+      "conditions": "El método resuelve un rectángulo con condiciones Dirichlet en sus cuatro lados.",
+      "interpretation": "El mapa muestra la solución sobre x e y. El residuo mide cuánto incumple la ecuación discretizada. El error respecto de la solución continua también depende del paso espacial."
+    },
+    {
+      "id": "campo-laplace",
+      "guide": "laplace",
+      "title": "Laplace 2D",
+      "category": "Ecuaciones diferenciales y en diferencias",
+      "tool": [
+        "numerical_field",
+        0
+      ],
+      "statement": "La fuente interior vale cero. Con g=x+2y, el campo armónico exacto es u=x+2y, verificable en cualquier malla.",
+      "objective": "Comprobar el campo calculado contra una solución o una magnitud independiente.",
+      "data": "Dominio cuadrado de lado 1 con 21 nodos por eje y valores en el borde g(x,y)=x+2y.",
+      "form": {
+        "equation": "laplace",
+        "width": "1",
+        "nodes": "21",
+        "height": "1",
+        "nodes_y": "21",
+        "boundary_formula": "x+2*y"
+      },
+      "procedure": "Cargá el ejemplo y pulsá Calcular. Consultá el informe y el mapa del campo.",
+      "expected": "La solución es u=x+2y. El nodo central vale 1,5 y sus diferencias de segundo orden son cero.",
+      "conditions": "El método resuelve un rectángulo con condiciones Dirichlet en sus cuatro lados.",
+      "interpretation": "El mapa muestra la solución sobre x e y. El residuo mide cuánto incumple la ecuación discretizada. El error respecto de la solución continua también depende del paso espacial."
     }
   ]
 }

@@ -465,6 +465,9 @@ def diagrams_for(section):
         elif kind=='numerical_ode':
             from .ode_guide_visuals import event_diagram
             diagrams=[methods_diagram(kind,task), event_diagram()]
+        elif kind=='numerical_field':
+            from .field_guide_visuals import boundary_diagram
+            diagrams=[methods_diagram(kind,task), boundary_diagram()]
         elif kind.startswith('numerical_'):
             diagrams=[methods_diagram(kind,task)]
         from .tool_catalog import locate

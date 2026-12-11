@@ -3,23 +3,28 @@
   "guides": [
     {
       "procedure": "Definí el tramo espacial, el estado inicial, las condiciones de borde y la difusividad α. Elegí el paso temporal después de elegir la malla en x.",
-      "reading": "Un modo senoidal pierde amplitud con el tiempo. Refiná espacio y tiempo para separar la difusión física de la numérica.",
-      "limits": "El esquema explícito requiere αΔt/Δx² ≤ 1/2. Si achicás Δx, también puede ser necesario reducir Δt.",
-      "example": "Usá longitud 1, 21 nodos, condición Dirichlet con ambos extremos cero e inicial sin(pi*x). Coeficiente α=0.1, paso temporal 0.001 s y 20 pasos. En el centro, tras 0.02 s, el valor se aproxima a exp(-0.1*pi^2*0.02).",
+      "reading": "El eje temporal del resultado usa los instantes guardados. El perfil sigue el campo a lo largo de x para el cuadro seleccionado. El último cuadro se guarda aunque el número de pasos no sea múltiplo de tres.",
+      "limits": "La marcha explícita exige αΔt/Δx²≤1/2. Los valores iniciales de borde deben coincidir con los extremos fijos.",
+      "example": "En un segmento de 1 m con 21 nodos, fijá 0 en ambos extremos y usá sin(πx) como campo inicial. α=0,1 m²/s, Δt=0,001 s y veinte pasos. Guardá un cuadro cada tres pasos. A 0,02 s, el centro se aproxima a exp(−0,1π²·0,02) ≈ 0,9805.",
       "route": [
         "numerical_field",
         0
       ],
       "id": "heat",
-      "title": "Calor 1D",
+      "title": "Calor 1D · extremos fijos",
       "summary": "El método explícito usa αΔt/Δx² ≤ 1/2. Para el ejemplo seno y contorno cero, la amplitud decae como exp(−απ²t) en longitud unitaria.",
       "when": {
-        "equation": "heat"
+        "equation": "heat",
+        "boundary": "dirichlet"
       },
       "blocks": [
         [
           "Modelo y comprobación",
           "El método explícito usa αΔt/Δx² ≤ 1/2. Para el ejemplo seno y contorno cero, la amplitud decae como exp(−απ²t) en longitud unitaria."
+        ],
+        [
+          "Extremos y marcha temporal",
+          "El borde queda fijado a los valores ingresados durante todo el experimento."
         ]
       ],
       "references": [
@@ -28,34 +33,117 @@
           "https://math.mit.edu/classes/18.300/Notes/Notes_vNSA.pdf"
         ]
       ],
-      "field_labels": {
-        "dt": "Paso temporal (s)",
-        "nodes": "Nodos en x"
+      "field_sets": [
+        "space",
+        "evolution",
+        "heat",
+        "ends"
+      ],
+      "field_groups": {
+        "Dominio y malla": [
+          "equation",
+          "width",
+          "nodes"
+        ],
+        "Tiempo y estado inicial": [
+          "initial",
+          "coefficient",
+          "dt",
+          "steps",
+          "record_every"
+        ],
+        "Contorno": [
+          "boundary",
+          "left",
+          "right"
+        ]
       },
-      "fields": {
-        "nodes": "Cantidad de nodos, incluidos ambos extremos del eje x.",
-        "dt": "Paso de integración temporal, expresado en segundos."
+      "figure_sections": {
+        "Extremos fijos o aislados": "Extremos y marcha temporal"
+      }
+    },
+    {
+      "procedure": "Definí el tramo espacial, el estado inicial, las condiciones de borde y la difusividad α. Elegí el paso temporal después de elegir la malla en x.",
+      "reading": "El eje temporal del resultado usa los instantes guardados. El perfil sigue el campo a lo largo de x para el cuadro seleccionado. El último cuadro se guarda aunque el número de pasos no sea múltiplo de tres.",
+      "limits": "La marcha explícita exige αΔt/Δx²≤1/2. Esta modalidad usa derivada homogénea cero en ambos extremos.",
+      "example": "En un segmento aislado de 1 m con 21 nodos, usá 2+cos(πx) como campo inicial. α=0,1 m²/s, Δt=0,001 s y veinte pasos. Guardá un cuadro cada tres pasos. El contraste espacial disminuye. La integral espacial discretizada conserva el valor 2 en todos los cuadros.",
+      "route": [
+        "numerical_field",
+        0
+      ],
+      "id": "heat-neumann",
+      "title": "Calor 1D · derivada nula",
+      "summary": "El método explícito usa αΔt/Δx² ≤ 1/2. Para el ejemplo seno y contorno cero, la amplitud decae como exp(−απ²t) en longitud unitaria.",
+      "when": {
+        "equation": "heat",
+        "boundary": "neumann"
+      },
+      "blocks": [
+        [
+          "Modelo y comprobación",
+          "El método explícito usa αΔt/Δx² ≤ 1/2. Para el ejemplo seno y contorno cero, la amplitud decae como exp(−απ²t) en longitud unitaria."
+        ],
+        [
+          "Extremos y marcha temporal",
+          "En cada extremo se refleja el nodo vecino para aproximar derivada cero. Se modela un borde sin flujo en calor. La amplitud del borde puede cambiar."
+        ]
+      ],
+      "references": [
+        [
+          "MIT · Estabilidad de diferencias finitas",
+          "https://math.mit.edu/classes/18.300/Notes/Notes_vNSA.pdf"
+        ]
+      ],
+      "field_sets": [
+        "space",
+        "evolution",
+        "heat"
+      ],
+      "field_groups": {
+        "Dominio y malla": [
+          "equation",
+          "width",
+          "nodes"
+        ],
+        "Tiempo y estado inicial": [
+          "initial",
+          "coefficient",
+          "dt",
+          "steps",
+          "record_every"
+        ],
+        "Contorno": [
+          "boundary"
+        ]
+      },
+      "figure_sections": {
+        "Extremos fijos o aislados": "Extremos y marcha temporal"
       }
     },
     {
       "procedure": "Definí el desplazamiento y la velocidad iniciales en la misma malla. Cargá la velocidad de propagación y los valores de borde.",
-      "reading": "Compará el avance temporal del frente y los instantes en que se refleja en el borde.",
-      "limits": "Respetá cΔt/Δx ≤ 1 para el esquema explícito. Un paso inestable puede crear amplitudes crecientes sin un aporte físico.",
-      "example": "Usá longitud 1, 21 nodos, Dirichlet con extremos cero, desplazamiento sin(pi*x) y velocidad 0. Velocidad de propagación 1, dt=0.01 s y 10 pasos. En el centro a t=0.1 s la referencia es cos(pi/10).",
+      "reading": "El eje temporal del resultado usa los instantes guardados. El perfil sigue el campo a lo largo de x para el cuadro seleccionado. El último cuadro se guarda aunque el número de pasos no sea múltiplo de tres.",
+      "limits": "La condición de Courant exige cΔt/Δx≤1. Los valores iniciales de borde deben coincidir con los extremos fijos.",
+      "example": "En un segmento de 1 m con 21 nodos, fijá 0 en ambos extremos y usá sin(πx) como campo inicial. Velocidad inicial 0, c=1 m/s, Δt=0,01 s, diez pasos. Guardá un cuadro cada tres pasos. A 0,1 s, el centro se aproxima a cos(π/10) ≈ 0,9511.",
       "route": [
         "numerical_field",
         0
       ],
       "id": "wave",
-      "title": "Onda 1D",
+      "title": "Onda 1D · extremos fijos",
       "summary": "La condición CFL es cΔt/Δx ≤ 1. Cargá desplazamiento y velocidad iniciales. Con velocidad inicial nula, el modo sin(πx) de longitud unitaria oscila como cos(cπt).",
       "when": {
-        "equation": "wave"
+        "equation": "wave",
+        "boundary": "dirichlet"
       },
       "blocks": [
         [
           "Modelo y comprobación",
           "La condición CFL es cΔt/Δx ≤ 1. Cargá desplazamiento y velocidad iniciales. Con velocidad inicial nula, el modo sin(πx) de longitud unitaria oscila como cos(cπt)."
+        ],
+        [
+          "Extremos y marcha temporal",
+          "El borde queda fijado a los valores ingresados durante todo el experimento."
         ]
       ],
       "references": [
@@ -64,20 +152,100 @@
           "https://math.mit.edu/classes/18.300/Notes/Notes_vNSA.pdf"
         ]
       ],
-      "field_labels": {
-        "dt": "Paso temporal (s)",
-        "nodes": "Nodos en x"
+      "field_sets": [
+        "space",
+        "evolution",
+        "wave",
+        "ends"
+      ],
+      "field_groups": {
+        "Dominio y malla": [
+          "equation",
+          "width",
+          "nodes"
+        ],
+        "Tiempo y estado inicial": [
+          "initial",
+          "coefficient",
+          "dt",
+          "steps",
+          "record_every",
+          "velocity"
+        ],
+        "Contorno": [
+          "boundary",
+          "left",
+          "right"
+        ]
       },
-      "fields": {
-        "nodes": "Cantidad de nodos, incluidos ambos extremos del eje x.",
-        "dt": "Paso de integración temporal, expresado en segundos."
+      "figure_sections": {
+        "Extremos fijos o aislados": "Extremos y marcha temporal"
+      }
+    },
+    {
+      "procedure": "Definí el desplazamiento y la velocidad iniciales en la misma malla. Cargá la velocidad de propagación y los valores de borde.",
+      "reading": "El eje temporal del resultado usa los instantes guardados. El perfil sigue el campo a lo largo de x para el cuadro seleccionado. El último cuadro se guarda aunque el número de pasos no sea múltiplo de tres.",
+      "limits": "La condición de Courant exige cΔt/Δx≤1. Esta modalidad usa derivada homogénea cero en ambos extremos.",
+      "example": "En un segmento de 1 m con 21 nodos, usá el desplazamiento inicial uniforme 2 y la velocidad inicial 1. c=1 m/s, Δt=0,01 s y diez pasos. Guardá un cuadro cada tres pasos. La curvatura espacial es cero. Cada nodo sigue 2+t y llega a 2,1 en el último instante.",
+      "route": [
+        "numerical_field",
+        0
+      ],
+      "id": "wave-neumann",
+      "title": "Onda 1D · derivada nula",
+      "summary": "La condición CFL es cΔt/Δx ≤ 1. Cargá desplazamiento y velocidad iniciales. Con velocidad inicial nula, el modo sin(πx) de longitud unitaria oscila como cos(cπt).",
+      "when": {
+        "equation": "wave",
+        "boundary": "neumann"
+      },
+      "blocks": [
+        [
+          "Modelo y comprobación",
+          "La condición CFL es cΔt/Δx ≤ 1. Cargá desplazamiento y velocidad iniciales. Con velocidad inicial nula, el modo sin(πx) de longitud unitaria oscila como cos(cπt)."
+        ],
+        [
+          "Extremos y marcha temporal",
+          "En cada extremo se refleja el nodo vecino para aproximar derivada cero. Se modela un borde sin flujo en calor. La amplitud del borde puede cambiar."
+        ]
+      ],
+      "references": [
+        [
+          "MIT · Estabilidad de diferencias finitas",
+          "https://math.mit.edu/classes/18.300/Notes/Notes_vNSA.pdf"
+        ]
+      ],
+      "field_sets": [
+        "space",
+        "evolution",
+        "wave"
+      ],
+      "field_groups": {
+        "Dominio y malla": [
+          "equation",
+          "width",
+          "nodes"
+        ],
+        "Tiempo y estado inicial": [
+          "initial",
+          "coefficient",
+          "dt",
+          "steps",
+          "record_every",
+          "velocity"
+        ],
+        "Contorno": [
+          "boundary"
+        ]
+      },
+      "figure_sections": {
+        "Extremos fijos o aislados": "Extremos y marcha temporal"
       }
     },
     {
       "procedure": "Cargá la fuente f y la función g que fija los valores en los bordes. Definí el rectángulo y los nodos en x e y.",
-      "reading": "Contrastá el campo interior con los bordes y revisá el residuo de Δu−f.",
-      "limits": "La convención de signo es Δu=f. Cambiar el signo de f cambia la curvatura del campo.",
-      "example": "Usá dominio cuadrado de lado 1 y 21 nodos por eje, fuente −2*pi^2*sin(pi*x)*sin(pi*y) y contorno x+2*y. La solución de referencia es x+2*y+sin(pi*x)*sin(pi*y), con valor 2.5 en el centro.",
+      "reading": "El mapa muestra la solución sobre x e y. El residuo mide cuánto incumple la ecuación discretizada. El error respecto de la solución continua también depende del paso espacial.",
+      "limits": "El método resuelve un rectángulo con condiciones Dirichlet en sus cuatro lados.",
+      "example": "Dominio cuadrado de lado 1 con 21 nodos por eje, fuente −2π² sin(πx)sin(πy) y borde x+2y. La solución continua tiene un máximo aporte sinusoidal de 1 en el centro. El valor central continuo es 2,5 y el de la malla es cercano.",
       "route": [
         "numerical_field",
         0
@@ -92,6 +260,10 @@
         [
           "Modelo y comprobación",
           "La fuente se interpreta como Δu=f. El ejemplo con f=−2π² sen(πx) sen(πy) y g=x+2y da u=x+2y+sen(πx) sen(πy)."
+        ],
+        [
+          "Malla espacial",
+          "La malla incluye los puntos del contorno. Se resuelve el sistema en los nodos interiores y se conservan los valores prescritos en el borde."
         ]
       ],
       "references": [
@@ -100,20 +272,33 @@
           "https://docs.scipy.org/doc/scipy/reference/generated/scipy.fft.dstn.html"
         ]
       ],
-      "field_labels": {
-        "boundary_formula": "Contorno Dirichlet g(x,y)",
-        "nodes": "Nodos en x"
+      "field_sets": [
+        "space",
+        "stationary",
+        "source"
+      ],
+      "field_groups": {
+        "Dominio y malla": [
+          "equation",
+          "width",
+          "nodes",
+          "height",
+          "nodes_y"
+        ],
+        "Condiciones": [
+          "boundary_formula",
+          "initial"
+        ]
       },
-      "fields": {
-        "nodes": "Cantidad de nodos, incluidos ambos extremos del eje x.",
-        "boundary_formula": "Valor del campo en los cuatro lados, expresado como función de x e y."
+      "figure_sections": {
+        "Dominio y malla": "Malla espacial"
       }
     },
     {
       "procedure": "Definí el rectángulo, la malla y los valores que toma u en los bordes.",
-      "reading": "Un campo lineal como x+2y tiene laplaciano cero. El gráfico permite comprobar cómo se extienden esos valores hacia el interior.",
-      "limits": "El resultado presupone condiciones de Dirichlet. Las esquinas deben ser compatibles con la función de contorno.",
-      "example": "Usá lado 1 en ambas direcciones, 21 nodos por eje y contorno g(x,y)=x+2*y. La solución armónica es exactamente x+2*y, con valor 1.5 en el nodo central.",
+      "reading": "El mapa muestra la solución sobre x e y. El residuo mide cuánto incumple la ecuación discretizada. El error respecto de la solución continua también depende del paso espacial.",
+      "limits": "El método resuelve un rectángulo con condiciones Dirichlet en sus cuatro lados.",
+      "example": "Dominio cuadrado de lado 1 con 21 nodos por eje y valores en el borde g(x,y)=x+2y. La solución es u=x+2y. El nodo central vale 1,5 y sus diferencias de segundo orden son cero.",
       "route": [
         "numerical_field",
         0
@@ -128,6 +313,10 @@
         [
           "Modelo y comprobación",
           "La fuente interior vale cero. Con g=x+2y, el campo armónico exacto es u=x+2y, verificable en cualquier malla."
+        ],
+        [
+          "Malla espacial",
+          "La malla incluye los puntos del contorno. Se resuelve el sistema en los nodos interiores y se conservan los valores prescritos en el borde."
         ]
       ],
       "references": [
@@ -136,14 +325,107 @@
           "https://docs.scipy.org/doc/scipy/reference/generated/scipy.fft.dstn.html"
         ]
       ],
-      "field_labels": {
-        "boundary_formula": "Contorno Dirichlet g(x,y)",
-        "nodes": "Nodos en x"
+      "field_sets": [
+        "space",
+        "stationary"
+      ],
+      "field_groups": {
+        "Dominio y malla": [
+          "equation",
+          "width",
+          "nodes",
+          "height",
+          "nodes_y"
+        ],
+        "Condiciones": [
+          "boundary_formula"
+        ]
       },
-      "fields": {
-        "nodes": "Cantidad de nodos, incluidos ambos extremos del eje x.",
-        "boundary_formula": "Valor del campo en los cuatro lados, expresado como función de x e y."
+      "figure_sections": {
+        "Dominio y malla": "Malla espacial"
       }
     }
-  ]
+  ],
+  "field_sets": {
+    "space": {
+      "fields": {
+        "equation": "Calor y onda calculan una evolución en un segmento. Poisson y Laplace calculan un campo estacionario en un rectángulo.",
+        "width": "Extremo positivo L del eje x. El dominio empieza en x=0. Con N nodos, el paso espacial es L/(N−1). Usá una longitud en metros si los coeficientes se expresan en unidades SI."
+      },
+      "field_labels": {
+        "equation": "Ecuación",
+        "width": "Longitud del eje x"
+      }
+    },
+    "evolution": {
+      "fields": {
+        "nodes": "Cantidad entera de nodos de 3 a 4097, incluidos los extremos. Si refinás la malla, revisá también la condición de estabilidad temporal.",
+        "initial": "Fórmula real en x que fija todos los valores del campo al comienzo. En Dirichlet debe coincidir con los valores que fijaste en ambos extremos.",
+        "steps": "Cantidad entera entre 1 y 50000. La solución se calcula hasta t = pasos × Δt.",
+        "record_every": "Número entero de pasos entre dos cuadros guardados. Vale entre 1 y el total de pasos. Siempre se guardan los instantes inicial y final. Un número mayor reduce el almacenamiento y deja igual la integración.",
+        "boundary": "Dirichlet fija u en cada extremo. Neumann impone derivada espacial nula en los dos extremos. En calor representa un borde aislado."
+      },
+      "field_labels": {
+        "nodes": "Nodos en x",
+        "initial": "Campo inicial u(x,0)",
+        "steps": "Pasos temporales",
+        "record_every": "Guardar un cuadro cada",
+        "boundary": "Contorno"
+      }
+    },
+    "ends": {
+      "fields": {
+        "left": "Valor real fijo de u en el extremo izquierdo para todos los tiempos.",
+        "right": "Valor real fijo de u en el extremo derecho para todos los tiempos."
+      },
+      "field_labels": {
+        "left": "Valor del extremo x = 0",
+        "right": "Valor del extremo x = L"
+      }
+    },
+    "heat": {
+      "fields": {
+        "coefficient": "Coeficiente positivo de uₓₓ en la ecuación uₜ=αuₓₓ. Controla la difusión y entra en la restricción de estabilidad.",
+        "dt": "Paso Δt positivo. Con diferencias explícitas, αΔt/Δx² debe ser como máximo 1/2."
+      },
+      "field_labels": {
+        "coefficient": "Difusividad α (m²/s)",
+        "dt": "Paso temporal (s)"
+      }
+    },
+    "wave": {
+      "fields": {
+        "coefficient": "Velocidad positiva de propagación. La ecuación usa su cuadrado en uₜₜ=c²uₓₓ.",
+        "dt": "Paso Δt positivo. La razón de Courant cΔt/Δx debe ser como máximo 1.",
+        "velocity": "Fórmula real v(x)=uₜ(x,0). Si fijás ambos extremos, la velocidad inicial debe ser cero en esos dos puntos."
+      },
+      "field_labels": {
+        "coefficient": "Velocidad c (m/s)",
+        "dt": "Paso temporal (s)",
+        "velocity": "Velocidad inicial"
+      }
+    },
+    "stationary": {
+      "fields": {
+        "height": "Extremo positivo del eje y en el rectángulo. El origen es (0,0).",
+        "nodes": "Cantidad entera de nodos en x, de 3 a 512 incluyendo ambos bordes.",
+        "nodes_y": "Cantidad entera de nodos en y, de 3 a 512 incluyendo ambos bordes. Las filas recorren y y las columnas recorren x.",
+        "boundary_formula": "Fórmula real en x, y para fijar u en los cuatro lados. El cálculo conserva sus valores en los nodos del borde."
+      },
+      "field_labels": {
+        "height": "Longitud del eje y",
+        "nodes": "Nodos en x",
+        "nodes_y": "Nodos en y",
+        "boundary_formula": "Contorno Dirichlet g(x,y)"
+      }
+    },
+    "source": {
+      "fields": {
+        "initial": "Fórmula real de la fuente interior para la convención Δu=f. Cargá el signo de f según esta ecuación."
+      },
+      "field_labels": {
+        "initial": "Fuente f(x,y)"
+      }
+    }
+  }
 }
