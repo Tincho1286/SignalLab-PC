@@ -1011,6 +1011,50 @@ class HelpCatalogContracts(DesktopSessionFixture):
                 self.assertEqual(result.metadata['amplitude_units'],'V')
         self.warning.assert_not_called()
 
+    def test_link_and_sweep_examples_preserve_symbol_count_and_clock(self):
+        from signallab_pc.communications_storage import load_experiment
+        from signallab_pc.communications_sweep import load_sweep_run
+        from signallab_pc.guide_context import configured_guide, field_in_focus
+        from signallab_pc.library_actions import apply_example
+        from signallab_pc.library_catalog import guided_example_records
+
+        examples = {example['id']:example for example in guided_example_records()}
+        window = self.window()
+        apply_example(window,examples['comunicaciones-qpsk-sin-ruido'])
+        route = window.current_operation
+        page = window.pages[route]
+        panel = page.panel
+        guide = configured_guide(route,page).operation
+        for name in ('manual_bits','family','sps','pulse','noise_enabled'):
+            control = panel.fields[name]
+            self.assertEqual(control.toolTip(),guide.fields[name])
+            self.assertEqual(field_in_focus(page,control,guide),guide.field_labels[name])
+        window.calculate_active()
+        self.wait_for_calculation(window)
+        link = load_experiment(window.project,panel.workflow_result_id)
+        for name,count in (('ber',8),('ser',4)):
+            self.assertEqual(link.report['metrics'][name]['evaluated'],count)
+            self.assertEqual(link.report['metrics'][name]['errors'],0)
+        self.assertEqual(window.project.get(link.records['tx']).metadata['sample_rate_hz'],48000.)
+
+        apply_example(window,examples['comunicaciones-barrido-rejilla'])
+        panel = window.pages[window.current_operation].panel
+        panel.fields['directory'].setText(str(self.path/'barrido'))
+        window.calculate_active()
+        self.wait_for_calculation(window)
+        campaign = panel.campaign
+        self.assertTrue(campaign.complete)
+        self.assertEqual(campaign.planned,4)
+        measured_rates = []
+        for run in campaign.runs:
+            project,key = load_sweep_run(campaign,run['ordinal'])
+            link = load_experiment(project,key)
+            measured_rates.append(project.get(link.records['tx']).metadata['sample_rate_hz'])
+            self.assertEqual(link.report['metrics']['ber']['evaluated'],32)
+            self.assertEqual(link.report['metrics']['ber']['errors'],0)
+        self.assertCountEqual(measured_rates,[24000.,24000.,48000.,48000.])
+        self.warning.assert_not_called()
+
     def test_general_guide_preserves_nonstandard_chapters_and_display_order(self):
         window = self.window()
         route = ROUTES['time_transform',0]

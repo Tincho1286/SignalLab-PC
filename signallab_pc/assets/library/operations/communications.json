@@ -12,12 +12,20 @@
       "when": {},
       "blocks": [
         [
+          "Relación matemática",
+          "F_s=L*R_s\nk=log(M,2)\nBER=N_err_bits/N_bits\nSER=N_err_symbols/N_symbols"
+        ],
+        [
           "Fundamento",
           "Los bits se agrupan en k = log₂(M) por símbolo. El conformador transmite los símbolos cada L muestras. El receptor usa el pulso conjugado e invertido, recupera posiciones de símbolos y decide por cercanía en I/Q."
         ],
         [
           "Procedimiento",
           "Cargá la trama y elegí constelación y pulso. Para ver el efecto del canal por separado, comenzá con el ejemplo sin ruido."
+        ],
+        [
+          "Sincronización",
+          "La referencia conocida usa el instante que corresponde a la cadena reconstruida. La alineación asistida usa tu índice de partida y fase. La estimación con piloto compara la referencia con desplazamientos candidatos. Revisá el estado antes de atribuir errores de sincronización al canal."
         ],
         [
           "Resultados",
@@ -49,7 +57,16 @@
         "symbol_rate": "Rs es la tasa de símbolos en símbolos/s. El reloj de la onda I/Q es Fs = L·Rs.",
         "eb_n0": "Eb/N₀ es la relación entre energía por bit y densidad de ruido, en dB.",
         "sync": "Elegí retardo conocido, alineación asistida o búsqueda con un piloto conocido."
-      }
+      },
+      "field_sets": [
+        "comms-clock",
+        "comms-bits",
+        "comms-manual",
+        "comms-constellation",
+        "comms-pulse",
+        "comms-receiver",
+        "comms-link"
+      ]
     },
     {
       "route": [
@@ -62,12 +79,16 @@
       "when": {},
       "blocks": [
         [
+          "Relación matemática",
+          "N_corridas=R*Product(N_i,(i,1,K))"
+        ],
+        [
           "Fundamento",
           "Un barrido enumera el producto de los ejes. Las réplicas permiten comparar la variabilidad de las métricas en cada punto. Con semilla común se reutiliza la realización aleatoria entre configuraciones comparables."
         ],
         [
           "Parámetros de entrada",
-          "Elegí el parámetro de diseño que varía. Los valores usan su unidad física; separalos por comas. Se admiten expresiones constantes como 1/2 y 2^3, con resultado entero cuando el parámetro lo requiere. Indicá las réplicas por combinación y una carpeta para guardar las corridas verificadas y retomar el estudio."
+          "Elegí el parámetro de diseño que varía. Separá los valores por comas y usá la unidad del eje. Se admiten expresiones constantes como 1/2 y 2^3, con resultado entero cuando el parámetro lo requiere. Indicá las réplicas por combinación y una carpeta para guardar las corridas verificadas y retomar el estudio."
         ],
         [
           "Procedimiento",
@@ -103,7 +124,17 @@
         "axis_values": "Ingresá valores o expresiones constantes separados por coma. Usá punto para decimales; los parámetros enteros requieren valores enteros.",
         "repetitions": "Cantidad entera de réplicas en cada combinación.",
         "directory": "Carpeta donde se guardan parámetros y corridas para poder retomar el estudio."
-      }
+      },
+      "field_sets": [
+        "comms-clock",
+        "comms-bits",
+        "comms-constellation",
+        "comms-pulse",
+        "comms-receiver",
+        "comms-link",
+        "comms-sweep"
+      ],
+      "example": "Con dos puntos L=2 y L=4 y dos réplicas se guardan cuatro corridas. A 12 000 símbolos/s, las tasas de muestreo son 24 000 y 48 000 muestras/s."
     },
     {
       "route": [
@@ -153,7 +184,13 @@
         "labeling": "Gray hace que puntos vecinos difieran en un bit. Binario natural usa etiquetas consecutivas.",
         "normalization": "Energía unitaria fija la media de |c|² de toda la constelación en 1.",
         "rotation": "Rotación inicial de todos los puntos, en radianes."
-      }
+      },
+      "field_sets": [
+        "comms-clock",
+        "comms-bits",
+        "comms-manual",
+        "comms-constellation"
+      ]
     },
     {
       "route": [
@@ -205,7 +242,13 @@
         "span": "Duración en símbolos del pulso truncado. Se usa para determinar la longitud del FIR.",
         "rolloff": "β entre 0 y 1 controla el exceso de ancho de banda de RC/RRC.",
         "filter_kind": "Intercalar ceros para símbolos a un dato por período. Para un registro ya sobremuestreado usá filtrar o el adaptado RX."
-      }
+      },
+      "field_sets": [
+        "comms-clock",
+        "comms-pulse",
+        "comms-one_pulse",
+        "comms-input1"
+      ]
     },
     {
       "route": [
@@ -257,7 +300,11 @@
         "bits_per_symbol": "Cantidad de bits por símbolo k = log₂(M).",
         "signal_power": "Potencia media opcional de referencia. Vacío estima la media de |x[n]|².",
         "domain": "Para I/Q elegí complejo circular. Ruido real requiere entrada real."
-      }
+      },
+      "field_sets": [
+        "comms-awgn",
+        "comms-input1"
+      ]
     },
     {
       "route": [
@@ -305,7 +352,11 @@
         "paths": "Una línea por camino: retardo en muestras = ganancia. Admite una ganancia como 0.25+0.1i.",
         "normalize_power": "Lleva Σ|hₘ|² a 1 para comparar la forma; modifica el nivel absoluto.",
         "sps": "Separación entre símbolos en muestras. Sirve para medir aportes fuera del instante deseado."
-      }
+      },
+      "field_sets": [
+        "comms-multipath",
+        "comms-input1"
+      ]
     },
     {
       "route": [
@@ -355,7 +406,11 @@
         "paths": "Escribí retardo en muestras = potencia media, K, fase de la línea directa en radianes. Sin K ni fase se usa Rayleigh.",
         "k_scale": "Elegí K lineal o en dB. K es la relación de potencias directa/difusa.",
         "diagnostic_path": "Número de fila del camino activo que se mostrará en los diagnósticos."
-      }
+      },
+      "field_sets": [
+        "comms-fading",
+        "comms-input1"
+      ]
     },
     {
       "route": [
@@ -407,7 +462,11 @@
         "k_scale": "Elegí K lineal o en dB. K es la relación de potencias directa/difusa.",
         "max_doppler_hz": "Doppler máximo de la parte difusa, en Hz.",
         "diagnostic_path": "Número de fila del camino activo que se mostrará en los diagnósticos."
-      }
+      },
+      "field_sets": [
+        "comms-fading",
+        "comms-input1"
+      ]
     },
     {
       "route": [
@@ -453,7 +512,11 @@
       "fields": {
         "frequency_hz": "Una frecuencia positiva traslada el contenido hacia frecuencias mayores. Indicá Hz.",
         "phase_rad": "Fase aplicada en la primera muestra, en radianes."
-      }
+      },
+      "field_sets": [
+        "comms-carrier",
+        "comms-input1"
+      ]
     },
     {
       "route": [
@@ -501,7 +564,11 @@
       "fields": {
         "delay_samples": "Un retardo positivo desplaza la onda hacia la derecha, en muestras de entrada.",
         "sfo_ppm": "Un valor positivo aumenta la tasa de muestreo de salida y alarga la onda en cantidad de muestras."
-      }
+      },
+      "field_sets": [
+        "comms-distortions",
+        "comms-input1"
+      ]
     },
     {
       "route": [
@@ -549,7 +616,11 @@
       "fields": {
         "linewidth_hz": "Ancho de línea completo en Hz. Cero produce fase idénticamente nula.",
         "seed": "Semilla de los incrementos aleatorios."
-      }
+      },
+      "field_sets": [
+        "comms-distortions",
+        "comms-input1"
+      ]
     },
     {
       "route": [
@@ -601,7 +672,11 @@
         "q_phase_rad": "Ángulo de error de Q en radianes.",
         "dc_i": "Constante real sumada a I.",
         "dc_q": "Constante real sumada a Q."
-      }
+      },
+      "field_sets": [
+        "comms-distortions",
+        "comms-input1"
+      ]
     },
     {
       "route": [
@@ -651,7 +726,12 @@
         "calibration": "Conservá el nivel del modelo o fijá potencia, SIR o SINR.",
         "bandwidth_hz": "Ancho total de la banda interferente en Hz.",
         "add_noise": "Incluí AWGN con su SNR nominal al analizar SINR."
-      }
+      },
+      "field_sets": [
+        "comms-interference",
+        "comms-input1",
+        "comms-input2"
+      ]
     },
     {
       "route": [
@@ -697,7 +777,11 @@
       },
       "fields": {
         "gain_db": "Ganancia adicional en dB. Introducí un valor negativo para atenuar."
-      }
+      },
+      "field_sets": [
+        "comms-propagation",
+        "comms-input1"
+      ]
     },
     {
       "route": [
@@ -745,7 +829,11 @@
       "fields": {
         "distance_m": "Distancia física positiva en metros.",
         "carrier_hz": "Frecuencia de portadora en Hz. Vacío usa la portadora del registro si está disponible."
-      }
+      },
+      "field_sets": [
+        "comms-propagation",
+        "comms-input1"
+      ]
     },
     {
       "route": [
@@ -795,7 +883,11 @@
         "reference_distance_m": "Distancia de referencia positiva, en metros.",
         "reference_loss_db": "Pérdida conocida en dB a la distancia de referencia. Vacío calcula espacio libre en d₀.",
         "exponent": "Exponente positivo del modelo de propagación."
-      }
+      },
+      "field_sets": [
+        "comms-propagation",
+        "comms-input1"
+      ]
     },
     {
       "route": [
@@ -839,7 +931,10 @@
       },
       "fields": {
         "pipeline": "Agregá y ordená las etapas que quieras aplicar. Cada una conserva sus parámetros y la semilla cuando corresponda."
-      }
+      },
+      "field_sets": [
+        "comms-input1"
+      ]
     },
     {
       "route": [
@@ -893,7 +988,13 @@
         "sps": "L es el espaciamiento de símbolos en muestras del registro.",
         "count": "Cantidad de símbolos a extraer.",
         "gain": "Ganancia por la que se divide la observación."
-      }
+      },
+      "field_sets": [
+        "comms-receiver",
+        "comms-receive",
+        "comms-input1",
+        "comms-input2"
+      ]
     },
     {
       "route": [
@@ -947,7 +1048,13 @@
         "sps": "L es el espaciamiento de símbolos en muestras del registro.",
         "count": "Cantidad de símbolos a extraer.",
         "gain": "Ganancia por la que se divide la observación."
-      }
+      },
+      "field_sets": [
+        "comms-receiver",
+        "comms-receive",
+        "comms-input1",
+        "comms-input2"
+      ]
     },
     {
       "route": [
@@ -1003,7 +1110,13 @@
         "sps": "L es el espaciamiento de símbolos en muestras del registro.",
         "count": "Cantidad de símbolos a extraer.",
         "gain": "Ganancia por la que se divide la observación."
-      }
+      },
+      "field_sets": [
+        "comms-receiver",
+        "comms-receive",
+        "comms-input1",
+        "comms-input2"
+      ]
     },
     {
       "route": [
@@ -1051,7 +1164,12 @@
         "order": "Cantidad de puntos de la constelación usada al transmitir.",
         "rotation": "Rotación aplicada a los centros de decisión, en radianes.",
         "valid_bits": "Longitud útil si querés excluir el relleno del último símbolo."
-      }
+      },
+      "field_sets": [
+        "comms-constellation",
+        "comms-decide",
+        "comms-input1"
+      ]
     },
     {
       "route": [
@@ -1103,7 +1221,384 @@
         "rx_start": "Índice inicial de RX que corresponde al mismo símbolo inicial, desde 0.",
         "count": "Cantidad de símbolos alineados por comparar. Vacío toma el tramo disponible.",
         "measure_evm": "Para EVM cargá también los dos registros complejos con igual unidad de amplitud."
+      },
+      "field_sets": [
+        "comms-measure",
+        "comms-input1",
+        "comms-input2"
+      ]
+    }
+  ],
+  "field_sets": {
+    "comms-clock": {
+      "fields": {
+        "symbol_rate": "Símbolos transmitidos cada segundo. Después de conformar con L muestras por símbolo, el reloj de I/Q es Fs=L·Rs."
+      },
+      "field_labels": {
+        "symbol_rate": "Tasa de símbolos Rs (símbolos/s)"
+      }
+    },
+    "comms-bits": {
+      "fields": {
+        "bit_count": "Longitud de la parte útil de la trama generada. En el enlace, el campo se oculta al escribir bits manuales.",
+        "seed": "Entero no negativo para repetir la trama y la configuración de ruido con el mismo experimento.",
+        "padding": "Si los bits no llenan un símbolo, agrega ceros al final. Las tasas de error sobre bits excluyen ese relleno."
+      },
+      "field_labels": {
+        "bit_count": "Cantidad de bits aleatorios",
+        "seed": "Semilla",
+        "padding": "Completar el último símbolo con ceros"
+      }
+    },
+    "comms-manual": {
+      "fields": {
+        "manual_bits": "Escribí ceros y unos, juntos o separados por espacios. Vacío usa la cantidad y la semilla del generador."
+      },
+      "field_labels": {
+        "manual_bits": "Bits manuales"
+      }
+    },
+    "comms-constellation": {
+      "fields": {
+        "family": "PSK usa puntos de radio constante. QAM cuadrada usa una cuadrícula en I y Q.",
+        "order": "Cantidad de símbolos. Elegí potencia de dos en PSK o de cuatro en QAM cuadrada. Se agrupan log₂(M) bits por símbolo.",
+        "labeling": "Gray asigna etiquetas binarias cercanas a vecinos. Natural usa el orden binario habitual. La geometría conserva los mismos puntos para ambos mapeos.",
+        "rotation": "Gira toda la constelación en el plano I/Q. Vacío usa π/4 para QPSK y cero para las demás.",
+        "normalization": "Energía media unitaria escala los puntos para que el promedio de |s|² sea uno. Escala geométrica conserva sus amplitudes base."
+      },
+      "field_labels": {
+        "family": "Familia",
+        "order": "Orden de modulación M",
+        "labeling": "Mapeo de bits",
+        "rotation": "Rotación (rad)",
+        "normalization": "Normalización de la constelación"
+      }
+    },
+    "comms-pulse": {
+      "fields": {
+        "pulse": "RRC se usa habitualmente en TX y RX para obtener coseno alzado conjunto. RC conforma con coseno alzado. Rectangular mantiene un símbolo dentro de su intervalo.",
+        "sps": "Cantidad entera de muestras en un intervalo de símbolo. Junto con Rs fija Fs e influye en la rejilla de filtros y sincronización.",
+        "span": "Intervalo que conserva de los pulsos RC y RRC. Una duración mayor reduce el efecto del truncamiento y alarga el retardo del filtro.",
+        "rolloff": "Exceso de ancho de banda del coseno alzado, entre cero y uno. La anchura bilateral ideal del espectro es (1+β)Rs.",
+        "pulse_normalization": "Energía unitaria normaliza la suma discreta de |h[n]|². Pico unitario toma la amplitud teórica como referencia."
+      },
+      "field_labels": {
+        "pulse": "Pulso",
+        "sps": "Muestras por símbolo L",
+        "span": "Duración del pulso (símbolos)",
+        "rolloff": "Roll-off β",
+        "pulse_normalization": "Normalización del pulso"
+      }
+    },
+    "comms-receiver": {
+      "fields": {
+        "sync": "Referencia conocida usa los instantes de referencia disponibles. Asistida usa retardo y fase indicados. Estimar con piloto busca la mejor correlación en el intervalo dado.",
+        "offset": "Cantidad de muestras desde el inicio del registro de recepción hasta el primer centro de símbolo útil.",
+        "phase": "Ángulo que se quita al rotar los símbolos recuperados. Usá radianes.",
+        "search_first": "Primer candidato de posición del piloto, medido desde el inicio del registro en muestras.",
+        "search_last": "Último candidato. Vacío usa el último que permite comparar un piloto completo."
+      },
+      "field_labels": {
+        "sync": "Sincronización",
+        "offset": "Desplazamiento del primer símbolo (muestras)",
+        "phase": "Fase que se compensa (rad)",
+        "search_first": "Primer desplazamiento de búsqueda",
+        "search_last": "Último desplazamiento de búsqueda"
+      }
+    },
+    "comms-link": {
+      "fields": {
+        "noise_enabled": "Agrega ruido gaussiano blanco a la salida de las etapas opcionales. Desactivado permite medir la cadena sin esa contribución.",
+        "eb_n0": "Relación entre energía por bit y densidad espectral del ruido. La conversión depende del orden de modulación y de la energía de símbolo.",
+        "pilot_symbols": "Símbolos de referencia que usa la sincronización estimada. Elegí una longitud suficiente para distinguir desplazamientos cercanos.",
+        "channel_enabled": "Aplica las etapas elegidas en orden de arriba abajo antes del ruido AWGN final.",
+        "pipeline": "Agregá un modelo por etapa y completá sus parámetros. La salida de una etapa es la entrada de la siguiente."
+      },
+      "field_labels": {
+        "noise_enabled": "Agregar AWGN al final del canal",
+        "eb_n0": "Eb/N₀ (dB)",
+        "pilot_symbols": "Longitud del piloto (símbolos)",
+        "channel_enabled": "Incluir cadena de canal",
+        "pipeline": "Etapas de canal"
+      }
+    },
+    "comms-sweep": {
+      "fields": {
+        "directory": "Destino de la especificación y las corridas. Al volver a abrirla se verifican los resultados guardados. Usá una carpeta distinta para otro experimento.",
+        "axis": "Elegí la magnitud del eje principal. Con una cadena de canal activa aparecen los parámetros compatibles de sus etapas.",
+        "axis_values": "Ingresá valores o constantes separados por coma, en la unidad del eje. Los valores deben ser distintos y los ejes enteros requieren resultados enteros.",
+        "extra_axes": "Opcional. Una línea parámetro=valor1,valor2 por eje. Usá claves como samples_per_symbol. Se ejecuta el producto de combinaciones.",
+        "repetitions": "Cantidad de realizaciones por combinación. El informe conserva las medidas individuales y las estadísticas entre réplicas.",
+        "seed_policy": "Independientes cambia subflujo en cada corrida. Común permite usar la misma realización de referencia entre puntos comparables de una réplica."
+      },
+      "field_labels": {
+        "directory": "Carpeta del barrido",
+        "axis": "Parámetro que varía",
+        "axis_values": "Valores del parámetro",
+        "extra_axes": "Ejes adicionales",
+        "repetitions": "Réplicas por punto",
+        "seed_policy": "Semillas"
+      }
+    },
+    "comms-one_pulse": {
+      "fields": {
+        "apply": "Desactivado diseña y mide el pulso. Activado elige una entrada y calcula la salida filtrada.",
+        "filter_kind": "Interpolá símbolos y aplicá TX, filtrá un registro que ya tenga L muestras por símbolo o aplicá el pulso adaptado para recepción."
+      },
+      "field_labels": {
+        "apply": "Aplicar el filtro a una señal",
+        "filter_kind": "Operación"
+      }
+    },
+    "comms-awgn": {
+      "fields": {
+        "reference": "SNR usa potencia por muestra. Es/N₀ usa energía por símbolo y Eb/N₀ la divide por los bits por símbolo. Elegí la magnitud coherente con tu referencia.",
+        "db": "Valor en dB de la referencia seleccionada. Un valor alto produce menor potencia de ruido a potencia de señal fija.",
+        "seed": "Entero no negativo para repetir la realización de ruido.",
+        "domain": "Complejo circular reparte la varianza total entre I y Q. Real la concentra en una sola componente.",
+        "symbol_energy": "Energía de un símbolo definida en la misma escala discreta que la señal.",
+        "bits_per_symbol": "Cantidad entera de bits asignados a un símbolo. En una modulación de orden M es log₂(M).",
+        "signal_power": "Si se indica, usa esta potencia en unidades de amplitud al cuadrado. Vacío mide potencia media del registro."
+      },
+      "field_labels": {
+        "reference": "Referencia",
+        "db": "Relación señal a ruido (dB)",
+        "seed": "Semilla",
+        "domain": "Ruido",
+        "symbol_energy": "Energía discreta Es",
+        "bits_per_symbol": "Bits por símbolo",
+        "signal_power": "Potencia de referencia"
+      }
+    },
+    "comms-multipath": {
+      "fields": {
+        "paths": "Cada línea sigue retardo en muestras = ganancia. Para una ganancia compleja usá i. Incluí el camino directo si corresponde.",
+        "normalize_power": "Divide los coeficientes por la raíz de la energía del canal para conservar energía unitaria del impulso.",
+        "sps": "Rejilla simbólica para medir interferencia entre símbolos. Vacío usa el reloj simbólico indicado en la señal, cuando está disponible."
+      },
+      "field_labels": {
+        "paths": "Trayectorias · una por línea",
+        "normalize_power": "Normalizar la energía de h[n] a 1",
+        "sps": "Muestras por símbolo para medir ISI"
+      }
+    },
+    "comms-fading": {
+      "fields": {
+        "paths": "Cada fila indica retardo en muestras = potencia media, K, fase LOS en radianes. Omití K y fase para Rayleigh.",
+        "k_scale": "Elegí cociente lineal o dB para la potencia de la trayectoria directa respecto de la difusa.",
+        "seed": "Entero no negativo para repetir la evolución del fading.",
+        "diagnostic_path": "Elegí la fila de la trayectoria activa para examinar envolvente, fase y Doppler. Vacío toma la primera con potencia.",
+        "process": "Independiente genera un coeficiente por muestra sin memoria. Clarke modela correlación temporal y usa Doppler máximo.",
+        "max_doppler_hz": "Frecuencia límite positiva del espectro Clarke, menor que Fs/2. La tasa de entrada debe conocerse."
+      },
+      "field_labels": {
+        "paths": "Trayectorias · una por línea",
+        "k_scale": "Escala de K",
+        "seed": "Semilla",
+        "diagnostic_path": "Trayectoria para los diagnósticos",
+        "process": "Variación temporal",
+        "max_doppler_hz": "Doppler máximo (Hz)"
+      }
+    },
+    "comms-carrier": {
+      "fields": {
+        "frequency_hz": "Corrimiento de banda base. Positivo aumenta la frecuencia. Se requiere el reloj de muestreo para convertir Hz a fase por muestra.",
+        "phase_rad": "Fase aplicada en el primer índice del registro antes del avance por frecuencia."
+      },
+      "field_labels": {
+        "frequency_hz": "Desplazamiento de frecuencia (Hz)",
+        "phase_rad": "Fase en la primera muestra (rad)"
+      }
+    },
+    "comms-distortions": {
+      "fields": {
+        "impairment": "Elegí entre retardo y error de reloj, ruido aleatorio de fase o desequilibrio I/Q y offset de continua.",
+        "delay_samples": "Corrimiento expresado en muestras del reloj original. Puede incluir parte fraccionaria.",
+        "sfo_ppm": "Error relativo del reloj expresado en partes por millón. Un ppm equivale a 10⁻⁶ del reloj nominal.",
+        "linewidth_hz": "Fija la intensidad del ruido de fase Wiener para el reloj de la señal.",
+        "seed": "Estado inicial del generador para repetir las innovaciones de fase.",
+        "q_gain_db": "Cambio de amplitud de Q en dB. Cero conserva igualdad de escala.",
+        "q_phase_rad": "Desviación de cuadratura en radianes. Cero conserva la separación nominal.",
+        "dc_i": "Valor constante sumado en la componente real, en unidades de amplitud.",
+        "dc_q": "Valor constante sumado en la componente imaginaria, en unidades de amplitud."
+      },
+      "field_labels": {
+        "impairment": "Modelo",
+        "delay_samples": "Retardo (muestras de entrada)",
+        "sfo_ppm": "Desajuste del reloj (ppm)",
+        "linewidth_hz": "Ancho de línea completo (Hz)",
+        "seed": "Semilla",
+        "q_gain_db": "Ganancia de Q respecto de I (dB)",
+        "q_phase_rad": "Error angular de Q (rad)",
+        "dc_i": "DC en I",
+        "dc_q": "DC en Q"
+      }
+    },
+    "comms-interference": {
+      "fields": {
+        "interference_mode": "Elegí suma de tonos, interferencia aleatoria con banda limitada o un registro externo.",
+        "tones": "Una línea frecuencia en Hz, amplitud y fase en radianes por tono. La fase puede omitirse si es cero.",
+        "center_hz": "Centro de la banda sintética o corrimiento de frecuencia aplicado al registro externo, en banda base.",
+        "bandwidth_hz": "Anchura completa de la interferencia sintética. Debe quedar dentro del intervalo de Nyquist con su centro.",
+        "interference_seed": "Entero no negativo para repetir la banda aleatoria.",
+        "calibration": "Conservá la amplitud del modelo o ajustala a potencia, SIR o SINR en la ventana observada.",
+        "interference_power": "Potencia media de la interferencia, en amplitud al cuadrado.",
+        "sir_db": "10 log₁₀ de la potencia deseada sobre la potencia interferente.",
+        "sinr_db": "10 log₁₀ de la potencia deseada sobre la suma de interferencia y ruido nominal.",
+        "add_noise": "Agrega ruido gaussiano blanco separado de la interferencia.",
+        "noise_snr_db": "Relación entre potencia de la señal deseada y potencia del ruido agregado, en dB.",
+        "noise_seed": "Entero no negativo para repetir el proceso de AWGN."
+      },
+      "field_labels": {
+        "interference_mode": "Modelo",
+        "tones": "Tonos · uno por línea",
+        "center_hz": "Centro o traslado de frecuencia (Hz)",
+        "bandwidth_hz": "Ancho de banda total (Hz)",
+        "interference_seed": "Semilla de interferencia",
+        "calibration": "Nivel de interferencia",
+        "interference_power": "Potencia interferente",
+        "sir_db": "SIR objetivo (dB)",
+        "sinr_db": "SINR objetivo (dB)",
+        "add_noise": "Agregar ruido AWGN",
+        "noise_snr_db": "SNR nominal del ruido (dB)",
+        "noise_seed": "Semilla del ruido"
+      }
+    },
+    "comms-propagation": {
+      "fields": {
+        "propagation_model": "Una ganancia fija escala todo por igual. Espacio libre y log-distancia calculan la pérdida a partir de una distancia.",
+        "distance_m": "Distancia positiva a la que se calcula el nivel de la señal.",
+        "carrier_hz": "Frecuencia física de propagación. Vacío usa la referencia que conserva el registro.",
+        "reference_distance_m": "Distancia positiva donde se define la pérdida de referencia para el modelo logarítmico.",
+        "exponent": "Factor que multiplica el logaritmo del cociente de distancias. Dos corresponde al comportamiento de potencia en espacio libre.",
+        "reference_loss_db": "Pérdida en la distancia de referencia. Vacío usa espacio libre en esa distancia.",
+        "gain_db": "Ganancia aplicada a la señal además de la pérdida del modelo.",
+        "shadow_std_db": "Desviación de la perturbación aleatoria en dB. Cero la desactiva.",
+        "seed": "Entero no negativo para repetir la perturbación aleatoria."
+      },
+      "field_labels": {
+        "propagation_model": "Modelo",
+        "distance_m": "Distancia (m)",
+        "carrier_hz": "Portadora (Hz)",
+        "reference_distance_m": "Distancia de referencia (m)",
+        "exponent": "Exponente de pérdidas",
+        "reference_loss_db": "Pérdida de referencia (dB)",
+        "gain_db": "Ganancia adicional (dB)",
+        "shadow_std_db": "Desviación de sombra (dB)",
+        "seed": "Semilla de sombra"
+      }
+    },
+    "comms-receive": {
+      "fields": {
+        "count": "Número de posiciones útiles de salida, contadas desde el primer símbolo hallado.",
+        "sps": "Separación entera en muestras entre dos centros de símbolo. Debe coincidir con el reloj del registro adaptado.",
+        "gain": "Divisor de amplitud aplicado a las muestras recuperadas para compararlas con su constelación de referencia."
+      },
+      "field_labels": {
+        "count": "Símbolos a recuperar",
+        "sps": "Muestras por símbolo L",
+        "gain": "Ganancia que se divide del registro"
+      }
+    },
+    "comms-decide": {
+      "fields": {
+        "valid_bits": "Longitud previa al relleno. Vacío usa la longitud útil registrada o todos los bits disponibles."
+      },
+      "field_labels": {
+        "valid_bits": "Bits útiles"
+      }
+    },
+    "comms-measure": {
+      "fields": {
+        "order": "Cantidad de etiquetas posibles. Usá una potencia de dos y valores desde 0 hasta M−1.",
+        "tx_record": "Elegí los símbolos transmitidos guardados. El registro puede conservar mapeo, índice y bits útiles.",
+        "rx_record": "Elegí los símbolos decididos en recepción y alinealos con las posiciones transmitidas.",
+        "tx_labels": "Lista de etiquetas enteras que se conoce haber enviado. Podés separarlas por espacios o comas.",
+        "rx_labels": "Lista de etiquetas enteras recuperadas con la misma convención de modulación.",
+        "tx_start": "Posición desde cero en la lista transmitida que corresponde al primer símbolo comparado.",
+        "rx_start": "Posición desde cero en la lista recibida que corresponde al mismo símbolo físico que el primer TX.",
+        "count": "Longitud de comparación. Si queda vacío, usa la longitud común después de los orígenes indicados.",
+        "measure_evm": "Incluye las observaciones complejas y su referencia para medir la distancia RMS relativa. Las etiquetas solas permiten medir BER y SER."
+      },
+      "field_labels": {
+        "order": "Orden de las etiquetas M",
+        "tx_record": "Transmitidas del proyecto",
+        "rx_record": "Recibidas del proyecto",
+        "tx_labels": "Etiquetas transmitidas",
+        "rx_labels": "Etiquetas recibidas",
+        "tx_start": "Primer símbolo TX",
+        "rx_start": "Primer símbolo RX",
+        "count": "Símbolos a comparar",
+        "measure_evm": "Incluir EVM con referencias I/Q"
+      }
+    },
+    "comms-input1": {
+      "fields": {
+        "input1_source_formula": "Definí una señal en la variable temporal indicada y completá su rejilla.",
+        "input1_source_samples": "Ingresá valores en orden de índice. Para I/Q usá expresiones como 1+2i.",
+        "input1_source_file": "Importá un registro temporal con reloj si la operación trabaja en Hz.",
+        "input1_source_results": "Elegí un resultado compatible con el tipo de entrada que pide la herramienta.",
+        "input1_formula_mode": "Escribí la expresión y revisá la variable temporal indicada.",
+        "input1_pieces_mode": "Separá el valor y la condición de cada tramo.",
+        "input1_pieces": "Se usa el primer tramo cuya condición se cumple.",
+        "input1_other": "Valor de la señal cuando ninguna condición anterior se cumple.",
+        "input1_formula": "Usá n para índices discretos. Al cargar por fórmula se evalúa en la rejilla configurada.",
+        "input1_samples": "Ingresá una amplitud por índice. Para un registro complejo, usá a+bi.",
+        "input1_origin": "Posición del primer valor del registro. Importa si se comparan con otra secuencia.",
+        "input1_count": "Cantidad de índices en los que se evalúa la expresión.",
+        "input1_preview": "Revisá la fórmula y los tramos antes del cálculo.",
+        "input1_recent": "Agrupa resultados recientes que se pueden cargar como entrada."
+      },
+      "field_labels": {
+        "input1_source_formula": "Expresión · entrada 1",
+        "input1_source_samples": "Muestras · entrada 1",
+        "input1_source_file": "Archivo · entrada 1",
+        "input1_source_results": "Resultados · entrada 1",
+        "input1_formula_mode": "Fórmula · entrada 1",
+        "input1_pieces_mode": "Por tramos · entrada 1",
+        "input1_pieces": "Valor y Cuando · entrada 1",
+        "input1_other": "En los demás casos · entrada 1",
+        "input1_formula": "Expresión temporal · entrada 1",
+        "input1_samples": "Valores separados por coma · entrada 1",
+        "input1_origin": "Índice inicial n₀ · entrada 1",
+        "input1_count": "Muestras N · entrada 1",
+        "input1_preview": "Vista previa · entrada 1",
+        "input1_recent": "Reutilizar señal · entrada 1"
+      }
+    },
+    "comms-input2": {
+      "fields": {
+        "input2_source_formula": "Definí una señal en la variable temporal indicada y completá su rejilla.",
+        "input2_source_samples": "Ingresá valores en orden de índice. Para I/Q usá expresiones como 1+2i.",
+        "input2_source_file": "Importá un registro temporal con reloj si la operación trabaja en Hz.",
+        "input2_source_results": "Elegí un resultado compatible con el tipo de entrada que pide la herramienta.",
+        "input2_formula_mode": "Escribí la expresión y revisá la variable temporal indicada.",
+        "input2_pieces_mode": "Separá el valor y la condición de cada tramo.",
+        "input2_pieces": "Se usa el primer tramo cuya condición se cumple.",
+        "input2_other": "Valor de la señal cuando ninguna condición anterior se cumple.",
+        "input2_formula": "Usá n para índices discretos. Al cargar por fórmula se evalúa en la rejilla configurada.",
+        "input2_samples": "Ingresá una amplitud por índice. Para un registro complejo, usá a+bi.",
+        "input2_origin": "Posición del primer valor del registro. Importa si se comparan con otra secuencia.",
+        "input2_count": "Cantidad de índices en los que se evalúa la expresión.",
+        "input2_preview": "Revisá la fórmula y los tramos antes del cálculo.",
+        "input2_recent": "Agrupa resultados recientes que se pueden cargar como entrada."
+      },
+      "field_labels": {
+        "input2_source_formula": "Expresión · entrada 2",
+        "input2_source_samples": "Muestras · entrada 2",
+        "input2_source_file": "Archivo · entrada 2",
+        "input2_source_results": "Resultados · entrada 2",
+        "input2_formula_mode": "Fórmula · entrada 2",
+        "input2_pieces_mode": "Por tramos · entrada 2",
+        "input2_pieces": "Valor y Cuando · entrada 2",
+        "input2_other": "En los demás casos · entrada 2",
+        "input2_formula": "Expresión temporal · entrada 2",
+        "input2_samples": "Valores separados por coma · entrada 2",
+        "input2_origin": "Índice inicial n₀ · entrada 2",
+        "input2_count": "Muestras N · entrada 2",
+        "input2_preview": "Vista previa · entrada 2",
+        "input2_recent": "Reutilizar señal · entrada 2"
       }
     }
-  ]
+  }
 }

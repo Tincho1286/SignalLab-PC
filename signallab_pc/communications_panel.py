@@ -195,6 +195,11 @@ class CommunicationsPanel(QWidget):
         rows.addLayout(self.form)
         getattr(self, f'_build_{mode}')()
         self.advanced_options = AdvancedOptions(self.form, (self.fields[key] for key in _ADVANCED if key in self.fields))
+        self.help_fields = {
+            f'input{position}_{key}': control
+            for position, source in enumerate(self.sources, 1)
+            for key, control in source.guide_controls().items()
+        }
         from .operation_guides import bind_operation_help
         bind_operation_help(('communications', mode), self)
         rows.addStretch()

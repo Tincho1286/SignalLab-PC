@@ -103,3 +103,9 @@ Se documentaron los once modos del generador con reloj, incluidos los tres barri
 Aprobó en Windows con Qt offscreen la prueba de los once ejemplos del generador. Compara las muestras y los metadatos contra las fases integradas, las envolventes, la recurrencia binaria y el reloj calculados por separado. Se revisaron las figuras nativas y se verificó que cada modalidad enlaza su diagrama.
 
 La captura de `c6beafa` confirmó guía activa inicial en las 125 rutas y permitió alcanzar las 408 variantes de esa revisión. De 7 760 ocurrencias observadas, 5 305 llevaron a un parámetro documentado con F1 y 1 872 quedaron sin tooltip. Las cifras corresponden a la geometría y configuraciones observadas en la captura. Siguen pendientes los parámetros de las variantes restantes y la revisión de ejemplos y capítulos teóricos anteriores.
+
+## Comunicaciones y precarga de las vistas actuales
+
+Los editores de comunicaciones ahora comparten las explicaciones de bits, constelación, pulso y reloj en las herramientas que los reutilizan. Se añadieron las unidades y restricciones de las configuraciones de recepción, ruido, propagación, interferencia y barrido. Las entradas de fórmula, muestras, archivos y resultados se enlazan a la guía de la herramienta. Un caso QPSK comprueba los ocho bits y cuatro símbolos recuperados sin ruido. El barrido comprueba la persistencia de cuatro corridas, dos tasas de muestreo y la cantidad de bits evaluados en cada corrida. Ambas pruebas aprobaron en Windows con Qt offscreen.
+
+Sobre el SHA limpio `d5c1b7c`, los cinco contratos de `test_desktop_startup` aprobaron en Windows con Qt offscreen. Se recorrieron las 125 herramientas para comprobar su pintado inicial y la identidad de las vistas utilizadas después. También se verificaron el progreso, el CAS, Flujos y la recuperación de sesión. Este ensayo confirma el mecanismo de precarga. La latencia de navegación y el consumo deben volver a medirse en el candidato acumulativo.
