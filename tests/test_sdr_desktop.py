@@ -14,7 +14,7 @@ class SdrDesktopTests(DesktopSessionFixture):
         super().setUp()
         self.errors = []
         self.enterContext(patch('signallab_pc.runtime_diagnostics.report_error',
-                                side_effect=lambda parent, title, error, **kwargs: self.errors.append(str(error))))
+                                side_effect=lambda parent, title, error, **kwargs: self.errors.append(str(error)+' | '+str(kwargs.get('details','')))))
         self.host = self.window()
         self.host.show()
         self.route = ROUTES['sdr_capture', 0]
@@ -348,9 +348,17 @@ class SdrDesktopTests(DesktopSessionFixture):
 
         builder = WorkflowBuilder(self.host)
         builder.open_live_filter_example()
+        builder.insert_operation('scope_iq')
+        constellation = builder.draft.steps[builder.stage_index]['id']
+        builder.connect_blocks('tono',constellation,0)
+        expected = {'espectro_entrada','espectro_salida','tiempo_salida',constellation}
         self.assertEqual(builder.execute.text(), 'Iniciar flujo en vivo')
         before = self.host.project.headers()
         frames = {}
+        visible_tabs = {}
+        temporal_controls = []
+        constellation_data = []
+        status = []
         deadline = QDeadlineTimer(10000)
         timer = QTimer(builder)
 
@@ -359,13 +367,26 @@ class SdrDesktopTests(DesktopSessionFixture):
             if dialog is None or not hasattr(dialog, 'panel'):
                 return
             panel = dialog.panel
+            visible_tabs.update({name:panel.tabs.isTabVisible(panel.tabs.indexOf(view))
+                                 for view,(name,_) in panel._monitor_views.items()})
+            visible_tabs['registro'] = panel.tabs.isTabVisible(panel.record_index)
+            status[:] = [panel.status.text(), panel._job is not None, panel.tabs.currentIndex()]
             view = panel.tabs.currentWidget()
             if view in panel._monitor_views and view.frame is not None:
                 name, _ = panel._monitor_views[view]
                 frames[name] = view.frame
-                while panel.tabs.currentIndex() < 2 and panel.tabs.currentWidget().frame is not None:
-                    panel.tabs.setCurrentIndex(panel.tabs.currentIndex()+1)
-            if len(frames) == 3 or deadline.hasExpired():
+                if name == 'tiempo_salida' and not temporal_controls:
+                    view.time_axis.setCurrentIndex(view.time_axis.findData('samples'))
+                    view.scale.setCurrentIndex(view.scale.findData('relative'))
+                    temporal_controls.append((view.time_axis.isEnabled(),view.scale.isEnabled(),
+                        view.display_form.isRowVisible(view.frequency),view.axes.get_ylabel(),
+                        view._artists[0].get_xdata().copy()))
+                if name == constellation:
+                    constellation_data.append((view.mode.currentData(),view._artists[0].get_offsets().copy()))
+                next_tab = panel.tabs.currentIndex()+1
+                if next_tab < len(expected):
+                    panel.tabs.setCurrentIndex(next_tab)
+            if len(frames) == len(expected) or deadline.hasExpired():
                 panel.stop_button.click()
                 dialog.reject()
                 timer.stop()
@@ -377,7 +398,18 @@ class SdrDesktopTests(DesktopSessionFixture):
         finally:
             timer.stop()
             builder.discard()
-        self.assertEqual(set(frames), {'espectro_entrada','espectro_salida','tiempo_salida'})
+        self.assertEqual(set(frames), expected, (self.errors,status,visible_tabs))
+        self.assertTrue(all(visible_tabs[name] for name in expected))
+        self.assertFalse(visible_tabs['registro'])
+        self.assertTrue(temporal_controls)
+        axes_enabled,scale_enabled,rf_visible,ylabel,indices=temporal_controls[0]
+        self.assertTrue(axes_enabled and scale_enabled)
+        self.assertFalse(rf_visible)
+        self.assertIn('dB',ylabel)
+        np.testing.assert_array_equal(indices,np.arange(len(indices)))
+        self.assertTrue(constellation_data)
+        self.assertEqual(constellation_data[-1][0],'iq')
+        self.assertEqual(constellation_data[-1][1].shape[1],2)
         first = frames['espectro_entrada']
         filtered = frames['espectro_salida']
         index = np.argmax(np.abs(first.fft))

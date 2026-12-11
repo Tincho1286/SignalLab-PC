@@ -5,6 +5,7 @@ from dataclasses import asdict, replace
 from math import ceil,isfinite
 from functools import partial
 from types import SimpleNamespace
+from uuid import uuid4
 
 import numpy as np
 
@@ -100,6 +101,7 @@ class _Device:
 
     def __init__(self,client,*,legacy_iio=False,rtl=False):
         self.wire_rx=None
+        self.rx_shared=None
         self.client=client;self.tx_maximum=None;self.legacy_iio=legacy_iio;self.rtl=rtl
 
     def __getattr__(self,method):
@@ -133,6 +135,40 @@ class _Device:
         if not valid:raise SdrError('response','El controlador devolvió un resultado inválido para '+method+'.')
         return result
 
+    def enable_shared_rx(self, count):
+        """Negotiate the bounded mapping; retain the pipe for older runtimes."""
+        from multiprocessing.shared_memory import SharedMemory
+        stride = {'CS8':2,'CS16':4}[self.wire_rx]
+        size = count*stride
+        try:
+            mapping = SharedMemory(name='slrx_'+uuid4().hex[:24], create=True, size=size)
+        except OSError:
+            return False
+        accepted = False
+        try:
+            result,payload = _call(self.client,'soapy_rx_shared_open',{'name':mapping.name,'size':size})
+            if result is not None or payload:
+                raise SdrError('response','El controlador no confirmó la memoria de recepción.')
+            self.rx_shared = mapping
+            accepted = True
+            return True
+        except SdrError as error:
+            if self.client.closed or error.code not in ('shared_unavailable','protocol'):
+                raise
+            return False
+        finally:
+            if not accepted:
+                mapping.close()
+                mapping.unlink()
+
+    def close_shared_rx(self):
+        if self.rx_shared is not None:
+            mapping,self.rx_shared=self.rx_shared,None
+            try:
+                mapping.close()
+            finally:
+                mapping.unlink()
+
     def readStream(self,stream,buffers,count,timeoutUs):
         if (stream!='rx' or type(count) is not int or not 1<=count<=MAX_SAMPLES or len(buffers)!=1
                 or len(buffers[0])!=count or type(timeoutUs) is not int or not 1<=timeoutUs<=5_000_000):
@@ -143,7 +179,7 @@ class _Device:
             deadline=max(deadline,5500)
         if self.rtl:
             deadline=max(deadline,1500)
-        operation = 'soapy_read_packed' if self.wire_rx else 'soapy_read'
+        operation = 'soapy_read_shared' if self.rx_shared is not None else 'soapy_read_packed' if self.wire_rx else 'soapy_read'
         bytes_per_sample = {'CS8':2,'CS16':4}.get(self.wire_rx,8)
         try:
             result,payload=_call(self.client,operation,{'samples':count,'timeout_us':timeoutUs},
@@ -156,14 +192,19 @@ class _Device:
         if (not isinstance(result,dict) or result.keys()!={'ret','flags','timeNs'}
                 or type(result['ret']) is not int or type(result['flags']) is not int
                 or result['timeNs'] is not None and (type(result['timeNs']) is not int or not -(2**63)<=result['timeNs']<2**63)
-                or result['ret']>count or len(payload)!=max(0,result['ret'])*bytes_per_sample):
+                or result['ret']>count or len(payload)!=(0 if self.rx_shared is not None else max(0,result['ret'])*bytes_per_sample)):
             raise SdrError('response','El controlador devolvió un bloque RX inválido.')
         if result['ret']>0:
             output = buffers[0][:result['ret']]
             if self.wire_rx:
-                pairs = np.frombuffer(payload,dtype='i1' if self.wire_rx=='CS8' else '<i2')
-                factor = np.float32(1/128 if self.wire_rx=='CS8' else 1/2048)
-                np.multiply(pairs, factor, out=output.view(np.float32))
+                source = self.rx_shared.buf if self.rx_shared is not None else payload
+                pairs = np.frombuffer(source,dtype='i1' if self.wire_rx=='CS8' else '<i2',
+                                      count=2*result['ret'])
+                try:
+                    factor = 1/128 if self.wire_rx=='CS8' else 1/2048
+                    np.multiply(pairs, factor, out=output.view(output.real.dtype))
+                finally:
+                    del pairs
             else:
                 output[:]=np.frombuffer(payload,dtype='<c8')
         return SimpleNamespace(**result)
@@ -203,6 +244,7 @@ class IsolatedSoapySdr(SoapySdr):
         self.client=None
         self.input_encoding=None
         self.rx_route=None
+        self._shared_owner=None
 
     def prepare_transmission(self):
         from .sdr_soapy import tx_descriptor
@@ -228,7 +270,20 @@ class IsolatedSoapySdr(SoapySdr):
 
     def _close_client(self):
         client,self.client=self.client,None
-        if client is not None:client.close()
+        try:
+            if client is not None:client.close()
+        finally:
+            self._release_shared_rx()
+
+    def _release_shared_rx(self):
+        owner,self._shared_owner=self._shared_owner,None
+        if owner is not None:owner.close_shared_rx()
+
+    def stop_rx(self):
+        try:
+            super().stop_rx()
+        finally:
+            self._release_shared_rx()
 
     def start_rx(self, *, execution=None):
         super().start_rx(execution=execution)
@@ -244,12 +299,19 @@ class IsolatedSoapySdr(SoapySdr):
                         or type(route['channel']) is not int or route['channel']!=self.configuration.effective.channel
                         or route['mode'] not in (None,'1R1T','2R2T')):
                     raise SdrError('response','El Pluto no confirmó el canal de recepción seleccionado.')
+            self._device.wire_rx = encoding
+            if encoding:
+                # Decode the integer codes directly into the scientific block's
+                # dtype instead of converting to complex64 and promoting again.
+                self._buffer = np.empty(len(self._buffer), dtype=np.complex128)
+                if self._device.enable_shared_rx(len(self._buffer)):
+                    self._shared_owner = self._device
+            self._api.driver_info['rx_ipc'] = 'shared-memory' if self._shared_owner is not None else 'pipe'
         except SdrError as error:
             self._fail_read(error)
             raise
         self.input_encoding = result
         self.rx_route = route
-        self._device.wire_rx = encoding
 
     def close(self):
         if self.telemetry.state in ('preparing_tx','transmitting'):

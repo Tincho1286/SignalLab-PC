@@ -5,8 +5,9 @@ from datetime import datetime
 import html
 
 from PySide6.QtCore import QSignalBlocker, Qt
+from PySide6.QtGui import QAction, QKeySequence
 from PySide6.QtWidgets import (
-    QCheckBox, QComboBox, QLabel, QLineEdit, QListWidget, QListWidgetItem,
+    QCheckBox, QComboBox, QInputDialog, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMessageBox,
     QMenu, QPushButton, QSizePolicy, QToolButton, QVBoxLayout, QWidget,
 )
 from .active_stack import ActiveTabs
@@ -212,11 +213,25 @@ class ResultsBrowser(QWidget):
         self.organize_menu.aboutToShow.connect(self.update_organization_actions)
         organize.setMenu(self.organize_menu)
         commands.flow.addWidget(organize)
+        self.rename_button = QPushButton('Renombrar…')
+        self.rename_button.setToolTip('Cambiar el nombre del resultado seleccionado · F2')
+        self.rename_button.setEnabled(False)
+        self.rename_button.clicked.connect(self.rename_current_record)
+        commands.flow.addWidget(self.rename_button)
         left.addWidget(commands)
         window.result_count = QLabel()
         window.result_count.setObjectName('muted')
         left.addWidget(window.result_count)
         window.project_list = ResultList()
+        self.rename_action = QAction('Renombrar resultado…',window.project_list)
+        self.rename_action.setShortcut(QKeySequence('F2'))
+        self.rename_action.setShortcutContext(Qt.ShortcutContext.WidgetShortcut)
+        self.rename_action.setEnabled(False)
+        self.rename_action.triggered.connect(self.rename_current_record)
+        window.project_list.addAction(self.rename_action)
+        self.organize_menu.insertAction(self.edit_action,self.rename_action)
+        window.project_list.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        window.project_list.customContextMenuRequested.connect(self.result_context_menu)
         left.addWidget(window.project_list, 1)
 
         detail = QWidget()
@@ -341,9 +356,41 @@ class ResultsBrowser(QWidget):
     def update_organization_actions(self):
         record=self.active_record
         self.edit_action.setEnabled(record is not None)
+        self.rename_action.setEnabled(record is not None)
+        self.rename_button.setEnabled(record is not None)
         self.archive_action.setEnabled(record is not None)
         archived=record is not None and record.get('organization',{}).get('archived')
         self.archive_action.setText('Restaurar al catálogo' if archived else 'Archivar resultado')
+
+    def result_context_menu(self,position):
+        listing = self.window_owner.project_list
+        item = listing.itemAt(position)
+        if item is None:
+            return
+        listing.setCurrentItem(item)
+        menu = QMenu(listing)
+        self.update_organization_actions()
+        menu.addActions((self.rename_action,self.edit_action,self.archive_action))
+        menu.exec(listing.viewport().mapToGlobal(position))
+
+    def rename_current_record(self):
+        record = self.active_record
+        if record is None:
+            return
+        title, accepted = QInputDialog.getText(self,'Renombrar resultado','Nuevo nombre:',
+                                             text=record['title'])
+        if not accepted:
+            return
+        try:
+            self.project.organize(record['id'],title=title)
+        except (ValueError,KeyError) as error:
+            QMessageBox.warning(self,'No se pudo renombrar',str(error))
+            return
+        # Retain the selected ID even if its new name no longer matches the
+        # current text search. Provenance and all existing bindings stay put.
+        self.revealed_id = record['id']
+        self.window_owner.refresh_project()
+        self.window_owner.statusBar().showMessage('Nombre del resultado actualizado.')
 
     def edit_current_record(self):
         from .project_catalog_desktop import edit_record
@@ -457,6 +504,7 @@ class ResultsBrowser(QWidget):
         previous = self.active_record
         same = previous is not None and record is not None and previous['id'] == record['id']
         self.active_record = record
+        self.update_organization_actions()
         if not same:
             self.active_value = None
             self.detail_tabs.setCurrentIndex(self.report_index)

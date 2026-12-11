@@ -5,6 +5,7 @@ import math
 from operator import index
 import os
 from pathlib import Path
+import re
 import sys
 from time import monotonic
 
@@ -171,6 +172,8 @@ class NativeSoapy:
         self.rx_encoding = None
         self.rx_scale = None
         self.rx_codes = None
+        self.rx_shared = None
+        self.rx_shared_limit = 0
 
     @property
     def api(self):
@@ -282,7 +285,49 @@ class NativeSoapy:
             return self.read(args['samples'],args['timeout_us'])
         if operation=='soapy_read_packed' and args.keys()=={'samples','timeout_us'} and self._pluto_iio is not None:
             return self.read(args['samples'],args['timeout_us'],packed=True)
+        if operation=='soapy_rx_shared_open' and args.keys()=={'name','size'}:
+            return self.open_rx_shared(args),b''
+        if operation=='soapy_read_shared' and args.keys()=={'samples','timeout_us'} and self.rx_shared is not None:
+            return self.read_rx_shared(args),b''
         raise DriverError('protocol','Operación SDR no admitida por el perfil RX.')
+
+    def open_rx_shared(self, args):
+        # The isolated host can attach only a private, bounded RX mapping
+        # created by its parent. The mapping is never used for TX or for a
+        # foreign file; the control protocol remains request/reply.
+        name, size = args['name'], args['size']
+        if (self._pluto_iio is None or not self.active or self.direction != 'rx'
+                or self.rx_shared is not None):
+            raise DriverError('protocol','La memoria compartida requiere RX directo del Pluto activo.')
+        stride = self._pluto_iio.stride
+        if (not isinstance(name,str) or re.fullmatch(r'slrx_[0-9a-f]{24}',name) is None
+                or type(size) is not int or not stride<=size<=MAX_SAMPLES*stride or size%stride):
+            raise ValueError('La memoria de recepción solicitada es inválida.')
+        try:
+            from multiprocessing.shared_memory import SharedMemory
+            mapping = SharedMemory(name=name, create=False, track=False)
+        except (ImportError, OSError, TypeError) as error:
+            raise DriverError('shared_unavailable','El entorno no permite una memoria RX compartida.') from error
+        # Windows can round an attached mapping up to a page. Only the
+        # explicitly negotiated byte range is accessible to RX operations.
+        if not size <= mapping.size <= MAX_SAMPLES*stride+65536:
+            mapping.close()
+            raise ValueError('El tamaño real de la memoria de recepción no coincide.')
+        self.rx_shared = mapping
+        self.rx_shared_limit = size
+
+    def read_rx_shared(self, args):
+        samples = args['samples']
+        stride = self._pluto_iio.stride
+        if type(samples) is not int or not 1<=samples<=self.rx_shared_limit//stride:
+            raise ValueError('La lectura excede la memoria de recepción.')
+        result, payload = self.read(samples, args['timeout_us'], packed=True)
+        length = max(0,result['ret'])*stride
+        if len(payload) != length or length > self.rx_shared_limit:
+            raise DriverError('response','El bloque empaquetado no coincide con la memoria RX.')
+        if length:
+            self.rx_shared.buf[:length] = payload
+        return result
 
     def arm_tx(self,args):
         configuration=args['configuration'];count=args['samples'];maximum=args['maximum_seconds']
@@ -510,6 +555,10 @@ class NativeSoapy:
         return {'ret':accepted}
 
     def _close_stream(self):
+        if self.rx_shared is not None:
+            mapping,self.rx_shared=self.rx_shared,None
+            self.rx_shared_limit = 0
+            mapping.close()
         device,stream=self.device,self.stream
         active=self.activation_attempted
         self.stream=self.buffer=self.direction=None

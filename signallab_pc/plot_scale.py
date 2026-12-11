@@ -77,7 +77,7 @@ def _db_limits(siblings, low, high):
 def vertical_axes(figure):
     return [axis for axis in figure.axes if axis.get_visible() and axis.axison
             and axis.name=='rectilinear' and axis.get_aspect()=='auto'
-            and getattr(axis,'_colorbar',None) is None]
+            and getattr(axis,'_colorbar',None) is None and not getattr(axis,'_signallab_custom_cursor',False)]
 
 
 def set_vertical_range(axis, mode, bounds=None):
@@ -104,6 +104,11 @@ def apply_stable_scale(figure):
     """Return protected axes; never modify artists or explicit/manual limits."""
     for axis in figure.axes:
         axis._signallab_db_focused = False
+    # Live displays maintain their own y-limits from the visible samples.
+    # Re-running the static dB quantiles here conflicts with that autoscaling
+    # and repeatedly invalidates the high-rate blit background.
+    if getattr(figure.canvas,'_signallab_live',False):
+        return []
     ranges={axis:_range(axis) for axis in figure.axes if _eligible(axis)}
     global_detail = getattr(figure,'_signallab_detail_vertical',False)
     component_reference=max([1.]+[max(abs(bounds[0]),abs(bounds[1])) for axis,bounds in ranges.items() if bounds and any(label in _text(axis) for label in ('parte real','parte imaginaria'))])

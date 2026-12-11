@@ -381,7 +381,9 @@ def _build_figure_window(parent,canvas,toolbar):
         VerticalRangeDialog(canvas,window).exec()
     vertical_range.triggered.connect(choose_vertical_range)
     toolbar.addWidget(scale)
-    scale_note=QLabel();scale_note.setWordWrap(True);scale_note.setObjectName('figureOrigin');scale_note.hide();window.readout_layout.addWidget(scale_note);canvas._signallab_scale_note=scale_note
+    # State-dependent guidance belongs in a tooltip, not a layout row whose
+    # appearance changes the plot's dimensions during live updates.
+    canvas._signallab_scale_control = scale
     def vertical_detail(enabled):
         from .plot_scale import set_vertical_detail
         set_vertical_detail(canvas.figure,enabled);canvas.draw_idle()
@@ -521,13 +523,15 @@ def install_figure_layout(canvas):
             return
         protected=prepare_figure(canvas.figure)
         fit_axis_labels(canvas)
-        note=getattr(canvas,'_signallab_scale_note',None)
-        if note is not None:
+        control=getattr(canvas,'_signallab_scale_control',None)
+        if control is not None:
+            hint='Detalle de redondeo y rango vertical de los paneles.'
             if any(getattr(axis,'_signallab_db_focused',False) for axis in protected):
-                note.setText('dB enfocados en paso y lóbulos. Para ver los nulos, elegí Rango completo.')
-            else:
-                note.setText('Para ver variaciones pequeñas, activá Detalle vertical.' if protected else '')
-            note.setVisible(bool(protected))
+                hint+=' dB enfocados en paso y lóbulos. Para ver los nulos, elegí Rango completo.'
+            elif protected:
+                hint+=' Para ver variaciones pequeñas, activá Detalle vertical.'
+            if control.toolTip()!=hint:
+                control.setToolTip(hint)
         return original_draw(*args,**kwargs)
     def print_figure(*args,**kwargs):
         probe=getattr(canvas,'_signallab_probe',None);state=probe.before_export() if probe is not None else None

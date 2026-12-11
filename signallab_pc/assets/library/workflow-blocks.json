@@ -46,7 +46,7 @@
         ["Relación matemática", "Si t₀ corresponde al primer índice n₀ del reloj, entonces t[n] = t₀ + (n − n₀)/Fs."],
         ["Parámetros de entrada", "El visor recibe una secuencia temporal. La tasa Fs y el origen vienen de la señal conectada."],
         ["Cómo usarlo", "Conectá el visor a un generador, un SDR o la salida temporal de un filtro. Pulsá Iniciar flujo en vivo. Para comparar, conectá un segundo visor al bloque anterior al filtro."],
-        ["Cómo interpretar la salida", "El eje temporal usa el reloj de la conexión. Si hay un bloque que cambia la tasa antes del visor, la separación entre muestras cambia respecto de la fuente."],
+        ["Cómo interpretar la salida", "En el control Eje temporal elegí tiempo relativo en s, ms o µs, o índice de muestra. La escala lineal conserva los signos de I y Q; dB relativos muestra 20 log10(|componente|/referencia), con el pico de la ventana como referencia. dBFS requiere una escala completa declarada. Si hay un bloque que cambia Fs antes del visor, cambia la separación entre muestras."],
         ["Ejemplo reproducible", "Generá una cuadrada de 1 kHz a 48 kHz, con amplitud 1 y fracción en alto 0,25. En cada ciclo completo hay 12 muestras en +1 y 36 en −1."],
         ["Condiciones de validez", "La entrada requiere muestras temporales. Para coeficientes de una DFT, conectá un Visor de espectro."]
       ]
@@ -60,7 +60,7 @@
         ["Relación matemática", "Dos bins consecutivos están separados por Δf = Fs/N. Con Fs = 48000 Hz y N = 2048, Δf ≈ 23,44 Hz."],
         ["Parámetros de entrada", "Para una entrada temporal, N es la cantidad de muestras de cada ventana. Una ventana mayor tarda más en reunir sus muestras."],
         ["Cómo usarlo", "Conectá muestras para usar la FFT del visor con ventana Hann. Si conectás una DFT, una PSD o una STFT en modo de análisis, se usa la configuración de ese bloque."],
-        ["Cómo interpretar la salida", "Buscá picos en el eje de frecuencia. Un tono que cae entre bins distribuye su energía en varios puntos. En RF, el 0 de banda base se ubica en la frecuencia central del registro."],
+        ["Cómo interpretar la salida", "Buscá picos en el eje de frecuencia, rotulado en Hz, kHz o MHz. Arrastrá un intervalo de Banda completa para ampliarlo; arrastrá el interior para desplazarlo, o un borde para cambiar su ancho. La rueda amplía o reduce y el doble clic vuelve a toda la banda. El zoom visual no cambia Fs ni N. Un tono entre bins distribuye su energía en varios puntos. En RF se suma la frecuencia central."],
         ["Ejemplo reproducible", "Abrí «En vivo · comparar el espectro antes y después de un filtro». La entrada tiene un tono I/Q de +6 kHz. En el visor de la salida, el filtro atenúa el pico."],
         ["Condiciones de validez", "El visor necesita una señal con reloj conocido. Para mostrar el eje de RF también debe conocerse la frecuencia central."]
       ]
@@ -73,7 +73,7 @@
         ["Qué calcula", "Dibuja un punto por cada muestra reciente de la señal compleja."],
         ["Relación matemática", "Para x[n] = I[n] + jQ[n], el punto del plano es (I[n], Q[n]). Una señal real tiene Q[n] = 0."],
         ["Parámetros de entrada", "Conectá una secuencia temporal. La escala y las unidades proceden de la entrada."],
-        ["Cómo usarlo", "Agregá el visor a la salida I/Q de un generador, SDR o bloque de procesamiento. Si analizás una modulación, conectalo después de recuperar los instantes de símbolo para observar los grupos esperados."],
+        ["Cómo usarlo", "Agregá el visor a la salida I/Q de un generador, SDR o bloque de procesamiento. Al iniciar el flujo, cada visor conectado aparece en su propia pestaña. Podés alternar entre la constelación y la forma de onda de esas muestras sin modificar el bloque fuente. Si analizás una modulación, conectalo después de recuperar los instantes de símbolo para observar los grupos esperados."],
         ["Cómo interpretar la salida", "Un tono I/Q de módulo constante recorre un círculo. El ruido gaussiano complejo forma una nube. En un enlace digital, las nubes alrededor de los símbolos permiten ver dispersión y desplazamientos."],
         ["Ejemplo reproducible", "Conectá una senoide I/Q de 3 kHz, amplitud 1 y Fs = 48 kHz. El visor muestra 16 posiciones de fase sobre un círculo de radio 1."],
         ["Condiciones de validez", "Una constelación de muestras sobremuestreadas incluye trayectorias entre símbolos. Para estudiar el error de decisión, observá las muestras en los instantes de símbolo."]

@@ -161,7 +161,7 @@ class TezukaReceiveTests(TestCase):
         device.open();device.configure(SdrConfiguration(101e6,2.5e6));device.start_rx()
         block=device.read()
         self.assertEqual(block.context.configuration['transport_iq_format'],'CS16')
-        self.assertTrue(any(row[0]=='soapy_read_packed' for row in device.client.calls))
+        self.assertTrue(any(row[0]=='soapy_read_shared' for row in device.client.calls))
         np.testing.assert_array_equal(block.values,[2047/2048-1j])
 
     def test_pluto_verifies_selected_modes_and_pumps_usb_without_an_ipc_request_per_read(self):
@@ -231,9 +231,86 @@ class TezukaReceiveTests(TestCase):
         native_read=client.host.dispatch
         with patch.object(client.host,'dispatch',wraps=native_read) as dispatch:
             block=self.device.read()
-        self.assertEqual(dispatch.call_args.args[0],'soapy_read_packed')
+        self.assertEqual(dispatch.call_args.args[0],'soapy_read_shared')
         np.testing.assert_array_equal(block.values,[-1+127j/128,.5-.5j,(-1+1j)/128])
         self.assertEqual(block.context.clock.sample_rate_hz,45e6)
+
+    def test_shared_transfer_is_bounded_and_releases_mapping_when_rx_stops(self):
+        from multiprocessing.shared_memory import SharedMemory
+        self.device.open()
+        self.device.configure(SdrConfiguration(101e6,2.5e6,buffer_samples=2))
+        self.device.start_rx()
+        remote = self.device.client.host.soapy
+        name = self.device._device.rx_shared.name
+        self.assertEqual(remote.rx_shared_limit, 4)
+        with self.assertRaises(ValueError):
+            remote.read_rx_shared({'samples':3,'timeout_us':100000})
+        with self.assertRaises(DriverError):
+            remote.open_rx_shared({'name':name,'size':4})
+        first,second = self.device.read(),self.device.read()
+        np.testing.assert_array_equal(first.values,[-1+127j/128,.5-.5j])
+        np.testing.assert_array_equal(second.values,[(-1+1j)/128])
+        self.assertEqual(first.context.configuration['driver_runtime']['rx_ipc'],'shared-memory')
+        self.device.stop_rx()
+        self.assertIsNone(remote.rx_shared)
+        self.assertIsNone(self.device._device.rx_shared)
+        with self.assertRaises(FileNotFoundError):
+            SharedMemory(name=name, create=False, track=False)
+
+    def test_shared_rx_passes_actual_subprocess_boundary(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from signallab_pc.driver_runtime import DriverClient
+
+        root = Path(__file__).resolve().parents[1]
+        with TemporaryDirectory() as tmp:
+            script = Path(tmp)/'rx-host.py'
+            script.write_text(
+                "import sys\n"
+                f"sys.path[:0]=[{str(root)!r},{str(root/'tests')!r}]\n"
+                "from signallab_pc.assets.driver_host import NativeHost,serve\n"
+                "from signallab_pc.assets import native_pluto\n"
+                "from test_native_pluto import IioFixture\n"
+                "from test_native_soapy import fake_api\n"
+                "iio=IioFixture()\n"
+                "native_pluto._libraries=lambda:(iio,iio)\n"
+                "serve(sys.stdin.buffer,sys.stdout.buffer,NativeHost(soapy_api=fake_api()))\n",
+                encoding='utf-8')
+            with patch('signallab_pc.sdr_isolation.DriverClient',
+                       side_effect=lambda *a,**k:DriverClient(*a,script=script,**k)):
+                try:
+                    self.device.open()
+                    self.device.configure(SdrConfiguration(101e6,2.5e6,buffer_samples=2))
+                    self.device.start_rx()
+                    first, second = self.device.read(), self.device.read()
+                    self.assertEqual(first.context.configuration['driver_runtime']['rx_ipc'],'shared-memory')
+                    np.testing.assert_array_equal(first.values,[-1+127j/128,.5-.5j])
+                    np.testing.assert_array_equal(second.values,[(-1+1j)/128])
+                    self.assertEqual(second.first_index,2)
+                finally:
+                    self.device.close()
+
+    def test_older_host_falls_back_to_packed_pipe_without_changing_samples(self):
+        self.device.open()
+        self.device.configure(SdrConfiguration(101e6,2.5e6,buffer_samples=2))
+        self.device.client.faults['soapy_rx_shared_open'] = DriverError('shared_unavailable','fixture')
+        self.device.start_rx()
+        self.assertIsNone(self.device._device.rx_shared)
+        first = self.device.read()
+        np.testing.assert_array_equal(first.values,[-1+127j/128,.5-.5j])
+        self.assertEqual(first.context.configuration['driver_runtime']['rx_ipc'],'pipe')
+        self.assertTrue(any(row[0]=='soapy_read_packed' for row in self.device.client.calls))
+
+    def test_existing_dashboard_rate_sizes_dma_without_resetting_decimation(self):
+        self.iio.attributes[b'sampling_frequency']='45000000'
+        self.device.open()
+        with patch.object(self.iio,'ad9361_set_bb_rate',wraps=self.iio.ad9361_set_bb_rate) as setter:
+            self.device.configure(SdrConfiguration(101e6,45e6,buffer_samples=262144))
+            self.device.start_rx()
+            setter.assert_not_called()
+        self.assertEqual(self.iio.dma_samples,1126400)
+        self.assertEqual(len(self.device._buffer),262144)
+        self.assertEqual(self.device.configuration.effective.sample_rate_hz,45e6)
 
     def test_usb_rejects_45_msps_before_writing_the_device_clock(self):
         api=fake_api()

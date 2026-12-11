@@ -298,8 +298,7 @@ def open_live_workflow(builder, plan, *, record=None):
         from .workflow_live_source import apply_rx_settings
         apply_rx_settings(dialog.panel,kind,builder.live_settings)
         if plan.analysis is not None:
-            if plan.analysis.operation=='dft':dialog.panel.sdr_view.enable_dft_views()
-            dialog.panel.sdr_view.mode.setCurrentIndex(dialog.panel.sdr_view.mode.findData(plan.analysis.view))
+            dialog.panel.sdr_view.configure_monitor(plan.analysis.view)
         QTimer.singleShot(0,dialog.panel,dialog.panel.calculate)
     layout.addWidget(dialog.panel,1)
     from PySide6.QtWidgets import QPushButton

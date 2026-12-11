@@ -90,6 +90,20 @@ def _check_experimental_support(directory):
                     AcquisitionOptions(samples=64),path=path,encoding=IQEncoding('cf64_le'))
     reopened=open_sigmf(path)
     assert receipt.reference==reopened.reference() and receipt.continuity.received_samples==64
+    # Verify that the exact frozen executable can own and release the local
+    # RX mapping, including the multiprocessing resource tracker on POSIX.
+    from multiprocessing.shared_memory import SharedMemory
+    owner=SharedMemory(create=True,size=64)
+    try:
+        attached=SharedMemory(name=owner.name,create=False,track=False)
+        try:
+            owner.buf[:4]=b'IQRX'
+            assert bytes(attached.buf[:4])==b'IQRX'
+        finally:
+            attached.close()
+    finally:
+        owner.close()
+        owner.unlink()
     np.testing.assert_array_equal(reopened.read_signal().values,source.values)
     scope=read_scope(ScopeRequest())
     assert scope.simulated

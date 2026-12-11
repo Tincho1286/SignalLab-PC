@@ -8,6 +8,10 @@ La versión LTS es la [2.0.0](https://github.com/Tincho1286/SignalLab-PC/release
 - **Resultados.** Tiempo de cálculo junto al contador inferior derecho, asociado al documento y omitido en las ejecuciones en vivo.
 - **Escritorio.** Preparación de la primera presentación de cada herramienta durante el arranque y transición de documentos con el tema aplicado.
 
+- **SDR.** Frecuencias con prefijos SI, navegador de banda completa, estabilidad del lienzo y recepción Pluto por memoria compartida.
+- **Flujos.** Visores simultáneos accesibles y controles del eje temporal y la amplitud.
+- **Resultados.** Renombrado directo, menú contextual y F2 sin alterar la procedencia.
+
 [Novedades](docs/releases/v2.9.4.md) · [Guía de revisión](docs/engineering/phase_11/OWNER_ACCEPTANCE_2.9.4.md)
 
 ## 2.9.3 · Preview

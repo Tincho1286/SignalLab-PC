@@ -7,11 +7,43 @@ from types import SimpleNamespace
 import numpy as np
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg, NavigationToolbar2QT
 from matplotlib.figure import Figure
-from PySide6.QtWidgets import QComboBox, QFormLayout, QLabel, QLineEdit, QVBoxLayout, QWidget
+from PySide6.QtCore import QSignalBlocker, QSize, Qt
+from PySide6.QtWidgets import QComboBox, QFormLayout, QLabel, QLineEdit, QSizePolicy, QVBoxLayout, QWidget
 
 from .numeric_input import real_field
 from .signal_plot import configure_axis
+from .sdr_spectrum_navigation import SpectrumNavigator
 from .theme_tokens import COLORS
+
+
+class LiveCaption(QLabel):
+    """A fixed-height live readout. Changing numbers never resize the canvas."""
+    def __init__(self):
+        super().__init__()
+        self.full_text = ''
+        self.setWordWrap(False)
+        self.setSizePolicy(QSizePolicy.Policy.Ignored,QSizePolicy.Policy.Fixed)
+
+    def set_caption(self, text):
+        if text != self.full_text:
+            self.full_text = text
+            self.setToolTip(text)
+            self.fit_text()
+
+    def sizeHint(self):
+        return QSize(0,self.fontMetrics().height()+3)
+
+    def minimumSizeHint(self):
+        return self.sizeHint()
+
+    def fit_text(self):
+        text = self.fontMetrics().elidedText(self.full_text,Qt.TextElideMode.ElideRight,max(0,self.contentsRect().width()))
+        if text != self.text():
+            self.setText(text)
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self.fit_text()
 
 
 class SdrView(QWidget):
@@ -34,10 +66,13 @@ class SdrView(QWidget):
         self.canvas.mpl_connect('draw_event', self._capture_background)
         self.canvas._signallab_explicit_plot = True
         self.toolbar = NavigationToolbar2QT(self.canvas, self)
+        self.navigator = SpectrumNavigator(self.canvas, self.toolbar)
+        self.overview = None
         layout.addWidget(self.toolbar)
         layout.addWidget(self.canvas, 1)
         options = QWidget()
         form = QFormLayout(options)
+        self.display_form = form
         self.mode = QComboBox()
         for label, key in (('Espectro y waterfall', 'radio'), ('Espectro FFT', 'fft'), ('Densidad promedio', 'psd'), ('Waterfall', 'waterfall'),
                            ('I/Q en el tiempo', 'time'), ('Constelación I/Q', 'iq')):
@@ -45,17 +80,24 @@ class SdrView(QWidget):
         self.frequency = QComboBox()
         self.frequency.addItem('Banda base (Hz)', 'offset')
         self.frequency.addItem('Radiofrecuencia (Hz)', 'absolute')
+        self.frequency.setToolTip('La frecuencia central y Fs se configuran en el receptor o bloque fuente.')
+        self.time_axis = QComboBox()
+        for label,key in (('Tiempo relativo · unidad automática','auto'),('Tiempo relativo (s)','s'),
+                          ('Tiempo relativo (ms)','ms'),('Tiempo relativo (µs)','us'),
+                          ('Índice de muestra n','samples')):
+            self.time_axis.addItem(label,key)
+        self.time_axis.setToolTip('La separación entre muestras es 1/Fs, según el reloj del bloque conectado.')
         self.scale = QComboBox()
         for label, key in (('Lineal', 'linear'), ('dB relativos', 'relative'), ('dBFS', 'full_scale')):
             self.scale.addItem(label, key)
         self.range_db = QLineEdit('90')
         form.addRow('Vista', self.mode)
         form.addRow('Frecuencia', self.frequency)
+        form.addRow('Eje temporal', self.time_axis)
         form.addRow('Escala de amplitud', self.scale)
         form.addRow('Rango del waterfall (dB)', self.range_db)
-        self.spectral_span = QLabel()
+        self.spectral_span = LiveCaption()
         self.spectral_span.setObjectName('muted')
-        self.spectral_span.setWordWrap(True)
         self.spectral_span.hide()
         form.addRow(self.spectral_span)
         self.canvas._signallab_plot_controls = options
@@ -64,16 +106,80 @@ class SdrView(QWidget):
         self.frequency.currentIndexChanged.connect(self.reset_layout)
         self.scale.currentIndexChanged.connect(self.reset_layout)
         self.range_db.editingFinished.connect(self.reset_layout)
+        self.time_axis.currentIndexChanged.connect(self.reset_layout)
+        self.refresh_display_controls(self.mode.currentData())
 
     def enable_dft_views(self):
         if self.mode.findData('dft')<0:
             self.mode.addItem('DFT por ventanas · módulo','dft')
             self.mode.addItem('DFT por ventanas · fase','dft_phase')
 
+    def configure_monitor(self, view):
+        """Offer only the representations supported by a monitor's data."""
+        if view=='dft':
+            self.enable_dft_views()
+            allowed={'dft','dft_phase'}
+        elif view in ('time','iq'):
+            allowed={'time','iq'}
+        elif view=='waterfall':
+            allowed={'radio','fft','psd','waterfall'}
+        else:
+            allowed={'fft','psd'}
+        with QSignalBlocker(self.mode):
+            for index in reversed(range(self.mode.count())):
+                if self.mode.itemData(index) not in allowed:
+                    self.mode.removeItem(index)
+            self.mode.setCurrentIndex(self.mode.findData(view))
+        self.reset_layout()
+
+    def refresh_display_controls(self, selected, *, resolved_rf=None, full_scale=None):
+        spectral = selected in ('radio','fft','psd','waterfall')
+        amplitude = selected in ('radio','fft','time')
+        for field, visible in ((self.frequency,spectral),(self.time_axis,selected=='time'),
+                               (self.scale,amplitude),(self.range_db,selected in ('radio','waterfall'))):
+            if self.display_form.isRowVisible(field)!=visible:
+                self.display_form.setRowVisible(field,visible)
+            if field.isEnabled()!=visible:
+                field.setEnabled(visible)
+        for item,enabled in ((self.frequency.model().item(1),resolved_rf is not False),
+                             (self.scale.model().item(2),full_scale is not None)):
+            if item.isEnabled()!=enabled:
+                item.setEnabled(enabled)
+        if spectral and resolved_rf is False and self.frequency.currentData()=='absolute':
+            with QSignalBlocker(self.frequency):
+                self.frequency.setCurrentIndex(self.frequency.findData('offset'))
+        if amplitude and full_scale is None and self.scale.currentData()=='full_scale':
+            with QSignalBlocker(self.scale):
+                self.scale.setCurrentIndex(self.scale.findData('linear'))
+
     def reset_layout(self, *_):
         self._last_layout = None
         if self.frame is not None:
             self.update_frame(self.frame)
+        else:
+            self.refresh_display_controls(self.mode.currentData())
+
+    def temporal_axis(self, count, rate):
+        choice = self.time_axis.currentData()
+        if choice=='samples':
+            return np.arange(count,dtype=np.int64),'Índice dentro de la ventana n'
+        duration = max(1,count-1)/rate
+        if choice=='auto':
+            choice='us' if duration<.001 else 'ms' if duration<1 else 's'
+        factor, unit = {'s':(1.,'s'),'ms':(1000.,'ms'),'us':(1e6,'µs')}[choice]
+        return np.arange(count,dtype=float)*(factor/rate),f'Tiempo relativo ({unit})'
+
+    def temporal_values(self, values, context):
+        ys = (values.real,) if context.representation=='real' else (values.real,values.imag)
+        names = ('x',) if context.representation=='real' else ('I','Q')
+        scale = self.scale.currentData()
+        if scale=='relative' or scale=='full_scale' and context.full_scale is not None:
+            reference = context.full_scale if scale=='full_scale' else max(float(np.max(np.abs(values))),np.finfo(float).tiny)
+            with np.errstate(divide='ignore',invalid='ignore'):
+                ys = tuple(np.maximum(20*(np.log10(np.abs(y))-math.log10(reference)),-300.) for y in ys)
+            suffix = 'dBFS' if scale=='full_scale' else 'dB relativos al pico'
+            return ys,tuple('|'+name+'|' for name in names),f'Magnitud ({suffix})'
+        return ys,names,f'Amplitud ({context.amplitude_units})'
 
     def clear_frame(self):
         self.frame = None
@@ -81,20 +187,29 @@ class SdrView(QWidget):
         self._background = self._render_key = self._radio_image = None
         self._artists = ()
         self.spectral_span.hide()
+        self.navigator.detach(reset=True)
+        self.overview = None
         self.figure.clear()
         self.canvas.draw_idle()
 
     def _layout(self, signature):
         rebuild = signature != self._last_layout
         if rebuild:
+            self.navigator.detach()
+            self.overview = None
             self.figure.clear()
             self.figure.set_facecolor(COLORS['report'])
             self._background = self._render_key = self._radio_image = None
             if signature[0]=='radio':
-                grid = self.figure.add_gridspec(2,1,height_ratios=(3,2))
+                grid = self.figure.add_gridspec(3,1,height_ratios=(4,2.5,1.25))
                 self.axes = self.figure.add_subplot(grid[0])
                 self.radio_waterfall = self.figure.add_subplot(grid[1],sharex=self.axes)
                 self.axes.tick_params(labelbottom=False)
+                self.overview = self.figure.add_subplot(grid[2])
+            elif signature[0] in ('fft','psd','waterfall'):
+                grid = self.figure.add_gridspec(2,1,height_ratios=(5,1.25))
+                self.axes = self.figure.add_subplot(grid[0])
+                self.overview = self.figure.add_subplot(grid[1])
             else:
                 self.axes = self.figure.add_subplot(111)
             for axis in self.figure.axes:
@@ -113,7 +228,8 @@ class SdrView(QWidget):
         return rebuild
 
     def _paintable(self):
-        return self._artists if self._radio_image is None else (*self._artists,self._radio_image)
+        images = () if self._radio_image is None else (self._radio_image,)
+        return (*self._artists, *images, *self.navigator.artists)
 
     def _scene_key(self):
         return tuple((axis.get_xlim(),axis.get_ylim(),tuple(axis.bbox.bounds)) for axis in self.figure.axes)
@@ -156,12 +272,11 @@ class SdrView(QWidget):
             absolute_axis = frame.frequencies_hz + context.center_hz if context.center_hz is not None else None
             resolved_rf = bool(absolute_axis is not None and absolute_axis.size > 1 and np.isfinite(absolute_axis).all()
                                and np.all(absolute_axis[1:] > absolute_axis[:-1]))
-        self.frequency.setEnabled(spectral and resolved_rf)
-        self.scale.setEnabled(selected in ('radio','fft'))
-        self.range_db.setEnabled(selected in ('radio','waterfall'))
-        self.scale.model().item(2).setEnabled(context.full_scale is not None)
         if spectral and not frame.frequencies_hz.size:
             selected = 'time'
+        elif selected == 'waterfall' and not frame.waterfall.size:
+            selected = 'fft'
+        self.refresh_display_controls(selected,resolved_rf=resolved_rf,full_scale=context.full_scale)
         receiver = frame.receiver_context or context
         if receiver is not self._receiver:
             self._receiver = receiver
@@ -193,16 +308,22 @@ class SdrView(QWidget):
             latest_time = context.clock.time_at(latest)
             span.append(f'Última ventana · n = {latest:,}' + (f' · t = {latest_time:.6g} s' if latest_time is not None else ''))
         caption = '   |   '.join(span)
-        if self.spectral_span.text() != caption:
-            self.spectral_span.setText(caption)
-        self.spectral_span.setVisible(bool(caption))
+        self.spectral_span.set_caption(caption)
+        if self.spectral_span.isHidden():
+            self.spectral_span.show()
         absolute = self.frequency.currentData() == 'absolute' and resolved_rf
         spectrum = absolute_axis if absolute else frame.frequencies_hz
         frequency_label = 'Frecuencia RF (Hz)' if absolute else 'Frecuencia de banda base (Hz)'
         signature = (selected, absolute, self.scale.currentData(), context.clock, context.center_hz,
-                     frame.frequencies_hz.size, len(frame.values) if selected=='time' else 0, tuple(COLORS.values()))
+                     frame.frequencies_hz.size, len(frame.values) if selected=='time' else 0,
+                     self.time_axis.currentData(), context.representation, tuple(COLORS.values()))
         rebuild = self._layout(signature)
         axis = self.axes
+        if self.overview is not None and rebuild:
+            center = context.center_hz if absolute else 0.
+            half_band = context.clock.sample_rate_hz/2
+            spacing = context.clock.sample_rate_hz/len(spectrum)
+            self.navigator.mount(axis, self.overview, (center-half_band, center+half_band), spacing)
         unit = context.amplitude_units
         if selected in ('radio','fft'):
             magnitude = np.hypot(frame.fft.real, frame.fft.imag)
@@ -216,6 +337,7 @@ class SdrView(QWidget):
             else:
                 ylabel = f'Amplitud ({unit})'
             self._lines(rebuild, spectrum, (magnitude,), ('FFT',), '' if selected=='radio' else frequency_label, ylabel)
+            self.navigator.update(spectrum, magnitude)
             if selected=='radio' and frame.waterfall.size:
                 self._update_radio_waterfall(frame,spectrum,frequency_label)
         elif selected in ('dft','dft_phase'):
@@ -230,20 +352,17 @@ class SdrView(QWidget):
         elif selected == 'psd':
             self._lines(rebuild, spectrum, (frame.mean_psd,), ('PSD promedio',), frequency_label,
                         f'Densidad ({unit}²/Hz)')
+            self.navigator.update(spectrum, frame.mean_psd)
         elif selected == 'waterfall':
             self._waterfall(frame, spectrum, frequency_label, rebuild)
+            self.navigator.update(spectrum, frame.waterfall[-1])
         elif selected == 'time':
             values = frame.values
-            time = context.clock.time_at(frame.block_index)
-            if time is None:
-                horizontal = np.arange(len(values), dtype=np.int64)
-                xlabel = 'Índice dentro de la ventana'
-            else:
-                horizontal = np.arange(len(values))/context.clock.sample_rate_hz
-                xlabel = 'Tiempo dentro de la ventana (s)'
-            self._lines(rebuild, horizontal, (values.real, values.imag), ('I', 'Q'), xlabel, f'Amplitud ({unit})')
-            if time is None and rebuild:
-                configure_axis(axis, discrete_index=True, label=xlabel)
+            horizontal, xlabel = self.temporal_axis(len(values),context.clock.sample_rate_hz)
+            ys,names,ylabel = self.temporal_values(values,context)
+            self._lines(rebuild,horizontal,ys,names,xlabel,ylabel)
+            if self.time_axis.currentData()=='samples' and rebuild:
+                configure_axis(axis,discrete_index=True,label=xlabel)
         else:
             values = frame.values
             offsets = np.column_stack((values.real, values.imag))
@@ -276,7 +395,8 @@ class SdrView(QWidget):
             for line, y in zip(self._artists, ys):
                 line.set_data(x, y)
         if axis.get_autoscaley_on():
-            finite=[y if np.isfinite(y).all() else y[np.isfinite(y)] for y in ys]
+            visible = self.navigator.visible_slice(x) if self.overview is not None else slice(None)
+            finite=[part if np.isfinite(part).all() else part[np.isfinite(part)] for part in (y[visible] for y in ys)]
             finite=[y for y in finite if y.size]
             low=min(float(y.min()) for y in finite) if finite else -1.
             high=max(float(y.max()) for y in finite) if finite else 1.

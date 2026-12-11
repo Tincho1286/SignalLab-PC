@@ -151,6 +151,98 @@ class Interaction(unittest.TestCase):
             self.assertEqual(view.axes.get_xlim(),(-2.,2.))
         finally:view.close();view.deleteLater()
 
+    def test_live_rf_ticks_and_overview_zoom_preserve_frequency_and_cursor_values(self):
+        from signallab_pc.sdr_view import SdrView
+        from signallab_pc.sdr_acquisition import DisplayFrame
+        from signallab_pc.experimental_signal import ExperimentalContext,ExperimentalClock
+        from signallab_pc.sdr_spectrum_navigation import FrequencyTicks,overview_samples
+
+        formatter = FrequencyTicks()
+        formatter.set_locs([102_700_000.,102_700_001.])
+        self.assertEqual(formatter(102_700_000.), '102.7 MHz')
+        self.assertNotEqual(formatter(102_700_000.), formatter(102_700_001.))
+        self.assertEqual(formatter.get_offset(), '')
+        x = np.arange(65536.)
+        y = np.zeros(len(x));y[30123]=123.;y[53212]=-55.
+        reduced_x,reduced_y=overview_samples(x,y)
+        self.assertLess(len(reduced_x),1600)
+        self.assertEqual((reduced_y.min(),reduced_y.max()),(-55.,123.))
+
+        view=SdrView()
+        view.frequency.setCurrentIndex(view.frequency.findData('absolute'))
+        context=ExperimentalContext(ExperimentalClock(10e6),center_hz=102.7e6)
+        frequencies=np.fft.fftshift(np.fft.fftfreq(1024))*10e6
+        spectrum=np.ones(1024,dtype=complex);spectrum[650]=100.
+        def frame(scale=1):
+            fft=spectrum*scale
+            density=np.abs(fft)**2
+            return DisplayFrame(0,np.ones(256,dtype=complex),context,frequencies,fft,
+                                density,np.stack([density,density]),(0,1024),{})
+        try:
+            view.resize(950,650);view.show()
+            view.update_frame(frame());view.canvas.draw();self.app.processEvents()
+            full=(97.7e6,107.7e6)
+            self.assertEqual(view.axes.get_xlim(),full)
+            self.assertEqual(view.overview.get_xlim(),full)
+            self.assertEqual(view.radio_waterfall.get_xlim(),full)
+            self.assertEqual(view.axes.xaxis.get_major_formatter().get_offset(),'')
+            self.assertIn('MHz',view.overview.xaxis.get_major_formatter()(102.7e6))
+            def gesture(name,frequency,**kwargs):
+                px,py=view.overview.transData.transform((frequency,np.mean(view.overview.get_ylim())))
+                event=MouseEvent(name,view.canvas,px,py,**kwargs)
+                view.canvas.callbacks.process(name,event)
+            gesture('button_press_event',101e6,button=1)
+            gesture('motion_notify_event',103e6,button=1)
+            gesture('button_release_event',103e6,button=1)
+            selected=view.axes.get_xlim()
+            np.testing.assert_allclose(selected,(101e6,103e6),atol=45000,rtol=0)
+            self.assertEqual(view.radio_waterfall.get_xlim(),selected)
+            view.update_frame(frame(2));view.canvas.draw()
+            self.assertEqual(view.axes.get_xlim(),selected)
+            self.assertEqual(view.overview.get_xlim(),full)
+            self.assertEqual(view.navigator.region.get_x(),selected[0])
+            self.assertAlmostEqual(view.navigator.region.get_width(),selected[1]-selected[0])
+            self.assertNotIn(view.overview,[curve.axis for curve in collect(view.figure)])
+            self.assertEqual(view._artists[0].get_xdata()[650],context.center_hz+frequencies[650])
+            gesture('scroll_event',102e6,step=1,button='up')
+            self.assertLess(view.axes.get_xlim()[1]-view.axes.get_xlim()[0],selected[1]-selected[0])
+            gesture('button_press_event',102e6,button=1,dblclick=True)
+            self.assertEqual(view.axes.get_xlim(),full)
+            view.mode.setCurrentIndex(view.mode.findData('fft'));view.canvas.draw()
+            self.assertEqual(view.overview.get_xlim(),full)
+            view.frequency.setCurrentIndex(view.frequency.findData('offset'));view.canvas.draw()
+            self.assertEqual(view.overview.get_xlim(),(-5e6,5e6))
+        finally:view.close();view.deleteLater()
+
+    def test_live_db_autoscale_does_not_add_or_remove_a_readout_row(self):
+        from signallab_pc.sdr_view import SdrView
+        from signallab_pc.sdr_acquisition import DisplayFrame
+        from signallab_pc.experimental_signal import ExperimentalContext,ExperimentalClock
+        from signallab_pc.plot_view import install_enlarge
+
+        view=SdrView();view.mode.setCurrentIndex(view.mode.findData('fft'))
+        view.scale.setCurrentIndex(view.scale.findData('relative'))
+        context=ExperimentalContext(ExperimentalClock(48000.),center_hz=100e6)
+        frequency=np.fft.fftshift(np.fft.fftfreq(128))*48000
+        density=np.ones(128)
+        def make(values):
+            return DisplayFrame(0,np.ones(64,dtype=complex),context,frequency,
+                                values.astype(complex),density,np.empty((0,128)),(),{})
+        install_enlarge(view.toolbar,standalone=True)
+        window=view.canvas._signallab_window
+        try:
+            window.show();self.app.processEvents()
+            view.update_frame(make(density));view.canvas.draw();self.app.processEvents()
+            initial=view.canvas.size()
+            for floor in (1e-15,1.,1e-15,1.):
+                amplitudes=density.copy();amplitudes[0]=floor
+                view.update_frame(make(amplitudes));view.canvas.draw();self.app.processEvents()
+                self.assertEqual(view.canvas.size(),initial)
+                self.assertFalse(hasattr(view.canvas,'_signallab_scale_note'))
+                self.assertFalse(getattr(view.axes,'_signallab_db_focused',False))
+        finally:
+            window.close();view.close();view.deleteLater()
+
     def test_hover_and_leave_do_not_resize_the_plot_when_readings_are_open(self):
         self.probe.table_toggle.setChecked(True)
         self.app.processEvents()

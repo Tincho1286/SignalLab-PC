@@ -250,13 +250,18 @@ class PackedPlutoRx:
             rate = current
         self.stream_rate = self.getSampleRate()
         self._select_route(channel)
-        # The radio and host queues absorb stalls while each refill covers about 25 ms.
+        self._size_buffer(self.stream_rate)
+
+    def _size_buffer(self, rate):
+        # Each refill covers about 25 ms, also when the dashboard already has
+        # the requested sample rate and configuring RX never calls setSampleRate.
         self.buffer_samples = max(BLOCK_SAMPLES,4096*ceil(rate/(40*4096)))
 
     def setupStream(self,direction,fmt,channels):
         if direction!=self.soapy.SOAPY_SDR_RX or fmt!='CF32' or len(channels)!=1 or not 0<=channels[0]<len(self.lanes):
             raise DriverError('configuration','Elegí una entrada RX disponible en el Pluto.')
         self.selected_channel = channels[0]
+        self._size_buffer(self.getSampleRate())
         return 'packed_rx'
 
     def getStreamMTU(self,stream):return self.buffer_samples
@@ -277,6 +282,7 @@ class PackedPlutoRx:
         if result not in (-errno.ENOSYS,-errno.EOPNOTSUPP):
             self._check(result,'Preparar los búferes DMA del Pluto')
         self.stream_rate=self.getSampleRate()
+        self._size_buffer(self.stream_rate)
         self.buffer = self.iio.iio_device_create_buffer(self.rx,self.buffer_samples,False)
         if not self.buffer:
             raise DriverError('stream','No se pudo activar el búfer RX del Pluto.')
@@ -313,7 +319,7 @@ class PackedPlutoRx:
         available = min(count,(len(self.pending)-self.offset)//self.stride)
         start = self.offset
         self.offset+=available*self.stride
-        return SimpleNamespace(ret=available,flags=0,timeNs=None),self.pending[start:self.offset]
+        return SimpleNamespace(ret=available,flags=0,timeNs=None),memoryview(self.pending)[start:self.offset]
 
     def _pump(self, timeout_us):
         next_rate_check = monotonic()+.5

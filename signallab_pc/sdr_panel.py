@@ -202,13 +202,7 @@ class SdrPanel(QWidget):
         if live_workflow is not None and live_workflow.monitors:
             for index, monitor in enumerate(live_workflow.monitors):
                 view = self.sdr_view if index == 0 else SdrView()
-                if monitor.view == 'dft':
-                    view.enable_dft_views()
-                    for position in reversed(range(view.mode.count())):
-                        if view.mode.itemData(position) not in ('dft','dft_phase'):
-                            view.mode.removeItem(position)
-                view.mode.setCurrentIndex(view.mode.findData(monitor.view))
-                view.mode.setEnabled(monitor.view == 'dft')
+                view.configure_monitor(monitor.view)
                 self.tabs.addTab(view, monitor.name)
                 self.tabs.setTabToolTip(index, f'{monitor.name} · salida de {monitor.source}')
                 self._monitor_views[view] = (monitor.name, DisplayMailbox())
@@ -216,7 +210,7 @@ class SdrPanel(QWidget):
             self.tabs.addTab(self.sdr_view, 'Vista RX')
             self.sdr_view.frequency.setCurrentIndex(self.sdr_view.frequency.findData('absolute'))
         self.report = ReportView()
-        self.tabs.addTab(report_panel(self.report), 'Informe')
+        self.report_index = self.tabs.addTab(report_panel(self.report), 'Informe')
         capture = QWidget()
         capture_layout = QVBoxLayout(capture)
         self.segments = QComboBox()
@@ -232,7 +226,7 @@ class SdrPanel(QWidget):
         from .toolbox import ResultView
         self.record = ResultView()
         capture_layout.addWidget(self.record, 1)
-        self.tabs.addTab(capture, 'Registro')
+        self.record_index = self.tabs.addTab(capture, 'Registro')
         self.segments.currentIndexChanged.connect(self.show_record)
         titles = ('Fuente SDR','Salida del flujo') if live_workflow is not None else ('Recepción','Monitor y registros')
         self.workspace = ToolWorkspace(inputs, output, self, titles=titles)
@@ -253,7 +247,7 @@ class SdrPanel(QWidget):
             self.capture_mode.setCurrentIndex(self.capture_mode.findData('monitor'))
             self.form.setRowVisible(self.capture_mode,False)
             self.form.setRowVisible(self.tx_button,False)
-            self.tabs.setTabVisible(2,False)
+            self.tabs.setTabVisible(self.record_index,False)
         self.update_controls()
 
     def _field(self, key, label, value):
@@ -403,7 +397,7 @@ class SdrPanel(QWidget):
                 ('Formato',draft.request.datatype),('Escala',draft.request.scale),('Desplazamiento de código',draft.request.code_offset),
                 ('Centro (Hz)',draft.request.center_hz if draft.request.center_hz is not None else 'No declarado')],
                 paragraphs=['Los códigos originales se conservaron y su SHA-512 se verificó.'])]))
-            self.tabs.setCurrentIndex(1)
+            self.tabs.setCurrentIndex(self.report_index)
         self.window._run_operation('Verificando e importando I/Q binario…',
                                    lambda:archive_raw_record(draft.source,draft.destination,draft.request),accepted)
 
@@ -467,7 +461,7 @@ class SdrPanel(QWidget):
                 self.update_controls()
                 key=self.window.publish(signal,operation='Importar intervalo SigMF',parents=[parent])
                 self.segments.addItem(signal.name,key);self.segments.setCurrentIndex(self.segments.count()-1)
-                self.tabs.setCurrentIndex(2)
+                self.tabs.setCurrentIndex(self.record_index)
                 self.status.setText(f'Intervalo verificado · {len(signal.values):,} muestras')
             self.window._run_operation('Leyendo muestras del intervalo…',
                                        lambda:recording.read_signal(start=start,stop=stop),accepted)
@@ -579,7 +573,7 @@ class SdrPanel(QWidget):
                 center = real_field(self.center) if source is None else 0.
             pluto_iio = bool(hardware and descriptor.driver in ('plutosdr','tezuka')
                              and dict(descriptor.address).get('uri','').startswith(('usb:','ip:')))
-            block_size = (262_144 if pluto_iio and rate>=WIDEBAND_MONITOR_RATE else 65_536 if pluto_iio
+            block_size = (262_144 if pluto_iio and (rate>=WIDEBAND_MONITOR_RATE or not self.rf_rate.text().strip()) else 65_536 if pluto_iio
                           else 32_768 if hardware else 4096)
             flow_limit = self.live_workflow.input_limit if self.live_workflow else None
             buffer = integer_field(self.buffer, minimum=1, maximum=flow_limit,
@@ -623,10 +617,14 @@ class SdrPanel(QWidget):
         self._cancelling_rx = False
         self._mailbox = DisplayMailbox()
         mailbox, stop = self._mailbox, self._stop
+        for monitor_view,(name,_) in self._monitor_views.items():
+            self._monitor_views[monitor_view] = (name,DisplayMailbox())
+            monitor_view.clear_frame()
         monitor_mailboxes = {name: box for name, box in self._monitor_views.values()}
         if monitoring and self.live_workflow is None:
             self.window.set_calculation_elapsed(self.window.desktop_keys.active_page(), None)
-        self.sdr_view.clear_frame()
+        if self.sdr_view not in self._monitor_views:
+            self.sdr_view.clear_frame()
         self.status.setText('Preparando RX…')
         self.stop_button.setText('Detener flujo' if self.live_workflow is not None else
                                  'Detener recepción' if monitoring else 'Detener y guardar')
@@ -741,7 +739,7 @@ class SdrPanel(QWidget):
             ('Ganancia efectiva (dB)',settings['gain_db']),('Duración límite (s)',receipt['maximum_seconds'])
         ],paragraphs=['En TX físico el conteo es el informado por el controlador. La medición de RF requiere una verificación física.'])]))
         self.status.setText(f"{label} finalizada · {receipt['accepted_samples']:,} muestras aceptadas")
-        self.tabs.setCurrentIndex(1)
+        self.tabs.setCurrentIndex(self.report_index)
 
     def stop(self):
         if self._stop is not None:
@@ -856,6 +854,11 @@ class SdrPanel(QWidget):
             rows.append(('Salida del flujo', self.live_workflow.output))
         details = []
         if self.sdr_view.frame is not None:
+            receiver = self.sdr_view.frame.receiver_context or self.sdr_view.frame.context
+            ipc = receiver.configuration.get('driver_runtime',{}).get('rx_ipc')
+            if ipc is not None:
+                rows.append(('Transporte de muestras al proceso principal',
+                             'Memoria compartida' if ipc=='shared-memory' else 'Canal binario'))
             values = self.sdr_view.frame.measurements
             details = [(label, values[key]) for key, label in (
                 ('peak_offset_hz', 'Pico en banda base (Hz)'), ('peak_rf_hz', 'Pico RF (Hz)'),
@@ -890,7 +893,7 @@ class SdrPanel(QWidget):
         self.report.set_readable(Summary('Monitoreo SDR en vivo' if monitoring else 'Recepción SDR', sections))
         samples_state = 'procesadas' if monitoring else 'guardadas'
         self.status.setText(f'{reason} · {result.continuity.received_samples:,} muestras {samples_state}')
-        self.tabs.setCurrentIndex(1)
+        self.tabs.setCurrentIndex(self.report_index)
 
     def store_capture(self, result, path):
         self._result = result
@@ -959,7 +962,7 @@ class SdrPanel(QWidget):
             key = self.window.publish(record, operation='Intervalo de recepción SigMF', parents=parents)
             self.segments.addItem(record.name, key)
             self.segments.setCurrentIndex(self.segments.count()-1)
-            self.tabs.setCurrentIndex(2)
+            self.tabs.setCurrentIndex(self.record_index)
         self.window._run_operation('Verificando el intervalo grabado…',
                                    lambda: verify_sigmf_reference(reference, path).read_signal(start=start, stop=stop),
                                    accepted)
