@@ -281,3 +281,9 @@ La suite de Windows sobre `79dbee1` descubrió y ejecutó 2.454 pruebas. Pasaron
 - El diálogo de entrada local de cascadas abría la ayuda de un control de resultados recientes que sólo existe cuando el editor está vinculado a un proyecto. La enumeración de controles ahora incorpora ese selector cuando existe. El contrato de escritorio comprueba los tooltips de muestras e índice inicial, la carga del borrador y el resultado con reloj compatible.
 - La prueba histórica de ejemplos exigía que el catálogo coincidiera con sus 34 casos de referencia. Ahora verifica la presencia de cada caso y ejecuta las mismas comprobaciones matemáticas y de persistencia. La auditoría de escritorio comprueba la carga de todos los ejemplos.
 - El ensayo de hilos nativos vaciaba el entorno real. En Windows, al restablecerlo, los valores vacíos de configuración de Git desaparecían y el ensayo posterior de firma fallaba antes de verificar los paquetes. Ahora el ensayo usa un entorno simulado propio y conserva todas las comprobaciones de configuración.
+
+## Comprobación de ayuda en los portables
+
+La matriz de `7cddb65` construyó los portables de Windows y Linux. Ambos autodiagnósticos se detuvieron al comprobar el ejemplo histórico del ADC. El ejemplo carga muestras de un registro discreto y la Biblioteca ahora abre la guía específica de esa entrada. El chequeo esperaba la guía del ADC con reloj uniforme y entrada continua.
+
+Se actualizó la comprobación para exigir la guía de registro discreto. El autodiagnóstico completo desde el código aprobó después del cambio. También recorrió la ayuda numérica, los estudios de Flujos, la simulación experimental, el CAS y los controles de actualización. La calificación de instaladores y portables sigue a cargo de la matriz del candidato corregido.

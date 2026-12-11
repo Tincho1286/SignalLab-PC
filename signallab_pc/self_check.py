@@ -391,7 +391,7 @@ def _run(destination, profile):
         example = next(record for record in guided_example_records() if record['id']=='adc-dac-escalones')
         apply_example(window, example)
         window.show_tool_help(converter_item)
-        assert window.pages['menu','Biblioteca'].guide_context.operation.key=='adquisicion-adc'
+        assert window.pages['menu','Biblioteca'].guide_context.operation.key=='adc-registro'
         report['checks']['packaged_converter_help']=True
         numeric_item=ROUTES['transform_numeric','z']
         example=next(record for record in guided_example_records() if record['id']=='z-inversa-roc-interior-numero')
