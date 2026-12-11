@@ -12,8 +12,7 @@ def fill_example(owner, values):
     from .toolbox import LocalInput
 
     typed_loader=getattr(getattr(owner,'panel',owner),'load_example_form',None)
-    if typed_loader is not None:
-        typed_loader(values)
+    if typed_loader is not None and typed_loader(values) is not False:
         return
     if not values.keys() <= panel_fields(owner).keys():
         raise ValueError('El ejemplo contiene campos que la herramienta no reconoce.')

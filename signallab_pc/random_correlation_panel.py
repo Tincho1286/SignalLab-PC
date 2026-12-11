@@ -115,6 +115,11 @@ class RandomCorrelationPanel(QWidget):
         root.addWidget(scroll,1)
         self.output = ResultView()
         root.addWidget(self.output,2)
+        self.help_fields = {
+            prefix+name: control
+            for prefix, source in (('first_', self.source), ('second_', self.second))
+            for name, control in source.guide_controls().items()
+        }
 
     def _select_records(self):
         dialog = QDialog(self)
@@ -150,6 +155,24 @@ class RandomCorrelationPanel(QWidget):
             f'{len(titles)} registros seleccionados. ' + ', '.join(titles[:3]) + ('…' if len(titles)>3 else '') if titles else
             'Elegí uno o más registros de Resultados.')
         self.state.refresh()
+
+    def load_example_form(self, form):
+        if 'records' not in form:
+            return False
+        from .library_actions import fill_example
+        from .model import Signal
+
+        settings = {key: value for key, value in form.items() if key != 'records'}
+        if settings.get('mode') not in ('matrix', 'ensemble'):
+            raise ValueError('El ejemplo debe indicar una matriz o momentos de conjunto.')
+        signals = [Signal(**record) for record in form['records']]
+        if not signals or any(signal.domain != 'discrete' or signal.data_kind != 'temporal' for signal in signals):
+            raise ValueError('El ejemplo requiere registros temporales discretos.')
+        fill_example(self, settings)
+        project = self.window.project
+        with project.stage_records(before_commit=lambda: None) as staged:
+            keys = [staged.add(signal, operation='Entrada de ejemplo de la Biblioteca') for signal in signals]
+        self.select_records(keys)
 
     def calculate(self):
         try:

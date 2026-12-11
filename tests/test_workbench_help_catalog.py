@@ -807,6 +807,43 @@ class HelpCatalogContracts(DesktopSessionFixture):
                         self.assertEqual(sp.simplify((solution-expected).subs(t, instant)), 0)
         self.warning.assert_not_called()
 
+    def test_covariance_examples_distinguish_lags_channels_and_realizations(self):
+        import numpy as np
+        from signallab_pc.library_actions import apply_example
+        from signallab_pc.library_catalog import guided_example_records
+        from signallab_pc.operation_guides import panel_guide
+
+        modes = {'auto':'auto', 'cruzada':'cross', 'matriz':'matrix', 'conjunto':'ensemble'}
+        examples = {example['id']:example for example in guided_example_records()}
+        window = self.window()
+        for name, mode in modes.items():
+            with self.subTest(mode=mode):
+                apply_example(window, examples['covarianza-'+name])
+                panel = window.pages[window.current_operation].panel
+                guide = panel_guide(('random_correlation', 0), panel)
+                self.assertEqual(guide.key, mode)
+                if mode == 'cross':
+                    self.assertEqual(panel.help_fields['second_formula'].toolTip(), guide.fields['second_formula'])
+                window.calculate_active()
+                self.wait_for_calculation(window)
+                key, = panel.output.result_ids
+                result = window.project.get(key)
+                if mode in ('auto', 'cross'):
+                    expected = [0, 2/3, 0] if mode == 'auto' else [0, 0, 1/3]
+                    np.testing.assert_array_equal(result.axis, [-1, 0, 1])
+                    np.testing.assert_allclose(result.values, expected, atol=1e-14)
+                elif mode == 'matrix':
+                    np.testing.assert_allclose(result['covariance']['real'], [[1,2],[2,4]])
+                    np.testing.assert_allclose(result['correlation']['real'], [[1,1],[1,1]])
+                    self.assertEqual(result['observations'], 3)
+                else:
+                    np.testing.assert_allclose(result['means'], [[2,0],[5,0]])
+                    np.testing.assert_allclose(result['covariance']['real'], [[1,1.5],[1.5,3]])
+                    self.assertAlmostEqual(result['increment_mean'][0]['value'], 3)
+                    self.assertAlmostEqual(result['increment_variance']['value'], 1)
+                    self.assertEqual(result['replicas'], 3)
+        self.warning.assert_not_called()
+
     def test_general_guide_preserves_nonstandard_chapters_and_display_order(self):
         window = self.window()
         route = ROUTES['time_transform',0]
