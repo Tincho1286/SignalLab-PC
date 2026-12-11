@@ -62,7 +62,10 @@
     },
     {
       "procedure": "1. Elegí la fuente. Para practicar sin hardware, seleccioná SDR virtual · ruido I/Q. Para observar una señal real, buscá un equipo USB o completá la conexión de Red. Para repetir una medida con los mismos datos, abrí una grabación SigMF.\n\n2. Revisá el reloj de muestreo Fs y la frecuencia central. Si el origen es físico, elegí el canal y el puerto conectado. Si hay dudas sobre ganancia, ancho de banda o formato, empezá por conservar los ajustes del receptor y leé los valores efectivos del informe.\n\n3. Seleccioná el modo de recepción. Para inspeccionar una señal indefinidamente, usá Ver en vivo sin guardar. Para volver a medir o compartir los datos, indicá una cantidad de muestras o una duración y elegí un destino.\n\n4. Iniciá la recepción. Elegí la vista que corresponda a tu pregunta. Al terminar, revisá en el informe los ajustes efectivos y si hubo discontinuidades.",
-      "route": ["sdr_capture", 0],
+      "route": [
+        "sdr_capture",
+        0
+      ],
       "id": "recepcion-sdr",
       "title": "Recibir y grabar una señal",
       "summary": "Recibí muestras desde un equipo físico, un receptor virtual que genera ruido I/Q o un archivo SigMF.",
@@ -72,24 +75,89 @@
         "Del espectro de banda base al eje de RF": "Separación de bins y ejes de frecuencia"
       },
       "blocks": [
-        ["Aplicaciones", "Usá el visor para verificar qué parte de la banda ocupa una señal, identificar una interferencia o elegir un intervalo para análisis posterior. Una grabación conserva las muestras y permite repetir ese análisis sin depender de que la señal siga en el aire."],
-        ["Cadena de recepción I/Q", "La entrada de radiofrecuencia (RF) pasa por un selector y un amplificador. La conversión con un oscilador local sitúa en banda base la zona alrededor de la frecuencia central Fc. El conversor analógico-digital y la etapa de filtrado y diezmado del receptor producen los pares I y Q. Un par representa una muestra compleja x[n] = I[n] + jQ[n]. El controlador lleva esos pares a la computadora.\n\nLa tasa Fs fija el intervalo entre muestras, 1/Fs segundos, y el ancho total que se puede representar en banda base. El filtro RF modifica la respuesta del equipo dentro y fuera de esa banda. Un filtro de 56 MHz con Fs de 10 MS/s sigue mostrando aproximadamente 10 MHz. Para conocer el ancho útil cerca de los bordes, consultá la respuesta de tu cadena RF."],
-        ["SDR virtual", "El receptor virtual genera ruido blanco I/Q. Las partes I y Q son independientes, con media cero y varianza teórica 1/32 cada una. La potencia media teórica del par es 1/16 en unidades de muestra al cuadrado. Las ventanas individuales fluctúan. La frecuencia central etiqueta el eje de RF y la forma del espectro sigue siendo la de un ruido blanco. Para probar un tono o una fórmula en vivo, usá Generador continuo en Flujos."],
-        ["Equipo USB", "Elegí Equipo detectado, pulsá Buscar dispositivos y seleccioná el receptor. El número de serie o la dirección USB identifica cuál se abre. El acceso USB depende de los permisos y controladores del sistema."],
-        ["Red", "Elegí PlutoSDR / PlutoSky para usar libiio, o Servidor SoapyRemote para un equipo que ofrece ese servicio. Usá una dirección IPv4 o un nombre de red que tu computadora pueda alcanzar. El perfil SoapyRemote puede seleccionar el módulo del SDR en el servidor."],
-        ["Formato de recepción", "Elegí Automático, CF32 explícito o CS8, CS12, CS16 y CS32 según el controlador. CS12 entrega I y Q en tres bytes. El informe CS8 por libiio (Tezuka) confirma que el Pluto usa IQ8 en el transporte. Para los demás modos, el formato indica las muestras que el controlador entrega a SignalLab."],
-        ["Separación de bins y ejes de frecuencia", "La FFT toma N muestras ponderadas por la ventana elegida. El eje de banda base recorre un período de ancho Fs con separación Δf = Fs/N. Al usar el eje de RF, a cada desplazamiento f se le suma la frecuencia central efectiva Fc. Para Fs = 10 MS/s, Fc = 100 MHz y N = 16384, el eje cubre desde 95 MHz hasta justo antes de 105 MHz y los bins distan unos 610 Hz.\n\nLa separación de bins pertenece a la rejilla. Para distinguir dos emisoras cercanas también importa el ancho del lóbulo principal de la ventana y la diferencia de nivel entre ellas. Si una portadora fuerte tapa una débil por fuga espectral, probá Blackman-Harris y verificá si el ancho de su lóbulo aún permite separarlas."],
-        ["Amplitud y densidad de potencia", "El espectro de amplitud sirve para medir picos. Con una referencia digital de amplitud A_FS, dBFS equivale a 20 log₁₀(A/A_FS) para la amplitud de línea A que muestra el visor. La densidad espectral de potencia (PSD) expresa potencia por hertz. Su escala dBFS/Hz usa 10 log₁₀ de la densidad referida a A_FS² por hertz. La potencia de una banda se obtiene integrando la densidad lineal sobre esa banda.\n\nEn el espectro relativo, el pico visible se normaliza a 0 dB. Un cambio en ese pico mueve toda la traza relativa. Usá dBFS con referencia para comparaciones absolutas en la escala digital. Para medir dBm en el conector necesitás calibrar el receptor, la ganancia y la cadena RF."],
-        ["Historial y trazas", "El waterfall conserva un historial de densidad. Cada fila corresponde a una ventana evaluada. Usá el rango de colores para distinguir cambios débiles. Esa escala de color conserva los valores de densidad. En el espectro, Última ventana responde de inmediato. Promedio reciente calcula una media de potencia y disminuye la fluctuación del ruido. Máximo reciente conserva picos transitorios en cada bin dentro del historial corto."],
-        ["Caudal y pérdidas", "El caudal de muestras sin cabeceras se estima multiplicando Fs por los bytes de cada par I/Q. A 10 MS/s, CS8 transporta 20 MB/s de carga útil y CS16 transporta 40 MB/s si esos son los formatos del enlace. Medí el caudal real para sumar cabeceras, copias y conversiones. La tasa sostenible depende también del controlador, el firmware, el bus y el ritmo de lectura.\n\nUn desbordamiento o una discontinuidad indica que el registro puede tener muestras faltantes. El reemplazo de un cuadro visual indica que el gráfico muestra un estado más reciente. Si el visor no mantiene el ritmo, reducí la actualización visual o evaluá la FFT por intervalos. Si las pérdidas aparecen también en la recepción, compará caudales y buffers antes de atribuir el problema a la FFT."],
-        ["Registro", "Detener y guardar conserva las muestras que ya llegaron. Cancelar descarta el cálculo. En SigMF verificá la referencia antes de cargar un intervalo para análisis."],
-        ["Monitoreo continuo", "Ver en vivo sin guardar analiza ventanas recientes. Para encadenar etapas, abrí Flujos y asigná SDR por USB o SDR por red a una entrada. Conectá un Visor temporal, un Visor de espectro o un Visor de constelación I/Q a la etapa que quieras observar. Después pulsá Iniciar flujo en vivo."],
-        ["Comparar dos receptores o visores", "Igualá centro efectivo, canal RX, antena, Fs, filtro RF y ganancia. Para comparar niveles digitales usá dBFS cuando ambos equipos tengan referencia. Igualá longitud, ventana y tipo de traza. El ruido integrado en un bin depende del ancho equivalente de la ventana. La mediana de densidad en dBFS/Hz ayuda a comparar el fondo con distintas FFT si buena parte de la banda está libre. No equivale a medir el ruido propio del receptor con una carga calibrada."],
-        ["Archivos sin metadatos", "Importá el binario con representación, tipo de código, orden de bytes, Fs y escala explícitos. I y Q forman un par por muestra; por ejemplo, ci16_le guarda I y Q como enteros de 16 bits little-endian. La conversión es (código − desplazamiento) × escala. El SigMF de salida conserva los códigos; el centro y el tiempo inicial permanecen desconocidos si no se declararon."],
-        ["Intervalos", "Cargá un intervalo [inicio, fin) del archivo para reutilizarlo como señal. Si el archivo fue movido, buscalo desde la referencia del proyecto: se verifican las huellas antes de leerlo. La copia completa conserva también las anotaciones."],
-        ["Ráfaga", "Probá un registro temporal con loopback digital como destino inicial. El comprobante registra el origen y la configuración efectiva. Para TX físico se exige una acción independiente de autorización con ganancia manual y límites por ráfaga; no se reanuda al abrir proyectos ni después de una desconexión."]
+        [
+          "Aplicaciones",
+          "Usá el visor para verificar qué parte de la banda ocupa una señal, identificar una interferencia o elegir un intervalo para análisis posterior. Una grabación conserva las muestras y permite repetir ese análisis sin depender de que la señal siga en el aire."
+        ],
+        [
+          "Cadena de recepción I/Q",
+          "La entrada de radiofrecuencia (RF) pasa por un selector y un amplificador. La conversión con un oscilador local sitúa en banda base la zona alrededor de la frecuencia central Fc. El conversor analógico-digital y la etapa de filtrado y diezmado del receptor producen los pares I y Q. Un par representa una muestra compleja x[n] = I[n] + jQ[n]. El controlador lleva esos pares a la computadora.\n\nLa tasa Fs fija el intervalo entre muestras, 1/Fs segundos, y el ancho total que se puede representar en banda base. El filtro RF modifica la respuesta del equipo dentro y fuera de esa banda. Un filtro de 56 MHz con Fs de 10 MS/s sigue mostrando aproximadamente 10 MHz. Para conocer el ancho útil cerca de los bordes, consultá la respuesta de tu cadena RF."
+        ],
+        [
+          "SDR virtual",
+          "El receptor virtual genera ruido blanco I/Q. Las partes I y Q son independientes, con media cero y varianza teórica 1/32 cada una. La potencia media teórica del par es 1/16 en unidades de muestra al cuadrado. Las ventanas individuales fluctúan. La frecuencia central etiqueta el eje de RF y la forma del espectro sigue siendo la de un ruido blanco. Para probar un tono o una fórmula en vivo, usá Generador continuo en Flujos."
+        ],
+        [
+          "Equipo USB",
+          "Elegí Equipo detectado, pulsá Buscar dispositivos y seleccioná el receptor. El número de serie o la dirección USB identifica cuál se abre. El acceso USB depende de los permisos y controladores del sistema."
+        ],
+        [
+          "Red",
+          "Elegí PlutoSDR / PlutoSky para usar libiio, o Servidor SoapyRemote para un equipo que ofrece ese servicio. Usá una dirección IPv4 o un nombre de red que tu computadora pueda alcanzar. El perfil SoapyRemote puede seleccionar el módulo del SDR en el servidor."
+        ],
+        [
+          "Formato de recepción",
+          "Elegí Automático, CF32 explícito o CS8, CS12, CS16 y CS32 según el controlador. CS12 entrega I y Q en tres bytes. El informe CS8 por libiio (Tezuka) confirma que el Pluto usa IQ8 en el transporte. Para los demás modos, el formato indica las muestras que el controlador entrega a SignalLab."
+        ],
+        [
+          "Separación de bins y ejes de frecuencia",
+          "La FFT toma N muestras ponderadas por la ventana elegida. El eje de banda base recorre un período de ancho Fs con separación Δf = Fs/N. Al usar el eje de RF, a cada desplazamiento f se le suma la frecuencia central efectiva Fc. Para Fs = 10 MS/s, Fc = 100 MHz y N = 16384, el eje cubre desde 95 MHz hasta justo antes de 105 MHz y los bins distan unos 610 Hz.\n\nLa separación de bins pertenece a la rejilla. Para distinguir dos emisoras cercanas también importa el ancho del lóbulo principal de la ventana y la diferencia de nivel entre ellas. Si una portadora fuerte tapa una débil por fuga espectral, probá Blackman-Harris y verificá si el ancho de su lóbulo aún permite separarlas."
+        ],
+        [
+          "Amplitud y densidad de potencia",
+          "El espectro de amplitud sirve para medir picos. Con una referencia digital de amplitud A_FS, dBFS equivale a 20 log₁₀(A/A_FS) para la amplitud de línea A que muestra el visor. La densidad espectral de potencia (PSD) expresa potencia por hertz. Su escala dBFS/Hz usa 10 log₁₀ de la densidad referida a A_FS² por hertz. La potencia de una banda se obtiene integrando la densidad lineal sobre esa banda.\n\nEn el espectro relativo, el pico visible se normaliza a 0 dB. Un cambio en ese pico mueve toda la traza relativa. Usá dBFS con referencia para comparaciones absolutas en la escala digital. Para medir dBm en el conector necesitás calibrar el receptor, la ganancia y la cadena RF."
+        ],
+        [
+          "Historial y trazas",
+          "El waterfall conserva un historial de densidad. En una captura, cada fila corresponde a una ventana evaluada. En monitoreo físico, cada fila contiene la potencia media de las ventanas calculadas entre dos actualizaciones de pantalla. Las interrupciones de recepción aparecen como una fila vacía. Usá el rango de colores para distinguir cambios débiles. Esa escala de color conserva los valores de densidad. En el espectro, Última ventana responde de inmediato. Promedio reciente calcula una media de potencia ponderada por la cantidad de ventanas y disminuye la fluctuación del ruido. En monitoreo físico utiliza hasta las últimas 16 actualizaciones, con todas las ventanas evaluadas en ese intervalo. Máximo reciente conserva picos transitorios en cada bin dentro del historial corto."
+        ],
+        [
+          "Caudal y pérdidas",
+          "El caudal de muestras sin cabeceras se estima multiplicando Fs por los bytes de cada par I/Q. A 10 MS/s, CS8 transporta 20 MB/s de carga útil y CS16 transporta 40 MB/s si esos son los formatos del enlace. Medí el caudal real para sumar cabeceras, copias y conversiones. La tasa sostenible depende también del controlador, el firmware, el bus y el ritmo de lectura.\n\nUn desbordamiento o una discontinuidad indica que el registro puede tener muestras faltantes. El reemplazo de un cuadro visual indica que el gráfico muestra un estado más reciente. Si el visor no mantiene el ritmo, reducí la actualización visual o evaluá la FFT por intervalos. Si las pérdidas aparecen también en la recepción, compará caudales y buffers antes de atribuir el problema a la FFT."
+        ],
+        [
+          "Registro",
+          "Detener y guardar conserva las muestras que ya llegaron. Cancelar descarta el cálculo. En SigMF verificá la referencia antes de cargar un intervalo para análisis."
+        ],
+        [
+          "Monitoreo continuo",
+          "Ver en vivo sin guardar analiza ventanas recientes. Para encadenar etapas, abrí Flujos y asigná SDR por USB o SDR por red a una entrada. Conectá un Visor temporal, un Visor de espectro o un Visor de constelación I/Q a la etapa que quieras observar. Después pulsá Iniciar flujo en vivo."
+        ],
+        [
+          "Comparar dos receptores o visores",
+          "Igualá centro efectivo, canal RX, antena, Fs, filtro RF y ganancia. Para comparar niveles digitales usá dBFS cuando ambos equipos tengan referencia. Igualá longitud, ventana y tipo de traza. El ruido integrado en un bin depende del ancho equivalente de la ventana. La mediana de densidad en dBFS/Hz ayuda a comparar el fondo con distintas FFT si buena parte de la banda está libre. No equivale a medir el ruido propio del receptor con una carga calibrada."
+        ],
+        [
+          "Archivos sin metadatos",
+          "Importá el binario con representación, tipo de código, orden de bytes, Fs y escala explícitos. I y Q forman un par por muestra; por ejemplo, ci16_le guarda I y Q como enteros de 16 bits little-endian. La conversión es (código − desplazamiento) × escala. El SigMF de salida conserva los códigos; el centro y el tiempo inicial permanecen desconocidos si no se declararon."
+        ],
+        [
+          "Intervalos",
+          "Cargá un intervalo [inicio, fin) del archivo para reutilizarlo como señal. Si el archivo fue movido, buscalo desde la referencia del proyecto: se verifican las huellas antes de leerlo. La copia completa conserva también las anotaciones."
+        ],
+        [
+          "Ráfaga",
+          "Probá un registro temporal con loopback digital como destino inicial. El comprobante registra el origen y la configuración efectiva. Para TX físico se exige una acción independiente de autorización con ganancia manual y límites por ráfaga; no se reanuda al abrir proyectos ni después de una desconexión."
+        ]
       ],
-      "references": [["Especificación SigMF", "https://sigmf.org/"], ["Manual PlutoSky R2 con Tezuka", "https://blog.opensourcesdrlab.com/archives/plutosky-r2-tezuka-firmware-user-manual"], ["Cadena de recepción y conversión del AD9361", "https://www.analog.com/en/products/ad9361.html"], ["Documentación de SoapyRemote", "https://github.com/pothosware/SoapyRemote/wiki"]],
+      "references": [
+        [
+          "Especificación SigMF",
+          "https://sigmf.org/"
+        ],
+        [
+          "Manual PlutoSky R2 con Tezuka",
+          "https://blog.opensourcesdrlab.com/archives/plutosky-r2-tezuka-firmware-user-manual"
+        ],
+        [
+          "Cadena de recepción y conversión del AD9361",
+          "https://www.analog.com/en/products/ad9361.html"
+        ],
+        [
+          "Documentación de SoapyRemote",
+          "https://github.com/pothosware/SoapyRemote/wiki"
+        ]
+      ],
       "reading": "En Frecuencia elegí Banda base para leer el desplazamiento desde el centro, o Radiofrecuencia para leer el centro efectivo más ese desplazamiento. El eje expresa las marcas en Hz, kHz o MHz y el cursor conserva los valores en Hz. Arrastrá el intervalo del navegador inferior para ampliar la banda de interés. Doble clic restablece la banda completa. La vista temporal ofrece segundos, milisegundos, microsegundos o índices. La constelación muestra I frente a Q. El informe separa los desbordamientos del receptor, los bloques perdidos y los cuadros visuales reemplazados.",
       "limits": "El instalador incluye los módulos PlutoSDR, RTL-SDR, HackRF y SoapyRemote. En el portable se selecciona un entorno SDR instalado en el sistema. Cada formato depende del controlador y el canal. SoapyRemote requiere que el receptor remoto tenga el servidor en ejecución.",
       "example": "Para distinguir la frecuencia central de la tasa, elegí SDR virtual · ruido I/Q, Frecuencia central de 100000000 Hz, Tasa solicitada de 48000 muestras/s, modo Por número de muestras con 8192 y destino Proyecto. En Avanzadas configurá FFT de 1024 puntos, ventana Hann y solapamiento del 50 %. Seleccioná Radiofrecuencia en la vista. La referencia es 100 MHz y la separación por bin es 48000/1024 = 46,875 Hz. La banda abarca desde 99,976 MHz hasta un bin antes de 100,024 MHz. La potencia de cada bin fluctúa entre ejecuciones.\n\nElegí Densidad promedio para observar un fondo más uniforme. Repetí con el centro en 101000000 Hz. La banda se desplaza 1 MHz y conserva su ancho. Después podés repetir el ejercicio con Ver en vivo sin guardar y comprobar que el proyecto no incorpora un registro nuevo.",
@@ -122,19 +190,19 @@
         "datatype": "Precisión por componente en el archivo SigMF. Flotante de 32 bits ocupa la mitad de espacio que flotante de 64 bits; el ajuste del archivo es independiente del formato I/Q del dispositivo.",
         "wall_s": "Límite de tiempo real para la captura o grabación. Es independiente de la duración de señal solicitada. Ver en vivo sin guardar continúa hasta que detengas la recepción o termine la fuente.",
         "buffer_samples": "Muestras por bloque de lectura. Vacío elige un tamaño para el equipo. Un bloque grande reduce llamadas al controlador y puede aumentar la demora de entrega del primer cuadro.",
-        "nfft": "Puntos de cada FFT. La separación entre bins es Fs/N. En Ver en vivo sin guardar con un SDR físico, vacío busca alrededor de 1 kHz o menos dentro de la memoria del historial y un máximo automático de 16 384 puntos. A 10 MS/s, el historial inicial da aproximadamente 610 Hz por bin. En otros modos, vacío usa 1024. Si cargás N, se respeta ese valor.",
+        "nfft": "Puntos de cada FFT. La separación entre bins es Fs/N. En Ver en vivo sin guardar con un SDR físico, vacío busca alrededor de 1 kHz o menos dentro de la memoria del historial y un máximo automático de 32 768 puntos. A 10 MS/s, el historial inicial da aproximadamente 610 Hz por bin. En otros modos, vacío usa 1024. Si cargás N, se respeta ese valor.",
         "window": "Ponderación antes de la FFT. Hann es el ajuste inicial. Blackman-Harris de cuatro términos reduce la fuga de señales fuertes a cambio de un lóbulo principal más ancho. Rectangular ofrece el lóbulo más angosto de estas opciones y mayor fuga.",
         "overlap_percent": "Porcentaje de muestras compartidas entre ventanas consecutivas. 50 % usa un salto de media ventana. Aumentarlo agrega trabajo y las ventanas solapadas comparten información.",
-        "waterfall_rows": "Cantidad de filas recientes de historial. Cada fila corresponde a una ventana evaluada. El máximo se ajusta al tamaño de la FFT para limitar el consumo de memoria.",
+        "waterfall_rows": "Cantidad de filas recientes del historial. En adquisición finita, una fila equivale a una FFT. En monitoreo físico, una fila reúne las FFT calculadas desde la actualización visual anterior. Una fila vacía marca una discontinuidad. El máximo se ajusta al tamaño de la FFT.",
         "fps": "Máximo de actualizaciones visuales por segundo. Bajalo para reducir carga del gráfico. La tasa de recepción del equipo sigue fijada por Fs.",
-        "live_spectrum": "Por intervalos evalúa grupos de ventanas y conserva todo el ancho de la banda I/Q. Una señal breve puede caer entre grupos. Todas evalúa cada ventana disponible y exige más procesamiento.",
+        "live_spectrum": "Por intervalos evalúa grupos de ventanas y conserva todo el ancho de la banda I/Q. Una señal breve puede caer entre grupos. Todas evalúa cada ventana disponible y exige más procesamiento. En monitoreo físico, cada actualización del waterfall resume en potencia media todas las FFT calculadas desde la anterior. Una fila vacía señala una interrupción.",
         "remove_mean": "Resta la media I/Q de cada ventana antes de la FFT. Reduce un desplazamiento DC y también puede atenuar una señal real situada exactamente en el centro. Solo afecta el análisis espectral.",
         "view": "Elegí espectro para picos, waterfall para su evolución, densidad promedio para el fondo, I/Q en el tiempo para transitorios o constelación para comparar I con Q.",
         "frequency": "Banda base muestra el desplazamiento en Hz respecto del centro. Radiofrecuencia suma la frecuencia central efectiva y requiere conocerla.",
         "time_axis": "La unidad automática elige s, ms o µs según el intervalo. También podés fijar la unidad o usar el índice de muestra n dentro del cuadro.",
         "trace": "Promedio reciente combina en potencia hasta 16 ventanas del historial para estabilizar el espectro. Última ventana muestra la FFT instantánea. Máximo reciente conserva el mayor valor por bin dentro de esas mismas ventanas.",
         "scale": "Automática usa dBFS en espectros con escala completa conocida y dB relativos si falta esa referencia. dB relativos lleva el máximo de la traza a 0 dB. dBFS compara con la escala digital del receptor. Lineal conserva las unidades de las muestras.",
-        "range_db": "Rango de colores del waterfall, en dB por debajo del máximo del historial visible. Controla qué diferencias se distinguen por color. El waterfall se calcula con densidad por ventana.",
+        "range_db": "Intervalo de colores del waterfall, en dB de densidad por debajo del límite superior. Ese límite se adapta de forma estable; no modifica el eje de amplitud del espectro.",
         "processing": "Sin procesar observa la banda que entrega el receptor. DDC traslada y diezma la vista. Filtro digital causal aplica coeficientes a la señal del visor. Las muestras originales grabadas conservan su definición.",
         "offset_hz": "Frecuencia dentro de la banda base de entrada que la conversión digital lleva a 0 Hz en la vista.",
         "decimation": "Divisor entero de la tasa de la vista. Se aplica un filtro antialias antes de reducirla.",
@@ -166,7 +234,10 @@
         "tx_bandwidth": "Ancho del filtro RF de transmisión en Hz. Si lo completás, es positivo y debe pertenecer a un rango admitido por el canal.",
         "tx_antenna": "Nombre exacto del puerto TX que anuncia el controlador. Vacío conserva el puerto activo.",
         "tx_channel": "Índice entero del canal TX, desde 0. Se acepta sólo si el equipo lo anuncia.",
-        "tx_channel_choice": "Aparece después de Consultar canales TX disponibles. Elegí uno de los canales devueltos; el controlador consulta capacidades sin iniciar una ráfaga."
+        "tx_channel_choice": "Aparece después de Consultar canales TX disponibles. Elegí uno de los canales devueltos; el controlador consulta capacidades sin iniciar una ráfaga.",
+        "vertical_mode": "Automático reajusta los límites sólo cuando hace falta. Los picos breves no provocan una contracción inmediata. Manual conserva el intervalo indicado, incluso si llegan valores fuera del gráfico.",
+        "vertical_min": "Límite inferior del eje vertical, en las unidades de la vista activa: amplitud, fase, densidad, Q o historial del waterfall.",
+        "vertical_max": "Límite superior del eje vertical. Debe ser finito y mayor que el mínimo. Se conserva por vista y escala de amplitud."
       },
       "field_labels": {
         "source": "Fuente",
@@ -241,14 +312,98 @@
         "tx_bandwidth": "Ancho de banda (Hz, opcional)",
         "tx_antenna": "Antena (opcional)",
         "tx_channel": "Índice TX (0 = TX1, 1 = TX2)",
-        "tx_channel_choice": "Canal TX disponible"
+        "tx_channel_choice": "Canal TX disponible",
+        "vertical_mode": "Rango vertical",
+        "vertical_min": "Mínimo vertical",
+        "vertical_max": "Máximo vertical"
       },
       "field_groups": {
-        "Fuente y ajustes de recepción": ["source", "device", "network_device", "pluto_host", "remote_host", "remote_port", "remote_driver", "pluto_transport", "channel", "antenna", "agc", "agc_mode", "gain_db", "bandwidth_hz", "center_hz", "sample_rate_hz", "rf_center_hz", "rf_sample_rate_hz", "replay_button", "replay_rate", "playback"],
-        "Adquisición, archivo e historial": ["capture_mode", "samples", "duration_s", "destination", "datatype", "wall_s", "buffer_samples", "nfft", "window", "overlap_percent", "waterfall_rows", "average_windows", "fps", "live_spectrum", "remove_mean"],
-        "Visualización y procesamiento": ["view", "frequency", "time_axis", "trace", "scale", "range_db", "processing", "offset_hz", "decimation", "numerator", "denominator"],
-        "Importar un binario I/Q": ["raw_input", "raw_output", "raw_representation", "raw_code", "raw_endian", "raw_rate", "raw_center", "raw_scale", "raw_offset", "raw_units", "raw_first", "raw_time"],
-        "Preparar loopback o ráfaga TX": ["tx_destination", "tx_hardware", "tx_network_type", "tx_host", "tx_port", "tx_driver", "tx_source", "tx_center", "tx_max", "tx_gain", "tx_bandwidth", "tx_antenna", "tx_channel", "tx_channel_choice"]
+        "Fuente y ajustes de recepción": [
+          "source",
+          "device",
+          "network_device",
+          "pluto_host",
+          "remote_host",
+          "remote_port",
+          "remote_driver",
+          "pluto_transport",
+          "channel",
+          "antenna",
+          "agc",
+          "agc_mode",
+          "gain_db",
+          "bandwidth_hz",
+          "center_hz",
+          "sample_rate_hz",
+          "rf_center_hz",
+          "rf_sample_rate_hz",
+          "replay_button",
+          "replay_rate",
+          "playback"
+        ],
+        "Adquisición, archivo e historial": [
+          "capture_mode",
+          "samples",
+          "duration_s",
+          "destination",
+          "datatype",
+          "wall_s",
+          "buffer_samples",
+          "nfft",
+          "window",
+          "overlap_percent",
+          "waterfall_rows",
+          "average_windows",
+          "fps",
+          "live_spectrum",
+          "remove_mean"
+        ],
+        "Visualización y procesamiento": [
+          "view",
+          "frequency",
+          "time_axis",
+          "trace",
+          "scale",
+          "range_db",
+          "vertical_mode",
+          "vertical_min",
+          "vertical_max",
+          "processing",
+          "offset_hz",
+          "decimation",
+          "numerator",
+          "denominator"
+        ],
+        "Importar un binario I/Q": [
+          "raw_input",
+          "raw_output",
+          "raw_representation",
+          "raw_code",
+          "raw_endian",
+          "raw_rate",
+          "raw_center",
+          "raw_scale",
+          "raw_offset",
+          "raw_units",
+          "raw_first",
+          "raw_time"
+        ],
+        "Preparar loopback o ráfaga TX": [
+          "tx_destination",
+          "tx_hardware",
+          "tx_network_type",
+          "tx_host",
+          "tx_port",
+          "tx_driver",
+          "tx_source",
+          "tx_center",
+          "tx_max",
+          "tx_gain",
+          "tx_bandwidth",
+          "tx_antenna",
+          "tx_channel",
+          "tx_channel_choice"
+        ]
       },
       "field_details": {
         "pluto_transport": "CS8, CS12, CS16 y CS32 son pares de enteros con signo de 8, 12, 16 y 32 bits por componente. CF32 usa dos flotantes de 32 bits. CS16 es habitual. Automático elige la ruta según el equipo y el controlador. El formato solicitado al controlador y el formato que viaja físicamente pueden ser distintos. La indicación CS8 por libiio (Tezuka) identifica la ruta IQ8 del Pluto.",
@@ -258,7 +413,7 @@
         "buffer_samples": "El bloque es la unidad de entrega del controlador. La FFT puede reunir datos de varios bloques o evaluar varias ventanas dentro de uno. Usá Automático como punto de partida. Cambiar este tamaño afecta la latencia y el caudal, independientemente de la resolución en frecuencia.",
         "window": "Hann es un punto de partida para tonos fuera de los bins. Hamming reduce los primeros lóbulos laterales frente a Hann. Blackman mejora la supresión de fuga y ensancha el lóbulo principal. Blackman-Harris de cuatro términos reduce todavía más la fuga. Rectangular resulta útil si los tonos coinciden con los bins o si se necesita un lóbulo estrecho y se admite mayor fuga fuera de éstos.",
         "view": "Espectro y waterfall muestra la última traza elegida junto al historial. Espectro FFT deja más espacio para la traza actual. Densidad promedio promedia la potencia por hertz. Waterfall muestra la evolución de la densidad por ventana. I/Q en el tiempo muestra ambas componentes frente a tiempo o índice. Constelación I/Q dibuja Q frente a I.",
-        "trace": "Para inspeccionar un pulso breve, probá Máximo reciente y observá también el waterfall para ubicarlo en el historial. Para comparar el fondo entre capturas, manteniendo ventana y tasa, probá Promedio reciente. Si cambiás la resolución, compará la densidad por hertz en lugar del piso por bin.",
+        "trace": "Para inspeccionar un pulso breve, probá Máximo reciente y observá también el waterfall para ubicarlo en el historial. Para comparar el fondo entre capturas, manteniendo ventana y tasa, probá Promedio reciente. Si cambiás la resolución, compará la densidad por hertz en lugar del piso por bin. En monitoreo físico, Promedio y Máximo reciente reúnen hasta 16 actualizaciones; Última ventana conserva la FFT instantánea sin promediar.",
         "offset_hz": "Por ejemplo, si la señal está a +200 kHz de Fc, ingresá 200000 para llevarla a 0 Hz antes de diezmar. Elegí el divisor dejando margen para la banda ocupada después de reducir Fs.",
         "range_db": "El valor inicial es 90 dB. Reducilo para dar más contraste a cambios cercanos al nivel máximo. Los valores muy por debajo de ese máximo se muestran con el color inferior de la escala."
       }

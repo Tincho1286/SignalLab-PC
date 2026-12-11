@@ -9,6 +9,7 @@ from matplotlib.patches import Rectangle
 from matplotlib.ticker import Formatter, MaxNLocator
 
 from .theme_tokens import COLORS
+from .live_plot_range import LiveRange
 
 
 class FrequencyTicks(Formatter):
@@ -92,6 +93,8 @@ class SpectrumNavigator:
         self._drag = None
         self._syncing = False
         self._connection = None
+        self._range = LiveRange()
+        self._range_initialized = False
         self._events = [canvas.mpl_connect(name, callback) for name, callback in (
             ('button_press_event', self.press), ('motion_notify_event', self.motion),
             ('button_release_event', self.release), ('scroll_event', self.scroll))]
@@ -101,6 +104,8 @@ class SpectrumNavigator:
             self.main.callbacks.disconnect(self._connection)
         self.main = self.overview = self.line = self.region = None
         self._connection = self._drag = None
+        self._range.reset()
+        self._range_initialized = False
         if reset:
             self.fractions = (0., 1.)
 
@@ -159,17 +164,19 @@ class SpectrumNavigator:
         self.fractions = ((low-origin)/(end-origin), (high-origin)/(end-origin))
         self.canvas.draw_idle()
 
-    def update(self, x, y):
+    def update(self, x, y, *, reset_scale=False, nonnegative=False):
         if self.overview is None:
             return
         self.line.set_data(*overview_samples(x, y))
         valid = np.isfinite(y)
         finite = y if valid.all() else y[valid]
         low, high = (float(finite.min()), float(finite.max())) if finite.size else (-1., 1.)
-        width = max(high-low, abs(high)*.025, 1e-12)
-        bottom, top = self.overview.get_ylim()
-        if high > top or low < bottom or top-bottom > 4*width:
-            self.overview.set_ylim(low-.15*width, high+.15*width)
+        limits = self._range.limits(self.overview.get_ylim(),low,high,
+                                    force=reset_scale or not self._range_initialized,
+                                    nonnegative=nonnegative)
+        if limits is not None:
+            self.overview.set_ylim(*limits)
+        self._range_initialized = True
 
     def visible_slice(self, frequencies):
         if self.main is None:

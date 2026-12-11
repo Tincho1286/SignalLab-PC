@@ -273,6 +273,42 @@ class AcquisitionTests(unittest.TestCase):
                 self.assertGreaterEqual(result.measurements['average_windows'],4)
                 self.assertLessEqual(result.measurements['average_windows'],4*(1+18*65_536/(rate/15)))
 
+    def test_live_history_keeps_all_fft_windows_and_marks_a_gap_without_erasing_them(self):
+        from signallab_pc.sdr_acquisition import _LiveAnalyzer
+        fs = 8192.
+        context = ExperimentalContext(ExperimentalClock(fs),center_hz=100e6,full_scale=1.)
+        mailbox = DisplayMailbox()
+        plan = StreamingSpectrumPlan(64,0,64,'boxcar')
+        analyzer = _LiveAnalyzer(DisplayOptions(plan,waterfall_rows=8),mailbox,ExecutionContext(),
+                                 paced_history=True)
+        n = np.arange(64)
+        def data(amplitudes):
+            return np.concatenate([a*np.exp(2j*np.pi*n/8)+.01*np.exp(2j*np.pi*n*10/64)
+                                   for a in amplitudes])
+        analyzer.analyze(SampleBlock(data([.2,.3,.4,.5]),0,context))
+        first = mailbox.take()
+        self.assertEqual(first.waterfall.shape,(1,64))
+        self.assertEqual(first.measurements['trace_windows'],4)
+        enbw = fs/64
+        self.assertAlmostEqual(first.waterfall[0,40]*enbw,np.mean(np.square([.2,.3,.4,.5])))
+        self.assertAlmostEqual(first.trace_peak[40]*enbw,.5**2)
+        analyzer.analyze(SampleBlock(data([.1,.2,.3,.4]),272,context,'gap',16))
+        analyzer.publish(final=True)
+        frame = mailbox.take()
+        self.assertEqual(frame.waterfall.shape,(3,64))
+        np.testing.assert_array_equal(frame.waterfall[0],first.waterfall[0])
+        self.assertTrue(np.isnan(frame.waterfall[1]).all())
+        self.assertEqual(frame.measurements['trace_windows'],8)
+        self.assertAlmostEqual(frame.trace_average[40]*enbw,np.mean(np.square([.2,.3,.4,.5,.1,.2,.3,.4])))
+        self.assertAlmostEqual(frame.trace_average[42]*enbw,.01**2)
+        self.assertAlmostEqual(frame.trace_peak[40]*enbw,.5**2)
+        self.assertEqual(frame.measurements['average_windows'],4)
+        analyzer.publish(final=True)
+        self.assertEqual(mailbox.take().waterfall.shape,(3,64))
+        analyzer.analyze(SampleBlock(data([.25]),600,replace(context,center_hz=101e6),'restart',0))
+        analyzer.publish(final=True)
+        self.assertEqual(mailbox.take().waterfall.shape,(1,64))
+
     def test_automatic_fft_separates_nearby_carriers_without_changing_noise_density(self):
         from scipy.signal import find_peaks
         from signallab_pc.sdr_acquisition import _LiveAnalyzer

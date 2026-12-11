@@ -243,6 +243,63 @@ class Interaction(unittest.TestCase):
         finally:
             window.close();view.close();view.deleteLater()
 
+    def test_sdr_automatic_range_holds_transients_and_manual_ranges_follow_units(self):
+        from signallab_pc.sdr_view import SdrView
+        from signallab_pc.sdr_acquisition import DisplayFrame
+        from signallab_pc.experimental_signal import ExperimentalContext,ExperimentalClock
+        from signallab_pc.live_plot_range import LiveRange
+
+        policy = LiveRange()
+        initial = policy.limits((0,1),0,.1,force=True,nonnegative=True,now=0)
+        expanded = policy.limits(initial,0,2,nonnegative=True,now=1)
+        self.assertGreater(expanded[1],2)
+        for moment in (1.1,1.2,2.,5.):
+            self.assertIsNone(policy.limits(expanded,0,.1,nonnegative=True,now=moment))
+        self.assertLess(policy.limits(expanded,0,.1,nonnegative=True,now=7)[1],1)
+
+        context = ExperimentalContext(ExperimentalClock(48000.),center_hz=100e6,full_scale=1.)
+        frequencies = np.fft.fftshift(np.fft.fftfreq(128))*48000
+        def frame(peak):
+            amplitude=np.full(128,.03)
+            amplitude[45]=peak
+            density=amplitude**2/375.
+            return DisplayFrame(0,np.ones(32,dtype=complex),context,frequencies,
+                                amplitude.astype(complex),density,np.tile(density,(4,1)),(0,64,128,192),
+                                {'fft_enbw_hz':375.,'waterfall_paced':True,'waterfall_capacity':8})
+        view=SdrView()
+        view.scale.setCurrentIndex(view.scale.findData('linear'))
+        try:
+            view.update_frame(frame(.1));view.canvas.draw()
+            line, = view._artists
+            waterfall = view._radio_image
+            view.update_frame(frame(2));limits=view.axes.get_ylim()
+            for peak in (.1,2.,.1,1.9):
+                view.update_frame(frame(peak))
+                self.assertEqual(view.axes.get_ylim(),limits)
+            view.vertical_mode.setCurrentIndex(view.vertical_mode.findData('manual'))
+            view.vertical_min.setText('0')
+            view.vertical_max.setText('0.25')
+            view.vertical_max.editingFinished.emit()
+            view.update_frame(frame(5))
+            self.assertEqual(view.axes.get_ylim(),(0,.25))
+            view.scale.setCurrentIndex(view.scale.findData('full_scale'))
+            self.assertIs(view._artists[0],line)
+            self.assertIs(view._radio_image,waterfall)
+            self.assertEqual(view.vertical_mode.currentData(),'auto')
+            view.scale.setCurrentIndex(view.scale.findData('linear'))
+            self.assertEqual(view.axes.get_ylim(),(0,.25))
+            for mode in ('fft','psd','waterfall','time','iq'):
+                view.mode.setCurrentIndex(view.mode.findData(mode))
+                self.assertTrue(view.display_form.isRowVisible(view.vertical_mode))
+                view.vertical_mode.setCurrentIndex(view.vertical_mode.findData('manual'))
+                view.vertical_min.setText('-1')
+                view.vertical_max.setText('3')
+                view.vertical_max.editingFinished.emit()
+                view.update_frame(frame(5))
+                self.assertEqual(view.axes.get_ylim(),(-1,3))
+        finally:
+            view.close();view.deleteLater()
+
     def test_live_spectrum_keeps_instantaneous_by_default_and_averages_in_power(self):
         from signallab_pc.sdr_view import SdrView
         from signallab_pc.sdr_acquisition import DisplayFrame

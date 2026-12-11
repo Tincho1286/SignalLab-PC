@@ -13,10 +13,12 @@ from PySide6.QtWidgets import QComboBox, QFormLayout, QLabel, QLineEdit, QSizePo
 from .numeric_input import real_field
 from .signal_plot import configure_axis
 from .sdr_spectrum_navigation import SpectrumNavigator
+from .live_plot_range import LiveRange
+from .sdr_acquisition import RECENT_SPECTRUM_WINDOWS
 from .theme_tokens import COLORS
+from .visible_curve import visible_indices
 
 
-RECENT_SPECTRUM_WINDOWS = 16
 SPECTRUM_WINDOW_NAMES = {'boxcar': 'Rectangular', 'hann': 'Hann', 'hamming': 'Hamming',
                          'blackman': 'Blackman', 'blackmanharris': 'Blackman-Harris',
                          'bartlett': 'Bartlett', 'kaiser': 'Kaiser'}
@@ -27,6 +29,9 @@ def spectrum_amplitude(frame, trace):
     bandwidth = frame.measurements.get('fft_enbw_hz')
     if trace == 'instant' or bandwidth is None or not frame.waterfall.size:
         return np.hypot(frame.fft.real, frame.fft.imag), 1
+    measured = frame.trace_peak if trace == 'peak' else frame.trace_average
+    if measured is not None:
+        return np.sqrt(measured)*math.sqrt(bandwidth), frame.measurements['trace_windows']
     rows = frame.waterfall[-RECENT_SPECTRUM_WINDOWS:]
     density = rows.max(axis=0) if trace == 'peak' else np.add.reduce(rows/len(rows), axis=0)
     return np.sqrt(density)*math.sqrt(bandwidth), len(rows)
@@ -72,6 +77,12 @@ class SdrView(QWidget):
         self._background = None
         self._render_key = None
         self._radio_image = None
+        self._line_range = LiveRange()
+        self._scale_key = None
+        self._waterfall_ceiling = None
+        self._waterfall_smaller_since = None
+        self._vertical_key = None
+        self._manual_vertical = {}
         self._receiver = None
         self._receiver_details = {}
         self._last_probe_update = 0.
@@ -112,9 +123,16 @@ class SdrView(QWidget):
                            ('Máximo reciente', 'peak')):
             self.trace.addItem(label, key)
         self.range_db = QLineEdit('90')
+        self.vertical_mode = QComboBox()
+        self.vertical_mode.addItem('Automático · estable', 'auto')
+        self.vertical_mode.addItem('Manual', 'manual')
+        self.vertical_min = QLineEdit()
+        self.vertical_max = QLineEdit()
         self.help_fields = {
             'view': self.mode, 'frequency': self.frequency, 'time_axis': self.time_axis,
             'scale': self.scale, 'trace': self.trace, 'range_db': self.range_db,
+            'vertical_mode': self.vertical_mode, 'vertical_min': self.vertical_min,
+            'vertical_max': self.vertical_max,
         }
         from .operation_guides import operation_guides
 
@@ -130,11 +148,70 @@ class SdrView(QWidget):
         layout.insertWidget(0, options)
         self.mode.currentIndexChanged.connect(self.reset_layout)
         self.frequency.currentIndexChanged.connect(self.reset_layout)
-        self.scale.currentIndexChanged.connect(self.reset_layout)
+        self.scale.currentIndexChanged.connect(self.update_trace)
         self.trace.currentIndexChanged.connect(self.update_trace)
-        self.range_db.editingFinished.connect(self.reset_layout)
+        self.range_db.editingFinished.connect(self.update_trace)
         self.time_axis.currentIndexChanged.connect(self.reset_layout)
+        self.vertical_mode.currentIndexChanged.connect(self._vertical_changed)
+        self.vertical_min.editingFinished.connect(self._vertical_changed)
+        self.vertical_max.editingFinished.connect(self._vertical_changed)
+        self._vertical_rows()
         self.refresh_display_controls(self.mode.currentData())
+
+    def _vertical_rows(self):
+        manual = self.vertical_mode.currentData() == 'manual'
+        for field in (self.vertical_min,self.vertical_max):
+            self.display_form.setRowVisible(field,manual)
+            field.setEnabled(manual)
+
+    def _prepare_vertical(self, key):
+        if key == self._vertical_key:
+            return
+        self._vertical_key = key
+        bounds = self._manual_vertical.get(key)
+        with QSignalBlocker(self.vertical_mode):
+            self.vertical_mode.setCurrentIndex(self.vertical_mode.findData('manual' if bounds else 'auto'))
+        if bounds:
+            self.vertical_min.setText(format(bounds[0],'.12g'))
+            self.vertical_max.setText(format(bounds[1],'.12g'))
+        else:
+            self.vertical_min.clear()
+            self.vertical_max.clear()
+        self._vertical_rows()
+
+    def _vertical_changed(self, *_):
+        self._vertical_rows()
+        if self.axes is None or self._vertical_key is None:
+            return
+        from .plot_scale import set_vertical_range
+        from .validation import mark_field
+        if self.vertical_mode.currentData() == 'manual':
+            current = self.axes.get_ylim()
+            for field,value in zip((self.vertical_min,self.vertical_max),current):
+                if not field.text().strip():
+                    field.setText(format(value,'.12g'))
+            try:
+                bounds = real_field(self.vertical_min),real_field(self.vertical_max)
+                set_vertical_range(self.axes,'manual',bounds)
+            except ValueError as error:
+                if not self.vertical_min.property('inputError') and not self.vertical_max.property('inputError'):
+                    mark_field(self.vertical_max,str(error))
+                return
+            self._manual_vertical[self._vertical_key] = bounds
+        else:
+            self._manual_vertical.pop(self._vertical_key,None)
+            set_vertical_range(self.axes,'auto')
+            self._line_range.reset()
+            self._scale_key = None
+        self.update_trace()
+
+    def _apply_manual_vertical(self):
+        bounds = self._manual_vertical.get(self._vertical_key)
+        if bounds is not None:
+            axis = self.axes
+            if tuple(axis.get_ylim()) != bounds or axis.get_autoscaley_on():
+                axis.set_ylim(*bounds,auto=False)
+            axis._signallab_y_mode = 'manual'
 
     def enable_dft_views(self):
         if self.mode.findData('dft')<0:
@@ -234,6 +311,9 @@ class SdrView(QWidget):
             self.figure.clear()
             self.figure.set_facecolor(COLORS['report'])
             self._background = self._render_key = self._radio_image = None
+            self._line_range.reset()
+            self._scale_key = None
+            self._waterfall_ceiling = self._waterfall_smaller_since = None
             if signature[0]=='radio':
                 grid = self.figure.add_gridspec(3,1,height_ratios=(4,2.5,1.25))
                 self.axes = self.figure.add_subplot(grid[0])
@@ -273,11 +353,13 @@ class SdrView(QWidget):
             return
         self._render_key = self._scene_key()
         self._background = tuple((axis,self.canvas.copy_from_bbox(axis.bbox)) for axis in self.figure.axes)
+        self._refresh_spectrum_curves()
         for artist in self._paintable():
             artist.axes.draw_artist(artist)
 
     def _paint_frame(self):
         self.canvas._signallab_live = True
+        self._refresh_spectrum_curves()
         if not self.canvas.isVisible() or self._background is None or self._render_key != self._scene_key():
             self.canvas.draw_idle()
             return
@@ -296,6 +378,27 @@ class SdrView(QWidget):
                 probe.paint_over_frame(renderer)
         self.canvas.update()
 
+    def _refresh_spectrum_curves(self):
+        if self.overview is None:
+            return
+        for line in self._artists:
+            full = getattr(line,'_signallab_probe_curve',None)
+            if full is None:
+                continue
+            x,y = full
+            budget = max(1024,int(self.axes.bbox.width*4))
+            bounds = (*self.axes.get_xlim(),budget,id(y))
+            if getattr(line,'_sdr_visible_key',None) == bounds:
+                continue
+            if len(x) > budget:
+                ids = visible_indices(x,y,*bounds[:2],budget=budget)
+                line.set_data(x[ids],y[ids])
+            else:
+                line.set_data(x,y)
+            # Full scientific values remain available to probes and zoom.
+            line.get_path().should_simplify = False
+            line._sdr_visible_key = bounds
+
     def update_frame(self, frame):
         self.frame = frame
         selected = self.mode.currentData()
@@ -307,7 +410,13 @@ class SdrView(QWidget):
             resolved_rf = bool(absolute_axis is not None and absolute_axis.size > 1 and np.isfinite(absolute_axis).all()
                                and np.all(absolute_axis[1:] > absolute_axis[:-1]))
         if spectral and not frame.frequencies_hz.size:
-            selected = 'time'
+            # A short gap or a block shorter than L is not a change of view.
+            # Retain the last valid spectrum until another complete FFT exists.
+            if self._last_layout is not None and self._last_layout[0] == selected:
+                return
+            self.spectral_span.set_caption('Esperando una ventana FFT completa…')
+            self.spectral_span.show()
+            return
         elif selected == 'waterfall' and not frame.waterfall.size:
             selected = 'fft'
         self.refresh_display_controls(selected,resolved_rf=resolved_rf,full_scale=context.full_scale)
@@ -334,6 +443,8 @@ class SdrView(QWidget):
             span.append(f'I/Q · {encoding}')
         if frame.measurements.get('sampled_spectrum') and selected in ('radio','fft','psd','waterfall'):
             span.append('FFT en ventanas espaciadas')
+        if frame.measurements.get('waterfall_paced') and selected in ('radio','waterfall'):
+            span.append('Waterfall · potencia media por actualización')
         if selected in ('radio','fft','psd','waterfall') and (spacing := frame.measurements.get('fft_bin_spacing_hz')):
             name = frame.measurements.get('fft_window')
             span.append(f'FFT · {frame.frequencies_hz.size:,} puntos · Δf {spacing:.4g} Hz · {SPECTRUM_WINDOW_NAMES.get(name, name)}')
@@ -360,10 +471,23 @@ class SdrView(QWidget):
         absolute = self.frequency.currentData() == 'absolute' and resolved_rf
         spectrum = absolute_axis if absolute else frame.frequencies_hz
         frequency_label = 'Frecuencia RF (Hz)' if absolute else 'Frecuencia de banda base (Hz)'
-        signature = (selected, absolute, self.scale.currentData(), context.clock, context.center_hz,
+        signature = (selected, absolute, context.clock.sample_rate_hz, context.center_hz,
                      frame.frequencies_hz.size, len(frame.values) if selected=='time' else 0,
                      self.time_axis.currentData(), context.representation, tuple(COLORS.values()))
         rebuild = self._layout(signature)
+        scale_key = (self.scale.currentData(),context.full_scale,context.amplitude_units)
+        scale_changed = scale_key != self._scale_key
+        self._scale_key = scale_key
+        effective_scale = self.scale.currentData()
+        if effective_scale == 'auto':
+            effective_scale = ('linear' if selected == 'time' else
+                               'full_scale' if context.full_scale is not None else 'relative')
+        self._prepare_vertical((selected,effective_scale if selected in ('radio','fft','time') else None,
+                                context.amplitude_units if selected != 'waterfall' else None))
+        # Manual limits are applied after creating all artists; subsequent
+        # updates must not re-enable autoscaling when units are unchanged.
+        if not rebuild:
+            self._apply_manual_vertical()
         axis = self.axes
         if self.overview is not None and rebuild:
             center = context.center_hz if absolute else 0.
@@ -384,8 +508,9 @@ class SdrView(QWidget):
             else:
                 ylabel = f'Amplitud ({unit})'
             self._lines(rebuild, spectrum, (magnitude,), ('FFT',), '' if selected=='radio' else frequency_label, ylabel,
-                        db_scale=scale in ('relative', 'full_scale'))
-            self.navigator.update(spectrum, magnitude)
+                        db_scale=scale in ('relative', 'full_scale'), reset_scale=scale_changed,
+                        nonnegative=scale=='linear')
+            self.navigator.update(spectrum, magnitude,reset_scale=scale_changed,nonnegative=scale=='linear')
             if selected=='radio' and frame.waterfall.size:
                 self._update_radio_waterfall(frame,spectrum,frequency_label)
         elif selected in ('dft','dft_phase'):
@@ -400,7 +525,7 @@ class SdrView(QWidget):
         elif selected == 'psd':
             self._lines(rebuild, spectrum, (frame.mean_psd,), ('PSD promedio',), frequency_label,
                         f'Densidad ({unit}²/Hz)')
-            self.navigator.update(spectrum, frame.mean_psd)
+            self.navigator.update(spectrum, frame.mean_psd,nonnegative=True)
         elif selected == 'waterfall':
             self._waterfall(frame, spectrum, frequency_label, rebuild)
             self.navigator.update(spectrum, frame.waterfall[-1])
@@ -408,7 +533,7 @@ class SdrView(QWidget):
             values = frame.values
             horizontal, xlabel = self.temporal_axis(len(values),context.clock.sample_rate_hz)
             ys,names,ylabel = self.temporal_values(values,context)
-            self._lines(rebuild,horizontal,ys,names,xlabel,ylabel)
+            self._lines(rebuild,horizontal,ys,names,xlabel,ylabel,reset_scale=scale_changed)
             if self.time_axis.currentData()=='samples' and rebuild:
                 configure_axis(axis,discrete_index=True,label=xlabel)
         else:
@@ -428,9 +553,11 @@ class SdrView(QWidget):
                 current=max(abs(v) for v in (*axis.get_xlim(),*axis.get_ylim()))
                 if rebuild or bound>current or bound<current*.4:
                     axis.set_xlim(-bound,bound,auto=None);axis.set_ylim(-bound,bound,auto=None)
+        self._apply_manual_vertical()
         self._paint_frame()
 
-    def _lines(self, rebuild, x, ys, names, xlabel, ylabel, *, db_scale=False):
+    def _lines(self, rebuild, x, ys, names, xlabel, ylabel, *, db_scale=False, reset_scale=False,
+               nonnegative=False):
         axis = self.axes
         if rebuild:
             axis.set_xlabel(xlabel)
@@ -441,8 +568,20 @@ class SdrView(QWidget):
                 axis.legend(loc='upper right', labelcolor=COLORS['text'], facecolor=COLORS['panel'])
         else:
             for line, y in zip(self._artists, ys):
-                line.set_data(x, y)
-        if axis.get_autoscaley_on():
+                if self.overview is None:
+                    line.set_data(x, y)
+            if axis.get_ylabel() != ylabel:
+                axis.set_ylabel(ylabel)
+                for line, name in zip(self._artists,names):
+                    line.set_label(name)
+                if len(ys)>1:
+                    axis.legend(loc='upper right',labelcolor=COLORS['text'],facecolor=COLORS['panel'])
+                self._background = None
+        if self.overview is not None:
+            for line,y in zip(self._artists,ys):
+                line._signallab_probe_curve = (x,y)
+                line._sdr_visible_key = None
+        if (axis.get_autoscaley_on() or reset_scale) and self._vertical_key not in self._manual_vertical:
             visible = self.navigator.visible_slice(x) if self.overview is not None else slice(None)
             finite=[part if np.isfinite(part).all() else part[np.isfinite(part)] for part in (y[visible] for y in ys)]
             finite=[y for y in finite if y.size]
@@ -450,10 +589,10 @@ class SdrView(QWidget):
             high=max(float(y.max()) for y in finite) if finite else 1.
             if db_scale:
                 low = max(low, high-90.)
-            bottom,top = axis.get_ylim()
-            width = max(high-low,abs(high)*.025,1e-12)
-            if rebuild or high>top or low<bottom or (top-bottom)>4*width:
-                axis.set_ylim(low-.2*width,high+.2*width,auto=None)
+            limits = self._line_range.limits(axis.get_ylim(),low,high,force=rebuild or reset_scale,
+                                             nonnegative=nonnegative)
+            if limits is not None:
+                axis.set_ylim(*limits,auto=True if reset_scale else None)
 
     def waterfall_span(self):
         text = self.range_db.text()
@@ -465,18 +604,35 @@ class SdrView(QWidget):
             self._waterfall_span = (text, span)
         return self._waterfall_span[1]
 
+    def _waterfall_top(self, density):
+        peak = float(np.max(density,where=np.isfinite(density),initial=-np.inf))
+        if not math.isfinite(peak):
+            return self._waterfall_ceiling if self._waterfall_ceiling is not None else 0.
+        now = monotonic()
+        if self._waterfall_ceiling is None or peak > self._waterfall_ceiling:
+            self._waterfall_ceiling = 5*math.ceil(peak/5)
+            self._waterfall_smaller_since = None
+        elif peak < self._waterfall_ceiling-10:
+            if self._waterfall_smaller_since is None:
+                self._waterfall_smaller_since = now
+            elif now-self._waterfall_smaller_since >= 5:
+                self._waterfall_ceiling = 5*math.ceil(peak/5)
+                self._waterfall_smaller_since = None
+        else:
+            self._waterfall_smaller_since = None
+        return self._waterfall_ceiling
+
     def _update_radio_waterfall(self, frame, frequencies, xlabel):
         axis = self.radio_waterfall
         density = np.empty(frame.waterfall.shape, dtype=np.float32)
         with np.errstate(divide='ignore'):
             np.log10(frame.waterfall, out=density)
         density *= 10
-        top = float(density.max())
-        top = top if math.isfinite(top) else 0.
+        top = self._waterfall_top(density)
         span = self.waterfall_span()
         # Rows retain their scientific values. This live view indexes rows from
         # the newest window, so gaps never appear as invented uniform seconds.
-        height = max(64,len(density))
+        height = max(frame.measurements.get('waterfall_capacity',64),len(density))
         pixels = np.full((height,density.shape[1]),top-span,dtype=np.float32)
         pixels[-len(density):] = np.maximum(density,top-span)
         if self._radio_image is None or len(self._radio_image.get_array()) != height:
@@ -485,7 +641,7 @@ class SdrView(QWidget):
             step = (frequencies[-1]-frequencies[0])/(len(frequencies)-1)
             extent = (frequencies[0]-step/2,frequencies[-1]+step/2,.5-height,.5)
             axis.set_xlabel(xlabel)
-            axis.set_ylabel('Ventanas anteriores')
+            axis.set_ylabel('Actualizaciones anteriores' if frame.measurements.get('waterfall_paced') else 'Ventanas anteriores')
             self._radio_image = axis.imshow(pixels,origin='lower',extent=extent,interpolation='nearest',aspect='auto',
                                             interpolation_stage='data',cmap='viridis',vmin=top-span,vmax=top,animated=True)
         else:
@@ -502,20 +658,30 @@ class SdrView(QWidget):
         dt = 1/frame.context.clock.sample_rate_hz
         # Anchor the newest row at zero, allowing the time ruler to stay fixed
         # as the history scrolls. Individual row centers keep their measured age.
-        times = (np.asarray(frame.waterfall_indices, dtype=np.int64)-frame.waterfall_indices[-1])*dt
+        paced = frame.measurements.get('waterfall_paced',False)
+        times = (np.arange(1-len(frame.waterfall_indices),1,dtype=float) if paced else
+                 (np.asarray(frame.waterfall_indices, dtype=np.int64)-frame.waterfall_indices[-1])*dt)
         dx = float(frequencies[1]-frequencies[0])
-        dy = float(np.median(np.diff(times))) if len(times) > 1 else dt
+        dy = float(np.median(np.diff(times))) if len(times) > 1 else 1. if paced else dt
         extent = (frequencies[0]-dx/2, frequencies[-1]+dx/2, times[0]-dy/2, times[-1]+dy/2)
         span = self.waterfall_span()
         with np.errstate(divide='ignore'):
             density = 10*np.log10(frame.waterfall)
-        top = float(np.max(density))
-        top = top if math.isfinite(top) else 0.
+        top = self._waterfall_top(density)
         minimum = top-span
         display = np.maximum(density, minimum)
+        if paced:
+            height = max(frame.measurements.get('waterfall_capacity',64),len(density))
+            if height != len(density):
+                padded=np.full((height,len(frequencies)),np.nan,dtype=np.float32)
+                padded[-len(density):]=density
+                density=padded
+                display=np.maximum(density,minimum)
+            times=np.arange(1-height,1,dtype=float)
+            extent=(extent[0],extent[1],.5-height,.5)
         if rebuild:
             axis.set_xlabel(xlabel)
-            axis.set_ylabel('Tiempo respecto de la última ventana (s)')
+            axis.set_ylabel('Actualizaciones anteriores' if paced else 'Tiempo respecto de la última ventana (s)')
             image = axis.imshow(display, origin='lower', extent=extent, interpolation='nearest', aspect='auto',
                                 interpolation_stage='data', cmap='viridis', vmin=minimum, vmax=top,
                                 label='PSD de ventana (dB)',animated=True)
@@ -523,7 +689,8 @@ class SdrView(QWidget):
         else:
             image = self._artists[0]
             image.set_data(display)
-            image.set_extent(extent)
+            if tuple(image.get_extent()) != extent:
+                image.set_extent(extent)
             image.set_clim(minimum, top)
         image._signallab_cell_centers = (frequencies, times)
         image._signallab_scientific_grid = density
