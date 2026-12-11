@@ -224,8 +224,12 @@ def illustrated_diagrams(section):
     route=section['route'];kind=route[1];task=route[2]
     if kind=='rf':
         from .rf_guide_images import diagram
-        return [diagram(task),('Recorrido de esta herramienta',flow_image(route,section['purpose']),
-                               GUIDES[kind,task]['reading'])]
+        diagrams = [diagram(task),('Recorrido de esta herramienta',flow_image(route,section['purpose']),
+                                  GUIDES[kind,task]['reading'])]
+        if task=='link':
+            from .rf_link_guide_visuals import device_products_diagram, receiver_noise_diagram
+            diagrams.extend((receiver_noise_diagram(),device_products_diagram()))
+        return diagrams
     if route[1:3]==('course_tools','band'):
         from .spectral_measurements_help import image
         return [('Bandas, distribución y picos',image(),'Azul: peso integrado, que depende del tipo de entrada. Ámbar: banda seleccionada. Verde: fracción acumulada. X mide energía; una PSD mide potencia; H se interpreta como un área de respuesta, sin confundirla con energía de una señal.')]

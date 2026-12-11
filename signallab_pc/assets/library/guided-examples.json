@@ -9247,6 +9247,272 @@
       "conditions": "Se desconoce el modelo poblacional. El registro no contiene ningún acierto.",
       "interpretation": "El resultado describe sólo el registro disponible. Para estimar la frecuencia de un evento raro necesitás observaciones que aporten información sobre el evento.",
       "guide": "bootstrap-evento"
+    },
+    {
+      "id": "rf-link-presupuesto",
+      "guide": "presupuesto",
+      "title": "Presupuesto de enlace",
+      "category": "RF y microondas",
+      "tool": [
+        "rf",
+        "link"
+      ],
+      "statement": "Calculá el nivel recibido y el margen frente al requisito de SNR.",
+      "objective": "Contrastar el cálculo con la referencia física indicada en el ejemplo.",
+      "data": "0 dBm a 1 GHz y 100 m. Antenas con 0 dBi y sin pérdidas de cable. Receptor con 15 dB de ganancia, figura de ruido de 3 dB y ancho equivalente de 1 MHz. Temperatura 290 K y SNR requerida 10 dB.",
+      "form": {
+        "mode": "link",
+        "transmitted_dbm": "0",
+        "carrier_hz": "1e9",
+        "distance_m": "100",
+        "tx_antenna_dbi": "0",
+        "rx_antenna_dbi": "0",
+        "tx_loss": "",
+        "rx_loss": "0",
+        "gain_db": "15",
+        "noise_figure_db": "3",
+        "bandwidth_hz": "1e6",
+        "source_temperature_k": "290",
+        "required_snr_db": "10"
+      },
+      "procedure": "Cargá el ejemplo. Calculá. Usá Potencia por etapa para seguir el balance del transmisor al receptor. Compará la potencia a la entrada con la sensibilidad.",
+      "expected": "La pérdida en espacio libre es aproximadamente 72,45 dB, el nivel en la antena RX es −72,45 dBm y a la salida del receptor −57,45 dBm.",
+      "conditions": "El modelo de espacio libre supone condiciones acordes a esa propagación. El margen calculado depende de las pérdidas y del ruido ingresados.",
+      "interpretation": "Compará la potencia en los terminales de la antena con la sensibilidad referida al mismo punto. Si la diferencia es positiva, el presupuesto supera el requisito de SNR del modelo."
+    },
+    {
+      "id": "rf-link-friis",
+      "guide": "friis",
+      "title": "Ruido en cascada",
+      "category": "RF y microondas",
+      "tool": [
+        "rf",
+        "link"
+      ],
+      "statement": "Estimá el efecto combinado de un cable y el receptor.",
+      "objective": "Contrastar el cálculo con la referencia física indicada en el ejemplo.",
+      "data": "Cable RX con pérdida de 3 dB y receptor con ganancia 15 dB y figura 3 dB. Fuente de 290 K, B=1 MHz y SNR requerida 10 dB.",
+      "form": {
+        "mode": "noise",
+        "rx_loss": "3",
+        "gain_db": "15",
+        "bandwidth_hz": "1e6",
+        "source_temperature_k": "290",
+        "required_snr_db": "10",
+        "noise_figure_db": "3"
+      },
+      "procedure": "Cargá el ejemplo. Calculá y compará el ruido integrado de entrada y salida. La segunda figura separa la temperatura aportada por la fuente y la equivalente de la cascada.",
+      "expected": "Figura total de 6 dB. El ruido integrado es aproximadamente −107,98 dBm en la referencia de entrada y −95,98 dBm a la salida. La sensibilidad queda en −97,98 dBm.",
+      "conditions": "Se supone una cascada lineal, adaptada y con ruidos de etapa no correlacionados. Usá ancho equivalente de ruido, en Hz, y SNR requerida en dB.",
+      "interpretation": "La gráfica usa dos referencias físicas. La diferencia entre ruido de salida y ruido referido a entrada equivale a la ganancia total, 12 dB en el ejemplo."
+    },
+    {
+      "id": "rf-link-barrido-nf",
+      "guide": "barrido-nf",
+      "title": "Barrido de figura de ruido",
+      "category": "RF y microondas",
+      "tool": [
+        "rf",
+        "link"
+      ],
+      "statement": "Calculá cuánto cambia la sensibilidad si cambia la figura de ruido del receptor.",
+      "objective": "Contrastar el cálculo con la referencia física indicada en el ejemplo.",
+      "data": "Cargá 1, 3 y 6 dB de figura. Cable sin pérdida, ganancia 15 dB, fuente a 290 K, B=1 MHz y SNR requerida 10 dB.",
+      "form": {
+        "mode": "noise_sweep",
+        "rx_loss": "0",
+        "gain_db": "15",
+        "bandwidth_hz": "1e6",
+        "source_temperature_k": "290",
+        "required_snr_db": "10",
+        "figures_db": "1,3,6"
+      },
+      "procedure": "Cargá el ejemplo. Calculá. Abrí Sensibilidad frente a figura de ruido y leé los puntos del eje horizontal en dB.",
+      "expected": "Las sensibilidades son aproximadamente −102,98, −100,98 y −97,98 dBm. La última es 5 dB mayor que la primera.",
+      "conditions": "Si cambia la temperatura de la fuente o la pérdida previa, interpretá la curva completa de Friis. Usá valores de figura de ruido no negativos.",
+      "interpretation": "Una sensibilidad más alta en dBm representa una potencia mínima de entrada mayor. Compará escenarios con el mismo ancho y temperatura para atribuir el cambio a la figura de ruido."
+    },
+    {
+      "id": "rf-link-distorsion-1-ip3",
+      "guide": "distorsion-1-ip3",
+      "title": "Un tono · calibración IIP3",
+      "category": "RF y microondas",
+      "tool": [
+        "rf",
+        "link"
+      ],
+      "statement": "Compará fundamental, tercer armónico y productos IM3 en la zona débilmente no lineal.",
+      "objective": "Contrastar el cálculo con la referencia física indicada en el ejemplo.",
+      "data": "Un tono a −30 dBm por tono, con ganancia de 15 dB, IIP3 = 0 dBm y ruido integrado de salida de −105 dBm.",
+      "form": {
+        "mode": "device",
+        "gain_db": "15",
+        "input_per_tone_dbm": "-30",
+        "tones": 1,
+        "calibration": "iip3_dbm",
+        "level": "0",
+        "output_noise_dbm": "-105"
+      },
+      "procedure": "Cargá el ejemplo. Calculá y abrí Productos de salida para comparar niveles. Compresión muestra la caída de la fundamental y el límite de 1 dB del modelo.",
+      "expected": "La fundamental se acerca a −15 dBm y el tercer armónico queda cerca de −84,54 dBm. La gráfica muestra la fundamental y el tercer armónico. IM3 requiere dos tonos.",
+      "conditions": "Los tonos se suponen distintos y sin coincidencia con sus productos. Reducí la excitación si supera 1 dB de compresión. El modelo no describe saturación profunda.",
+      "interpretation": "El tercer armónico pertenece al tono aplicado y se mide por separado de la fundamental. Si se informa SFDR, corresponde a la estimación de dos tonos."
+    },
+    {
+      "id": "rf-link-distorsion-1-p1db",
+      "guide": "distorsion-1-p1db",
+      "title": "Un tono · calibración P1dB",
+      "category": "RF y microondas",
+      "tool": [
+        "rf",
+        "link"
+      ],
+      "statement": "Compará fundamental, tercer armónico y productos IM3 en la zona débilmente no lineal.",
+      "objective": "Contrastar el cálculo con la referencia física indicada en el ejemplo.",
+      "data": "Un tono a −30 dBm por tono, con ganancia de 15 dB, P1dB de entrada = 10 log₁₀(1−10⁻¹⁄²⁰) dBm y ruido integrado de salida de −105 dBm.",
+      "form": {
+        "mode": "device",
+        "gain_db": "15",
+        "input_per_tone_dbm": "-30",
+        "tones": 1,
+        "calibration": "input_p1db_dbm",
+        "level": "10*log(1-10^(-1/20))/log(10)",
+        "output_noise_dbm": "-105"
+      },
+      "procedure": "Cargá el ejemplo. Calculá y abrí Productos de salida para comparar niveles. Compresión muestra la caída de la fundamental y el límite de 1 dB del modelo.",
+      "expected": "La fundamental se acerca a −15 dBm y el tercer armónico queda cerca de −84,54 dBm. La gráfica muestra la fundamental y el tercer armónico. IM3 requiere dos tonos.",
+      "conditions": "Los tonos se suponen distintos y sin coincidencia con sus productos. Reducí la excitación si supera 1 dB de compresión. El modelo no describe saturación profunda.",
+      "interpretation": "El tercer armónico pertenece al tono aplicado y se mide por separado de la fundamental. Si se informa SFDR, corresponde a la estimación de dos tonos."
+    },
+    {
+      "id": "rf-link-distorsion",
+      "guide": "distorsion",
+      "title": "Dos tonos · calibración IIP3",
+      "category": "RF y microondas",
+      "tool": [
+        "rf",
+        "link"
+      ],
+      "statement": "Compará fundamental, tercer armónico y productos IM3 en la zona débilmente no lineal.",
+      "objective": "Contrastar el cálculo con la referencia física indicada en el ejemplo.",
+      "data": "Dos tonos a −30 dBm por tono, con ganancia de 15 dB, IIP3 = 0 dBm y ruido integrado de salida de −105 dBm.",
+      "form": {
+        "mode": "device",
+        "gain_db": "15",
+        "input_per_tone_dbm": "-30",
+        "tones": 2,
+        "calibration": "iip3_dbm",
+        "level": "0",
+        "output_noise_dbm": "-105"
+      },
+      "procedure": "Cargá el ejemplo. Calculá y abrí Productos de salida para comparar niveles. Compresión muestra la caída de la fundamental y el límite de 1 dB del modelo.",
+      "expected": "La fundamental se acerca a −15 dBm y el tercer armónico queda cerca de −84,54 dBm. Cada producto IM3 vale −75 dBm.",
+      "conditions": "Los tonos se suponen distintos y sin coincidencia con sus productos. Reducí la excitación si supera 1 dB de compresión. El modelo no describe saturación profunda.",
+      "interpretation": "IM3 está referido a cada producto y la fundamental a cada tono. El SFDR toma el cruce asintótico de IM3 con el piso de ruido."
+    },
+    {
+      "id": "rf-link-distorsion-2-p1db",
+      "guide": "distorsion-2-p1db",
+      "title": "Dos tonos · calibración P1dB",
+      "category": "RF y microondas",
+      "tool": [
+        "rf",
+        "link"
+      ],
+      "statement": "Compará fundamental, tercer armónico y productos IM3 en la zona débilmente no lineal.",
+      "objective": "Contrastar el cálculo con la referencia física indicada en el ejemplo.",
+      "data": "Dos tonos a −30 dBm por tono, con ganancia de 15 dB, P1dB de entrada = 10 log₁₀(1−10⁻¹⁄²⁰) dBm y ruido integrado de salida de −105 dBm.",
+      "form": {
+        "mode": "device",
+        "gain_db": "15",
+        "input_per_tone_dbm": "-30",
+        "tones": 2,
+        "calibration": "input_p1db_dbm",
+        "level": "10*log(1-10^(-1/20))/log(10)",
+        "output_noise_dbm": "-105"
+      },
+      "procedure": "Cargá el ejemplo. Calculá y abrí Productos de salida para comparar niveles. Compresión muestra la caída de la fundamental y el límite de 1 dB del modelo.",
+      "expected": "La fundamental se acerca a −15 dBm y el tercer armónico queda cerca de −84,54 dBm. Cada producto IM3 vale −75 dBm.",
+      "conditions": "Los tonos se suponen distintos y sin coincidencia con sus productos. Reducí la excitación si supera 1 dB de compresión. El modelo no describe saturación profunda.",
+      "interpretation": "IM3 está referido a cada producto y la fundamental a cada tono. El SFDR toma el cruce asintótico de IM3 con el piso de ruido."
+    },
+    {
+      "id": "rf-link-incertidumbre",
+      "guide": "incertidumbre",
+      "title": "Incertidumbre del margen medio",
+      "category": "RF y microondas",
+      "tool": [
+        "rf",
+        "link"
+      ],
+      "statement": "Medí cómo dispersión de pérdidas, ganancia y ruido modifica el margen estimado.",
+      "objective": "Contrastar el cálculo con la referencia física indicada en el ejemplo.",
+      "data": "Usá 0 dBm, 1 GHz y 100 m con las mismas condiciones del ejemplo de presupuesto. Ingresá desvíos de 2 dB de propagación, 1 dB de ganancia y 0 dB de ruido. Usá 16 réplicas, semilla 2026 y una carpeta vacía.",
+      "form": {
+        "mode": "link_campaign",
+        "transmitted_dbm": "0",
+        "carrier_hz": "1e9",
+        "distance_m": "100",
+        "tx_antenna_dbi": "0",
+        "rx_antenna_dbi": "0",
+        "tx_loss": "",
+        "rx_loss": "0",
+        "gain_db": "15",
+        "noise_figure_db": "3",
+        "bandwidth_hz": "1e6",
+        "source_temperature_k": "290",
+        "required_snr_db": "10",
+        "metric": "mean",
+        "propagation_std_db": "2",
+        "gain_std_db": "1",
+        "noise_level_std_db": "0",
+        "seed": "2026",
+        "replicas": "16",
+        "directory": ""
+      },
+      "procedure": "Cargá el ejemplo. Calculá y abrí Convergencia por réplica. Para reanudar, elegí la misma carpeta con los mismos parámetros experimentales.",
+      "expected": "El margen medio teórico es aproximadamente 28,53 dB y el desvío de una observación vale √5 dB.",
+      "conditions": "Se supone independencia. Las réplicas cuantifican el error muestral del modelo, que depende de las distribuciones ingresadas. Cambiar la semilla o la configuración requiere otra campaña.",
+      "interpretation": "La curva acumula la estimación hasta la última réplica. El informe incluye además el valor teórico calculado con las perturbaciones gaussianas especificadas."
+    },
+    {
+      "id": "rf-link-probabilidad-enlace",
+      "guide": "probabilidad-enlace",
+      "title": "Probabilidad de cumplir el margen",
+      "category": "RF y microondas",
+      "tool": [
+        "rf",
+        "link"
+      ],
+      "statement": "Medí cómo dispersión de pérdidas, ganancia y ruido modifica el margen estimado.",
+      "objective": "Contrastar el cálculo con la referencia física indicada en el ejemplo.",
+      "data": "Usá el enlace de 1 GHz a 100 m con el transmisor ajustado para que el margen nominal sea 0 dB. Ingresá desvíos de 2 dB de propagación, 1 dB de ganancia y 0 dB de ruido. Usá 16 réplicas, semilla 2026 y una carpeta vacía.",
+      "form": {
+        "mode": "link_campaign",
+        "transmitted_dbm": "20*log(4*pi*100*1e9/299792458)/log(10)+10*log(1.380649e-23*290*1e6)/log(10)+43",
+        "carrier_hz": "1e9",
+        "distance_m": "100",
+        "tx_antenna_dbi": "0",
+        "rx_antenna_dbi": "0",
+        "tx_loss": "",
+        "rx_loss": "0",
+        "gain_db": "15",
+        "noise_figure_db": "3",
+        "bandwidth_hz": "1e6",
+        "source_temperature_k": "290",
+        "required_snr_db": "10",
+        "metric": "probability",
+        "propagation_std_db": "2",
+        "gain_std_db": "1",
+        "noise_level_std_db": "0",
+        "seed": "2026",
+        "replicas": "16",
+        "directory": ""
+      },
+      "procedure": "Cargá el ejemplo. Calculá y abrí Convergencia por réplica. Para reanudar, elegí la misma carpeta con los mismos parámetros experimentales.",
+      "expected": "La simetría del margen normal alrededor de cero da una probabilidad teórica de 0,5.",
+      "conditions": "Se supone independencia. Las réplicas cuantifican el error muestral del modelo, que depende de las distribuciones ingresadas. Cambiar la semilla o la configuración requiere otra campaña.",
+      "interpretation": "La curva acumula la estimación hasta la última réplica. El informe incluye además el valor teórico calculado con las perturbaciones gaussianas especificadas."
     }
   ]
 }

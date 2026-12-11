@@ -604,24 +604,8 @@
           "En espacio libre la pérdida vale 20·log₁₀(4πdf/c), con d en m y f en Hz. Las ganancias y pérdidas se suman en dB a una potencia absoluta en dBm."
         ],
         [
-          "Parámetros de entrada",
-          "Ingresá potencia TX en dBm, frecuencia en Hz, distancia en m, ganancias de antena en dBi y pérdidas de cable en dB positivos. Para el receptor cargá ganancia, figura de ruido, ancho de ruido y SNR requerida."
-        ],
-        [
-          "Procedimiento",
-          "Calculá. Usá Potencia por etapa para seguir el balance del transmisor al receptor. Compará la potencia a la entrada con la sensibilidad."
-        ],
-        [
-          "Ejemplo reproducible",
-          "Con 0 dBm, 1 GHz, 100 m, antenas de 0 dBi y sin pérdidas de cable, el nivel en la antena RX es aproximadamente −72,45 dBm."
-        ],
-        [
-          "Resultados",
-          "El margen positivo indica que la potencia a la entrada supera la sensibilidad del modelo de receptor."
-        ],
-        [
-          "Validez y errores frecuentes",
-          "El modelo de espacio libre supone condiciones acordes a esa propagación. El margen calculado depende de las pérdidas y del ruido ingresados."
+          "Planos de medida",
+          "La potencia en la antena RX precede al cable. La sensibilidad incluye el efecto del cable al referir el ruido a ese punto. La salida del receptor añade la ganancia total de las etapas."
         ]
       ],
       "references": [
@@ -634,16 +618,40 @@
           "https://ieeexplore.ieee.org/document/1695024/"
         ]
       ],
-      "field_labels": {
-        "carrier_hz": "Portadora (Hz)",
-        "distance_m": "Distancia (m)",
-        "transmitted_dbm": "Potencia transmitida (dBm)"
+      "field_sets": [
+        "rf-link-operation",
+        "rf-link-path",
+        "rf-link-receiver",
+        "rf-link-figure"
+      ],
+      "field_groups": {
+        "Cálculo": [
+          "mode"
+        ],
+        "Transmisor y trayecto": [
+          "transmitted_dbm",
+          "carrier_hz",
+          "distance_m",
+          "tx_antenna_dbi",
+          "rx_antenna_dbi",
+          "tx_loss"
+        ],
+        "Recepción": [
+          "rx_loss",
+          "gain_db",
+          "bandwidth_hz",
+          "source_temperature_k",
+          "required_snr_db",
+          "noise_figure_db"
+        ]
       },
-      "fields": {
-        "distance_m": "Distancia física en metros del modelo de espacio libre.",
-        "carrier_hz": "Frecuencia de la portadora en Hz, estrictamente positiva.",
-        "transmitted_dbm": "Potencia absoluta al comienzo del transmisor, en dBm."
-      }
+      "figure_sections": {
+        "Balance de potencias RF": "Fundamento"
+      },
+      "procedure": "Calculá. Usá Potencia por etapa para seguir el balance del transmisor al receptor. Compará la potencia a la entrada con la sensibilidad.",
+      "reading": "Compará la potencia en los terminales de la antena con la sensibilidad referida al mismo punto. Si la diferencia es positiva, el presupuesto supera el requisito de SNR del modelo.",
+      "limits": "El modelo de espacio libre supone condiciones acordes a esa propagación. El margen calculado depende de las pérdidas y del ruido ingresados.",
+      "example": "0 dBm a 1 GHz y 100 m. Antenas con 0 dBi y sin pérdidas de cable. Receptor con 15 dB de ganancia, figura de ruido de 3 dB y ancho equivalente de 1 MHz. Temperatura 290 K y SNR requerida 10 dB. La pérdida en espacio libre es aproximadamente 72,45 dB, el nivel en la antena RX es −72,45 dBm y a la salida del receptor −57,45 dBm."
     },
     {
       "route": [
@@ -660,26 +668,6 @@
         [
           "Fundamento",
           "Friis suma en factores lineales F = F₁ + (F₂−1)/G₁ para dos etapas. G₁ es ganancia de potencia. La temperatura equivalente es T₀(F−1), con T₀ = 290 K. El ruido total referido a entrada es k·(Tfuente+Teq)·B."
-        ],
-        [
-          "Parámetros de entrada",
-          "Cargá pérdida de cable y figura de ruido en dB. Ingresá ancho equivalente de ruido en Hz y ganancia del receptor en dB. La fuente usa 290 K de partida y se puede cambiar en Opciones avanzadas."
-        ],
-        [
-          "Procedimiento",
-          "Calculá y compará el ruido integrado de entrada y salida. La segunda figura separa la temperatura aportada por la fuente y la equivalente de la cascada."
-        ],
-        [
-          "Ejemplo reproducible",
-          "Con cable de 3 dB a 290 K y receptor de 3 dB de figura de ruido, la figura total es 6 dB. Un cable pasivo antes del receptor empeora la figura en su pérdida a la temperatura de referencia."
-        ],
-        [
-          "Resultados",
-          "La sensibilidad suma la SNR requerida al ruido referido a la entrada. La potencia de salida incorpora la ganancia total de la cascada."
-        ],
-        [
-          "Validez y errores frecuentes",
-          "Se supone una cascada lineal, adaptada y con ruidos de etapa no correlacionados. Usá ancho equivalente de ruido, en Hz, y SNR requerida en dB."
         ]
       ],
       "references": [
@@ -692,70 +680,31 @@
           "https://physics.nist.gov/cuu/Constants/Value/k.html"
         ]
       ],
-      "field_labels": {
-        "bandwidth_hz": "Ancho equivalente de ruido (Hz)",
-        "required_snr_db": "SNR requerida (dB)",
-        "source_temperature_k": "Temperatura de la fuente (K)"
-      },
-      "fields": {
-        "bandwidth_hz": "Ancho equivalente de ruido en Hz. Debe ser mayor que cero.",
-        "required_snr_db": "SNR necesaria para definir la sensibilidad, en dB.",
-        "source_temperature_k": "Temperatura de la fuente en K. El valor de partida es 290 K."
-      }
-    },
-    {
-      "route": [
-        "rf",
-        "link"
+      "field_sets": [
+        "rf-link-operation",
+        "rf-link-receiver",
+        "rf-link-figure"
       ],
-      "id": "distorsion",
-      "title": "Compresión e intermodulación",
-      "summary": "Compará fundamental, tercer armónico y productos IM3 en la zona débilmente no lineal.",
-      "when": {
-        "mode": "device"
-      },
-      "blocks": [
-        [
-          "Fundamento",
-          "El modelo sin memoria usa un término lineal y otro cúbico. Cerca de pequeña señal, IM3 crece 3 dB por cada dB de entrada. IIP3 es el cruce extrapolado referido a entrada. P1dB es el nivel donde la fundamental cae 1 dB respecto de la recta ideal."
+      "field_groups": {
+        "Cálculo": [
+          "mode"
         ],
-        [
-          "Parámetros de entrada",
-          "Cargá ganancia de pequeña señal en dB y potencia de entrada en dBm por tono. Elegí uno o dos tonos de igual potencia y calibrá con IIP3 o P1dB. El piso de ruido de salida es opcional."
-        ],
-        [
-          "Procedimiento",
-          "Calculá y abrí Productos de salida para comparar niveles. Compresión muestra la caída de la fundamental y el límite de 1 dB del modelo."
-        ],
-        [
-          "Ejemplo reproducible",
-          "Con 15 dB de ganancia, IIP3 = 0 dBm y dos tonos de −30 dBm por tono, se estima IM3 = −75 dBm por producto."
-        ],
-        [
-          "Resultados",
-          "El informe usa dBm por producto o por tono. SFDR se informa si el cruce con el ruido integrado cae en el dominio modelado."
-        ],
-        [
-          "Validez y errores frecuentes",
-          "Los tonos se suponen distintos y sin coincidencia con sus productos. Reducí la excitación si supera 1 dB de compresión. El modelo no describe saturación profunda."
+        "Recepción": [
+          "rx_loss",
+          "gain_db",
+          "bandwidth_hz",
+          "source_temperature_k",
+          "required_snr_db",
+          "noise_figure_db"
         ]
-      ],
-      "references": [
-        [
-          "Steer · Distorsión no lineal e IP3",
-          "https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electronics/Microwave_and_RF_Design_IV%3A_Modules_%28Steer%29/04%3A_Noise_Distortion_and_Dynamic_Range/4.05%3A_Nonlinear_Distortion"
-        ]
-      ],
-      "field_labels": {
-        "input_per_tone_dbm": "Entrada por tono (dBm)",
-        "level": "Nivel de calibración (dBm)",
-        "output_noise_dbm": "Ruido integrado de salida (dBm), opcional"
       },
-      "fields": {
-        "level": "Valor de IIP3 o P1dB referido a la entrada, en dBm. El nombre depende de la calibración elegida.",
-        "input_per_tone_dbm": "Potencia individual en dBm, tanto para una como para dos excitaciones.",
-        "output_noise_dbm": "Piso de ruido integrado de salida en dBm. Opcional, usado para SFDR."
-      }
+      "figure_sections": {
+        "Temperatura de la fuente y del receptor": "Fundamento"
+      },
+      "procedure": "Calculá y compará el ruido integrado de entrada y salida. La segunda figura separa la temperatura aportada por la fuente y la equivalente de la cascada.",
+      "reading": "La gráfica usa dos referencias físicas. La diferencia entre ruido de salida y ruido referido a entrada equivale a la ganancia total, 12 dB en el ejemplo.",
+      "limits": "Se supone una cascada lineal, adaptada y con ruidos de etapa no correlacionados. Usá ancho equivalente de ruido, en Hz, y SNR requerida en dB.",
+      "example": "Cable RX con pérdida de 3 dB y receptor con ganancia 15 dB y figura 3 dB. Fuente de 290 K, B=1 MHz y SNR requerida 10 dB. Figura total de 6 dB. El ruido integrado es aproximadamente −107,98 dBm en la referencia de entrada y −95,98 dBm a la salida. La sensibilidad queda en −97,98 dBm."
     },
     {
       "route": [
@@ -772,26 +721,6 @@
         [
           "Fundamento",
           "Se recalcula la cascada para cada figura de ruido. A la temperatura de referencia, sin pérdida de cable, un aumento de 1 dB en la figura se traduce en 1 dB más de potencia mínima requerida."
-        ],
-        [
-          "Parámetros de entrada",
-          "Ingresá la lista creciente de figuras en dB y fijá ancho equivalente, pérdidas y SNR requerida. Las condiciones restantes se conservan en toda la comparación."
-        ],
-        [
-          "Procedimiento",
-          "Calculá. Abrí Sensibilidad frente a figura de ruido y leé los puntos del eje horizontal en dB."
-        ],
-        [
-          "Ejemplo reproducible",
-          "A 290 K, ancho 1 MHz, SNR requerida 10 dB y cable sin pérdida, cambiar la figura de 1 a 6 dB eleva en 5 dB la potencia de entrada requerida."
-        ],
-        [
-          "Resultados",
-          "El gráfico muestra sensibilidad en dBm para cada figura seleccionada. En este cálculo, una sensibilidad numéricamente mayor exige más nivel de entrada."
-        ],
-        [
-          "Validez y errores frecuentes",
-          "Si cambia la temperatura de la fuente o la pérdida previa, interpretá la curva completa de Friis. Usá valores de figura de ruido no negativos."
         ]
       ],
       "references": [
@@ -804,11 +733,254 @@
           "https://physics.nist.gov/cuu/Constants/Value/k.html"
         ]
       ],
-      "field_labels": {
-        "figures_db": "Figuras de ruido a comparar (dB)"
+      "field_sets": [
+        "rf-link-operation",
+        "rf-link-receiver",
+        "rf-link-sweep"
+      ],
+      "field_groups": {
+        "Cálculo": [
+          "mode"
+        ],
+        "Recepción y barrido": [
+          "rx_loss",
+          "gain_db",
+          "bandwidth_hz",
+          "source_temperature_k",
+          "required_snr_db",
+          "figures_db"
+        ]
       },
+      "figure_sections": {
+        "Temperatura de la fuente y del receptor": "Fundamento"
+      },
+      "procedure": "Calculá. Abrí Sensibilidad frente a figura de ruido y leé los puntos del eje horizontal en dB.",
+      "reading": "Una sensibilidad más alta en dBm representa una potencia mínima de entrada mayor. Compará escenarios con el mismo ancho y temperatura para atribuir el cambio a la figura de ruido.",
+      "limits": "Si cambia la temperatura de la fuente o la pérdida previa, interpretá la curva completa de Friis. Usá valores de figura de ruido no negativos.",
+      "example": "Cargá 1, 3 y 6 dB de figura. Cable sin pérdida, ganancia 15 dB, fuente a 290 K, B=1 MHz y SNR requerida 10 dB. Las sensibilidades son aproximadamente −102,98, −100,98 y −97,98 dBm. La última es 5 dB mayor que la primera."
+    },
+    {
+      "route": [
+        "rf",
+        "link"
+      ],
+      "id": "distorsion-1-ip3",
+      "title": "Un tono · calibración IIP3",
+      "summary": "Compará fundamental, tercer armónico y productos IM3 en la zona débilmente no lineal.",
+      "when": {
+        "mode": "device",
+        "tones": 1,
+        "calibration": "iip3_dbm"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "El modelo sin memoria usa un término lineal y otro cúbico. Cerca de pequeña señal, IM3 crece 3 dB por cada dB de entrada. IIP3 es el cruce extrapolado referido a entrada. P1dB es el nivel donde la fundamental cae 1 dB respecto de la recta ideal."
+        ]
+      ],
+      "references": [
+        [
+          "Steer · Distorsión no lineal e IP3",
+          "https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electronics/Microwave_and_RF_Design_IV%3A_Modules_%28Steer%29/04%3A_Noise_Distortion_and_Dynamic_Range/4.05%3A_Nonlinear_Distortion"
+        ]
+      ],
+      "field_sets": [
+        "rf-link-operation",
+        "rf-link-device"
+      ],
+      "field_groups": {
+        "Cálculo": [
+          "mode"
+        ],
+        "Dispositivo": [
+          "gain_db",
+          "input_per_tone_dbm",
+          "tones",
+          "calibration",
+          "output_noise_dbm",
+          "level"
+        ]
+      },
+      "figure_sections": {
+        "Productos de un modelo cúbico": "Fundamento"
+      },
+      "procedure": "Calculá y abrí Productos de salida para comparar niveles. Compresión muestra la caída de la fundamental y el límite de 1 dB del modelo.",
+      "reading": "El tercer armónico pertenece al tono aplicado y se mide por separado de la fundamental. Si se informa SFDR, corresponde a la estimación de dos tonos.",
+      "limits": "Los tonos se suponen distintos y sin coincidencia con sus productos. Reducí la excitación si supera 1 dB de compresión. El modelo no describe saturación profunda.",
+      "example": "Un tono a −30 dBm por tono, con ganancia de 15 dB, IIP3 = 0 dBm y ruido integrado de salida de −105 dBm. La fundamental se acerca a −15 dBm y el tercer armónico queda cerca de −84,54 dBm. La gráfica muestra la fundamental y el tercer armónico. IM3 requiere dos tonos.",
       "fields": {
-        "figures_db": "Lista creciente de figuras de ruido en dB, separadas por comas."
+        "level": "Ingresá el IIP3 referido a la entrada. Es una intersección extrapolada de pequeña señal."
+      },
+      "field_labels": {
+        "level": "Nivel de calibración (dBm)"
+      }
+    },
+    {
+      "route": [
+        "rf",
+        "link"
+      ],
+      "id": "distorsion-1-p1db",
+      "title": "Un tono · calibración P1dB",
+      "summary": "Compará fundamental, tercer armónico y productos IM3 en la zona débilmente no lineal.",
+      "when": {
+        "mode": "device",
+        "tones": 1,
+        "calibration": "input_p1db_dbm"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "El modelo sin memoria usa un término lineal y otro cúbico. Cerca de pequeña señal, IM3 crece 3 dB por cada dB de entrada. IIP3 es el cruce extrapolado referido a entrada. P1dB es el nivel donde la fundamental cae 1 dB respecto de la recta ideal."
+        ]
+      ],
+      "references": [
+        [
+          "Steer · Distorsión no lineal e IP3",
+          "https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electronics/Microwave_and_RF_Design_IV%3A_Modules_%28Steer%29/04%3A_Noise_Distortion_and_Dynamic_Range/4.05%3A_Nonlinear_Distortion"
+        ]
+      ],
+      "field_sets": [
+        "rf-link-operation",
+        "rf-link-device"
+      ],
+      "field_groups": {
+        "Cálculo": [
+          "mode"
+        ],
+        "Dispositivo": [
+          "gain_db",
+          "input_per_tone_dbm",
+          "tones",
+          "calibration",
+          "output_noise_dbm",
+          "level"
+        ]
+      },
+      "figure_sections": {
+        "Productos de un modelo cúbico": "Fundamento"
+      },
+      "procedure": "Calculá y abrí Productos de salida para comparar niveles. Compresión muestra la caída de la fundamental y el límite de 1 dB del modelo.",
+      "reading": "El tercer armónico pertenece al tono aplicado y se mide por separado de la fundamental. Si se informa SFDR, corresponde a la estimación de dos tonos.",
+      "limits": "Los tonos se suponen distintos y sin coincidencia con sus productos. Reducí la excitación si supera 1 dB de compresión. El modelo no describe saturación profunda.",
+      "example": "Un tono a −30 dBm por tono, con ganancia de 15 dB, P1dB de entrada = 10 log₁₀(1−10⁻¹⁄²⁰) dBm y ruido integrado de salida de −105 dBm. La fundamental se acerca a −15 dBm y el tercer armónico queda cerca de −84,54 dBm. La gráfica muestra la fundamental y el tercer armónico. IM3 requiere dos tonos.",
+      "fields": {
+        "level": "Ingresá la potencia de entrada de un solo tono para la cual la fundamental cae 1 dB por debajo de su extrapolación lineal."
+      },
+      "field_labels": {
+        "level": "Nivel de calibración (dBm)"
+      }
+    },
+    {
+      "route": [
+        "rf",
+        "link"
+      ],
+      "id": "distorsion",
+      "title": "Dos tonos · calibración IIP3",
+      "summary": "Compará fundamental, tercer armónico y productos IM3 en la zona débilmente no lineal.",
+      "when": {
+        "mode": "device",
+        "tones": 2,
+        "calibration": "iip3_dbm"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "El modelo sin memoria usa un término lineal y otro cúbico. Cerca de pequeña señal, IM3 crece 3 dB por cada dB de entrada. IIP3 es el cruce extrapolado referido a entrada. P1dB es el nivel donde la fundamental cae 1 dB respecto de la recta ideal."
+        ]
+      ],
+      "references": [
+        [
+          "Steer · Distorsión no lineal e IP3",
+          "https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electronics/Microwave_and_RF_Design_IV%3A_Modules_%28Steer%29/04%3A_Noise_Distortion_and_Dynamic_Range/4.05%3A_Nonlinear_Distortion"
+        ]
+      ],
+      "field_sets": [
+        "rf-link-operation",
+        "rf-link-device"
+      ],
+      "field_groups": {
+        "Cálculo": [
+          "mode"
+        ],
+        "Dispositivo": [
+          "gain_db",
+          "input_per_tone_dbm",
+          "tones",
+          "calibration",
+          "output_noise_dbm",
+          "level"
+        ]
+      },
+      "figure_sections": {
+        "Productos de un modelo cúbico": "Fundamento"
+      },
+      "procedure": "Calculá y abrí Productos de salida para comparar niveles. Compresión muestra la caída de la fundamental y el límite de 1 dB del modelo.",
+      "reading": "IM3 está referido a cada producto y la fundamental a cada tono. El SFDR toma el cruce asintótico de IM3 con el piso de ruido.",
+      "limits": "Los tonos se suponen distintos y sin coincidencia con sus productos. Reducí la excitación si supera 1 dB de compresión. El modelo no describe saturación profunda.",
+      "example": "Dos tonos a −30 dBm por tono, con ganancia de 15 dB, IIP3 = 0 dBm y ruido integrado de salida de −105 dBm. La fundamental se acerca a −15 dBm y el tercer armónico queda cerca de −84,54 dBm. Cada producto IM3 vale −75 dBm.",
+      "fields": {
+        "level": "Ingresá el IIP3 referido a la entrada. Es una intersección extrapolada de pequeña señal."
+      },
+      "field_labels": {
+        "level": "Nivel de calibración (dBm)"
+      }
+    },
+    {
+      "route": [
+        "rf",
+        "link"
+      ],
+      "id": "distorsion-2-p1db",
+      "title": "Dos tonos · calibración P1dB",
+      "summary": "Compará fundamental, tercer armónico y productos IM3 en la zona débilmente no lineal.",
+      "when": {
+        "mode": "device",
+        "tones": 2,
+        "calibration": "input_p1db_dbm"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "El modelo sin memoria usa un término lineal y otro cúbico. Cerca de pequeña señal, IM3 crece 3 dB por cada dB de entrada. IIP3 es el cruce extrapolado referido a entrada. P1dB es el nivel donde la fundamental cae 1 dB respecto de la recta ideal."
+        ]
+      ],
+      "references": [
+        [
+          "Steer · Distorsión no lineal e IP3",
+          "https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electronics/Microwave_and_RF_Design_IV%3A_Modules_%28Steer%29/04%3A_Noise_Distortion_and_Dynamic_Range/4.05%3A_Nonlinear_Distortion"
+        ]
+      ],
+      "field_sets": [
+        "rf-link-operation",
+        "rf-link-device"
+      ],
+      "field_groups": {
+        "Cálculo": [
+          "mode"
+        ],
+        "Dispositivo": [
+          "gain_db",
+          "input_per_tone_dbm",
+          "tones",
+          "calibration",
+          "output_noise_dbm",
+          "level"
+        ]
+      },
+      "figure_sections": {
+        "Productos de un modelo cúbico": "Fundamento"
+      },
+      "procedure": "Calculá y abrí Productos de salida para comparar niveles. Compresión muestra la caída de la fundamental y el límite de 1 dB del modelo.",
+      "reading": "IM3 está referido a cada producto y la fundamental a cada tono. El SFDR toma el cruce asintótico de IM3 con el piso de ruido.",
+      "limits": "Los tonos se suponen distintos y sin coincidencia con sus productos. Reducí la excitación si supera 1 dB de compresión. El modelo no describe saturación profunda.",
+      "example": "Dos tonos a −30 dBm por tono, con ganancia de 15 dB, P1dB de entrada = 10 log₁₀(1−10⁻¹⁄²⁰) dBm y ruido integrado de salida de −105 dBm. La fundamental se acerca a −15 dBm y el tercer armónico queda cerca de −84,54 dBm. Cada producto IM3 vale −75 dBm.",
+      "fields": {
+        "level": "Ingresá la potencia de entrada de un solo tono para la cual la fundamental cae 1 dB por debajo de su extrapolación lineal."
+      },
+      "field_labels": {
+        "level": "Nivel de calibración (dBm)"
       }
     },
     {
@@ -817,35 +989,16 @@
         "link"
       ],
       "id": "incertidumbre",
-      "title": "Incertidumbre del margen de enlace",
+      "title": "Incertidumbre del margen medio",
       "summary": "Medí cómo dispersión de pérdidas, ganancia y ruido modifica el margen estimado.",
       "when": {
-        "mode": "link_campaign"
+        "mode": "link_campaign",
+        "metric": "mean"
       },
       "blocks": [
         [
           "Fundamento",
           "El modelo usa perturbaciones gaussianas independientes en dB. El margen variable suma o resta cada perturbación según su efecto físico. Las réplicas reproducibles evalúan media o frecuencia de margen no negativo."
-        ],
-        [
-          "Parámetros de entrada",
-          "Fijá el enlace nominal y los desvíos de cada perturbación en dB. Elegí media o probabilidad y una carpeta para guardar bloques. Semilla y réplicas se ajustan en Opciones avanzadas."
-        ],
-        [
-          "Procedimiento",
-          "Calculá y abrí Convergencia por réplica. Para reanudar, elegí la misma carpeta con los mismos parámetros experimentales."
-        ],
-        [
-          "Ejemplo reproducible",
-          "Con desvíos 2 dB de propagación, 1 dB de ganancia y 0 dB de ruido, el margen tiene desvío teórico √5 ≈ 2,24 dB. La media de muchas réplicas se acerca al margen nominal."
-        ],
-        [
-          "Resultados",
-          "La figura muestra la estimación acumulada y el informe conserva el intervalo y la procedencia reproducible."
-        ],
-        [
-          "Validez y errores frecuentes",
-          "Se supone independencia. Las réplicas cuantifican el error muestral del modelo, que depende de las distribuciones ingresadas. Cambiar la semilla o la configuración requiere otra campaña."
         ]
       ],
       "references": [
@@ -858,12 +1011,125 @@
           "https://ieeexplore.ieee.org/document/1695024/"
         ]
       ],
-      "field_labels": {
-        "directory": "Carpeta de campaña"
+      "field_sets": [
+        "rf-link-operation",
+        "rf-link-path",
+        "rf-link-receiver",
+        "rf-link-figure",
+        "rf-link-uncertainty"
+      ],
+      "field_groups": {
+        "Cálculo": [
+          "mode"
+        ],
+        "Transmisor y trayecto": [
+          "transmitted_dbm",
+          "carrier_hz",
+          "distance_m",
+          "tx_antenna_dbi",
+          "rx_antenna_dbi",
+          "tx_loss"
+        ],
+        "Recepción": [
+          "rx_loss",
+          "gain_db",
+          "bandwidth_hz",
+          "source_temperature_k",
+          "required_snr_db",
+          "noise_figure_db"
+        ],
+        "Experimento": [
+          "propagation_std_db",
+          "gain_std_db",
+          "noise_level_std_db",
+          "seed",
+          "replicas",
+          "metric",
+          "directory",
+          "select_directory"
+        ]
       },
-      "fields": {
-        "directory": "Carpeta de la campaña, necesaria para guardar y reanudar los bloques calculados."
-      }
+      "figure_sections": {
+        "Balance de potencias RF": "Fundamento"
+      },
+      "procedure": "Calculá y abrí Convergencia por réplica. Para reanudar, elegí la misma carpeta con los mismos parámetros experimentales.",
+      "reading": "La curva acumula la estimación hasta la última réplica. El informe incluye además el valor teórico calculado con las perturbaciones gaussianas especificadas.",
+      "limits": "Se supone independencia. Las réplicas cuantifican el error muestral del modelo, que depende de las distribuciones ingresadas. Cambiar la semilla o la configuración requiere otra campaña.",
+      "example": "Usá 0 dBm, 1 GHz y 100 m con las mismas condiciones del ejemplo de presupuesto. Ingresá desvíos de 2 dB de propagación, 1 dB de ganancia y 0 dB de ruido. Usá 16 réplicas, semilla 2026 y una carpeta vacía. El margen medio teórico es aproximadamente 28,53 dB y el desvío de una observación vale √5 dB."
+    },
+    {
+      "route": [
+        "rf",
+        "link"
+      ],
+      "id": "probabilidad-enlace",
+      "title": "Probabilidad de cumplir el margen",
+      "summary": "Medí cómo dispersión de pérdidas, ganancia y ruido modifica el margen estimado.",
+      "when": {
+        "mode": "link_campaign",
+        "metric": "probability"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "El modelo usa perturbaciones gaussianas independientes en dB. El margen variable suma o resta cada perturbación según su efecto físico. Las réplicas reproducibles evalúan media o frecuencia de margen no negativo."
+        ]
+      ],
+      "references": [
+        [
+          "Steer · Antenas y enlace RF",
+          "https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electronics/Microwave_and_RF_Design_I_-_Radio_Systems_%28Steer%29/04%3A_Antennas_and_the_RF_Link"
+        ],
+        [
+          "Friis · Noise Figures of Radio Receivers",
+          "https://ieeexplore.ieee.org/document/1695024/"
+        ]
+      ],
+      "field_sets": [
+        "rf-link-operation",
+        "rf-link-path",
+        "rf-link-receiver",
+        "rf-link-figure",
+        "rf-link-uncertainty"
+      ],
+      "field_groups": {
+        "Cálculo": [
+          "mode"
+        ],
+        "Transmisor y trayecto": [
+          "transmitted_dbm",
+          "carrier_hz",
+          "distance_m",
+          "tx_antenna_dbi",
+          "rx_antenna_dbi",
+          "tx_loss"
+        ],
+        "Recepción": [
+          "rx_loss",
+          "gain_db",
+          "bandwidth_hz",
+          "source_temperature_k",
+          "required_snr_db",
+          "noise_figure_db"
+        ],
+        "Experimento": [
+          "propagation_std_db",
+          "gain_std_db",
+          "noise_level_std_db",
+          "seed",
+          "replicas",
+          "metric",
+          "directory",
+          "select_directory"
+        ]
+      },
+      "figure_sections": {
+        "Balance de potencias RF": "Fundamento"
+      },
+      "procedure": "Calculá y abrí Convergencia por réplica. Para reanudar, elegí la misma carpeta con los mismos parámetros experimentales.",
+      "reading": "La curva acumula la estimación hasta la última réplica. El informe incluye además el valor teórico calculado con las perturbaciones gaussianas especificadas.",
+      "limits": "Se supone independencia. Las réplicas cuantifican el error muestral del modelo, que depende de las distribuciones ingresadas. Cambiar la semilla o la configuración requiere otra campaña.",
+      "example": "Usá el enlace de 1 GHz a 100 m con el transmisor ajustado para que el margen nominal sea 0 dB. Ingresá desvíos de 2 dB de propagación, 1 dB de ganancia y 0 dB de ruido. Usá 16 réplicas, semilla 2026 y una carpeta vacía. La simetría del margen normal alrededor de cero da una probabilidad teórica de 0,5."
     },
     {
       "route": [
@@ -920,9 +1186,13 @@
         "compare_dft": "Agrega los bins de la DFT para el mismo registro enventanado."
       },
       "field_labels": {
-        "count": "Puntos de la transformación", "units": "Unidad del eje", "start": "Inicio del intervalo",
-        "stop": "Fin del intervalo", "rate_hz": "Frecuencia de muestreo en Hz, si falta en la señal",
-        "window": "Ventana", "symmetric": "Malla de la ventana",
+        "count": "Puntos de la transformación",
+        "units": "Unidad del eje",
+        "start": "Inicio del intervalo",
+        "stop": "Fin del intervalo",
+        "rate_hz": "Frecuencia de muestreo en Hz, si falta en la señal",
+        "window": "Ventana",
+        "symmetric": "Malla de la ventana",
         "complex_tone_peaks": "Picos de tonos complejos aislados (0 = desactivado)",
         "compare_dft": "Superponer bins de la DFT"
       }
@@ -982,10 +1252,110 @@
         "count": "Cantidad de posiciones del contorno en las que se calcula X(z)."
       },
       "field_labels": {
-        "initial_radius": "Radio inicial", "radius_ratio": "Razón entre radios",
+        "initial_radius": "Radio inicial",
+        "radius_ratio": "Razón entre radios",
         "initial_angle_rad": "Ángulo inicial (rad)",
-        "angle_step_rad": "Paso angular (rad). Vacío: 2π / puntos", "count": "Puntos de la transformación"
+        "angle_step_rad": "Paso angular (rad). Vacío: 2π / puntos",
+        "count": "Puntos de la transformación"
       }
     }
-  ]
+  ],
+  "field_sets": {
+    "rf-link-operation": {
+      "fields": {
+        "mode": "Elegí el cálculo. Presupuesto sigue una señal en el trayecto. Ruido y Barrido estudian la recepción. Compresión caracteriza un dispositivo. Incertidumbre simula el margen de enlace."
+      },
+      "field_labels": {
+        "mode": "Operación"
+      }
+    },
+    "rf-link-path": {
+      "fields": {
+        "transmitted_dbm": "Potencia absoluta entregada por el transmisor antes de las pérdidas TX y de la ganancia de su antena. 0 dBm equivale a 1 mW.",
+        "carrier_hz": "Frecuencia de la señal en Hz, estrictamente positiva. Podés escribir 1e9 para 1 GHz.",
+        "distance_m": "Distancia positiva entre las antenas en metros. En espacio libre determina la dispersión geométrica.",
+        "tx_antenna_dbi": "Ganancia de la antena transmisora en dirección del receptor, referida a una antena isotrópica.",
+        "rx_antenna_dbi": "Ganancia de la antena receptora en dirección del transmisor. La potencia obtenida queda en los terminales de la antena, antes del cable RX.",
+        "tx_loss": "Lista de pérdidas no negativas en dB, separadas por coma, en orden desde el transmisor hacia la antena. Vacío equivale a no agregar etapas de pérdida."
+      },
+      "field_labels": {
+        "transmitted_dbm": "Potencia transmitida (dBm)",
+        "carrier_hz": "Portadora (Hz)",
+        "distance_m": "Distancia (m)",
+        "tx_antenna_dbi": "Antena TX (dBi)",
+        "rx_antenna_dbi": "Antena RX (dBi)",
+        "tx_loss": "Pérdidas TX por etapa (dB)"
+      }
+    },
+    "rf-link-receiver": {
+      "fields": {
+        "rx_loss": "Pérdida no negativa del tramo antes del receptor. Se modela como un elemento pasivo adaptado a 290 K. A esa temperatura suma su pérdida a la figura total de ruido en dB.",
+        "gain_db": "Ganancia de potencia del receptor después del cable. La ganancia total resta la pérdida del cable. Sirve para trasladar señal y ruido al plano de salida.",
+        "bandwidth_hz": "Ancho rectangular que deja pasar la misma potencia de ruido blanco que la respuesta real. Debe ser positivo. Si duplicás B, se agregan 3,01 dB de ruido integrado.",
+        "source_temperature_k": "Temperatura de ruido disponible en los terminales de la antena, en kelvin positivos. 290 K es el valor inicial. Este campo cambia la fuente y el cable conserva la temperatura de referencia.",
+        "required_snr_db": "Relación señal a ruido mínima, expresada en dB. Se suma al ruido integrado referido a la entrada para obtener la sensibilidad."
+      },
+      "field_labels": {
+        "rx_loss": "Pérdida de cable RX (dB)",
+        "gain_db": "Ganancia (dB)",
+        "bandwidth_hz": "Ancho equivalente de ruido (Hz)",
+        "source_temperature_k": "Temperatura de la fuente (K)",
+        "required_snr_db": "SNR requerida (dB)"
+      }
+    },
+    "rf-link-figure": {
+      "fields": {
+        "noise_figure_db": "Degradación de la SNR del receptor individual bajo la referencia de 290 K. Ingresá un valor no negativo, sin sumar la pérdida del cable porque ya tiene su campo."
+      },
+      "field_labels": {
+        "noise_figure_db": "Figura de ruido del receptor (dB)"
+      }
+    },
+    "rf-link-sweep": {
+      "fields": {
+        "figures_db": "Lista estrictamente creciente de figuras del receptor, todas no negativas. El cálculo mantiene iguales las demás propiedades de la recepción."
+      },
+      "field_labels": {
+        "figures_db": "Figuras de ruido a comparar (dB)"
+      }
+    },
+    "rf-link-device": {
+      "fields": {
+        "gain_db": "Ganancia de potencia de pequeña señal. La fundamental extrapolada por tono es la potencia de entrada más esta ganancia en dB.",
+        "input_per_tone_dbm": "Potencia individual de cada tono, en dBm. Para dos tonos iguales, la lectura de potencia total es 3,01 dB superior al valor de este campo.",
+        "tones": "Un tono muestra la fundamental y su tercer armónico. Dos tonos iguales permiten obtener el nivel de cada producto IM3, además del tercer armónico.",
+        "calibration": "Elegí el dato de pequeña señal que conocés, IIP3 o P1dB. Ambos se ingresan referidos a la entrada del dispositivo.",
+        "output_noise_dbm": "Potencia de ruido total en el ancho de análisis a la salida. Vacío omite el cálculo de SFDR. Para un nivel dado, el informe usa el cruce asintótico de IM3 de dos tonos si queda dentro del modelo."
+      },
+      "field_labels": {
+        "gain_db": "Ganancia (dB)",
+        "input_per_tone_dbm": "Entrada por tono (dBm)",
+        "tones": "Excitación",
+        "calibration": "Calibrar por",
+        "output_noise_dbm": "Ruido integrado de salida (dBm), opcional"
+      }
+    },
+    "rf-link-uncertainty": {
+      "fields": {
+        "propagation_std_db": "Desvío estándar no negativo de la perturbación de la pérdida de trayecto. Una pérdida mayor reduce el margen. Cero mantiene fija esa pérdida.",
+        "gain_std_db": "Desvío estándar no negativo de una perturbación aditiva de ganancia efectiva en el margen. Es independiente de las demás incertidumbres e ingresarlo no modifica la ganancia nominal del receptor.",
+        "noise_level_std_db": "Desvío estándar no negativo del ruido integrado de entrada, tratado como perturbación en dB. Un ruido mayor reduce el margen.",
+        "seed": "Entero no negativo de hasta 128 bits para reproducir las perturbaciones con los mismos parámetros.",
+        "replicas": "Cantidad entera de réplicas a ejecutar, al menos dos. Cada réplica agrupa 128 observaciones del margen.",
+        "metric": "Margen medio conserva las unidades de dB. Probabilidad de margen ≥ 0 mide la fracción de observaciones en las que se satisface el requisito de enlace.",
+        "directory": "Usá una carpeta vacía para iniciar. Para continuar, elegí la misma carpeta y conservá todos los parámetros, incluidas semilla y cantidad de réplicas.",
+        "select_directory": "Elegí la ubicación donde se guardarán la definición y los bloques de réplicas."
+      },
+      "field_labels": {
+        "propagation_std_db": "Desvío de pérdida de propagación (dB)",
+        "gain_std_db": "Desvío de ganancia (dB)",
+        "noise_level_std_db": "Desvío del piso de ruido (dB)",
+        "seed": "Semilla de la campaña",
+        "replicas": "Réplicas",
+        "metric": "Estimar",
+        "directory": "Carpeta de campaña",
+        "select_directory": "Guardado y reanudación"
+      }
+    }
+  }
 }

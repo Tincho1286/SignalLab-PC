@@ -283,6 +283,70 @@ class RFWorkbenchTests(DesktopSessionFixture):
         saved=window.project.get(panel.active_record)
         self.assertEqual(len(saved['replicate_summaries']),8)
 
+    def test_library_link_cases_follow_physical_reference_levels(self):
+        from math import erf, log10, pi, sqrt
+        from signallab_pc.guide_context import configured_guide, field_in_focus
+        from signallab_pc.library_actions import apply_example
+        from signallab_pc.library_catalog import guided_example_records
+
+        window=self.window()
+        route=ROUTES['rf','link']
+        cases=[item for item in guided_example_records() if item['id'].startswith('rf-link-')]
+        self.assertEqual(len(cases),9)
+        thermal=30+10*log10(1.380649e-23*290*1e6)
+        path=20*log10(4*pi*100*1e9/299792458)
+        margin=-path-(thermal+3+10)
+        for example in cases:
+            with self.subTest(example=example['id']):
+                apply_example(window,example)
+                page=window.pages[route]
+                panel=getattr(page,'panel',page)
+                guide=configured_guide(route,page).operation
+                self.assertEqual(guide.key,example['guide'])
+                self.assertEqual(field_in_focus(page,panel.mode,guide),guide.field_labels['mode'])
+                form=example['form']
+                mode=form['mode']
+                folder=self.path/guide.key
+                if mode=='link_campaign':
+                    panel.editors['directory'].setText(str(folder))
+                previous=panel.active_result
+                window.calculate_active()
+                self.wait_for_calculation(window)
+                self.assertIsNot(panel.active_result,previous)
+                self.assertEqual(panel.active_result.request.operation,mode)
+                data=panel.active_result.data
+                self.assertTrue(panel.canvas._signallab_has_plot_result)
+                if mode=='link':
+                    self.assertAlmostEqual(data.path_loss_db,path)
+                    self.assertAlmostEqual(data.received_at_antenna_dbm,-path)
+                    self.assertAlmostEqual(data.receiver_output_dbm,-path+15)
+                    self.assertAlmostEqual(data.margin_db,margin)
+                elif mode=='noise':
+                    self.assertAlmostEqual(data.noise_figure_db,6)
+                    self.assertAlmostEqual(data.input_noise_dbm,thermal+6)
+                    self.assertAlmostEqual(data.output_noise_dbm,thermal+18)
+                    self.assertAlmostEqual(data.sensitivity_dbm,thermal+16)
+                elif mode=='noise_sweep':
+                    assert_allclose([row.sensitivity_dbm for row in data['noise']], thermal+10+np.array([1,3,6]))
+                elif mode=='device':
+                    self.assertIn(form['calibration'],panel.active_result.request.parameters)
+                    self.assertAlmostEqual(data.iip3_dbm,0)
+                    self.assertAlmostEqual(data.fundamental_per_tone_dbm,-15+20*log10(1-(2*form['tones']-1)*.001))
+                    self.assertAlmostEqual(data.third_harmonic_dbm,-75-20*log10(3))
+                    if form['tones']==2:
+                        self.assertAlmostEqual(data.im3_per_product_dbm,-75)
+                    else:
+                        self.assertIsNone(data.im3_per_product_dbm)
+                else:
+                    self.assertTrue((folder/'monte-carlo.json').is_file())
+                    nominal=0 if form['metric']=='probability' else margin
+                    scenario,=data.spec.scenarios
+                    self.assertAlmostEqual(scenario.distribution.parameters['std'],sqrt(5))
+                    self.assertAlmostEqual(scenario.distribution.parameters['mean'],nominal)
+                    reference=.5*(1+erf(nominal/sqrt(10))) if form['metric']=='probability' else nominal
+                    self.assertAlmostEqual(data.report['summaries'][0]['theory']['value'],reference)
+        self.warning.assert_not_called()
+
     def test_noise_device_and_link_views_make_plots_available(self):
         window=self.window()
         panel=self.panel(window,'link')
