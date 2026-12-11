@@ -2,6 +2,14 @@
 
 La versión LTS es la [2.0.0](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.0.0). Los objetivos pendientes se consultan en la [hoja de ruta](docs/roadmap.md).
 
+## 2.9.5 · Preview
+
+- **Recepción Pluto.** Un anillo de memoria compartida reduce las copias de bloques CS8 y CS16. El informe distingue desbordamientos, descartes en la aplicación y actualizaciones gráficas omitidas.
+- **Espectro SDR.** Mayor resolución automática en banda ancha, escala dBFS para fuentes que declaran su escala completa y trazas instantánea, promediada y de pico reciente. La Biblioteca describe los ajustes de cada campo.
+- **Escritorio.** Menor carga al arrancar y al actualizar catálogos, con mejoras de repintado de cursores y manejo de gráficas extensas.
+
+[Novedades](docs/releases/v2.9.5.md) · [Guía de revisión](docs/engineering/phase_11/OWNER_ACCEPTANCE_2.9.5.md)
+
 ## 2.9.4 · Preview
 
 - **Formularios.** Títulos encima de los editores compuestos, distribución de ancho completo y revisión de campos de entrada.
