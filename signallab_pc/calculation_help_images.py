@@ -1,6 +1,6 @@
 """Scientific diagrams for numerical input and control studies."""
 
-from math import pi, sin
+from math import cos, pi, sin
 
 from PySide6.QtCore import QLineF, QPointF, QRectF, Qt
 from PySide6.QtGui import QColor, QFont, QImage, QPainter, QPen, QPolygonF
@@ -75,6 +75,67 @@ def transform_diagram(task):
     d.text(510, 164, 425, 'Puntos con parte real 0\ne imaginaria −1, 0 y 1', 'blue', 15)
     d.text(510, 244, 425, 'El polo en s = −1 queda excluido.', 'amber', 14)
     return 'Puntos y región de convergencia', d.finish(), 'El área verde es la ROC causal. Los puntos azules se evalúan como valores de X(s). La inversa numérica usa la definición causal para recuperar valores x(t) en tiempos positivos.'
+
+
+def sampling_diagram(task):
+    d = Diagram()
+    if task in (0, 1):
+        d.line(46, 144, 910, 144)
+        d.line(50, 48, 50, 230)
+        x0, spacing = 67, 101
+        rate = 100 if task == 1 else 4
+        tone = 70 if task == 1 else 1
+        def curve(frequency):
+            return [(x0+spacing*i/60, 144-73*cos(2*pi*frequency*i/(60*rate))) for i in range(481)]
+
+        d.line_series(curve(tone))
+        if task == 1:
+            d.line_series(curve(-30), 'green')
+        for n in range(9):
+            x = x0+spacing*n
+            y = 144-73*cos(2*pi*tone*n/rate)
+            d.line(x, 144, x, y, 'amber')
+            d.circle(x, y, 4, 'amber', filled=True)
+            d.text(x-17, 231, 84, f'{1000*n/rate:g} ms', size=12)
+        d.text(85, 12, 760, f'Fs = {rate:g} muestras/s · Tono de {tone:g} Hz' + (' y alias de −30 Hz' if task == 1 else ' · x(0) = 1'), 'blue')
+        d.text(67, 265, 800, 'Eje t en milisegundos. Cada punto marcado se conserva como una muestra.', size=14)
+        return (('Dos tonos, las mismas muestras' if task == 1 else 'De un coseno a sus muestras'), d.finish(),
+                'Azul: tono original. Verde: alias. Los dos coinciden en los instantes marcados en ámbar.' if task == 1
+                else 'Azul: coseno continuo. Ámbar: valores de una muestra cada 250 ms. El índice 0 corresponde a t=0.')
+    if task == 2:
+        axes = ((84, (1,2,3,4), 'Entrada · Fs', 'blue'),
+                (163, (2,4), 'Decimación · M=2, fila inicial 1 · Fs/2', 'amber'),
+                (243, (1,0,2,0,3,0,4), 'Expansión por ceros · L=2 · 2Fs', 'green'))
+        for y, values, label, color in axes:
+            d.text(32, y-66, 550, label, color, 14)
+            d.line(35, y, 840, y)
+            for index, value in enumerate(values):
+                x = 560+42*index
+                d.line(x, y, x, y-13*value, color)
+                d.circle(x, y-13*value, 4, color, filled=True)
+                d.text(x-6, y+6, 32, str(index), size=10)
+        return 'Qué cambia al modificar la tasa', d.finish(), 'Cada fila usa su propio índice inicial. La decimación selecciona el segundo y cuarto valores del registro de entrada. La expansión conserva todos los valores e inserta ceros entre ellos.'
+    d.fill(105, 38, 35, 203, 'amber', 60)
+    d.fill(770, 38, 120, 203, 'amber', 60)
+    d.line(70, 241, 889, 241)
+    d.line(103, 36, 103, 248)
+    for code in range(4):
+        y = 217-55*code
+        left = 140 if code == 0 else 140+210*(code-.5)
+        right = 770 if code == 3 else 140+210*(code+.5)
+        d.line(left, y, right, y, 'blue', 4)
+        d.text(60, y-15, 43, str(code), size=13)
+        if code == 3:
+            continue
+        d.line(right, 52, right, 241, 'muted', 1)
+        d.text(right-15, 246, 48, str(code+.5), size=13)
+    d.line(105, 217, 140, 217, 'amber', 4)
+    d.line(770, 52, 890, 52, 'amber', 4)
+    d.text(112, 10, 740, 'Redondeo con 2 bits y rango de 0 a 3', 'blue')
+    d.text(137, 246, 24, '0', size=13)
+    d.text(765, 246, 24, '3', size=13)
+    d.text(600, 274, 330, 'Amplitud de entrada', size=15)
+    return 'Niveles y umbrales del cuantizador', d.finish(), 'Los tramos azules son los cuatro valores representables. Las líneas marcan los puntos de decisión al redondear. En ámbar, las entradas que se saturan al nivel inferior o superior.'
 
 
 def loop_diagram():

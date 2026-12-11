@@ -63,6 +63,10 @@ class ReconstructionPanel(QWidget):
         self.inspection_state=ResultState([self.time,self.method],self.inspect_button);layout.addWidget(self.inspection_state)
         self.inspection_view=ResultView();layout.addWidget(self.inspection_view,1);self.parts=Rows([('index','Índice n original'),('time','Tiempo de muestra (s)'),('weight','Peso del núcleo'),('sample','Muestra'),('contribution','Aporte')]);self.parts_index=self.add_table('Aportes',self.parts,self.export_parts,target=self.inspection_view)
         self.choice.currentIndexChanged.connect(self.show_choice);self.method.currentIndexChanged.connect(self.method_changed)
+        self.help_fields = {
+            **self.source.guide_controls(),
+            **{'reference_'+name: field for name, field in self.reference.guide_controls().items()},
+        }
 
     def add_table(self,title,model,export,target=None):
         view=target or self.view;page=QWidget();layout=QVBoxLayout(page);table=QTableView();table.setModel(model);table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents);table.horizontalHeader().setStretchLastSection(True);layout.addWidget(table,1)

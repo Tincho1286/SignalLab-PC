@@ -432,6 +432,51 @@ class HelpCatalogContracts(DesktopSessionFixture):
                     self.assertTrue(all(result['converged']['values']))
         self.warning.assert_not_called()
 
+    def test_sampling_library_examples_cover_methods_and_preserve_the_clock(self):
+        import numpy as np
+
+        cases = (
+            ('muestreo-origen-del-reloj', [0, -1, 0, 1, 0]),
+            ('muestreo-alias-firmado', -30.),
+            ('muestreo-diezmar-con-fase', [2, 4]),
+            ('muestreo-expandir-ceros', [1, 0, 2, 0, 3, 0, 4]),
+            ('muestreo-interpolar-recta', [1, 1.5, 2, 2.5, 3, 3.5, 4]),
+            ('muestreo-interpolar-retencion', [1, 1, 2, 2, 3, 3, 4]),
+            ('muestreo-interpolar-sinc', [0, 4/np.pi, 2, 4/np.pi, 0]),
+            ('muestreo-reconstruccion-intermedio', [0, 1, 4/np.pi]),
+            ('cuantizacion-redondeo-y-saturacion', [0, 1, 3, 3]),
+            ('cuantizacion-nivel-inferior', [0, 0, 2, 3]),
+        )
+        window = self.window()
+        for identifier, expected in cases:
+            with self.subTest(example=identifier):
+                window.show_menu('Biblioteca')
+                library = window.pages['menu', 'Biblioteca']
+                library.follow_reference(QUrl('library:example/'+identifier))
+                with patch.object(QMessageBox, 'question', return_value=QMessageBox.StandardButton.Yes):
+                    library.open_button.click()
+                route = window.current_operation
+                page = window.pages[route]
+                window.calculate_active()
+                self.wait_for_calculation(window)
+                if route[2] == 3:
+                    models = page.panel.run['signals']
+                    np.testing.assert_allclose([models[key].values[1] for key in ('zoh','linear','sinc')], expected, atol=1e-14)
+                    self.assertTrue(all(model.step == .25 for model in models.values()))
+                elif route[2] == 1:
+                    self.assertAlmostEqual(page.output.result['signed_alias_hz'], expected)
+                else:
+                    signal = page.output.result
+                    if isinstance(signal, tuple):
+                        signal, error = signal
+                        np.testing.assert_array_equal(error.values, np.asarray(expected)-[.25, .75, 2.5, 3.75])
+                    np.testing.assert_allclose(signal.values, expected, atol=1e-14)
+                    if route[2] == 0:
+                        self.assertEqual(signal.origin, 0)
+                        self.assertEqual(signal.metadata['time_start_s'], .25)
+                        self.assertEqual(signal.metadata['sample_rate_hz'], 4.)
+        self.warning.assert_not_called()
+
     def test_general_guide_preserves_nonstandard_chapters_and_display_order(self):
         window = self.window()
         route = ROUTES['time_transform',0]

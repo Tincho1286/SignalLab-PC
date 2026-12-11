@@ -1167,6 +1167,9 @@ class ToolPage(QWidget):
                 self.context.on_system_designed=ready_roots;self.context.on_design_dirty=dirty_roots
         if kind=='sampling':
             from .tool_guide import ToolGuide
+            self.help_fields = (source.guide_controls() if source is not None else self.panel.expression.guide_controls())
+            if source is not None:
+                self.example_fields = {'source': source}
             if index==4:
                 from .form_options import AdvancedOptions
                 self.panel.advanced=AdvancedOptions(form,(self.panel.zero,self.panel.first,self.panel.last))

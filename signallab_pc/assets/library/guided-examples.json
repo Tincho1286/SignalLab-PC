@@ -2,6 +2,264 @@
   "version": 1,
   "examples": [
     {
+      "id": "muestreo-origen-del-reloj",
+      "title": "Desplazar el origen de una rejilla temporal",
+      "category": "Muestreo y reconstrucción",
+      "tool": [
+        "sampling",
+        0
+      ],
+      "statement": "Muestreá un coseno de 1 Hz desde un cuarto de segundo.",
+      "objective": "Comprobar el efecto del origen físico en el registro.",
+      "data": "x(t)=cos(2*pi*t), Fs=4 muestras/s, tiempo inicial 1/4 s y N=5.",
+      "form": {
+        "expression": "cos(2*pi*t)",
+        "rate": "4",
+        "start": "1/4",
+        "count": "5"
+      },
+      "procedure": "Calculá y compará la tabla con el primer y último instante que muestra el formulario.",
+      "expected": "El paso es 1/4 s. Entre 1/4 y 5/4 s se obtienen [0,−1,0,1,0].",
+      "conditions": "El tiempo de la primera muestra es 1/4 s y su índice se guarda como 0.",
+      "interpretation": "La fase observada cambia con el origen temporal. La separación de muestras se conserva."
+    },
+    {
+      "id": "muestreo-alias-firmado",
+      "title": "Reconocer un alias de −30 Hz",
+      "category": "Muestreo y reconstrucción",
+      "tool": [
+        "sampling",
+        1
+      ],
+      "statement": "Muestreá un tono de 70 Hz con una tasa por debajo del doble de su frecuencia.",
+      "objective": "Leer el representante angular de un alias con signo.",
+      "data": "Ω=140*pi rad/s y Fs=100 muestras/s.",
+      "form": {
+        "frequency": "140*pi",
+        "rate": "100"
+      },
+      "procedure": "Calculá, compará el resultado firmado con el módulo y abrí el gráfico temporal.",
+      "expected": "−60π rad/s o −30 Hz es el alias firmado. En discreto vale −0,6π rad/muestra.",
+      "conditions": "En el gráfico se comparan cosenos con origen temporal y fase inicial cero.",
+      "interpretation": "El alias firmado sirve para I/Q y un coseno de fase cero puede representarse con el valor absoluto."
+    },
+    {
+      "id": "muestreo-diezmar-con-fase",
+      "title": "Diezmar con inicio en la segunda fila",
+      "category": "Muestreo y reconstrucción",
+      "tool": [
+        "sampling",
+        2
+      ],
+      "statement": "Reducí la tasa de un registro con índice inicial negativo.",
+      "objective": "Distinguir el índice absoluto de la fase local.",
+      "data": "x[n]=[1,2,3,4] desde n₀=−3. Método Diezmar, M=2, fase local 1.",
+      "form": {
+        "rate_method": 0,
+        "factor": "2",
+        "phase": "1",
+        "source": {
+          "view": 1,
+          "samples": "1,2,3,4",
+          "origin": "-3"
+        }
+      },
+      "procedure": "Calculá y revisá la tabla. Volvé a calcular con fase 0.",
+      "expected": "Con fase 1 salen [2,4] desde n=0. Con fase 0 salen [1,3].",
+      "conditions": "La fase cuenta posiciones de la lista desde 0. El diezmado no aplica un filtro previo.",
+      "interpretation": "El índice de la primera muestra conservada cambia en la entrada. La salida siempre se reindexa desde cero."
+    },
+    {
+      "id": "muestreo-expandir-ceros",
+      "title": "Insertar un cero entre muestras",
+      "category": "Muestreo y reconstrucción",
+      "tool": [
+        "sampling",
+        2
+      ],
+      "statement": "Expandí una secuencia por un factor 2.",
+      "objective": "Reconocer qué muestras nuevas inserta la expansión.",
+      "data": "x[n]=[1,2,3,4] desde 0. Expandir con ceros, L=2.",
+      "form": {
+        "rate_method": 1,
+        "factor": "2",
+        "source": {
+          "view": 1,
+          "samples": "1,2,3,4",
+          "origin": "0"
+        }
+      },
+      "procedure": "Calculá y revisá los valores en los índices pares e impares.",
+      "expected": "La salida es [1,0,2,0,3,0,4].",
+      "conditions": "La rejilla termina en la última muestra original.",
+      "interpretation": "La inserción de ceros es el primer paso de una interpolación mediante filtro."
+    },
+    {
+      "id": "muestreo-interpolar-recta",
+      "title": "Agregar puntos con interpolación lineal",
+      "category": "Muestreo y reconstrucción",
+      "tool": [
+        "sampling",
+        2
+      ],
+      "statement": "Obtené las muestras en los puntos medios de un registro.",
+      "objective": "Contrastar la interpolación local con la inserción de ceros.",
+      "data": "x[n]=[1,2,3,4] desde 0. Interpolar lineal, L=2.",
+      "form": {
+        "rate_method": 2,
+        "factor": "2",
+        "source": {
+          "view": 1,
+          "samples": "1,2,3,4",
+          "origin": "0"
+        }
+      },
+      "procedure": "Calculá y buscá los índices impares en la tabla.",
+      "expected": "La salida es [1,1.5,2,2.5,3,3.5,4]. Cada índice impar es el promedio de dos vecinos.",
+      "conditions": "Con L=2, cada intervalo original se divide en dos.",
+      "interpretation": "Los nudos se conservan. Volvé a calcular con otro L para obtener otras subdivisiones de la misma recta."
+    },
+    {
+      "id": "muestreo-interpolar-retencion",
+      "title": "Agregar puntos con retención de orden cero",
+      "category": "Muestreo y reconstrucción",
+      "tool": [
+        "sampling",
+        2
+      ],
+      "statement": "Conservá el valor vigente en cada intervalo.",
+      "objective": "Predecir qué valor corresponde a los índices nuevos.",
+      "data": "x[n]=[1,2,3,4] desde 0. Interpolar ZOH, L=2.",
+      "form": {
+        "rate_method": 3,
+        "factor": "2",
+        "source": {
+          "view": 1,
+          "samples": "1,2,3,4",
+          "origin": "0"
+        }
+      },
+      "procedure": "Calculá y compará cada muestra impar con la anterior.",
+      "expected": "La salida es [1,1,2,2,3,3,4].",
+      "conditions": "La ventana termina en la última muestra original.",
+      "interpretation": "Cada punto intermedio toma el valor de la muestra que lo precede."
+    },
+    {
+      "id": "muestreo-interpolar-sinc",
+      "title": "Intercalar valores con un núcleo sinc",
+      "category": "Muestreo y reconstrucción",
+      "tool": [
+        "sampling",
+        2
+      ],
+      "statement": "Interpolá un registro con una sola muestra no nula.",
+      "objective": "Identificar los valores nodales y calcular a mano los puntos intermedios.",
+      "data": "x[n]=[0,2,0] desde 0. Interpolar SINC, L=2.",
+      "form": {
+        "rate_method": 4,
+        "factor": "2",
+        "source": {
+          "view": 1,
+          "samples": "0,2,0",
+          "origin": "0"
+        }
+      },
+      "procedure": "Calculá y verificá los cinco valores de salida.",
+      "expected": "y[m]=2·sinc(m/2−1) sobre m=0…4. La salida es [0,4/π,2,4/π,0].",
+      "conditions": "La sinc es normalizada y el registro original se toma nulo fuera de los tres valores.",
+      "interpretation": "La interpolación sinc conserva las muestras originales y depende del registro completo."
+    },
+    {
+      "id": "muestreo-reconstruccion-intermedio",
+      "title": "Comparar tres núcleos en un instante intermedio",
+      "category": "Muestreo y reconstrucción",
+      "tool": [
+        "sampling",
+        3
+      ],
+      "statement": "Reconstruí tres muestras con ZOH, lineal y sinc.",
+      "objective": "Comparar los tres modelos al mismo tiempo físico.",
+      "data": "x=[0,2,0] desde n=0. Fs=2 muestras/s, t₀=0, dos puntos por intervalo y sin períodos adicionales.",
+      "form": {
+        "source": {
+          "view": 1,
+          "samples": "0,2,0",
+          "origin": "0"
+        },
+        "rate": "2",
+        "start": "0",
+        "factor": "2",
+        "before": "0",
+        "after": "0",
+        "use_reference": false,
+        "override": false
+      },
+      "procedure": "Calculá. En Aportes por muestra, ingresá t=0,25 s y elegí un método. Repetí con los otros dos.",
+      "expected": "A 0,25 s, ZOH vale 0, lineal vale 1 y sinc vale 4/π. Los tres recuperan [0,2,0] en 0, 0,5 y 1 s.",
+      "conditions": "La misma rejilla usa paso de 0,25 s. La extensión del registro se toma nula.",
+      "interpretation": "El error en los nudos puede ser cero aun cuando los tres difieran entre muestras."
+    },
+    {
+      "id": "cuantizacion-redondeo-y-saturacion",
+      "title": "Cuantizar al nivel más cercano",
+      "category": "Muestreo y reconstrucción",
+      "tool": [
+        "sampling",
+        4
+      ],
+      "statement": "Cuantizá una lista que contiene valores intermedios, un empate y saturación.",
+      "objective": "Separar la elección de código de la saturación.",
+      "data": "x=[0.25,0.75,2.5,3.75], n₀=0, 2 bits, rango [0,3], Redondeo. Alineación con cero desactivada.",
+      "form": {
+        "source": {
+          "view": 1,
+          "samples": "0.25,0.75,2.5,3.75",
+          "origin": "0"
+        },
+        "bits": "2",
+        "low": "0",
+        "high": "3",
+        "quant_method": 0,
+        "zero": false,
+        "first": "",
+        "last": ""
+      },
+      "procedure": "Calculá y consultá los registros de salida y error en Resultados.",
+      "expected": "Con paso 1 se obtiene [0,1,3,3]. Los errores son [−0,25;0,25;0,5;−0,75].",
+      "conditions": "El umbral de empate 2,5 toma el nivel superior. El valor 3,75 queda limitado al máximo.",
+      "interpretation": "La SNR usa el error incluyendo saturación. Quitá la última fila del intervalo para medir únicamente los otros valores."
+    },
+    {
+      "id": "cuantizacion-nivel-inferior",
+      "title": "Cuantizar al nivel inferior",
+      "category": "Muestreo y reconstrucción",
+      "tool": [
+        "sampling",
+        4
+      ],
+      "statement": "Cuantizá la misma lista usando la regla de nivel inferior.",
+      "objective": "Observar el signo del error cuando no se redondea al nivel más cercano.",
+      "data": "x=[0.25,0.75,2.5,3.75], n₀=0, 2 bits, rango [0,3], Nivel inferior. Alineación desactivada.",
+      "form": {
+        "source": {
+          "view": 1,
+          "samples": "0.25,0.75,2.5,3.75",
+          "origin": "0"
+        },
+        "bits": "2",
+        "low": "0",
+        "high": "3",
+        "quant_method": 1,
+        "zero": false,
+        "first": "",
+        "last": ""
+      },
+      "procedure": "Calculá y compará el resultado con Cuantizar al nivel más cercano.",
+      "expected": "La salida es [0,0,2,3]. Los errores son [−0,25;−0,75;−0,5;−0,75].",
+      "conditions": "El paso es 1 y los extremos son niveles. Los cuatro valores están en el intervalo de SNR.",
+      "interpretation": "La regla asigna códigos que no superan la amplitud ya limitada al rango."
+    },
+    {
       "id": "transformar-evaluacion-roc",
       "title": "Distinguir un polo de un valor fuera de la ROC",
       "category": "Transformadas de Laplace y Z",

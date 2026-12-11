@@ -30,4 +30,10 @@ Las nueve variantes algebraicas tienen guías independientes que enlazan el sopo
 
 Las guías numéricas explican cómo se evalúa la fracción, el método de de Hoog para Laplace y la cuadratura por FFT para Z. La ayuda se actualiza al cambiar la variable o la región, incluso si el formulario vuelve a crear un tooltip. Se añadieron doce casos cargables. Los resultados se contrastaron con sumas de Laurent, ramas geométricas, el soporte de las inversas, el origen de un impulso de Laplace, una exponencial y la clasificación de puntos frente a un polo. En Windows aprobaron los casos de la Biblioteca y las pruebas del motor numérico. También se verificaron el catálogo headless y las referencias internas.
 
+## Muestreo, cambio de tasa, reconstrucción y cuantización
+
+Se incorporaron diez guías de operación en cinco herramientas, con una referencia para cada método de cambio de tasa y para las dos reglas del cuantizador. Se emplean los controles reales para documentar el origen físico, los índices, la fase local, la extensión por cero, el intervalo de SNR y la inspección de núcleos. Cada guía tiene un ejemplo que se carga en el formulario.
+
+Se verificaron diez resultados desde el escritorio. Incluyen el reloj de una secuencia muestreada, el alias firmado, cinco cambios de tasa, los tres valores reconstruidos a un tiempo intermedio y las salidas y errores del cuantizador. Aprobaron también los contratos de reconstrucción, la correspondencia de los esquemas y los campos declarados. Se inspeccionaron los cuatro nuevos diagramas con el backend gráfico nativo de Windows para comprobar sus rótulos y trazas. El renderizado offscreen en este entorno sustituye texto por glifos genéricos y se usó sólo para comprobar la estructura.
+
 Quedan en curso la revisión individual de las demás guías, los ejemplos de variantes y la calificación acumulativa.

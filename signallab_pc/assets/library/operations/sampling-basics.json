@@ -1,0 +1,578 @@
+{
+  "version": 1,
+  "reference_sets": {
+    "sampling": [
+      [
+        "A. V. Oppenheim · Muestreo, MIT OpenCourseWare",
+        "https://ocw.mit.edu/courses/res-6-007-signals-and-systems-spring-2011/resources/lecture-16-sampling/"
+      ],
+      [
+        "A. V. Oppenheim · Procesamiento digital, notas del MIT 6.341",
+        "https://ocw.mit.edu/courses/6-341-discrete-time-signal-processing-fall-2005/pages/lecture-notes/"
+      ]
+    ]
+  },
+  "field_sets": {
+    "formula": {
+      "fields": {
+        "formula_mode": "Escribí una expresión de una sola variable. Usá pi para π y escribí la multiplicación con *.",
+        "pieces_mode": "Cargá el valor y la condición de cada tramo. Usá la misma variable en todas las condiciones.",
+        "pieces": "Se usa el primer tramo que cumple su condición. Para un intervalo escribí por ejemplo t>=0 and t<1.",
+        "other": "Usá 0 si la señal debe anularse fuera de los tramos. Vacío deja esos valores sin definir.",
+        "preview": "Muestra la expresión y sus condiciones en notación matemática antes de calcular."
+      },
+      "field_labels": {
+        "formula_mode": "Fórmula",
+        "pieces_mode": "Por tramos",
+        "pieces": "Valor y Cuando",
+        "other": "En los demás casos",
+        "preview": "Vista previa"
+      }
+    },
+    "entrada": {
+      "fields": {
+        "source_formula": "Evalúa una expresión de n en un conjunto finito de índices.",
+        "source_samples": "Usa la lista de valores con el índice inicial que indiques.",
+        "source_file": "Lee muestras discretas de un archivo, conservando su eje y el reloj disponible.",
+        "source_results": "Cargá una secuencia temporal del proyecto. Se usa su eje discreto y su reloj si está registrado.",
+        "formula": "Definí una secuencia discreta en n. Se usa la cantidad de muestras indicada.",
+        "samples": "Cada número corresponde a una fila consecutiva. Para cuantizar, ingresá valores reales.",
+        "count": "Cantidad de índices que se evalúan con una fórmula. En modo Muestras la longitud se toma de la lista.",
+        "origin": "Primer índice de la secuencia. Con una fórmula, la primera evaluación se hace en ese índice.",
+        "recent": "Elegí uno de los registros temporales discretos compatibles del proyecto."
+      },
+      "field_labels": {
+        "source_formula": "Expresión",
+        "source_samples": "Muestras",
+        "source_file": "Archivo",
+        "source_results": "Resultados",
+        "formula": "x[n] · Fórmula",
+        "samples": "Valores separados por coma",
+        "count": "Muestras N",
+        "origin": "Índice inicial n₀",
+        "recent": "Reutilizar señal"
+      }
+    },
+    "reloj": {
+      "fields": {
+        "rate": "Cantidad positiva de muestras tomadas por segundo. Cada período dura 1/Fs segundos."
+      },
+      "field_labels": {
+        "rate": "Frecuencia de muestreo Fs (muestras/s)"
+      }
+    },
+    "metodo-tasa": {
+      "fields": {
+        "rate_method": "Diezmar conserva una de cada M muestras. Expandir inserta ceros. Interpolar lineal, ZOH y SINC estiman las muestras intermedias con núcleos diferentes."
+      },
+      "field_labels": {
+        "rate_method": "Método"
+      }
+    },
+    "cuantizador": {
+      "fields": {
+        "bits": "Entero de 1 a 52. B bits permiten 2ᴮ niveles si esos niveles son distinguibles con el rango elegido.",
+        "low": "Amplitud inferior expresada en la unidad de la señal. Los valores por debajo del mínimo efectivo se saturan.",
+        "high": "Amplitud superior. Debe ser finita y superar al mínimo.",
+        "quant_method": "Redondeo elige el nivel más próximo y en un empate exacto sube un nivel. Nivel inferior elige el mayor nivel menor o igual que la muestra ya limitada al rango.",
+        "zero": "Desplaza la rejilla manteniendo su paso para que un nivel sea exactamente cero. Requiere un rango que incluya cero y puede cambiar los extremos efectivos.",
+        "first": "Primera fila que interviene en la relación señal/ruido. Se cuenta desde 0, independientemente del índice de la secuencia. Vacío usa 0.",
+        "last": "Última fila incluida en el cálculo de SNR. Vacío usa la última. No recorta la secuencia cuantizada."
+      },
+      "field_labels": {
+        "bits": "Bits (máximo 52 por precisión numérica)",
+        "low": "Mínimo solicitado",
+        "high": "Máximo solicitado",
+        "quant_method": "Conversión",
+        "zero": "Alinear un nivel con cero",
+        "first": "SNR: primera fila incluida (desde 0)",
+        "last": "SNR: última fila incluida (vacío = final)"
+      }
+    }
+  },
+  "guides": [
+    {
+      "route": [
+        "sampling",
+        0
+      ],
+      "id": "expresion-muestreada",
+      "title": "Muestrear una expresión continua",
+      "summary": "Evaluá x(t) en una rejilla regular y guardá el reloj junto a la secuencia.",
+      "field_sets": [
+        "formula",
+        "reloj"
+      ],
+      "fields": {
+        "formula": "Expresión en t, en segundos. cos(2*pi*10*t) representa 10 Hz. Una delta de Dirac ideal requiere definir primero un pulso ordinario de duración finita.",
+        "start": "Instante t₀, positivo, negativo o cero. La primera muestra se guarda con n=0.",
+        "count": "N entero positivo. El último instante es t₀+(N−1)/Fs. El campo cambia la duración observada y no la separación de la rejilla."
+      },
+      "field_labels": {
+        "formula": "x(t) · Fórmula",
+        "start": "Tiempo de la primera muestra (s)",
+        "count": "Cantidad de muestras"
+      },
+      "references": "sampling",
+      "diagram": "De un coseno a sus muestras",
+      "figure_sections": {
+        "De un coseno a sus muestras": "Reloj y origen"
+      },
+      "blocks": [
+        [
+          "Aplicaciones",
+          "Generá una secuencia con reloj para continuar con Fourier, reconstrucción o un flujo. Si querés simular niveles digitales y saturación, continuá con un ADC o cuantización."
+        ],
+        [
+          "Relación matemática",
+          "x[n] = x(t₀+n/Fs)"
+        ],
+        [
+          "Reloj y origen",
+          "Fs fija el paso T=1/Fs. El índice inicial de esta herramienta siempre es n=0. Su tiempo físico es t₀. Si elegís un origen distinto, se evalúa la misma fórmula en instantes distintos y puede cambiar la fase observada."
+        ]
+      ],
+      "procedure": "Completá la fórmula, la frecuencia de muestreo, el primer tiempo y la cantidad. Revisá el primer y último instante indicados bajo los campos. Pulsá Calcular y usá Informe para confirmar el reloj.",
+      "reading": "El eje discreto usa índices n. El tiempo registrado permite transformar el eje a segundos y, en Fourier, usar Hz. Revisá los valores de la tabla en los primeros índices.",
+      "limits": "La evaluación puntual de Dirac no está definida. El muestreo tampoco filtra previamente la fórmula. Para distinguir tonos arbitrarios se necesita que su banda esté dentro de Nyquist antes de tomar muestras.",
+      "example": "Para cos(2*pi*t), Fs=4, tiempo inicial 1/4 y N=5, los instantes son [1/4,1/2,3/4,1,5/4] s y los valores son [0,−1,0,1,0], salvo redondeo."
+    },
+    {
+      "route": [
+        "sampling",
+        1
+      ],
+      "id": "alias-angular-tono",
+      "title": "Encontrar el alias de un tono",
+      "summary": "Plegá una frecuencia angular continua y compará su representante en las mismas muestras.",
+      "field_sets": [
+        "reloj"
+      ],
+      "fields": {
+        "frequency": "Frecuencia real en rad/s, con signo. Para −70 Hz escribí -2*pi*70. Se compara con el límite π·Fs."
+      },
+      "field_labels": {
+        "frequency": "Frecuencia angular del tono Ω (rad/s)"
+      },
+      "references": "sampling",
+      "diagram": "Dos tonos, las mismas muestras",
+      "figure_sections": {
+        "Dos tonos, las mismas muestras": "Coincidencia temporal"
+      },
+      "blocks": [
+        [
+          "Aplicaciones",
+          "Usá este cálculo para predecir dónde aparece un tono luego de muestrearlo, o para elegir una Fs que lo mantenga dentro de la banda principal."
+        ],
+        [
+          "Coincidencia temporal",
+          "Dos frecuencias Ω y Ω+k·2πFs tienen la misma fase por muestra, módulo 2π, si el reloj parte de cero y ambas senoides tienen la misma fase inicial. Por eso pueden producir muestras idénticas aunque las curvas difieran entre muestras."
+        ],
+        [
+          "Representante angular",
+          "El informe elige un ω firmado en [−π,π) rad/muestra. Para volver a rad/s multiplica por Fs. En un coseno de fase cero, cambiar el signo de la frecuencia mantiene las muestras. En I/Q el signo distingue el sentido de giro."
+        ]
+      ],
+      "procedure": "Ingresá Ω y Fs. Calculá y revisá la banda principal. Abrí el gráfico temporal para comparar las dos curvas continuas y las muestras coincidentes.",
+      "reading": "La frecuencia equivalente firmada sirve para secuencias complejas. El módulo corresponde al alias de un coseno de fase cero. Sustituí la frecuencia equivalente en el coseno y verificá los instantes n/Fs.",
+      "limits": "En el borde de Nyquist se pierde la distinción entre los dos signos. El análisis de un tono no prueba que una señal completa sea de banda limitada ni que alcance para reconstruirla.",
+      "example": "A Fs=100 muestras/s, Ω=140*pi rad/s representa 70 Hz. El representante es −60π rad/s, es decir −30 Hz o −0,6π rad/muestra. El coseno real utiliza el módulo, 30 Hz."
+    },
+    {
+      "route": [
+        "sampling",
+        2
+      ],
+      "id": "diezmar",
+      "title": "Diezmar (sin filtro)",
+      "summary": "Disminuí la tasa conservando una de cada M muestras.",
+      "when": {
+        "rate_method": 0
+      },
+      "field_sets": [
+        "formula",
+        "entrada",
+        "metodo-tasa"
+      ],
+      "fields": {
+        "factor": "Entero positivo. Cada M pasos de entrada producen una muestra de salida. Con M=2 la tasa se divide por 2.",
+        "phase": "Fila inicial p dentro del registro. Es un entero de 0 a M−1 y debe quedar antes del fin del registro. Vacío usa 0."
+      },
+      "field_labels": {
+        "factor": "Factor de reducción M",
+        "phase": "Fase local para diezmado (0…M-1)"
+      },
+      "references": "sampling",
+      "diagram": "Qué cambia al modificar la tasa",
+      "figure_sections": {
+        "Qué cambia al modificar la tasa": "Índices y reloj"
+      },
+      "blocks": [
+        [
+          "Aplicaciones",
+          "Reducí la tasa de una secuencia ya filtrada para procesarla con menos muestras. Si necesitás diseño y filtro en una sola operación, usá Cambio racional de tasa con antialias."
+        ],
+        [
+          "Relación matemática",
+          "y[m] = x[n₀+p+M·m]"
+        ],
+        [
+          "Índices y reloj",
+          "El índice de salida se reinicia en cero. Si el registro tiene reloj, comienza p/Fs segundos después del primer instante de entrada. Sin un antialias anterior pueden plegarse bandas al reducir la tasa."
+        ]
+      ],
+      "procedure": "Cargá la secuencia temporal y su índice inicial. Elegí Diezmar (sin filtro). Indicá el factor. Si querés empezar en otra fila, ajustá la fase local en Opciones avanzadas. Pulsá Calcular y consultá Informe.",
+      "reading": "Compará las muestras antes y después. La fase se cuenta desde la primera fila y no desde el índice absoluto n₀.",
+      "limits": "El modo opera sobre muestras existentes. Antes de diezmar, limitá la banda a menos de Fs/(2M) si querés evitar solapamiento.",
+      "example": "M=2 y fase p=1 dan [2,4] a partir de [1,2,3,4]. Para p=0 quedan [1,3]."
+    },
+    {
+      "route": [
+        "sampling",
+        2
+      ],
+      "id": "expandir",
+      "title": "Expandir con ceros",
+      "summary": "Aumentá la tasa mediante inserción de ceros.",
+      "when": {
+        "rate_method": 1
+      },
+      "field_sets": [
+        "formula",
+        "entrada",
+        "metodo-tasa"
+      ],
+      "fields": {
+        "factor": "Entero positivo. Cada intervalo original se divide en L partes. Con L=2 se duplica la tasa."
+      },
+      "field_labels": {
+        "factor": "Factor de expansión L"
+      },
+      "references": "sampling",
+      "diagram": "Qué cambia al modificar la tasa",
+      "figure_sections": {
+        "Qué cambia al modificar la tasa": "Índices y reloj"
+      },
+      "blocks": [
+        [
+          "Aplicaciones",
+          "Aumentá la densidad de observación antes de comparar señales o usá la expansión como etapa previa de un filtro interpolador."
+        ],
+        [
+          "Relación matemática",
+          "y[L·k] = x[n₀+k]"
+        ],
+        [
+          "Índices y reloj",
+          "Entre dos muestras originales se insertan L−1 ceros. Si el registro tenía reloj, la salida tiene tasa L·Fs. En frecuencia aparecen imágenes que se pueden quitar con un pasabajos."
+        ]
+      ],
+      "procedure": "Cargá la secuencia temporal y su índice inicial. Elegí Expandir con ceros. Indicá el factor. Pulsá Calcular y consultá Informe.",
+      "reading": "La cantidad de salida es (N−1)L+1. El primer índice es L·n₀. Se conserva el tiempo del primer punto cuando la entrada tiene reloj.",
+      "limits": "El registro es finito. El cambio de tasa no repone valores que se perdieron antes de muestrear. Las diferencias fuera de los nudos dependen del modelo elegido.",
+      "example": "L=2 da [1,0,2,0,3,0,4] a partir de [1,2,3,4]."
+    },
+    {
+      "route": [
+        "sampling",
+        2
+      ],
+      "id": "interpolar-lineal",
+      "title": "Interpolar lineal",
+      "summary": "Estimá muestras intermedias sobre la recta que une los valores vecinos.",
+      "when": {
+        "rate_method": 2
+      },
+      "field_sets": [
+        "formula",
+        "entrada",
+        "metodo-tasa"
+      ],
+      "fields": {
+        "factor": "Entero positivo. Cada intervalo original se divide en L partes. Con L=2 se duplica la tasa."
+      },
+      "field_labels": {
+        "factor": "Factor de expansión L"
+      },
+      "references": "sampling",
+      "diagram": "Qué cambia al modificar la tasa",
+      "figure_sections": {
+        "Qué cambia al modificar la tasa": "Índices y reloj"
+      },
+      "blocks": [
+        [
+          "Aplicaciones",
+          "Aumentá la densidad de observación antes de comparar señales o usá la expansión como etapa previa de un filtro interpolador."
+        ],
+        [
+          "Relación matemática",
+          "y[L·k+r] = (1−r/L) x[n₀+k]+(r/L) x[n₀+k+1]"
+        ],
+        [
+          "Índices y reloj",
+          "Cada punto intermedio es una combinación convexa de dos muestras. Se conservan los nudos originales."
+        ]
+      ],
+      "procedure": "Cargá la secuencia temporal y su índice inicial. Elegí Interpolar lineal. Indicá el factor. Pulsá Calcular y consultá Informe.",
+      "reading": "La cantidad de salida es (N−1)L+1. El primer índice es L·n₀. Se conserva el tiempo del primer punto cuando la entrada tiene reloj.",
+      "limits": "El registro es finito. El cambio de tasa no repone valores que se perdieron antes de muestrear. Las diferencias fuera de los nudos dependen del modelo elegido.",
+      "example": "L=2 da [1,1.5,2,2.5,3,3.5,4] a partir de [1,2,3,4]."
+    },
+    {
+      "route": [
+        "sampling",
+        2
+      ],
+      "id": "interpolar-zoh",
+      "title": "Interpolar ZOH",
+      "summary": "Retené el valor de cada muestra hasta la siguiente.",
+      "when": {
+        "rate_method": 3
+      },
+      "field_sets": [
+        "formula",
+        "entrada",
+        "metodo-tasa"
+      ],
+      "fields": {
+        "factor": "Entero positivo. Cada intervalo original se divide en L partes. Con L=2 se duplica la tasa."
+      },
+      "field_labels": {
+        "factor": "Factor de expansión L"
+      },
+      "references": "sampling",
+      "diagram": "Qué cambia al modificar la tasa",
+      "figure_sections": {
+        "Qué cambia al modificar la tasa": "Índices y reloj"
+      },
+      "blocks": [
+        [
+          "Aplicaciones",
+          "Aumentá la densidad de observación antes de comparar señales o usá la expansión como etapa previa de un filtro interpolador."
+        ],
+        [
+          "Relación matemática",
+          "y[L·k+r] = x[n₀+k]"
+        ],
+        [
+          "Índices y reloj",
+          "Con r entre 0 y L−1, se repite la entrada de índice n₀+k. La salida termina en el último nudo original."
+        ]
+      ],
+      "procedure": "Cargá la secuencia temporal y su índice inicial. Elegí Interpolar ZOH. Indicá el factor. Pulsá Calcular y consultá Informe.",
+      "reading": "La cantidad de salida es (N−1)L+1. El primer índice es L·n₀. Se conserva el tiempo del primer punto cuando la entrada tiene reloj.",
+      "limits": "El registro es finito. El cambio de tasa no repone valores que se perdieron antes de muestrear. Las diferencias fuera de los nudos dependen del modelo elegido.",
+      "example": "L=2 da [1,1,2,2,3,3,4] para [1,2,3,4]."
+    },
+    {
+      "route": [
+        "sampling",
+        2
+      ],
+      "id": "interpolar-sinc",
+      "title": "Interpolar SINC",
+      "summary": "Interpolá utilizando la suma sinc del registro finito.",
+      "when": {
+        "rate_method": 4
+      },
+      "field_sets": [
+        "formula",
+        "entrada",
+        "metodo-tasa"
+      ],
+      "fields": {
+        "factor": "Entero positivo. Cada intervalo original se divide en L partes. Con L=2 se duplica la tasa."
+      },
+      "field_labels": {
+        "factor": "Factor de expansión L"
+      },
+      "references": "sampling",
+      "diagram": "Qué cambia al modificar la tasa",
+      "figure_sections": {
+        "Qué cambia al modificar la tasa": "Índices y reloj"
+      },
+      "blocks": [
+        [
+          "Aplicaciones",
+          "Aumentá la densidad de observación antes de comparar señales o usá la expansión como etapa previa de un filtro interpolador."
+        ],
+        [
+          "Relación matemática",
+          "y[m] = Σ x[n₀+k] sinc(m/L−k)"
+        ],
+        [
+          "Índices y reloj",
+          "Usá sinc(v)=sin(πv)/(πv), con sinc(0)=1. La suma toma todos los coeficientes guardados y considera cero el resto. Una FFT acelera la evaluación y los valores nodales se restauran en la rejilla."
+        ]
+      ],
+      "procedure": "Cargá la secuencia temporal y su índice inicial. Elegí Interpolar SINC. Indicá el factor. Pulsá Calcular y consultá Informe.",
+      "reading": "La cantidad de salida es (N−1)L+1. El primer índice es L·n₀. Se conserva el tiempo del primer punto cuando la entrada tiene reloj.",
+      "limits": "El registro es finito. El cambio de tasa no repone valores que se perdieron antes de muestrear. Las diferencias fuera de los nudos dependen del modelo elegido.",
+      "example": "Para [0,2,0] y L=2, el primer punto intermedio vale 2·sinc(−1/2)=4/π. Las posiciones m=0,2,4 conservan [0,2,0]."
+    },
+    {
+      "route": [
+        "sampling",
+        3
+      ],
+      "id": "reconstruccion-rejilla",
+      "title": "Comparar tres reconstrucciones",
+      "summary": "Obtené ZOH, lineal y sinc sobre una misma rejilla y consultá el aporte de cada muestra.",
+      "field_sets": [
+        "formula",
+        "entrada"
+      ],
+      "fields": {
+        "rate": "Tasa positiva de las muestras originales. Si ya está registrada, se usa salvo que actives el cambio de reloj.",
+        "start": "Instante del primer valor del registro. Si el origen ya viene guardado, se conserva salvo que actives el cambio de reloj.",
+        "override": "Usa la Fs y el tiempo inicial del formulario. Cambia la ubicación de los puntos y conserva sus amplitudes.",
+        "factor": "Cantidad entera positiva L de subdivisiones por intervalo original. El paso de comparación es 1/(L·Fs).",
+        "before": "Número entero de intervalos originales que se agregan antes del primer nudo. Cero inicia en la primera muestra.",
+        "after": "Número entero de intervalos originales que se agregan después del último nudo. Cero termina en la última muestra.",
+        "use_reference": "Permite evaluar una fórmula adicional en la misma rejilla y medir diferencias por método.",
+        "reference_formula": "Señal de referencia en t, en segundos. Puede representar el modelo continuo que produjo las muestras.",
+        "reference_formula_mode": "Define r(t) como una expresión en t.",
+        "reference_pieces_mode": "Define r(t) para varios intervalos del eje físico.",
+        "reference_pieces": "Ingresá el valor en t y la condición del intervalo. Las filas se aplican por orden.",
+        "reference_other": "Definí r(t) fuera de los tramos, para incluir esos instantes en el error si caen en la rejilla.",
+        "reference_preview": "Permite revisar la fórmula de referencia antes de comparar.",
+        "choice": "Elegí todos los métodos juntos, una curva reconstruida, la referencia o sus errores disponibles.",
+        "method": "Núcleo con el que se calculan los aportes en el inspector.",
+        "time": "Tiempo físico en segundos donde se evalúa cada peso del núcleo. No tiene que coincidir con un nudo."
+      },
+      "field_labels": {
+        "rate": "Fs de entrada (muestras/s)",
+        "start": "Tiempo de la primera muestra (s)",
+        "override": "Cambiar el reloj registrado",
+        "factor": "Puntos por intervalo",
+        "before": "Períodos antes del registro",
+        "after": "Períodos después del registro",
+        "use_reference": "Comparar con una referencia r(t)",
+        "reference_formula": "Referencia r(t) · Fórmula",
+        "reference_formula_mode": "Referencia · Fórmula",
+        "reference_pieces_mode": "Referencia · Por tramos",
+        "reference_pieces": "Referencia · Valor y Cuando",
+        "reference_other": "Referencia · En los demás casos",
+        "reference_preview": "Referencia · Vista previa",
+        "choice": "Curvas de reconstrucción",
+        "method": "Método",
+        "time": "Instante t (s)"
+      },
+      "references": "sampling",
+      "diagram": "Núcleos, reloj y aportes",
+      "figure_sections": {
+        "Núcleos, reloj y aportes": "Núcleos de interpolación"
+      },
+      "blocks": [
+        [
+          "Aplicaciones",
+          "Compará modelos de reconstrucción entre muestras, verificá si la salida reproduce la entrada en los nudos y contrastá un modelo con una referencia física."
+        ],
+        [
+          "Núcleos de interpolación",
+          "Retención de orden cero usa la muestra vigente durante un intervalo. Lineal combina dos coeficientes triangulares vecinos. Sinc usa todos los valores guardados con sinc(Fs·(t−t₀)−k), y considera cero el registro fuera de sus datos."
+        ],
+        [
+          "Aportes por muestra",
+          "Elegí un instante y un método. La tabla muestra el peso calculado para cada muestra y el producto entre peso y amplitud. La suma de esos productos es el valor reconstruido."
+        ]
+      ],
+      "procedure": "Cargá las muestras y revisá el reloj. Definí cuántos puntos por intervalo y si querés incluir bordes. Pulsá Comparar reconstrucciones. Abrí Aportes por muestra para inspeccionar un tiempo intermedio.",
+      "reading": "Nudos originales indica cuánto se apartó cada método de las muestras de entrada. Si cargaste una referencia, la comparación RMS se hace sobre la misma rejilla. Una coincidencia nodal no determina el comportamiento entre muestras.",
+      "limits": "La extensión por cero forma parte del modelo. Sinc de un registro finito y recuperación ideal de toda una señal de banda limitada son problemas distintos. Un tiempo demasiado grande puede hacer indistinguibles puntos próximos en la precisión de la computadora.",
+      "example": "Usá [0,2,0], índice inicial 0, Fs=2 Hz, tiempo inicial 0 y L=2. En t=0,25 s, ZOH da 0, lineal da 1 y sinc da 4/π. Los tres reproducen [0,2,0] en los instantes 0, 0,5 y 1 s."
+    },
+    {
+      "route": [
+        "sampling",
+        4
+      ],
+      "id": "mas-cercano",
+      "title": "Cuantizar al nivel más cercano",
+      "summary": "Generá niveles discretos de amplitud y medí el error sobre un registro real.",
+      "when": {
+        "quant_method": 0
+      },
+      "field_sets": [
+        "formula",
+        "entrada",
+        "cuantizador"
+      ],
+      "fields": {},
+      "field_labels": {},
+      "references": "sampling",
+      "diagram": "Niveles y umbrales del cuantizador",
+      "figure_sections": {
+        "Niveles y umbrales del cuantizador": "Ubicación de los niveles"
+      },
+      "blocks": [
+        [
+          "Aplicaciones",
+          "Medí la degradación de una señal al limitar resolución. Para simular apertura, jitter u otras propiedades de un convertidor, usá el laboratorio ADC y DAC."
+        ],
+        [
+          "Ubicación de los niveles",
+          "Con B bits y extremos a,b, la escala nominal tiene 2ᴮ niveles y paso Δ=(b−a)/(2ᴮ−1). Las dos puntas están entre los valores posibles. Activar la alineación con cero conserva Δ y ajusta los extremos efectivos. El esquema muestra los umbrales del método Redondeo."
+        ],
+        [
+          "Regla seleccionada",
+          "Si una muestra cae entre dos niveles, se compara su distancia a ambos. Un empate matemático se asigna al nivel superior. Dentro del rango, el error absoluto de redondeo no supera medio paso."
+        ],
+        [
+          "Relación matemática",
+          "e[n] = xq[n]−x[n]\nSNR = 10 log₁₀(Σ |x[n]|² / Σ |e[n]|²)"
+        ]
+      ],
+      "procedure": "Cargá una secuencia real. Indicá bits y extremos en la unidad de su amplitud. Elegí la regla de conversión. Si querés medir sólo un tramo, completá las dos filas en Opciones avanzadas. Calculá.",
+      "reading": "El informe conserva el paso, los extremos efectivos y la SNR del intervalo elegido. En Resultados se guardan las muestras cuantizadas y el error. Si el error es cero y la energía de señal es positiva, la SNR es infinita. Si ambas energías son cero, queda indefinida.",
+      "limits": "El paso debe ser distinguible en la precisión numérica del conjunto de niveles. Para un sistema de palabra fija y estudio de redondeo interno, usá Precisión numérica.",
+      "example": "Con 2 bits y rango [0,3], cuantizá [0.25,0.75,2.5,3.75]. Los cuatro niveles son 0,1,2,3. Por redondeo y saturación se obtiene [0,1,3,3]."
+    },
+    {
+      "route": [
+        "sampling",
+        4
+      ],
+      "id": "nivel-inferior",
+      "title": "Cuantizar al nivel inferior",
+      "summary": "Generá niveles discretos de amplitud y medí el error sobre un registro real.",
+      "when": {
+        "quant_method": 1
+      },
+      "field_sets": [
+        "formula",
+        "entrada",
+        "cuantizador"
+      ],
+      "fields": {},
+      "field_labels": {},
+      "references": "sampling",
+      "diagram": "Niveles y umbrales del cuantizador",
+      "figure_sections": {
+        "Niveles y umbrales del cuantizador": "Ubicación de los niveles"
+      },
+      "blocks": [
+        [
+          "Aplicaciones",
+          "Medí la degradación de una señal al limitar resolución. Para simular apertura, jitter u otras propiedades de un convertidor, usá el laboratorio ADC y DAC."
+        ],
+        [
+          "Ubicación de los niveles",
+          "Con B bits y extremos a,b, la escala nominal tiene 2ᴮ niveles y paso Δ=(b−a)/(2ᴮ−1). Las dos puntas están entre los valores posibles. Activar la alineación con cero conserva Δ y ajusta los extremos efectivos. El esquema muestra los umbrales del método Redondeo."
+        ],
+        [
+          "Regla seleccionada",
+          "El valor se limita primero al rango efectivo. Después se elige el nivel inmediatamente inferior o igual. Dentro del rango, el error xq−x es cero o negativo y su magnitud es menor que un paso."
+        ],
+        [
+          "Relación matemática",
+          "e[n] = xq[n]−x[n]\nSNR = 10 log₁₀(Σ |x[n]|² / Σ |e[n]|²)"
+        ]
+      ],
+      "procedure": "Cargá una secuencia real. Indicá bits y extremos en la unidad de su amplitud. Elegí la regla de conversión. Si querés medir sólo un tramo, completá las dos filas en Opciones avanzadas. Calculá.",
+      "reading": "El informe conserva el paso, los extremos efectivos y la SNR del intervalo elegido. En Resultados se guardan las muestras cuantizadas y el error. Si el error es cero y la energía de señal es positiva, la SNR es infinita. Si ambas energías son cero, queda indefinida.",
+      "limits": "El paso debe ser distinguible en la precisión numérica del conjunto de niveles. Para un sistema de palabra fija y estudio de redondeo interno, usá Precisión numérica.",
+      "example": "Con 2 bits y rango [0,3], cargá [0.25,0.75,2.5,3.75]. Nivel inferior devuelve [0,0,2,3]."
+    }
+  ]
+}

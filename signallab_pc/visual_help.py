@@ -392,10 +392,12 @@ def diagrams_for(section):
     if section.get('article_id')==ARTICLE_ID:return [('Ubicación de los controles',workspace_image(),'Verde: definición de entrada. Azul: resultado. La barra mantiene el mismo orden de acciones; su disponibilidad depende del resultado calculado.')]
     diagrams=_diagrams_for(section);route=section.get('route')
     if route:
-        from .calculation_help_images import transform_diagram,loop_diagram,methods_diagram
+        from .calculation_help_images import transform_diagram,loop_diagram,methods_diagram,sampling_diagram
         kind,task=route[1:3]
         if kind=='transform_numeric':
             diagrams=[transform_diagram(task)]
+        elif kind == 'sampling' and task in (0, 1, 2, 4):
+            diagrams.append(sampling_diagram(task))
         elif (kind,task)==('system_analysis',0):
             diagrams.append(loop_diagram())
         elif kind.startswith('numerical_'):
