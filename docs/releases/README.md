@@ -2,12 +2,13 @@
 
 [← Documentación](../README.md)
 
-La **2.0.0** es la versión LTS. La **2.9.9 Preview** usa una sola rejilla de Fourier, reúne los coeficientes en un registro y amplía el cálculo exacto mediante identidades trigonométricas. Está calificada en Windows y Linux. [Descargas de la LTS](https://github.com/Tincho1286/SignalLab-PC/releases/latest) · [Notas de la LTS](v2.0.0.md) · [Notas de Preview](v2.9.9.md)
+La **2.0.0** es la versión LTS. La **2.9.10 Preview** lleva la selección de representaciones a la ventana del gráfico y la sincroniza con cada herramienta. Está calificada en Windows y Linux. [Descargas de la LTS](https://github.com/Tincho1286/SignalLab-PC/releases/latest) · [Notas de la LTS](v2.0.0.md) · [Notas de Preview](v2.9.10.md)
 
 Este índice conserva el canal y las notas de cada publicación.
 
 | Versión | Cambios principales | Canal |
 | --- | --- | --- |
+| [2.9.10](v2.9.10.md) | Representaciones y resultados desde la figura | Preview |
 | [2.9.9](v2.9.9.md) | Rejillas Fourier, registros numéricos e identidades algebraicas | Preview |
 | [2.9.8](v2.9.8.md) | Métodos de transformada, Laplace y Z numéricas y tabla de valores | Preview |
 | [2.9.7](v2.9.7.md) | Métodos de cálculo, arranque bajo demanda, temas y Flujos | Preview |
