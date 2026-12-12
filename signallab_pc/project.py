@@ -313,9 +313,17 @@ class Project:
                 details['inverse_clock']={key:deepcopy(input_clock[key]) for key in ('sample_rate_hz','time_start_s')
                                           if key in input_clock}
             if metadata.get('operation') == 'DFT':
+                from .experimental_comparison import record_reference
+
                 inverse_origin = metadata.get('input_origin', metadata.get('source_origin'))
                 if type(inverse_origin) is int:
                     details['inverse_origin'] = inverse_origin
+                receipt = metadata.get('dft_input_context')
+                source = dict(input_clock) if isinstance(input_clock, dict) else {}
+                source['amplitude_units'] = metadata.get('amplitude_units')
+                if isinstance(receipt, dict):
+                    source.update(receipt)
+                details['inverse_experimental_reference'] = record_reference(source)
             dft_provenance=metadata.get('dft_provenance')
             if isinstance(dft_provenance,dict) and isinstance(units:=dft_provenance.get('input_units'),str) and units:
                 details['dft_input_units']=units

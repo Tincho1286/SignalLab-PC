@@ -44,6 +44,58 @@ def dft_values(values, length, origin=0):
     return fft_values(placed)
 
 
+def _coefficient_digest(values, metadata):
+    from hashlib import sha256
+    from .operation_provenance import settings_digest
+
+    convention = tuple(metadata.get(field) for field in ('N','input_origin','dft_order','dft_phase_reference'))
+    digest = sha256(settings_digest(convention).encode('ascii'))
+    for start in range(0, len(values), 16_384):
+        checkpoint()
+        block = np.array(values[start:start+16_384], dtype='<c16', copy=True).view('<f8')
+        # The worksheet and JSON can normalize signed zeros without changing a bin.
+        block[block == 0] = 0.
+        digest.update(block)
+    return digest.hexdigest()
+
+
+def dft_input_context(source, coefficients, metadata):
+    """Attach the acquisition contract to an unchanged or shortened frame."""
+    if 'experimental' not in source.metadata or len(coefficients) > len(source.values):
+        return None
+    from .experimental_signal import SampleBlock
+
+    block = SampleBlock.from_signal(source, stop=1)
+    if source.metadata.get('amplitude_units', block.context.amplitude_units) != block.context.amplitude_units:
+        raise ValueError('La unidad de amplitud de la entrada a la DFT difiere del contexto experimental.')
+    if block.context.representation == 'real' and np.any(source.values[:len(coefficients)].imag):
+        raise ValueError('El registro real de entrada a la DFT contiene muestras con componente Q.')
+    return {'experimental': block.context.document(), 'discontinuity': block.discontinuity,
+            'lost_before': block.lost_before, 'coefficients_sha256': _coefficient_digest(coefficients, metadata)}
+
+
+def restore_dft_context(source, origin, initial):
+    """Restore acquisition metadata only for the original coefficient values."""
+    receipt = source.metadata.get('dft_input_context')
+    if not isinstance(receipt, dict) or initial is None or source.metadata.get('N') != len(source.values):
+        return {}
+    if source.domain == 'discrete' and source.origin != 0:
+        return {}
+    if receipt.get('coefficients_sha256') != _coefficient_digest(source.values, source.metadata):
+        return {}
+    from dataclasses import replace
+    from .experimental_signal import ExperimentalContext
+
+    context = ExperimentalContext.from_document(receipt.get('experimental'))
+    real = context.representation == 'real'
+    clock = context.clock
+    if origin != initial:
+        clock = replace(clock, anchor_index=origin, anchor_time_s=clock.time_at(initial))
+    context = replace(context, clock=clock, sample_format='rf64_le' if real else 'cf64_le', scale=1.)
+    clock.validate(origin, len(source.values))
+    return context.signal_metadata(origin, receipt['discontinuity'], receipt['lost_before'])
+
+
 def bin_frequency(index, length):
     return (index/length)*math.tau
 

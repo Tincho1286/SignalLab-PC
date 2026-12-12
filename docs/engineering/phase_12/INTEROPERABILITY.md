@@ -38,6 +38,14 @@ Welch y Bartlett acumulan las potencias en una escala binaria por frecuencia y a
 
 En Windows, con 11 repeticiones de Welch sobre I/Q sintético a 48 kHz, segmentos de 1.024 muestras y 50 % de solapamiento, la mediana pasó de 15,33 a 20,65 ms para 65.536 muestras y de 61,10 a 82,31 ms para 262.144 muestras. Los valores coincidieron con los de `36b4dcc` dentro de una tolerancia relativa de 10⁻¹³ en ambos perfiles.
 
+## De una traza instrumental a Fourier, CAS y Flujos
+
+La DFT incorpora la representación real o I/Q, la calibración, el reloj, el estado de continuidad y la referencia a la adquisición cuando trabaja con todas las muestras o con un tramo inicial. La IDFT verifica los valores de los bins y su convención antes de recuperar ese contexto. Un espectro editado o una DFT con relleno de ceros conserva el reloj y las unidades ordinarias disponibles. La inversa declara el formato interno de punto flotante y el contexto mantiene los datos del instrumento de origen.
+
+El recorrido con el osciloscopio virtual compara seis tensiones conocidas, con Fs de 4.000 Hz y una primera muestra 1,25 ms antes del disparo. La comparación experimental conserva los seis pares, en voltios, y da un error absoluto máximo menor que 2×10⁻¹⁶ V. Se verifica el SHA-256 del bloque binario, la condición simulada y la procedencia entre registros. El mismo proyecto se vuelve a abrir, se ejecuta el flujo completo y se reutiliza por separado el espectro guardado.
+
+En CAS, los comandos `dft` e `idft` conservan la calibración I/Q, la frecuencia central y un reinicio con pérdida desconocida al guardar y volver a importar la tabla. También se comprueba la inversa de un tramo, el relleno y el cambio de un bin o de la numeración de los bins. Sobre 262.144 muestras I/Q sintéticas a 48 kHz, la mediana de 11 repeticiones de la ida y vuelta DFT/IDFT en Windows pasó de 59,55 a 64,96 ms respecto de `3ee9594`, con una diferencia menor que 10⁻¹⁵ respecto de las muestras de entrada en ambos casos. El resultado califica el recorrido simulado. La aceptación de instrumentación física conserva su expediente independiente.
+
 ## Reproducción local
 
 ```powershell
@@ -48,6 +56,7 @@ $env:OMP_NUM_THREADS='1'
 python -B -X utf8 -m unittest test_cas_worksheet test_workbench_cas_controls test_workbench_transform_reuse test_workbench_variant_inputs test_workbench_transfer test_project_workflows
 python -B -X utf8 -m unittest test_rf_network test_rf_application test_touchstone_rf_storage test_project_link_workflow test_rf_workbench
 python -B -X utf8 -m unittest test_project_link_workflow test_project_statistics_workflow test_communications_experiment test_communications_storage test_communications_channel_link test_communications_pipeline test_communications_impairments test_math_dsp_application test_math_sampling_fourier test_experimental_comparison
+python -B -X utf8 -m unittest test_experimental_workflow test_cas_worksheet test_project_workflows test_math_dsp_application test_math_sampling_fourier test_instrument_scope test_instrument_desktop test_sigmf_storage
 ```
 
-En Windows pasaron 107 pruebas del conjunto de CAS y procesamiento de señales, 56 del conjunto de RF y 88 del conjunto de comunicaciones y estadística. Para cerrar WP06, quedan por revisar los recorridos de instrumentación y otros cruces entre herramientas y por repetir la validación sobre el candidato final de 3.0.0 en Windows y Linux.
+En Windows pasaron 107 pruebas del conjunto de CAS y procesamiento de señales, 56 del conjunto de RF, 88 del conjunto de comunicaciones y estadística y 148 del conjunto instrumental y de Fourier. Los conjuntos comparten algunas pruebas. Para cerrar WP06, quedan por revisar otros cruces entre herramientas y por repetir la validación sobre el candidato final de 3.0.0 en Windows y Linux.

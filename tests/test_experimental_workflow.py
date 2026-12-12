@@ -1,6 +1,8 @@
 """Finite experimental workflow lineage, scientific oracles and admission."""
 
 from dataclasses import replace
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from threading import Event
 from unittest import TestCase
 
@@ -25,6 +27,56 @@ def definition(steps, outputs, inputs=()):
 
 
 class ExperimentalWorkflowTests(TestCase):
+    def test_virtual_instrument_dft_round_trip_is_comparable_after_reopening(self):
+        from signallab_pc import session
+        from signallab_pc.experimental_signal import SampleBlock
+        from signallab_pc.instrument_application import ScopeRequest, read_scope
+        from signallab_pc.workflow_application import workflow_definition
+
+        capture = read_scope(ScopeRequest())
+        project = Project()
+        acquired = project.add(capture.signal, operation='Capturar traza instrumental')
+        request = definition([
+            stage('bins', 'dft', ['trace'], centered=True),
+            stage('recovered', 'idft', ['bins']),
+            stage('comparison', 'compare', ['trace','recovered'], alignment='experimental', experiment={}),
+        ], ['bins','recovered','comparison'], ['trace'])
+        bindings = {'trace': acquired}
+        validate_workflow(project, request, bindings)
+        run = run_workflow(project, request, bindings)
+        with TemporaryDirectory() as folder:
+            location = Path(folder)/'scope.slproj'
+            session.save(location, project, session.empty_workspace())
+            reopened, _ = session.load(location)
+            saved_request, saved_inputs = workflow_definition(reopened, run.result_id)
+            replay = run_workflow(reopened, saved_request, saved_inputs)
+        inverse_of_saved = definition([
+            stage('recovered', 'idft', ['bins']),
+            stage('comparison', 'compare', ['trace','recovered'], alignment='experimental', experiment={}),
+        ], ['recovered','comparison'], ['trace','bins'])
+        saved_bins = run.outputs['bins']
+        original = run_workflow(reopened, inverse_of_saved, {**bindings, 'bins':saved_bins})
+        for record in (run, replay):
+            recovered = reopened.get(record.outputs['recovered'])
+            block = SampleBlock.from_signal(recovered)
+            np.testing.assert_allclose(block.values, [.125,.375,-.125,.15,.1575,.75], atol=1e-15)
+            self.assertEqual((block.context.representation, block.context.amplitude_units), ('real','V'))
+            self.assertEqual(block.context.clock.time_at(0), -.00125)
+            self.assertEqual(block.context.clock.sample_rate_hz, 4000.)
+            self.assertEqual(block.context.configuration['payload_sha256'], capture.data_sha256)
+            self.assertEqual(block.context.sample_format, 'rf64_le')
+            comparison = reopened.get(record.outputs['comparison'])
+            self.assertEqual(comparison['metrics']['count'], 6)
+            self.assertLess(comparison['metrics']['absolute_max'], 2e-16)
+            self.assertTrue(comparison['experimental_basis']['record_b']['simulated'])
+            lineage = reopened.dependencies()
+            self.assertEqual(lineage[record.outputs['bins']], (acquired,))
+            self.assertEqual(lineage[record.outputs['recovered']], (record.outputs['bins'],))
+        result = reopened.get(original.outputs['comparison'])
+        self.assertEqual(result['metrics']['count'], 6)
+        self.assertLess(result['metrics']['absolute_max'], 2e-16)
+        self.assertEqual(reopened.dependencies()[original.outputs['recovered']], (saved_bins,))
+
     def test_experimental_parameter_preflight_rejects_invalid_catalog_and_values(self):
         from signallab_pc.experimental_workflow import parameters,generation_plan
         from signallab_pc.experimental_generation import MAX_RECORD_SAMPLES

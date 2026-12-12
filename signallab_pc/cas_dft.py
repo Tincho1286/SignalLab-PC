@@ -13,7 +13,7 @@ from .cas_records import digest as _digest, record_signature as _record_signatur
 COMMANDS = frozenset(('dft','idft','dfs','idfs'))
 RECORD_FIELDS = (
     'operation','N','dft_order','dft_phase_reference','input_origin','source_origin',
-    'input_length','input_action','input_clock','dft_provenance','core_provenance',
+    'input_length','input_action','input_clock','dft_input_context','dft_provenance','core_provenance',
     'original_origin','input_dft_phase_reference','convention','sample_rate_hz',
     'time_start_s','time_mapping','amplitude_units','communications_representation',
     'symbol_rate_hz','samples_per_symbol','center_frequency_hz',
@@ -41,7 +41,8 @@ def describe(signal, *, axis_unit=None):
     if role == 'time':
         if signal.expression:
             header['expression'] = signal.expression
-        for field in ('periodic_definition', 'full_axis_definition', 'source_conditions'):
+        for field in ('periodic_definition', 'full_axis_definition', 'source_conditions',
+                      'experimental', 'discontinuity', 'lost_before'):
             if field in signal.metadata:
                 metadata[field] = deepcopy(signal.metadata[field])
     return dict(version=1, role=role, axis_unit=axis_unit or signal.units, header=header)

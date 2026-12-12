@@ -292,6 +292,47 @@ class CasWorksheetTests(unittest.TestCase):
         for name in ('sample_rate_hz','time_start_s','amplitude_units'):
             self.assertEqual(result.metadata[name],source.metadata[name])
 
+    def test_experimental_iq_keeps_calibration_and_restart_through_cas_fourier_commands(self):
+        from numpy.testing import assert_allclose
+        from signallab_pc.cas_dft import export_record
+        from signallab_pc.cas_import import import_result
+        from signallab_pc.cas_transfer import payload, saved_answer
+        from signallab_pc.experimental_signal import ExperimentalClock, ExperimentalContext, SampleBlock
+        from signallab_pc.operations import dft, idft
+        from signallab_pc.project import decode
+
+        context = ExperimentalContext(ExperimentalClock(32.,-3,1.25,'recorded'), center_hz=100e6,
+                                      bandwidth_hz=8., gain_db=12., calibrated_watts_per_unit2=.25,
+                                      index_basis='observed')
+        source = SampleBlock([1-2j,-1j,2+.5j], -3, context, 'restart', None).to_signal()
+        imported = import_result({'cell':1, 'payload':payload(source)})
+        transformed = calculate({'cell':2, 'source':'dft(r1)', 'state':imported['state']})
+        saved = saved_answer(transformed, transformed['state'], 2)
+        imported = import_result({'cell':1, 'payload':payload({'cas_answer':saved})})
+        recovered = calculate({'cell':2, 'source':'idft(r1)', 'state':imported['state']})
+        model = export_record(saved_answer(recovered, recovered['state'], 2))
+        result = SampleBlock.from_signal(decode(model['type'], model['data']))
+        assert_allclose(result.values, source.values, atol=2e-15)
+        self.assertEqual(result.context, context)
+        self.assertEqual((result.discontinuity,result.lost_before), ('restart',None))
+
+        shortened = idft(dft(source, 2))
+        block = SampleBlock.from_signal(shortened)
+        assert_allclose(block.values, source.values[:2], atol=2e-15)
+        self.assertEqual(block.first_index, 0)
+        self.assertEqual(block.context.clock.time_at(0), 1.25)
+        self.assertEqual(block.context.calibrated_watts_per_unit2, .25)
+        padded = idft(dft(source, 4))
+        assert_allclose(padded.values, [*source.values,0], atol=2e-15)
+        self.assertNotIn('experimental', padded.metadata)
+        spectrum = dft(source)
+        coefficients = spectrum.values.copy()
+        coefficients[1] += .5j
+        edited = idft(spectrum.copy_with(values=coefficients))
+        self.assertNotIn('experimental', edited.metadata)
+        relabeled = idft(spectrum.copy_with(origin=1))
+        self.assertNotIn('experimental', relabeled.metadata)
+
     def test_finite_fourier_rejects_wrong_signal_roles_and_edited_axes(self):
         from signallab_pc.cas_import import import_result
         from signallab_pc.cas_transfer import payload

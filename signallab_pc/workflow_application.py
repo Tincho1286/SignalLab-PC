@@ -236,6 +236,7 @@ def _check_step(step, descriptions):
         origin = first.get('inverse_origin', 0) if step.options['restore_origin'] else 0
         output = dict(kind='signal',domain='discrete',data_kind='temporal',count=first['count'],
                       units=first.get('dft_input_units','n'),physical_clock=first.get('inverse_clock'),
+                      experimental_reference=first.get('inverse_experimental_reference', {}),
                       comparison_traits=traits,step=1)
         if origin is not None:
             output['origin'] = origin
@@ -245,10 +246,18 @@ def _check_step(step, descriptions):
     count=step.options['length'] or first['count']
     centered=step.options['centered']
     traits=(first['comparison_traits'][0],None,step.options['phase_reference'],None,None)
+    reference = first.get('experimental_reference', {'amplitude_units':traits[0]})
+    if count > first['count']:
+        # The padded samples were not observed. Only carry the ordinary
+        # I/Q frequency reference and units that the inverse can inherit.
+        reference = {'amplitude_units':traits[0],
+                     'representation':'iq' if reference.get('representation') == 'iq' else None,
+                     'center_hz':reference.get('center_hz')}
     return dict(kind='signal',domain='frequency' if centered else 'discrete',count=count,
                 data_kind='spectrum' if centered else 'dft_bins',units='rad/muestra' if centered else 'bin k',
                 dft_input_units=first['units'],centered_dft=centered,comparison_traits=traits,
-                inverse_clock=first.get('physical_clock'),inverse_origin=first.get('origin')),4096+64*count
+                inverse_clock=first.get('physical_clock'),inverse_origin=first.get('origin'),
+                inverse_experimental_reference=reference),4096+64*count
 
 
 def _describe_step(step, descriptions):

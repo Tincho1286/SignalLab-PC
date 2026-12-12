@@ -251,7 +251,7 @@ def dft_length(x: Signal, length: int | None) -> int:
 def dft(x: Signal, length: int | None = None, *, centered: bool = False,
         phase_reference: str = 'record_offset') -> Signal:
     """DFT sin normalizar, con fase según los índices o las posiciones del registro."""
-    from .fourier_phase import DFT_REFERENCES, bin_frequency, dft_values
+    from .fourier_phase import DFT_REFERENCES, bin_frequency, dft_input_context, dft_values
     from .system_clock import complex_baseband_clock,spectrum_clock
 
     _discrete(x)
@@ -275,8 +275,12 @@ def dft(x: Signal, length: int | None = None, *, centered: bool = False,
         metadata['amplitude_units']=units
     if centered:
         metadata["dft_order"] = "centered"
+        values = np.fft.fftshift(values)
+    if context := dft_input_context(x, values, metadata):
+        metadata['dft_input_context'] = context
+    if centered:
         origin = bin_frequency(-(n//2), n)
-        return Signal(np.fft.fftshift(values), origin, 2*np.pi/n, "rad/muestra",
+        return Signal(values, origin, 2*np.pi/n, "rad/muestra",
                       "DFT X[k]", "frequency", "", metadata)
     return Signal(values, 0, 1, "bin k", "X[k]", "discrete", "", metadata)
 
@@ -287,7 +291,7 @@ def is_centered_dft(X: Signal) -> bool:
 
 def idft(X: Signal, *, restore_origin=False) -> Signal:
     """IDFT con división por N y restauración opcional de los índices de origen."""
-    from .fourier_phase import dft_reference
+    from .fourier_phase import dft_reference, restore_dft_context
 
     n = X.values.size
     centered = is_centered_dft(X)
@@ -345,6 +349,10 @@ def idft(X: Signal, *, restore_origin=False) -> Signal:
                 metadata['time_mapping']='t = time_start_s + (n-origin)/sample_rate_hz'
         from .system_clock import complex_baseband_clock
         metadata.update(complex_baseband_clock(clock,metadata.get('sample_rate_hz')))
+        if context := restore_dft_context(X, origin, initial):
+            metadata.update(context)
+            if context['experimental']['representation'] == 'real':
+                values = values.real
     return Signal(values,origin,1,'n','x_idft[n]','discrete',metadata=metadata)
 
 
