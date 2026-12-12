@@ -6,6 +6,7 @@ import json
 import re
 from urllib.parse import urlsplit
 
+from .calculation_mode import METHOD_GUIDANCE
 from .library_content import block_pairs, data_root
 
 
@@ -70,6 +71,13 @@ def operation_guides():
         document = json.loads(path.read_text(encoding='utf-8'))
         if document.get('version') != 1:
             raise ValueError(f'Versión de ayuda incompatible en {path.name}.')
+        field_sets = {
+            'calculation-method': {
+                'fields': {'method': ' '.join(f'{name}. {text}' for name, text in METHOD_GUIDANCE)},
+                'field_labels': {'method': 'Método de cálculo'},
+            },
+            **document.get('field_sets', {}),
+        }
         rows = document['guides']
         if any(row.get('campaign_families') for row in rows):
             from .campaign_guides import campaign_guide_rows
@@ -97,7 +105,7 @@ def operation_guides():
             references = tuple(block_pairs(sources)) if sources else ()
             if not all(urlsplit(url).scheme == 'https' and urlsplit(url).hostname for _, url in references):
                 raise ValueError(f'Una referencia no tiene una dirección HTTPS válida en {path.name}.')
-            shared_fields = [document.get('field_sets', {})[name] for name in row.get('field_sets', ())]
+            shared_fields = [field_sets[name] for name in row.get('field_sets', ())]
             if row.get('local_sources'):
                 from .local_input_guides import source_fields
 

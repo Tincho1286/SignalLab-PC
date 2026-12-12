@@ -859,7 +859,8 @@
       ],
       "id": "edo-coeficientes",
       "title": "EDO lineal con coeficientes constantes",
-      "summary": "Obtené una solución simbólica causal para una ecuación lineal y sus condiciones previas a cero.",
+      "summary": "Resolvé una ecuación lineal causal desde sus condiciones previas a cero. Obtené una fórmula o una trayectoria numérica.",
+      "field_sets": ["calculation-method"],
       "fields": {
         "formula": "Ingresá el segundo miembro en t.",
         "formula_mode": "Cargá el segundo miembro como expresión algebraica.",
@@ -868,7 +869,9 @@
         "other": "Indicá el valor del segundo miembro fuera de los tramos dados.",
         "preview": "Revisá la expresión antes de resolver.",
         "coefficients": "El coeficiente aₖ multiplica la derivada de orden k. Empezá por el término que multiplica y.",
-        "initial": "Cargá el valor previo a cero de y y de sus derivadas hasta una menos que el orden de la ecuación."
+        "initial": "Cargá el valor previo a cero de y y de sus derivadas hasta una menos que el orden de la ecuación.",
+        "final_time": "Último instante de la trayectoria numérica. Debe ser positivo y se expresa en segundos. La trayectoria comienza en 0 s.",
+        "points": "Cantidad de instantes equiespaciados entre 0 y el tiempo final, incluidos ambos. Ingresá un entero entre 2 y 1.001."
       },
       "field_labels": {
         "formula": "Fórmula de f(t)",
@@ -878,7 +881,9 @@
         "other": "En los demás casos",
         "preview": "Vista previa",
         "coefficients": "EDO: a0, a1, …, am",
-        "initial": "EDO: y(0−), y′(0−), …"
+        "initial": "EDO: y(0−), y′(0−), …",
+        "final_time": "Tiempo final numérico (s)",
+        "points": "Puntos numéricos"
       },
       "diagram": "Condición inicial y solución",
       "figure_sections": {
@@ -900,8 +905,8 @@
         ]
       ],
       "procedure": "Cargá la excitación, los coeficientes en orden ascendente y las condiciones iniciales. Resolvé y consultá el desarrollo.",
-      "reading": "El informe muestra la ecuación, la función transformada y la solución que se pudo obtener. Consultá por separado las componentes singulares si aparecen.",
-      "limits": "El polinomio de coeficientes debe ser no nulo. Una solución causal evalúa t≥0. La respuesta a un impulso ideal puede incluir distribuciones.",
+      "reading": "En Algebraico, el informe muestra la ecuación, la función transformada y la solución obtenida. En Numérico, consultá la trayectoria aproximada y su rejilla en Valores.",
+      "limits": "Al menos un coeficiente debe ser distinto de cero. En Numérico, cargá constantes evaluables y una excitación ordinaria en el intervalo. Para excitaciones con impulsos Dirac o para obtener una expresión con parámetros, usá el método algebraico.",
       "example": "y′+y=e⁻ᵗ y y(0⁻)=0. La solución regular para t≥0 es y=t·e⁻ᵗ. Con δ(t) como excitación se obtiene e⁻ᵗ para t≥0."
     },
     {

@@ -53,6 +53,23 @@
         "sequence_record": "Secuencia finita"
       }
     },
+    "contorno-z": {
+      "fields": {
+        "direct_contour": "Radio real positivo r. Se evalúa X(z) sobre z=r·exp(jω). Con r=1 se recorre el círculo unitario.",
+        "direct_start": "Primer ángulo incluido en la evaluación. El valor inicial es −π rad/muestra.",
+        "direct_stop": "Último ángulo incluido. Debe ser mayor que el inicial. El valor inicial es π rad/muestra.",
+        "direct_count": "Cantidad de ángulos equiespaciados, incluidos los extremos. Cargá un entero de al menos 2. El valor inicial es 257."
+      },
+      "field_labels": {
+        "direct_contour": "Radio r",
+        "direct_start": "Frecuencia inicial (rad/muestra)",
+        "direct_stop": "Frecuencia final (rad/muestra)",
+        "direct_count": "Puntos"
+      },
+      "field_details": {
+        "direct_contour": "En Numérico, una entrada por fórmula requiere dos límites finitos de n. La tabla muestra X(r·exp(jω)) para esa secuencia finita."
+      }
+    },
     "inversa-z": {
       "fields": {
         "formula": "Expresión en z que se va a invertir. Para una entrada racional podés usar potencias positivas y negativas. Por ejemplo, escribí -18/(z+1) con los paréntesis del denominador.",
@@ -73,6 +90,9 @@
         "start": "Primer índice a visualizar",
         "count": "Cantidad de muestras",
         "input_reuse_button": "Usar entrada en…"
+      },
+      "field_details": {
+        "sample_scope": "Para Numérico activá el registro, elegí Intervalo indicado y pedí de 1 a 4.096 índices consecutivos dentro de [−4096, 4096]. Se evalúa la inversa sobre un círculo situado dentro de la ROC elegida."
       }
     },
     "interpretacion-laplace": {
@@ -123,6 +143,26 @@
       },
       "field_labels": {
         "formula": "x(t) · Fórmula"
+      },
+      "field_details": {
+        "formula": "En Numérico se integra la señal ponderada por exp(−σt) en cada frecuencia de la rejilla. La integral ordinaria debe converger absolutamente en esa línea. Los impulsos admitidos aportan su peso multiplicado por la exponencial evaluada en su ubicación."
+      }
+    },
+    "contorno-laplace": {
+      "fields": {
+        "direct_contour": "Parte real σ de s, en s⁻¹. Fija la línea vertical s=σ+jΩ. El valor inicial es 0.",
+        "direct_start": "Primera frecuencia angular incluida de la línea. El valor inicial es −5 rad/s.",
+        "direct_stop": "Última frecuencia angular incluida. Debe superar la inicial. El valor inicial es 5 rad/s.",
+        "direct_count": "Cantidad de frecuencias equiespaciadas, incluidos los extremos. Cargá un entero de al menos 2. El valor inicial es 257."
+      },
+      "field_labels": {
+        "direct_contour": "Parte real σ de s",
+        "direct_start": "Frecuencia inicial (rad/s)",
+        "direct_stop": "Frecuencia final (rad/s)",
+        "direct_count": "Puntos"
+      },
+      "field_details": {
+        "direct_contour": "Elegí σ dentro de la región de convergencia. Por ejemplo, exp(−t)u(t) admite σ>−1. La tabla evalúa la línea elegida. Para determinar la región completa, usá el método algebraico."
       }
     },
     "inversa-laplace": {
@@ -135,6 +175,21 @@
         "formula": "X(s) · Fórmula",
         "roc_button": "Explorar ROC…",
         "input_reuse_button": "Usar entrada en…"
+      }
+    },
+    "tiempos-laplace": {
+      "fields": {
+        "numeric_start": "Primer instante incluido. Usá tiempos positivos para una ROC derecha y negativos para una ROC izquierda.",
+        "numeric_stop": "Último instante incluido, en el mismo semieje que el primero. Debe ser posterior al inicio.",
+        "numeric_count": "Cantidad de instantes equiespaciados, incluidos los extremos. Ingresá un entero de 2 a 64. El valor inicial es 16."
+      },
+      "field_labels": {
+        "numeric_start": "Inicio (s)",
+        "numeric_stop": "Final (s)",
+        "numeric_count": "Puntos"
+      },
+      "field_details": {
+        "numeric_start": "La inversión numérica integrada admite funciones racionales reales estrictamente propias de hasta 32 polos. Elegí Algebraico para una franja entre polos o para recuperar impulsos en el origen."
       }
     }
   },
@@ -154,10 +209,12 @@
       "field_sets": [
         "operacion",
         "forma-discreta",
-        "editor"
+        "editor",
+        "calculation-method",
+        "contorno-z"
       ],
       "fields": {
-        "formula": "Fórmula en el índice entero n. Si parte de n=0, podés incluir Step(n) o fijar el primer índice en 0.",
+        "formula": "Fórmula en el índice entero n. La señal vale cero fuera de los límites declarados. También podés expresar su soporte con escalones o tramos.",
         "lower": "Índice entero incluido. -oo, el valor inicial, deja abierto el extremo izquierdo.",
         "upper": "Índice entero incluido, igual o posterior al primero. oo, el valor inicial, deja abierto el extremo derecho."
       },
@@ -191,7 +248,7 @@
       ],
       "procedure": "Elegí Directa y Expresión x[n]. Escribí la fórmula y revisá los extremos. Calculá. Usá Expresión y condiciones para leer la fórmula y el dominio antes de reutilizarla.",
       "reading": "Leé la rama que va acompañada de su condición. La directa puede mostrar una forma cerrada en la ROC y la suma original fuera de ella. Si no hay una rama cerrada, el informe indica que el cálculo sigue pendiente. Si aparece una DTFT disponible con ROC vacía, representa un espectro definido sobre la frecuencia angular bajo su propia convención.",
-      "limits": "Para obtener la DTFT como X(eʲω) por sustitución ordinaria, el círculo unitario debe pertenecer a la ROC. Una secuencia sinc bilateral puede tener DTFT y carecer de un anillo Z abierto. No implica que cualquier valor de la fracción fuera del anillo sea una transformada convergente.",
+      "limits": "Para obtener la DTFT como X(eʲω) por sustitución ordinaria, el círculo unitario debe pertenecer a la ROC. Una sinc bilateral puede tener DTFT con ROC Z vacía. Comprobá la ROC antes de evaluar una expresión algebraica de X(z). La extensión a z=0 requiere que la secuencia sea nula en todos los índices positivos.",
       "example": "Cargá (1/2)^n con primero 0 y último oo. La suma es geométrica y devuelve z/(z−1/2), con |z|>1/2. Repetí con último 1. Quedan dos términos, 1+z⁻¹/2, válidos en z finito no nulo."
     },
     {
@@ -209,7 +266,9 @@
       "field_sets": [
         "operacion",
         "forma-discreta",
-        "registro-z"
+        "registro-z",
+        "calculation-method",
+        "contorno-z"
       ],
       "fields": {},
       "field_labels": {},
@@ -248,7 +307,8 @@
       "field_sets": [
         "operacion",
         "editor",
-        "inversa-z"
+        "inversa-z",
+        "calculation-method"
       ],
       "fields": {},
       "field_labels": {},
@@ -291,7 +351,8 @@
       "field_sets": [
         "operacion",
         "editor",
-        "inversa-z"
+        "inversa-z",
+        "calculation-method"
       ],
       "fields": {},
       "field_labels": {},
@@ -334,7 +395,8 @@
       "field_sets": [
         "operacion",
         "editor",
-        "inversa-z"
+        "inversa-z",
+        "calculation-method"
       ],
       "fields": {
         "radius": "Número real positivo que identifica la franja abierta. Por ejemplo, 1 cae entre polos de módulo 1/2 y 2."
@@ -382,7 +444,9 @@
         "operacion",
         "editor",
         "interpretacion-laplace",
-        "directa-laplace"
+        "directa-laplace",
+        "calculation-method",
+        "contorno-laplace"
       ],
       "fields": {},
       "field_labels": {},
@@ -402,7 +466,7 @@
         ]
       ],
       "procedure": "Elegí Directa y Unilateral / causal. Escribí la fórmula en t y calculá. Leé la condición para el semiplano donde la integral converge.",
-      "reading": "Para x(t)=exp(−t) se obtiene 1/(s+1) y converge si Re(s)>−1. Una expresión como 3 dispara un término 3/s en este estudio unilateral.",
+      "reading": "Para x(t)=exp(−t) se obtiene 1/(s+1) con Re(s)>−1. Una entrada constante igual a 3 produce 3/s con Re(s)>0. En Numérico, la tabla da los valores complejos de la línea indicada.",
       "limits": "Los valores ordinarios previos a t=0 no se recuperan de esta transformada. Para una señal que se extiende a ambos lados, seleccioná el modo bilateral.",
       "example": "Cargá exp(-t)+2*Dirac(t). La parte ordinaria aporta 1/(s+1), el impulso de área 2 aporta 2 y la suma converge si Re(s)>−1."
     },
@@ -422,7 +486,9 @@
         "operacion",
         "editor",
         "interpretacion-laplace",
-        "directa-laplace"
+        "directa-laplace",
+        "calculation-method",
+        "contorno-laplace"
       ],
       "fields": {},
       "field_labels": {},
@@ -443,7 +509,7 @@
       ],
       "procedure": "Seleccioná Directa y Bilateral · con ROC. Definí la señal de ambos lados con abs(t), escalones o condiciones explícitas. Calculá y revisá la ROC antes de enviar la expresión a otra herramienta.",
       "reading": "Cuando el eje Re(s)=0 pertenece a la ROC, podés evaluar s=jΩ para obtener Fourier en rad/s. Para una señal periódica bilateral puede aparecer un espectro de líneas con ROC de Laplace vacía.",
-      "limits": "Si la fórmula proviene de un cálculo que sólo vale para t≥0, completá sus condiciones en el resto del eje antes de usarla como señal bilateral.",
+      "limits": "Definí la señal en ambos semiejes, incluso cuando uno valga cero. Un tramo acotado puede divergir si contiene una singularidad no integrable. Por ejemplo, asignar un valor en t=0 a 1/|t| no hace finita la integral local. En cambio, 1/√|t| en |t|<1 es integrable y su Laplace bilateral vale 4 en s=0.",
       "example": "Cargá exp(-abs(t)). El lado derecho aporta 1/(1+s) con Re(s)>−1 y el izquierdo 1/(1−s) con Re(s)<1. La suma es 2/(1−s²) para −1<Re(s)<1."
     },
     {
@@ -462,7 +528,9 @@
         "operacion",
         "editor",
         "interpretacion-laplace",
-        "inversa-laplace"
+        "inversa-laplace",
+        "calculation-method",
+        "tiempos-laplace"
       ],
       "fields": {},
       "field_labels": {},
@@ -502,7 +570,9 @@
         "operacion",
         "editor",
         "interpretacion-laplace",
-        "inversa-laplace"
+        "inversa-laplace",
+        "calculation-method",
+        "tiempos-laplace"
       ],
       "fields": {
         "laplace_roc": "Elegí el lado derecho, el izquierdo o una franja que contenga una parte real σ. El mismo cociente puede representar señales distintas.",

@@ -3,6 +3,7 @@
 import numpy as np
 from scipy import signal as scipy_signal
 
+from signallab_pc.calculation_mode import METHOD_GUIDANCE
 from signallab_pc.communications_storage import decode_symbols
 from signallab_pc.guide_context import configured_guide, field_in_focus
 from signallab_pc.library_actions import apply_example
@@ -55,6 +56,38 @@ class LibraryReferenceExamples(DesktopSessionFixture):
         inverse = published['Laplace inversa numérica']
         np.testing.assert_allclose(inverse.axis, [.5, 1., 1.5])
         np.testing.assert_allclose(inverse.values, np.exp(-inverse.axis), atol=1e-9)
+
+    def test_numerical_transform_examples_explain_and_evaluate_the_requested_grid(self):
+        for identifier, names, axis, values, units in (
+            ('referencia-z-contorno-numerico',
+             ('direct_contour', 'direct_start', 'direct_stop', 'direct_count'),
+             [0., np.pi/2, np.pi], [2, 1-1j, 0], 'rad/muestra'),
+            ('referencia-laplace-linea-numerica',
+             ('direct_contour', 'direct_start', 'direct_stop', 'direct_count'),
+             [-1., 0., 1.], [.4+.2j, .5, .4-.2j], 'rad/s'),
+            ('referencia-laplace-izquierda-numerica',
+             ('numeric_start', 'numeric_stop', 'numeric_count'),
+             [-2., -1.5, -1.], -np.exp([-2., -1.5, -1.]), 's'),
+            ('referencia-edo-trayectoria', ('final_time', 'points'),
+             np.linspace(0, 2, 5), np.linspace(0, 2, 5)*np.exp(-np.linspace(0, 2, 5)), 's'),
+        ):
+            with self.subTest(example=identifier):
+                panel, published = self.calculate(identifier)
+                result, = (value for value in published.values()
+                           if getattr(value, 'metadata', {}).get('calculation_status') == 'approximate')
+                self.assertEqual(result.units, units)
+                np.testing.assert_allclose(result.axis, axis)
+                np.testing.assert_allclose(result.values, values, atol=1e-10, rtol=1e-6)
+
+                route = ROUTES[tuple(self.examples[identifier]['tool'])]
+                page = self.desktop.pages[route]
+                guide = configured_guide(route, page).operation
+                for name in ('method', *names):
+                    field = getattr(panel, name)
+                    self.assertEqual(field_in_focus(page, field, guide), guide.field_labels[name])
+                    self.assertIn(guide.fields[name], field.toolTip())
+                for _, explanation in METHOD_GUIDANCE:
+                    self.assertIn(explanation, guide.fields['method'])
 
     def test_filter_examples_follow_the_specification_and_conventions(self):
         omega = np.r_[np.linspace(0, np.pi/4, 501), np.linspace(np.pi/2, np.pi, 501)]

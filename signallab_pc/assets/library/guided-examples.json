@@ -15023,6 +15023,103 @@
       "interpretation": "El indicador compara dos refinamientos. A igualdad de precisión, la referencia analítica permite comprobar los tres puntos."
     },
     {
+      "id": "referencia-z-contorno-numerico",
+      "guide": "serie",
+      "tool": ["transform_lab", "z"],
+      "category": "Transformadas de Laplace y Z",
+      "title": "Evaluar X(z) en un círculo de radio 2",
+      "form": {
+        "mode": 0,
+        "direct_input": 0,
+        "method": 1,
+        "expression": "n+1",
+        "lower": "0",
+        "upper": "1",
+        "direct_contour": "2",
+        "direct_start": "0",
+        "direct_stop": "pi",
+        "direct_count": "3"
+      },
+      "statement": "Evaluá una secuencia de dos muestras en tres puntos del plano z.",
+      "objective": "Distinguir los límites del índice n de la rejilla angular de salida.",
+      "data": "x[0]=1 y x[1]=2. Radio 2. Ángulos 0, π/2 y π rad/muestra.",
+      "procedure": "Elegí Directa, Expresión x[n] y Numérico. Calculá y abrí Valores para leer las partes real e imaginaria.",
+      "expected": "X(z)=1+2/z. Para z=2·exp(jω) queda 1+exp(−jω). Los valores son [2, 1−j, 0].",
+      "conditions": "La secuencia es cero fuera de n=0 y n=1. El contorno tiene radio positivo.",
+      "interpretation": "Con radio 2 se pondera la segunda muestra por 1/2 antes de aplicar su fase. Con radio 1 se obtiene la DTFT de las dos muestras."
+    },
+    {
+      "id": "referencia-laplace-linea-numerica",
+      "guide": "laplace-0-1",
+      "tool": ["transform_lab", "laplace"],
+      "category": "Transformadas de Laplace y Z",
+      "title": "Evaluar Laplace sobre la línea σ=1",
+      "form": {
+        "mode": 0,
+        "interpretation": 1,
+        "method": 1,
+        "expression": "exp(-t)*Step(t)",
+        "direct_contour": "1",
+        "direct_start": "-1",
+        "direct_stop": "1",
+        "direct_count": "3"
+      },
+      "statement": "Evaluá una exponencial causal en tres puntos de una línea vertical del plano s.",
+      "objective": "Relacionar la parte real de s con la ponderación temporal y Ω con la frecuencia angular.",
+      "data": "x(t)=exp(−t)u(t). σ=1 y Ω igual a −1, 0 y 1 rad/s.",
+      "procedure": "Elegí Directa, Bilateral y Numérico. Calculá y compará la tabla de Valores con 1/(2+jΩ).",
+      "expected": "Los valores son [0,4+j·0,2; 0,5; 0,4−j·0,2].",
+      "conditions": "La ROC del par es σ>−1. La línea σ=1 queda dentro de esa región.",
+      "interpretation": "Como la señal es real, los valores en frecuencias opuestas son conjugados. El valor en Ω=0 es la integral de exp(−2t) desde 0."
+    },
+    {
+      "id": "referencia-laplace-izquierda-numerica",
+      "guide": "laplace-1-1",
+      "tool": ["transform_lab", "laplace"],
+      "category": "Transformadas de Laplace y Z",
+      "title": "Invertir Laplace en una ROC izquierda",
+      "form": {
+        "mode": 1,
+        "interpretation": 1,
+        "method": 1,
+        "laplace_roc": 1,
+        "expression": "1/(s-1)",
+        "numeric_start": "-2",
+        "numeric_stop": "-1",
+        "numeric_count": "3"
+      },
+      "statement": "Recuperá una exponencial de soporte izquierdo.",
+      "objective": "Comprobar cómo la ROC cambia el signo y el soporte de la inversa.",
+      "data": "X(s)=1/(s−1), ROC Re(s)<1. Pedí tres valores entre −2 y −1 s.",
+      "procedure": "Elegí Inversa, Bilateral y Numérico. Seleccioná A la izquierda de todos los polos y compará Valores con el par analítico.",
+      "expected": "x(t)=−exp(t)u(−t). En −2, −1,5 y −1 s se obtienen aproximadamente −0,1353, −0,2231 y −0,3679.",
+      "conditions": "La fracción es real y estrictamente propia. Los instantes solicitados son negativos.",
+      "interpretation": "Al integrar −exp(t) en el semieje negativo se recupera 1/(s−1) para Re(s)<1. Elegir la ROC derecha correspondería a una exponencial distinta."
+    },
+    {
+      "id": "referencia-edo-trayectoria",
+      "guide": "edo-coeficientes",
+      "tool": ["symbolic", 4],
+      "category": "Ecuaciones diferenciales y en diferencias",
+      "title": "Trayectoria de una EDO de primer orden",
+      "form": {
+        "operation": 4,
+        "method": 1,
+        "expression": "exp(-t)",
+        "coefficients": "1, 1",
+        "initial": "0",
+        "final_time": "2",
+        "points": "5"
+      },
+      "statement": "Resolvé y′+y=exp(−t) desde y(0⁻)=0.",
+      "objective": "Comprobar la aproximación numérica contra una solución por factor integrante.",
+      "data": "Coeficientes a₀=1 y a₁=1. Tiempo final de 2 s y 5 puntos.",
+      "procedure": "Elegí Numérico. Calculá y compará cada fila de Valores con t·exp(−t). Cambiá a Algebraico para obtener la fórmula.",
+      "expected": "La trayectoria se obtiene en t igual a 0, 0,5, 1, 1,5 y 2 s. Su valor en t=1 s es aproximadamente 0,3679.",
+      "conditions": "La excitación es continua en el intervalo. El estado inicial es nulo.",
+      "interpretation": "Al multiplicar por exp(t) se obtiene que la derivada de exp(t)y(t) vale 1. La condición inicial da exp(t)y(t)=t y, por lo tanto, y(t)=t·exp(−t)."
+    },
+    {
       "id": "referencia-fir-single",
       "guide": "fir-single",
       "tool": [

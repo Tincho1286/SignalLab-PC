@@ -130,9 +130,9 @@
       }
     },
     "angular-plot": {
-      "fields": {"count": "Cantidad entera de evaluaciones del gráfico. Usá un valor de al menos 2. El inicial es 501."},
+      "fields": {"count": "Cantidad de puntos de salida equiespaciados. Usá un entero de al menos 2. El valor inicial es 501."},
       "field_labels": {"count": "Cantidad de puntos"},
-      "field_details": {"count": "Una rejilla más densa muestra más detalle en la curva. La expresión algebraica y las posiciones de sus impulsos permanecen iguales."}
+      "field_details": {"count": "En Numérico, fija cuántos valores se calculan. En Algebraico, fija cuántos valores se evalúan al graficar la fórmula. La fórmula y las posiciones de sus impulsos permanecen iguales."}
     }
   },
   "guides": [
@@ -515,8 +515,8 @@
       "route": ["dtft_symbolic", 0],
       "id": "dtft-formula",
       "title": "DTFT de una expresión en n",
-      "summary": "Calcula la transformada simbólica de una secuencia con soporte definido mediante índices inclusivos.",
-      "field_sets": ["expression-editor", "angular-plot"],
+      "summary": "Calculá la DTFT de una fórmula en n y elegí entre obtener la expresión o evaluar un registro finito.",
+      "field_sets": ["expression-editor", "angular-plot", "calculation-method"],
       "blocks": [
         ["Aplicaciones", "Obtené la respuesta en frecuencia de una respuesta al impulso discreta, el espectro de una secuencia por tramos o las líneas de una señal periódica. Elegí este modo si conocés la fórmula de la secuencia y querés conservar su soporte completo."],
         ["Relación matemática", "X(w) = Sum(x[n]*exp(-i*w*n),(n,a,b))"],
@@ -538,7 +538,7 @@
       "figure_sections": {"Tono bilateral y sus líneas": "Tono bilateral y secuencia geométrica"},
       "procedure": "1. Ingresá una fórmula en n o copiá un resultado algebraico.\n2. Comprobá si querés incluir todo el eje, un semieje o un tramo finito.\n3. Calculá y leé Expresión y condiciones.\n4. Si la expresión es evaluable, abrí la figura desde los resultados. Inicio y Final controlan la rejilla de evaluación y el tramo visible. Consultá la tabla de valores en Registro numérico.",
       "reading": "El informe distingue una fórmula resuelta de una suma indicada. La vista ordinaria muestra el valor complejo por frecuencia. Para líneas, leé posición y peso. El álgebra de exponenciales reduce productos y potencias trigonométricas a una suma de tonos. Las frecuencias equivalentes módulo 2π se combinan. Podés reutilizar la expresión evaluada en la inversa o enviarla a CAS con sus condiciones.",
-      "limits": "Una secuencia infinita requiere sus condiciones de convergencia o una interpretación distribucional admitida. Si queda una suma pendiente, el programa conserva esa representación. Para una medición por muestras, usá el método numérico y documentá el intervalo observado.",
+      "limits": "Una secuencia infinita requiere sus condiciones de convergencia o una interpretación distribucional admitida. Si queda una suma pendiente, el programa conserva esa representación. El método numérico desde fórmula requiere un primer y un último índice finitos. Al acotarlos obtenés el espectro del tramo observado.",
       "example": "Para (1/2)^n de n=0 a oo, verificá X(0)=2 y X(π)=2/3. Es la misma suma geométrica con razones 1/2 y −1/2, respectivamente. Probá truncar en n=3. En ω=0 la suma pasa a 1+1/2+1/4+1/8=15/8.",
       "references": "dtft"
     },
@@ -547,7 +547,7 @@
       "id": "idft-angular-formula",
       "title": "DTFT inversa algebraica",
       "summary": "Obtiene una expresión de x[n] a partir de un período de X(ω), usando pares conocidos o una integral simbólica.",
-      "field_sets": ["expression-editor"],
+      "field_sets": ["expression-editor", "calculation-method"],
       "blocks": [
         ["Aplicaciones", "Usá esta inversa para deducir h[n] a partir de un filtro ideal, recuperar una secuencia periódica a partir de sus líneas o pasar una fórmula espectral al tiempo antes de aplicar una ventana."],
         ["Relación matemática", "x[n] = Integral(X(w)*exp(i*w*n),(w,-pi,pi))/(2*pi)"],
@@ -556,16 +556,16 @@
         ["Impulsos en frecuencia", "Un impulso de peso A en ω₀ del período aporta (A/2π)·exp(jω₀n) a la señal. Podés verificar el resultado de DTFT algebraica copiando las líneas de un tono a esta herramienta."]
       ],
       "fields": {"formula":"Ingresá X(w) con w en rad/muestra. Una respuesta ideal puede definirse por regiones en [−π,π].",
-                 "start":"Primer índice entero del gráfico. El valor inicial es −16.",
-                 "count":"Cantidad positiva de índices consecutivos que se grafican. El valor inicial es 33.",
+                 "start":"Primer índice entero del resultado numérico o del gráfico de la expresión. El valor inicial es −16.",
+                 "count":"Cantidad positiva de índices consecutivos a obtener. El valor inicial es 33.",
                  "choose_expression":"Copia un resultado algebraico en w, con unidad compatible y conservando sus condiciones."},
-      "field_labels": {"formula":"Fórmula","start":"Primer índice n","count":"Cantidad de muestras",
+      "field_labels": {"formula":"Fórmula","start":"Primer índice n del resultado","count":"Cantidad de muestras",
                        "choose_expression":"Copiar un resultado algebraico…"},
-      "field_details": {"count":"Con primer índice −16 y 33 muestras, la evaluación incluye los enteros de −16 a 16. Ese intervalo sólo se aplica al gráfico y al registro que generás desde él."},
+      "field_details": {"count":"Con primer índice −16 y 33 muestras, la evaluación incluye los índices de −16 a 16. La fórmula algebraica vale en todo su dominio. Numérico integra para cada n pedido y entrega esas muestras en Valores."},
       "figure_sections": {"Un período y sus muestras": "Respuesta ideal por bandas"},
       "procedure": "1. Ingresá una fórmula o definí los tramos de X.\n2. Calculá y revisá la expresión en n.\n3. Elegí el primer índice n de la salida y la cantidad de muestras en el formulario. Abrí el gráfico desde el resultado.\n4. Reutilizá la expresión o el registro numérico desde el menú de resultados.",
       "reading": "Leé la fórmula sobre n entero. Un tramo especial para n=0 completa el valor de una sinc sin dividir por cero. Si el espectro es conjugado simétrico, la secuencia temporal es real. La figura muestra las muestras como tallos independientes.",
-      "limits": "Una respuesta por bandas debe definir el período completo. Si el motor conserva una integral sin evaluar, consultá su condición y el intervalo. Una lista de valores espectrales se procesa por cuadratura con la inversa numérica.",
+      "limits": "Una respuesta por bandas debe definir el período completo. Si la integral queda pendiente, revisá sus condiciones. Una singularidad local como 1/√|ω| es integrable. Una como 1/|ω| impide la integral ordinaria. Para un espectro que ya viene como lista de valores, usá la inversa desde muestras.",
       "example": "Ingresá where(abs(w)<=pi/3,1,0). Esperá x[0]=1/3 y x[n]=sin(πn/3)/(πn) para n distinto de 0. Para comprobar simetría, evaluá n=−1 y n=1. En ambos casos obtenés √3/(2π).",
       "diagram": "Un período y sus muestras",
       "references": "dtft"
@@ -615,7 +615,7 @@
       "id": "ctft-formula",
       "title": "Transformar una expresión continua",
       "summary": "Calcula X(ω) para una definición de x(t), con t en segundos y ω en rad/s.",
-      "field_sets": ["expression-editor", "angular-plot"],
+      "field_sets": ["expression-editor", "angular-plot", "calculation-method"],
       "blocks": [
         ["Aplicaciones", "Estudiá el contenido en frecuencia de una señal descrita en el tiempo. La fórmula de la transformada permite comparar un pulso con su versión desplazada o examinar el espectro de un conjunto de tonos sin depender de una rejilla de muestras."],
         ["Relación matemática", "X(w) = Integral(x(t)*exp(-i*w*t),(t,-oo,oo))"],
@@ -623,13 +623,13 @@
         ["Soporte y distribuciones", "La integral bilateral usa la definición en todo el eje. Indicá los intervalos donde existe x(t) mediante escalones o tramos. Una señal integrable produce una función espectral ordinaria. Un impulso de área A en t₀ tiene transformada A·exp(−jωt₀), ya que el impulso evalúa la exponencial en ese instante. Un tono periódico de amplitud A puede producir líneas de Dirac en frecuencia."]
       ],
       "fields": {"formula":"Definí x(t) en segundos. Si dura un tiempo finito, indicá el soporte con tramos o escalones.",
-                 "start":"Primera frecuencia del gráfico, en rad/s. Inicialmente −5.",
-                 "stop":"Última frecuencia del gráfico, en rad/s y mayor que el inicio. Inicialmente 5.",
+                 "start":"Primera frecuencia a evaluar, en rad/s. Inicialmente −5.",
+                 "stop":"Última frecuencia a evaluar, en rad/s y mayor que el inicio. Inicialmente 5.",
                  "choose_expression":"Copia una definición en t del proyecto. Sus condiciones acompañan el cálculo."},
       "field_labels": {"formula":"Fórmula","start":"Inicio (rad/s)","stop":"Final (rad/s)",
                        "choose_expression":"Copiar un resultado algebraico…"},
       "field_details": {"formula":"Probá exp(-t^2), where(abs(t)<=1,1,0) o DiracDelta(t-2). En la tabla por tramos, el valor de En los demás casos forma parte de la definición integrada.",
-                        "start":"El intervalo está en el menú de Abrir gráfico. Para centrar la observación en 0, usá límites simétricos. Esto no acota la integral en t ni modifica X(ω)."},
+                        "start":"Para centrar la observación en 0, usá límites simétricos. Estos campos fijan dónde se evalúa X(ω). La integral temporal sigue siendo bilateral."},
       "figure_sections": {"El par gaussiano en tiempo y frecuencia": "Significado de la convención angular"},
       "procedure": "1. Ingresá la expresión en t o copiá una definición compatible.\n2. Calculá y leé la expresión y sus condiciones.\n3. Si el resultado admite evaluación, abrí el gráfico. Inicio y Final en rad/s controlan el intervalo evaluado y visible en el gráfico. Consultá las muestras en Registro numérico.\n4. Para operar con la fórmula conservando sus condiciones, usá el menú de reutilización o CAS.",
       "reading": "La fórmula utiliza frecuencia angular. En una parte ordinaria podés leer módulo y fase. Las líneas se interpretan por frecuencia y peso. Una expresión pendiente de evaluación sigue siendo una representación simbólica del problema y puede venir acompañada de condiciones.",
@@ -642,7 +642,7 @@
       "id": "ictft-formula",
       "title": "Reconstruir una expresión continua",
       "summary": "Calcula la transformada inversa de una expresión en frecuencia angular. Puede recuperar impulsos temporales a partir de componentes espectrales compatibles.",
-      "field_sets": ["expression-editor", "angular-plot"],
+      "field_sets": ["expression-editor", "angular-plot", "calculation-method"],
       "blocks": [
         ["Aplicaciones", "Obtené x(t) desde un espectro continuo definido por una fórmula. Podés usar esta operación para calcular la respuesta al impulso de un filtro analógico ideal o reconstruir en el tiempo una señal periódica descrita mediante líneas de frecuencia."],
         ["Relación matemática", "x(t) = Integral(X(w)*exp(i*w*t),(w,-oo,oo))/(2*pi)"],
@@ -651,8 +651,8 @@
         ["Líneas espectrales", "Una línea de peso A en ω₀ aporta A/(2π)·exp(jω₀t). Por ejemplo, dos líneas de peso π en ±ω₀ producen cos(ω₀t). Al desplazar la frecuencia de una línea, cambia la frecuencia de la oscilación temporal."]
       ],
       "fields": {"formula":"Ingresá X(w) con w en rad/s. Indicá los valores que corresponden dentro y fuera de las bandas.",
-                 "start":"Primer instante del gráfico en segundos. Inicialmente −5.",
-                 "stop":"Último instante del gráfico en segundos. Debe ser mayor que el inicio. Inicialmente 5.",
+                 "start":"Primer instante a evaluar, en segundos. Inicialmente −5.",
+                 "stop":"Último instante a evaluar, en segundos. Debe ser mayor que el inicio. Inicialmente 5.",
                  "choose_expression":"Copia una definición de espectro en w con unidad compatible y sus condiciones."},
       "field_labels": {"formula":"Fórmula","start":"Inicio (s)","stop":"Final (s)",
                        "choose_expression":"Copiar un resultado algebraico…"},
@@ -661,7 +661,7 @@
       "figure_sections": {"El par gaussiano en tiempo y frecuencia": "Convención angular"},
       "procedure": "1. Elegí Fourier continua, Inversa y Algebraica.\n2. Ingresá el espectro complejo o cargá una fórmula del proyecto.\n3. Calculá y revisá la definición y las condiciones.\n4. Abrí la figura para observar el tiempo. Si necesitás muestras para otro cálculo, reutilizá el registro generado al graficar.",
       "reading": "La expresión regular se evalúa en segundos. Un impulso de Dirac temporal se lee por ubicación y área. Si el informe muestra un caso separado en t=0, evaluá ese caso antes de sustituir cero en el cociente de otra rama.",
-      "limits": "El cálculo requiere una definición sobre el eje de frecuencias y las condiciones de la integral. El intervalo del gráfico sólo delimita la evaluación de la salida. Una lista de valores espectrales se procesa con Fourier continua inversa numérica.",
+      "limits": "Definí el espectro sobre el eje completo y revisá las condiciones de la integral. Inicio y Final sólo delimitan los instantes donde se evalúa el resultado. El método numérico de este formulario integra la fórmula espectral. Para una lista de valores, usá la herramienta de Fourier continua desde muestras.",
       "example": "Ingresá sqrt(pi)*exp(-w^2/4). La inversa es exp(-t^2). En t=0, integrar la gaussiana en w y dividir por 2π da 1. En t=±1, la fórmula da 1/e. Compará con la transformada directa de exp(-t^2) usando las mismas unidades.",
       "references": "ctft"
     },
