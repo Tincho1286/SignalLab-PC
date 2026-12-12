@@ -1,4 +1,5 @@
 """User-facing locations: actions are indexed once, independently of their containers."""
+import re
 import unicodedata
 from .workspaces import ROUTES
 AREAS=[
@@ -211,7 +212,16 @@ ENTRIES.sort(key=_order)
 BY_KEY={key:entry for entry in ENTRIES for key,_ in entry['variants']}
 AREA_BY_ID={area[0]:area for area in AREAS}
 
-def normalize(text):return ''.join(c for c in unicodedata.normalize('NFKD',text.casefold()) if not unicodedata.combining(c))
+_NON_ASCII = re.compile(r'[^\x00-\x7f]+')
+
+
+def _remove_combining(match):
+    return ''.join(char for char in match[0] if not unicodedata.combining(char))
+
+
+def normalize(text):
+    normalized = unicodedata.normalize('NFKD', text.casefold())
+    return normalized if normalized.isascii() else _NON_ASCII.sub(_remove_combining, normalized)
 
 
 def normalized_key(item):

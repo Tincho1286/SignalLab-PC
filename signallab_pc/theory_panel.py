@@ -1,7 +1,7 @@
 """Biblioteca con conceptos, glosario y procedimientos separados."""
 import html
 import re
-from PySide6.QtCore import QTimer,QUrl,Qt
+from PySide6.QtCore import QSignalBlocker,QTimer,QUrl,Qt
 from PySide6.QtGui import QCursor,QDesktopServices,QTextDocument
 from .visual_help import diagrams_for
 from PySide6.QtWidgets import QApplication,QComboBox,QLabel,QLineEdit,QMenu,QPushButton,QSplitter,QToolButton,QToolTip,QTreeWidget,QTreeWidgetItem,QVBoxLayout,QWidget
@@ -229,11 +229,12 @@ class TheoryPanel(QWidget):
             visible = self.on_open is not None and self.selected_route is not None and (example is not None or self.selected_route != self.return_route)
         self.open_button.setVisible(reading and bool(self.filtered) and visible)
 
-    def filter(self, query):
+    def filter(self, query, *, article_id=None):
         query = ' '.join(normalize(query).split())
         words = query.split()
         kind = KINDS[self.kind.currentIndex()]
-        previous = getattr(self, 'selected_article_id', None) if query == self.last_query or not query else None
+        if article_id is None and (query == self.last_query or not query):
+            article_id = getattr(self, 'selected_article_id', None)
         self.last_query = query
         matches = []
         for section, title, aliases, keywords, body in self.search_index:
@@ -265,7 +266,7 @@ class TheoryPanel(QWidget):
                     group.addChild(self.topic_node(section, index))
         self.items.blockSignals(False)
         if self.filtered:
-            self.select_index(next((i for i, section in enumerate(self.filtered) if section['article_id'] == previous), 0))
+            self.select_index(next((i for i, section in enumerate(self.filtered) if section['article_id'] == article_id), 0))
         else:
             self.selected_route = None
             self.contents_menu.clear()
@@ -284,7 +285,14 @@ class TheoryPanel(QWidget):
         from .expression_editor import FORMULA_HELP
         self.select_article(FORMULA_HELP, kind=3)
     def select_article(self, identifier, kind=0):
-        self.kind.setCurrentIndex(kind);self.search.clear()
+        if self.kind.currentIndex() != kind or self.search.text():
+            with QSignalBlocker(self.kind), QSignalBlocker(self.search):
+                self.kind.setCurrentIndex(kind)
+                self.search.clear()
+            self.filter('', article_id=identifier)
+            if self.filtered and self.selected_article_id == identifier:
+                self.topic_toggle.setChecked(False)
+            return
         for index,section in enumerate(self.filtered):
             if section['article_id']==identifier:
                 if self.selected_index() == index:

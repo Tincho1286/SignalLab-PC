@@ -13,6 +13,30 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class FormulaEntryContracts(DesktopSessionFixture):
+    def test_formula_preview_renders_on_demand_in_the_active_input(self):
+        window = self.window()
+        window.show()
+        route = ROUTES['basic','idft']
+        window.open_tool(route)
+        source = window.pages[route].first
+        editor = source.expression
+        with patch.object(editor.preview, '_render_formula', wraps=editor.preview._render_formula) as render:
+            editor.setText('exp(-n)')
+            QTest.qWait(editor.preview_timer.interval()+30)
+            self.assertTrue(editor.isHidden())
+            render.assert_not_called()
+            source.entry_modes.select(0)
+            QTest.qWait(editor.preview_timer.interval()+30)
+            render.assert_called_once_with('exp(-n)')
+            editor.preview_toggle.setChecked(False)
+            editor.field.setText('cos(n)')
+            QTest.qWait(editor.preview_timer.interval()+30)
+            self.assertEqual(render.call_count, 1)
+            editor.preview_toggle.setChecked(True)
+            QTest.qWait(editor.preview_timer.interval()+30)
+            self.assertEqual(render.call_args.args, ('cos(n)',))
+            self.assertEqual(render.call_count, 2)
+
     def test_coefficient_table_preserves_powers_and_recovers_after_zero_denominator(self):
         window = self.window()
         route = ROUTES['system_analysis',0]

@@ -60,6 +60,7 @@ class ExpressionEditor(QWidget):
         self.hint=QLabel('Se usa el primer tramo que cumple su condición.');self.hint.setWordWrap(True);box.addWidget(self.hint)
         add.clicked.connect(self.append_case);remove.clicked.connect(self.remove_row)
         self.preview_timer=QTimer(self);self.preview_timer.setSingleShot(True);self.preview_timer.setInterval(180);self.preview_timer.timeout.connect(self.render_preview)
+        self._preview_dirty = True
         self.field.textChanged.connect(self.changed);self.other.textChanged.connect(self.changed);self.table.itemChanged.connect(self.changed);self.mode.currentIndexChanged.connect(self.change_mode)
         def edited(*_):
             if not self._loading:self.textEdited.emit(self.text())
@@ -178,10 +179,28 @@ class ExpressionEditor(QWidget):
         self.preview.setVisible(not editing and (self._has_cases or self.preview_toggle.isChecked()))
         self.replace_button.setVisible(self._has_cases and not editing)
         for widget in (self.table,self.other_label,self.other,self.actions,self.hint):widget.setVisible(editing)
+        self.schedule_preview()
+
+    def schedule_preview(self):
+        if self._preview_dirty and self.preview.isVisible():
+            self.preview_timer.start()
+        else:
+            self.preview_timer.stop()
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        self.schedule_preview()
+
+    def hideEvent(self, event):
+        self.preview_timer.stop()
+        super().hideEvent(event)
+
     def replace_formula(self):
         value,accepted=QInputDialog.getText(self,'Nueva definición','Fórmula que reemplazará todos los tramos:')
         if accepted and value.strip():self.setText(value.strip())
     def render_preview(self):
+        if not self._preview_dirty or not self.preview.isVisible():
+            return
         source=self.text()
         self.preview._raw = source
         self.preview._formula_number = 0
@@ -189,6 +208,9 @@ class ExpressionEditor(QWidget):
         body = rendered or html.escape(source)
         self.preview.setHtml(f'<html><body style="margin:9px">{body}</body></html>')
         self.fit_preview(self.preview.document().size())
+        self._preview_dirty = False
     def changed(self,*args):
         if self._loading:return
-        self.preview_timer.start();self.textChanged.emit(self.text())
+        self._preview_dirty = True
+        self.schedule_preview()
+        self.textChanged.emit(self.text())

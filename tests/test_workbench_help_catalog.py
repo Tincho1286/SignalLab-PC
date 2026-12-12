@@ -12,6 +12,27 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class HelpCatalogContracts(DesktopSessionFixture):
+    def test_targeted_library_selection_replaces_search_in_one_pass(self):
+        window = self.window()
+        window.show_menu('Biblioteca', browse=False)
+        panel = window.pages['menu','Biblioteca']
+        panel.search.setText('retardo')
+        self.assertTrue(panel.filtered)
+        target = 'reference:cas-arguments'
+        with patch.object(panel, 'show_section', wraps=panel.show_section) as shown:
+            panel.select_article(target, kind=3)
+        self.assertEqual(panel.selected_article_id, target)
+        self.assertEqual(panel.kind.currentIndex(), 3)
+        self.assertEqual(panel.search.text(), '')
+        self.assertEqual(shown.call_count, 1)
+        self.assertIn(panel.filtered[panel.selected_index()]['title'], panel.text.toPlainText())
+        panel.kind.setCurrentIndex(0)
+        panel.search.setText('transformáción')
+        accent_matches = [item['article_id'] for item in panel.filtered]
+        panel.search.setText('transformacion')
+        self.assertTrue(accent_matches)
+        self.assertEqual([item['article_id'] for item in panel.filtered], accent_matches)
+
     def test_library_linear_algebra_and_interpolation_verify_published_results(self):
         import numpy as np
         from signallab_pc.guide_context import configured_guide, field_in_focus
