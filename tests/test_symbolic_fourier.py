@@ -18,6 +18,67 @@ class SymbolicFourierTests(unittest.TestCase):
     def test_time_shift_phase(self):
         result=self.transform('exp(-(t-2)^2)')
         self.assertEqual(sp.simplify(parse(result['result'])-sp.sqrt(sp.pi)*sp.exp(-W**2/4)*sp.exp(-2*sp.I*W)),0)
+
+    def test_narrow_trigonometric_bands_keep_area_and_phase_in_both_inverse_methods(self):
+        from signallab_pc.cas_engine import restore
+        from signallab_pc.symbolic import N
+
+        indices = np.arange(-3,10)
+        half_width = np.arccos(.99999999)
+        tangent_start = np.arctan(20)
+        tangent_mid = (tangent_start+np.pi/2)/2
+        cases = (
+            ('where(sin(w)>0.99999999,1,0)', '0', indices, [np.pi/2], half_width),
+            ('where(cos(2*w)>0.99999999,exp(-4*i*w),0)', '-pi', indices-4, [0,np.pi], half_width/2),
+            ('where(cos(-4*w+pi/3)^2>0.99999999,exp(-4*i*w),0)', '-pi', indices-4,
+             np.pi/12+np.arange(8)*np.pi/4, np.arccos(np.sqrt(.99999999))/4),
+            ('where(tan(w)>20,exp(-2*i*w),0)', '0', indices-2,
+             [tangent_mid,tangent_mid+np.pi], (np.pi/2-tangent_start)/2),
+        )
+        for expression, origin, offsets, centers, width in cases:
+            with self.subTest(expression=expression):
+                request = dict(expression=expression,period_origin=origin)
+                exact = execute(dict(request,operation='inverse_dtft_expression'))
+                self.assertTrue(exact['evaluated'], exact['result'])
+                formula = restore(exact['cas_encoded'])
+                algebraic = np.array([complex(formula.subs(N,int(n)).evalf(25)) for n in indices])
+                computed = execute(dict(request,operation='fourier_numerical',
+                                        transform='inverse_dtft_expression',grid=['-3',str(len(indices))]))
+                samples = np.array([complex(*pair) for pair in computed['samples']])
+                expected = (width/np.pi)*np.sinc(width*offsets/np.pi)
+                expected = expected*np.exp(1j*np.outer(offsets,centers)).sum(axis=1)
+                np.testing.assert_allclose(algebraic,expected,rtol=1e-8,atol=1e-13)
+                np.testing.assert_allclose(samples,algebraic,rtol=0,atol=2e-12)
+                self.assertEqual((computed['origin'],computed['step']),(-3,1))
+                self.assertEqual(exact['frequency_units'],'rad/muestra')
+
+    def test_trigonometric_cuts_respect_the_quadrature_subdivision_budget(self):
+        from signallab_pc.resources import ResourceLimitError
+
+        with self.assertRaisesRegex(ResourceLimitError,'cruces trigonométricos'):
+            execute(dict(operation='fourier_numerical', transform='inverse_dtft_expression',
+                         grid=['0','2'], expression='where(sin(10000*w)>0.99999999,1,0)'))
+
+    def test_band_interior_remains_visible_when_threshold_rounds_to_the_carrier_peak(self):
+        import mpmath
+
+        threshold = '0.999999999999999999'
+        self.assertEqual(float(threshold), 1.)
+        context = mpmath.mp.clone()
+        context.dps = 50
+        width = float(context.acos(context.mpf(threshold)))
+        expected = width/np.pi
+        discrete = execute(dict(operation='fourier_numerical',transform='inverse_dtft_expression',
+                                grid=['0','2'],expression=f'where(cos(w)>{threshold},1,0)'))
+        continuous = execute(dict(operation='continuous_series_numerical',start='-1/2',period='1',
+                                  harmonics='1',expression=f'where(cos(2*pi*t)>{threshold},1,0)'))
+        measurements = execute(dict(operation='signal_measures_numerical',domain='continuous',mode='interval',
+                                    lower='-pi',upper='pi',expression=f'where(cos(t)>{threshold},1,0)'))
+        np.testing.assert_allclose([complex(*pair) for pair in discrete['samples']], expected, rtol=1e-12, atol=0.)
+        np.testing.assert_allclose([complex(*pair) for pair in continuous['samples']], expected, rtol=1e-12, atol=0.)
+        np.testing.assert_allclose(measurements['energy'],2*width,rtol=1e-12,atol=0.)
+        np.testing.assert_allclose(measurements['mean_square'],expected,rtol=1e-12,atol=0.)
+
     def test_unilateral_laplace_of_shifted_pulse_uses_a_complete_cycle(self):
         from signallab_pc.symbolic import S
         result=execute(dict(operation='laplace',interpretation='unilateral',expression='PulseTrain(t+1/4,1,1/2)'))

@@ -7,6 +7,10 @@ import sympy as sp
 from scipy.integrate import quad_vec
 
 from .jobs import checkpoint
+from .resources import ResourceLimitError
+
+
+_QUADRATURE_LIMIT = 2048
 
 
 def expression_function(expression, variable):
@@ -48,6 +52,19 @@ def breakpoints(expression, variable, start, stop):
     candidates.update(power.base for power in expression.atoms(sp.Pow)
                       if power.exp.is_negative and power.base.has(variable))
     points = set()
+    if math.isfinite(start) and math.isfinite(stop):
+        from .trig_breakpoints import trig_breakpoints
+        lower, upper = sp.Rational(str(start)), sp.Rational(str(stop))
+        crossings = set()
+        for argument in candidates:
+            if argument.has(sp.sin,sp.cos,sp.tan):
+                boundaries = trig_breakpoints(argument,variable,lower,upper,limit=_QUADRATURE_LIMIT-1)
+                if boundaries is not None:
+                    crossings.update(boundaries)
+        grid = {float(point.evalf(50)) for point in crossings}
+        if len(grid) != len(crossings) or any(not start < point < stop for point in grid):
+            raise ValueError('La precisión del eje no distingue los bordes trigonométricos del intervalo.')
+        points.update(grid)
     for argument in candidates:
         checkpoint()
         if not argument.has(variable):
@@ -75,14 +92,32 @@ def breakpoints(expression, variable, start, stop):
     return sorted(value for value in points if start < value < stop)
 
 
+def integration_spans(expression, variable, lower, upper):
+    """Integrate recognized branches without rounding their Boolean guards."""
+    intervals = None
+    if lower.is_finite is True and upper.is_finite is True and expression.has(sp.Piecewise,sp.Heaviside):
+        from .fourier_bands import _band_intervals
+        intervals = _band_intervals(expression,variable,sp.Interval(lower,upper),limit=_QUADRATURE_LIMIT)
+    for integrand,start,stop in intervals if intervals is not None else [(expression,lower,upper)]:
+        if integrand == 0:
+            continue
+        left,right = float(start.evalf(50)),float(stop.evalf(50))
+        if left >= right:
+            raise ValueError('La precisión del eje no distingue los extremos de un tramo activo.')
+        yield expression_function(integrand,variable),left,right,breakpoints(integrand,variable,left,right)
+
+
 def integrate(function, lower, upper, points=()):
     """Absolute and relative tolerances apply to the sampled integrals."""
+    if len(points) >= _QUADRATURE_LIMIT:
+        raise ResourceLimitError('Los cortes conocidos exceden las subdivisiones de la cuadratura. Reducí el intervalo.')
+
     def checked(x):
         checkpoint()
         return function(x)
 
     value, error, info = quad_vec(checked, lower, upper, norm='max',
-        epsabs=1e-9, epsrel=1e-7, limit=2048, points=points, full_output=True)
+        epsabs=1e-9, epsrel=1e-7, limit=_QUADRATURE_LIMIT, points=points, full_output=True)
     if not info.success or not math.isfinite(error) or not np.all(np.isfinite(value)):
         raise ValueError('La cuadratura no alcanzó la precisión requerida. '
                          'Revisá la convergencia, los saltos o las singularidades.')

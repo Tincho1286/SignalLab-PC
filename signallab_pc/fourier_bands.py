@@ -72,31 +72,106 @@ def _gain_and_delay(amplitude,frequency):
     return terms
 
 
-def _band_intervals(value,frequency,domain):
+def _bounded_piecewise_intervals(piece, frequency, segment, relations, limit):
+    from .jobs import checkpoint
+    from .resources import ResourceLimitError
+    from .trig_breakpoints import trig_breakpoints
+
+    if segment.start.is_finite is not True or segment.end.is_finite is not True:
+        return None
+    cuts = {segment.start, segment.end}
+    for relation in relations:
+        checkpoint()
+        edge = relation.lhs-relation.rhs
+        if not edge.has(frequency):
+            continue
+        try:
+            roots = trig_breakpoints(edge,frequency,segment.start,segment.end,limit=limit-1)
+        except ResourceLimitError:
+            return None
+        if roots is None:
+            reduced = edge.xreplace({node:node.args[0] for node in edge.atoms(sp.Abs)})
+            if (reduced.free_symbols-{frequency} or not reduced.is_polynomial(frequency)
+                    or sp.degree(reduced,frequency) > 4):
+                return None
+            roots = sp.solveset(edge,frequency,domain=segment)
+            if roots is sp.S.EmptySet:
+                continue
+            if not isinstance(roots,sp.FiniteSet):
+                return None
+        cuts.update(roots)
+        if len(cuts) > limit+1:
+            return None
+
+    ordered = sorted(cuts,key=lambda value:value.evalf(30))
+    pairs = []
+    for left,right in zip(ordered,ordered[1:]):
+        if (right-left).is_positive is not True:
+            return None
+        middle = (left+right)/2
+        tests = {}
+        for relation in relations:
+            difference = sp.simplify((relation.lhs-relation.rhs).subs(frequency,middle))
+            property_name = {
+                '>':'is_positive', '>=':'is_nonnegative', '<':'is_negative',
+                '<=':'is_nonpositive', '==':'is_zero', '!=':'is_nonzero',
+            }[relation.rel_op]
+            verdict = getattr(difference,property_name)
+            if verdict is not None:
+                tests[relation] = sp.S.true if verdict else sp.S.false
+        for amplitude,condition in piece.args:
+            test = condition.xreplace(tests)
+            if test is sp.true:
+                if amplitude.has(sp.nan,sp.zoo,sp.oo,-sp.oo):
+                    return None
+                pairs.append((amplitude,left,right))
+                break
+            if test is not sp.false:
+                return None
+        else:
+            return None
+    return pairs
+
+
+def _band_intervals(value,frequency,domain,*,limit=128):
     from sympy.core.relational import Relational
     from .jobs import checkpoint
     segments=_folded_segments(value,frequency,domain) if domain!=sp.S.Reals else [(value,domain)]
     if segments is None:return None
     intervals=[]
+    covered=[]
     for value,segment in segments:
         checkpoint()
         piece=sp.piecewise_fold(value.rewrite(sp.Piecewise) if value.has(sp.Heaviside) else value)
         if isinstance(piece,sp.Piecewise):
-            for amplitude,condition in piece.args:
-                for relation in condition.atoms(Relational):
-                    edge=relation.lhs-relation.rhs
-                    edge=edge.xreplace({absolute:absolute.args[0] for absolute in edge.atoms(sp.Abs)})
-                    if edge.free_symbols-{frequency} or not edge.is_polynomial(frequency) or sp.degree(edge,frequency)>1:return None
-            try:pairs=piece.as_expr_set_pairs(domain=segment)
+            relations = {relation for _, condition in piece.args for relation in condition.atoms(Relational)}
+            affine = True
+            for relation in relations:
+                edge=relation.lhs-relation.rhs
+                edge=edge.xreplace({absolute:absolute.args[0] for absolute in edge.atoms(sp.Abs)})
+                if edge.free_symbols-{frequency} or not edge.is_polynomial(frequency) or sp.degree(edge,frequency)>1:
+                    affine = False
+                    break
+            try:
+                pairs = piece.as_expr_set_pairs(domain=segment) if affine else _bounded_piecewise_intervals(
+                    piece,frequency,segment,relations,limit)
             except (NotImplementedError,TypeError,ValueError):return None
+            if pairs is None:
+                return None
+            if not affine:
+                intervals.extend(pairs)
+                covered.append(segment)
+                if len(intervals)>limit:return None
+                continue
         else:pairs=[(piece,segment)]
         for amplitude,region in pairs:
             for part in region.args if isinstance(region,sp.Union) else (region,):
                 if isinstance(part,sp.FiniteSet) or part is sp.S.EmptySet:continue
                 if not isinstance(part,sp.Interval) or amplitude.has(sp.nan,sp.zoo,sp.oo,-sp.oo):return None
                 intervals.append((amplitude,part.start,part.end))
-                if len(intervals)>128:return None
-    coverage=sp.Union(*(sp.Interval(a,b) for _,a,b in intervals))
+                covered.append(sp.Interval(part.start,part.end))
+                if len(intervals)>limit:return None
+    coverage=sp.Union(*covered)
     return intervals if coverage==domain else None
 
 

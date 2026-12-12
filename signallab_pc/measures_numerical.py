@@ -5,7 +5,7 @@ import math
 import numpy as np
 import sympy as sp
 
-from .numeric_integration import breakpoints, expression_function, integrate
+from .numeric_integration import integrate, integration_spans
 from .resources import ensure_working_set
 from .symbolic import N, T, parse
 
@@ -59,10 +59,8 @@ def calculate(request):
         samples=np.broadcast_to(sample_symbolic(fold_discrete_gates(formula),axis,indices),indices.shape)
         energy=float(np.sum(np.abs(samples)**2))
     else:
-        start,stop=float(lower),float(upper)
-        evaluate=expression_function(formula,axis)
-        energy=float(integrate(lambda x:abs(evaluate(x))**2,start,stop,
-                               breakpoints(formula,axis,start,stop)))
+        energy=math.fsum(integrate(lambda x:abs(evaluate(x))**2,start,stop,points)
+                         for evaluate,start,stop,points in integration_spans(formula,axis,lower,upper))
     power=energy/float(width)
     if not math.isfinite(energy) or not math.isfinite(power):
         raise ValueError('La aproximación contiene valores fuera del rango finito.')

@@ -18,13 +18,25 @@ La prueba de Laplace invierte $1/(s^3+\pi s+1)$. Usa como oráculo la exponencia
 
 La prueba de Z contrasta la inversa derecha de $1/(z^3+\pi z+1)$ con los primeros nueve coeficientes de la expansión en $z^{-1}$. El método exacto también rechaza un polinomio de grado cinco con $\pi$ para el que no consiguió una descomposición completa.
 
+## Bandas estrechas definidas por condiciones trigonométricas
+
+La DTFT inversa numérica podía devolver ceros para una banda activa estrecha. La cuadratura adaptativa elegía puntos iniciales fuera de la banda y estimaba un error nulo. También se observó que una comparación directa de brazos como $-\arccos(r)<\arccos(r)$ podía desordenar intervalos simbólicos cerca de $r=1$.
+
+Para condiciones que dependen de un seno, coseno o tangente de argumento afín, se resuelve primero la ecuación de frontera sobre el valor real del portador. Luego se recuperan todos sus cruces y polos dentro del intervalo solicitado. Se verifica el orden de los bordes a partir del signo de sus diferencias. La inversa algebraica integra las bandas reconocidas. La cuadratura de DTFT, de serie continua y de energía integra cada tramo sobre su fórmula, con los extremos evaluados antes de convertirlos a float64. Cuando una malla no distingue los extremos de un tramo activo, se informa el límite de precisión.
+
+Los oráculos son la integral explícita de rectángulos desplazados y su fase lineal. Incluyen un lóbulo de seno, cortes de coseno a través de la unión del período, ocho bandas de coseno al cuadrado con argumento decreciente y bandas separadas por polos de tangente. Se verifican los índices negativos, el término central y la normalización. El caso extremo usa un umbral de $1-10^{-18}$, cuyo valor redondea a 1 al compararlo en float64. El área normalizada sigue siendo aproximadamente $4{,}502\times10^{-10}$. Se comprueba ese término en la DTFT inversa, en los coeficientes de serie continua y en la potencia media. El caso de muchos cruces verifica el aviso de subdivisiones insuficientes.
+
+El reconocimiento exacto cubre un portador afín por condición y expresiones racionales de grado hasta cuatro en su valor. También admite condiciones con el valor absoluto del portador. Otras condiciones siguen el recorrido general de integración.
+
 ## Reproducción
 
-Pasaron 93 pruebas dirigidas en Windows. La calificación integral de ambas plataformas corresponde al candidato final.
+En Windows pasaron 93 pruebas dirigidas del conjunto de Laplace y Z y 110 del conjunto de Fourier, muestreo y medidas. Los conjuntos comparten algunas pruebas. La calificación integral de ambas plataformas corresponde al candidato final.
 
 ```powershell
 $env:PYTHONPATH="$PWD/tools;$PWD/tests;$PWD"
+$env:QT_QPA_PLATFORM='offscreen'
 $env:OPENBLAS_NUM_THREADS='1'
 $env:OMP_NUM_THREADS='1'
 python -B -X utf8 -m unittest test_math_laplace_cas_coverage test_symbolic_fourier test_z_inverse test_inverse_numeric_display test_cas_worksheet
+python -B -X utf8 -m unittest test_symbolic_fourier test_phase11_fourier_spectral test_math_sampling_fourier test_advanced_fourier test_inverse_numeric_display test_expression_measures
 ```

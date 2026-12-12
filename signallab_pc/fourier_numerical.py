@@ -7,7 +7,7 @@ import sympy as sp
 
 from .fourier import _dtft_sum, grid
 from .jobs import checkpoint
-from .numeric_integration import breakpoints, expression_function, integrate
+from .numeric_integration import expression_function, integrate, integration_spans
 from .resources import ensure_working_set
 from .symbolic import N, T, W, parse
 
@@ -62,17 +62,14 @@ def _dtft(request, axis, bounds):
 
 
 def _integrate_harmonics(regular, variable, axis, lower, upper, sign):
-    if regular==0:
-        return np.zeros(axis.size,dtype=complex)
-    evaluate=expression_function(regular,variable)
-    points=breakpoints(regular,variable,lower,upper)
-    # Numerical cancellation is insufficient to verify convergence.
-    integrate(lambda x:abs(evaluate(x)),lower,upper,points)
-    result=np.empty(axis.size,dtype=complex)
-    for start in range(0,axis.size,128):
-        checkpoint()
-        phase=(sign*1j)*axis[start:start+128]
-        result[start:start+128]=integrate(lambda x:evaluate(x)*np.exp(phase*x),lower,upper,points)
+    result = np.zeros(axis.size,dtype=complex)
+    for evaluate,left,right,points in integration_spans(regular,variable,lower,upper):
+        # Numerical cancellation is insufficient to verify convergence.
+        integrate(lambda x:abs(evaluate(x)),left,right,points)
+        for start in range(0,axis.size,128):
+            checkpoint()
+            phase=(sign*1j)*axis[start:start+128]
+            result[start:start+128]+=integrate(lambda x:evaluate(x)*np.exp(phase*x),left,right,points)
     return result
 
 
@@ -104,7 +101,7 @@ def _integral(request, transform, axis):
         for position,area in lines:
             line_values+=complex(area)*np.exp((1j if inverse else -1j)*axis*float(position))
         if inverse:line_values/=math.tau
-    integral=_integrate_harmonics(regular,variable,axis,float(lo),float(hi),1 if inverse else -1)
+    integral=_integrate_harmonics(regular,variable,axis,lo,hi,1 if inverse else -1)
     if inverse:integral/=math.tau
     scope=('Cuadratura de un período completo del espectro, con factor 1/(2π).' if discrete else
            'Cuadratura sobre todo el eje. La aproximación requiere que la parte ordinaria sea '
@@ -134,7 +131,7 @@ def series(request):
         raise ValueError('Los extremos del período no se distinguen con la precisión disponible.')
     source=prepare(request['expression'],T,'continuous').integral_expression(cancel=False)
     regular,lines=distribution_parts(source,T,start,upper,right_open=True)
-    values=_integrate_harmonics(regular,T,frequencies,lo,hi,-1)
+    values=_integrate_harmonics(regular,T,frequencies,start,upper,-1)
     for position,area in lines:
         values+=complex(area)*np.exp(-1j*frequencies*float(position))
     values/=float(duration)
