@@ -10,7 +10,7 @@ Cada fase resuelve sus defectos y deuda o eleva una excepción explícita. La re
 | --- | --- |
 | WP00 · Auditoría y línea base | Inventarios actuales y matriz de componentes, riesgos y evidencia. |
 | WP01 · Arquitectura | Contratos, fronteras y motores compartidos entre escritorio, Python y CLI. |
-| WP02 · Motores matemáticos | Oráculos independientes, casos límite, precisión y convenciones. |
+| WP02 · Motores matemáticos | Oráculos independientes, casos límite, precisión y convenciones. [Laplace y Z](TRANSFORMS.md) |
 | WP03 · Álgebra y CAS | Exactitud, dominio, condiciones, aproximaciones y reutilización. |
 | WP04 · Cobertura y robustez | Medición reproducible de líneas, ramas y funciones en el mismo SHA. |
 | WP05 · Herramientas | Recorridos, variantes, resultados, gráficos, exportación y recuperación. |

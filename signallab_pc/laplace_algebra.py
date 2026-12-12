@@ -1,6 +1,6 @@
 """Bilateral Laplace: intersect half-plane ROCs, invert rational modes by support."""
 import sympy as sp
-from .partial_fractions import apart_list
+from .partial_fractions import apart_list, exact_polynomial_roots
 from .symbolic import parse, T, S, N, Z, W
 from .jobs import checkpoint
 from .resources import ensure_working_set
@@ -231,9 +231,9 @@ def _right_of(pole, sigma, values):
     raise PoleOnInversionLine('La línea coincide con la parte real de un polo o no puede separarse de ella. Elegí otro valor de σ dentro de la ROC.')
 
 
-def rational_shift(expression):
+def _shifted_product(expression):
     delay, rational = sp.S.Zero, sp.S.One
-    for factor in sp.Mul.make_args(expression):
+    for factor in sp.Mul.make_args(sp.factor_terms(expression)):
         if factor.func == sp.exp and factor.has(S):
             argument = sp.expand(factor.args[0])
             slope = argument.coeff(S)
@@ -244,32 +244,44 @@ def rational_shift(expression):
             rational *= sp.exp(rest)
         else:
             rational *= factor
-    rational = sp.cancel(rational)
-    return (delay,rational) if rational.is_rational_function(S) else None
+    return delay, rational
+
+
+def rational_shift(expression):
+    if not expression.has(sp.exp):
+        rational = sp.cancel(expression)
+        return (sp.S.Zero, rational) if rational.is_rational_function(S) else None
+    numerator, denominator = expression.as_numer_denom()
+    left, right = _shifted_product(numerator), _shifted_product(denominator)
+    if left is None or right is None:
+        return None
+    delay = left[0]-right[0]
+    rational = sp.cancel(left[1]/right[1])
+    return (delay, rational) if rational.is_rational_function(S) else None
 
 
 def inverse_shifted_sum(expression, request, mode, sigma, values):
     groups = {}
-    for term in sp.Add.make_args(sp.expand_mul(expression)):
-        pair = rational_shift(term)
-        if pair is None:
-            return None
-        delay,rational = pair
-        groups[delay] = groups.get(delay,sp.S.Zero)+rational
-    groups = {d:sp.cancel(r) for d,r in groups.items() if r!=0}
-    if len(groups)<2:
-        return None
+    for term in sp.Add.make_args(expression):
+        numerator, denominator = term.as_numer_denom()
+        # Distribute the numerator only. Expanding the reciprocal can hide
+        # a shared exponential inside an additive denominator.
+        for piece in sp.Add.make_args(sp.expand_mul(numerator)):
+            checkpoint()
+            pair = rational_shift(piece/denominator)
+            if pair is None:
+                return None
+            delay, rational = pair
+            groups[delay] = groups.get(delay, sp.S.Zero)+rational
+    groups = {d: simplified for d, r in groups.items() if (simplified:=sp.cancel(r)) != 0}
     denominators = [sp.fraction(term)[1] for term in groups.values()]
     common = sp.Poly(sp.lcm(denominators,S),S)
     degree = max(0,common.degree())
     ensure_working_set(max(1,int(degree)**2),bytes_per_sample=1024,live_arrays=8)
-    roots = sp.roots(common)
-    if sum(roots.values())!=degree and not (common.as_expr().free_symbols-{S}):
-        roots = dict(common.all_roots(multiple=False,radicals=False))
-    if sum(roots.values())!=degree:
-        return None
     if mode=='line' and expression.free_symbols-{S}:
         raise ValueError('Asigná los parámetros antes de elegir una línea dentro de la ROC.')
+    # Explicit roots help check cancellation across different time shifts.
+    roots = exact_polynomial_roots(common, prefer_radicals=True)
     numerator = sp.Add(*(sp.exp(-delay*S)*sp.cancel(term*common.as_expr())
                          for delay,term in groups.items()))
     right,left = [],[]
@@ -298,6 +310,7 @@ def inverse_shifted_sum(expression, request, mode, sigma, values):
     exact = sp.Add(*components)
     return {'operation':'Laplace inversa bilateral','result':str(exact),'cas_encoded':encode(exact),
             'cas_domain_condition':encode(sp.And(*conditions)),
+            'component_denominator_encoded':encode(common.as_expr()),
             'output_variable':'t','evaluated':True,'method':'shifted_rational_sum',
             **roc_fields(lower,upper),
             'scope':'Se invierte cada componente racional con su desplazamiento. La región de convergencia corresponde a los polos que permanecen al sumar las componentes.'}
@@ -355,13 +368,7 @@ def inverse(request, *, split_shifts=True):
         key = factor.as_expr()
         if key not in roots_cache:
             checkpoint()
-            if factor.degree() > 2 and not (key.free_symbols-{factor.gen}):
-                roots = factor.all_roots(radicals=False)
-            else:
-                solved = sp.roots(key, factor.gen)
-                if sum(solved.values()) != factor.degree():
-                    raise ValueError('No se resolvieron todos los polos; no se devuelve una inversa incompleta.')
-                roots = [p for p, multiplicity in solved.items() for _ in range(multiplicity)]
+            roots = [pole for pole, multiplicity in exact_polynomial_roots(factor).items() for _ in range(multiplicity)]
             roots_cache[key] = roots
             if numeric:
                 values.values.update(values.match(factor, roots))

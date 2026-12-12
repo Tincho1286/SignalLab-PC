@@ -70,14 +70,33 @@ def verify_inverse(value, request, result, context, condition):
         condition = remaining_domain(condition,region)
     if condition is sp.true or intrinsic_system_domain(value,condition,coordinate=S):
         return
-    shifted = rational_shift(value) if value.has(sp.exp) else None
-    if shifted is not None and intrinsic_system_domain(shifted[1],condition,coordinate=S):
-        return
+    if value.has(sp.exp):
+        shifted = rational_shift(value)
+        denominator = result.get('component_denominator_encoded')
+        # A shifted sum can remove a singularity of one of its terms. The
+        # inversion already checked the actual poles and the selected ROC.
+        certificate = 1/restore(denominator) if denominator else shifted[1] if shifted is not None else None
+        if certificate is not None and _shifted_domain(certificate, condition, rational_shift):
+            return
     # The unilateral table also accepts principal branches, e.g. 1/sqrt(s).
     # Consume only exclusions proved to be genuine singularities of the input.
     if request['interpretation']=='unilateral' and _at_singularities(value,condition):
         return
     raise ValueError('La expresión tiene restricciones adicionales a las de sus polos. Revisá el dominio antes de invertirla.')
+
+
+def _shifted_domain(certificate, condition, rational_shift):
+    restrictions = []
+    for term in sp.And.make_args(condition):
+        if isinstance(term, sp.Unequality):
+            # Divide out only a certified exponential, which has no zeros
+            # in the finite plane. Keep all other restrictions intact.
+            shifted = rational_shift(term.lhs-term.rhs)
+            if shifted is not None:
+                term = sp.Ne(shifted[1], 0)
+        restrictions.append(term)
+    remaining = sp.And(*restrictions)
+    return remaining is sp.true or intrinsic_system_domain(certificate, remaining, coordinate=S)
 
 
 def _at_singularities(value, condition):

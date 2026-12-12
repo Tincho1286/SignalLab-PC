@@ -5,6 +5,7 @@ import sys
 import unittest
 
 from scipy.integrate import quad
+from scipy.linalg import expm
 import sympy as sp
 
 from signallab_pc.cas_engine import calculate, empty_state, restore
@@ -112,6 +113,59 @@ class RationalTimeLaplaceContracts(unittest.TestCase):
         unresolved = execute(dict(operation='laplace',expression='1/(t-2+i)'))
         self.assertFalse(unresolved['evaluated'])
 
+    def test_delayed_rational_terms_use_one_bilateral_strip(self):
+        for expression in ('1/s+exp(-s)/(s-2)', '1/s+1/((s-2)*exp(s))',
+                           '(s-2+s*exp(-s))/(s*(s-2))'):
+            with self.subTest(expression=expression):
+                result = execute(dict(operation='inverse_laplace', interpretation='bilateral',
+                                      expression=expression, laplace_roc='line', sigma='1'))
+                self.assertEqual(restore(result['roc_bounds_encoded']), (0,2))
+                exact = restore(result['cas_encoded'])
+                for t in (-2., -.125, .25, .8, 1.25, 3.):
+                    expected = float(t > 0) - (math.exp(2*(t-1)) if t < 1 else 0.)
+                    self.assertAlmostEqual(float(exact.subs(T,t)), expected, places=13)
+        for pole in ('0','2'):
+            with self.subTest(pole=pole), self.assertRaisesRegex(ValueError,'línea coincide'):
+                execute(dict(operation='inverse_laplace', interpretation='bilateral',
+                             expression='1/s+exp(-s)/(s-2)', laplace_roc='line', sigma=pole))
+
+    def test_finite_shifted_windows_invert_through_removed_poles(self):
+        cases = (
+            ('(1-exp(-s))/s', '0', lambda t:1.),
+            ('(1-(1+s)*exp(-s))/s^2', '0', lambda t:t),
+            ('(1-2*exp(-s))/(s-log(2))', 'log(2)', lambda t:2.**t),
+        )
+        for expression, line, waveform in cases:
+            for mode in ('right','left','line'):
+                with self.subTest(expression=expression, mode=mode):
+                    result = execute(dict(operation='inverse_laplace', interpretation='bilateral',
+                                          expression=expression, laplace_roc=mode, sigma=line))
+                    exact = restore(result['cas_encoded'])
+                    self.assertEqual(restore(result['roc_bounds_encoded']), (-sp.oo,sp.oo))
+                    for t in (-1., .125, .5, .875, 1.125, 2.):
+                        self.assertAlmostEqual(float(exact.subs(T,t)),waveform(t) if 0<t<1 else 0.)
+
+    def test_exact_cubic_with_pi_matches_state_space_and_z_power_series(self):
+        result = execute(dict(operation='inverse_laplace', interpretation='bilateral',
+                              expression='1/(s^3+pi*s+1)', laplace_roc='right'))
+        self.assertTrue(result['evaluated'])
+        self.assertTrue(result['display_numeric'])
+        waveform = restore(result['cas_encoded'])
+        matrix = [[0,1,0], [0,0,1], [-1,-math.pi,0]]
+        self.assertEqual(waveform.subs(T,-1), 0)
+        for t in (.125, .5, 1., 2.):
+            expected = expm([[t*coefficient for coefficient in row] for row in matrix])[0,2]
+            self.assertAlmostEqual(complex(waveform.subs(T,t).evalf(30)), expected, places=13)
+
+        z_result = execute(dict(operation='z_inverse_expression', expression='1/(z^3+pi*z+1)',
+                                roc='right', start='0', count='9'))
+        reference = [0.,0.,0.,1.,0.,-math.pi,-1.,math.pi**2,2*math.pi]
+        for values, expected in zip(z_result['numeric_samples'], reference, strict=True):
+            self.assertAlmostEqual(complex(*values), expected, places=13)
+        with self.assertRaisesRegex(ValueError, 'polos por métodos exactos'):
+            execute(dict(operation='inverse_laplace', interpretation='bilateral',
+                         expression='1/(s^5+pi*s+1)', laplace_roc='right'))
+
 
 class WorksheetScopeContracts(unittest.TestCase):
     def setUp(self):
@@ -171,6 +225,15 @@ class WorksheetScopeContracts(unittest.TestCase):
         self.assertEqual(right,sp.exp(2-T)*sp.Heaviside(T-2))
         self.assertEqual(left,-sp.exp(2-T)*sp.Heaviside(2-T))
         self.assertEqual(self.evaluate('inverse_laplace(1/s,s,t,right)'),sp.Heaviside(T))
+
+    def test_shifted_sum_domain_accepts_only_certified_denominator_exclusions(self):
+        for source in ('1/s+exp(-s)/(s-2)','1/s+1/(exp(s)*(s-2))'):
+            result = self.evaluate(f'inverse_laplace({source},s,t,1)')
+            self.assertEqual(result, sp.Heaviside(T)-sp.exp(2*T-2)*sp.Heaviside(1-T))
+        self.assertEqual(self.evaluate('inverse_laplace((1-exp(-2*s))/s,s,t,0)'),
+                         sp.Heaviside(T)-sp.Heaviside(T-2))
+        with self.assertRaisesRegex(ValueError, 'restricciones adicionales'):
+            self.evaluate('inverse_laplace((s-3)/(s-3)*(1-exp(-2*s))/s,s,t,0)')
 
     def test_parametric_time_pole_is_decided_by_the_shared_laplace_engine(self):
         self.evaluate('laplace(1/(t+a),t,s)')

@@ -2,7 +2,7 @@
 import math
 from .transform_samples import NumericSamplingError, sample_pair, sample_budget
 import sympy as sp
-from .partial_fractions import apart_list
+from .partial_fractions import apart_list, exact_polynomial_roots
 import mpmath as mp
 from .symbolic import parse,Z,N,T,S,W
 from .resources import ensure_working_set
@@ -69,12 +69,7 @@ def inverse(request, *, sample_sink=None):
         key=factor.as_expr()
         if key not in factor_cache:
             checkpoint()
-            try:roots=factor.all_roots(radicals=False) if factor.degree()>2 and not (factor.as_expr().free_symbols-{factor.gen}) else None
-            except (NotImplementedError,sp.PolynomialError):roots=None
-            if roots is None:
-                solved=sp.roots(factor.as_expr(),factor.gen)
-                if sum(solved.values())!=factor.degree():raise ValueError('No se resolvieron todos los polos. Usá coeficientes exactos; no se devuelve una inversa incompleta.')
-                roots=[root for root,multiplicity in solved.items() for _ in range(multiplicity)]
+            roots = [root for root, multiplicity in exact_polynomial_roots(factor).items() for _ in range(multiplicity)]
             factor_cache[key]=roots
             if numeric:numeric_values.update(matched_values(factor,roots))
         for pole in factor_cache[key]:
