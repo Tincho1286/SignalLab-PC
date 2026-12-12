@@ -22,7 +22,22 @@ def upgrade_fixture(version):
     patch=int(version.rsplit('.',1)[1]);return f'2.9.{patch-1}' if patch else '2.8.8'
 
 
+def phase_twelve_version(version):
+    from signallab_pc.update_manifest import FINAL_3_0, FINAL_RANK, UpdateError, version_order
+
+    try:
+        order = version_order(version)
+    except UpdateError:
+        return False
+    return order[:3] == FINAL_3_0 and order[3] < FINAL_RANK
+
+
 def cumulative_upgrade_fixture(version):
+    if phase_twelve_version(version):
+        from signallab_pc.update_manifest import version_order
+
+        number = version_order(version)[3]
+        return '2.9.10' if number == 1 else f'3.0.0-rc.{number-1}'
     return upgrade_fixture(version) if phase_eleven_version(version) else phase_ten_upgrade(version)
 
 
@@ -79,7 +94,9 @@ def assess_library_profile(profile,candidate,platform,*,preloaded=False):
 
 
 def evaluate(folder,candidate,version):
-    report=evaluate_phase_ten(folder,candidate,version,previous_preview=upgrade_fixture(version),require_radio=True)
+    phase_twelve = phase_twelve_version(version)
+    previous = cumulative_upgrade_fixture(version) if phase_twelve else upgrade_fixture(version)
+    report=evaluate_phase_ten(folder,candidate,version,previous_preview=previous,require_radio=True)
     report['phase']='11'
     inherited=report['automated_passed']
     for platform,row in report['platforms'].items():
@@ -97,7 +114,7 @@ def evaluate(folder,candidate,version):
         if version == '2.9.6':
             row['checks']['same_candidate_library_and_all_tools_preload'] = assess_library_profile(
                 qualification.get('library',{}),candidate,platform,preloaded=True)
-        elif int(version.rsplit('.',1)[1]) >= 7:
+        elif phase_twelve or int(version.rsplit('.',1)[1]) >= 7:
             row['checks']['same_candidate_library_and_document_navigation'] = assess_library_profile(
                 qualification.get('library',{}),candidate,platform)
         critical=assess_critical(read(folders,'coverage.json') or {})

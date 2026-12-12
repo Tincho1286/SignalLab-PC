@@ -33,6 +33,17 @@ def validate_publication_files(tag, target, channel, paths, gate):
         raise ValueError(f'La versión Preview {version} requiere su Quality Gate de Fase {required_phase}.')
     if required_phase is None and gate.get('phase') in {*phase_by_family.values(),'12'}:
         raise ValueError('El Quality Gate corresponde a otra familia de versiones Preview.')
+    if required_phase == '12':
+        checks = gate.get('checks',{})
+        reviews = gate.get('reviews',{})
+        coverage = gate.get('coverage',{})
+        required = {'security','persistence','library','public_documentation','documented_examples'}
+        if (checks != {'cumulative':True,'coverage_and_suite':True,'internal_links':True}
+                or not isinstance(coverage,dict) or coverage.get('commit') != target or coverage.get('passed') is not True
+                or not isinstance(reviews,dict) or reviews.keys() != required
+                or any(not isinstance(row,dict) or row.get('passed') is not True or not row.get('evidence')
+                       for row in reviews.values())):
+            raise ValueError('El Quality Gate de Fase 12 requiere cobertura y revisiones completas.')
     platforms = gate.get('platforms', {})
     runners = {'windows': 'windows-2022', 'linux': 'ubuntu-22.04'}
     if not isinstance(platforms, dict) or not set(runners.values()) <= platforms.keys():

@@ -1,0 +1,79 @@
+"""Verify how the Phase 12 gate consumes documented evidence and earlier controls."""
+
+from hashlib import sha256
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
+
+from check_documentation_links import audit
+from check_quality_gate_11 import cumulative_upgrade_fixture
+from check_quality_gate_12 import REVIEWS, evaluate, verify_reviews
+
+
+CANDIDATE = 'a'*40
+RC = '3.0.0-rc.1'
+
+
+class Phase12QualityGate(unittest.TestCase):
+    def test_review_evidence_is_bound_to_the_release_and_its_files(self):
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            evidence = root/'report.md'
+            evidence.write_text('Review findings',encoding='utf-8')
+            proof = {'path':evidence.name,'sha256':sha256(evidence.read_bytes()).hexdigest()}
+            report = root/'phase12-reviews.json'
+            document = dict(schema=1,commit=CANDIDATE,version=RC,
+                            checks={name:dict(passed=True,evidence=[proof]) for name in REVIEWS})
+            report.write_text(json.dumps(document),encoding='utf-8')
+            self.assertTrue(all(row['passed'] for row in verify_reviews(report,CANDIDATE,RC).values()))
+            self.assertFalse(any(row['passed'] for row in verify_reviews(report,CANDIDATE,'3.0.0-rc.2').values()))
+            evidence.write_text('Changed findings',encoding='utf-8')
+            results = verify_reviews(report,CANDIDATE,RC)
+            self.assertIn('huella',results['security']['detail'])
+            self.assertFalse(results['library']['passed'])
+
+    def test_incomplete_candidate_keeps_no_go_and_checks_the_upgrade_path(self):
+        self.assertEqual(cumulative_upgrade_fixture(RC),'2.9.10')
+        self.assertEqual(cumulative_upgrade_fixture('3.0.0-rc.10'),'3.0.0-rc.9')
+        with TemporaryDirectory() as folder:
+            result = evaluate(Path(folder),CANDIDATE,RC)
+        self.assertFalse(result['technical_passed'])
+        self.assertFalse(result['automated_passed'])
+        self.assertFalse(result['checks']['cumulative'])
+        self.assertEqual(result['coverage']['ambiguous_or_missing_baselines'],{'windows-2022':0,'ubuntu-22.04':0})
+        self.assertFalse(any(row['passed'] for row in result['reviews'].values()))
+
+    def test_technical_qualification_cannot_replace_review_or_preceding_controls(self):
+        inherited = dict(automated_passed=True,same_suite_on_both_platforms=True,
+                         physical_qualification='pending',platforms={},combined_native_coverage={})
+        reviews = {name:{'passed':True} for name in REVIEWS}
+        with (patch('check_quality_gate_12.evaluate_cumulative',return_value=inherited) as previous,
+              patch('check_quality_gate_12.coverage_evidence',return_value={'passed':True}),
+              patch('check_quality_gate_12.audit_links',return_value={'passed':True}),
+              patch('check_quality_gate_12.verify_reviews',return_value=reviews) as check):
+            self.assertTrue(evaluate(Path('.'),CANDIDATE,RC)['automated_passed'])
+            previous.assert_called_once_with(Path('.'),CANDIDATE,RC)
+            check.return_value = reviews | {'persistence':{'passed':False}}
+            pending = evaluate(Path('.'),CANDIDATE,RC)
+            self.assertTrue(pending['technical_passed'])
+            self.assertFalse(pending['automated_passed'])
+            previous.return_value = inherited | {'automated_passed':False}
+            check.return_value = reviews
+            self.assertFalse(evaluate(Path('.'),CANDIDATE,RC)['automated_passed'])
+
+    def test_readme_links_detect_missing_anchors_and_skip_examples_in_code(self):
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            manual = root/'A guide.md'
+            manual.write_text('## Cálculo de raíz\n',encoding='utf-8')
+            readme = root/'README.md'
+            readme.write_text('[Guía](<A guide.md#cálculo-de-raíz>)\n'
+                              '```text\n[Ejemplo](falso.md)\n```\n'
+                              '[Sección](A%20guide.md#otra)\n',encoding='utf-8')
+            result = audit(root)
+            self.assertEqual(result['local_links'],2)
+            self.assertFalse(result['passed'])
+            self.assertEqual(result['problems'],[dict(file='README.md',line=5,
+                                                       target='A%20guide.md#otra',reason='ancla ausente')])

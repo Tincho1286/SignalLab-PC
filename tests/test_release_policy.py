@@ -91,6 +91,12 @@ class ReleasePolicyTests(unittest.TestCase):
             gate = self.gate(folder) | {'phase':'12','version':version}
             with self.assertRaisesRegex(ValueError,'Fase 12'):
                 validate_publication_files('v'+version,CANDIDATE,'preview',files,gate | {'version':'3.0.0-rc.1'})
+            with self.assertRaisesRegex(ValueError,'revisiones completas'):
+                validate_publication_files('v'+version,CANDIDATE,'preview',files,gate)
+            gate.update(checks=dict(cumulative=True,coverage_and_suite=True,internal_links=True),
+                        coverage=dict(commit=CANDIDATE,passed=True),
+                        reviews={key:dict(passed=True,evidence=[{'path':'report.md','sha256':'ab'*32}])
+                                 for key in ('security','persistence','library','public_documentation','documented_examples')})
             validate_publication_files('v'+version,CANDIDATE,'preview',files,gate)
 
     def test_windows_resource_preserves_rc_order_at_installation(self):

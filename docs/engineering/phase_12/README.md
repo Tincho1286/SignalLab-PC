@@ -56,3 +56,17 @@ La suite conserva las pruebas unitarias, de integración, de extremo a extremo, 
 Los riesgos principales son una cobertura aparente por cambios de medición, diferencias científicas entre plataformas, persistencia incompatible y paquetes o actualizaciones con procedencia incompleta. Controlarlos con el inventario fijado, comparaciones por plataforma, oráculos independientes, fixtures históricos y comprobantes de distribución del mismo SHA.
 
 El cierre requiere que el mismo candidato en Windows y Linux supere los seis umbrales, la suite obligatoria y el Quality Gate 12. También requiere los cinco dictámenes favorables, la validación del candidato por el propietario y una publicación estable aprobada y verificada. El canal Preview admite candidatos `3.0.0-rc.N` después de aprobar el Quality Gate. La 2.0.0 conserva su condición de LTS. [Política de entregas](../RELEASE_POLICY.md)
+
+## Evaluar el candidato
+
+La opción `phase_12` del workflow **Mathematics** reúne los controles acumulativos, la cobertura de líneas, ramas y funciones y la evidencia de empaquetado y actualización de Windows y Linux. Se ejecuta desde `main` con un candidato Preview `3.0.0-rc.N`. Para el primer candidato se comprueba la actualización desde 2.9.10 Preview. Los candidatos siguientes comprueban el salto desde el RC anterior.
+
+El workflow emite el informe técnico. Para completar el Quality Gate, reuní sus artefactos `engineering-*` en un directorio y prepará un expediente JSON de las cinco revisiones. El expediente declara `schema: 1`, `commit` con el SHA completo, `version` con la versión del candidato y `checks` con `security`, `persistence`, `library`, `public_documentation` y `documented_examples`. Cada revisión aprobada indica `passed: true` y una lista `evidence` con la ruta relativa `path` y la huella `sha256` de cada archivo que respalda el dictamen.
+
+Desde el checkout limpio del candidato, con la versión de Python fijada por el proyecto, ejecutá:
+
+```console
+python -B -X utf8 tools/check_quality_gate_12.py --input matriz --output quality-gate --candidate SHA_COMPLETO --version 3.0.0-rc.1 --review expediente/revisiones.json
+```
+
+`quality-gate-12.json` conserva las comprobaciones y el SHA evaluado. `quality-gate-12.md` resume el dictamen. Las pruebas con hardware físico y la aceptación funcional del propietario requieren evidencia propia.
