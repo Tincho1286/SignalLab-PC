@@ -76,7 +76,7 @@ def coverage_parts(output):
     return {'data_files_before_combine': len(parts), 'data_files_executing_symbolic_worker': instrumented}
 
 
-def run(output, *, keep_going=False):
+def run(output, *, keep_going=False, measure_functions=False):
     require_pinned_python()
     revision = clean_revision()
     output.mkdir(parents=True, exist_ok=False)
@@ -89,7 +89,19 @@ def run(output, *, keep_going=False):
     stages = {'static': run_stage(output, 'static', env, 'tools/check_static.py')}
     if stages['static'] == 0:
         options=['--keep-going'] if keep_going else []
-        stages['integral'] = run_stage(output, 'integral', env, '-m', 'coverage', 'run',
+        integral_env = env
+        if measure_functions:
+            observations = output/'function-observations'
+            observations.mkdir()
+            paths = [str(ROOT/'tools/function_probe')]
+            if env.get('PYTHONPATH'):
+                paths.append(env['PYTHONPATH'])
+            integral_env = env | {
+                'PYTHONPATH': os.pathsep.join(paths),
+                'SIGNALLAB_FUNCTION_PACKAGE': str(ROOT/'signallab_pc'),
+                'SIGNALLAB_FUNCTION_OBSERVATIONS': str(observations),
+            }
+        stages['integral'] = run_stage(output, 'integral', integral_env, '-m', 'coverage', 'run',
                                        'tools/check_engineering_baseline.py', '--integral', str(output),*options)
     parts = {'data_files_before_combine': 0, 'data_files_executing_symbolic_worker': 0}
     if stages.get('integral') == 0 or keep_going and (output/'integral-checks.json').is_file():
@@ -111,12 +123,20 @@ def run(output, *, keep_going=False):
             'modules': {Path(name).name: row['summary'] for name, row in data['files'].items()
                         if Path(name).name in selected},
         }
+    functions = None
+    if measure_functions and stages.get('integral') == 0:
+        from function_probe.function_inventory import report as function_report
+        functions = function_report(ROOT/'signallab_pc', observations)
+        functions['commit'] = revision
+        (output/'function-coverage.json').write_text(
+            json.dumps(functions, indent=2, sort_keys=True)+'\n', encoding='utf-8')
     fingerprint_end = clean_revision()
     report = dict(commit=revision, commit_after=fingerprint_end, os=platform.platform(),
                   machine=platform.machine(), python=platform.python_version(),
                   coverage_version=version('coverage'), profile='Qt offscreen, BLAS/OMP 1 thread',
                   packages={dist.metadata['Name']: dist.version for dist in distributions()},
                   stages=stages, coverage=line_and_branch_coverage, coverage_parts=parts,
+                  functions=functions['totals'] if functions else None,
                   passed=revision == fingerprint_end and all(code == 0 for code in stages.values()))
     (output/'baseline.json').write_text(json.dumps(report, indent=2, sort_keys=True)+'\n', encoding='utf-8')
     print('Engineering baseline:', 'PASS' if report['passed'] else 'FAIL', revision, flush=True)
@@ -129,8 +149,12 @@ def main():
     paths.add_argument('--output', type=Path, help='New directory for the baseline reports')
     paths.add_argument('--integral', type=Path, help=argparse.SUPPRESS)
     parser.add_argument('--keep-going',action='store_true',help='Local diagnostic mode: retain all failures and coverage; any failure still rejects the run.')
+    parser.add_argument('--measure-functions',action='store_true',
+                        help='Measure Python function entries in the same integral run.')
     args = parser.parse_args()
-    return isolated_integral(args.integral,keep_going=args.keep_going) if args.integral else run(args.output.resolve(),keep_going=args.keep_going)
+    if args.integral:
+        return isolated_integral(args.integral,keep_going=args.keep_going)
+    return run(args.output.resolve(),keep_going=args.keep_going,measure_functions=args.measure_functions)
 
 
 if __name__ == '__main__':

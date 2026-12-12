@@ -22,10 +22,14 @@ git diff --name-only fc82e640..70888ab1
 (git ls-files 'signallab_pc/*.py' | Measure-Object).Count
 (git ls-files 'tests/*.py' | Measure-Object).Count
 (git ls-files 'signallab_pc/assets/library/*.json' | Measure-Object).Count
-python -B -X utf8 tools/check_engineering_baseline.py --output work/baseline-12
+python -B -X utf8 tools/check_engineering_baseline.py --output work/baseline-12 --measure-functions
 ```
 
-La última instrucción genera evidencia nueva sobre un checkout limpio con el Python fijado por el proyecto. La medición inicial usa `tools/engineering.coveragerc` con ramas, procesos hijos y el directorio `signallab_pc` como origen. La calificación final requiere además una medición reproducible de entrada a funciones y un inventario crítico completo.
+La última instrucción genera evidencia nueva sobre un checkout limpio con el Python fijado por el proyecto. La medición de líneas y ramas usa `tools/engineering.coveragerc` con sus denominadores vigentes, procesos hijos y el directorio `signallab_pc` como origen.
+
+La medición de funciones compila el mismo directorio para inventariar los objetos de código ejecutables con ámbito de función. Registra eventos reales de entrada en funciones Python, incluidas funciones anidadas, métodos, lambdas y cuerpos generadores, durante la misma suite. El identificador incorpora el nombre calificado, la primera línea y las posiciones de código que distinguen dos funciones en una línea. Los cuerpos de módulos y clases quedan fuera del denominador de funciones y su ejecución sigue reflejada en líneas y ramas.
+
+La evidencia combina el proceso principal y los hijos que escribieron sus observaciones al salir. Las entradas de procesos terminados a la fuerza no se estiman. `function-coverage.json` conserva el SHA, los totales y cada función pendiente por archivo. El inventario preliminar detectó 9.716 funciones. La prueba con nueve recorridos de figuras observó 1.456 entradas distintas en dos procesos y ejecutó simultáneamente la medición de líneas y ramas. Es un diagnóstico de la instrumentación. El inventario crítico completo y la medición de la suite integral en las dos plataformas siguen pendientes.
 
 ## Matriz inicial de consolidación
 
