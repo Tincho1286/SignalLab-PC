@@ -125,7 +125,7 @@ def run(output, *, keep_going=False, measure_functions=False):
                         if Path(name).name in selected},
         }
     functions = None
-    if measure_functions and stages.get('integral') == 0:
+    if measure_functions and stages.get('coverage_json') == 0:
         from function_probe.function_inventory import report as function_report
         functions = function_report(ROOT/'signallab_pc', observations)
         functions['commit'] = revision
