@@ -1,0 +1,59 @@
+# Fourier y análisis espectral
+
+[Documentación](README.md) · [Convenciones matemáticas](conventions.md) · [Medidas espectrales](spectral-measurements.md)
+
+## Elegir el cálculo
+
+| Herramienta | Entrada y pregunta | Coordenada del resultado |
+| --- | --- | --- |
+| **Serie de Fourier** | Una señal periódica continua o discreta. ¿Qué coeficientes permiten sintetizar un período? | Armónico entero $k$. |
+| **Transformada de Fourier continua** | Una señal en tiempo continuo. ¿Qué espectro corresponde a su definición en el eje temporal? | Frecuencia angular en rad/s. |
+| **DTFT** | Una secuencia discreta. ¿Cuál es su espectro entre dos frecuencias elegidas? | Frecuencia angular en rad/muestra. Se repite cada $2\pi$. |
+| **DFT** | Un registro finito. ¿Cuáles son los valores del espectro en $N$ frecuencias uniformes? | Bin $k$ o frecuencia angular centrada. |
+| **PSD y Welch** | Un registro y su tasa de muestreo, cuando la escala es física. ¿Cómo se distribuye la potencia promedio? | Frecuencia en Hz cuando se usa la tasa de muestreo. |
+| **STFT y espectrograma** | Un registro observado por ventanas, con longitud, separación y longitud de FFT. ¿Cuándo aparece cada componente? | Centro de cada ventana y frecuencia, con las unidades que admite el reloj. |
+
+Para un análisis algebraico, revisá los límites y las condiciones presentadas en el informe. Una señal periódica de duración infinita puede tener líneas espectrales con pesos de Dirac. Su área es el peso de cada línea. Una aproximación numérica usa una rejilla o una cuadratura y debe interpretarse dentro de los límites que declara el cálculo.
+
+## Ejemplo reproducible con un impulso desplazado
+
+El registro tiene cuatro muestras y su primer índice es $n=1$. Sus valores son $[1,0,0,0]$, por lo que $x[n]=\delta[n-1]$. En **DFT → Transformada directa**, elegí datos por muestras, ingresá esos cuatro valores y fijá el índice inicial en **1**. Usá **Índices de la señal (n)** como referencia de fase y **N = 4**. Si aparece el selector de ventana, elegí la rectangular.
+
+Para este registro, la definición entrega $X(\omega)=e^{-j\omega}$. En los bins centrados, las frecuencias son $-\pi,-\pi/2,0,\pi/2$ y los resultados son $[-1,j,1,-j]$. El módulo vale 1 en cada bin. Con **Primera muestra del registro** como referencia, los cuatro valores son 1 porque el primer dato se considera $m=0$. El cambio de fase representa exactamente la diferencia entre las dos convenciones.
+
+Abrí el gráfico, elegí **Representación** y cambiá entre módulo y fase y las componentes real e imaginaria. En **Índice k centrado** podés comprobar los bins $-2,-1,0,1$. Si habilitás la superposición DTFT para el mismo registro y con la misma referencia, cada bin debe coincidir con la curva a su frecuencia correspondiente.
+
+![Figura de una secuencia discreta con las componentes real e imaginaria y el selector Representación en el encabezado](assets/engineering-figure.png)
+
+La captura muestra la vista de una secuencia de ejemplo. En una figura discreta, cada tallo representa una muestra guardada. La tabla y los cursores permiten examinar sus coordenadas.
+
+### La misma verificación en Python
+
+```python
+import numpy as np
+from signallab_pc.model import Signal
+from signallab_pc.operations import dft, idft
+
+x = Signal([1, 0, 0, 0], origin=1)
+spectrum = dft(x, length=4, centered=True, phase_reference="sample_indices")
+np.testing.assert_allclose(spectrum.values, [-1, 1j, 1, -1j], atol=1e-14)
+
+recovered = idft(spectrum, restore_origin=True)
+assert recovered.origin == 1
+np.testing.assert_allclose(recovered.values, x.values, atol=1e-14)
+```
+
+## Ventanas, escalas y resolución
+
+La longitud observada determina cuánto tiempo abarca el registro. La longitud $N$ de la DFT fija el paso $2\pi/N$ en el eje angular. Agregar ceros densifica las muestras del espectro. Para separar dos tonos cercanos también importan la duración observada y el lóbulo principal de la ventana. Compará ventanas con el mismo registro y la misma grilla si querés aislar su efecto.
+
+Para una señal real, una representación unilateral de densidad combina la potencia de ambos lados en los bins interiores. Los extremos de continua y Nyquist, cuando Nyquist está presente, se cuentan una sola vez. Para una señal compleja, conservá ambos lados si querés medir la potencia que existe a cada lado de cero.
+
+Una magnitud en dB y una densidad de potencia responden a preguntas distintas. El informe de PSD indica el método, la escala y las unidades. Integrá la densidad sobre la banda para estimar la potencia contenida allí. Si exportás para comparar, guardá también la ventana, el reloj, el soporte y la convención de normalización. [Medidas espectrales](spectral-measurements.md) · [STFT y ventanas](time-frequency.md)
+
+## Revisar y reutilizar un espectro
+
+- Una fase distinta con el mismo módulo puede provenir de un origen temporal diferente. Confirmá la referencia antes de comparar.
+- Para invertir una DFT, usá los $N$ bins complejos completos. Un recorte visual, una columna de módulo o una PSD no contienen las mismas muestras complejas.
+- En una CTFT, una aproximación que integra un intervalo finito solo representa el registro y la cuadratura indicados. Revisá el soporte al comparar con la forma algebraica.
+- Para preservar el cálculo y las relaciones con su entrada, guardá la sesión. En **Resultados** se puede abrir el registro original y llevarlo a una herramienta compatible. [Sesiones e intercambio](file-formats.md)

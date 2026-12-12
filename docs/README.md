@@ -18,6 +18,7 @@
 | [Catálogo de herramientas](tools.md) | Entradas, operaciones y salidas de cada área. |
 | [Tablas y ediciones](basic-usability.md) | Pegar, editar, deshacer y combinar muestras. |
 | [Períodos y trenes](periodic-signals.md) | Repetir señales y escribir trenes de pulsos o impulsos. |
+| [Fourier y análisis espectral](fourier.md) | Elegir entre serie, CTFT, DTFT, DFT, PSD y STFT y comprobar su interpretación. |
 | [Gráficos y cursores](cursors.md) | Leer coordenadas, medir diferencias y mover el plano de polos y ceros. |
 | [Medidas de registros](record-measurements.md) | Leer energía temporal, componentes y cruces. |
 | [Respuesta temporal](temporal-responses.md) | Comparar transitorios y calcular medidas de respuesta. |
@@ -27,6 +28,12 @@
 | [Apariencia](appearance.md) | Elegir un tema o usar una foto de fondo. |
 
 Dentro de la aplicación, **F1** abre la ayuda de la herramienta activa. La biblioteca explica cada entrada y muestra esquemas de bandas, ventanas, raíces y ejes para interpretar el resultado.
+
+## Construir un flujo
+
+El Constructor de Flujos combina operaciones sobre datos guardados y fuentes en vivo. El ejemplo **Tono filtrado en vivo** conecta un generador digital, un filtro FIR y visores de espectro y tiempo. Sirve para comparar una señal antes y después del filtro en un recorrido reproducible. [Demostradores de ingeniería experimental](engineering/phase_10/DEMONSTRATORS.md)
+
+![Constructor de Flujos con un tono de 6 kHz conectado a un filtro FIR y a visores de espectro y tiempo](assets/engineering-workflow.png)
 
 ## Interpretar el resultado
 
