@@ -142,6 +142,18 @@ class RFNetworkTests(unittest.TestCase):
             with self.subTest(bad_grid=bad_grid), self.assertRaises(ValueError):
                 interpolate(s, bad_grid)
 
+    def test_interpolation_uses_the_finite_convex_value_at_extreme_scales(self):
+        for stop in (2., 2e-310):
+            with self.subTest(stop=stop):
+                net = RFNetwork([0., stop], [[[1e308+1j]], [[-1e308+3j]]],
+                                representation='Z', reference_ohm=[[50], [100]])
+                result = interpolate(net, [0., stop/2, stop])
+                assert_array_equal(result.values[:, 0, 0], [1e308+1j, 2j, -1e308+3j])
+                assert_array_equal(result.reference_ohm[:, 0], [50, 75, 100])
+        ramp = RFNetwork([0., 1e308], [[[0.]], [[1e308]]], representation='Z')
+        result = interpolate(ramp, [1e-30])
+        self.assertEqual(result.values[0,0,0], 1e-30)
+
     def test_cascade_matches_series_impedances_and_respects_connection(self):
         first = network([[1, 15 + 8j], [0, 1]], representation='ABCD',
                         reference_ohm=[50, 65], port_names=['A', 'port'])

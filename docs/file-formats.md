@@ -30,6 +30,12 @@ Una secuencia discreta requiere índices enteros de paso uno. Un registro contin
 
 Los valores complejos conservan sus partes real e imaginaria. Cuando se registran, el reloj físico y las unidades acompañan a los datos. La importación no convierte automáticamente entre tiempo continuo y discreto, ni entre rad/s y rad/muestra.
 
+## Redes Touchstone
+
+En **Redes multipuerto**, elegí **Abrir Touchstone…** y calculá. Al completar el cálculo, la entrada queda vinculada a la red importada en Resultados. Guardá la sesión para conservar esa red en el proyecto. Si cambiás el archivo externo y querés tomar la nueva medición, abrilo de nuevo desde el formulario.
+
+Touchstone 2.0 permite una impedancia de referencia por puerto. Al conectar dos redes, elegí **Igualar referencias internas** si las referencias del puerto de salida de la primera y el puerto de entrada de la segunda difieren. Las referencias de los puertos externos se conservan. La exportación Touchstone requiere que la referencia de cada puerto sea constante en frecuencia. [Especificación Touchstone 2.0](https://ibis.org/touchstone_ver2.0/touchstone_ver2_0.pdf)
+
 ## Señales y expresiones
 
 Una tabla finita no define por sí sola una fórmula infinita, un período o una ROC. Usá los registros en las herramientas numéricas y las expresiones en los editores algebraicos compatibles. Un impulso Dirac continuo se conserva por posición y peso, separado de las muestras ordinarias.

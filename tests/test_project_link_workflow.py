@@ -32,6 +32,40 @@ def example(name):
 
 
 class ProjectLinkWorkflowTests(unittest.TestCase):
+    def test_cascade_preflight_rejects_reference_mismatch_in_an_intermediate_output(self):
+        project = Project()
+        frequencies = [1e6, 2e6]
+        specs = (
+            (4+2j, [[50, 80], [55, 90]]),
+            (6-1j, [[80, 100], [90, 110]]),
+            (10-3j, [[100, 125], [111, 130]]),
+        )
+        inputs = {}
+        for label, (impedance, references) in zip(('a','b','c'), specs, strict=True):
+            chain = np.broadcast_to([[1, impedance], [0, 1]], (2, 2, 2))
+            inputs[label] = store_network(project, RFNetwork(
+                frequencies, chain, representation='ABCD', reference_ohm=references))
+        definition = dict(schema=1, title='Tres tramos', inputs=list(inputs), steps=[
+            dict(id='pair', operation='rf_cascade', inputs=['a','b'], parameters={}),
+            dict(id='series', operation='rf_cascade', inputs=['pair','c'], parameters={}),
+        ], outputs=['series'])
+        original = project.document()
+        for operation in (validate_workflow, run_workflow):
+            with self.assertRaisesRegex(ValueError, 'Etapa series.*referencias en la conexión'):
+                operation(project, WorkflowDefinition(definition), inputs)
+            self.assertEqual(project.document(), original)
+
+        definition['steps'][1]['parameters']['renormalize_internal'] = True
+        workflow = WorkflowDefinition(definition)
+        self.assertEqual(validate_workflow(project, workflow, inputs)['status'], 'preflight_validated')
+        result = load_network(project, run_workflow(project, workflow, inputs).outputs['series'])
+        np.testing.assert_array_equal(result.reference_ohm, [[50, 125], [55, 130]])
+        for row, (r1, r2) in enumerate(((50,125),(55,130))):
+            z = 20-2j
+            through = 2*np.sqrt(r1*r2)
+            expected = np.array([[r2+z-r1, through], [through, r1+z-r2]])/(r1+r2+z)
+            np.testing.assert_allclose(result.values[row], expected, atol=2e-14)
+
     def test_rf_cascade_preflight_compares_the_full_grid_and_keeps_zero_hz(self):
         project=Project()
         definition=WorkflowDefinition({'schema':1,'title':'Tres atenuadores','inputs':['first','second','third'],

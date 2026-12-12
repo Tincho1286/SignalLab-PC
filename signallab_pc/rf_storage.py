@@ -47,11 +47,19 @@ def frequency_grid_fingerprint(frequencies):
     return digest.hexdigest()
 
 
-def stored_frequency_grid_fingerprint(document, context):
-    """Read the frequency prefix of the existing RF encoding without decoding its matrices."""
+def port_reference_signature(values):
+    values = np.asarray(values, dtype='<f8')
+    first = float(values.flat[0])
+    if np.all(values == first):
+        return 'constant', first
+    return 'grid', sha256(np.ascontiguousarray(values)).hexdigest()
+
+
+def stored_cascade_grid(document, context):
+    """Read frequencies and reference impedances without decoding S/Z/Y matrices."""
     size=payload_size(document)
-    count=document['frequencies']
-    grid_bytes=8*count
+    count, ports = document['frequencies'], document['ports']
+    grid_bytes = 8*count*(1+ports)
     prefix_bytes=min(size,3*((grid_bytes+2)//3))
     prefix_chars=4*((prefix_bytes+2)//3)
     encoded=document.get('data_base64')
@@ -59,7 +67,10 @@ def stored_frequency_grid_fingerprint(document, context):
         raise ValueError('La longitud codificada de la red RF no coincide con el encabezado.')
     with context.reserve(6*prefix_bytes):
         raw=decode_base64_exact(encoded[:prefix_chars],prefix_bytes)
-        return frequency_grid_fingerprint(np.frombuffer(raw,dtype='<f8',count=count))
+        coordinates = np.frombuffer(raw, dtype='<f8', count=count*(1+ports))
+        references = coordinates[count:].reshape(count, ports)
+        return (frequency_grid_fingerprint(coordinates[:count]),
+                tuple(port_reference_signature(column) for column in references.T))
 
 
 def encode_network(network: RFNetwork, *, context=None):

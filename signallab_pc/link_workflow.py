@@ -1,7 +1,7 @@
 """Project workflow adapters shared by the desktop, Python API and CLI."""
 
 from . import __version__
-from .communications_data import integer
+from .communications_data import integer, real
 from .communications_experiment import experiment_signal_sizes, experiment_working_set, run_experiment
 from .communications_storage import decode_bits, decode_experiment_spec, load_experiment, store_experiment
 from .execution import ExecutionContext
@@ -10,7 +10,7 @@ from .rf_application import RFRequest, run_rf, store_rf
 from .rf_communications import RF_FLAT_LINK, RFFlatLinkRequest, calibrate_experiment, project_rf_flat_link
 from .rf_line import _grid
 from .rf_storage import (MAX_RF_FREQUENCIES, frequency_grid_fingerprint, load_network,
-                         stored_frequency_grid_fingerprint)
+                         port_reference_signature, stored_cascade_grid)
 
 
 NAMES = {
@@ -74,7 +74,8 @@ def accepts_source(operation, info, position, options=None):
 def cascade_source_description(project, key, context):
     info=project.describe(key)
     if accepts_source('rf_cascade',info,0):
-        info['frequency_grid_sha256']=stored_frequency_grid_fingerprint(project._records[key]['data'],context)
+        grid, references = stored_cascade_grid(project._records[key]['data'], context)
+        info.update(frequency_grid_sha256=grid, port_references=references)
     return info
 
 
@@ -91,6 +92,8 @@ def plan_step(operation, options, descriptions):
                 raise ValueError('La adaptación requiere la rejilla de frecuencias en Hz.')
             count = integer(len(frequencies), 'La cantidad de frecuencias RF', maximum=MAX_RF_FREQUENCIES)
             grid=frequency_grid_fingerprint(_grid(frequencies,positive=True))
+            source = real(options['design'].get('source_ohm'), 'Impedancia de referencia del diseño en Ω', positive=True)
+            references = (port_reference_signature(source),)*2
         else:
             first, second = (integer(info['count'], 'La cantidad de frecuencias RF', maximum=MAX_RF_FREQUENCIES)
                              for info in descriptions)
@@ -98,10 +101,14 @@ def plan_step(operation, options, descriptions):
             if first != second or grid != other_grid:
                 raise ValueError('Las rejillas en Hz deben coincidir. Podés interpolar en la banda común.')
             count = first
+            left, right = (info['port_references'] for info in descriptions)
+            if left[1] != right[0] and not options['renormalize_internal']:
+                raise ValueError('Las referencias en la conexión difieren. Elegí renormalizar el enlace interno.')
+            references = left[0], right[1]
         # Include the RF record, its report and possible alternate solutions of the matching problem.
         decoded = 320*count if operation == 'rf_cascade' else 0
         return {**calculated, 'data_kind': 'rf_network', 'ports': 2, 'count': count,
-                'frequency_grid_sha256':grid}, 65_536 + 640*count, decoded
+                'frequency_grid_sha256':grid, 'port_references':references}, 65_536 + 640*count, decoded
     if operation == RF_FLAT_LINK:
         integer(descriptions[0]['count'], 'La cantidad de frecuencias RF', maximum=MAX_RF_FREQUENCIES)
         return {**calculated, 'data_kind': RF_FLAT_LINK}, 16_384, 0

@@ -5,6 +5,7 @@ from pathlib import Path
 import numpy as np
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg, NavigationToolbar2QT
 from matplotlib.figure import Figure
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QCheckBox, QComboBox, QFileDialog, QFormLayout, QHBoxLayout, QInputDialog,
     QLabel, QLineEdit, QMenu, QPushButton, QScrollArea, QTabWidget, QVBoxLayout, QWidget,
@@ -160,6 +161,7 @@ class RFPanel(QWidget):
             layout=QVBoxLayout(box)
             layout.setContentsMargins(0,0,0,0)
             caption=QLabel('Elegí una red.')
+            caption.setTextFormat(Qt.TextFormat.PlainText)
             caption.setWordWrap(True)
             setattr(self,'source_label_'+str(index),caption)
             layout.addWidget(caption)
@@ -397,8 +399,25 @@ class RFPanel(QWidget):
     def _set_input(self,index,value,record):
         self.inputs[index]=(value,record)
         getattr(self,'source_label_'+str(index)).setText(value.name if isinstance(value,Path) else value)
-        getattr(self,'source_label_'+str(index)).setToolTip(str(value) if isinstance(value,Path) else '')
+        if isinstance(value,Path):
+            note = 'Red importada y conservada en Resultados. ' if record else ''
+            getattr(self,'source_label_'+str(index)).setToolTip(note+str(value))
+        else:
+            getattr(self,'source_label_'+str(index)).setToolTip('')
         self.input_tokens[index].setText(record or str(value))
+
+    def _bind_imported_inputs(self, values, source_ids, snapshot):
+        accepted = list(snapshot)
+        for index, (selection, key) in enumerate(zip(values, source_ids, strict=True)):
+            value, previous_id = selection
+            if not isinstance(value, Path) or previous_id is not None:
+                continue
+            if self.inputs[index] is selection:
+                self._set_input(index, value, key)
+            position = self.state.widgets.index(self.input_tokens[index])
+            if accepted[position] is not None:
+                accepted[position] = key
+        return tuple(accepted)
 
     def snapshot_network_sources(self, records):
         sources = {}
@@ -580,12 +599,14 @@ class RFPanel(QWidget):
                     return
                 if registration is not None and getattr(self.source,'source_revision',0)==registration[0]:
                     self.source.remember_registration(receipt['source_ids'][0],registration[1])
+                completed_snapshot = (self._bind_imported_inputs(values, receipt['source_ids'], snapshot)
+                                      if request.operation in NETWORK_INPUTS else snapshot)
                 self.active_result,self.measurements=result,figures
                 self.active_record=receipt['product_id']
                 self.alternate_records=receipt['alternative_ids']
                 self.window.refresh_project()
                 self._results()
-                self.state.accept(snapshot)
+                self.state.accept(completed_snapshot)
 
             self.window._run_operation('Calculando…',work,accept)
         except (ValueError,TypeError,OSError,IndexError) as exc:

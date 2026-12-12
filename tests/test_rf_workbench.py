@@ -9,6 +9,91 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class RFWorkbenchTests(DesktopSessionFixture):
+    def test_touchstone_sources_survive_archive_and_flow_without_the_external_files(self):
+        from hashlib import sha256
+        from signallab_pc import session
+        from signallab_pc.session_desktop import capture
+        from signallab_pc.touchstone import read_touchstone, write_touchstone
+        from signallab_pc.workflow_application import WorkflowDefinition, run_workflow, workflow_definition
+
+        paths = [self.path/'izquierda.ts', self.path/'derecha.ts']
+        header = ('[Version] 2.0\n# GHz S RI R 50\n[Number of Ports] 2\n'
+                  '[Number of Frequencies] 2\n')
+        paths[0].write_text(header + '[Two-Port Data Order] 21_12\n[Reference] 50 75\n'
+                            '[Network Data]\n.1 0 0 .5 -.125 .1 .2 0 0\n'
+                            '.2 0 0 .4 .3 .2 0 0 0\n[End]\n', encoding='ascii')
+        paths[1].write_text(header + '[Two-Port Data Order] 12_21\n[Reference] 75 100\n'
+                            '[Network Data]\n.1 0 0 .25 0 .6 .1 0 0\n'
+                            '.2 0 0 .3 -.1 .5 -.1 0 0\n[End]\n', encoding='ascii')
+        fingerprints = [sha256(path.read_bytes()).hexdigest() for path in paths]
+        expected = np.zeros((2,2,2), complex)
+        expected[:,0,1] = [(0.1+.2j)*.25, .2*(.3-.1j)]
+        expected[:,1,0] = [(.5-.125j)*(.6+.1j), (.4+.3j)*(.5-.1j)]
+
+        window = self.window()
+        panel = self.panel(window, 'network')
+        panel.mode.setCurrentIndex(panel.mode.findData('cascade'))
+        for index, path in enumerate(paths):
+            panel._set_input(index, path, None)
+        panel.calculate()
+        self.wait_for_calculation(window)
+        self.warning.assert_not_called()
+        self.assertFalse(panel.state.property('resultStale'))
+        left, right = (selection[1] for selection in panel.inputs)
+        self.assertEqual([load_network(window.project, key).metadata['source_sha256']
+                          for key in (left, right)], fingerprints)
+        assert_allclose(load_network(window.project,panel.active_record).values, expected, atol=1e-15)
+
+        archive = self.path/'redes.slproj'
+        session.save(archive,window.project,capture(window))
+        for path in paths:
+            path.write_text('Contenido externo sustituido', encoding='ascii')
+        reopened = self.window()
+        self.assertTrue(reopened.sessions.open_path(archive))
+        panel = reopened.pages[ROUTES['rf','network']].panel
+        self.assertEqual([selection[1] for selection in panel.inputs], [left, right])
+        panel.calculate()
+        self.wait_for_calculation(reopened)
+        self.warning.assert_not_called()
+        assert_allclose(load_network(reopened.project,panel.active_record).values, expected, atol=1e-15)
+
+        project = reopened.project
+        flow = WorkflowDefinition(dict(schema=1, title='Cascada de redes importadas',
+            inputs=['left','right'], steps=[dict(id='series', operation='rf_cascade',
+            inputs=['left','right'], parameters={})], outputs=['series']))
+        run = run_workflow(project, flow, {'left':left,'right':right})
+        self.assertEqual(workflow_definition(project, run.result_id)[1], {'left':left,'right':right})
+        network = load_network(project, run.outputs['series'])
+        self.assertEqual(project.dependencies()[run.outputs['series']], (left, right))
+        np.testing.assert_array_equal(network.frequencies_hz, [1e8, 2e8])
+        np.testing.assert_array_equal(network.reference_ohm, [[50, 100], [50, 100]])
+        assert_allclose(network.values, expected, atol=1e-15)
+        exported = self.path/'cascada.ts'
+        write_touchstone(exported, network)
+        imported = read_touchstone(exported)
+        np.testing.assert_array_equal(imported.frequencies_hz, network.frequencies_hz)
+        np.testing.assert_array_equal(imported.reference_ohm, network.reference_ohm)
+        np.testing.assert_array_equal(imported.values, network.values)
+
+    def test_finished_import_does_not_replace_a_file_selected_during_calculation(self):
+        first, second = (self.path/name for name in ('first.s1p', 'second.s1p'))
+        first.write_text('# Hz S RI R 50\n1 .25 0\n', encoding='ascii')
+        second.write_text('# Hz S RI R 50\n1 .75 0\n', encoding='ascii')
+        window = self.window()
+        panel = self.panel(window, 'network')
+        panel._set_input(0, first, None)
+        panel.calculate()
+        panel._set_input(0, second, None)
+        self.wait_for_calculation(window)
+        self.warning.assert_not_called()
+        self.assertEqual(panel.inputs[0], (second, None))
+        self.assertTrue(panel.state.property('resultStale'))
+        self.assertEqual(load_network(window.project, panel.active_record).values[0,0,0], .25)
+        panel.calculate()
+        self.wait_for_calculation(window)
+        self.assertFalse(panel.state.property('resultStale'))
+        self.assertEqual(load_network(window.project, panel.inputs[0][1]).values[0,0,0], .75)
+
     def test_library_network_examples_use_the_packaged_touchstone_and_known_matrices(self):
         from signallab_pc.guide_context import configured_guide
         from signallab_pc.library_actions import apply_example
