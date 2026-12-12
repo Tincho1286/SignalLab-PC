@@ -4,7 +4,7 @@ import math
 import numpy as np
 
 from .model import Signal
-from .fourier import ctft_on_grid,_sum
+from .fourier import ctft_on_grid,_inverse_quadrature
 from .fourier_phase import periodic_indices,periodic_phase
 from .resources import ensure_working_set
 from .operations import _finite_output
@@ -78,18 +78,15 @@ def analyze(response,domain,start,count,step,source=None,*,allow_periodic=False)
             y_values=spectrum*response.values
             output_values,_=inverse(y_values,int(source.origin),samples)
     else:
-        weights=np.ones(size)
-        weights[[0,-1]]*=.5
         axis=start+step*np.arange(count)
         if not np.isfinite(axis).all():raise ValueError('El intervalo de salida debe ser finito y creciente.')
-        factors=(response.step,1/math.tau)
-        impulse=_sum(response.values*weights,w,axis,sign=1,factors=factors)
+        impulse=_inverse_quadrature(response.values,w,axis,response.step)
         approximation='trapezoidal inverse Fourier'
         inverse_model=numeric_model('quadrature',response.origin,response.step,response.values)
         if source is not None:
             x=ctft_on_grid(source,w,response.step)
             y_values=x.values*response.values
-            output_values=_sum(y_values*weights,w,source.axis,sign=1,factors=factors)
+            output_values=_inverse_quadrature(y_values,w,source.axis,response.step)
 
     grid_metadata={'frequency_start':float(w[0]),'frequency_stop':float(w[-1]),'frequency_points':size}
     h=Signal(impulse,start,step,'n' if digital else 's','Respuesta al impulso h',domain,

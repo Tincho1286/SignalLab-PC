@@ -287,6 +287,19 @@ class FourierReferences(unittest.TestCase):
         assert_allclose(result.values, np.asarray([3, 3, -3-2j])/math.tau, rtol=0, atol=3e-16)
         self.assertEqual(result.units, 's')
 
+    def test_inverse_quadrature_preserves_an_endpoint_with_a_representable_contribution(self):
+        from signallab_pc.frequency_filter import analyze
+
+        smallest = math.ldexp(1.,-1074)
+        step = 1e300
+        samples = Signal([smallest,0],0.,step,'rad/s','H','frequency')
+        expected = math.ldexp(step/(2*math.tau),-1074)
+        inverse = fourier.ictft(samples,-1e-301,1e-301,3)
+        outputs, _ = analyze(samples,'continuous',-1e-301,3,1e-301)
+        assert_allclose(inverse.values,expected,rtol=1e-15,atol=0)
+        assert_allclose(outputs[1].values,expected,rtol=1e-15,atol=0)
+        assert_array_equal(samples.values,[smallest,0])
+
     def test_welch_with_overlap_matches_direct_sums_and_power(self):
         samples = [1j, 2, -1+1j, 3, 2j, 2-3j, -1, 4, 50]
         x = Signal(samples, -5, metadata={'sample_rate_hz': 16})

@@ -25,12 +25,16 @@ def grid(start, stop, count):
     return values
 
 
-def _sum(values, input_axis, output_axis, sign=-1, factors=(), *, phase_shift=None):
+def _sum(values, input_axis, output_axis, sign=-1, factors=(), *, phase_shift=None, trapezoidal=False):
     """Suma compleja por bloques: no construye una matriz N por M completa."""
     ensure_working_set(int(len(values)+len(output_axis)), live_arrays=10)
     rows, cols = min(128, len(output_axis)), min(2048, len(values))
     ensure_working_set(int(rows*cols), live_arrays=4)
     values, exponent = bounded(values)
+    if trapezoidal:
+        # Weight the endpoints before rounding the result back to its original scale.
+        values = values.copy()
+        values[[0,-1]] *= .5
     result = np.zeros(len(output_axis), dtype=complex)
     for start in range(0, len(output_axis), rows):
         checkpoint(start/len(output_axis))
@@ -188,6 +192,12 @@ def require_complex_spectrum(source):
         raise ValueError('La inversa necesita el espectro complejo original X. La densidad espectral conserva el módulo al cuadrado y pierde la fase.')
 
 
+def _inverse_quadrature(values, frequency, time, step):
+    if len(values) < 2:
+        raise ValueError('Fourier inversa por cuadratura requiere al menos dos frecuencias. Para líneas espectrales usá la inversa algebraica.')
+    return _sum(values,frequency,time,sign=1,factors=(step,1/math.tau),trapezoidal=True)
+
+
 def ictft(spectrum, start, stop, count):
     from .distributions import regular_only
     regular_only(spectrum,'La Fourier inversa numérica de muestras; usá la inversa algebraica para distribuciones')
@@ -197,10 +207,7 @@ def ictft(spectrum, start, stop, count):
     from .inverse_frequency_domain import require_defined_samples
     require_defined_samples(spectrum)
     time = grid(start, stop, count)
-    weighted = spectrum.values.copy()
-    if len(weighted)<2:raise ValueError('Fourier inversa por cuadratura requiere al menos dos frecuencias. Para líneas espectrales usá la inversa algebraica.')
-    weighted[0] *= .5; weighted[-1] *= .5
-    values = _sum(weighted,spectrum.axis,time,sign=1,factors=(spectrum.step,1/math.tau))
+    values = _inverse_quadrature(spectrum.values,spectrum.axis,time,spectrum.step)
     from .inverse_fourier_report import numeric_model
     model=numeric_model('quadrature',spectrum.origin,spectrum.step,spectrum.values)
     result = Signal(_finite_output(values, "La inversa de Fourier"), float(time[0]), (float(stop)-float(start))/(len(time)-1),
