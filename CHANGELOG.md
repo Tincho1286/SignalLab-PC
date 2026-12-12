@@ -8,6 +8,8 @@ La versión LTS es la [2.0.0](https://github.com/Tincho1286/SignalLab-PC/release
 - **Temas.** Se corrigió el error de repintado que afectaba a Monte Carlo y Bootstrap al cambiar de tema.
 - **Flujos.** El constructor se puede maximizar y conserva ese estado al recuperarlo después de minimizarlo.
 
+- **Métodos de cálculo.** Las herramientas compatibles ofrecen Automático, Algebraico y Numérico. Automático intenta resolver algebraicamente durante 30 segundos y señala la aproximación si recurre al método numérico.
+
 [Novedades](docs/releases/v2.9.7.md)
 
 ## 2.9.6 · Preview
