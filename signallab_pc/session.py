@@ -1,7 +1,6 @@
 """Versioned desktop sessions, separate from exports of project records."""
 from pathlib import Path
 
-from .atomic_file import write_json
 from .project import Project, read_document
 
 
@@ -13,9 +12,9 @@ def save(path, project, workspace, *, before_commit=None, checkpoint=None):
         from .project_archive import save as save_archive
         save_archive(path, project, workspace, before_commit=before_commit, checkpoint=checkpoint)
         return
-    document = dict(format='signallab-session', schema_version=4 if 'cas' in workspace else 3,
-                    project=project.document(), workspace=workspace)
-    write_json(Path(path), document, before_commit=before_commit, checkpoint=checkpoint)
+    from .project_json import save as save_json
+
+    save_json(path, project._stable_records(), workspace=workspace, before_commit=before_commit,checkpoint=checkpoint)
 
 
 def load(path, *, checkpoint=None):

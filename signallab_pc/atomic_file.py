@@ -29,6 +29,12 @@ def atomic_text_file(path,*,encoding='utf-8',newline=None,before_commit=None):
 def atomic_binary_file(path,*,before_commit=None):
     return _atomic_stream(path,'wb',before_commit=before_commit)
 
+def write_json_value(stream, document, *, encoder, checkpoint):
+    for index, chunk in enumerate(encoder.iterencode(document)):
+        if index % 4096 == 0:
+            checkpoint()
+        stream.write(chunk)
+
 def write_json(path, document, *, before_commit=None, checkpoint=None):
     def commit_check():
         if checkpoint is not None:
@@ -41,10 +47,7 @@ def write_json(path, document, *, before_commit=None, checkpoint=None):
             json.dump(document, stream, ensure_ascii=False, allow_nan=False, indent=2)
             return
         encoder = json.JSONEncoder(ensure_ascii=False, allow_nan=False, indent=2)
-        for index, chunk in enumerate(encoder.iterencode(document)):
-            if index % 4096 == 0:
-                checkpoint()
-            stream.write(chunk)
+        write_json_value(stream, document, encoder=encoder, checkpoint=checkpoint)
         checkpoint()
 
 def write_text(path,text):

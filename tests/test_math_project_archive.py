@@ -9,6 +9,7 @@ from threading import Event
 import unittest
 from unittest.mock import patch
 
+import numpy as np
 from numpy.testing import assert_array_equal
 
 from signallab_pc import session
@@ -39,8 +40,11 @@ class ProjectArchiveTests(unittest.TestCase):
             binary, legacy = root/'run.slproj', root/'run.json'
             session.save(binary, project, mode)
             session.save(legacy, project, mode)
-            self.assertTrue(binary.read_bytes().startswith(MAGIC))
-            self.assertLess(binary.stat().st_size, legacy.stat().st_size * .4)
+            with binary.open('rb') as stream:
+                self.assertEqual(stream.read(len(MAGIC)),MAGIC)
+                header_size, = struct.unpack('<I',stream.read(4))
+            sample_bytes = 16*(len(source.values)+len(result.spectrum.values))
+            self.assertEqual(binary.stat().st_size,len(MAGIC)+4+header_size+sample_bytes+32)
             archived, workspace = session.load(binary)
             self.assertEqual(workspace, mode)
             self.assertEqual(archived.document(), project.document())
@@ -71,6 +75,49 @@ class ProjectArchiveTests(unittest.TestCase):
                 recovered, workspace = session.load(path)
                 self.assertEqual(workspace,session.empty_workspace())
                 assert_array_equal(recovered.get(key).values,[2,3])
+
+    def test_json_stream_roundtrips_multiple_sample_blocks_and_dependencies(self):
+        from signallab_pc.project_json import _SAMPLE_BLOCK
+
+        count = 2*_SAMPLE_BLOCK+3
+        samples = np.arange(count,dtype=np.complex128)/3
+        samples.real[0], samples.imag[0] = -0., -0.
+        samples.imag[_SAMPLE_BLOCK] = np.nextafter(0.,1.)
+        project = Project()
+        key = project.add(Signal(samples,-2,metadata={'sample_rate_hz':8.,'amplitude_units':'µV'}))
+        result = project.add({'expression':'"área"\ncompleja'},parents=[key])
+        with TemporaryDirectory() as folder:
+            path = Path(folder)/'result.json'
+            project.export_record(result,path)
+            reopened, _ = session.load(path)
+        self.assertEqual(reopened.headers()[-1]['parents'],[key])
+        self.assertEqual(reopened.get(result),project.get(result))
+        self.assertEqual(reopened.get(key).metadata,project.get(key).metadata)
+        assert_array_equal(reopened.get(key).values.view(np.uint64),samples.view(np.uint64))
+
+    def test_json_cancellation_during_sample_write_preserves_previous_session(self):
+        from signallab_pc.project_json import _SAMPLE_BLOCK
+
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            path = root/'study.json'
+            project = Project()
+            key = project.add(Signal([5+7j]))
+            session.save(path,project,session.empty_workspace())
+            original = path.read_bytes()
+            project.add(Signal(np.arange(3*_SAMPLE_BLOCK)),parents=[key])
+
+            def cancel_after_first_sample_block():
+                if any(item.stat().st_size>_SAMPLE_BLOCK for item in root.glob('study.json.*.tmp')):
+                    raise OperationCancelled()
+
+            with self.assertRaises(OperationCancelled):
+                session.save(path,project,session.empty_workspace(),checkpoint=cancel_after_first_sample_block)
+            self.assertEqual(path.read_bytes(),original)
+            self.assertEqual(list(root.iterdir()),[path])
+            assert_array_equal(session.load(path)[0].get(key).values,[5+7j])
+            session.save(path,project,session.empty_workspace())
+            self.assertEqual(session.load(path)[0].document(),project.document())
 
     def test_snapshot_copies_and_archive_validation_are_atomic(self):
         with TemporaryDirectory() as folder:

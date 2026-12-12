@@ -1,0 +1,116 @@
+{
+  "os": "Windows-11-10.0.26300-SP0",
+  "python": "3.14.10",
+  "samples_per_record": 262144,
+  "records": 2,
+  "repeats": 3,
+  "source_sha256": {
+    "project.py": "664e0fe5baa85fa2b9b670f576b31fe6e20f00daafed12c827e894353b66af9a",
+    "session.py": "955d23aea074cae8f33d252318d9a5e2b925aac8dbf693b1ad504b479e264796",
+    "atomic_file.py": "c974b4c5306def8c9fad6635b1a351f11c21520a788d86df72df78c738486cab",
+    "project_archive.py": "bbf8d02e7c16d48d0894e50d2dddd5b9b3ed36d4f339de43d6abcb4d1ea58b21",
+    "input_files.py": "bf0b6c463174a4ae16b794ecab19e5bee893a086fca954379b14b07ebfae5012"
+  },
+  "cases": {
+    "json": {
+      "write": {
+        "median_seconds": 3.213843800011091,
+        "median_peak_rss_bytes": 194912256,
+        "trials": [
+          {
+            "seconds": 3.2189268000074662,
+            "peak_rss_bytes": 195436544,
+            "size_bytes": 53092734,
+            "version": "2.9.10"
+          },
+          {
+            "seconds": 3.213843800011091,
+            "peak_rss_bytes": 194781184,
+            "size_bytes": 53092734,
+            "version": "2.9.10"
+          },
+          {
+            "seconds": 3.1519310000003316,
+            "peak_rss_bytes": 194912256,
+            "size_bytes": 53092734,
+            "version": "2.9.10"
+          }
+        ]
+      },
+      "read": {
+        "median_seconds": 0.7952419999928679,
+        "median_peak_rss_bytes": 247869440,
+        "trials": [
+          {
+            "seconds": 0.8128800000122283,
+            "peak_rss_bytes": 248328192,
+            "size_bytes": 53092734,
+            "version": "2.9.10"
+          },
+          {
+            "seconds": 0.7952419999928679,
+            "peak_rss_bytes": 247869440,
+            "size_bytes": 53092734,
+            "version": "2.9.10"
+          },
+          {
+            "seconds": 0.7753905999998096,
+            "peak_rss_bytes": 247562240,
+            "size_bytes": 53092734,
+            "version": "2.9.10"
+          }
+        ]
+      }
+    },
+    "slproj": {
+      "write": {
+        "median_seconds": 0.10033489999477752,
+        "median_peak_rss_bytes": 120262656,
+        "trials": [
+          {
+            "seconds": 0.10199560000910424,
+            "peak_rss_bytes": 120262656,
+            "size_bytes": 8389402,
+            "version": "2.9.10"
+          },
+          {
+            "seconds": 0.10033489999477752,
+            "peak_rss_bytes": 120098816,
+            "size_bytes": 8389402,
+            "version": "2.9.10"
+          },
+          {
+            "seconds": 0.09977070000604726,
+            "peak_rss_bytes": 120365056,
+            "size_bytes": 8389402,
+            "version": "2.9.10"
+          }
+        ]
+      },
+      "read": {
+        "median_seconds": 0.04028680000919849,
+        "median_peak_rss_bytes": 123338752,
+        "trials": [
+          {
+            "seconds": 0.04028680000919849,
+            "peak_rss_bytes": 123138048,
+            "size_bytes": 8389402,
+            "version": "2.9.10"
+          },
+          {
+            "seconds": 0.04061409999849275,
+            "peak_rss_bytes": 123420672,
+            "size_bytes": 8389402,
+            "version": "2.9.10"
+          },
+          {
+            "seconds": 0.039542000013170764,
+            "peak_rss_bytes": 123338752,
+            "size_bytes": 8389402,
+            "version": "2.9.10"
+          }
+        ]
+      }
+    }
+  }
+}

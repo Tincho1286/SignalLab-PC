@@ -29,7 +29,7 @@ ADDITIONAL_CRITICAL = {
     'spectral_scaling.py', 'symbolic.py', 'symbolic_process.py',
     'expression_definition.py', 'numeric_integration.py', 'numeric_modes.py',
     'z_algebra.py', 'laplace_algebra.py', 'cas_engine.py',
-    'matlab_import.py', 'matlab_process.py', 'session.py',
+    'matlab_import.py', 'matlab_process.py', 'session.py', 'project_json.py',
     'update_manifest.py', 'update_download.py', 'update_channels.py',
     'installations.py', 'linux_installation.py',
 }

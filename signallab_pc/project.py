@@ -8,7 +8,6 @@ import json
 from math import copysign
 import numpy as np
 from .model import Signal
-from .atomic_file import write_json
 from .filters import Transfer
 from .operation_provenance import content_digest, encoded_digest
 from .state_space import StateModel
@@ -458,10 +457,11 @@ class Project:
         return selected
 
     def export_record(self,key,path):
+        from .project_json import save
+
         records = {record['id']: record for record in self._stable_records()}
         selected = self._required_records(key, records)
-        document=dict(format='signallab-project',schema_version=2,records=[_export_record(r) for k,r in records.items() if k in selected])
-        write_json(path,document)
+        save(path,tuple(record for identifier,record in records.items() if identifier in selected))
     def get(self,key):
         record=self._records[key];value=decode(record['kind'],record['data'])
         if isinstance(value,Transfer) and value.domain=='digital' and 'sample_period_s' not in record['data']:value.sample_period_s=self.sample_period(key)
@@ -503,7 +503,8 @@ class Project:
                 from .project_archive import save
                 save(path, self)
             else:
-                write_json(path,self.document())
+                from .project_json import save
+                save(path, self._stable_records())
             self.dirty=False
 
     def document(self):
