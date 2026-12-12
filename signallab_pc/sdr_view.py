@@ -68,7 +68,7 @@ class LiveCaption(QLabel):
 
 
 class SdrView(QWidget):
-    def __init__(self):
+    def __init__(self, *, embedded=False):
         super().__init__()
         self.frame = None
         self.axes = None
@@ -138,14 +138,22 @@ class SdrView(QWidget):
 
         guide, = operation_guides()['sdr_capture', 0]
         guide.describe_controls(self.help_fields)
-        for name, field in self.help_fields.items():
+        representation_fields = ('view','frequency','time_axis','scale','trace')
+        from .figure_representation import RepresentationButton, register_choices
+        register_choices(self.canvas, *((guide.field_labels[name], self.help_fields[name])
+                                        for name in representation_fields), menu_only=True)
+        if embedded:
+            self.representation = RepresentationButton(self.canvas,self)
+            layout.insertWidget(0,self.representation,alignment=Qt.AlignmentFlag.AlignRight)
+        for name in ('range_db','vertical_mode','vertical_min','vertical_max'):
+            field = self.help_fields[name]
             form.addRow(guide.field_labels[name], field)
         self.spectral_span = LiveCaption()
         self.spectral_span.setObjectName('muted')
         self.spectral_span.hide()
         form.addRow(self.spectral_span)
         self.canvas._signallab_plot_controls = options
-        layout.insertWidget(0, options)
+        layout.insertWidget(int(embedded), options)
         self.mode.currentIndexChanged.connect(self.reset_layout)
         self.frequency.currentIndexChanged.connect(self.reset_layout)
         self.scale.currentIndexChanged.connect(self.update_trace)
@@ -241,13 +249,14 @@ class SdrView(QWidget):
     def refresh_display_controls(self, selected, *, resolved_rf=None, full_scale=None):
         spectral = selected in ('radio','fft','psd','waterfall')
         amplitude = selected in ('radio','fft','time')
-        for field, visible in ((self.frequency,spectral),(self.time_axis,selected=='time'),
-                               (self.scale,amplitude),(self.trace,selected in ('radio','fft')),
-                               (self.range_db,selected in ('radio','waterfall'))):
-            if self.display_form.isRowVisible(field)!=visible:
-                self.display_form.setRowVisible(field,visible)
-            if field.isEnabled()!=visible:
-                field.setEnabled(visible)
+        self.frequency.setEnabled(spectral)
+        self.time_axis.setEnabled(selected=='time')
+        self.scale.setEnabled(amplitude)
+        self.trace.setEnabled(selected in ('radio','fft'))
+        show_range = selected in ('radio','waterfall')
+        if self.display_form.isRowVisible(self.range_db)!=show_range:
+            self.display_form.setRowVisible(self.range_db,show_range)
+        self.range_db.setEnabled(show_range)
         for item,enabled in ((self.frequency.model().item(1),resolved_rf is not False),
                              (self.scale.model().item(2),full_scale is not None)):
             if item.isEnabled()!=enabled:

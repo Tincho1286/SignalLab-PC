@@ -68,7 +68,9 @@ class FrequencyMeasurementsPanel(QWidget):
         self.export=QPushButton('Exportar medidas (CSV)…');self.export.clicked.connect(self.save);self.export.setEnabled(False);layout.addWidget(self.export);self.tabs.addTab(page,'Medidas')
         self.export.setProperty('resultExport',True)
         page=QWidget();layout=QVBoxLayout(page);self.figure=Figure();self.canvas=FigureCanvasQTAgg(self.figure);self.canvas._signallab_explicit_plot=True;self.toolbar=NavigationToolbar2QT(self.canvas,self);layout.addWidget(self.toolbar);layout.addWidget(self.canvas,1);self.tabs.addTab(page,'Gráfico de medidas')
-        self.scale=QComboBox();self.scale.addItems(['Módulo lineal','Módulo en dB']);self.scale.currentIndexChanged.connect(self.draw);self.toolbar.addWidget(self.scale)
+        self.scale=QComboBox();self.scale.addItems(['Módulo lineal','Módulo en dB']);self.scale.currentIndexChanged.connect(self.draw)
+        from .figure_representation import register_choices
+        register_choices(self.canvas, ('Escala del módulo',self.scale), menu_only=True)
         self.table.selectionModel().currentRowChanged.connect(lambda *_:self.draw());self.mode.currentIndexChanged.connect(self.update_fields);self.level_mode.currentIndexChanged.connect(self.update_level);self.update_fields();self.set_source(None)
     def update_level(self,*_):
         relative=self.level_mode.currentIndex()==0;self.reference.setProperty('calculationInput',relative);self.form_visibility(self.reference,self.mode.currentData()=='level' and relative)

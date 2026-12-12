@@ -1,8 +1,9 @@
 """Change plot representations from actual detached figures."""
 from PySide6.QtCore import QSignalBlocker
-from PySide6.QtWidgets import QComboBox, QWidget
+from PySide6.QtWidgets import QComboBox, QLabel, QWidget
 
 from signallab_pc.figure_representation import RepresentationButton, register_choices
+from signallab_pc.filters import Transfer
 from signallab_pc.model import Signal
 from signallab_pc.plot_view import enlarge_plot
 from signallab_pc.workspaces import ROUTES
@@ -141,6 +142,11 @@ class FigureRepresentationContracts(DesktopSessionFixture):
         explorer.show()
         data=time_frequency(Signal([1,0,2,-1,3,5,2,0]), 4, 2, 8, 'hann')
         explorer.set_data(data,[])
+        map_figure=self.figure(explorer.canvas,page)
+        self.choices(map_figure,'Escala del mapa')['Amplitud lineal'].trigger()
+        self.assertIn('Amplitud lineal',explorer.axis.get_title())
+        self.assertTrue(explorer.scale.isHidden())
+        self.assertFalse(map_figure.options.findChildren(QComboBox))
         explorer.tabs.setCurrentIndex(explorer.tabs.count()-1)
         view=explorer.frame_view
         view.prepare_plot()
@@ -154,7 +160,7 @@ class FigureRepresentationContracts(DesktopSessionFixture):
                 self.assertEqual(explorer.part.currentIndex(),index)
                 self.assertEqual(view.result.domain,'frequency' if index in (0,4) else 'discrete')
 
-    def test_sdr_keeps_all_six_modes_in_the_detached_controls(self):
+    def test_sdr_keeps_all_six_modes_in_representation(self):
         from signallab_pc.plot_view import install_enlarge
         from signallab_pc.sdr_view import SdrView
 
@@ -162,12 +168,59 @@ class FigureRepresentationContracts(DesktopSessionFixture):
         self.addCleanup(view.deleteLater)
         install_enlarge(view.toolbar,standalone=True,defer_empty=True)
         figure=self.figure(view.canvas,view)
-        self.assertTrue(figure.options.isAncestorOf(view.mode))
+        self.assertTrue(view.mode.isHidden())
+        self.assertFalse(figure.options.isAncestorOf(view.mode))
+        self.assertTrue(figure.options.isAncestorOf(view.vertical_mode))
         labels=('Espectro y waterfall','Espectro FFT','Densidad promedio','Waterfall','I/Q en el tiempo','Constelación I/Q')
-        self.assertEqual(tuple(view.mode.itemText(index) for index in range(view.mode.count())),labels)
         for index,label in enumerate(labels):
-            view.mode.setCurrentIndex(index)
-            self.assertEqual(view.mode.currentText(),label)
+            with self.subTest(mode=label):
+                figure.representation.rebuild()
+                root = figure.representation.menu()
+                group = 'Vista' if root.actions()[0].menu() else None
+                lookup = self.choices(figure,group)
+                self.assertEqual(tuple(lookup),labels)
+                lookup[label].trigger()
+                self.assertEqual(view.mode.currentIndex(),index)
+        self.assertFalse(view.frequency.isEnabled())
+
+    def test_root_analysis_keeps_a_single_line_label_and_reuses_the_same_choice(self):
+        window=self.window()
+        window.resize(800,600)
+        window.show()
+        system=Transfer([1,0],[1,-.5])
+        window.open_root_analysis(system,window.publish(system))
+        self.wait_for_calculation(window)
+        page=window.pages[ROUTES['system_analysis',0]]
+        view=page.panel.roots_view
+        label=next(label for label in view.findChildren(QLabel) if label.buddy() is view.coordinates)
+        self.assertFalse(label.wordWrap())
+        self.assertGreaterEqual(label.width(),label.fontMetrics().horizontalAdvance(label.text()))
+        figure=self.figure(view.canvas,page)
+        self.assertFalse(figure.isAncestorOf(view.coordinates))
+        choices=self.choices(figure)
+        choices['Polares · ángulo y módulo'].trigger()
+        self.assertEqual(view.figure.axes[0].name,'polar')
+        self.assertEqual(view.coordinates.currentIndex(),1)
+
+    def test_lti_uses_one_menu_and_only_shows_magnitude_scale_for_polar_components(self):
+        window=self.window()
+        route=ROUTES['system_analysis',0]
+        window.open_tool(route)
+        page=window.pages[route]
+        panel=page.panel
+        panel.count.setText('31')
+        window.calculate_active()
+        self.wait_for_calculation(window)
+        figure=self.figure(panel.canvas,page)
+        self.choices(figure,'Escala del módulo')['Módulo en dB'].trigger()
+        self.assertIn('dB',panel.figure.axes[0].get_ylabel())
+        self.choices(figure,'Componentes')['Parte real e imaginaria'].trigger()
+        self.assertEqual(panel.figure.axes[0].get_ylabel(),'Parte real')
+        self.assertEqual(tuple(self.choices(figure)),('Módulo y ángulo','Parte real e imaginaria'))
+        self.choices(figure)['Módulo y ángulo'].trigger()
+        self.assertTrue(self.choices(figure,'Escala del módulo')['Módulo en dB'].isChecked())
+        self.assertTrue(panel.magnitude_scale.isHidden())
+        self.assertTrue(panel.response_components.isHidden())
 
     def test_result_rebuilds_do_not_select_removed_or_disabled_entries(self):
         parent=QWidget()

@@ -59,10 +59,10 @@ class ComparisonDialog(QDialog):
         bar=QHBoxLayout();bar.addStretch();self.export_button=QPushButton('Exportar comparación CSV…');self.export_button.setEnabled(False);self.export_button.clicked.connect(self.export_comparison);bar.addWidget(self.export_button);root.addLayout(bar)
         self.tabs=QTabWidget();root.addWidget(self.tabs,1);self.report=ReportView();self.tabs.addTab(report_panel(self.report),'Informe');plot=QWidget();layout=QVBoxLayout(plot);self.figure=Figure();self.canvas=FigureCanvasQTAgg(self.figure);self.toolbar=NavigationToolbar2QT(self.canvas,plot);layout.addWidget(self.toolbar);layout.addWidget(self.canvas,1);self.tabs.addTab(plot,'Gráfico')
         self.trace_mode=QComboBox();self.trace_mode.addItems(['Superponer A y B','Diferencia B−A']);self.trace_mode.currentIndexChanged.connect(self.draw)
-        controls=QWidget();options=QFormLayout(controls);options.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapLongRows)
-        options.addRow('Vista',self.trace_mode);options.addRow('Componentes',self.mode)
-        self.part=QComboBox();self.part.addItems(['Parte ordinaria','Pesos de Dirac']);options.addRow('Parte',self.part);self.part_label=options.labelForField(self.part);self.part.hide();self.part_label.hide();self.part.currentIndexChanged.connect(self.draw)
-        layout.insertWidget(0,controls);self.canvas._signallab_plot_controls=controls
+        self.part=QComboBox();self.part.addItems(['Parte ordinaria','Pesos de Dirac']);self.part.setEnabled(False);self.part.currentIndexChanged.connect(self.draw)
+        from .figure_representation import register_choices
+        register_choices(self.canvas, ('Trazas',self.trace_mode), ('Componentes',self.mode),
+                         ('Parte',self.part), menu_only=True)
         from .plot_view import install_enlarge
         install_enlarge(self.toolbar)
         self.a.currentIndexChanged.connect(self.choose_b);self.mode.currentIndexChanged.connect(self.draw);self.calculate_button.clicked.connect(self.calculate)
@@ -146,7 +146,7 @@ class ComparisonDialog(QDialog):
                 if register is not None:register(key,execution.document)
                 data=execution.data
                 self.data=data;self.export_button.setEnabled(bool(len(data['trace']['coordinates'])) or bool(data.get('impulse_trace') is not None and len(data['impulse_trace']['coordinates'])));self.report.set_readable(summary(data));self.state.accept(snapshot)
-                has_impulses=data.get('impulse_trace') is not None;self.part.setVisible(has_impulses);self.part_label.setVisible(has_impulses)
+                has_impulses=data.get('impulse_trace') is not None;self.part.setEnabled(has_impulses)
                 if not has_impulses:self.part.setCurrentIndex(0)
                 self.draw()
                 self.tabs.setCurrentIndex(0)

@@ -202,11 +202,11 @@ class SdrPanel(QWidget):
         results.addWidget(actions)
         self.tabs = QTabWidget()
         results.addWidget(self.tabs, 1)
-        self.sdr_view = SdrView()
+        self.sdr_view = SdrView(embedded=live_workflow is not None)
         self.help_fields = {**self.sdr_view.help_fields, 'replay_button': self.replay_button}
         if live_workflow is not None and live_workflow.monitors:
             for index, monitor in enumerate(live_workflow.monitors):
-                view = self.sdr_view if index == 0 else SdrView()
+                view = self.sdr_view if index == 0 else SdrView(embedded=True)
                 view.configure_monitor(monitor.view)
                 self.tabs.addTab(view, monitor.name)
                 self.tabs.setTabToolTip(index, f'{monitor.name} · salida de {monitor.source}')

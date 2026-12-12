@@ -410,10 +410,16 @@ class SdrDesktopTests(DesktopSessionFixture):
                 name, _ = panel._monitor_views[view]
                 frames[name] = view.frame
                 if name == 'tiempo_salida' and not temporal_controls:
-                    view.time_axis.setCurrentIndex(view.time_axis.findData('samples'))
-                    view.scale.setCurrentIndex(view.scale.findData('relative'))
+                    view.representation.rebuild()
+                    sections = {action.text():action.menu() for action in view.representation.menu().actions()}
+                    for section, choice in (('Eje temporal','Índice de muestra n'),
+                                            ('Escala de amplitud','dB relativos')):
+                        if section in sections:
+                            for action in sections[section].actions():
+                                if action.text() == choice:
+                                    action.trigger()
                     temporal_controls.append((view.time_axis.isEnabled(),view.scale.isEnabled(),
-                        view.display_form.isRowVisible(view.frequency),view.axes.get_ylabel(),
+                        view.frequency.isEnabled(),view.axes.get_ylabel(),
                         view._artists[0].get_xdata().copy()))
                 if name == constellation:
                     constellation_data.append((view.mode.currentData(),view._artists[0].get_offsets().copy()))

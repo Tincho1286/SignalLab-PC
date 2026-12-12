@@ -39,15 +39,17 @@ class StftExplorer(QWidget):
         self.clock=QComboBox();self.clock.addItems(['Índices y rad/muestra','Segundos y rad/s','Segundos y Hz'])
         self.range=QLineEdit('100');self.range.setMaximumWidth(160);self.range.setAccessibleName('Rango visible en dB')
         self.phase=QComboBox();self.phase.addItems(['Origen del registro','Inicio local del tramo'])
-        form.addRow('Escala del mapa',self.scale);form.addRow('Frecuencias del mapa',self.sides)
-        form.addRow('Ejes',self.clock);form.addRow('Rango visible (dB)',self.range);form.addRow('Fase del espectro exportado',self.phase)
+        form.addRow('Rango visible (dB)',self.range)
         self.figure=Figure();self.canvas=FigureCanvasQTAgg(self.figure);self.toolbar=NavigationToolbar2QT(self.canvas,self)
         self.canvas._signallab_plot_controls=controls;plot.addWidget(controls);plot.addWidget(self.toolbar);plot.addWidget(self.canvas,1)
         self.canvas._signallab_explicit_plot=True
         self.canvas.mpl_connect('button_press_event',self.pick_frame)
         self.frame_view=ResultView();self.tabs.addTab(self.frame_view,'Ventana seleccionada')
         from .figure_representation import register_choices
-        register_choices(self.frame_view.canvas, ('Vista de la ventana', self.part), ('Referencia de fase', self.phase))
+        register_choices(self.canvas, ('Escala del mapa',self.scale), ('Frecuencias del mapa',self.sides),
+                         ('Ejes',self.clock), ('Referencia de fase del espectro',self.phase), menu_only=True)
+        register_choices(self.frame_view.canvas, ('Vista de la ventana',self.part))
+        register_choices(self.frame_view.canvas, ('Referencia de fase',self.phase), menu_only=True)
         page=QWidget();inverse_layout=QVBoxLayout(page);self.tabs.addTab(page,'Reconstrucción')
         self.reconstruct=QPushButton('Reconstruir registro desde STFT');self.reconstruct.setObjectName('primary');self.reconstruct.clicked.connect(self.inverse);inverse_layout.addWidget(self.reconstruct)
         self.inverse_note=QLabel('La inversa verifica que las ventanas conserven información en cada muestra.');self.inverse_note.setWordWrap(True);inverse_layout.addWidget(self.inverse_note)

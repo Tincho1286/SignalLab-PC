@@ -5,8 +5,14 @@ from PySide6.QtWidgets import QMenu, QToolButton
 from .design import icon
 
 
-def register_choices(canvas, *choices):
-    """Associate (label, combo) pairs with the canvas they actually redraw."""
+def register_choices(canvas, *choices, menu_only=False):
+    """Expose the existing choice models for the canvas they redraw."""
+    if menu_only:
+        for _, combo in choices:
+            if combo.parent() is None:
+                combo.setParent(canvas)
+            combo.hide()
+    choices = tuple((label, combo, menu_only) for label, combo in choices)
     canvas._signallab_representation_choices = (
         *getattr(canvas, '_signallab_representation_choices', ()), *choices)
     window = getattr(canvas, '_signallab_window', None)
@@ -32,8 +38,8 @@ class RepresentationButton(QToolButton):
         self.bind(getattr(canvas, '_signallab_representation_choices', ()))
 
     def bind(self, choices):
-        for label, combo in choices:
-            self.choices.append((label, combo))
+        for label, combo, menu_only in choices:
+            self.choices.append((label, combo, menu_only))
             combo.installEventFilter(self)
             combo.currentIndexChanged.connect(self.schedule_refresh)
             combo.currentTextChanged.connect(self.schedule_refresh)
@@ -53,19 +59,23 @@ class RepresentationButton(QToolButton):
             self.refresh_timer.start(0)
 
     def available(self):
-        return [(label, combo) for label, combo in self.choices
-                if not combo.isHidden() and combo.isEnabled() and combo.count() > 1]
+        return [(label, combo, menu_only) for label, combo, menu_only in self.choices
+                if self.is_applicable(combo, menu_only) and combo.count() > 1]
+
+    @staticmethod
+    def is_applicable(combo, menu_only):
+        return combo.isEnabled() and (menu_only or not combo.isHidden())
 
     def refresh(self):
         choices = self.available()
         self.setVisible(bool(choices))
-        self.setToolTip('\n'.join(f'{label} · {combo.currentText()}' for label, combo in choices))
+        self.setToolTip('\n'.join(f'{label} · {combo.currentText()}' for label, combo, _ in choices))
 
     def rebuild(self):
         menu = self.menu()
         menu.clear()
         choices = self.available()
-        for label, combo in choices:
+        for label, combo, menu_only in choices:
             section = menu.addMenu(label) if len(choices) > 1 else menu
             for row in range(combo.count()):
                 index = combo.model().index(row, combo.modelColumn(), combo.rootModelIndex())
@@ -75,12 +85,14 @@ class RepresentationButton(QToolButton):
                 action.setCheckable(True)
                 action.setChecked(row == combo.currentIndex())
                 action.setEnabled(bool(index.flags() & Qt.ItemFlag.ItemIsEnabled))
-                action.triggered.connect(lambda _checked=False, source=combo, item=QPersistentModelIndex(index):
-                                         self.select(source, item))
+                item = QPersistentModelIndex(index)
+                action.triggered.connect(
+                    lambda _checked=False, source=combo, index=item, hidden=menu_only:
+                    self.select(source, index, hidden))
 
     @staticmethod
-    def select(combo, item):
+    def select(combo, item, menu_only=False):
         selectable = Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable
-        if (not combo.isHidden() and combo.isEnabled() and item.isValid() and item.model() is combo.model()
+        if (RepresentationButton.is_applicable(combo, menu_only) and item.isValid() and item.model() is combo.model()
                 and (item.flags() & selectable) == selectable):
             combo.setCurrentIndex(item.row())

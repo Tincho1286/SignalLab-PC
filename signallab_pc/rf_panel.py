@@ -331,23 +331,20 @@ class RFPanel(QWidget):
         self.report.setPlainText('Cargá los datos de una operación para obtener su informe.')
         graph=QWidget()
         graph_layout=QVBoxLayout(graph)
-        controls=QWidget()
-        toolbar=QHBoxLayout(controls)
         self.figure_choice=QComboBox()
         self.figure_choice.setProperty('sessionTransient',True)
         self.figure_choice.setAccessibleName('Magnitud del gráfico')
-        toolbar.addWidget(self.figure_choice,2)
         self.channel=QComboBox()
         self.channel.setProperty('sessionTransient',True)
         self.channel.setAccessibleName('Parámetro de red o solución')
-        toolbar.addWidget(self.channel,1)
         self.figure_choice.currentIndexChanged.connect(self.draw)
         self.channel.currentIndexChanged.connect(self.draw)
         self.figure=Figure(layout='constrained')
         self.canvas=FigureCanvasQTAgg(self.figure)
         self.canvas._signallab_explicit_plot=True
-        self.canvas._signallab_plot_controls=controls
-        graph_layout.addWidget(controls)
+        from .figure_representation import register_choices
+        register_choices(self.canvas, ('Magnitud',self.figure_choice), ('Canal o solución',self.channel),
+                         menu_only=True)
         graph_layout.addWidget(NavigationToolbar2QT(self.canvas,graph))
         graph_layout.addWidget(self.canvas,1)
         self.graph_tab=self.tabs.addTab(graph,'Gráfico')

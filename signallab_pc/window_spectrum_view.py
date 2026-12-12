@@ -1,9 +1,10 @@
 """Spectrum of the generated window, independent of its reusable sample data."""
 import numpy as np
-from PySide6.QtWidgets import QWidget,QVBoxLayout,QComboBox,QFormLayout
+from PySide6.QtWidgets import QWidget,QVBoxLayout,QComboBox
 from matplotlib.figure import Figure
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg,NavigationToolbar2QT
 from .signal_plot import configure_axis
+from .figure_representation import register_choices
 
 
 class WindowSpectrumView(QWidget):
@@ -12,8 +13,8 @@ class WindowSpectrumView(QWidget):
         layout=QVBoxLayout(self);layout.setContentsMargins(0,0,0,0)
         self.scale=QComboBox();self.scale.addItems(['Módulo relativo en dB','Módulo relativo lineal'])
         self.figure=Figure(figsize=(7,4));self.canvas=FigureCanvasQTAgg(self.figure);self.toolbar=NavigationToolbar2QT(self.canvas,self)
-        controls=QWidget();options=QFormLayout(controls);options.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapLongRows);options.addRow('Escala',self.scale)
-        self.canvas._signallab_plot_controls=controls;layout.addWidget(controls);layout.addWidget(self.toolbar);layout.addWidget(self.canvas,1)
+        register_choices(self.canvas, ('Escala del módulo',self.scale), menu_only=True)
+        layout.addWidget(self.toolbar);layout.addWidget(self.canvas,1)
         self.canvas._signallab_explicit_plot=True
         from .plot_view import install_figure_layout
         install_figure_layout(self.canvas);self.scale.currentIndexChanged.connect(self.draw)

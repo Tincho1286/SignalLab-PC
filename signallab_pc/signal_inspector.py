@@ -2,10 +2,12 @@
 
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
 from matplotlib.figure import Figure
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QComboBox, QDialog, QDialogButtonBox, QVBoxLayout, QWidget
 
 from .active_stack import ActiveTabs
 from .distributions import dirac_terms
+from .figure_representation import RepresentationButton, register_choices
 from .report_view import ReportView
 from .result_summary import Formula, Section, Summary, number, signal_record_rows
 from .result_table import ResultTable
@@ -28,11 +30,12 @@ class SignalInspector(QWidget):
         self.components = QComboBox()
         self.components.setAccessibleName('Componentes de la señal')
         self.components.addItems(['Real e imaginaria', 'Módulo y fase'])
-        box.addWidget(self.components)
         self.figure = Figure(figsize=(6, 3))
         self.canvas = FigureCanvasQTAgg(self.figure)
         self.canvas.setAccessibleName('Vista previa de la señal')
         self.canvas.setMinimumHeight(140)
+        register_choices(self.canvas, ('Componentes', self.components), menu_only=True)
+        box.addWidget(RepresentationButton(self.canvas,preview), alignment=Qt.AlignmentFlag.AlignRight)
         box.addWidget(self.canvas, 1)
         self.plot_index = self.tabs.addTab(preview, 'Gráfico')
         self.table = ResultTable()

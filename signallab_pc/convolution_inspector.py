@@ -30,7 +30,9 @@ class ConvolutionInspector(QWidget):
         page=QWidget();layout=QVBoxLayout(page);self.tabs.addTab(page,'Alineación')
         self.components=QComboBox();self.components.addItems(['Parte real','Parte imaginaria','Módulo'])
         self.figure=Figure(figsize=(7,5));self.canvas=FigureCanvasQTAgg(self.figure);self.toolbar=NavigationToolbar2QT(self.canvas,self)
-        self.toolbar.addWidget(self.components);layout.addWidget(self.toolbar);layout.addWidget(self.canvas,1)
+        from .figure_representation import register_choices
+        register_choices(self.canvas, ('Componentes',self.components), menu_only=True)
+        layout.addWidget(self.toolbar);layout.addWidget(self.canvas,1)
         self.canvas._signallab_explicit_plot=True
         from .plot_view import install_figure_layout
         install_figure_layout(self.canvas)

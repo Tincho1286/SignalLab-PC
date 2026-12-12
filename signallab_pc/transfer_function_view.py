@@ -8,6 +8,7 @@ from .report_view import ReportView
 from .numeric_input import real_field
 from .transfer_plane import convergence,evaluate_plane,plane_roots
 from .transform_numeric import roc_membership
+from .figure_representation import register_choices
 
 
 class TransferFunctionView(QWidget):
@@ -26,13 +27,14 @@ class TransferFunctionView(QWidget):
         self.region.addItems(['Plano algebraico','Sólo puntos dentro de la ROC'])
         self.region.setAccessibleName('Dominio que se dibuja')
         self.region.currentIndexChanged.connect(self.draw)
-        controls.addRow('Dominio de la vista',self.region)
         draw=QPushButton('Actualizar intervalo del plano');draw.clicked.connect(self.draw);options_box.addWidget(draw)
         layout.addWidget(options)
         self.note=QLabel('La figura permite elegir módulo/ángulo o parte real/imaginaria. Cada altura corresponde a una componente de H sobre el plano complejo.');self.note.setWordWrap(True);layout.addWidget(self.note)
         self.figure=Figure(figsize=(11,5.5));self.canvas=FigureCanvasQTAgg(self.figure);self.canvas._signallab_plot_controls=options;self.toolbar=NavigationToolbar2QT(self.canvas,self)
         self.components=QComboBox();self.components.addItems(['Módulo y ángulo','Parte real e imaginaria']);self.components.setAccessibleName('Componentes de la transferencia');self.components.setToolTip('Cambia la representación del resultado; no modifica el sistema ni su región de convergencia.')
-        self.toolbar.addSeparator();self.toolbar.addWidget(self.components);self.components.currentIndexChanged.connect(self.draw)
+        self.components.currentIndexChanged.connect(self.draw)
+        register_choices(self.canvas, ('Componentes',self.components),
+                         ('Dominio de la vista',self.region), menu_only=True)
         layout.addWidget(self.toolbar);layout.addWidget(self.canvas,1)
 
     def set_system(self,system):

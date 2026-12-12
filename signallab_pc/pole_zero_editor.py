@@ -4,6 +4,7 @@ from .pole_zero_marks import draw_root_markers, root_offsets
 from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QWidget,QHBoxLayout,QVBoxLayout,QComboBox,QCheckBox,QLabel,QPushButton
 from .systems_panel import parse_list,list_text
+from .figure_representation import register_choices
 
 class PoleZeroEditor(QWidget):
     def __init__(self,panel,context):
@@ -21,6 +22,7 @@ class PoleZeroEditor(QWidget):
         box=QVBoxLayout(self);box.setContentsMargins(0,0,0,0);row=QHBoxLayout()
         self.mode=QComboBox();self.mode.addItems(['Agregar polo ×','Agregar cero ○','Mover punto','Quitar punto']);row.addWidget(self.mode)
         self.coordinates=QComboBox();self.coordinates.addItems(['Binómica · real / imaginaria','Polar · módulo / ángulo (rad)']);box.addWidget(self.coordinates);self.coordinates.currentIndexChanged.connect(lambda *_:self.redraw(preserve=False))
+        register_choices(panel.canvas, ('Coordenadas del plano',self.coordinates))
         self.pairs=QCheckBox('Pares conjugados');self.pairs.setChecked(True);row.addWidget(self.pairs);box.addLayout(row)
         self.note=QLabel('Hacé clic en el plano para agregar un polo. El diseño se actualiza al terminar cada edición.');self.note.setWordWrap(True);box.addWidget(self.note)
         self.connections=[panel.canvas.mpl_connect('button_press_event',self.press),panel.canvas.mpl_connect('motion_notify_event',self.move),panel.canvas.mpl_connect('button_release_event',self.release),panel.canvas.mpl_connect('scroll_event',self.scroll)]
@@ -41,8 +43,6 @@ class PoleZeroEditor(QWidget):
         mode=QComboBox();mode.addItems([self.mode.itemText(i) for i in range(self.mode.count())]);mode.setCurrentIndex(self.mode.currentIndex());mode.setAccessibleName('Acción del mouse en el plano');row.addWidget(mode)
         mode.currentIndexChanged.connect(self.mode.setCurrentIndex);self.mode.currentIndexChanged.connect(mode.setCurrentIndex);mode.activated.connect(self.choose_mode)
         pairs=QCheckBox('Conjugados');pairs.setChecked(self.pairs.isChecked());pairs.toggled.connect(self.pairs.setChecked);self.pairs.toggled.connect(pairs.setChecked);row.addWidget(pairs)
-        coordinates=QComboBox();coordinates.addItems(['Plano binómico','Plano polar']);coordinates.setCurrentIndex(self.coordinates.currentIndex());row.addWidget(coordinates)
-        coordinates.currentIndexChanged.connect(self.coordinates.setCurrentIndex);self.coordinates.currentIndexChanged.connect(coordinates.setCurrentIndex)
         for text,factor in [('Acercar +',.8),('Alejar −',1.25)]:
             button=QPushButton(text);button.setProperty('calculationInput',False);button.clicked.connect(lambda checked=False,scale=factor:self.zoom(scale));row.addWidget(button)
         fit=QPushButton('Ajustar a raíces');fit.clicked.connect(lambda:self.redraw(preserve=False));row.addWidget(fit);box.addWidget(controls)

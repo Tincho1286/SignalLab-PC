@@ -100,8 +100,11 @@ class SystemAnalysisPanel(QWidget):
         self.report=ReportView();self.report.setReadOnly(True);self.report.setPlainText('Ingresá coeficientes exactos (1/3, sqrt(2), pi) o parámetros.\n\nLa vista numérica se calcula cuando los coeficientes no contienen parámetros libres.');self.result_tabs.addTab(report_panel(self.report),'Definición y resultados')
         plot=QWidget();plot_layout=QVBoxLayout(plot);self.result_tabs.addTab(plot,'Respuesta en frecuencia')
         self.figure=Figure(figsize=(7,4));self.canvas=FigureCanvasQTAgg(self.figure);self.canvas.setMinimumHeight(260);self.frequency_toolbar=NavigationToolbar2QT(self.canvas,self);plot_layout.addWidget(self.frequency_toolbar);plot_layout.addWidget(self.canvas,1)
-        self.magnitude_scale=QComboBox();self.magnitude_scale.addItems(['Módulo lineal','Módulo en dB']);self.magnitude_scale.setAccessibleName('Representación del módulo');self.magnitude_scale.setToolTip('Cambia la vista del resultado calculado; no modifica H ni recalcula.');self.magnitude_scale.currentIndexChanged.connect(self.draw_frequency);self.frequency_toolbar.addSeparator();self.frequency_toolbar.addWidget(self.magnitude_scale)
-        self.response_components=QComboBox();self.response_components.addItems(['Módulo y ángulo','Parte real e imaginaria']);self.response_components.setAccessibleName('Componentes de la respuesta en frecuencia');self.response_components.currentIndexChanged.connect(self.draw_frequency);self.frequency_toolbar.addWidget(self.response_components)
+        self.magnitude_scale=QComboBox();self.magnitude_scale.addItems(['Módulo lineal','Módulo en dB']);self.magnitude_scale.setAccessibleName('Representación del módulo');self.magnitude_scale.currentIndexChanged.connect(self.draw_frequency)
+        self.response_components=QComboBox();self.response_components.addItems(['Módulo y ángulo','Parte real e imaginaria']);self.response_components.setAccessibleName('Componentes de la respuesta en frecuencia');self.response_components.currentIndexChanged.connect(self.draw_frequency)
+        from .figure_representation import register_choices
+        register_choices(self.canvas, ('Componentes',self.response_components),
+                         ('Escala del módulo',self.magnitude_scale), menu_only=True)
         from .pole_zero_analysis import PoleZeroAnalysis
         self.roots_view=PoleZeroAnalysis();self.result_tabs.addTab(self.roots_view,'Polos y ceros');self.result_tabs.setTabVisible(2,False)
         from .realization_panel import RealizationPanel

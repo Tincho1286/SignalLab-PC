@@ -102,12 +102,16 @@ class StateSpacePanel(QWidget):
         from .figure_controls import WrappedControls
         plot_controls=QWidget();plot_bar=WrappedControls(plot_controls);policy=plot_controls.sizePolicy();policy.setHeightForWidth(True);plot_controls.setSizePolicy(policy)
         if action in ('simulation','frequency'):
-            for widget in (self.plot_mode,self.plot_channel,self.export_plot):plot_bar.addWidget(widget)
+            plot_bar.addWidget(self.export_plot)
             plot_layout.addWidget(plot_controls)
         self.plot_mode.currentIndexChanged.connect(self.redraw_channels);self.plot_channel.currentIndexChanged.connect(self.redraw_channels)
         if self.action=='simulation':self.plot_channel.currentIndexChanged.connect(self.show_simulation_formula)
         self.figure=Figure(figsize=(7,4));self.canvas=FigureCanvasQTAgg(self.figure);self.canvas.setMinimumHeight(260);plot_layout.addWidget(NavigationToolbar2QT(self.canvas,self));plot_layout.addWidget(self.canvas,1)
-        if action in ('simulation','frequency'):self.canvas._signallab_plot_controls=plot_controls
+        if action in ('simulation','frequency'):
+            self.canvas._signallab_plot_controls=plot_controls
+            from .figure_representation import register_choices
+            register_choices(self.canvas, ('Componentes',self.plot_mode), ('Canal',self.plot_channel),
+                             menu_only=True)
         if action=='frequency':
             singular=QWidget();singular_layout=QVBoxLayout(singular)
             self.singular_canvas=FigureCanvasQTAgg(Figure(figsize=(7,4)))
